@@ -1,0 +1,111 @@
+class_name RockMassif
+extends Node3D
+## Diorama look: the mountains as sculpted rock. The shapes come from the web
+## client's massif code (flat-sided crags carved by droplet erosion, then
+## broken into chipped pieces), baked by tools/bake-rock.mjs. This builds a
+## mesh over the baked height and lights and colours it from the baked maps:
+## hollows fall dark, raised edges are worn pale, light falls in flat tones.
+## Ported from the web Diorama spike's diorama-rock.ts (spike deleted 2026-12-17).
+
+const CELLS := 48
+const CHUNK := 8
+const MIN_RISE := 0.1
+
+var world: WorldData
+
+
+func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: Texture2D) -> void:
+	world = world_data
+	var meta := world.rock_meta
+	var w := int(meta["width"])
+	var d := int(meta["depth"])
+	var shape := Image.create_from_data(w, d, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes("res://baked/rock_shape.bin"))
+	var tone := Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://baked/rock_tone.bin"))
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/rock_massif.gdshader")
+	material.set_shader_parameter("shape_tex", ImageTexture.create_from_image(shape))
+	material.set_shader_parameter("tone_tex", ImageTexture.create_from_image(tone))
+	material.set_shader_parameter("scan_tex", scan)
+	material.set_shader_parameter("rock_origin", Vector2(meta["minX"], meta["minZ"]))
+	material.set_shader_parameter("rock_size", Vector2(meta["sizeX"], meta["sizeZ"]))
+	material.set_shader_parameter("rock_scale", WorldData.ROCK_SCALE)
+	material.set_shader_parameter("sun_direction", sun.global_transform.basis.z)
+	var min_x := int(meta["minX"])
+	var min_z := int(meta["minZ"])
+	var triangles := 0
+	for chunk_z in range(min_z, min_z + int(meta["sizeZ"]), CHUNK):
+		for chunk_x in range(min_x, min_x + int(meta["sizeX"]), CHUNK):
+			var positions := PackedVector3Array()
+			var normals := PackedVector3Array()
+			var indices := PackedInt32Array()
+			for tz in range(chunk_z, mini(chunk_z + CHUNK, min_z + int(meta["sizeZ"]))):
+				for tx in range(chunk_x, mini(chunk_x + CHUNK, min_x + int(meta["sizeX"]))):
+					if _near_mountain(tx, tz) and (fog == null or fog.is_explored(world.index_of(tx, tz))):
+						_tile(tx, tz, positions, normals, indices)
+			if indices.is_empty():
+				continue
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = positions
+			arrays[Mesh.ARRAY_NORMAL] = normals
+			arrays[Mesh.ARRAY_INDEX] = indices
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var instance := MeshInstance3D.new()
+			instance.mesh = mesh
+			instance.material_override = material
+			add_child(instance)
+			triangles += indices.size() / 3
+	print("rock massif: %d triangles" % triangles)
+
+
+func _near_mountain(tx: int, tz: int) -> bool:
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			if world.terrain[WorldWrap.index(world, tx + dx, tz + dz)] == WorldData.TERRAIN_MOUNTAIN:
+				return true
+	return false
+
+
+## One tile of rock: a grid of CELLS x CELLS quads, kept only where rock stands.
+## Vertices just outside the rock are sunk, so its foot goes into the ground.
+## Normals are smooth and taken from the heights (one ring past the tile, so
+## neighbouring tiles agree along their shared edge).
+func _tile(tx: int, tz: int, positions: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
+	var side := CELLS + 1
+	var wide := side + 2
+	var step := 1.0 / CELLS
+	var rises := PackedFloat32Array()
+	rises.resize(wide * wide)
+	var any := false
+	for j in wide:
+		for i in wide:
+			var rise := world.rock_rise(tx + (i - 1) * step, tz + (j - 1) * step)
+			rises[j * wide + i] = rise
+			any = any or rise > MIN_RISE
+	if not any:
+		return
+	# The ground under rock is nearly level: its corners are enough.
+	var g00 := world.height_at(tx, tz, false)
+	var g10 := world.height_at(tx + 1.0, tz, false)
+	var g01 := world.height_at(tx, tz + 1.0, false)
+	var g11 := world.height_at(tx + 1.0, tz + 1.0, false)
+	var base := positions.size()
+	for j in side:
+		for i in side:
+			var u := i * step
+			var v := j * step
+			var ground := lerpf(lerpf(g00, g10, u), lerpf(g01, g11, u), v)
+			var k := (j + 1) * wide + i + 1
+			var rise := rises[k]
+			positions.append(Vector3(tx + u, ground - WorldData.ROCK_SEAT + rise if rise > 0.002 else ground - 0.3, tz + v))
+			normals.append(Vector3(rises[k - 1] - rises[k + 1], 2.0 * step, rises[k - wide] - rises[k + wide]).normalized())
+	for j in CELLS:
+		for i in CELLS:
+			var k := (j + 1) * wide + i + 1
+			# Keep every quad that touches rock, down to the sunk rim, so the
+			# foot runs into the ground instead of ending in square notches.
+			if rises[k] <= 0.002 and rises[k + 1] <= 0.002 and rises[k + wide] <= 0.002 and rises[k + wide + 1] <= 0.002:
+				continue
+			var a := base + j * side + i
+			indices.append_array([a, a + 1, a + side, a + 1, a + side + 1, a + side])

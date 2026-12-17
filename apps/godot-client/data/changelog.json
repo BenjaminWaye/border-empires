@@ -1,0 +1,638 @@
+[
+ {
+  "createdAt": 1797241824916,
+  "introducedIn": "2026.12.14",
+  "title": "AI Houses play in turns",
+  "why": "AI Houses spent their manpower the moment it refilled, then kept watching the map for hours with nothing to spend.",
+  "changes": [
+   "An AI House now takes its turn when its manpower refills every 4 hours, plays until it finds nothing more to do, then rests until its next refill, as a player would.",
+   "Diplomacy never rests: an AI House still answers your offers and asks for peace when attacked."
+  ]
+ },
+ {
+  "createdAt": 1797241812778,
+  "introducedIn": "2026.12.14",
+  "title": "Population Registry Dossier follows Census Office",
+  "why": "The Census Directorate's dossier sat under Neural Assembly Core beside the Titanium Levy, so Census Office led nowhere past the Census Hall and Vivarium.",
+  "changes": [
+   "Population Registry Dossier now requires Census Office instead of Neural Assembly Core",
+   "Titanium Levy Dossier still requires Neural Assembly Core"
+  ]
+ },
+ {
+  "introducedIn": "2026.12.14",
+  "why": "The poles were 22 solid rows of identical mountain peaks.",
+  "title": "Snowfields at the poles",
+  "changes": [
+   "From the next season, the poles are snow land you can claim, crossed by white mountain ridges with passes between them."
+  ],
+  "createdAt": 1797241630380
+ },
+ {
+  "createdAt": 1797234042785,
+  "introducedIn": "2026.12.14",
+  "title": "Armoured troop carrier",
+  "why": "The landing craft that carries infantry onto a beach from a dock was a few plain boxes.",
+  "changes": [
+   "3D map: the troop carrier is now a detailed armoured landing craft, with plated sponsons, a non-slip troop bay, a command tower with a lit visor, a twin cannon, a turning radar and a hazard-striped bow ramp. Its light strips are in the attacking empire's colour.",
+   "Afloat it rides the swell, lifts its bow under power and leaves a thruster wake; once it beaches it sits still.",
+   "2D map: the carrier is drawn to match, with a wake while it sails."
+  ]
+ },
+ {
+  "createdAt": 1797233604902,
+  "introducedIn": "2026.12.14",
+  "title": "Heaviest Defeat and Manpower Surge tell the real story",
+  "why": "Heaviest Defeat counted frontier won and lost again within the day, and Manpower Surge said an empire was \"raising an army\" just because it grew.",
+  "changes": [
+   "Heaviest Defeat now goes to the empire whose realm shrank most after ground won back, and says how many lost tiles were garrisoned. It no longer appears for an empire that ended the day bigger",
+   "Manpower Surge now goes to the empire whose manpower cap grew fastest relative to its coin income, and no longer claims an army was raised"
+  ]
+ },
+ {
+  "createdAt": 1797195993786,
+  "introducedIn": "2026.12.13",
+  "title": "Take towns goes after towns you remember",
+  "why": "A flag on Take towns next to an Insurgent town a few tiles away said no enemy town was in sight and never moved: your land only sees one tile past its edge, so the town sat in the fog.",
+  "changes": [
+   "Take towns now goes after enemy towns you remember in the fog, and crosses the fog to reach them. Towns you have never seen, or that changed hands since you looked, don't count",
+   "Insurgent towns count for Take towns even when no Insurgent land touches yours, as long as the flag can reach them. One across water no longer stops it digging into a House it can reach"
+  ]
+ },
+ {
+  "createdAt": 1797195831393,
+  "introducedIn": "2026.12.13",
+  "title": "Queued expansions show on the map",
+  "why": "Expanding to a tile behind earlier expansions opened a warning popup that read like an error.",
+  "changes": [
+   "Expanding behind earlier expansions no longer opens a warning popup. The tile shows a short Queued #2 marker instead, and the tracker still lists your queue."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Icon redrawn",
+  "why": "The bordered-planet icon is replaced by the golden B on a map of empire borders.",
+  "changes": [
+   "New icon in the browser tab, on the iPhone home-screen bookmark and on the app splash",
+   "The installed app's home-screen icon changes with the next app store update"
+  ],
+  "createdAt": 1797116244879
+ },
+ {
+  "createdAt": 1797112959432,
+  "introducedIn": "2026.12.12",
+  "title": "Court wager slider",
+  "why": "The Influence field in Move Against the Court was a bright white box that ignored the panel's style and stayed editable after the decree was used.",
+  "changes": [
+   "Choose a wager now opens a brass slider from the minimum up to all the Influence you have, so phones no longer need the keyboard.",
+   "The amount, the confirm button and a line showing the Domain Weight gained and Court Strength lowered all update as you drag. Cancel closes it without spending anything.",
+   "When you can't wager, such as after today's decree, the card shows only the reason, with nothing to edit.",
+   "Duke panel fields no longer turn into bright white boxes, and the side panels are fully opaque so the cards behind them no longer show through."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Settings page renamed to Notifications",
+  "why": "The page holds phone alerts in the app as well as emails, so \"Email Notifications\" no longer fit.",
+  "changes": [
+   "Settings > Email Notifications is now Settings > Notifications",
+   "The email switches sit under their own Email Notifications heading on that page"
+  ],
+  "createdAt": 1797100782608
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Crystal abilities, monuments and siege towers get physical effects, and strikes scorch the ground",
+  "why": "Crystal abilities and monument powers were flat flashes and rings; they should feel like something big just happened.",
+  "changes": [
+   "Aether Lance, Siphon, Retort Recast, Aegis Lock, Survey Sweep, Reveal Empire and Reveal Empire Stats each have their own effect, with shards, sparks and dust that fly, bounce and settle",
+   "The siege models react when they fire: a Battery's gun kicks back in its cradle, a Siege Tower's rail channel surges with light before the accelerator jolts back, and a Dread Tower's core swells while its rings spin up",
+   "Aegis Lock sends a wave out to the edge of its 30-tile field, then raises a dome of light over the whole area",
+   "The Sovereign Siege Engine strike, Imperial Exchange levy, Astral Dock launch and Unsettle are much bigger too",
+   "Siege Batteries, Siege Towers and Dread Towers now visibly fire. A Battery lobs a shell from its cannon. A Siege Tower charges its split-rail accelerator and fires a beam. A Dread Tower spins up its reactor and sweeps a much bigger beam across the target, then the ground erupts",
+   "Sky Dock bombardment hits and Siege Engine strikes now leave scorch marks every player can see for 24 hours; fresh burns glow with embers, and they fade out over the last few hours",
+   "Glows and shockwave rings keep their colour on grass and snow instead of washing out to white, and Retort Recast to Farm now throws golden fragments that show up on green ground",
+   "All of these now show on the 2D map as well as the 3D map"
+  ],
+  "createdAt": 1797095417204
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Bombardments hit much harder on screen",
+  "why": "A bombardment was just a flat ring and a puff of smoke, which didn't feel like artillery landing.",
+  "changes": [
+   "Shells now streak in trailing smoke and land one after another across the target area",
+   "A hit bursts into a fireball and sparks, throws rocks that bounce and tumble to a stop, and leaves a smoke column and a scorch mark",
+   "A miss throws up dirt and dust instead of fire",
+   "Siege structures' purple bombardment gets the same treatment",
+   "The 2D map now shows bombardments too; before, they only appeared on the 3D map",
+   "If your device is set to reduce motion, you get a much lighter version"
+  ],
+  "createdAt": 1797090077493
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Space: see who leads the race for the throne",
+  "why": "The Space View's top bar showed your rank and the leader's Domain, but not who the leader was or where anyone else stood.",
+  "changes": [
+   "Press the Domain bar at the top of the Space View to open the standings: every Duke by Domain, from #1 down",
+   "Your own row is highlighted, and computer-run Dukes are marked AI",
+   "While the list is open, your cards and the systems strip step aside so nothing covers it; press Close or the bar again to bring them back"
+  ],
+  "createdAt": 1797089721858
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Phone alert when Manpower arrives",
+  "why": "A new batch of Manpower lands every 4 hours, but the app never told you, so you had to guess when to come back.",
+  "changes": [
+   "In the Android and iOS apps, your phone shows a notification each time a batch of Manpower lands while the app is closed",
+   "The batch that fills your pool says so, and no more alerts follow until you come back. While queued orders are taking your batches, alerts say the Manpower arrived for them instead",
+   "It is on from the start: the app asks once to allow notifications when you first enter a game. Turn it off or back on under Settings > Notifications > Phone Notifications"
+  ],
+  "createdAt": 1797089098853
+ },
+ {
+  "createdAt": 1797088599979,
+  "introducedIn": "2026.12.12",
+  "title": "Open artillery buildings",
+  "why": "The battery and Siege Tower needed stronger, more distinct building silhouettes.",
+  "changes": [
+   "The Siege Battery is now an exposed recoil-mounted gun between low armoured wings.",
+   "The Siege Tower is a tall twin-pier installation carrying a large split-rail beam accelerator, with a forked muzzle and recessed energy channel.",
+   "The decorative black inspection tray in front of the Umbrite Rig has been removed.",
+   "The 2D map and menu art match the new models, including finished service fittings, vessel seams and platform details.",
+   "Siege Batteries under construction or being removed now correctly hold their targeting heads still.",
+   "Replacing siege models now releases their native GPU instance buffers."
+  ]
+ },
+ {
+  "createdAt": 1797084115590,
+  "introducedIn": "2026.12.12",
+  "title": "Refined siege machinery",
+  "why": "A closer art review found disconnected machinery, flat armour and interference around the Dread Tower crown.",
+  "changes": [
+   "Siege armour now has machined bevels, recessed radiator bays and detailed gun bearings and bores; the battery mount clears its parapets while turning.",
+   "Tower panels follow their casings, the Siege Tower has a shaped optical lens, and Dread Tower supports clear its moving rings.",
+   "The retained Umbrite Rig has a continuous drill auger, connected drive hardware and pressure-vessel valves.",
+   "Matching 2D artwork and menu thumbnails have been refreshed."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "AI stops lining borders with siege batteries",
+  "why": "Siege batteries' attack bonuses don't stack -- the strongest one in range counts -- but AI empires built them side by side along a border, spending manpower and Umbrite on batteries that added nothing.",
+  "changes": [
+   "AI empires no longer build a siege battery facing enemy ground that one of their own siege engines of the same tier or better already covers",
+   "A stronger engine, such as a Siege Tower, can still go up beside an older Siege Battery, since it raises the attack bonus there"
+  ],
+  "createdAt": 1797083031365
+ },
+ {
+  "createdAt": 1797082691338,
+  "introducedIn": "2026.12.12",
+  "title": "Siege architecture renewed",
+  "why": "Siege structures used older models that did not match the newer buildings.",
+  "changes": [
+   "Siege Batteries, Siege Towers and Dread Towers now use detailed armoured architecture, marble foundations and brass trim.",
+   "Each siege tier has its own matching 2D map and menu artwork.",
+   "The retained Umbrite Rig model now shares the refinery building style."
+  ]
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Flip through Chronicle events on the map",
+  "why": "After Show on a phone, the bar at the bottom could only go back to the list, so it sat over the map until you closed the Chronicle by hand.",
+  "changes": [
+   "‹ › on the bar step to the previous or next place in the list, with a count like \"2 of 7\"",
+   "Event rows follow the list's filter, so a House filter steps through that House's events; a drone find steps through every listed drone find; forecasts and survey clues step among themselves",
+   "✕ stops looking and closes the Chronicle; List goes back to the list"
+  ],
+  "createdAt": 1797078098884
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Only towns, docks and AFCs garrison outside your reach",
+  "why": "A captured Hydrogarden outside your border could still be garrisoned, so the food warning's Garrison button sent troops to a farm beyond your reach.",
+  "changes": [
+   "Outside your reach, only towns, docks, AFCs and Relay Beacons can be garrisoned: they make their own reach",
+   "A captured fort, observatory or Hydrogarden outside your reach stays frontier until your reach covers it",
+   "Inside your reach, captured buildings still garrison themselves as before",
+   "The food warning's Garrison button now picks only grain or fish you can garrison"
+  ],
+  "createdAt": 1797077431709
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Refinery pickers can always be closed",
+  "why": "On a phone, a \"Refine at…\" or field picker with several choices pushed its Cancel button below the fold, so there was no visible way to close it.",
+  "changes": [
+   "The refinery pickers have a close ✕ beside the title",
+   "Only the list of choices scrolls, so Cancel stays in view"
+  ],
+  "createdAt": 1797068337198
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Fort walls fall when the fort is lost",
+  "why": "When an Aether Purge or a capture left a fort's tile unclaimed, its perimeter wall on the tiles around it vanished without anything to show it had happened.",
+  "changes": [
+   "When a fort you can see is purged, captured, disabled or goes dormant, its perimeter wall falls: on the 3D map it tips outward and sinks into the ground, on the 2D map it thins and fades",
+   "Walls no longer stay standing in 3D after a fort just past the screen edge is lost, or after one of your forts goes dormant",
+   "With reduced motion on, the wall simply goes"
+  ],
+  "createdAt": 1797068002024
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "The phone app tells you when an update is out",
+  "why": "Android and iPhone players could keep playing an old version of the app without knowing a newer one was in the store.",
+  "changes": [
+   "When a newer version is on Google Play or the App Store, the app says so as it starts",
+   "Tap Update to get it, or Later to keep playing"
+  ],
+  "createdAt": 1797067544663
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "New game icon",
+  "why": "The browser tab and app splash still showed the old gold fort after the apps moved to the golden B.",
+  "changes": [
+   "The golden B on a bordered planet is now the icon in the browser tab, on the iPhone home screen and on the app splash"
+  ],
+  "createdAt": 1797065372794
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Daily war clips speed past quiet fronts",
+  "why": "The Sector's daily clip spent as long on fronts where only empty land changed hands as on fronts where towns fell or buildings went up.",
+  "changes": [
+   "Photo mode can list the towns, buildings and resources in frame, so the clip plays fronts where none changed hands or went up at double speed"
+  ],
+  "createdAt": 1797060865451
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Sector standings show your House's name",
+  "why": "The Standings in the daily Discord sector report and on the Sector Map card listed some player Houses as \"Empire\" followed by a code instead of the name they chose.",
+  "changes": [
+   "Sector standings now show each House's chosen name, as the in-game leaderboard does"
+  ],
+  "createdAt": 1797058033571
+ },
+ {
+  "introducedIn": "2026.12.12",
+  "title": "Road charge difficulty counts diagonal steps",
+  "why": "Road charges now count diagonal steps, so two towns that lie diagonally apart can be joined by a much shorter road than their difficulty (◆) assumed, and paid more than the work.",
+  "changes": [
+   "A newly dealt Road charge (Charter of Passage) weighs the straight-line road steps between its towns, diagonal steps included",
+   "Charges you were already dealt keep their difficulty and pay"
+  ],
+  "createdAt": 1797028889705
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "Dead rival reach clears from your land after a reconnect",
+  "why": "With every rival beacon gone, your land could still read \"Inside <House> Reach\" with the rival hatch after the game reconnected, until you built a beacon there.",
+  "changes": [
+   "After a reconnect, your own land drops rival reach that no longer covers it, so the hatch and the \"Inside ... Reach\" line match the server"
+  ],
+  "createdAt": 1797028169591
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "One galaxy map, and hosting a sector without detours",
+  "why": "Hosting a sector took two different galaxy maps, lost the star you picked at checkout, and never said which sector you were in or that friends need their own subscription.",
+  "changes": [
+   "Space View has one galaxy map: the Sector Map, with the Court at its centre and every Planet on it",
+   "Host a sector opens the map to pick a star, and that star is kept while you subscribe",
+   "The map no longer marks a spot to fund on its own; tap a grey star",
+   "Hosting and invites say each player needs their own subscription, and when Enter appears",
+   "An invite opened as a guest says joining needs an account and a subscription",
+   "The landing card and the Victory race box name the sector you are in",
+   "The galaxy map draws starlanes, territory, raids in flight, Probes, smoke and builds, as the Court map did",
+   "Hosting costs USD 5 a month per player, down from USD 10"
+  ],
+  "createdAt": 1797027827690
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "The Court: rise to Count",
+  "why": "The shop sat at the bottom of Settings and listed item names without saying what you get.",
+  "changes": [
+   "Open it with Rise to Count on your own empire's profile, or Claim a title beside your name on the contest roster",
+   "It shows the gilded standard and the Lancet guard live, in your House colour, next to the plain looks, and the title on your own House name in a contest roster",
+   "The Lancet guard is remodelled: it holds a compact lancet carbine by its grip, with the other hand under it",
+   "The buy button stays in view while you read; once paid or owned, the page says so first",
+   "The consent boxes come on a second step, after you choose to become a Count",
+   "Counts see the title on their own profile",
+   "Staging web only for now"
+  ],
+  "createdAt": 1797027358797
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "Space View: clearer cards, and nothing in their way",
+  "why": "In Space View the Explore button and the home button sat over the Court's letter and the cards, used cards stayed on screen with planets glowing through them, and some cards were hard to read.",
+  "changes": [
+   "The Explore button and scout drone report stay on the season map and come back when you return to it",
+   "Once your decree or a system's order is used, its cards hide. Only the time until the next one shows, with a button to the next system that still has an order ready",
+   "On phones the home button sits in the top-right corner instead of over the cards and the letter, and the empty strip at the top is gone",
+   "Greyed-out cards no longer let the planets show through them",
+   "Build time shows in a card's corner badge rather than as a cost. A card that spends nothing says \"No cost\". A threatened system's Fighter card keeps the raid's countdown in its red badge and says how long the Fighter takes",
+   "Once a decree or order is used, urgent cards (a raid on the way, a revoked Favor) and free answers stay up. A system with its order ready always shows its cards, even when each one says why it can't be played",
+   "The race bar says what it counts (Domain and your rank), and each system's stability number is labelled",
+   "Cards in a hand line up at the same height, Decline is easier to tap, and a row of cards fades at the edge when there are more to swipe. The Court's letter fades at the bottom when there is more to read",
+   "Wait times no longer read \"23h 60m\""
+  ],
+  "createdAt": 1797026850565
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "Road charges count diagonal steps",
+  "why": "Trains could run all the way between a Road charge's two towns while the charge stayed unfulfilled, because the road stepped diagonally between garrisoned tiles somewhere along the way.",
+  "changes": [
+   "A Road charge (Charter of Passage) now joins garrisoned tiles the way trains and Longest Road do: tiles that touch only at a corner join the road",
+   "Frontier land still breaks the road; it must be garrisoned"
+  ],
+  "createdAt": 1797026416756
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "Unruly towns say what they're missing and how to fix it",
+  "why": "An Unruly town said its manpower and Coin were \"0% of the way from a Town's to a City's\", never said what the biota is or where to find it, and buried the fix in the Town bonuses list.",
+  "changes": [
+   "Luxury biota is now called Sedative biota: what large towns are kept calm with",
+   "An Unruly town leads with how much sedative biota it needs and how much manpower cap and Coin a day it is missing, counting its buildings",
+   "It explains what sedative biota is, and a button shows your biota or the nearest you have seen on the map (or the Resources view when you have seen none)",
+   "The next step is a gold button: Build Vivarium, research what unlocks it, or go to a biota site",
+   "A town ready to upgrade into Unruly says whether the upgrade would give less than it does now, and the fix leads over the upgrade button"
+  ],
+  "createdAt": 1797026228005
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "See where a town building will go",
+  "why": "On phones, picking a plot for a town building lagged before the map showed, and in 3D the chosen plot was a faint tint you could barely tell apart, under the town's nameplate.",
+  "changes": [
+   "The plot picker opens straight away after you press a building",
+   "In 3D the chosen plot has a bright pulsing frame, and every open plot has its own edge",
+   "Town nameplates step aside while you pick a plot",
+   "The bar at the foot is shorter: it shows just the price and upkeep, and points you at the framed plot",
+   "The refinery picker's chosen ring tile gets the same frame in 3D"
+  ],
+  "createdAt": 1797025544402
+ },
+ {
+  "introducedIn": "2026.12.11",
+  "title": "Truce prices say why",
+  "why": "An AI's truce price rose from 115 to 170 coin with no reason given, so it read as no way to peace.",
+  "changes": [
+   "When an AI would refuse your truce terms, the deal lists what its price is made of: the base, tiles you took and earlier truces"
+  ],
+  "createdAt": 1797024879918
+ },
+ {
+  "introducedIn": "2026.12.10",
+  "title": "Diplomacy says why",
+  "why": "A greyed Extend gave its reason only on hover, a full House's supply limit didn't say when it would free up, and unanswered letters said nothing.",
+  "changes": [
+   "A greyed Extend 12h or 24h says why under the buttons",
+   "When a House is at 16/16 supply agreements, the deal says when its next one ends",
+   "A thread says \"No reply yet\" once your last letter has waited an hour"
+  ],
+  "createdAt": 1796932751913
+ },
+ {
+  "introducedIn": "2026.12.10",
+  "title": "Clue View shows the map on phones",
+  "why": "On a phone, View on a resource clue in the Chronicle moved the map behind the Chronicle sheet, so the area couldn't be seen.",
+  "changes": [
+   "View now steps the Chronicle aside, as Show does, with a bar to go back"
+  ],
+  "createdAt": 1796932389682
+ },
+ {
+  "introducedIn": "2026.12.10",
+  "title": "Plainer queue and delay messages",
+  "why": "Queue cards and delay alerts used developer terms such as \"durable server slot\" and \"authoritative result\".",
+  "changes": [
+   "Queued garrisons and builds say \"Up to 20 garrisons and builds queued. Cancel any time before it starts.\"",
+   "Planned actions say they are kept on this device only",
+   "Slow attack and expansion alerts say \"No reply within 2 seconds\" and what happens next"
+  ],
+  "createdAt": 1796931863760
+ },
+ {
+  "introducedIn": "2026.12.10",
+  "title": "Attacks from an ally's land put that land at stake",
+  "why": "An attack from your flag on an ally's tile risked nothing but troops, and a House at peace with your ally couldn't strike back at it.",
+  "changes": [
+   "If an attack from your flag on an ally's tile is beaten back, the defender takes that tile and your flag, as they would your own launch tile. Your ally's fort there prevents it",
+   "Your flag on an ally's land can't attack a House your ally is allied or at truce with; Advance and March skip them from there",
+   "While an attack from that flag is being fought, neither you nor your ally can send the flag home",
+   "The attack screen and the tile panel warn which tile your ally stands to lose"
+  ],
+  "createdAt": 1796901304748
+ },
+ {
+  "introducedIn": "2026.12.10",
+  "title": "Daily headlines: Military Buildup replaces Bloodiest Battle",
+  "why": "Bloodiest Battle always pointed at the highest-level fort in play, and Fealty Sworn repeated the same oath every day.",
+  "changes": [
+   "New Military Buildup headline: the empire that finished the most fortifications and siege works today",
+   "Bloodiest Battle is gone",
+   "Fealty Sworn appears only on a day a House actually swore fealty"
+  ],
+  "createdAt": 1796901287232
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Economic Ascendancy: own 55% of the world's coin",
+  "why": "Beating only the runner-up by 33% let a House win while most of the world's economy was in other hands.",
+  "changes": [
+   "Economic Ascendancy now needs 55% of all coin income on the map while out-earning every rival, still with at least 1,000 coin/day, held for 24 hours",
+   "The victory card shows your share of world income and the world total",
+   "Metropolitan Concession lowers the share its House needs to 45%"
+  ],
+  "createdAt": 1796850249632
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "No truces with your sworn Houses",
+  "why": "A House sworn to you kept offering a truce every day, accepting it worked, and Truces ending then listed your own vassal.",
+  "changes": [
+   "Houses bound by fealty can't offer or accept truces with each other",
+   "Swearing fealty ends any truce between the two Houses and clears their pending truce offers",
+   "Truces and offers left over between sworn Houses are cleared"
+  ],
+  "createdAt": 1796847748350
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Minimap clicks go where you click",
+  "why": "Clicking your own land near the minimap's edge could jump to a distant relic whose arrow was pinned there.",
+  "changes": [
+   "No more relic arrows on the minimap's edge; relics inside the minimap keep their marker",
+   "A click on the minimap always moves the view to where you clicked"
+  ],
+  "createdAt": 1796847551921
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Tapping your flag opens its menu",
+  "why": "On a frontier flag, Build Relay Beacon took the main button, and Disband Flag was hidden behind Flag ▸.",
+  "changes": [
+   "Tapping your flag opens its menu, with Disband Flag in it.",
+   "Flag is the main button on your flag's tile unless an attack is ready; the tile's other main action stays beside it."
+  ],
+  "createdAt": 1796847086456
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Flags say when they need new orders",
+  "why": "A flag that reached its target went back to Hold with no word, still holding manpower, and nothing said it needed new orders.",
+  "changes": [
+   "A flag that reached its march target or cleared its area shows \"Awaiting orders\" and is listed under Needs you",
+   "It keeps holding its manpower until you give it new orders or Clear it",
+   "The Activity feed says when a march reaches its target"
+  ],
+  "createdAt": 1796845762151
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Orders and unlocks show on the map",
+  "why": "Attacks, claims and flag orders went through with no sign they had, and the Colonial Charter's free Incubation Engines landed dormant with no word why.",
+  "changes": [
+   "Once the server accepts it, the tile says \"Attack sent\", \"Expanding\", \"Flag raised\" or \"Flag disbanded\"",
+   "A docked AFC Module, the Colonial Charter's free Incubation Engines and your first Umbrite get a marker on the map",
+   "A dormant building says what it needs (\"Needs a Food slot\") on its tile and in a Dormant list on its town's screen"
+  ],
+  "createdAt": 1796803254596
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Attacks show their cost before you send them",
+  "why": "Players attacked without knowing what it cost, and at Extra or Double effort the battle's strength numbers didn't add up to the win chance beside them.",
+  "changes": [
+   "The attack confirm says how much manpower the attack spends, and whether that depends on winning",
+   "It says when the fight may pause growth in your towns nearby",
+   "The launch-tile warning now shows on the battle screen too",
+   "Your Effective strength in a battle includes your effort, so it matches the win chance"
+  ],
+  "createdAt": 1796803202956
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "See what an upgrade or Manifest needs before you pay",
+  "why": "A City upgraded to Great City turned Unruly for lack of luxury biota, and the Titanium Forge Module was picked with no hint that its Fort needs a Titanium slot.",
+  "changes": [
+   "A town upgrade that would leave the town short of luxury biota says \"Will be Unruly\" and how many slots it would get, on the tile menu and the town screen",
+   "A Manifest greys each building you lack the slots for and names the slot, e.g. \"Fort: Need a free TITANIUM slot\""
+  ],
+  "createdAt": 1796803047273
+ },
+ {
+  "introducedIn": "2026.12.09",
+  "title": "Clearer House messages",
+  "why": "On phones a blocked House said so at the very bottom of an empty thread, and \"◁ Deal\" looked like the main button.",
+  "changes": [
+   "\"◁ Deal\" in a thread is a plain back link, like \"◁ All empires\", and both are easier to tap",
+   "A House you blocked shows \"Blocked\" next to Unblock at the top of the thread, even while you report it",
+   "Both tile counts in a House's deal are in bold; on phones, tap the House's name for its profile",
+   "Report, Unblock and the report flag on each message are easier to tap on phones"
+  ],
+  "createdAt": 1796772226082
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "title": "Manifest fits a short screen",
+  "why": "On a short phone screen or in landscape, the Manifest list was a blank strip and the selected item's card was too small to reach Commission.",
+  "changes": [
+   "On short screens the Manifest scrolls as one page, and picking an item brings its card and Commission into view"
+  ],
+  "createdAt": 1796770279011
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "title": "Server updates return a drone's charges",
+  "why": "A server update mid-flight brought the scout drone home with no report, and the charges it spent stayed spent.",
+  "changes": [
+   "A drone brought home by a server update gets its charges back"
+  ],
+  "createdAt": 1796769307167
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "title": "Fight from your flag on an ally's land",
+  "why": "A flag on an ally's land could only attack through your own tiles, so it couldn't fight at the edge of their territory.",
+  "changes": [
+   "Your flag on an ally's tile now launches attacks and claims from that tile onto the tiles it touches, by hand or on Advance and March (never across the sea from an ally's dock). Losing such an attack costs only the troops you sent",
+   "Land you take next to that flag is supplied through it while the alliance holds, so it isn't cut off",
+   "If the flag is sent home or swept, land that relied on it is cut off at once; if an enemy captures its tile, they take that land too. Ending the alliance sends both sides' flags home straight away",
+   "The flag must still connect to your settled land or a dock; land it supplies doesn't count"
+  ],
+  "createdAt": 1796769184197
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "createdAt": 1796769117963,
+  "title": "Flag orders: see their targets, dig for towns, set them from Launch Attack",
+  "why": "You couldn't see what a flag's orders would go after, towns are rarely in sight from the border, and a flag raised by Launch Attack always just waited.",
+  "changes": [
+   "Orders is now a low panel with the map left in view: as you pick an order, the map marks its targets in red with a dotted path from the flag, and the panel says what is marked. Set orders sends it",
+   "Select your flag to see what its orders are going after, marked the same way",
+   "Take towns with no town in sight digs into one enemy House's land to find one, and keeps to that House once it has taken some of its land",
+   "Inflict losses digs into its House's land to find its flags and beacons, and crosses open land to reach that House",
+   "When the Launch Attack sheet raises a new flag, it also asks what the flag does next: Stay, Hold border, Clear nearby, Take towns or Inflict losses on that House",
+   "A flag raised by a quick Launch Attack (one that fires without its sheet) offers Give orders once its attack has gone out"
+  ]
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "title": "Remove asks first",
+  "why": "Remove tore a building down on a single tap, so a mis-tap on \"Remove Palisade (town)\" cost a capital its palisade.",
+  "changes": [
+   "Remove now asks first, naming the building and how long it takes to come down"
+  ],
+  "createdAt": 1796769090438
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "title": "Clear a full town plot",
+  "why": "With a plot selected, the town screen offered only Abandon and Disable, so a town with every plot built could never make room for a new building.",
+  "changes": [
+   "Selecting a built plot in the town screen now offers Remove for what stands on it; removing its building frees the plot"
+  ],
+  "createdAt": 1796768904544
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "createdAt": 1796729885250,
+  "title": "Flag orders: hold the border, take towns, inflict losses",
+  "why": "A flag could only sit still or attack whatever was nearest.",
+  "changes": [
+   "Stay keeps a flag still and staged for your next attack, as Hold did",
+   "Hold the border: the flag stays put and retakes enemy frontier within 3 steps. It never attacks settled land",
+   "Take towns: the flag pushes toward the nearest enemy town you can see, attacking only that town's House",
+   "Inflict losses: pick a House, and the flag goes after its muster flags, relay beacons and supply lines first, then its nearest land",
+   "Set how much manpower a flag may hold for its orders; the rest of your pool stays free",
+   "A flag on these orders grows to fit its target by itself; Grow Flag stays for other flags",
+   "When an order has nothing left in reach, the flag holds again and tells you in the Activity feed"
+  ]
+ },
+ {
+  "introducedIn": "2026.12.08",
+  "createdAt": 1796727683482,
+  "title": "One Flag button, and give your flag Orders",
+  "why": "Tapping your muster flag filled the bar with Advance, Set Hold, March, Expand Capacity, Cancel March and Clear, and attacking a whole region or a far tile was a separate small button.",
+  "changes": [
+   "Your flag's controls are now behind one Flag button: Attack…, Orders, Disband Flag and its Combat reports, with what the flag is doing at the top",
+   "Orders: Hold the border, or Clear nearby (what Advance did) with Normal, Extra or Double effort",
+   "Grow Flag only shows when the flag is too small for the target it wants",
+   "Launch Attack asks This tile or All N connected, on the sheet and the battle screen, so the region attack has no button of its own",
+   "A far enemy tile shows one gold Attack that names the flag it marches from; other flags are listed under it",
+   "The battle screen now shows where a new flag will be raised, and what each effort costs"
+  ]
+ }
+]

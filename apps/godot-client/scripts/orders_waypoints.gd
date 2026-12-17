@@ -1,0 +1,228 @@
+class_name OrdersWaypoints
+extends RefCounted
+## Drives the queued Expand To targets while we are online, as the web does
+## (the server only replays them while we are away): plans the head with
+## OrdersRoute, sends one leg at a time and keeps each row's status.
+
+## MAX_CONSECUTIVE_WAYPOINT_RETRIES (client-waypoint-halt.ts).
+const WAYPOINT_RETRIES := 4
+const STALL_MS := 12000.0
+const WAYPOINT_BLOCKED := {
+	"NO_PATH": "No way there yet · the others go first",
+	"TARGET_ALLIED": "Waiting · that land is bound to you by fealty",
+	"TARGET_TRUCED": "Waiting · truce with its owner",
+	"NO_OWNED_TERRITORY": "Waiting · no land to claim from",
+}
+
+var state: OrdersState
+var session: LiveSession
+var route: OrdersRoute
+## Per queued waypoint ("x,y"): what the web keeps on its ClientWaypoint
+## (paused_mp, paused_attack, blocked, stalled, last leg sent, retries, plan).
+var _wp := {}
+## Waypoints moved to the back of the line, oldest first.
+var _rotated: Array = []
+
+
+func _init(owner: OrdersState) -> void:
+	state = owner
+	session = owner.session
+	route = OrdersRoute.new(owner.session, owner.world)
+
+
+## Walks the head waypoint one leg forward when nothing it sent is still
+## landing (topUpFromWaypoint, client-queue-logic.ts): re-plans every time,
+## cancels a reached or impassable target, moves one with no way there to the
+## back, pauses for manpower or an attack nobody approved, and gives up on a
+## leg that keeps failing.
+func drive(now: float) -> void:
+	var queue := state.waypoints()
+	var keys: Array = []
+	for entry: Variant in queue:
+		keys.append(_wp_key(entry))
+	for key: String in _wp.keys():
+		if key not in keys:
+			_wp.erase(key)
+	_rotated = _rotated.filter(func(key: String) -> bool: return key in keys)
+	var order := waypoint_order()
+	var legs := PackedInt32Array()
+	if not order.is_empty() and session.world != null:
+		legs = _top_up(queue[order[0]], order.size(), now)
+	var statuses: Array = []
+	for i in queue.size():
+		statuses.append(_wp_status(_wp.get(keys[i], {}), order.find(i)))
+	if statuses != state.waypoint_status or legs != state.waypoint_route:
+		state.waypoint_status = statuses
+		state.waypoint_route = legs
+		state.changed.emit("queues")
+
+
+## The queue in the order the web runs it: waypoints moved to the back after a
+## dead end come last. Indices into `state.waypoints()`.
+func waypoint_order() -> Array:
+	var queue := state.waypoints()
+	var front: Array = []
+	var back: Array = []
+	for i in queue.size():
+		if _wp_key(queue[i]) not in _rotated:
+			front.append(i)
+	for key: String in _rotated:
+		for i in queue.size():
+			if _wp_key(queue[i]) == key:
+				back.append(i)
+	return front + back
+
+
+func _wp_key(entry: Variant) -> String:
+	return "%d,%d" % [int(entry.get("x", 0)), int(entry.get("y", 0))] if entry is Dictionary else ""
+
+
+## waypointQueueStatus (client-hud-v2-waypoint-status.ts): [text, waiting].
+func _wp_status(flags: Dictionary, place: int) -> Array:
+	if bool(flags.get("paused_mp", false)):
+		return ["Paused · needs manpower", true]
+	if bool(flags.get("paused_attack", false)):
+		return ["Waiting · the way there needs an attack", true]
+	if flags.has("blocked"):
+		return [WAYPOINT_BLOCKED.get(String(flags["blocked"]), "No way there yet"), true]
+	if flags.has("stalled"):
+		return ["Stuck · the next claim keeps failing", true]
+	if place > 0:
+		return ["Next in line · one claims at a time", false]
+	return ["Claiming · spends manpower per tile", false]
+
+
+func _rotate(key: String) -> void:
+	_rotated.erase(key)
+	_rotated.append(key)
+
+
+func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
+	var key := _wp_key(entry)
+	var flags: Dictionary = _wp.get(key, {})
+	_wp[key] = flags
+	var target := state.index_of(entry)
+	if target < 0:
+		return PackedInt32Array()
+	if String(session.tile(target).get("ownerId", "")) == session.self_id:
+		_cancel_waypoint(entry, key)
+		return PackedInt32Array()
+	# A leg already sent is still landing.
+	if flags.has("last") and _pending(int(flags["last"])):
+		return _steps_of(flags.get("plan", {}))
+	if now < state._claim_hold_until:
+		return _steps_of(flags.get("plan", {}))
+	# A dead end searches the whole budget; it is tried again every 10 s
+	# rather than every tick (the web re-plans each tick).
+	if flags.has("blocked") and now < float(flags.get("replan_at", 0.0)):
+		return PackedInt32Array()
+	flags["replan_at"] = now + 10000.0
+	var plan := route.plan(target)
+	flags["plan"] = plan
+	if not bool(plan["reachable"]):
+		if plan.get("blockReason") == "TARGET_BARRIER":
+			var water: bool = route._known_terrain(target) in ["SEA", "COASTAL_SEA"]
+			session._note("Waypoint cancelled at %s — turned out to be impassable. Got as close as possible.%s" % [state.at(target), " Every island has a dock with a sea lane to another island." if water else ""], "info", target)
+			_cancel_waypoint(entry, key)
+			return PackedInt32Array()
+		if not flags.has("blocked"):
+			session._note("Expansion to %s is waiting: no way there yet.%s" % [state.at(target), " The others go first." if count > 1 else ""], "info", target)
+		flags["blocked"] = String(plan.get("blockReason", "NO_PATH"))
+		if count > 1:
+			flags.erase("last")
+			flags["retries"] = 0
+			_rotate(key)
+		return PackedInt32Array()
+	flags.erase("blocked")
+	var steps: Array = plan["steps"]
+	if steps.is_empty():
+		return PackedInt32Array()
+	var step: Dictionary = steps[0]
+	var hop := int(step["target"])
+	# Attacks on the way need the player's yes, given when Expand To was
+	# confirmed: the server keeps that plan's steps with the entry.
+	var approved := bool(entry.get("trackBarbarian", false)) or _plans_attack(entry)
+	flags["paused_attack"] = step["action"] == "ATTACK" and not approved
+	if bool(flags["paused_attack"]):
+		return _steps_of(plan)
+	var needed := maxi(int(step["manpowerCost"]), route.expand_cost(hop, int(step["origin"])))
+	flags["paused_mp"] = step["action"] == "EXPAND" and float(session.player.get("manpower", 0)) < needed
+	if bool(flags["paused_mp"]):
+		return _steps_of(plan)
+	if int(flags.get("last", -1)) == hop:
+		# Same leg again: ownership has not moved yet, or the server refuses it.
+		# Counted once the tile has had STALL_MS to change hands, since a busy
+		# client applies tile updates late.
+		if now - float(flags.get("sent_at", 0.0)) < STALL_MS:
+			return _steps_of(plan)
+		flags["retries"] = int(flags.get("retries", 0)) + 1
+		if int(flags["retries"]) > WAYPOINT_RETRIES:
+			flags["stalled"] = hop
+			if count > 1:
+				flags.erase("last")
+				flags["retries"] = 0
+				_rotate(key)
+		return _steps_of(plan)
+	flags["retries"] = 0
+	flags["last"] = hop
+	flags["sent_at"] = now
+	# A different leg than the one it halted on: the route moved on.
+	if int(flags.get("stalled", hop)) != hop:
+		flags.erase("stalled")
+	state._claim_hold_until = now + 1500.0
+	_send_leg(step)
+	return _steps_of(plan)
+
+
+func _send_leg(step: Dictionary) -> void:
+	var origin := int(step["origin"])
+	var hop := int(step["target"])
+	if step["action"] == "EXPAND":
+		session.advance("EXPAND", origin, hop)
+		return
+	# The web sends a waypoint's attack through its muster gate
+	# (processActionQueue); the gate raises or reuses a flag first.
+	var gate: Variant = state.get_parent().get("gate") if state.get_parent() != null else null
+	if gate is Object and (gate as Object).has_method("launch"):
+		(gate as Object).call("launch", origin, hop)
+	else:
+		session.advance("ATTACK", origin, hop)
+
+
+func _plans_attack(entry: Dictionary) -> bool:
+	var steps: Variant = entry.get("steps")
+	if steps is Array:
+		for step: Variant in steps:
+			if step is Dictionary and String(step.get("action", "")) == "ATTACK":
+				return true
+	return false
+
+
+func _pending(index: int) -> bool:
+	for id: String in session.actions:
+		if int(session.actions[id]["target"]) == index:
+			return true
+	for id: String in state.captures:
+		if int(state.captures[id]["target"]) == index:
+			return true
+	return false
+
+
+func _cancel_waypoint(entry: Dictionary, key: String) -> void:
+	_wp.erase(key)
+	_rotated.erase(key)
+	session.send("WAYPOINT_CANCEL", {"x": int(entry.get("x", 0)), "y": int(entry.get("y", 0))})
+
+
+func _steps_of(plan: Variant) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	if plan is Dictionary:
+		for step: Dictionary in plan.get("steps", []):
+			out.append(int(step["target"]))
+	return out
+
+
+## The planned legs to `target`, nearest first (empty when there is no way).
+## `_me` is unused; kept for callers written against the earlier land walk.
+func route_to(target: int) -> PackedInt32Array:
+	return _steps_of(route.plan(target))

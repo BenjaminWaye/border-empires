@@ -1,0 +1,4102 @@
+{
+ "modifiers": {
+  "PALISADE": [
+   [
+    "Defense",
+    "+35%"
+   ]
+  ],
+  "FORT": [
+   [
+    "Defense",
+    "2.5x"
+   ]
+  ],
+  "TITANIUM_BASTION": [
+   [
+    "Defense",
+    "4x"
+   ]
+  ],
+  "THUNDER_BASTION": [
+   [
+    "Defense",
+    "6.5x"
+   ]
+  ],
+  "OBSERVATORY": [
+   [
+    "Local vision",
+    "+10"
+   ],
+   [
+    "Crystal range",
+    "20 tiles"
+   ],
+   [
+    "Shields your tiles",
+    "20 tiles"
+   ]
+  ],
+  "SIEGE_BATTERY": [
+   [
+    "Offense",
+    "+60%"
+   ]
+  ],
+  "SIEGE_TOWER": [
+   [
+    "Offense",
+    "+80%"
+   ]
+  ],
+  "DREAD_TOWER": [
+   [
+    "Offense",
+    "+100%"
+   ]
+  ],
+  "RELAY_BEACON": [
+   [
+    "Reach",
+    "5 tiles"
+   ],
+   [
+    "Local vision",
+    "+5"
+   ]
+  ],
+  "HYDROGARDEN": [
+   [
+    "FOOD slot",
+    "+2"
+   ]
+  ],
+  "HYDROWORKS": [
+   [
+    "FOOD slots per boosted Hydrogarden",
+    "+2"
+   ]
+  ],
+  "MANUFACTORY": [
+   [
+    "Instant coin",
+    "+10 (once, on completion)"
+   ],
+   [
+    "Coin",
+    "+1/day"
+   ],
+   [
+    "Coin production",
+    "+10% town coin production per Manufactory"
+   ]
+  ],
+  "INCUBATION_ENGINE": [
+   [
+    "Population",
+    "+50,000 (once, on completion)"
+   ],
+   [
+    "Population growth",
+    "+10%"
+   ]
+  ],
+  "CENSUS_HALL": [
+   [
+    "Population per connected Incubation Engine",
+    "+20,000"
+   ],
+   [
+    "Town-tier upgrade cost",
+    "-25%"
+   ]
+  ],
+  "CLEARING_HOUSE": [
+   [
+    "Manufactory coin bonus per copy",
+    "+10% → +35%"
+   ]
+  ],
+  "TITANIUM_REFINERY": [
+   [
+    "Titanium slots per garrisoned field tile",
+    "+2"
+   ]
+  ],
+  "UMBRITE_REFINERY": [
+   [
+    "Umbrite slots per garrisoned field tile",
+    "+2"
+   ]
+  ],
+  "CRYSTAL_REFINERY": [
+   [
+    "Crystal slots per garrisoned field tile",
+    "+2"
+   ]
+  ],
+  "TITANIUM_SMELTER": [
+   [
+    "Titanium slots per processed field tile",
+    "+1"
+   ]
+  ],
+  "UMBRITE_DISTILLERY": [
+   [
+    "Umbrite slots per processed field tile",
+    "+1"
+   ]
+  ],
+  "CRYSTAL_CUTTER": [
+   [
+    "Crystal slots per processed field tile",
+    "+1"
+   ]
+  ],
+  "SKY_DOCK": [
+   [
+    "Area-strip range",
+    "30 tiles"
+   ]
+  ],
+  "AMBARIC_TRANSFORMER": [
+   [
+    "Power radius",
+    "30 tiles"
+   ]
+  ],
+  "UMBRITE_WORKS": [
+   [
+    "Refine mode supplies",
+    "+1 UMBRITE slot"
+   ]
+  ],
+  "HIGH_YIELD_UMBRITE_WORKS": [
+   [
+    "Refine mode supplies",
+    "+1 UMBRITE slot"
+   ]
+  ],
+  "TITANIUM_WORKS": [
+   [
+    "Refine mode supplies",
+    "+1 TITANIUM slot"
+   ]
+  ],
+  "HIGH_YIELD_TITANIUM_WORKS": [
+   [
+    "Refine mode supplies",
+    "+1 TITANIUM slot"
+   ]
+  ],
+  "AETHER_CONDENSER": [
+   [
+    "Refine mode supplies",
+    "+1 CRYSTAL slot"
+   ]
+  ],
+  "HIGH_YIELD_AETHER_CONDENSER": [
+   [
+    "Refine mode supplies",
+    "+1 CRYSTAL slot"
+   ]
+  ],
+  "TRADE_NEXUS": [
+   [
+    "Connected-town coin bonus",
+    "+50% / +40% / +30% (1st–3rd connected town)"
+   ]
+  ],
+  "ANCILLARY_DEPOT": [
+   [
+    "Manpower cap",
+    "+150"
+   ]
+  ],
+  "VIVARIUM": [
+   [
+    "Sedative biota slots covered",
+    "+1"
+   ]
+  ],
+  "HARBOR_EXCHANGE": [
+   [
+    "Coin / day per connected owned dock",
+    "+5 coin/day"
+   ]
+  ],
+  "NEURAL_WORKS": [
+   [
+    "Manpower per batch per Ancillary Factory in network",
+    "+24"
+   ]
+  ],
+  "MINISTRY_HALL": [
+   [
+    "Nearby town FOOD slot demand (10-tile radius)",
+    "-1 tier step"
+   ]
+  ],
+  "RESONANCE_GRID": [
+   [
+    "Bombardment block radius",
+    "30 tiles"
+   ]
+  ],
+  "ANCILLARY_FACTORY": [
+   [
+    "Manpower per batch empire-wide",
+    "+12"
+   ]
+  ],
+  "RESERVE_LATTICE": [
+   [
+    "Ancillary Factory local capacity rate",
+    "+150 cap +35% terrain-adjusted base capacity"
+   ]
+  ],
+  "TITANIUM_WEAPONS_FACTORY": [
+   [
+    "Empire attack",
+    "+2% per copy"
+   ],
+   [
+    "Empire defense",
+    "+3% per copy"
+   ]
+  ],
+  "UMBRITE_WEAPONS_FACTORY": [
+   [
+    "Empire attack",
+    "+3% per copy"
+   ],
+   [
+    "Empire defense",
+    "+2% per copy"
+   ]
+  ],
+  "IMPERIAL_EXCHANGE": [
+   [
+    "Rival coin levy (every 24h)",
+    "100%"
+   ]
+  ],
+  "SOVEREIGN_SIEGE_ENGINE": [
+   [
+    "Worldbreaker strike population loss",
+    "+30% for 1,000 coin"
+   ]
+  ],
+  "AEGIS_DOME": [
+   [
+    "Protection radius",
+    "25 tiles"
+   ],
+   [
+    "Aegis Lock duration",
+    "15m"
+   ]
+  ],
+  "ASTRAL_DOCK": [
+   [
+    "Full-map vision (24h)",
+    "Free"
+   ]
+  ],
+  "CENSUS_DIRECTORATE": [
+   [
+    "Manpower per batch per Manpower-branch building owned",
+    "+24"
+   ]
+  ],
+  "TITANIUM_LEVY": [
+   [
+    "Banked manpower converted to army (once)",
+    "+50%"
+   ]
+  ]
+ },
+ "categoryOrder": [
+  "military",
+  "resource",
+  "town_support",
+  "infrastructure",
+  "monument"
+ ],
+ "categoryLabels": {
+  "military": "Military",
+  "resource": "Resource",
+  "town_support": "Town Support",
+  "infrastructure": "Infrastructure",
+  "monument": "Monuments"
+ },
+ "actions": {
+  "build_fortification": {
+   "structure": "FORT",
+   "tech": null,
+   "category": "military",
+   "sortRank": 3,
+   "detail": "Fortify this tile — pick a tier. A Palisade (1.35x) needs no tech; Forts (2.5x and up) stop failed attacks from costing the origin tile.",
+   "art": {
+    "url": "/overlays/fort-ring-overlay-closed.svg",
+    "crop": [
+     0.016,
+     0.031,
+     0.969,
+     0.969
+    ],
+    "file": "overlays/fort-ring-overlay-closed.svg"
+   }
+  },
+  "build_observatory": {
+   "structure": "OBSERVATORY",
+   "tech": "crystal-lattices",
+   "category": "military",
+   "sortRank": 3,
+   "detail": "Extends local vision by 10 and protects your own tiles within 20 tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its 3 shots per 24h. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.",
+   "art": {
+    "url": "/overlays/observatory-overlay.svg",
+    "crop": [
+     0.326562,
+     0.054688,
+     0.346875,
+     0.890625
+    ],
+    "file": "overlays/observatory-overlay.svg"
+   }
+  },
+  "build_siege_camp": {
+   "structure": "SIEGE_BATTERY",
+   "tech": "leatherworking",
+   "category": "military",
+   "sortRank": 3,
+   "detail": "Adds an offensive staging point. Does not extend reach — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
+   "art": {
+    "url": "/overlays/siege-battery-overlay.svg",
+    "crop": [
+     0.054688,
+     0.124219,
+     0.890625,
+     0.751562
+    ],
+    "file": "overlays/siege-battery-overlay.svg"
+   }
+  },
+  "build_hydrogarden": {
+   "structure": "HYDROGARDEN",
+   "tech": "agriculture",
+   "category": "resource",
+   "sortRank": 2,
+   "detail": "Hydrogardens do not boost fish output.",
+   "art": {
+    "url": "/overlays/farm-hydroponic-overlay-1.svg",
+    "crop": [
+     0.172,
+     0.145,
+     0.656,
+     0.676
+    ],
+    "file": "overlays/farm-hydroponic-overlay-1.svg"
+   }
+  },
+  "build_hydroworks": {
+   "structure": "HYDROWORKS",
+   "tech": "irrigation",
+   "category": "infrastructure",
+   "sortRank": 0,
+   "detail": "Each of your Hydrogardens within 10 tiles gains +2 FOOD slots. Can go on any empty land tile you hold — no town, support or resource tile needed.",
+   "art": {
+    "url": "/overlays/town-district/hydroworks.svg",
+    "crop": [
+     0.04375,
+     0.234375,
+     0.9125,
+     0.760938
+    ],
+    "file": "overlays/town-district/hydroworks.svg"
+   }
+  },
+  "build_farm_plot": {
+   "structure": "FARM_PLOT",
+   "tech": null,
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Town folk farm a plain support tile: +1 FOOD slot. No tech or upkeep. Not on resource tiles.",
+   "art": {
+    "url": "/overlays/town-district/farm-plot.svg",
+    "crop": [
+     0.04375,
+     0.263281,
+     0.9125,
+     0.732031
+    ],
+    "file": "overlays/town-district/farm-plot.svg"
+   }
+  },
+  "build_hydrogarden_plot": {
+   "structure": "HYDROGARDEN_PLOT",
+   "tech": "agriculture",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Hyperfeed stock turns this Farm Plot into a Hydrogarden Plot: 3 FOOD slots in all, +2 near Hydroworks. Keeps its FOOD while upgrading.",
+   "art": {
+    "url": "/overlays/town-district/hydrogarden-plot.svg",
+    "crop": [
+     0.04375,
+     0.226563,
+     0.9125,
+     0.76875
+    ],
+    "file": "overlays/town-district/hydrogarden-plot.svg"
+   }
+  },
+  "build_manufactory": {
+   "structure": "MANUFACTORY",
+   "tech": "trade",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +1 coin/day, +10% town coin production, and +10 instant coin on completion (stacks with other Manufactories).",
+   "art": {
+    "url": "/overlays/town-district/manufactory.svg",
+    "crop": [
+     0.04375,
+     0.032031,
+     0.9125,
+     0.963281
+    ],
+    "file": "overlays/town-district/manufactory.svg"
+   }
+  },
+  "build_incubation_engine": {
+   "structure": "INCUBATION_ENGINE",
+   "tech": "pottery",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants an instant +50,000 population burst on completion, plus +10% ongoing population growth.",
+   "art": {
+    "url": "/overlays/town-district/incubation-engine.svg",
+    "crop": [
+     0.04375,
+     0.111719,
+     0.9125,
+     0.883594
+    ],
+    "file": "overlays/town-district/incubation-engine.svg"
+   }
+  },
+  "build_census_hall": {
+   "structure": "CENSUS_HALL",
+   "tech": null,
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +20,000 population per connected Incubation Engine and cuts this town's tier-upgrade coin cost by 25%.",
+   "art": {
+    "url": "/overlays/town-district/census-hall.svg",
+    "crop": [
+     0.04375,
+     0.092188,
+     0.9125,
+     0.903125
+    ],
+    "file": "overlays/town-district/census-hall.svg"
+   }
+  },
+  "build_clearing_house": {
+   "structure": "CLEARING_HOUSE",
+   "tech": "coinage",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Raises the coin bonus of every connected Manufactory from +10% to +35% per copy.",
+   "art": {
+    "url": "/overlays/town-district/clearing-house.svg",
+    "crop": [
+     0.04375,
+     0.122656,
+     0.9125,
+     0.872656
+    ],
+    "file": "overlays/town-district/clearing-house.svg"
+   }
+  },
+  "build_sky_dock": {
+   "structure": "SKY_DOCK",
+   "tech": "aeronautics",
+   "category": "military",
+   "sortRank": 1,
+   "detail": "Build a Sky Dock on empty garrisoned land. Bombard enemy tiles within 30 tiles for crystal.",
+   "art": {
+    "url": "/overlays/town-district/sky-dock.svg",
+    "crop": [
+     0.04375,
+     0.076563,
+     0.9125,
+     0.91875
+    ],
+    "file": "overlays/town-district/sky-dock.svg"
+   }
+  },
+  "build_ambaric_transformer": {
+   "structure": "AMBARIC_TRANSFORMER",
+   "tech": "plastics",
+   "category": "infrastructure",
+   "sortRank": 1,
+   "detail": "Late-game power node. Sky and monument structures in its radius stay online.",
+   "art": {
+    "url": "/overlays/town-district/ambaric-transformer.svg",
+    "crop": [
+     0.04375,
+     0.13125,
+     0.9125,
+     0.864063
+    ],
+    "file": "overlays/town-district/ambaric-transformer.svg"
+   }
+  },
+  "build_palisade": {
+   "structure": "PALISADE",
+   "tech": null,
+   "category": "military",
+   "sortRank": 3,
+   "detail": "Build a lighter fortification on this border or dock tile. Weaker than a full fort, but coin-only.",
+   "art": {
+    "url": "/overlays/palisade-ring-overlay-closed.svg",
+    "crop": [
+     0.016,
+     0.031,
+     0.969,
+     0.969
+    ],
+    "file": "overlays/palisade-ring-overlay-closed.svg"
+   }
+  },
+  "build_relay_beacon": {
+   "structure": "RELAY_BEACON",
+   "tech": null,
+   "category": "infrastructure",
+   "sortRank": 3,
+   "detail": "Build a Relay Beacon on this border or dock tile. First 5 Relay Beacons build instantly (50 manpower each, no FOOD slot cost); 6th onward requires 1 FOOD upkeep. Grants a smaller attack bonus than a full Siege Battery.",
+   "art": {
+    "url": "/overlays/relay-beacon-overlay.svg",
+    "crop": [
+     0.321875,
+     0.054688,
+     0.35625,
+     0.890625
+    ],
+    "file": "overlays/relay-beacon-overlay.svg"
+   }
+  },
+  "build_umbrite_works": {
+   "structure": "UMBRITE_WORKS",
+   "tech": "workshops",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Occupies 1 Umbrite slot on this support tile. Refine (default): 30 coin/day upkeep for 18 umbrite/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.",
+   "art": {
+    "url": "/overlays/town-district/umbrite-works.svg",
+    "crop": [
+     0.04375,
+     0.057031,
+     0.9125,
+     0.938281
+    ],
+    "file": "overlays/town-district/umbrite-works.svg"
+   }
+  },
+  "build_titanium_works": {
+   "structure": "TITANIUM_WORKS",
+   "tech": "alchemy",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Occupies 1 Titanium slot on this support tile. Refine (default): 30 coin/day upkeep for 18 titanium/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.",
+   "art": {
+    "url": "/overlays/town-district/titanium-works.svg",
+    "crop": [
+     0.04375,
+     0.142187,
+     0.9125,
+     0.853125
+    ],
+    "file": "overlays/town-district/titanium-works.svg"
+   }
+  },
+  "build_aether_condenser": {
+   "structure": "AETHER_CONDENSER",
+   "tech": "crystal-lattices",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Occupies 1 Crystal slot on this support tile. Refine (default): 40 coin/day upkeep for 12 crystal/day. Can be flipped to Sell off later: 10 coin/day from the slot instead.",
+   "art": {
+    "url": "/overlays/town-district/aether-condenser.svg",
+    "crop": [
+     0.04375,
+     0.04375,
+     0.9125,
+     0.951563
+    ],
+    "file": "overlays/town-district/aether-condenser.svg"
+   }
+  },
+  "build_trade_nexus": {
+   "structure": "TRADE_NEXUS",
+   "tech": "ledger-keeping",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Enables the road network itself — towns only share their connected-town income bonus with each other if at least one has a Trade Nexus built.",
+   "art": {
+    "url": "/overlays/town-district/trade-nexus.svg",
+    "crop": [
+     0.04375,
+     0.078125,
+     0.9125,
+     0.917188
+    ],
+    "file": "overlays/town-district/trade-nexus.svg"
+   }
+  },
+  "build_ancillary_depot": {
+   "structure": "ANCILLARY_DEPOT",
+   "tech": "organized-supply",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Manpower depot. Adds +150 manpower cap plus 10% of this town's terrain-adjusted base capacity, or 35% if a Reserve Lattice is in this town's connected network.",
+   "art": {
+    "url": "/overlays/town-district/ancillary-depot.svg",
+    "crop": [
+     0.04375,
+     0.190625,
+     0.9125,
+     0.804688
+    ],
+    "file": "overlays/town-district/ancillary-depot.svg"
+   }
+  },
+  "build_vivarium": {
+   "structure": "VIVARIUM",
+   "tech": "census-records",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Sealed biota dome. Covers 1 of this town's sedative biota slot, so a City, Great City or Metropolis needs that many fewer from your biota sites. Stacks: build one per slot the town needs.",
+   "art": {
+    "url": "/overlays/town-district/vivarium.svg",
+    "crop": [
+     0.04375,
+     0.182031,
+     0.9125,
+     0.813281
+    ],
+    "file": "overlays/town-district/vivarium.svg"
+   }
+  },
+  "build_harbor_exchange": {
+   "structure": "HARBOR_EXCHANGE",
+   "tech": "harborcraft",
+   "category": "infrastructure",
+   "sortRank": 1,
+   "detail": "Build on a garrisoned dock tile. Adds +5 coin / day per connected owned dock.",
+   "art": {
+    "url": "/overlays/harbor-exchange-overlay.svg",
+    "crop": [
+     0.054688,
+     0.128125,
+     0.890625,
+     0.74375
+    ],
+    "file": "overlays/harbor-exchange-overlay.svg"
+   }
+  },
+  "build_neural_works": {
+   "structure": "NEURAL_WORKS",
+   "tech": "global-trade-networks",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Build on a town support tile. Mustering hub: boosts outpost muster speed within 50 tiles, and adds +24 manpower per batch empire-wide for every connected Ancillary Factory.",
+   "art": {
+    "url": "/overlays/town-district/neural-works.svg",
+    "crop": [
+     0.04375,
+     0.110156,
+     0.9125,
+     0.885156
+    ],
+    "file": "overlays/town-district/neural-works.svg"
+   }
+  },
+  "build_imperial_exchange_part_1": {
+   "structure": "IMPERIAL_EXCHANGE_PART_1",
+   "tech": "urban-mintworks",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Golden Ledger, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/imperial-exchange-part-1.svg",
+    "crop": [
+     0.04375,
+     0.209375,
+     0.9125,
+     0.785938
+    ],
+    "file": "overlays/town-district/imperial-exchange-part-1.svg"
+   }
+  },
+  "build_imperial_exchange_part_2": {
+   "structure": "IMPERIAL_EXCHANGE_PART_2",
+   "tech": "urban-mintworks",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Counting Engine, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/imperial-exchange-part-2.svg",
+    "crop": [
+     0.04375,
+     0.253125,
+     0.9125,
+     0.742188
+    ],
+    "file": "overlays/town-district/imperial-exchange-part-2.svg"
+   }
+  },
+  "build_imperial_exchange_part_3": {
+   "structure": "IMPERIAL_EXCHANGE_PART_3",
+   "tech": "urban-mintworks",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Sovereign Seal, one of the Imperial Exchange's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/imperial-exchange-part-3.svg",
+    "crop": [
+     0.04375,
+     0.136719,
+     0.9125,
+     0.858594
+    ],
+    "file": "overlays/town-district/imperial-exchange-part-3.svg"
+   }
+  },
+  "build_sovereign_siege_engine_part_1": {
+   "structure": "SOVEREIGN_SIEGE_ENGINE_PART_1",
+   "tech": "world-engine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build The Long Barrel, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/sovereign-siege-engine-part-1.svg",
+    "crop": [
+     0.04375,
+     0.250781,
+     0.9125,
+     0.744531
+    ],
+    "file": "overlays/town-district/sovereign-siege-engine-part-1.svg"
+   }
+  },
+  "build_sovereign_siege_engine_part_2": {
+   "structure": "SOVEREIGN_SIEGE_ENGINE_PART_2",
+   "tech": "world-engine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Fracture Core, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/sovereign-siege-engine-part-2.svg",
+    "crop": [
+     0.04375,
+     0.057813,
+     0.9125,
+     0.9375
+    ],
+    "file": "overlays/town-district/sovereign-siege-engine-part-2.svg"
+   }
+  },
+  "build_sovereign_siege_engine_part_3": {
+   "structure": "SOVEREIGN_SIEGE_ENGINE_PART_3",
+   "tech": "world-engine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Sky-Marking Array, one of the Sovereign Siege Engine's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/sovereign-siege-engine-part-3.svg",
+    "crop": [
+     0.04375,
+     0.079687,
+     0.9125,
+     0.915625
+    ],
+    "file": "overlays/town-district/sovereign-siege-engine-part-3.svg"
+   }
+  },
+  "build_aegis_dome_part_1": {
+   "structure": "AEGIS_DOME_PART_1",
+   "tech": "aegis-dome",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Shield Lattice, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/aegis-dome-part-1.svg",
+    "crop": [
+     0.04375,
+     0.253906,
+     0.9125,
+     0.741406
+    ],
+    "file": "overlays/town-district/aegis-dome-part-1.svg"
+   }
+  },
+  "build_aegis_dome_part_2": {
+   "structure": "AEGIS_DOME_PART_2",
+   "tech": "aegis-dome",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Ward Anchor, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/aegis-dome-part-2.svg",
+    "crop": [
+     0.04375,
+     0.096875,
+     0.9125,
+     0.898438
+    ],
+    "file": "overlays/town-district/aegis-dome-part-2.svg"
+   }
+  },
+  "build_aegis_dome_part_3": {
+   "structure": "AEGIS_DOME_PART_3",
+   "tech": "aegis-dome",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Aegis Crown, one of the Aegis Dome's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/aegis-dome-part-3.svg",
+    "crop": [
+     0.04375,
+     0.174219,
+     0.9125,
+     0.821094
+    ],
+    "file": "overlays/town-district/aegis-dome-part-3.svg"
+   }
+  },
+  "build_astral_dock_part_1": {
+   "structure": "ASTRAL_DOCK_PART_1",
+   "tech": "astral-dock",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Launch Cradle, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/astral-dock-part-1.svg",
+    "crop": [
+     0.04375,
+     0.194531,
+     0.9125,
+     0.800781
+    ],
+    "file": "overlays/town-district/astral-dock-part-1.svg"
+   }
+  },
+  "build_astral_dock_part_2": {
+   "structure": "ASTRAL_DOCK_PART_2",
+   "tech": "astral-dock",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Orbital Array, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/astral-dock-part-2.svg",
+    "crop": [
+     0.04375,
+     0.089063,
+     0.9125,
+     0.90625
+    ],
+    "file": "overlays/town-district/astral-dock-part-2.svg"
+   }
+  },
+  "build_astral_dock_part_3": {
+   "structure": "ASTRAL_DOCK_PART_3",
+   "tech": "astral-dock",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Aether Sail, one of the Astral Dock's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/astral-dock-part-3.svg",
+    "crop": [
+     0.04375,
+     0,
+     0.9125,
+     0.995313
+    ],
+    "file": "overlays/town-district/astral-dock-part-3.svg"
+   }
+  },
+  "build_census_directorate_part_1": {
+   "structure": "CENSUS_DIRECTORATE_PART_1",
+   "tech": "demographic-registry",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Census Engine, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/census-directorate-part-1.svg",
+    "crop": [
+     0.04375,
+     0.171094,
+     0.9125,
+     0.824219
+    ],
+    "file": "overlays/town-district/census-directorate-part-1.svg"
+   }
+  },
+  "build_census_directorate_part_2": {
+   "structure": "CENSUS_DIRECTORATE_PART_2",
+   "tech": "demographic-registry",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Registry Vault, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/census-directorate-part-2.svg",
+    "crop": [
+     0.04375,
+     0.184375,
+     0.9125,
+     0.810938
+    ],
+    "file": "overlays/town-district/census-directorate-part-2.svg"
+   }
+  },
+  "build_census_directorate_part_3": {
+   "structure": "CENSUS_DIRECTORATE_PART_3",
+   "tech": "demographic-registry",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Levy Charter, one of the Census Directorate's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/census-directorate-part-3.svg",
+    "crop": [
+     0.04375,
+     0.088281,
+     0.9125,
+     0.907031
+    ],
+    "file": "overlays/town-district/census-directorate-part-3.svg"
+   }
+  },
+  "build_titanium_levy_part_1": {
+   "structure": "TITANIUM_LEVY_PART_1",
+   "tech": "grand-levy-doctrine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Muster Klaxon, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/titanium-levy-part-1.svg",
+    "crop": [
+     0.04375,
+     0.196875,
+     0.9125,
+     0.798438
+    ],
+    "file": "overlays/town-district/titanium-levy-part-1.svg"
+   }
+  },
+  "build_titanium_levy_part_2": {
+   "structure": "TITANIUM_LEVY_PART_2",
+   "tech": "grand-levy-doctrine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Titanium Standard, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/titanium-levy-part-2.svg",
+    "crop": [
+     0.04375,
+     0.075,
+     0.9125,
+     0.920313
+    ],
+    "file": "overlays/town-district/titanium-levy-part-2.svg"
+   }
+  },
+  "build_titanium_levy_part_3": {
+   "structure": "TITANIUM_LEVY_PART_3",
+   "tech": "grand-levy-doctrine",
+   "category": "monument",
+   "sortRank": 0,
+   "detail": "Build the Levy Writ, one of The Titanium Levy's 3 unique components, in a Great City or Monumental City.",
+   "art": {
+    "url": "/overlays/town-district/titanium-levy-part-3.svg",
+    "crop": [
+     0.04375,
+     0.208594,
+     0.9125,
+     0.786719
+    ],
+    "file": "overlays/town-district/titanium-levy-part-3.svg"
+   }
+  },
+  "build_imperial_exchange": {
+   "structure": "IMPERIAL_EXCHANGE",
+   "tech": "urban-mintworks",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Imperial Exchange after finishing three parts.",
+   "art": {
+    "url": "/overlays/imperial-exchange-overlay.svg",
+    "crop": [
+     0.054688,
+     0.073438,
+     0.890625,
+     0.853125
+    ],
+    "file": "overlays/imperial-exchange-overlay.svg"
+   }
+  },
+  "build_sovereign_siege_engine": {
+   "structure": "SOVEREIGN_SIEGE_ENGINE",
+   "tech": "world-engine",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Sovereign Siege Engine after finishing three parts.",
+   "art": {
+    "url": "/overlays/sovereign-siege-engine-overlay.svg",
+    "crop": [
+     0.054688,
+     0.067187,
+     0.890625,
+     0.865625
+    ],
+    "file": "overlays/sovereign-siege-engine-overlay.svg"
+   }
+  },
+  "build_aegis_dome": {
+   "structure": "AEGIS_DOME",
+   "tech": "aegis-dome",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Aegis Dome after finishing three parts.",
+   "art": {
+    "url": "/overlays/aegis-dome-overlay.svg",
+    "crop": [
+     0.054688,
+     0.11875,
+     0.890625,
+     0.7625
+    ],
+    "file": "overlays/aegis-dome-overlay.svg"
+   }
+  },
+  "build_astral_dock": {
+   "structure": "ASTRAL_DOCK",
+   "tech": "astral-dock",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Astral Dock after finishing three parts.",
+   "art": {
+    "url": "/overlays/astral-dock-overlay.svg",
+    "crop": [
+     0.063281,
+     0.054688,
+     0.873438,
+     0.890625
+    ],
+    "file": "overlays/astral-dock-overlay.svg"
+   }
+  },
+  "build_census_directorate": {
+   "structure": "CENSUS_DIRECTORATE",
+   "tech": "demographic-registry",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Census Directorate after finishing three parts.",
+   "art": {
+    "url": "/overlays/census-directorate-overlay.svg",
+    "crop": [
+     0.107813,
+     0.054688,
+     0.784375,
+     0.890625
+    ],
+    "file": "overlays/census-directorate-overlay.svg"
+   }
+  },
+  "build_titanium_levy": {
+   "structure": "TITANIUM_LEVY",
+   "tech": "grand-levy-doctrine",
+   "category": "monument",
+   "sortRank": 1,
+   "detail": "Place the final Titanium Levy after finishing three parts.",
+   "art": {
+    "url": "/overlays/titanium-levy-overlay.svg",
+    "crop": [
+     0.085156,
+     0.054688,
+     0.829687,
+     0.890625
+    ],
+    "file": "overlays/titanium-levy-overlay.svg"
+   }
+  },
+  "build_ministry_hall": {
+   "structure": "MINISTRY_HALL",
+   "tech": "civil-service",
+   "category": "infrastructure",
+   "sortRank": 1,
+   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Metropolis each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
+   "art": {
+    "url": "/overlays/town-district/ministry-hall.svg",
+    "crop": [
+     0.04375,
+     0.110156,
+     0.9125,
+     0.885156
+    ],
+    "file": "overlays/town-district/ministry-hall.svg"
+   }
+  },
+  "build_resonance_grid": {
+   "structure": "RESONANCE_GRID",
+   "tech": "radar",
+   "category": "military",
+   "sortRank": 1,
+   "detail": "Resonance grid. Blocks enemy sky bombardment within 30 tiles and reveals the attack origin.",
+   "art": {
+    "url": "/overlays/town-district/resonance-grid.svg",
+    "crop": [
+     0.04375,
+     0.189062,
+     0.9125,
+     0.80625
+    ],
+    "file": "overlays/town-district/resonance-grid.svg"
+   }
+  },
+  "build_titanium_weapons_factory": {
+   "structure": "TITANIUM_WEAPONS_FACTORY",
+   "tech": "masonry",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Military-industrial structure. Grants +1.5% attack / +3% defense per copy, empire-wide. No per-town limit, but cost rises with each one you own.",
+   "art": {
+    "url": "/overlays/town-district/titanium-weapons-factory.svg",
+    "crop": [
+     0.04375,
+     0.136719,
+     0.9125,
+     0.858594
+    ],
+    "file": "overlays/town-district/titanium-weapons-factory.svg"
+   }
+  },
+  "build_umbrite_weapons_factory": {
+   "structure": "UMBRITE_WEAPONS_FACTORY",
+   "tech": "leatherworking",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Military-industrial structure. Grants +3% attack / +1.5% defense per copy, empire-wide. No per-town limit, but cost rises with each one you own.",
+   "art": {
+    "url": "/overlays/town-district/umbrite-weapons-factory.svg",
+    "crop": [
+     0.04375,
+     0.14375,
+     0.9125,
+     0.851563
+    ],
+    "file": "overlays/town-district/umbrite-weapons-factory.svg"
+   }
+  },
+  "build_reserve_lattice": {
+   "structure": "RESERVE_LATTICE",
+   "tech": "conveyor-networks",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Network amplifier. Each Ancillary Depot in this town's connected network adds 35% of its town's terrain-adjusted base capacity to your manpower cap, instead of 10%. One per connected-town network.",
+   "art": {
+    "url": "/overlays/town-district/reserve-lattice.svg",
+    "crop": [
+     0.04375,
+     0.13125,
+     0.9125,
+     0.864063
+    ],
+    "file": "overlays/town-district/reserve-lattice.svg"
+   }
+  },
+  "build_ancillary_factory": {
+   "structure": "ANCILLARY_FACTORY",
+   "tech": "remade-concordat",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "Raises manpower regeneration across your whole empire: +12 manpower per batch, plus +24 more if a Neural Works is in this town's connected network. One per town.",
+   "art": {
+    "url": "/overlays/town-district/ancillary-factory.svg",
+    "crop": [
+     0.04375,
+     0.235156,
+     0.9125,
+     0.760156
+    ],
+    "file": "overlays/town-district/ancillary-factory.svg"
+   }
+  },
+  "build_lockworks_port": {
+   "structure": null,
+   "tech": "port-infrastructure",
+   "category": "infrastructure",
+   "sortRank": 99,
+   "detail": "Upgrade a Harbor Exchange into a Lockworks Port with stronger dock-route income and storage.",
+   "art": null
+  },
+  "build_cultivation_estate": {
+   "structure": "CULTIVATION_ESTATE",
+   "tech": "frontier-concessions",
+   "category": "resource",
+   "sortRank": 2,
+   "detail": "Build on this sedative biota deposit. House-supplied intoxicants keep the civilians of large towns dependent and in place.",
+   "art": {
+    "url": "/overlays/cultivation-estate-overlay.svg",
+    "crop": [
+     0.032031,
+     0.067187,
+     0.935938,
+     0.932813
+    ],
+    "file": "overlays/cultivation-estate-overlay.svg"
+   }
+  },
+  "build_reclamation_works": {
+   "structure": "RECLAMATION_WORKS",
+   "tech": "trade",
+   "category": "resource",
+   "sortRank": 2,
+   "detail": "Build on this precursor salvage deposit. Finite Concordance components, fitted to House arms or shipped to the Court.",
+   "art": {
+    "url": "/overlays/reclamation-works-overlay.svg",
+    "crop": [
+     0.078125,
+     0.028125,
+     0.84375,
+     0.935938
+    ],
+    "file": "overlays/reclamation-works-overlay.svg"
+   }
+  },
+  "build_titanium_refinery": {
+   "structure": "TITANIUM_REFINERY",
+   "tech": "mining",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/titanium-refinery.svg",
+    "crop": [
+     0.04375,
+     0.047656,
+     0.9125,
+     0.947656
+    ],
+    "file": "overlays/town-district/titanium-refinery.svg"
+   }
+  },
+  "build_umbrite_refinery": {
+   "structure": "UMBRITE_REFINERY",
+   "tech": "leatherworking",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/umbrite-refinery.svg",
+    "crop": [
+     0.04375,
+     0.094531,
+     0.9125,
+     0.900781
+    ],
+    "file": "overlays/town-district/umbrite-refinery.svg"
+   }
+  },
+  "build_crystal_refinery": {
+   "structure": "CRYSTAL_REFINERY",
+   "tech": "mining",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/crystal-refinery.svg",
+    "crop": [
+     0.04375,
+     0.229687,
+     0.9125,
+     0.765625
+    ],
+    "file": "overlays/town-district/crystal-refinery.svg"
+   }
+  },
+  "build_titanium_smelter": {
+   "structure": "TITANIUM_SMELTER",
+   "tech": "industrial-extraction",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/titanium-smelter.svg",
+    "crop": [
+     0.04375,
+     0.200781,
+     0.9125,
+     0.794531
+    ],
+    "file": "overlays/town-district/titanium-smelter.svg"
+   }
+  },
+  "build_umbrite_distillery": {
+   "structure": "UMBRITE_DISTILLERY",
+   "tech": "industrial-extraction",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/umbrite-distillery.svg",
+    "crop": [
+     0.04375,
+     0.214062,
+     0.9125,
+     0.78125
+    ],
+    "file": "overlays/town-district/umbrite-distillery.svg"
+   }
+  },
+  "build_crystal_cutter": {
+   "structure": "CRYSTAL_CUTTER",
+   "tech": "industrial-extraction",
+   "category": "town_support",
+   "sortRank": 0,
+   "detail": "",
+   "art": {
+    "url": "/overlays/town-district/crystal-cutter.svg",
+    "crop": [
+     0.04375,
+     0.15,
+     0.9125,
+     0.845313
+    ],
+    "file": "overlays/town-district/crystal-cutter.svg"
+   }
+  },
+  "build_afc": {
+   "structure": null,
+   "tech": null,
+   "category": "infrastructure",
+   "sortRank": 99,
+   "detail": "",
+   "art": {
+    "url": "/icons/simple/afc.svg",
+    "crop": [
+     0.094,
+     0.015,
+     0.813,
+     0.923
+    ],
+    "file": "simple/afc.svg"
+   }
+  }
+ },
+ "variants": {
+  "build_fortification": {
+   "PALISADE": "Upgrade this Palisade to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
+   "FORT": "Upgrade this Fort to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
+   "TITANIUM_BASTION": "Upgrade this Titanium Bastion to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.",
+   "THUNDER_BASTION": "Upgrade this Thunder Bastion to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots."
+  },
+  "build_siege_camp": {
+   "SIEGE_BATTERY": "Upgrade this Siege Battery to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.",
+   "SIEGE_TOWER": "Upgrade this Siege Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.",
+   "DREAD_TOWER": "Upgrade this Dread Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots."
+  },
+  "build_siege_camp_beacon": "Turn this Relay Beacon into a siege structure — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
+  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +1 coin/day, +35% town coin production, and +10 instant coin on completion (stacks with other Manufactories)."
+ },
+ "structures": {
+  "PALISADE": {
+   "name": "Palisade",
+   "kind": "FORT",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "manpower": 30,
+   "buildMs": 60000,
+   "speedKey": "fortBuildSpeedMult",
+   "manpowerKey": "fortBuildManpowerCostMult",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "FORT": {
+   "name": "Fort",
+   "kind": "FORT",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "fortBuildSpeedMult",
+   "manpowerKey": "fortBuildManpowerCostMult",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 TITANIUM slot"
+   ]
+  },
+  "TITANIUM_BASTION": {
+   "name": "Titanium Bastion",
+   "kind": "FORT",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": null,
+   "manpower": 0,
+   "buildMs": 0,
+   "speedKey": "fortBuildSpeedMult",
+   "manpowerKey": "fortBuildManpowerCostMult",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 2
+    }
+   ],
+   "upkeep": [
+    "2 TITANIUM slots"
+   ]
+  },
+  "THUNDER_BASTION": {
+   "name": "Thunder Bastion",
+   "kind": "FORT",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": null,
+   "manpower": 0,
+   "buildMs": 0,
+   "speedKey": "fortBuildSpeedMult",
+   "manpowerKey": "fortBuildManpowerCostMult",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 TITANIUM slots"
+   ]
+  },
+  "OBSERVATORY": {
+   "name": "Aether Tower",
+   "kind": "OBSERVATORY",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "doubling"
+    }
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": null,
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "SIEGE_BATTERY": {
+   "name": "Siege Battery",
+   "kind": "OUTPOST",
+   "showOn": [
+    "settled",
+    "frontier",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "manpower": 60,
+   "buildMs": 60000,
+   "speedKey": "outpostDeploymentSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 UMBRITE slot"
+   ]
+  },
+  "SIEGE_TOWER": {
+   "name": "Siege Tower",
+   "kind": "OUTPOST",
+   "showOn": [
+    "settled",
+    "frontier",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": null,
+   "manpower": 0,
+   "buildMs": 0,
+   "speedKey": "outpostDeploymentSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 2
+    }
+   ],
+   "upkeep": [
+    "2 UMBRITE slots"
+   ]
+  },
+  "DREAD_TOWER": {
+   "name": "Dread Tower",
+   "kind": "OUTPOST",
+   "showOn": [
+    "settled",
+    "frontier",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 3,
+   "gold": null,
+   "manpower": 0,
+   "buildMs": 0,
+   "speedKey": "outpostDeploymentSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 3
+    }
+   ],
+   "upkeep": [
+    "3 UMBRITE slots"
+   ]
+  },
+  "RELAY_BEACON": {
+   "name": "Relay Beacon",
+   "kind": "OUTPOST",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "infrastructure",
+   "sortRank": 3,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 100,
+   "buildMs": 0,
+   "speedKey": "relayBeaconBuildSpeedMult",
+   "manpowerKey": "relayBeaconBuildManpowerCostMult",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "HYDROGARDEN": {
+   "name": "Hydrogarden",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "resource"
+   ],
+   "resourceTypes": [
+    "FARM"
+   ],
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "resource",
+   "sortRank": 2,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "HYDROWORKS": {
+   "name": "Hydroworks",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "infrastructure",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "FARM_PLOT": {
+   "name": "Farm Plot",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": true,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "HYDROGARDEN_PLOT": {
+   "name": "Hydrogarden Plot",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": true,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "CULTIVATION_ESTATE": {
+   "name": "Cultivation Estate",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "resource"
+   ],
+   "resourceTypes": [
+    "LUXURY_BIOTA"
+   ],
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "resource",
+   "sortRank": 2,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 33,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "RECLAMATION_WORKS": {
+   "name": "Reclamation Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "resource"
+   ],
+   "resourceTypes": [
+    "PRECURSOR_SALVAGE"
+   ],
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "resource",
+   "sortRank": 2,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 60,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": []
+  },
+  "MANUFACTORY": {
+   "name": "Manufactory",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "INCUBATION_ENGINE": {
+   "name": "Incubation Engine",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "CENSUS_HALL": {
+   "name": "Census Hall",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "CLEARING_HOUSE": {
+   "name": "Clearing House",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "TITANIUM_REFINERY": {
+   "name": "Titanium Refinery",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "UMBRITE_REFINERY": {
+   "name": "Umbrite Refinery",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "CRYSTAL_REFINERY": {
+   "name": "Crystal Refinery",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 80,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "TITANIUM_SMELTER": {
+   "name": "Titanium Smelter",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "UMBRITE_DISTILLERY": {
+   "name": "Umbrite Distillery",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "CRYSTAL_CUTTER": {
+   "name": "Crystal Cutter",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "SKY_DOCK": {
+   "name": "Sky Dock",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "doubling"
+    }
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 3
+    }
+   ],
+   "upkeep": [
+    "3 CRYSTAL slots"
+   ]
+  },
+  "AMBARIC_TRANSFORMER": {
+   "name": "Ambaric Transformer",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "infrastructure",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.15
+    }
+   },
+   "manpower": 400,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot",
+    "1 CRYSTAL slot"
+   ]
+  },
+  "UMBRITE_WORKS": {
+   "name": "Umbrite Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 UMBRITE slot",
+    "30 coin/day"
+   ]
+  },
+  "HIGH_YIELD_UMBRITE_WORKS": {
+   "name": "High-Yield Umbrite Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 UMBRITE slot",
+    "45 coin/day"
+   ]
+  },
+  "TITANIUM_WORKS": {
+   "name": "Titanium Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 TITANIUM slot",
+    "30 coin/day"
+   ]
+  },
+  "HIGH_YIELD_TITANIUM_WORKS": {
+   "name": "High-Yield Titanium Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 TITANIUM slot",
+    "45 coin/day"
+   ]
+  },
+  "AETHER_CONDENSER": {
+   "name": "Aether Condenser",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 CRYSTAL slot",
+    "40 coin/day"
+   ]
+  },
+  "HIGH_YIELD_AETHER_CONDENSER": {
+   "name": "High-Yield Aether Condenser",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [],
+   "upkeep": [
+    "1 CRYSTAL slot",
+    "60 coin/day"
+   ]
+  },
+  "TRADE_NEXUS": {
+   "name": "Trade Nexus",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "ANCILLARY_DEPOT": {
+   "name": "Ancillary Depot",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "VIVARIUM": {
+   "name": "Vivarium",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 200,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "HARBOR_EXCHANGE": {
+   "name": "Harbor Exchange",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "infrastructure",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 100,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "NEURAL_WORKS": {
+   "name": "Neural Works",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot",
+    "1 CRYSTAL slot"
+   ]
+  },
+  "MINISTRY_HALL": {
+   "name": "Ministry Hall",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "infrastructure",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "RESONANCE_GRID": {
+   "name": "Resonance Grid",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "military",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot",
+    "1 CRYSTAL slot"
+   ]
+  },
+  "ANCILLARY_FACTORY": {
+   "name": "Ancillary Factory",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 150,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot"
+   ]
+  },
+  "RESERVE_LATTICE": {
+   "name": "Reserve Lattice",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 300,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 FOOD slot",
+    "1 CRYSTAL slot"
+   ]
+  },
+  "TITANIUM_WEAPONS_FACTORY": {
+   "name": "Titanium Weapons Factory",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 100,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 TITANIUM slot"
+   ]
+  },
+  "UMBRITE_WEAPONS_FACTORY": {
+   "name": "Umbrite Weapons Factory",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "town_support",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 100,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 UMBRITE slot"
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_1": {
+   "name": "Golden Ledger",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_2": {
+   "name": "Counting Engine",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_3": {
+   "name": "Sovereign Seal",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_1": {
+   "name": "The Long Barrel",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_2": {
+   "name": "Fracture Core",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_3": {
+   "name": "Sky-Marking Array",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "AEGIS_DOME_PART_1": {
+   "name": "Shield Lattice",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "AEGIS_DOME_PART_2": {
+   "name": "Ward Anchor",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "AEGIS_DOME_PART_3": {
+   "name": "Aegis Crown",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "ASTRAL_DOCK_PART_1": {
+   "name": "Launch Cradle",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "ASTRAL_DOCK_PART_2": {
+   "name": "Orbital Array",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "ASTRAL_DOCK_PART_3": {
+   "name": "Aether Sail",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_1": {
+   "name": "Census Engine",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_2": {
+   "name": "Registry Vault",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_3": {
+   "name": "Levy Charter",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "TITANIUM_LEVY_PART_1": {
+   "name": "Muster Klaxon",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "TITANIUM_LEVY_PART_2": {
+   "name": "Titanium Standard",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "TITANIUM_LEVY_PART_3": {
+   "name": "Levy Writ",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "town",
+    "support"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": true,
+   "category": "monument",
+   "sortRank": 0,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1000,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ],
+   "upkeep": [
+    "1 CRYSTAL slot"
+   ]
+  },
+  "IMPERIAL_EXCHANGE": {
+   "name": "Imperial Exchange",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE": {
+   "name": "Sovereign Siege Engine",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  },
+  "AEGIS_DOME": {
+   "name": "Aegis Dome",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  },
+  "ASTRAL_DOCK": {
+   "name": "Astral Dock",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  },
+  "CENSUS_DIRECTORATE": {
+   "name": "Census Directorate",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  },
+  "TITANIUM_LEVY": {
+   "name": "The Titanium Levy",
+   "kind": "ECONOMIC",
+   "showOn": [
+    "settled",
+    "resource",
+    "town",
+    "support",
+    "dock"
+   ],
+   "resourceTypes": null,
+   "excludesResourceTiles": false,
+   "requiresTownOrSupport": false,
+   "category": "monument",
+   "sortRank": 1,
+   "gold": {
+    "base": 0,
+    "scaling": null
+   },
+   "manpower": 1600,
+   "buildMs": 60000,
+   "speedKey": "economicStructureBuildSpeedMult",
+   "manpowerKey": null,
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ],
+   "upkeep": [
+    "4 CRYSTAL slots"
+   ]
+  }
+ },
+ "fortTiers": {
+  "PALISADE": {
+   "variant": "PALISADE",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 30,
+   "defenseMult": 1.35,
+   "label": "Palisade",
+   "tech": null,
+   "stat": "Defense ×1.35 · perimeter ×1.12, 1 tile out",
+   "buildMs": 60000
+  },
+  "FORT": {
+   "variant": "FORT",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 300,
+   "defenseMult": 2.5,
+   "label": "Fort",
+   "tech": null,
+   "stat": "Defense ×2.50 · perimeter ×1.50, 2 tiles out",
+   "buildMs": 60000
+  },
+  "TITANIUM_BASTION": {
+   "variant": "TITANIUM_BASTION",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 480,
+   "defenseMult": 4,
+   "label": "Titanium Bastion",
+   "tech": "fortified-walls",
+   "stat": "Defense ×4.00 · perimeter ×1.75, 2 tiles out",
+   "buildMs": 60000
+  },
+  "THUNDER_BASTION": {
+   "variant": "THUNDER_BASTION",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 960,
+   "defenseMult": 6.5,
+   "label": "Thunder Bastion",
+   "tech": "steelworking",
+   "stat": "Defense ×6.50 · perimeter ×2.10, 2 tiles out",
+   "buildMs": 60000
+  }
+ },
+ "siegeTiers": {
+  "SIEGE_BATTERY": {
+   "variant": "SIEGE_BATTERY",
+   "gold": 0,
+   "umbrite": 45,
+   "titanium": 0,
+   "manpower": 60,
+   "attackMult": 1.6,
+   "label": "Siege Battery",
+   "tech": null,
+   "stat": "Attack ×1.60",
+   "buildMs": 60000
+  },
+  "SIEGE_TOWER": {
+   "variant": "SIEGE_TOWER",
+   "gold": 0,
+   "umbrite": 90,
+   "titanium": 0,
+   "manpower": 120,
+   "attackMult": 1.8,
+   "label": "Siege Tower",
+   "tech": "siegecraft",
+   "stat": "Attack ×1.80",
+   "buildMs": 60000
+  },
+  "DREAD_TOWER": {
+   "variant": "DREAD_TOWER",
+   "gold": 0,
+   "umbrite": 140,
+   "titanium": 0,
+   "manpower": 240,
+   "attackMult": 2,
+   "label": "Dread Tower",
+   "tech": "standing-army",
+   "stat": "Attack ×2.00",
+   "buildMs": 60000
+  }
+ },
+ "networks": {
+  "LUXURY_BIOTA": {
+   "building": "CULTIVATION_ESTATE",
+   "buildingName": "Cultivation Estate",
+   "tech": "frontier-concessions",
+   "effect": "Supplies 2 biota slots. Each slot lets a City, Great City or Metropolis give one more tier of manpower.",
+   "action": "build_cultivation_estate"
+  },
+  "PRECURSOR_SALVAGE": {
+   "building": "RECLAMATION_WORKS",
+   "buildingName": "Reclamation Works",
+   "tech": "trade",
+   "effect": "+1% attack and defense while it holds loads (up to +10%). Ship a load to the Court for an Imperial delivery.",
+   "action": "build_reclamation_works"
+  }
+ },
+ "effects": {
+  "OBSERVATORY": "+10 vision",
+  "SKY_DOCK": "30-tile bombard range • 200 crystal + 5k coin/shot • 20m cooldown",
+  "AMBARIC_TRANSFORMER": "powers nearby late structures",
+  "RESONANCE_GRID": "blocks bombardment within 30 tiles",
+  "MINISTRY_HALL": "reduces local town FOOD-slot demand",
+  "HYDROWORKS": "every Hydrogarden within 10 tiles gains +2 FOOD slots",
+  "TITANIUM_WEAPONS_FACTORY": "Arsenal District concentration amplifies all factories assigned to this town • +1.5% attack / +3% defense per copy",
+  "UMBRITE_WEAPONS_FACTORY": "Arsenal District concentration amplifies all factories assigned to this town • +3% attack / +1.5% defense per copy",
+  "MANUFACTORY": "+10% town coin production (stacks)",
+  "MANUFACTORY_CLEARING": "+35% town coin production (stacks)",
+  "INCUBATION_ENGINE": "+50,000 population burst on completion (one-time)",
+  "CENSUS_HALL": "+25% town growth",
+  "CLEARING_HOUSE": "connected Manufactory coin bonus: +10% → +35% per copy",
+  "TRADE_NEXUS": "+25% connected-town bonus",
+  "NEURAL_WORKS": "amplifies every Ancillary Factory in this connected-town network (+24 manpower per batch each) • boosts outpost muster within 50 tiles • one per connected-town network",
+  "RESERVE_LATTICE": "changes connected Ancillary Depots to +150 cap and +35% of local terrain-adjusted base capacity • one per connected-town network",
+  "ANCILLARY_FACTORY": "+12 manpower per batch empire-wide, +24 per batch if a Neural Works is in this town's connected network",
+  "HARBOR_EXCHANGE": "+1440 coin/day per connected dock",
+  "ANCILLARY_DEPOT": "+150 manpower cap plus +10% of this town's terrain-adjusted base capacity • +35% instead when covered by a Reserve Lattice network",
+  "VIVARIUM": "covers 1 of this town's sedative biota slot, so it needs one less from biota sites",
+  "HYDROGARDEN": "+2 FOOD slot",
+  "FARM_PLOT": "+1 FOOD slot",
+  "HYDROGARDEN_PLOT": "+3 FOOD slots",
+  "MONUMENT_FINAL": "build 3 parts first",
+  "CULTIVATION_ESTATE": "Supplies 2 biota slots. Each slot lets a City, Great City or Metropolis give one more tier of manpower.",
+  "RECLAMATION_WORKS": "+1% attack and defense while it holds loads (up to +10%). Ship a load to the Court for an Imperial delivery."
+ },
+ "monumentParts": [
+  {
+   "actionId": "build_imperial_exchange_part_1",
+   "structureType": "IMPERIAL_EXCHANGE_PART_1",
+   "actionLabel": "Build Golden Ledger",
+   "techId": "urban-mintworks",
+   "techLabel": "Imperial Exchange",
+   "monumentLabel": "Imperial Exchange"
+  },
+  {
+   "actionId": "build_imperial_exchange_part_2",
+   "structureType": "IMPERIAL_EXCHANGE_PART_2",
+   "actionLabel": "Build Counting Engine",
+   "techId": "urban-mintworks",
+   "techLabel": "Imperial Exchange",
+   "monumentLabel": "Imperial Exchange"
+  },
+  {
+   "actionId": "build_imperial_exchange_part_3",
+   "structureType": "IMPERIAL_EXCHANGE_PART_3",
+   "actionLabel": "Build Sovereign Seal",
+   "techId": "urban-mintworks",
+   "techLabel": "Imperial Exchange",
+   "monumentLabel": "Imperial Exchange"
+  },
+  {
+   "actionId": "build_sovereign_siege_engine_part_1",
+   "structureType": "SOVEREIGN_SIEGE_ENGINE_PART_1",
+   "actionLabel": "Build The Long Barrel",
+   "techId": "world-engine",
+   "techLabel": "Sovereign Siege Engine",
+   "monumentLabel": "Sovereign Siege Engine"
+  },
+  {
+   "actionId": "build_sovereign_siege_engine_part_2",
+   "structureType": "SOVEREIGN_SIEGE_ENGINE_PART_2",
+   "actionLabel": "Build Fracture Core",
+   "techId": "world-engine",
+   "techLabel": "Sovereign Siege Engine",
+   "monumentLabel": "Sovereign Siege Engine"
+  },
+  {
+   "actionId": "build_sovereign_siege_engine_part_3",
+   "structureType": "SOVEREIGN_SIEGE_ENGINE_PART_3",
+   "actionLabel": "Build Sky-Marking Array",
+   "techId": "world-engine",
+   "techLabel": "Sovereign Siege Engine",
+   "monumentLabel": "Sovereign Siege Engine"
+  },
+  {
+   "actionId": "build_aegis_dome_part_1",
+   "structureType": "AEGIS_DOME_PART_1",
+   "actionLabel": "Build Shield Lattice",
+   "techId": "aegis-dome",
+   "techLabel": "Aegis Dome",
+   "monumentLabel": "Aegis Dome"
+  },
+  {
+   "actionId": "build_aegis_dome_part_2",
+   "structureType": "AEGIS_DOME_PART_2",
+   "actionLabel": "Build Ward Anchor",
+   "techId": "aegis-dome",
+   "techLabel": "Aegis Dome",
+   "monumentLabel": "Aegis Dome"
+  },
+  {
+   "actionId": "build_aegis_dome_part_3",
+   "structureType": "AEGIS_DOME_PART_3",
+   "actionLabel": "Build Aegis Crown",
+   "techId": "aegis-dome",
+   "techLabel": "Aegis Dome",
+   "monumentLabel": "Aegis Dome"
+  },
+  {
+   "actionId": "build_astral_dock_part_1",
+   "structureType": "ASTRAL_DOCK_PART_1",
+   "actionLabel": "Build Launch Cradle",
+   "techId": "astral-dock",
+   "techLabel": "Astral Dock",
+   "monumentLabel": "Astral Dock"
+  },
+  {
+   "actionId": "build_astral_dock_part_2",
+   "structureType": "ASTRAL_DOCK_PART_2",
+   "actionLabel": "Build Orbital Array",
+   "techId": "astral-dock",
+   "techLabel": "Astral Dock",
+   "monumentLabel": "Astral Dock"
+  },
+  {
+   "actionId": "build_astral_dock_part_3",
+   "structureType": "ASTRAL_DOCK_PART_3",
+   "actionLabel": "Build Aether Sail",
+   "techId": "astral-dock",
+   "techLabel": "Astral Dock",
+   "monumentLabel": "Astral Dock"
+  },
+  {
+   "actionId": "build_census_directorate_part_1",
+   "structureType": "CENSUS_DIRECTORATE_PART_1",
+   "actionLabel": "Build Census Engine",
+   "techId": "demographic-registry",
+   "techLabel": "Demographic Registry",
+   "monumentLabel": "Census Directorate"
+  },
+  {
+   "actionId": "build_census_directorate_part_2",
+   "structureType": "CENSUS_DIRECTORATE_PART_2",
+   "actionLabel": "Build Registry Vault",
+   "techId": "demographic-registry",
+   "techLabel": "Demographic Registry",
+   "monumentLabel": "Census Directorate"
+  },
+  {
+   "actionId": "build_census_directorate_part_3",
+   "structureType": "CENSUS_DIRECTORATE_PART_3",
+   "actionLabel": "Build Levy Charter",
+   "techId": "demographic-registry",
+   "techLabel": "Demographic Registry",
+   "monumentLabel": "Census Directorate"
+  },
+  {
+   "actionId": "build_titanium_levy_part_1",
+   "structureType": "TITANIUM_LEVY_PART_1",
+   "actionLabel": "Build Muster Klaxon",
+   "techId": "grand-levy-doctrine",
+   "techLabel": "Grand Levy Doctrine",
+   "monumentLabel": "The Titanium Levy"
+  },
+  {
+   "actionId": "build_titanium_levy_part_2",
+   "structureType": "TITANIUM_LEVY_PART_2",
+   "actionLabel": "Build Titanium Standard",
+   "techId": "grand-levy-doctrine",
+   "techLabel": "Grand Levy Doctrine",
+   "monumentLabel": "The Titanium Levy"
+  },
+  {
+   "actionId": "build_titanium_levy_part_3",
+   "structureType": "TITANIUM_LEVY_PART_3",
+   "actionLabel": "Build Levy Writ",
+   "techId": "grand-levy-doctrine",
+   "techLabel": "Grand Levy Doctrine",
+   "monumentLabel": "The Titanium Levy"
+  }
+ ],
+ "town": {
+  "profiles": {
+   "TUNDRA": {
+    "id": "TUNDRA",
+    "label": "Tundra Town",
+    "goldMultiplier": 0.6,
+    "manpowerCapacityMultiplier": 0.55,
+    "manpowerRegenerationMultiplier": 0.55,
+    "role": "Arsenal and hard-industry district"
+   },
+   "DESERT": {
+    "id": "DESERT",
+    "label": "Trade Town",
+    "goldMultiplier": 1.6,
+    "manpowerCapacityMultiplier": 0.6,
+    "manpowerRegenerationMultiplier": 0.6,
+    "role": "Mercantile district"
+   },
+   "GRASS": {
+    "id": "GRASS",
+    "label": "Standard Town",
+    "goldMultiplier": 1,
+    "manpowerCapacityMultiplier": 1,
+    "manpowerRegenerationMultiplier": 1,
+    "role": "Civic workforce and balanced support"
+   },
+   "COASTAL_DESERT": {
+    "id": "COASTAL_DESERT",
+    "label": "Coastal Town",
+    "goldMultiplier": 1.6,
+    "manpowerCapacityMultiplier": 0.6,
+    "manpowerRegenerationMultiplier": 0.6,
+    "role": "Coastal district"
+   }
+  },
+  "coastal": {
+   "goldMultiplier": 1.2,
+   "manpowerCapacityMultiplier": 1.2,
+   "manpowerRegenerationMultiplier": 1.2
+  },
+  "manpower": {
+   "SETTLEMENT|TUNDRA|false": {
+    "cap": 82.5,
+    "regenPerMinute": 0.11458333333333334
+   },
+   "SETTLEMENT|TUNDRA|true": {
+    "cap": 99,
+    "regenPerMinute": 0.1375
+   },
+   "SETTLEMENT|DESERT|false": {
+    "cap": 90,
+    "regenPerMinute": 0.125
+   },
+   "SETTLEMENT|DESERT|true": {
+    "cap": 108,
+    "regenPerMinute": 0.15
+   },
+   "SETTLEMENT|GRASS|false": {
+    "cap": 150,
+    "regenPerMinute": 0.20833333333333334
+   },
+   "SETTLEMENT|GRASS|true": {
+    "cap": 180,
+    "regenPerMinute": 0.25
+   },
+   "SETTLEMENT|COASTAL_DESERT|false": {
+    "cap": 108,
+    "regenPerMinute": 0.15
+   },
+   "SETTLEMENT|COASTAL_DESERT|true": {
+    "cap": 108,
+    "regenPerMinute": 0.15
+   },
+   "TOWN|TUNDRA|false": {
+    "cap": 165,
+    "regenPerMinute": 0.22916666666666669
+   },
+   "TOWN|TUNDRA|true": {
+    "cap": 198,
+    "regenPerMinute": 0.275
+   },
+   "TOWN|DESERT|false": {
+    "cap": 180,
+    "regenPerMinute": 0.25
+   },
+   "TOWN|DESERT|true": {
+    "cap": 216,
+    "regenPerMinute": 0.3
+   },
+   "TOWN|GRASS|false": {
+    "cap": 300,
+    "regenPerMinute": 0.4166666666666667
+   },
+   "TOWN|GRASS|true": {
+    "cap": 360,
+    "regenPerMinute": 0.5
+   },
+   "TOWN|COASTAL_DESERT|false": {
+    "cap": 216,
+    "regenPerMinute": 0.3
+   },
+   "TOWN|COASTAL_DESERT|true": {
+    "cap": 216,
+    "regenPerMinute": 0.3
+   },
+   "CITY|TUNDRA|false": {
+    "cap": 247.50000000000003,
+    "regenPerMinute": 0.34375
+   },
+   "CITY|TUNDRA|true": {
+    "cap": 297,
+    "regenPerMinute": 0.41250000000000003
+   },
+   "CITY|DESERT|false": {
+    "cap": 270,
+    "regenPerMinute": 0.375
+   },
+   "CITY|DESERT|true": {
+    "cap": 324,
+    "regenPerMinute": 0.44999999999999996
+   },
+   "CITY|GRASS|false": {
+    "cap": 450,
+    "regenPerMinute": 0.625
+   },
+   "CITY|GRASS|true": {
+    "cap": 540,
+    "regenPerMinute": 0.75
+   },
+   "CITY|COASTAL_DESERT|false": {
+    "cap": 324,
+    "regenPerMinute": 0.44999999999999996
+   },
+   "CITY|COASTAL_DESERT|true": {
+    "cap": 324,
+    "regenPerMinute": 0.44999999999999996
+   },
+   "GREAT_CITY|TUNDRA|false": {
+    "cap": 412.50000000000006,
+    "regenPerMinute": 0.5729166666666667
+   },
+   "GREAT_CITY|TUNDRA|true": {
+    "cap": 495,
+    "regenPerMinute": 0.6875000000000001
+   },
+   "GREAT_CITY|DESERT|false": {
+    "cap": 450,
+    "regenPerMinute": 0.625
+   },
+   "GREAT_CITY|DESERT|true": {
+    "cap": 540,
+    "regenPerMinute": 0.75
+   },
+   "GREAT_CITY|GRASS|false": {
+    "cap": 750,
+    "regenPerMinute": 1.0416666666666667
+   },
+   "GREAT_CITY|GRASS|true": {
+    "cap": 900,
+    "regenPerMinute": 1.25
+   },
+   "GREAT_CITY|COASTAL_DESERT|false": {
+    "cap": 540,
+    "regenPerMinute": 0.75
+   },
+   "GREAT_CITY|COASTAL_DESERT|true": {
+    "cap": 540,
+    "regenPerMinute": 0.75
+   },
+   "METROPOLIS|TUNDRA|false": {
+    "cap": 742.5000000000001,
+    "regenPerMinute": 1.03125
+   },
+   "METROPOLIS|TUNDRA|true": {
+    "cap": 891,
+    "regenPerMinute": 1.2375
+   },
+   "METROPOLIS|DESERT|false": {
+    "cap": 810,
+    "regenPerMinute": 1.125
+   },
+   "METROPOLIS|DESERT|true": {
+    "cap": 972,
+    "regenPerMinute": 1.3499999999999999
+   },
+   "METROPOLIS|GRASS|false": {
+    "cap": 1350,
+    "regenPerMinute": 1.875
+   },
+   "METROPOLIS|GRASS|true": {
+    "cap": 1620,
+    "regenPerMinute": 2.25
+   },
+   "METROPOLIS|COASTAL_DESERT|false": {
+    "cap": 972,
+    "regenPerMinute": 1.3499999999999999
+   },
+   "METROPOLIS|COASTAL_DESERT|true": {
+    "cap": 972,
+    "regenPerMinute": 1.3499999999999999
+   }
+  },
+  "foodDemand": {
+   "SETTLEMENT": 0,
+   "TOWN": 4,
+   "CITY": 5,
+   "GREAT_CITY": 6,
+   "METROPOLIS": 7
+  },
+  "perBatch": 240
+ },
+ "afcEffects": {
+  "afc-vanguard-1": {
+   "attackVsBarbariansMult": 2,
+   "barbarianCaptureCoinBonus": 25
+  },
+  "afc-vanguard-2": {
+   "musterMaxTilesAdd": 1,
+   "attackResolveSpeedReduceMs": 5000
+  },
+  "afc-vanguard-3": {
+   "flagMomentumAttackPerStack": 0.1
+  },
+  "afc-vanguard-4": {
+   "fortAttackManpowerCostMult": 0.5
+  },
+  "afc-vanguard-5": {
+   "breakthroughBonusTiles": 1,
+   "breakthroughMaxMomentumBonusTiles": 1
+  },
+  "afc-bastion-1": {
+   "townGrowthIgnoresNearbyWar": 1,
+   "fortifiedTownDefenseMult": 1.25
+  },
+  "afc-bastion-2": {
+   "fortTechWaiver": 1,
+   "freeFortCount": 3,
+   "fortTitaniumSlotWaiverCount": 3,
+   "fortBuildManpowerCostMult": 0.5
+  },
+  "afc-bastion-3": {
+   "factoryDefenseContributionMult": 2
+  },
+  "afc-bastion-4": {
+   "fortAttackerCommitmentMult": 2
+  },
+  "afc-bastion-5": {
+   "fortWardRechargeMs": 86400000
+  },
+  "afc-dominion-1": {
+   "relayBeaconBuildManpowerCostMult": 0.3333333333333333,
+   "relayBeaconInstantBuild": 1,
+   "relayBeaconFreeFoodSlotBonus": 5
+  },
+  "afc-dominion-2": {
+   "colonialIncubationEngine": 1
+  },
+  "afc-dominion-3": {
+   "afcCallDownCharges": 1
+  },
+  "afc-dominion-4": {
+   "expandDistanceCostMult": 0.5,
+   "settleManpowerCostMult": 0.5
+  },
+  "afc-dominion-5": {
+   "structureBuildManpowerCostMult": 0.5,
+   "instantStructureBuild": 1
+  },
+  "afc-exchequer-1": {
+   "firstThreeTownsGoldOutputMult": 1.5,
+   "firstThreeTownsFoodSlotReduction": 2
+  },
+  "afc-exchequer-2": {
+   "scarcityConsignment": 1
+  },
+  "afc-exchequer-3": {
+   "clearingHouseUpliftMult": 2
+  },
+  "afc-exchequer-4": {
+   "orbitalRecruitmentMpPerCoin": 5,
+   "logisticsThroughputMult": 1.5
+  },
+  "afc-exchequer-5": {
+   "firstThreeTownsGoldOutputMult": 2,
+   "corePopulationConsignmentMult": 1.5,
+   "economicHegemonyIncomeShare": 0.45
+  },
+  "afc-oracle-1": {
+   "observatoryCrystalSlotWaiverCount": 1
+  },
+  "afc-oracle-2": {
+   "observatoryShotsMult": 2
+  },
+  "afc-oracle-3": {
+   "observatoryRangeBonus": 15
+  },
+  "afc-oracle-4": {
+   "towerSuppressionDurationMs": 300000
+  },
+  "afc-oracle-5": {
+   "resonanceHijack": 1
+  },
+  "afc-chancery-1": {
+   "truceIncomeShare": 0.2
+  },
+  "afc-chancery-2": {
+   "aiOpinionBonus": 15,
+   "truceCostMult": 0.5
+  },
+  "afc-chancery-3": {
+   "alliedLevyShare": 0.15
+  },
+  "afc-chancery-4": {
+   "forcedTruceDurationMs": 43200000,
+   "forcedTruceCooldownMs": 172800000
+  },
+  "afc-chancery-5": {
+   "diplomaticTerritoryWeightMult": 2
+  }
+ },
+ "monumentComponents": [
+  "IMPERIAL_EXCHANGE_PART_1",
+  "IMPERIAL_EXCHANGE_PART_2",
+  "IMPERIAL_EXCHANGE_PART_3",
+  "SOVEREIGN_SIEGE_ENGINE_PART_1",
+  "SOVEREIGN_SIEGE_ENGINE_PART_2",
+  "SOVEREIGN_SIEGE_ENGINE_PART_3",
+  "AEGIS_DOME_PART_1",
+  "AEGIS_DOME_PART_2",
+  "AEGIS_DOME_PART_3",
+  "ASTRAL_DOCK_PART_1",
+  "ASTRAL_DOCK_PART_2",
+  "ASTRAL_DOCK_PART_3",
+  "CENSUS_DIRECTORATE_PART_1",
+  "CENSUS_DIRECTORATE_PART_2",
+  "CENSUS_DIRECTORATE_PART_3",
+  "TITANIUM_LEVY_PART_1",
+  "TITANIUM_LEVY_PART_2",
+  "TITANIUM_LEVY_PART_3"
+ ],
+ "constants": {
+  "settleCost": 0,
+  "relayBeaconFreeFoodSlots": 5,
+  "relayBeaconFirstTierCount": 5,
+  "relayBeaconFirstTierManpower": 50,
+  "relayBeaconManpower": 100,
+  "structureBuildMs": 60000,
+  "afcReplacementCost": 20,
+  "townToken": "\u0001TOWN\u0001"
+ }
+}

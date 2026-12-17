@@ -24,6 +24,7 @@ import { RELIC_REACH_ENTRY } from "./client-changelog-relic-reach.js";
 import { CARRIER_BEACH_EXPAND_ENTRY } from "./client-changelog-carrier-beach-expand.js";
 import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tier.js";
 import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
+import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
@@ -54,6 +55,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SIEGE_RANGE_BY_TIER_ENTRY,
   SIPHON_DRAIN_ENTRY,
   TAP_CLEARS_STALE_REACH_ENTRY,
+  APP_BROWSER_SIGNIN_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
 ];
