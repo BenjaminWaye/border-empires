@@ -93,5 +93,12 @@ export const DEC_08_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   { ...ABILITY_PHYSICS_FX_ENTRY, createdAt: 1797095417204 },
   { ...BORDER_MAP_ICON_ENTRY, createdAt: 1797116244879 },
   { ...POLAR_ICE_CAP_ENTRY, createdAt: 1797241630380 },
+  {
+    introducedIn: "2026.12.16",
+    createdAt: 1797460506470,
+    title: "Log Out always in view",
+    why: "New Settings buttons pushed Log Out off the bottom of the menu.",
+    changes: ["Log Out stays pinned to the bottom of Settings"]
+  },
   { ...MUSTER_SOLDIERS_BEHIND_FLAG_ENTRY, createdAt: 1797460541588 }
 ];
