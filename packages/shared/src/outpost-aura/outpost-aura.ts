@@ -6,8 +6,25 @@ import {
   WORLD_WIDTH
 } from "../config.js";
 
-/** Radius for target-based aura scan (all four outpost-family variants). */
-export const OUTPOST_AURA_RADIUS = 5;
+/**
+ * How far (Chebyshev tiles) each siege tier's attack bonus reaches: every tier
+ * one tile further than the one below (owner decision 2026-12-16).
+ */
+export const SIEGE_RANGE_BY_VARIANT = {
+  SIEGE_BATTERY: 5,
+  SIEGE_TOWER: 6,
+  DREAD_TOWER: 7
+} as const satisfies Record<"SIEGE_BATTERY" | "SIEGE_TOWER" | "DREAD_TOWER", number>;
+
+/** Range of a siege engine's variant; an unknown or missing variant is a base Siege Battery, as in combat. */
+export const siegeRangeRadius = (variant: string | undefined): number =>
+  variant === "SIEGE_TOWER" || variant === "DREAD_TOWER" ? SIEGE_RANGE_BY_VARIANT[variant] : SIEGE_RANGE_BY_VARIANT.SIEGE_BATTERY;
+
+/**
+ * The longest siege range (the Dread Tower's): the bound for any scan around a
+ * target. Each engine then only counts within its own siegeRangeRadius.
+ */
+export const OUTPOST_AURA_RADIUS = SIEGE_RANGE_BY_VARIANT.DREAD_TOWER;
 
 /**
  * Minimal tile shape needed to evaluate outpost aura contribution. Both the
@@ -94,7 +111,7 @@ export const targetOutpostMult = (
   let bestMult = 1;
   for (const op of outposts) {
     const dist = chebyshevWithWrap(op.x, op.y, targetX, targetY);
-    if (dist > OUTPOST_AURA_RADIUS) continue;
+    if (dist > siegeRangeRadius(op.variant)) continue;
     const mult = multiplierFor(op.variant);
     if (mult >= DREAD_TOWER_ATTACK_MULT) return mult; // short-circuit: max possible
     if (mult > bestMult) bestMult = mult;
@@ -106,7 +123,7 @@ export const targetOutpostMult = (
  * Scans a Chebyshev-distance-`OUTPOST_AURA_RADIUS` square around
  * `(targetX, targetY)` and returns the best attacker-side outpost multiplier
  * the player owns inside that area. The bonus applies based on whether the
- * **target tile** is within radius of a friendly outpost-family structure.
+ * **target tile** is within that engine's own tier range (siegeRangeRadius) of a friendly siege structure.
  * Wraps around world edges. Multiple overlapping auras: max multiplier wins.
  *
  * The caller provides `getTile` which returns whatever it has on hand
@@ -130,6 +147,8 @@ export const scanOutpostMult = (
       const wrappedY = ((targetY + dy) % WORLD_HEIGHT + WORLD_HEIGHT) % WORLD_HEIGHT;
       const tile = getTile(wrappedX, wrappedY);
       if (!tile) continue;
+      // The scan box is the longest range; each engine reaches only its own.
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > siegeRangeRadius(tile.siegeBattery?.variant)) continue;
       const contribution = tileOutpostMult(tile, playerId);
       if (contribution.mult > bestMult) {
         bestMult = contribution.mult;

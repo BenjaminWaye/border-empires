@@ -33,6 +33,21 @@ const durationLabel = (entry: BugReportSimDiagnostic): string => {
 const atOf = (entry: BugReportSimDiagnostic): string =>
   typeof entry.at === "number" && Number.isFinite(entry.at) ? new Date(entry.at).toISOString() : "unknown time";
 
+const taskMs = (task: Record<string, unknown>): number => {
+  const ms = task.active === true ? task.elapsedMs : task.durationMs;
+  return typeof ms === "number" && Number.isFinite(ms) ? Math.round(ms) : -1;
+};
+
+// What an event_loop_blocked entry says was running: tracked phase names and
+// durations only. Their details can name players, and the issue may be public.
+const tasksLabel = (entry: BugReportSimDiagnostic, limit = 3): string => {
+  if (!Array.isArray(entry.mainThreadTasks)) return "";
+  const tasks = entry.mainThreadTasks.filter(isRecord).filter((task) => typeof task.phase === "string" && task.phase.length > 0);
+  if (tasks.length === 0) return " (no tracked task)";
+  const top = [...tasks].sort((a, b) => taskMs(b) - taskMs(a)).slice(0, limit);
+  return ` (tasks: ${top.map((task) => `${String(task.phase)}${taskMs(task) < 0 ? "" : ` ${taskMs(task)}ms`}`).join(", ")})`;
+};
+
 /**
  * Summary lines for the report email. `undefined` means this gateway has no
  * in-process sim to read (standalone gateway), which is not the same as a sim
@@ -47,7 +62,7 @@ export const formatSlowestSimDiagnostics = (entries: readonly BugReportSimDiagno
     `Sim diagnostics: ${entries.length} in the last ${window}; slowest ${slowest.length}:`,
     ...slowest.map((entry) => {
       const phase = typeof entry.phase === "string" && entry.phase.length > 0 ? ` ${entry.phase}` : "";
-      return `  ${atOf(entry)} ${String(entry.event ?? "unknown")}${phase} ${durationLabel(entry)}`;
+      return `  ${atOf(entry)} ${String(entry.event ?? "unknown")}${phase} ${durationLabel(entry)}${tasksLabel(entry)}`;
     })
   ];
 };

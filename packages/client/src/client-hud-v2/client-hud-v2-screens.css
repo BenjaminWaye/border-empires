@@ -71,6 +71,9 @@ body.hud-v2-screen-open #side-panel { z-index: 47; }
 .v2s-h2 { margin: 0 0 8px; font-family: var(--v2-display); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; color: var(--v2-gold); }
 .v2s-meta { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-soft); }
 .v2s-meta b { color: var(--v2-gold-hi); }
+/* Towns header: empire sedative biota beside the town count; red while a town is short. */
+.v2s-biota { margin-left: 14px; cursor: help; }
+.v2s-meta-bad, .v2s-meta-bad b { color: var(--v2-red-hi); }
 .v2s-empty { padding: 18px; font-size: 14px; color: var(--v2-muted); text-align: center; }
 
 /* ---- Frame: map darkened and blurred behind, header under the bubbles ---- */

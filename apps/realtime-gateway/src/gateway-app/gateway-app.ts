@@ -65,6 +65,7 @@ import { seedBootstrapSnapshotWithDiagnostics } from "./seed-bootstrap-snapshot.
 import { computeLiveSubscribeMessage, createFinalizeStageTracker, sendInitPayload } from "./login-progress-stages.js";
 import { claimAuthSlot, releaseAuthSlot, createSeededPlayerTracker } from "./duplicate-auth-guard.js";
 import { TimeoutError, withTimeout } from "../promise-timeout.js";
+import { createPlayerCommandSubmitter, resolveSubmitHardTimeoutMs } from "./sim-submit-grace.js";
 import { createEphemeralSimCommands } from "../ephemeral-sim-commands/ephemeral-sim-commands.js";
 import { createTruceSimulationSync } from "../truce-simulation-sync/truce-simulation-sync.js";
 import { provisionGuestProfile } from "../guest-profile/guest-profile.js";
@@ -227,6 +228,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     options.simulationSubmitTimeoutMs ??
       Number(process.env.GATEWAY_SIMULATION_SUBMIT_TIMEOUT_MS ?? Math.min(simulationPingTimeoutMs, 2_500))
   );
+  const simulationSubmitHardTimeoutMs = resolveSubmitHardTimeoutMs(simulationSubmitTimeoutMs, options.simulationSubmitHardTimeoutMs, process.env.GATEWAY_SIMULATION_SUBMIT_HARD_TIMEOUT_MS);
   const simulationWakeMaxAttempts = Math.max(1, Number(process.env.GATEWAY_SIMULATION_WAKE_MAX_ATTEMPTS ?? 12));
   const simulationWakeBaseDelayMs = Math.max(100, Number(process.env.GATEWAY_SIMULATION_WAKE_BASE_DELAY_MS ?? 500));
   const simulationWakeMaxDelayMs = Math.max(simulationWakeBaseDelayMs, Number(process.env.GATEWAY_SIMULATION_WAKE_MAX_DELAY_MS ?? 5_000));
@@ -452,6 +454,12 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
     simulationHealth.connected = false;
     simulationHealth.lastError = error instanceof Error ? error.message : String(error);
   };
+  const submitPlayerCommand = createPlayerCommandSubmitter({
+    submit: (command: Parameters<typeof simulationClient.submitCommand>[0]) => simulationClient.submitCommand(command),
+    softTimeoutMs: simulationSubmitTimeoutMs, hardTimeoutMs: simulationSubmitHardTimeoutMs, slowRpcWarnMs: slowGatewayRpcWarnMs,
+    markSimulationReady, handleSubmitError, recordGatewayEvent, simulationStatus: () => simulationHealth,
+    observeRpcLatencyMs: (durationMs) => gatewayMetrics.observeGatewaySimRpcLatencyMs(durationMs)
+  });
   const syncAllianceToSimulation = createAllianceSimulationSync({
     simulationClient, simulationHealth, simulationSubmitTimeoutMs,
     withTimeout, markSimulationReady, handleSubmitError, recordGatewayEvent, liegeOf: (a, b) => socialState.allianceLiege(a, b) // socialState is built below; syncs only run after
@@ -2032,7 +2040,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
                 simulationSeedProfile,
                 legacySnapshotBootstrap,
                 profileOverrides,
-                socialState, session.canToggleFog, needsSeasonJoin, seasonPending, seasonPendingScheduledStartAt, seasonPendingRoster, dukeAuthUids, accountCosmetics.shownSelectionFor, { ...(seasonStartedAt !== undefined ? { seasonStartedAt } : {}), singleContest: options.hostedSector !== undefined }
+                socialState, session.canToggleFog, needsSeasonJoin, seasonPending, seasonPendingScheduledStartAt, seasonPendingRoster, dukeAuthUids, accountCosmetics.shownSelectionFor, { ...(seasonStartedAt !== undefined ? { seasonStartedAt } : {}), singleContest: options.hostedSector !== undefined }, (read, reason) => recordGatewayEvent("warn", "gateway_init_recovery_read_fallback", { playerId: playerIdentity.playerId, read, reason: reason instanceof Error ? reason.message : String(reason) })
               );
               recordGatewayAuthStepTiming("build_init_message", Date.now() - buildInitMessageStartedAt, {
                 playerId: playerIdentity.playerId,
@@ -2304,44 +2312,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
                 app.log.warn({ err, phase }, "gateway submit secondary error (best-effort path)");
               }
             },
-            submitCommand: async (command: Parameters<typeof simulationClient.submitCommand>[0]) => {
-              const rpcStartedAt = Date.now();
-              expandTracer?.stage("gateway_rpc_start", { commandId: command.commandId });
-              try {
-                await withTimeout(
-                  simulationClient.submitCommand(command),
-                  simulationSubmitTimeoutMs,
-                  "gateway submit command"
-                );
-                markSimulationReady();
-                expandTracer?.stage("gateway_rpc_end", { commandId: command.commandId });
-              } catch (error) {
-                expandTracer?.stage("gateway_rpc_timeout_or_error", {
-                  commandId: command.commandId,
-                  error: error instanceof Error ? error.message : String(error)
-                });
-                handleSubmitError(error, { commandId: command.commandId, playerId: command.playerId });
-                recordGatewayEvent("warn", "simulation_submit_failed", {
-                  commandId: command.commandId,
-                  playerId: command.playerId,
-                  error: error instanceof Error ? error.message : String(error)
-                });
-                throw error;
-              } finally {
-                const rpcDurationMs = Date.now() - rpcStartedAt;
-                gatewayMetrics.observeGatewaySimRpcLatencyMs(rpcDurationMs);
-                if (rpcDurationMs >= slowGatewayRpcWarnMs) {
-                  recordGatewayEvent("warn", "simulation_submit_rpc_slow", {
-                    commandId: command.commandId,
-                    playerId: command.playerId,
-                    durationMs: rpcDurationMs,
-                    timeoutMs: simulationSubmitTimeoutMs,
-                    simulationConnected: simulationHealth.connected,
-                    simulationLastError: simulationHealth.lastError ?? ""
-                  });
-                }
-              }
-            },
+            submitCommand: submitPlayerCommand(expandTracer),
             sendJson: (payload: unknown) => sendJson(socket, payload)
           };
           const trackSubmitLatency = async (submit: () => Promise<void>): Promise<void> => {

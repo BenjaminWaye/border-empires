@@ -6,7 +6,7 @@
 // town's support tiles) are highlighted as recommended; plain tiles are not.
 // (Until Playtest Run 5 plain tiles hid Garrison entirely before a garrisoned
 // town + food tile existed, with no reason shown.)
-import { OUT_OF_REACH_LABEL, SETTLE_COST, garrisonBlockedByReach } from "@border-empires/shared";
+import { OUT_OF_REACH_LABEL, SETTLE_COST, garrisonBlockedByReach, garrisonExemptionTile } from "@border-empires/shared";
 import { autoSettleOptionForTile, settleOutcomeText } from "../client-auto-settle-prompt/client-auto-settle-tile-option.js";
 import { canAffordCost, isForestTile, isHillsTile } from "../client-constants.js";
 import { settleDurationMsForState } from "../client-queue-logic/client-queue-logic.js";
@@ -43,9 +43,10 @@ export const settleActionsForFrontierTile = (
   // Fixed-border reach: SETTLE is still reach-gated server-side even though EXPAND
   // itself is not -- see runtime-structure-command-handlers.ts. On a FRONTIER tile
   // outside reach, show these actions disabled with the reason instead of hiding them.
-  // Mirrors the server's exemption (settleIgnoresReach): only towns, docks and AFCs (tiles
-  // that make their own reach) may be garrisoned out of reach.
-  const frontierOutOfReach = garrisonBlockedByReach(tile, authoritativeIsInReach(state, deps.keyFor)(tile.x, tile.y));
+  // Mirrors the server's exemption (settleIgnoresReach): only towns, docks, AFCs, relics and Relay
+  // Beacons (tiles that make their own reach) may be garrisoned out of reach; a relic or AFC
+  // footprint tile is judged by its centre, as the sim garrisons the whole site from there.
+  const frontierOutOfReach = garrisonBlockedByReach(garrisonExemptionTile(state.tiles, tile), authoritativeIsInReach(state, deps.keyFor)(tile.x, tile.y));
   // Garrison refused here: offer the beacon that would bring this tile into reach (Playtest Run 5). With no
   // beacon row to point at, the reason itself names the way out.
   const toward = frontierOutOfReach ? relayBeaconTowardAction(state, tile) : undefined;

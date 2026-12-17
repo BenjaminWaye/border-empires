@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
 import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
 import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
 import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
@@ -8,6 +9,21 @@ import { CHRONICLE_DEFEAT_MANPOWER_ENTRY } from "./client-changelog-chronicle-de
 import { DOCK_CARRIER_LOOK_ENTRY } from "./client-changelog-dock-carrier-look.js";
 import { REGISTRY_CENSUS_PREREQ_ENTRY } from "./client-changelog-registry-census-prereq.js";
 import { AI_TURNS_ENTRY } from "./client-changelog-ai-turns.js";
+import { AI_PALISADES_ENTRY } from "./client-changelog-ai-palisades.js";
+import { FRONTIER_DASHES_ENTRY } from "./client-changelog-frontier-dashes.js";
+import { RIVAL_REACH_BEFORE_EXPAND_ENTRY } from "./client-changelog-rival-reach-before-expand.js";
+import { RECONNECT_DROPPED_ORDERS_ENTRY } from "./client-changelog-reconnect-dropped-orders.js";
+import { CLAIM_PLATE_UNDER_STRUCTURES_ENTRY } from "./client-changelog-claim-plate-under-structures.js";
+import { AFC_FRONTIER_BUILD_ENTRY } from "./client-changelog-afc-frontier-build.js";
+import { LENS_IN_FLIGHT_ENTRY } from "./client-changelog-lens-in-flight.js";
+import { SIEGE_FIRES_ON_LAUNCH_ENTRY } from "./client-changelog-siege-fires-on-launch.js";
+import { EMPIRE_BIOTA_ENTRY } from "./client-changelog-empire-biota.js";
+import { SIEGE_RANGE_OUTLINE_ENTRY } from "./client-changelog-siege-range-outline.js";
+import { BUSY_SERVER_ORDERS_ENTRY } from "./client-changelog-busy-server-orders.js";
+import { RELIC_REACH_ENTRY } from "./client-changelog-relic-reach.js";
+import { CARRIER_BEACH_EXPAND_ENTRY } from "./client-changelog-carrier-beach-expand.js";
+import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tier.js";
+import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -20,4 +36,20 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   DOCK_CARRIER_LOOK_ENTRY,
   REGISTRY_CENSUS_PREREQ_ENTRY,
   AI_TURNS_ENTRY,
+  AI_PALISADES_ENTRY,
+  FRONTIER_DASHES_ENTRY,
+  RIVAL_REACH_BEFORE_EXPAND_ENTRY,
+  RECONNECT_DROPPED_ORDERS_ENTRY,
+  CLAIM_PLATE_UNDER_STRUCTURES_ENTRY,
+  AFC_FRONTIER_BUILD_ENTRY,
+  LENS_IN_FLIGHT_ENTRY,
+  SIEGE_FIRES_ON_LAUNCH_ENTRY,
+  EMPIRE_BIOTA_ENTRY,
+  SIEGE_RANGE_OUTLINE_ENTRY,
+  BUSY_SERVER_ORDERS_ENTRY,
+  RELIC_REACH_ENTRY,
+  CARRIER_BEACH_EXPAND_ENTRY,
+  SIEGE_RANGE_BY_TIER_ENTRY,
+  SIPHON_DRAIN_ENTRY,
+  TAP_CLEARS_STALE_REACH_ENTRY,
 ];

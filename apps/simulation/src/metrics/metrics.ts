@@ -12,6 +12,7 @@ import { appendRecent, appendSample, clampMetric, quantile, quantileSample } fro
 import { createAiExperimentCounters } from "./metrics-experiment-counters.js";
 import { createOwnershipChangeAlertMetrics } from "./metrics-ownership-change-alert.js";
 import { createAiFocusMetrics } from "./metrics-ai-focus.js";
+import { createAiDefenceMetrics } from "./metrics-ai-defence.js";
 import { createAuthRecoveryMetrics } from "./metrics-auth-recovery.js";
 import { createAiPlayerStateMetrics } from "./metrics-ai-player-state.js";
 import { createActivityLogMetrics } from "./metrics-activity-logs.js";
@@ -122,6 +123,7 @@ export const createSimulationMetrics = (sampleLimit = 512) => {
   const aiExperimentCounters = createAiExperimentCounters();
   const ownershipChangeAlertMetrics = createOwnershipChangeAlertMetrics();
   const aiFocusMetrics = createAiFocusMetrics();
+  const aiDefenceMetrics = createAiDefenceMetrics();
   const authRecoveryMetrics = createAuthRecoveryMetrics();
   const aiPlayerStateMetrics = createAiPlayerStateMetrics();
   const activityLogMetrics = createActivityLogMetrics();
@@ -193,6 +195,7 @@ export const createSimulationMetrics = (sampleLimit = 512) => {
     simAiBroadFallbackSkipped: Object.fromEntries(simAiBroadFallbackSkipped),
     simAiNarrowAnalyzeCapped: Object.fromEntries(simAiNarrowAnalyzeCapped),
     ...aiFocusMetrics.snapshot(),
+    ...aiDefenceMetrics.snapshot(),
     simAiCommandTotalByType: Object.fromEntries(
       DURABLE_COMMAND_TYPES.map((type: DurableCommandType) => [type, simAiCommandTotalByType.get(type) ?? 0])
     ) as Record<DurableCommandType, number>,
@@ -350,6 +353,8 @@ export const createSimulationMetrics = (sampleLimit = 512) => {
     },
     setSimAiFocusFrontSize: aiFocusMetrics.setSimAiFocusFrontSize,
     incrementSimAiFocusFallback: aiFocusMetrics.incrementSimAiFocusFallback,
+    setSimAiDefenceThreatened: aiDefenceMetrics.setSimAiDefenceThreatened,
+    setSimAiRecentAttackTracker: aiDefenceMetrics.setSimAiRecentAttackTracker,
     incrementSimAiTickThrottled(reason: AiTickThrottleReason): void {
       simAiTickThrottledTotal.set(reason, (simAiTickThrottledTotal.get(reason) ?? 0) + 1);
     },

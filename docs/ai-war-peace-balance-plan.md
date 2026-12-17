@@ -113,6 +113,12 @@ applied to AI actors only (`isAi`), gating **spending** and never attacking:
   to the war reserve. This is the same proven pattern at a larger number, and the
   existing reserve constant's doc comment already explains why the floor is necessary.
 
+- **Opens to defence under threat** (owner decision 2026-12-14): while a hostile neighbour has
+  more available manpower than the AI, or took a tile from it in the last 4 h, Fort and Palisade
+  builds may spend the whole pool, reserve included (`spendableDefenceManpowerForPlanner`), and the
+  AI fortifies before it builds economy. Economy, beacons, Aether and EXPAND stay gated. See
+  `docs/agents/topics/ai-planner.md` "AI defence".
+
 This fixes starvation only. It does **not** suppress wartime economy spending at scale —
 see decision 3 above and Phase 3.
 

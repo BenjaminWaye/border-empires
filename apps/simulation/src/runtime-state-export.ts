@@ -22,6 +22,7 @@ import { toPlannerTileView } from "./ai/planner-world-view-slice.js";
 import { selectExpansionObjective, sampleEnemyYieldKeysAcrossPlayers, type ExpansionObjective } from "./ai/ai-expansion-objective.js";
 import { shouldYieldAt } from "./event-loop-yield.js";
 import { musterStagedManpowerForPlayer } from "./runtime-muster-staged-manpower.js";
+import { hostileNeighboursForPlannerView } from "./ai/ai-defence-threat-view.js";
 import type { SnapshotExportInput } from "./runtime-snapshot-sections.js";
 import { reachBorderOwnerAt } from "./runtime-aether-bridge-reach.js";
 import { waystationRewardHiddenFromViewer } from "./tile-overlay-fields/tile-overlay-fields.js";
@@ -397,6 +398,7 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         nonHostilePlayerIds: [...player.allies, ...(player.truces ?? [])],
         musterStagedManpower: musterStagedManpowerForPlayer(playerId, input.musterTilesByOwner.get(playerId), input.tiles),
         ...(player.truceEndsAt?.size ? { truceEndsAt: [...player.truceEndsAt.values()] } : {}),
+        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)) } : {}),
         ownedTileCount,
         frontierTileCount,
         ...(input.playerManpowerCap ? { manpowerCapacity: input.playerManpowerCap(playerId) } : {}),

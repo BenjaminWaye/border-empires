@@ -28,5 +28,9 @@ export type SiegeBombardFxCast = {
 
 export const createInitialSiegeBombardmentState = () => ({
   siegeAimOverrides: new Map<string, { targetX: number; targetY: number; expiresAt: number }>(),
-  siegeBombardFxQueue: [] as SiegeBombardFxCast[]
+  siegeBombardFxQueue: [] as SiegeBombardFxCast[],
+  // Target tile key -> the live attack a siege structure already fired for at
+  // launch (client-siege-live-attacks.ts), so neither a later frame nor the
+  // resolution broadcast fires it again. Pruned once forgetAt passes.
+  siegeFiredAttacks: new Map<string, { id: string; attackerOwnerId: string; forgetAt: number }>()
 });

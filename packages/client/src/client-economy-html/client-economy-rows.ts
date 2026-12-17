@@ -17,6 +17,8 @@ const MAX_ITEMS = 4;
 export type EconomyRowsInput = {
   focus: EconomyFocusKey;
   bonusSupply?: NetworkSupplyStatus;
+  /** Each town's sedative biota supply: the biota row's demand. */
+  biotaTowns?: readonly import("@border-empires/sim-protocol").BiotaTownStatus[];
   gold: number;
   /** The shared coin breakdown: its earned and upkeep lines sum to its net headline. */
   coin: CoinIncomeBreakdown;
@@ -109,7 +111,7 @@ const showsSlotRow = (input: EconomyRowsInput, r: SlotResource): boolean =>
   input.isRevealed(r) || input.slots[r].supply > 0 || input.slots[r].demand > 0;
 
 export const renderEconomyRowsHtml = (input: EconomyRowsInput): string =>
-  `<div class="v2e">${ROWS.map((r) => (r === "GOLD" ? coinRowHtml(input) : showsSlotRow(input, r) ? slotRowHtml(input, r) : "")).join("")}${networkSupplyHtml(input.bonusSupply)}</div>`;
+  `<div class="v2e">${ROWS.map((r) => (r === "GOLD" ? coinRowHtml(input) : showsSlotRow(input, r) ? slotRowHtml(input, r) : "")).join("")}${networkSupplyHtml(input.bonusSupply, input.biotaTowns)}</div>`;
 
 /** The economy calculations, handed in by client-economy-html.ts. */
 export type EconomyRowsHelpers = {
@@ -131,6 +133,7 @@ export const economyRowsFromPanelArgs = (args: EconomyPanelArgs, helpers: Econom
   return renderEconomyRowsHtml({
     focus: args.focus,
     ...(args.resourceSlots.bonusSupply ? { bonusSupply: args.resourceSlots.bonusSupply } : {}),
+    ...(args.biotaTowns ? { biotaTowns: args.biotaTowns } : {}),
     gold: args.gold,
     coin: helpers.coinIncome(args),
     slots,

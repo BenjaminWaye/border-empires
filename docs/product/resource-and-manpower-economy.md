@@ -103,7 +103,7 @@ defines what these systems mean in the fiction; follow the
   Reserve Lattice, Ancillary Factory, Neural Works, Census Directorate, seasonal
   bonuses).
 - Core action anchors: **EXPAND 10** (base, within 3 tiles of the nearest own
-  settled town, AFC or dock; +5 per tile beyond — see `expandManpowerCostAt`),
+  garrisoned town, AFC or dock; +5 per tile beyond — see `expandManpowerCostAt`),
   **SETTLE 20**, ordinary ATTACK **60**,
   and Deep Strike/Naval Infiltration **120** manpower. Structure costs are
   data-driven; inspect the registry instead of assuming a common price.
@@ -166,10 +166,10 @@ same contribution as accrual, rather than estimating an ally’s hidden economy.
 ## Resource slots
 
 FOOD, TITANIUM, CRYSTAL, and UMBRITE are **slot pools**, not stockpiled
-currencies. Supply is global across a player's owned, settled resource tiles;
+currencies. Supply is global across a player's owned, garrisoned resource tiles;
 demand is across its consumers. Gold does not use this system.
 
-| Settled tile resource | Base supply |
+| Garrisoned tile resource | Base supply |
 |---|---:|
 | FARM | 1 FOOD slot |
 | FISH | 2 FOOD slots |
@@ -217,7 +217,7 @@ demand is across its consumers. Gold does not use this system.
   supply rebuild (`apps/simulation/src/refineries/`) and reports them as
   `STRUCTURE_BOOST` rows with the refinery / booster type. Known gap, shared
   with every slot boost: a FOOD-dormant refinery still processes its field.
-- Agrarian Works adds 1 FOOD slot per owned, settled FISH tile.
+- Agrarian Works adds 1 FOOD slot per owned, garrisoned FISH tile.
 - **Strategic deposit placement.** On worlds generated from worldgen v13,
   every Titanium, Umbrite and Gems field (connected group of deposit tiles) has
   a tile within `REFINERY_REACH_LAND_TILES` (10) land steps of a worldgen town,
@@ -239,7 +239,7 @@ demand is across its consumers. Gold does not use this system.
 
 When demand exceeds supply, contributors are sorted by most recent activation
 (with stable key tie-break) and made dormant until the shortfall is covered. A
-newly settled town participates in the same ordering. A multi-resource
+newly garrisoned town participates in the same ordering. A multi-resource
 structure can be short on one resource independently of another; manual
 deactivation is distinct from automatic dormancy.
 
@@ -267,7 +267,7 @@ slot until removal completes.
   last command or subscribe (`PASSIVE_INCOME_INACTIVITY_CAP_MS`, AI exempt);
   the last activity is saved on the player record (`lastActiveAt`), so a
   restart does not stop income early.
-- Town support is a separate settled-territory calculation. An unfed town does
+- Town support is a separate garrisoned-territory calculation. An unfed town does
   not produce gold until support recovers. Support and FOOD slots are separate
   systems.
 - FOOD has no per-minute production/upkeep ledger. FARM and FISH provide FOOD
@@ -290,7 +290,7 @@ catalyst were cut (`docs/territory-development-plan.md`, Phase 1); recovery
 drops their saved deposits and installations
 (`apps/simulation/src/resource-networks/retired-frontier-materials.ts`).
 They are visible when explored, but require a specialised Manifest and an
-owned, settled matching extraction installation before supplying benefits.
+owned, garrisoned matching extraction installation before supplying benefits.
 Extraction installations have no upkeep (no slot requirement) and cost only
 manpower to build:
 Cultivation Estate 33, Reclamation Works 60. Base construction seconds equal manpower.
@@ -327,7 +327,11 @@ so a new conquest never takes biota from towns already held. The manpower
 breakdown shows the loss as "Unruly towns, short of biota (N)" and lists each large
 town's supply (`ManpowerBreakdown.biotaTowns`). A town short of biota is unruly:
 its nameplate shows the biota icon struck through (the DOM plate layer drawn over
-both the 2D and 3D maps), ranked just below unfed.
+both the 2D and 3D maps), ranked just below unfed. Empire-wide totals (since
+2026-12-15) sit in the Towns screen header and the Economy panel's biota line:
+"N spare" site slots, or "N missing" in red when towns need more than they
+get, counting need after Vivaria
+(`empireBiota`, `packages/client/src/client-town-biota/client-empire-biota.ts`).
 
 **Precursor salvage (finite).** Each salvage tile holds 3 loads, recorded on
 its Reclamation Works (`salvageLoadsShipped`). While a Works holds loads, it gives

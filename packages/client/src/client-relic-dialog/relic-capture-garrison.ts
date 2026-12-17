@@ -2,16 +2,14 @@
 // garrisoned; the card only said "Garrison to activate", with no button and no word when the relic sat
 // outside your reach (2026-12-02 playtest: the achiever's relic stayed dormant for two sessions). State is
 // read from the live tiles when the card mounts and again on the press, never from the capture snapshot.
-import { garrisonBlockedByReach } from "@border-empires/shared";
+// Since 2026-12-15 a relic makes its own reach, so it garrisons in or out of reach (settleIgnoresReach).
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonPlannedTileKeys } from "../client-town-growth/client-town-growth.js";
-import { resolveMyReachCached, type ReachCacheState } from "../client-reach-authoritative/client-reach-authoritative.js";
 
-type RelicGarrisonState = ReachCacheState &
-  Pick<ClientState, "tiles" | "me" | "developmentQueue" | "settleProgressByTile" | "autoSettleTargets" | "selected" | "camX" | "camY" | "camSubX" | "camSubY">;
+type RelicGarrisonState = Pick<ClientState, "tiles" | "me" | "developmentQueue" | "settleProgressByTile" | "autoSettleTargets" | "selected" | "camX" | "camY" | "camSubX" | "camSubY">;
 
-/** "ready": a Garrison could start now. "out_of_reach": yours, but the sim would refuse it OUT_OF_REACH. */
-export type RelicGarrisonStatus = "ready" | "on_its_way" | "out_of_reach" | "garrisoned";
+/** "ready": a Garrison could start now. */
+export type RelicGarrisonStatus = "ready" | "on_its_way" | "garrisoned";
 
 let installed: { state: RelicGarrisonState; garrisonSelected: () => void; requestViewRefresh: () => void } | undefined;
 
@@ -30,7 +28,7 @@ export const relicCaptureGarrisonStatus = (x: number, y: number): RelicGarrisonS
   if (tile.ownershipState === "SETTLED") return "garrisoned";
   if (tile.ownershipState !== "FRONTIER") return undefined;
   if (tile.optimisticPending === "settle" || garrisonPlannedTileKeys(state).has(key)) return "on_its_way";
-  return garrisonBlockedByReach(tile, resolveMyReachCached(state).has(key)) ? "out_of_reach" : "ready";
+  return "ready";
 };
 
 /** Centres on the relic, selects it and garrisons it, only if a Garrison could start now. Returns whether it was sent. */

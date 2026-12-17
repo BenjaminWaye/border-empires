@@ -5,7 +5,7 @@ import { buildPlayer, collectEvents } from "./runtime.test-helpers.js";
 
 /**
  * Manual Garrison (SETTLE) outside reach: only tiles that produce their own
- * reach (towns, docks, AFCs, Relay Beacons -- settleIgnoresReach) are accepted.
+ * reach (towns, docks, AFCs, relics, Relay Beacons -- settleIgnoresReach) are accepted.
  * Plain land and every other captured building stay OUT_OF_REACH.
  */
 const settleAt = async (extraTile: Record<string, unknown>): Promise<SimulationEvent[]> => {
@@ -60,6 +60,13 @@ describe("manual Garrison on out-of-reach frontier tiles", () => {
 
   it("accepts a town tile outside reach (it makes its own reach)", async () => {
     const seen = await settleAt({ town: { name: "Far", type: "FARMING", populationTier: "TOWN" } });
+    expect(rejection(seen)).toBeUndefined();
+    expect(seen.some((event) => event.eventType === "SETTLEMENT_STARTED")).toBe(true);
+  });
+
+  // Owner rule 2026-12-15: a garrisoned relic makes dock-radius reach, so it garrisons outside reach like a dock.
+  it("accepts a relic outside reach", async () => {
+    const seen = await settleAt({ naturalWonder: { type: "WARPRESS", relicVersion: 1, remainingUses: 5 } });
     expect(rejection(seen)).toBeUndefined();
     expect(seen.some((event) => event.eventType === "SETTLEMENT_STARTED")).toBe(true);
   });

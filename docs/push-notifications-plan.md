@@ -37,7 +37,7 @@ Push must not assume one shared "when" rule.
 
 - **Manpower full is not "once per absence".** The sweep marks a player as
   told and clears the mark as soon as the pool drops below cap. A muster flag
-  or auto-settle that spends and refills the pool while the player is away
+  or auto-garrison that spends and refills the pool while the player is away
   triggers a new alert each time. A restart can repeat one alert.
 - **The email throttle** (`email-alerts.ts`) is a daily limit plus a one-hour
   minimum interval, counted in memory per email address and reset on restart.

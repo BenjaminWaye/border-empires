@@ -6,7 +6,8 @@ import { planEconomyInterrupt } from "./economy-interrupt-planner.js";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { ATTACK_MANPOWER_MIN, DEVELOPMENT_PROCESS_LIMIT, EXPAND_MANPOWER_COST, FRONTIER_CLAIM_COST, SETTLE_COST } from "@border-empires/shared";
 import { automationFrontierScanOptions } from "./automation-frontier-scan-options.js";
-import { spendableManpowerForPlanner } from "./automation-command-planner-war-reserve.js";
+import { spendableDefenceManpowerForPlanner, spendableManpowerForPlanner } from "./automation-command-planner-war-reserve.js";
+import { chooseBestDefenceBuild } from "./build/defence-build-planner.js";
 
 import { buildScoringNeedVectorFromPlannerInput, needVectorFromPlannerInput } from "./build/build-need-vector.js";
 
@@ -23,7 +24,6 @@ import {
 } from "./automation-command-planner-frontier-helpers.js";
 import {
   chooseBestEconomicBuild,
-  chooseBestFortBuild,
   chooseBestSiegeBatteryBuild
 } from "./structure-command-planner.js";
 import { chooseBestRelayBeaconBuild, relayBeaconAffordable } from "./relay-beacon-command-planner.js";
@@ -236,7 +236,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
 
   const effectiveDevelopmentProcessCount = Math.min(DEVELOPMENT_PROCESS_LIMIT, input.activeDevelopmentProcessCount + Math.max(0, input.reservedDevelopmentSlots ?? 0));
   let economicBuild: ReturnType<typeof chooseBestEconomicBuild> | undefined;
-  let fortBuild: ReturnType<typeof chooseBestFortBuild> | undefined;
+  let fortBuild: ReturnType<typeof chooseBestDefenceBuild> | undefined;
   let siegeBatteryBuild: ReturnType<typeof chooseBestSiegeBatteryBuild> | undefined;
   let relayBeaconBuild: ReturnType<typeof chooseBestRelayBeaconBuild> | undefined;
   const relayBeaconSiteSkips: RelayBeaconSiteSkips = { spacing: 0 };
@@ -255,7 +255,11 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     // computed ahead of the strategic snapshot below rather than reusing that.
     const buildScoringNeedVector = buildScoringNeedVectorFromPlannerInput(input, { settledTileCount, incomePerMinute, frontierEnemyTargetCount: frontierAnalysis.frontierEnemyTargetCount });
     economicBuild = chooseBestEconomicBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates, buildScoringNeedVector);
-    fortBuild = chooseBestFortBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates, input.slotSupplyByResource?.TITANIUM === undefined ? undefined : input.slotSupplyByResource.TITANIUM - (input.slotDemandByResource?.TITANIUM ?? 0));
+    // Defence: best Fort tier; when threatened, only on garrisons facing the threat
+    // (whole territory, not the focus front), else a Palisade, and either may spend the war reserve.
+    const freeSlots = (resource: "TITANIUM" | "FOOD"): number | undefined =>
+      input.slotSupplyByResource?.[resource] === undefined ? undefined : input.slotSupplyByResource[resource]! - (input.slotDemandByResource?.[resource] ?? 0);
+    fortBuild = chooseBestDefenceBuild({ ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) }, input.ownedTiles, input.tilesByKey, input.defenceThreatened ? structureCandidates : buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), ...(input.defenceThreatened && input.defenceThreatPlayerIds ? { threatPlayerIds: input.defenceThreatPlayerIds } : {}) });
     siegeBatteryBuild = chooseBestSiegeBatteryBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates);
     // The relay beacon is the one build that may target an owned FRONTIER
     // tile (it settles it first — see chooseBestRelayBeaconBuild). The shared
@@ -456,6 +460,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     victoryFocusTargets: input.victoryFocusTargets,
     economicBuild,
     fortBuild,
+    ...(input.defenceThreatened ? { defenceThreatened: true } : {}),
     siegeBatteryBuild,
     relayBeaconBuild,
     relayBeaconAffordable: beaconAffordable,

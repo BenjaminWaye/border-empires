@@ -13,6 +13,7 @@ import { announceDiscoveryTipForState, refreshOnboardingChecklistHighlight, rend
 import { offerFirstDockTip } from "../client-first-dock-tip/client-first-dock-tip.js";
 import { registerActiveBattleFromTileDelta } from "../client-battle-overlay/client-battle-overlay.js";
 import { triggerSiegeBombardmentForNewBattle } from "../client-battle-overlay/client-siege-bombardment.js";
+import { siegeAlreadyFiredAtLaunch } from "../client-battle-overlay/client-siege-live-attacks.js";
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
 import { detectAfcModuleDeliveries, recordAfcModuleDeliveries, snapshotAfcModules } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { notifyIfLastAfcLost } from "../client-afc-slot-notices/client-afc-slot-notices.js";
@@ -110,7 +111,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     // every frame forever (epoch ms vastly outscales page-uptime ms) and
     // froze every battle's dots at their spawn position.
     const nowMs = performance.now();
-    const fortDeps = { tiles: state.tiles, keyFor, wrapX: wrapTileX, wrapY: wrapTileY };
+    const fortDeps = { tiles: state.tiles, keyFor, wrapX: wrapTileX, wrapY: wrapTileY, dormantStructures: state.dormantStructures };
     for (const update of tileUpdates) {
       const updateKey = keyFor(update.x, update.y);
       const wasNewBattle = !state.activeBattles.has(updateKey);
@@ -118,7 +119,9 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       registerActiveBattleFromTileDelta(state, keyFor, update, nowMs,
         previous?.ownerId && previous.defenderGarrison ? { ownerId: previous.ownerId, facing: previous.defenderGarrison } : undefined);
       const battle = wasNewBattle ? state.activeBattles.get(updateKey) : undefined;
-      if (battle) triggerSiegeBombardmentForNewBattle(state, fortDeps, battle, nowMs);
+      // A siege structure that already fired when this attack launched
+      // (client-siege-live-attacks.ts) doesn't fire a second time here.
+      if (battle && !siegeAlreadyFiredAtLaunch(state, updateKey, battle.attackerOwnerId)) triggerSiegeBombardmentForNewBattle(state, fortDeps, battle, nowMs);
     }
   }
   let resolvedQueuedFrontierCapture = false;
