@@ -24,8 +24,8 @@ float owner_id(vec2 tile) {
 }
 
 void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, float mountain, float rocky) {
-	// Territory: diagonal dashes over the owner's land inside a solid outline;
-	// garrisoned tiles are filled solid.
+	// Territory: frontier is diagonal dashes with no outline; garrisoned tiles
+	// are filled solid inside a solid outline.
 	vec2 tile = floor(xz);
 	vec2 f = fract(xz);
 	vec4 owner = texture(owner_tex, (tile + 0.5) / world_size);
@@ -89,6 +89,9 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 			cover = mix(frontier, held, garrisoned);
 			tint = owner.rgb;
 		}
+		// Frontier is dashes only, with no outline (owner, 2026-12-17);
+		// garrisoned land keeps its solid outer line.
+		line *= garrisoned;
 		albedo = mix(albedo, mix(tint, owner.rgb, garrisoned), cover * land_mask);
 		albedo = mix(albedo, mix(tint, vec3(1.0), 0.45 * (1.0 - dash_marks)), line * land_mask);
 		emission = tint * line * 0.2 * land_mask;
