@@ -99,7 +99,8 @@ func empire_for(id: String) -> int:
 	if colors.size() >= GARRISON_FLAG:
 		return 0
 	ids[id] = colors.size()
-	colors.append(Color(0.32, 0.3, 0.28) if id.begins_with("barbarian") else Color.from_hsv(fmod(colors.size() * 0.618034, 1.0), 0.5, 0.75))
+	# fallbackOwnerColor: Insurgents are a light warm ash grey.
+	colors.append(Color("c8c1b6") if id.begins_with("barbarian") else Color.from_hsv(fmod(colors.size() * 0.618034, 1.0), 0.5, 0.75))
 	names.append("Insurgents" if id.begins_with("barbarian") else id)
 	tile_counts.append(0)
 	_frontiers.append(PackedInt32Array())

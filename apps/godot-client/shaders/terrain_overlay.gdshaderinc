@@ -2,7 +2,7 @@
 // territory dashes and outline, tile grid and the selected-tile ring.
 // Requires world_size from terrain_height.gdshaderinc.
 
-uniform sampler2D owner_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D owner_tex : source_color, filter_nearest, repeat_enable;
 uniform vec2 selected_tile = vec2(-10.0, -10.0);
 uniform float grid_strength = 0.0;
 // 0 when the camera is close, 1 when pulled out: widens borders and
@@ -99,7 +99,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 	float grid = 1.0 - smoothstep(0.0, 0.02, min(edge.x, edge.y));
 	albedo = mix(albedo, albedo * 0.8, grid * grid_strength * land_mask * (1.0 - rocky));
 
-	if (tile == selected_tile) {
+	if (mod(tile, world_size) == selected_tile) {
 		float ring = 1.0 - smoothstep(0.04, 0.12, min(edge.x, edge.y));
 		float pulse = 0.65 + 0.35 * sin(TIME * 4.0);
 		albedo = mix(albedo, vec3(1.0, 0.92, 0.6), 0.12 + ring * 0.8);

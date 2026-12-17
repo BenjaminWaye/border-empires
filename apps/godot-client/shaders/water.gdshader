@@ -92,19 +92,20 @@ varying vec3 world_pos;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 }
 
 void fragment() {
 	vec2 xz = world_pos.xz;
-	vec2 inside = step(vec2(0.0), xz) * step(xz, world_size);
-	float depth = mix(0.95, max(-surface_height(xz), 0.0), inside.x * inside.y);
+	// The world wraps (WorldWrap): there is no open sea past its edge.
+	float depth = max(-surface_height(xz), 0.0);
 	depth = mix(depth, 0.12, river);
 	if (diorama_sea > 0.5 && river < 0.5) {
-		float signed_depth = mix(1.5, -surface_height(xz), inside.x * inside.y);
+		float signed_depth = -surface_height(xz);
 		vec4 sea = diorama_water(xz, signed_depth, TIME);
 		vec3 sea_albedo = vec3(0.0);
 		vec3 sea_light = sea.rgb;
-		apply_storm(sea_albedo, sea_light, xz);
+		apply_storm(sea_albedo, sea_light, xz, length(VERTEX));
 		ALBEDO = sea_albedo;
 		EMISSION = sea_light;
 		ROUGHNESS = 1.0;
@@ -135,7 +136,7 @@ void fragment() {
 
 	vec3 albedo = mix(body * 0.6, vec3(1.0), foam);
 	vec3 emission = body * 0.28 * (1.0 - foam);
-	apply_storm(albedo, emission, xz);
+	apply_storm(albedo, emission, xz, length(VERTEX));
 	float storm = storm_cover(xz).x;
 	ALBEDO = albedo;
 	EMISSION = emission;

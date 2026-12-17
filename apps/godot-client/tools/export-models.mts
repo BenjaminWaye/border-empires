@@ -266,8 +266,17 @@ for (const kind of Object.keys(shared.STRUCTURE_DISPLAY_NAMES)) {
   });
 }
 
-// Authored GLB files the client loads directly are copied as they are.
-for (const file of ["farmland-detailed.glb", "fishing-site.glb"]) {
+// Authored GLB files the client loads directly are copied as they are:
+// farms and fishing sites (props.gd), the Insurgent camp and captured-town
+// banner (live_game.gd) and the patrolling marine (insurgent_patrols.gd).
+const authored = [
+  "farmland-detailed.glb",
+  "fishing-site.glb",
+  "planetary-defense-camp.glb",
+  "planetary-defense-banner.glb",
+  "popup-marine-planetary-defense-24bone.glb"
+];
+for (const file of authored) {
   copyFileSync(join(clientRoot, "public", "models", file), join(outDir, file));
   manifest[file.replace(".glb", "")] = { file, size: [], min: [], surfaces: 0, triangles: 0, notes: ["authored GLB copied from packages/client/public/models"] };
 }

@@ -51,10 +51,6 @@ func put(slot: String, index: int, model: String, yaw := 0.0, scale := 1.0, offs
 	_dirty[model] = true
 
 
-func model_at(slot: String, index: int) -> String:
-	return _model_at.get("%s:%d" % [slot, index], "")
-
-
 ## Rebuilds the instance lists of the models that changed.
 func flush() -> void:
 	for model: String in _dirty:

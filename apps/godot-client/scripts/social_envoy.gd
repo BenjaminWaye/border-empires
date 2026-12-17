@@ -1,0 +1,111 @@
+class_name SocialEnvoy
+extends Node
+## First contact (client-ai-envoy-contact.ts): notes every House whose land
+## comes into view, records the ones already in sight at the first load
+## (AI_ENVOY_SEED), then asks the server for each new House's card one at a
+## time (AI_ENVOY_REQUEST) and queues the cards it answers with.
+
+const MAX_ASKED := 256
+const REQUEST_TIMEOUT := 20.0
+const SEED_DELAY := 4.0
+
+var state: SocialState
+## House id -> tile index where it was first seen.
+var seen_owners := {}
+## Cards waiting to be shown, oldest first (the AI_ENVOY payloads).
+var cards: Array = []
+var _asked := {}
+var _queue: Array = []
+var _seeded := false
+var _seed_sent := false
+var _waiting := ""
+var _clock := 0.0
+var _since_join := 0.0
+
+
+func _ready() -> void:
+	state.session.tiles_changed.connect(_on_tiles)
+	state.session.raw.connect(_on_raw)
+	for index: int in state.session.tiles:
+		_note(index, true)
+
+
+func _on_tiles(indices: PackedInt32Array) -> void:
+	for index: int in indices:
+		_note(index, not _seed_sent)
+
+
+func _note(index: int, _initial: bool) -> void:
+	var owner := String(state.session.tiles[index].get("ownerId", "")) if state.session.tiles.has(index) else ""
+	if owner == "" or owner == state.session.self_id or owner.begins_with("barbarian") or seen_owners.has(owner):
+		return
+	seen_owners[owner] = index
+	if owner in state.allies() or _asked.size() >= MAX_ASKED:
+		return
+	_asked[owner] = true
+	_queue.append(owner)
+
+
+func _process(delta: float) -> void:
+	var session := state.session
+	if session.init.is_empty() or session.world == null:
+		return
+	_since_join += delta
+	if _since_join > SEED_DELAY and state.test_act.begins_with("envoy-replay:"):  # test help: shows a card the server sent earlier, saved as JSON
+		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(state.test_act.trim_prefix("envoy-replay:")))
+		state.test_act = ""
+		if saved is Dictionary:
+			_on_raw("AI_ENVOY", saved)
+	if not _seed_sent:
+		if _since_join < SEED_DELAY or not state.supports("AI_ENVOY_SEED"):
+			return
+		_seed_sent = true
+		# test help: --act=envoy seeds nothing, so the Houses already in view send their cards
+		var seeded: Array = [] if state.test_act == "envoy" else seen_owners.keys().slice(0, MAX_ASKED)
+		session.send("AI_ENVOY_SEED", {"targetPlayerIds": seeded})
+		return
+	if not _seeded:
+		return
+	if _waiting != "":
+		_clock += delta
+		if _clock < REQUEST_TIMEOUT:
+			return
+		_waiting = ""
+	if _queue.is_empty() or not state.supports("AI_ENVOY_REQUEST"):
+		return
+	_waiting = String(_queue.pop_front())
+	_clock = 0.0
+	var index := int(seen_owners.get(_waiting, 0))
+	session.send("AI_ENVOY_REQUEST", {"targetPlayerId": _waiting, "x": index % session.world.width, "y": index / session.world.width})
+
+
+func _on_raw(type: String, body: Dictionary) -> void:
+	match type:
+		"AI_ENVOY_SEED_DONE":
+			_seeded = true
+		"AI_ENVOY_NONE":
+			if String(body.get("targetPlayerId", "")) == _waiting:
+				_waiting = ""
+		"AI_ENVOY":
+			var id := String(body.get("targetPlayerId", ""))
+			if id == _waiting:
+				_waiting = ""
+			for card: Dictionary in cards:
+				if String(card.get("targetPlayerId", "")) == id:
+					return
+			cards.append(body)
+			state.met[id] = true
+			state.touched()
+
+
+func current() -> Dictionary:
+	return cards[0] if not cards.is_empty() else {}
+
+
+## Closes the card on show with the player's answer and brings up the next.
+func answer(reply: String) -> void:
+	if cards.is_empty():
+		return
+	var card: Dictionary = cards.pop_front()
+	state.session.send("AI_ENVOY_ANSWER", {"targetPlayerId": String(card.get("targetPlayerId", "")), "answer": reply})
+	state.touched()

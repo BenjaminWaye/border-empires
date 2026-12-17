@@ -31,11 +31,31 @@ apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-model
 # Optional: regenerate the world (seed, then continents|islands).
 apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-world.mts 20261212 continents
 
+sh apps/godot-client/tools/convert-audio.sh   # music and effects; needs ffmpeg
+
 godot --path apps/godot-client --import     # first run only
 godot --path apps/godot-client              # play
 godot --headless --path apps/godot-client -s tests/run_tests.gd
 godot --path apps/godot-client -- --showcase=/tmp/shots   # scripted screenshots
 ```
+
+### Generated assets (fresh checkout)
+
+`models/`, `audio/`, `rock_chunks/` and `baked/` are git-ignored. Rebuild
+them from the repo root, in this order, then run `--import`:
+
+1. `models/`: `apps/realtime-gateway/node_modules/.bin/tsx apps/godot-client/tools/export-models.mts`.
+   It exports the three.js client's models and copies every authored GLB the
+   client loads from `packages/client/public/models` (farmland, fishing site,
+   the Insurgent camp and banner, the patrolling marine). A new authored GLB
+   goes in that script's `authored` list, never copied by hand.
+2. `audio/`: `sh apps/godot-client/tools/convert-audio.sh` (needs ffmpeg).
+3. `rock_chunks/` (optional; without it the client reads the device cache or
+   fetches the chunks from the server's `/rock-chunks/`): with a local server
+   running, `node apps/godot-client/tools/bake-rock-chunks.mjs
+   "http://127.0.0.1:3101/world-layers?seed=<seed>&style=<style>&version=<v>"`
+   (Node 24+).
+4. `baked/` (demo world only, optional): `node apps/godot-client/tools/bake-rock.mjs`.
 
 ## How the terrain is built
 
@@ -139,6 +159,50 @@ mesh; `shaders/rock_massif.gdshader` paints it. The default rectangle (tiles
 without `baked/` or with `--no-rock-bake`, the older height-function mountains
 are drawn. A mountain that straddles the rectangle's edge is cut there.
 
+### Any world: rock in chunks
+
+A live world (640x320 tiles, any seed) gets the same rock, streamed:
+
+    node apps/godot-client/tools/bake-rock-chunks.mjs \
+      "http://127.0.0.1:3101/world-layers?seed=22&style=continents&version=14"
+
+writes `rock_chunks/world-<seed>-<style>-v<version>/` (not committed; 191 MB
+for seed 22: 7,078 mountain tiles in 178 ranges, about five minutes of one
+core). The carve and sculpt are the ones above
+(`tools/rock-sculpt.mjs` is shared by both tools); what differs:
+
+- **Carve per mountain range.** Erosion draws its droplets from one random
+  sequence over the carved rectangle, so it cannot be cut into pieces that
+  match at the seams, and a whole world in one piece needs gigabytes. Mountain
+  tiles more than eight tiles apart cannot reach each other's rock or water,
+  so each such range is carved alone, in its own rectangle.
+- **Four levels of detail.** 48, 24, 12 and 6 points a tile, in chunks of 8,
+  16, 32 and 64 tiles (each level halves the one above). A chunk is cropped
+  to its mountain tiles plus one tile round them, has a two-point margin so
+  lighting matches across seams, and is zstd-compressed: heights (16-bit),
+  the shape map (half floats, as in `baked/`) and the piece shade. Chunks
+  without mountains are not written. `index.json` lists the chunks;
+  `coarse.bin` is the rock's height over the whole world at 4 points a tile,
+  which the client uses for picking and to keep trees off the rock.
+- **Client.** `scripts/rock_chunk_store.gd` finds the files
+  (`--rock-chunks=<folder>`, `res://rock_chunks/<world>`, the device cache
+  `user://rock/<world>-f<format>`, then HTTP at `<--rock-url or the game
+  server>/rock-chunks/<world>/`, keeping what it fetches).
+  `scripts/rock_chunks.gd` loads the chunks in view that hold explored
+  mountain tiles, at a level set by the camera distance (finest up to 48,
+  30 on phones; one level coarser per doubling), builds meshes and textures on
+  worker threads (`scripts/rock_chunk_build.gd`), puts one chunk on screen per
+  frame and frees chunks out of view. `shaders/rock_massif.gdshader` is
+  unchanged. Without chunks for its world a live game draws the older
+  height-function mountains.
+- Serving: the folder is static files; put it behind Caddy at
+  `/rock-chunks/<world>/` (immutable per season). The gateway has no route
+  for it.
+- Test flags: `--rock-level=<n>`, `--rock-lod=<distance>`,
+  `--rock-cam=<x>,<z>,<distance>[,<yaw>]`. With `--region=minX,minZ,maxX,maxZ`
+  the tool carves one rectangle in one piece; over the demo rectangle its
+  level-0 chunks hold the same values as `baked/`.
+
 ## Live play
 
 `--live[=<ws url>] --token=<token>` logs in to a game server and plays on it
@@ -159,16 +223,63 @@ cut-up login message, as staging and production expect.
 - **Tile panel**: `scripts/tile_actions.gd` decides what to offer; the
   structure catalogue is `data/structures.json`, exported with
   `tools/export-catalog.mts`.
+- **Orders**: `scripts/orders_hub.gd` and its parts: `orders_state.gd` (flags,
+  the development and waypoint queues, claims and attacks in flight, walls,
+  the scout), `orders_map.gd` (map markers), `orders_targeting.gd` (two-step
+  targeting), `orders_battle.gd` (action markers), `orders_tracker.gd` (the
+  tracker under the crest), `orders_sheet.gd` (flag orders and march
+  commitment), `tile_actions_more.gd` (the tile actions for all of these).
+  Test flag: `--orders-do=<action id>@x,y;tap@x,y;go;fold`.
 - **Screens**: `scripts/hud_screens.gd` (Manifest, AFC, Towns, Diplomacy,
   Ranks, Chronicle, Profile).
+
+- **Getting in and out**: `scripts/flow_*.gd`. Without `--live` on a phone, in
+  an exported build, or with `--signin`, `flow_start.gd` shows the title and
+  sign-in screens first (Firebase email and password or a guest session over
+  Firebase's REST API, `flow_auth.gd`; the refresh token is kept in
+  `user://flow.cfg`). Development builds also offer a server choice and
+  "Local dev server". Once the map is up `flow_game.gd` adds the join card
+  (`flow_lobby.gd`), founding card (`flow_found.gd`), fall and redeploy
+  notices (`flow_fallen.gd`), the contest's end (`flow_season_end.gd`), the
+  connection banner and reconnect (`flow_link.gd`) and sound
+  (`flow_audio.gd`). Settings is the web's own dialog (`flow_settings*.gd`),
+  opened from the gear on the resource bar or with Esc; it reaches the bug
+  report and suggestion dialogs (`flow_report.gd`), rally link
+  (`flow_rally.gd`), account deletion (`flow_deletion.gd`), guest save
+  (`flow_guest_save.gd`) and photo mode (`flow_photo.gd`). Also: AFC recovery
+  (`flow_afc.gd`), last contest recap and House Charges (`flow_recap.gd`),
+  the native update prompt (`flow_update.gd`, needs an `AppUpdate` plugin),
+  the load-error card in exported builds (`flow_error_guard.gd`) and the
+  sector waitlist (`flow_waitlist.gd`). `--settings-page=<hub|account|...>`
+  opens Settings; `--flow-test=<found|join|lost|recap|report|rally|delete|photo>`
+  with `--flow-test-shot=<png>` drives one flow for a test shot.
+- **Sound**: `tools/convert-audio.sh` turns the web client's audio into
+  `audio/*.mp3` (not committed; needs ffmpeg). Without them the game is silent.
+- `--live` skips sign-in and joins the contest by itself, as tests expect;
+  add `--flow` to get the join and founding cards. `--snap` runs are muted.
+  `godot --headless --path apps/godot-client -s tests/flow_tests.gd` checks
+  the sign-in, join wording and reconnect code without any server.
 
 Test flags: `--autoplay` (researches, garrisons, builds and expands by itself),
 `--select=x,y` (opens the tile panel), `--screen=<name>` (opens a screen),
 `--snap=<png> --snap-frames=<n> --snap-quit`.
 
-Not ported yet: Aether walls, matter recasting, refinery fields, resource
-trades, gifts, house threads, AI envoy, march orders, the development and
-waypoint queues' own panels, cosmetics, hints and the guide, season lobby and season-end screens,
-the galaxy layer, sign-in (a Firebase token must be passed with `--token`),
-battle presentation beyond a marker, and the carved mountain for worlds that
-have no rock bake.
+Social and account screens (`scripts/social_*.gd`): Diplomacy opens a Deal
+screen per House (truce, fealty, resource trades, gifts) and its Messages
+thread; AI envoys arrive as a card over the map; the guide card and its
+"?n/17" launcher sit above the minimap with the discovery tips; Profile's
+"EDIT CREST" opens "Update your empire". Their catalogues are
+exported from live source with `tools/export-social.mts` into
+`data/social.json` and `data/changelog.json`. `--house=<player id>` picks the
+House the Deal and Messages screens open on; `--draft=<json>` with `--act=send`
+sends that deal, `--act=say:<text>` sends a letter, `--press=A|B` presses the
+first visible button starting with each label, `--act=tip` opens the first
+tip pin, `--act=envoy` asks for first-contact cards for every House in view,
+and `--act=envoy-replay:<file.json>` shows a saved AI_ENVOY card.
+
+Not ported yet: the muster attack gate (a manual attack waiting on a flag to fill),
+dragging a march target, the free AFC call-down and AFC module redeploy, buying cosmetics (needs the platform store),
+another House's profile, the galaxy layer, sign-in with Google, Apple,
+Twitch or Discord (each needs the platform's own sign-in sheet),
+soldiers, crews and scaffolding on tiles in progress (plates and countdowns stand in), and the carved mountain for worlds whose
+rock chunks have not been baked (see "Any world: rock in chunks").

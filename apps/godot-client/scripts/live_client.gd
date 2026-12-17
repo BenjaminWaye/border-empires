@@ -13,6 +13,8 @@ const FRAME_MARK := "\u001eIC"
 
 var _socket := WebSocketPeer.new()
 var _token := ""
+## Extra AUTH fields (a hosted sector's `sectorTicket`); set before the socket opens.
+var auth_extra := {}
 var _chunked := false
 var _authed := false
 var _started := false
@@ -55,6 +57,7 @@ func _process(_delta: float) -> void:
 			var auth := {"type": "AUTH", "token": _token}
 			if _chunked:
 				auth["initChunking"] = true
+			auth.merge(auth_extra)
 			send(auth)
 		while _socket.get_available_packet_count() > 0:
 			_take(_socket.get_packet().get_string_from_utf8())

@@ -13,6 +13,9 @@ func _initialize() -> void:
 	_test_demo_sim(world)
 	await _test_camera_picking(world)
 	_test_models()
+	RockChunksTest.run(world, _check)
+	ForestLayersTest.run(_check)
+	WorldWrapTest.run(world, _check)
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

@@ -100,7 +100,7 @@ func _flush(parent: Node3D, visible_distance: float) -> void:
 
 
 func _is_mountain(x: int, y: int) -> bool:
-	return not world.in_bounds(x, y) or world.terrain[world.index_of(x, y)] == WorldData.TERRAIN_MOUNTAIN
+	return world.terrain[WorldWrap.index(world, x, y)] == WorldData.TERRAIN_MOUNTAIN  # the world wraps
 
 
 func _build_blocks() -> void:
@@ -166,9 +166,7 @@ func _build_docks() -> void:
 		# The quay is modelled facing +z; turn it toward the adjacent water.
 		var yaw := 0.0
 		for offset: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
-			var nx := x + offset.x
-			var ny := y + offset.y
-			if world.in_bounds(nx, ny) and world.terrain[world.index_of(nx, ny)] != WorldData.TERRAIN_LAND:
+			if world.terrain[WorldWrap.index(world, x + offset.x, y + offset.y)] != WorldData.TERRAIN_LAND:
 				yaw = atan2(offset.x, offset.y)
 				break
 		_place("dock", x, y, yaw)
@@ -207,23 +205,15 @@ func _build_rivers() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for river: Array in world.rivers:
-		var points: Array[Vector3] = []
-		var widths: Array[float] = []
-		for node: Dictionary in river:
-			var px := float(node["wx"]) + 0.5
-			var pz := float(node["wy"]) + 0.5
-			points.append(Vector3(px, maxf(world.height_at(px, pz), 0.0) + 0.035, pz))
-			widths.append(float(node["halfWidth"]) + 0.08)
-		for pass_index in 2:
-			points = _smooth(points)
-		for i in points.size() - 1:
-			var forward := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)])
-			var next_forward := (points[mini(i + 2, points.size() - 1)] - points[i])
-			var side := Vector3(-forward.z, 0, forward.x).normalized() * widths[mini(i, widths.size() - 1)]
-			var next_side := Vector3(-next_forward.z, 0, next_forward.x).normalized() * widths[mini(i + 1, widths.size() - 1)]
-			for vertex: Vector3 in [points[i] - side, points[i] + side, points[i + 1] + next_side, points[i] - side, points[i + 1] + next_side, points[i + 1] - next_side]:
-				st.set_normal(Vector3.UP)
-				st.add_vertex(vertex)
+		for run: Array in river_runs(river, Vector2(world.width, world.height)):
+			var points: Array[Vector3] = []
+			var widths: Array[float] = []
+			for node: Dictionary in run:
+				var px := float(node["wx"]) + 0.5
+				var pz := float(node["wy"]) + 0.5
+				points.append(Vector3(px, maxf(world.height_at(px, pz), 0.0) + 0.035, pz))
+				widths.append(float(node["halfWidth"]) + 0.08)
+			_river_run(st, points, widths)
 	var instance := MeshInstance3D.new()
 	instance.mesh = st.commit()
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -233,6 +223,49 @@ func _build_rivers() -> void:
 
 func river_instance() -> MeshInstance3D:
 	return get_node("Rivers")
+
+
+## The game's map wraps, and a river may run off one edge and on at the other.
+## Given the world's `size`, such a river stays one run, carried on past the
+## edge (WorldWrap draws it on the far side too); without it, or where a river
+## really jumps, the run is cut (one ribbon across the whole map was once seen
+## as a stray shard at the map's edge).
+static func river_runs(river: Array, size := Vector2.ZERO) -> Array:
+	var runs: Array = [[]]
+	for node: Dictionary in river:
+		var run: Array = runs[-1]
+		var at := Vector2(float(node["wx"]), float(node["wy"]))
+		if not run.is_empty():
+			var last := Vector2(float(run[-1]["wx"]), float(run[-1]["wy"]))
+			var step := WorldWrap.delta(last, at, size) if size != Vector2.ZERO else at - last
+			if absf(step.x) + absf(step.y) > 2.5:
+				run = []
+				runs.append(run)
+			elif size != Vector2.ZERO:
+				at = last + step
+		var placed := node.duplicate()
+		placed["wx"] = at.x
+		placed["wy"] = at.y
+		run.append(placed)
+	return runs
+
+
+func _river_run(st: SurfaceTool, points: Array[Vector3], widths: Array[float]) -> void:
+	for pass_index in 2:
+		points = _smooth(points)
+	for i in points.size() - 1:
+		var forward := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)])
+		var next_forward := (points[mini(i + 2, points.size() - 1)] - points[i])
+		var side := Vector3(-forward.z, 0, forward.x).normalized() * widths[mini(i, widths.size() - 1)]
+		var next_side := Vector3(-next_forward.z, 0, next_forward.x).normalized() * widths[mini(i + 1, widths.size() - 1)]
+		# A run carried past the world's edge is cut there and folded back in.
+		var first: Array[Vector3] = [points[i] - side, points[i] + side, points[i + 1] + next_side]
+		var second: Array[Vector3] = [points[i] - side, points[i + 1] + next_side, points[i + 1] - next_side]
+		for triangle: Array[Vector3] in [first, second]:
+			for folded: Array in WorldWrap.fold_triangle(triangle, Vector2(world.width, world.height)):
+				for vertex: Vector3 in folded:
+					st.set_normal(Vector3.UP)
+					st.add_vertex(vertex)
 
 
 ## Corner-relaxing pass so tile-stepped river paths read as curves.

@@ -1,7 +1,11 @@
 class_name Minimap
 extends Control
-## Whole-world overview: terrain image, live territory overlay (the same
-## texture the terrain shader reads) and the camera's position. Tap to travel.
+## The minimap: terrain image, live territory overlay (the same texture the
+## terrain shader reads) and the camera's position. Tap to travel. Like the
+## web (client-minimap-view-box.ts) it frames the explored land plus 8 tiles,
+## at least 50, matched to its own shape and wrapping round the world's edges;
+## the whole world until something is explored. Each layer is a direct
+## TextureRect child, tiled twice over so a frame past the edge wraps.
 
 signal picked(world_position: Vector2)
 
@@ -10,6 +14,11 @@ const OVERLAY_SHADER := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 o =
 var world: WorldData
 var _focus := Vector2.ZERO
 var _extent := 20.0
+## The framed part of the world, in tiles; x/y in [0, world size), may run past the edge.
+var box := Rect2()
+## Frames the explored land (the HUD's minimap); off shows the whole world.
+var follow_explored := false
+var _explored_count := -1
 
 
 func setup(world_data: WorldData, territory: Territory) -> void:
@@ -24,13 +33,12 @@ func setup(world_data: WorldData, territory: Territory) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	overlay.material = material
+	box = Rect2(0, 0, world.width, world.height)
 	for rect: TextureRect in [base, overlay]:
-		rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		rect.stretch_mode = TextureRect.STRETCH_SCALE
-		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_layer(rect)
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(rect)
+	resized.connect(_place_layers)
 	var frame := Control.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,12 +57,40 @@ func set_storm(explored: Texture2D) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	storm.material = material
-	storm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	storm.stretch_mode = TextureRect.STRETCH_SCALE
-	storm.set_anchors_preset(Control.PRESET_FULL_RECT)
-	storm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer(storm)
 	add_child(storm)
 	move_child(storm, get_node("Frame").get_index())
+	_place_layers()
+
+
+## A world-sized layer, tiled 2×2 and scaled into the frame by _place_layers.
+func _layer(rect: TextureRect) -> void:
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_TILE
+	rect.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _place_layers() -> void:
+	if world == null or box.size.x <= 0.0:
+		return
+	var scale := size / box.size
+	for child in get_children():
+		if child is TextureRect:
+			child.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			child.size = Vector2(world.width, world.height) * 2.0
+			child.scale = scale
+			child.position = -box.position * scale
+	get_node("Frame").queue_redraw()
+
+
+## computeMiniMapViewBox over the explored tiles (indices); only when their count changes.
+func frame_explored(explored: Dictionary) -> void:
+	if not follow_explored or explored.size() == _explored_count or size.x <= 0.0:
+		return
+	_explored_count = explored.size()
+	box = MinimapBox.compute(explored, world.width, world.height, size.x / maxf(size.y, 1.0))
+	_place_layers()
 
 
 func _terrain_image() -> Image:
@@ -78,16 +114,23 @@ func set_view(focus: Vector3, extent: float) -> void:
 	get_node("Frame").queue_redraw()
 
 
+## The camera's view and a dot at its centre, on the copy nearest the frame's
+## centre (client-minimap.ts).
 func _draw_frame(frame: Control) -> void:
-	var scale := size / Vector2(world.width, world.height)
+	var scale := size / box.size
+	var world_size := Vector2(world.width, world.height)
+	var centre := box.position + box.size * 0.5
+	var cam := _focus + ((centre - _focus) / world_size).round() * world_size
 	var half := Vector2(_extent, _extent * 0.6)
-	var rect := Rect2((_focus - half) * scale, half * 2.0 * scale)
-	frame.draw_rect(rect, Color(1, 1, 1, 0.95), false, 1.5)
-	frame.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.25), false, 1.0)
+	var rect := Rect2((cam - half - box.position) * scale, (half * 2.0 * scale).max(Vector2(2, 2)))
+	var ui := maxf(1.0, size.x / 220.0)
+	frame.draw_rect(rect, Color(1.0, 240 / 255.0, 180 / 255.0, 0.95), false, 1.5 * ui)
+	frame.draw_circle((cam - box.position) * scale, 2.8 * ui, Color("#ffd166"), true, -1.0, true)
 
 
 func _gui_input(event: InputEvent) -> void:
 	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
 	if pressed:
-		picked.emit(event.position / size * Vector2(world.width, world.height))
+		var at: Vector2 = box.position + event.position / size * box.size
+		picked.emit(Vector2(fposmod(at.x, world.width), fposmod(at.y, world.height)))
 		accept_event()

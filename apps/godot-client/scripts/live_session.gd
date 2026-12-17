@@ -31,15 +31,14 @@ const BULK_TYPES := ["SUBSCRIBE_CHUNKS", "REQUEST_TILE_DETAIL", "REQUEST_REVEAL_
 ## One-off messages worth a chronicle line: type -> [kind, text].
 const NOTICES := {
 	"TOWN_LOST": ["combat", "A town was lost"], "AFC_LOST": ["combat", "The AFC was lost"],
-	"ATTACK_ALERT": ["combat", "We are under attack"], "MANPOWER_FULL_ALERT": ["info", "Manpower is full"],
+	"MANPOWER_FULL_ALERT": ["info", "Manpower is full"],
 	"ACHIEVEMENT_EARNED": ["info", "Achievement earned"], "MONUMENT_CLAIMED": ["info", "A Great Project was claimed"],
 	"NATURAL_WONDER_CLAIMED": ["info", "A wonder was claimed"], "MARCH_COMPLETE": ["combat", "March complete"],
 	"AREA_CLEARED": ["combat", "Area cleared"], "MUSTER_CAPTURED": ["combat", "A muster flag was captured"],
 	"MUSTER_LOST": ["combat", "A muster flag was lost"], "ALLIANCE_FORMED": ["alliance", "Alliance formed"],
-	"ALLIANCE_BROKEN": ["alliance", "Alliance broken"], "ALLIANCE_REQUEST_INCOMING": ["alliance", "Alliance offered to us"],
-	"TRUCE_REQUEST_INCOMING": ["alliance", "Truce offered to us"], "ALLIANCE_BREAK_INCOMING": ["alliance", "An ally is breaking the alliance"],
+	"ALLIANCE_BROKEN": ["alliance", "Alliance broken"],
 	"SEASON_WINNER_CROWNED": ["info", "The season has a winner"], "WAYSTATION_ACTIVATED": ["info", "Waystation activated"],
-	"AETHER_PURGE_ALERT": ["combat", "Aether Purge incoming"], "RESOURCE_TRADE_ACCEPTED": ["alliance", "Trade agreed"],
+	"AETHER_PURGE_ALERT": ["combat", "Aether Purge incoming"],
 	"SERVER_DEPLOYING": ["info", "The server is restarting"],
 }
 
@@ -73,12 +72,25 @@ var social := {}
 var chronicle: Array = []
 ## In-flight claims and attacks: commandId -> {target: int, resolvesAt: ms}.
 var actions := {}
+## The newest WELCOME_BACK the server sent (the Chronicle's "Since you last looked").
+var welcome_back := {}
 var reach := {}
-## Kept as tiles change, so screens and the tile panel never scan every tile:
-## our AFC tiles, our town tiles, and our working structures by type.
+## Kept as tiles change by LiveTileBooks, so nothing scans every tile: our
+## AFC, town, working-structure (index -> type), any-structure (index -> type),
+## muster-flag and Relay Beacon tiles; every known FOOD-resource, AFC, town and
+## waystation tile.
 var own_afcs := {}
 var own_towns := {}
 var own_structures := {}
+var own_musters := {}
+var own_beacons := {}
+var food_tiles := {}
+var afc_tiles := {}
+var own_works := {}
+var town_tiles := {}
+var waystation_tiles := {}
+## AFC upgrade state and scout charges (the AFC screen reads them).
+var afc := HudScreenAfcState.new()
 var _joined := false
 var _clock_offset := 0.0
 var _seq := 1
@@ -90,6 +102,8 @@ var _seen_log := {}
 ## `hosted` opens the two sockets (control and bulk) and asks for a cut-up
 ## login message, as the staging and production servers expect.
 func start(url: String, token: String, hosted := false) -> void:
+	set_meta("url", url)  # GalaxyApi reads these
+	set_meta("token", token)
 	add_child(client)
 	client.message.connect(_on_message)
 	client.closed.connect(func(reason: String) -> void: lost.emit(reason))
@@ -265,11 +279,16 @@ func _take_shared(key: String, value: Variant) -> void:
 			leaderboard = value if value is Dictionary else leaderboard
 		"seasonVictory":
 			season_victory = value if value is Array else season_victory
+			HudScreenChronicleAway.record(self)
 		"seasonWinner":
 			season_winner = value
 
 
 func _on_message(type: String, body: Dictionary) -> void:
+	afc.take(type, body)
+	if type == "WELCOME_BACK" and float(body.get("at", now_ms())) > float(welcome_back.get("at", -1.0)):
+		welcome_back = body.duplicate()
+		welcome_back["at"] = float(body.get("at", now_ms()))
 	raw.emit(type, body)
 	match type:
 		"LOGIN_PHASE":
@@ -335,7 +354,7 @@ func _on_message(type: String, body: Dictionary) -> void:
 			actions.erase(String(body.get("commandId", "")))
 		"COMBAT_RESULT":
 			actions.erase(String(body.get("commandId", "")))
-			_note("Attack won" if bool(body.get("attackerWon", false)) else "Attack repelled", "combat", _spot(body))
+			_note(OrdersBattle.result_line(self, body), "combat", _spot(body))
 		"RAID_RESULT":
 			_note("%s raided us" % name_of(String(body.get("attackerId", ""))), "combat", _spot(body))
 		"COMBAT_CANCELLED":
@@ -470,18 +489,8 @@ func _show(index: int) -> void:
 		world.dock_set[index] = true
 	var owner: Variant = state.get("ownerId")
 	var mine: bool = owner is String and owner == self_id
-	_index(own_afcs, index, mine and state.has("afc"))
-	_index(own_towns, index, mine and (state.has("town") or state.has("townName")))
-	var built: Variant = state.get("economicStructure")
-	_index(own_structures, index, mine and built is Dictionary and built.get("status", "") == "active", String(built.get("type", "")) if built is Dictionary else "")
+	LiveTileBooks.take(self, index, state, mine)
 	var empire := territory.empire_for(owner) if owner is String else 0
 	territory.set_tile(index, empire, String(state.get("ownershipState", "")) == "SETTLED")
 	if empire != 0 and territory.capitals[empire] < 0 and (bool(state.get("capital", false)) or state.has("afc")):
 		territory.capitals[empire] = index
-
-
-func _index(book: Dictionary, index: int, present: bool, value: Variant = true) -> void:
-	if present:
-		book[index] = value
-	else:
-		book.erase(index)

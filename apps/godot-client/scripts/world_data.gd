@@ -10,6 +10,9 @@ const TERRAIN_COASTAL_SEA := 3
 
 const BIOME_GRASS := 0
 const BIOME_JUNGLE := 5
+## Visual biomes a gameplay-GRASS tile can come out as: grass, v8 plains,
+## jungle, v9 grassland, v9 bright plains. Never sand, tundra, marsh or snow.
+const FOREST_BIOMES := [0, 4, 5, 8, 9]
 
 const TERRAIN_NAMES := ["Open sea", "Land", "Mountain", "Coastal sea"]
 const BIOME_NAMES := {
@@ -47,9 +50,8 @@ var smooth_image: Image
 var facet_image: Image
 ## Diorama look: how far inside a mountain range each point is, in tiles.
 var range_image: Image
-var _range: PackedFloat32Array
+var range_field: PackedFloat32Array
 const RANGE_RES := 4
-var _facet: PackedByteArray
 var _smooth: PackedByteArray
 const SMOOTH_SIZE := 256
 var _relief := PackedByteArray()
@@ -63,6 +65,8 @@ var diorama_relief := false
 const ROCK_SCALE := 1.0
 const ROCK_SEAT := 0.12
 var rock_meta := {}
+## Any world: the same rock baked in chunks and streamed (rock_chunk_store.gd).
+var rock_store: RockChunkStore
 var _rock_height := PackedFloat32Array()
 
 
@@ -86,6 +90,10 @@ func load_rock_bake(folder: String) -> bool:
 
 
 func in_rock_region(wx: float, wz: float) -> bool:
+	wx = fposmod(wx, width)
+	wz = fposmod(wz, height)
+	if rock_store != null:
+		return rock_store.covers(wx, wz)
 	if rock_meta.is_empty():
 		return false
 	var gx: float = wx - rock_meta["minX"]
@@ -97,6 +105,10 @@ func in_rock_region(wx: float, wz: float) -> bool:
 func rock_rise(wx: float, wz: float) -> float:
 	if not in_rock_region(wx, wz):
 		return 0.0
+	wx = fposmod(wx, width)
+	wz = fposmod(wz, height)
+	if rock_store != null:
+		return ROCK_SCALE * rock_store.rise(wx, wz)
 	var cells: float = rock_meta["cells"]
 	var w := int(rock_meta["width"])
 	var gx: float = (wx - rock_meta["minX"]) * cells
@@ -185,10 +197,14 @@ func is_land(index: int) -> bool:
 
 
 func is_forest(index: int) -> bool:
-	# Mirrors isForestTileAt in packages/shared (dark grass), plus jungle canopy.
-	if terrain[index] != TERRAIN_LAND or hills[index] == 1:
+	# Mirrors isForestTileAt in packages/shared: dark-shaded gameplay GRASS.
+	# The biome layer is the *visual* biome (visualLandBiomeAt), which from
+	# worldgen v8 renames GRASS to PLAINS/JUNGLE and from v9 never emits GRASS
+	# at all (GRASSLAND or bright PLAINS instead), so every biome a GRASS tile
+	# can be drawn as counts; the shade layer is 0 for dark grass.
+	if terrain[index] != TERRAIN_LAND or hills[index] == 1 or shade[index] != 0:
 		return false
-	return (biome[index] == BIOME_GRASS and shade[index] == 0) or biome[index] == BIOME_JUNGLE
+	return int(biome[index]) in FOREST_BIOMES
 
 
 static func hash01(x: int, y: int, salt: int) -> float:
@@ -240,22 +256,25 @@ func _build_heights() -> void:
 	facet.fractal_type = FastNoiseLite.FRACTAL_NONE
 	facet_image = facet.get_seamless_image(SMOOTH_SIZE, SMOOTH_SIZE)
 	facet_image.convert(Image.FORMAT_L8)
-	_facet = facet_image.get_data()
-	_build_range_depth()
+	range_field = WorldRanges.build_depth(self)
+	range_image = Image.create_from_data(width * RANGE_RES, height * RANGE_RES, false, Image.FORMAT_RF, range_field.to_byte_array())
 
 
 ## Base height between tile centres: bilinear with a smoothstep weight, which
 ## is what the shader gets from a linear-filtered texture lookup.
 func base_height(wx: float, wz: float, from_ground := false) -> float:
 	var source := ground_heights if from_ground and not ground_heights.is_empty() else heights
-	var fx := clampf(wx - 0.5, 0.0, width - 1.001)
-	var fz := clampf(wz - 0.5, 0.0, height - 1.001)
-	var x0 := int(fx)
-	var z0 := int(fz)
-	var tx := smoothstep(0.0, 1.0, fx - x0)
-	var tz := smoothstep(0.0, 1.0, fz - z0)
-	var a := lerpf(source[z0 * width + x0], source[z0 * width + x0 + 1], tx)
-	var b := lerpf(source[(z0 + 1) * width + x0], source[(z0 + 1) * width + x0 + 1], tx)
+	# The world wraps (WorldWrapHeight): neighbours past an edge are the far side.
+	var fx := wx - 0.5
+	var fz := wz - 0.5
+	var tx := smoothstep(0.0, 1.0, fx - floorf(fx))
+	var tz := smoothstep(0.0, 1.0, fz - floorf(fz))
+	var x0 := posmod(floori(fx), width)
+	var x1 := (x0 + 1) % width
+	var z0 := posmod(floori(fz), height) * width
+	var z1 := (posmod(floori(fz), height) + 1) % height * width
+	var a := lerpf(source[z0 + x0], source[z0 + x1], tx)
+	var b := lerpf(source[z1 + x0], source[z1 + x1], tx)
 	return lerpf(a, b, tz)
 
 
@@ -293,231 +312,33 @@ func smooth_relief(u: float, v: float) -> float:
 	return lerpf(top, bottom, ty) / 255.0
 
 
-## Bilinear, wrapping sample of the facet noise in 0..1 (matches the GPU).
-func facet_relief(u: float, v: float) -> float:
-	var fx := u * SMOOTH_SIZE - 0.5
-	var fy := v * SMOOTH_SIZE - 0.5
-	var x0 := floori(fx)
-	var y0 := floori(fy)
-	var tx := fx - x0
-	var ty := fy - y0
-	var xa := posmod(x0, SMOOTH_SIZE)
-	var xb := posmod(x0 + 1, SMOOTH_SIZE)
-	var ya := posmod(y0, SMOOTH_SIZE) * SMOOTH_SIZE
-	var yb := posmod(y0 + 1, SMOOTH_SIZE) * SMOOTH_SIZE
-	var top := lerpf(_facet[ya + xa], _facet[ya + xb], tx)
-	var bottom := lerpf(_facet[yb + xa], _facet[yb + xb], tx)
-	return lerpf(top, bottom, ty) / 255.0
-
-
-## Distance from each point inside a mountain range to the range's edge
-## (a chamfer distance transform at RANGE_RES samples per tile). Raising the
-## ground by it gives every range one continuous crest along its middle.
-func _build_range_depth() -> void:
-	var w := width * RANGE_RES
-	var h := height * RANGE_RES
-	_range = PackedFloat32Array()
-	_range.resize(w * h)
-	var rows: Array = []
-	for ty in height:
-		var row := PackedInt32Array()
-		for tx in width:
-			if terrain[ty * width + tx] == TERRAIN_MOUNTAIN:
-				row.append(tx)
-		rows.append(row)
-		for tx: int in row:
-			for sy in RANGE_RES:
-				for sx in RANGE_RES:
-					_range[(ty * RANGE_RES + sy) * w + tx * RANGE_RES + sx] = 1e6
-	for y in h:
-		for tx: int in rows[y / RANGE_RES]:
-			for x in range(tx * RANGE_RES, (tx + 1) * RANGE_RES):
-				var i := y * w + x
-				var best := _range[i]
-				if x > 0:
-					best = minf(best, _range[i - 1] + 1.0)
-				if y > 0:
-					best = minf(best, _range[i - w] + 1.0)
-					if x > 0:
-						best = minf(best, _range[i - w - 1] + 1.414)
-					if x < w - 1:
-						best = minf(best, _range[i - w + 1] + 1.414)
-				_range[i] = best if x > 0 and y > 0 else 0.5
-	for y in range(h - 1, -1, -1):
-		var row: PackedInt32Array = rows[y / RANGE_RES]
-		for k in range(row.size() - 1, -1, -1):
-			var tx := row[k]
-			for x in range((tx + 1) * RANGE_RES - 1, tx * RANGE_RES - 1, -1):
-				var i := y * w + x
-				var best := _range[i]
-				if x < w - 1:
-					best = minf(best, _range[i + 1] + 1.0)
-				if y < h - 1:
-					best = minf(best, _range[i + w] + 1.0)
-					if x < w - 1:
-						best = minf(best, _range[i + w + 1] + 1.414)
-					if x > 0:
-						best = minf(best, _range[i + w - 1] + 1.414)
-				_range[i] = best if x < w - 1 and y < h - 1 else 0.5
-	for i in _range.size():
-		_range[i] = maxf(_range[i] - 0.5, 0.0) / RANGE_RES
-	range_image = Image.create_from_data(w, h, false, Image.FORMAT_RF, _range.to_byte_array())
-
-
-## Bilinear sample of the range depth, in tiles (matches the GPU).
+## Distance in tiles from a point inside a mountain range to its edge
+## (world_ranges.gd).
 func range_depth(wx: float, wz: float) -> float:
-	var w := width * RANGE_RES
-	var fx := clampf(wx * RANGE_RES - 0.5, 0.0, w - 1.001)
-	var fy := clampf(wz * RANGE_RES - 0.5, 0.0, height * RANGE_RES - 1.001)
-	var x0 := int(fx)
-	var y0 := int(fy)
-	var tx := fx - x0
-	var ty := fy - y0
-	var top := lerpf(_range[y0 * w + x0], _range[y0 * w + x0 + 1], tx)
-	var bottom := lerpf(_range[(y0 + 1) * w + x0], _range[(y0 + 1) * w + x0 + 1], tx)
-	return lerpf(top, bottom, ty)
+	return WorldRanges.depth(self, wx, wz)
 
 
-## Ridged multifractal, 0..1: creased noise layered at five sizes, each layer
-## strongest on the crests of the one before, so a range breaks into
-## sub-peaks, spurs and gullies with knife edges.
-func _ridged(x: float, z: float) -> float:
-	var total := 0.0
-	var weight := 1.0
-	var amplitude := 0.5
-	var frequency := 0.075
-	for octave in 5:
-		var crease := 1.0 - absf(smooth_relief(x * frequency + 0.21 + octave * 0.37, z * frequency + 0.83 - octave * 0.19) * 2.0 - 1.0)
-		crease *= crease * weight
-		total += crease * amplitude
-		weight = clampf(crease * 2.2, 0.0, 1.0)
-		amplitude *= 0.5
-		frequency *= 2.1
-	return total
+## Hill tiles (world_hills.gd): a tile 1 hill, 2/4/8/16 hill to the
+## north/south/west/east, 32 built on.
+var hill_flags := PackedByteArray()
 
 
-## Cliff bands: a slope broken into steep steps and narrow ledges.
-func _cliffs(m: float) -> float:
-	var t := m * 3.2
-	return lerpf(m, (floorf(t) + smoothstep(0.2, 0.8, t - floorf(t))) / 3.2, 0.25)
+func build_hill_flags() -> void:
+	hill_flags = WorldHills.build_flags(self)
+
+
+func hill_rise(wx: float, wz: float) -> float:
+	return WorldHills.rise(self, wx, wz)
+
+
+## Height anywhere, the world wrapping on both axes (WorldWrapHeight).
+func height_at(wx: float, wz: float, with_rock := true) -> float:
+	return WorldWrapHeight.height(self, wx, wz, with_rock)
 
 
 ## Height of the rendered surface. Keep in step with surface_height() in
 ## shaders/terrain_height.gdshaderinc: picking and prop placement rely on it.
-## Hill tiles, exactly as the live game builds them; mirrors hill_rise in
-## shaders/terrain_height.gdshaderinc. `hill_flags` holds, a tile: 1 hill,
-## 2/4/8/16 hill to the north/south/west/east, 32 built on.
-var hill_flags := PackedByteArray()
-
-const HILL_MOUNDS: Array[Vector4] = [
-	Vector4(0.0, -0.18, 0.13, 0.28), Vector4(0.16, 0.10, 0.12, 0.25), Vector4(-0.15, 0.11, 0.12, 0.23),
-	Vector4(0.05, -0.19, 0.12, 0.25), Vector4(0.17, 0.08, 0.13, 0.29), Vector4(-0.18, 0.07, 0.12, 0.23),
-	Vector4(-0.06, -0.17, 0.13, 0.29), Vector4(0.14, 0.12, 0.12, 0.23), Vector4(-0.16, 0.09, 0.13, 0.26),
-]
-
-
-func _is_hill(x: int, y: int) -> bool:
-	if x < 0 or y < 0 or x >= width or y >= height:
-		return false
-	return hills[y * width + x] == 1 and terrain[y * width + x] == TERRAIN_LAND
-
-
-func build_hill_flags() -> void:
-	hill_flags.resize(width * height)
-	hill_flags.fill(0)
-	for y in height:
-		for x in width:
-			if not _is_hill(x, y):
-				continue
-			hill_flags[y * width + x] = 1 | (2 if _is_hill(x, y - 1) else 0) | (4 if _is_hill(x, y + 1) else 0) | (8 if _is_hill(x - 1, y) else 0) | (16 if _is_hill(x + 1, y) else 0)
-	for index in towns:
-		hill_flags[index] |= 32
-	for index in docks:
-		hill_flags[index] |= 32
-
-
-static func _hill_tile_hash(x: int, y: int, salt: int) -> int:
-	return ((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)) & 0xFFFFFFFF
-
-
-static func _hill_cell(x: int, y: int, salt: int) -> float:
-	return float(((x * 374761393) ^ (y * 668265263) ^ (salt * 2246822519)) & 0xFFFFFFFF) / 4294967295.0
-
-
-static func _hill_grain(px: float, pz: float, salt: int) -> float:
-	var gx := floori(px)
-	var gz := floori(pz)
-	var fx := px - gx
-	var fz := pz - gz
-	fx = fx * fx * (3.0 - 2.0 * fx)
-	fz = fz * fz * (3.0 - 2.0 * fz)
-	return lerpf(lerpf(_hill_cell(gx, gz, salt), _hill_cell(gx + 1, gz, salt), fx), lerpf(_hill_cell(gx, gz + 1, salt), _hill_cell(gx + 1, gz + 1, salt), fx), fz)
-
-
-static func _hill_mound(at: Vector2, centre: Vector2, radius: float, weight: float) -> float:
-	var core := radius * 0.35
-	var t := clampf(1.0 - (at.distance_to(centre) - core) / (radius - core), 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t) * weight
-
-
-func _hill_shape(tx: int, tz: int, flags: int, at: Vector2) -> float:
-	var mounds := 0.0
-	var variant := _hill_tile_hash(tx, tz, 97) % 3
-	for i in 3:
-		var m := HILL_MOUNDS[variant * 3 + i]
-		var salt := 53 + i * 5
-		var jitter := (Vector2(float(_hill_tile_hash(tx, tz, salt) % 21), float(_hill_tile_hash(tx, tz, salt + 1) % 21)) / 21.0 - Vector2(0.5, 0.5)) * 0.08
-		var weight := m.w * (0.85 + float(_hill_tile_hash(tx, tz, salt + 2) % 21) / 21.0 * 0.3)
-		mounds = maxf(mounds, _hill_mound(at, Vector2(m.x, m.y) + jitter, m.z, weight))
-	if flags & 2 != 0:
-		mounds = maxf(mounds, _hill_mound(at, Vector2(0.0, -0.49), 0.2, 0.34))
-	if flags & 4 != 0:
-		mounds = maxf(mounds, _hill_mound(at, Vector2(0.0, 0.49), 0.2, 0.34))
-	if flags & 8 != 0:
-		mounds = maxf(mounds, _hill_mound(at, Vector2(-0.49, 0.0), 0.2, 0.34))
-	if flags & 16 != 0:
-		mounds = maxf(mounds, _hill_mound(at, Vector2(0.49, 0.0), 0.2, 0.34))
-	var r := at.length()
-	var cx := (tx + at.x) / 0.22
-	var cz := (tz + at.y) / 0.22
-	var plateau := 0.0
-	if r < 0.44:
-		plateau = 0.2 + (_hill_grain(cx, cz, 61) - 0.5) * 0.12
-		if r > 0.32:
-			var k := clampf(1.0 - (r - 0.32) / 0.12, 0.0, 1.0)
-			plateau *= k * k * (3.0 - 2.0 * k)
-	var rough := 0.0
-	if r < 0.4:
-		var k := 1.0 - r / 0.4
-		rough = (_hill_grain(cx, cz, 79) - 0.5) * 0.08 * k * k * (3.0 - 2.0 * k)
-	return maxf(0.0, plateau + mounds + rough) * 0.45 * (0.3 if flags & 32 != 0 else 1.0)
-
-
-func hill_rise(wx: float, wz: float) -> float:
-	var tx := floori(wx)
-	var tz := floori(wz)
-	if hill_flags.is_empty() or tx < 0 or tz < 0 or tx >= width or tz >= height:
-		return 0.0
-	var flags := hill_flags[tz * width + tx]
-	if flags & 1 == 0:
-		return 0.0
-	var gx := (wx - tx) * 10.0
-	var gz := (wz - tz) * 10.0
-	var cx := minf(floorf(gx), 9.0)
-	var cz := minf(floorf(gz), 9.0)
-	var fx := gx - cx
-	var fz := gz - cz
-	var at := Vector2(cx / 10.0 - 0.5, cz / 10.0 - 0.5)
-	var right := _hill_shape(tx, tz, flags, at + Vector2(0.1, 0.0))
-	var below := _hill_shape(tx, tz, flags, at + Vector2(0.0, 0.1))
-	if fx + fz < 1.0:
-		var here := _hill_shape(tx, tz, flags, at)
-		return here + (right - here) * fx + (below - here) * fz
-	var far := _hill_shape(tx, tz, flags, at + Vector2(0.1, 0.1))
-	return far + (below - far) * (1.0 - fx) + (right - far) * (1.0 - fz)
-
-
-func height_at(wx: float, wz: float, with_rock := true) -> float:
+func height_raw(wx: float, wz: float, with_rock := true) -> float:
 	var base := base_height(wx, wz)
 	var broad := relief(wx * 0.011, wz * 0.011)
 	var mid := relief(wx * 0.047 + 0.37, wz * 0.047 + 0.11)
@@ -536,7 +357,7 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 			var inside := range_depth(px, pz)
 			var qx := wx + (smooth_relief(wx * 0.05 + 0.13, wz * 0.05 + 0.57) - 0.5) * 2.4
 			var qz := wz + (smooth_relief(wx * 0.05 + 0.61, wz * 0.05 + 0.29) - 0.5) * 2.4
-			var crags := _ridged(qx, qz)
+			var crags := WorldRanges.ridged(self, qx, qz)
 			var summit := 0.55 + 0.9 * smooth_relief(wx * 0.09 + 0.3, wz * 0.09 + 0.6)
 			var depth := (inside + 0.32 * smoothstep(0.0, 0.5, inside)) * summit
 			depth = depth / (1.0 + 0.45 * depth)
@@ -559,7 +380,7 @@ func height_at(wx: float, wz: float, with_rock := true) -> float:
 ## shallows that falls away to the open-sea floor. Mirrors shore_cut in
 ## shaders/terrain_height.gdshaderinc.
 func shore_cut(wx: float, wz: float, land_height: float) -> float:
-	var share := coast_share(wx, wz)
+	var share := coast_share_raw(wx, wz)
 	# A wide shallow shelf, then a short decisive drop to the open-sea floor.
 	var seabed := -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, share.y)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, share.y), 1.2)
 	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.x)
@@ -567,18 +388,22 @@ func shore_cut(wx: float, wz: float, land_height: float) -> float:
 
 ## Share of land round a point on the bent coast: x close up, y far out.
 func coast_share(wx: float, wz: float) -> Vector2:
+	return WorldWrapHeight.coast(self, wx, wz)
+
+
+func coast_share_raw(wx: float, wz: float) -> Vector2:
 	var cx := wx + (smooth_relief(wx * 0.03 + 0.17, wz * 0.03 + 0.71) - 0.5) * 1.4 + (smooth_relief(wx * 0.13 + 0.51, wz * 0.13 + 0.07) - 0.5) * 0.6
 	var cz := wz + (smooth_relief(wx * 0.03 + 0.63, wz * 0.03 + 0.29) - 0.5) * 1.4 + (smooth_relief(wx * 0.13 + 0.23, wz * 0.13 + 0.83) - 0.5) * 0.6
-	var fx := clampf(cx - 0.5, 0.0, width - 1.001)
-	var fz := clampf(cz - 0.5, 0.0, height - 1.001)
-	var x0 := int(fx)
-	var z0 := int(fz)
-	var tx := fx - x0
-	var tz := fz - z0
-	var i := (z0 * width + x0) * 2
-	var row := width * 2
-	var near := lerpf(lerpf(coast[i], coast[i + 2], tx), lerpf(coast[i + row], coast[i + row + 2], tx), tz)
-	var far := lerpf(lerpf(coast[i + 1], coast[i + 3], tx), lerpf(coast[i + row + 1], coast[i + row + 3], tx), tz)
+	var fx := cx - 0.5
+	var fz := cz - 0.5
+	var tx := fx - floorf(fx)
+	var tz := fz - floorf(fz)
+	var x0 := posmod(floori(fx), width) * 2
+	var x1 := (posmod(floori(fx), width) + 1) % width * 2
+	var z0 := posmod(floori(fz), height) * width * 2
+	var z1 := (posmod(floori(fz), height) + 1) % height * width * 2
+	var near := lerpf(lerpf(coast[z0 + x0], coast[z0 + x1], tx), lerpf(coast[z1 + x0], coast[z1 + x1], tx), tz)
+	var far := lerpf(lerpf(coast[z0 + x0 + 1], coast[z0 + x1 + 1], tx), lerpf(coast[z1 + x0 + 1], coast[z1 + x1 + 1], tx), tz)
 	return Vector2(near, far)
 
 
@@ -612,13 +437,13 @@ func prepare_diorama_ground() -> void:
 			for x in width:
 				var sum := 0.0
 				for d in range(-reach, reach + 1):
-					sum += land[y * width + clampi(x + d, 0, width - 1)] * weights[d + reach]
+					sum += land[y * width + posmod(x + d, width)] * weights[d + reach]
 				across[y * width + x] = sum / total
 		for y in height:
 			for x in width:
 				var sum := 0.0
 				for d in range(-reach, reach + 1):
-					sum += across[clampi(y + d, 0, height - 1) * width + x] * weights[d + reach]
+					sum += across[posmod(y + d, height) * width + x] * weights[d + reach]
 				coast[(y * width + x) * 2 + pass_index] = sum / total
 
 

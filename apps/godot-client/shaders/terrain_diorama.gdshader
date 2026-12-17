@@ -8,9 +8,9 @@ shader_type spatial;
 #include "res://shaders/terrain_overlay.gdshaderinc"
 #include "res://shaders/terrain_fog.gdshaderinc"
 
-uniform sampler2D color_tex : source_color, filter_linear, repeat_disable;
+uniform sampler2D color_tex : source_color, filter_linear, repeat_enable;
 // r: mountain, g: snow biome, b: sand biome, a: forest (linear tile masks).
-uniform sampler2D mask_tex : filter_linear, repeat_disable;
+uniform sampler2D mask_tex : filter_linear, repeat_enable;
 uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cell_tex : filter_linear_mipmap, repeat_enable;
@@ -85,7 +85,10 @@ vec3 cell_normal(vec2 xz, float g) {
 }
 
 void vertex() {
+	// The world wraps on both axes (WorldWrap draws its copies past each
+	// seam), so it has no rim: the ground runs on into the copy beside it.
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 	vec4 s = surface(world_pos.xz);
 	VERTEX.y = s.x;
 	world_pos.y = s.x;
@@ -155,6 +158,16 @@ void fragment() {
 	// Broad two-tone mottling, several tiles across.
 	float mottle = texture(detail_tex, xz * 0.031 + vec2(0.71, 0.23)).r;
 	albedo *= mix(1.0, mix(0.96, 1.06, smoothstep(0.35, 0.65, mottle)), turf);
+	// Living turf: deeper and more saturated than the flat base colour, with
+	// darker clumps a fraction of a tile across so open grass is never blank.
+	float clump = texture(detail_tex, xz * 0.61 + vec2(0.27, 0.93)).r;
+	float clump_fine = texture(detail_tex, xz * 1.7 + vec2(0.58, 0.14)).r;
+	vec3 lush = mix(vec3(luma(albedo)), albedo, 0.86) * vec3(0.45, 0.65, 0.35);
+	lush *= mix(0.84, 1.1, smoothstep(0.3, 0.72, clump * 0.65 + clump_fine * 0.35));
+	// A few broad, soft, darker drifts to an island: meadow, not camouflage.
+	float meadow_drift = texture(detail_tex, xz * 0.021 + vec2(0.09, 0.47)).r;
+	lush *= mix(0.78, 1.04, smoothstep(0.38, 0.62, meadow_drift));
+	albedo = mix(albedo, lush, turf);
 	// Turf dries to straw, then gives way to warm tan earth: no hard rim.
 	float open_ground = turf * (1.0 - smoothstep(0.4, 0.52, h));
 	float dry = smoothstep(0.58, 0.65, earth_field + (wobble - 0.5) * 0.08) * open_ground;
@@ -274,7 +287,7 @@ void fragment() {
 	float peak = smoothstep(0.28, 0.55, hill_h / 0.45);
 	albedo = mix(albedo, mix(albedo, vec3(luma(albedo)), 0.3) * 0.82, peak);
 	apply_overlays(albedo, emission, xz, h, masks.r, max(max(rocky, max(fan, range_near * smoothstep(0.28, 0.36, h))), smoothstep(0.35, 0.6, masks.a)));
-	apply_storm(albedo, emission, xz);
+	apply_storm(albedo, emission, xz, length(VERTEX));
 
 	// Stone relief only on rock; ground stays smooth.
 	vec3 bump_x = texture(rock_normal_tex, vec2(xz.y, h) * 0.55).rgb * 2.0 - 1.0;
@@ -289,10 +302,14 @@ void fragment() {
 
 	// Sand is lit evenly: no dark hollows on a flat beach.
 	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), sand_w * 0.75));
+	// From far away the storm hides the lie of the land beneath it: unexplored
+	// ranges no longer show as lit ridges through the cloud.
+	float storm_flat = storm_cover(xz).x * smoothstep(26.0, 62.0, length(VERTEX));
+	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), storm_flat));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = albedo;
 	EMISSION = emission;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.05;
-	AO = mix(1.0, 0.62 + shape.x * 0.38, shape.y) * mix(1.0, 0.85, rocky);
+	AO = mix(mix(1.0, 0.62 + shape.x * 0.38, shape.y) * mix(1.0, 0.85, rocky), 1.0, storm_flat);
 }

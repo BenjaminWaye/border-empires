@@ -4,3 +4,5 @@ build/
 export_credentials.cfg
 models/
 baked/
+audio/
+rock_chunks/

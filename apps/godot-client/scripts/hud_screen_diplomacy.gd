@@ -1,176 +1,223 @@
 class_name HudScreenDiplomacy
 extends HudScreenBase
-## Requests waiting on us or on others, then every other empire with its
-## standing towards us and the offers we can make.
+## The web client's Diplomacy list (client-hud-v2-diplomacy.ts,
+## diplomacyListHtml): truces about to end, requests waiting on us, offers we
+## sent, then every House we have met as a crest card, then ranked Houses not
+## met yet. A card opens that House's deal (the "Deal" screen).
+
+var state: SocialState
+
+
+func hint() -> String:
+	return "Fealty and truces"
 
 
 func listens() -> Array:
-	return ["social"]
+	return ["social", "standings"]
 
 
 func interval() -> float:
-	return 30.0 if not as_array(session.social.get("activeTruces")).is_empty() else 0.0
+	return 30.0
+
+
+func max_width() -> float:
+	return 0.0
+
+
+func opened() -> void:
+	state = SocialState.of(session)
+	state.on_screen = ""
+	state.sync_threads()
 
 
 func note() -> String:
-	return "%d allies · %d truces" % [_allies().size(), _truces().size()]
+	var unread := state.total_unread() if state != null else 0
+	return "%d unread" % unread if unread > 0 else ""
 
 
-func _allies() -> Array:
-	var ids: Array = []
-	for entry: Variant in as_array(session.social.get("allies")):
-		var id := String(pick(entry, ["id", "playerId"], "")) if entry is Dictionary else String(entry)
-		if id != "":
-			ids.append(id)
-	return ids
+func _name(id: String, fallback: Variant = "") -> String:
+	var named := player_name(id)
+	if named != "" and named != id:
+		return named
+	if fallback != null and String(fallback) != "":
+		return String(fallback)
+	return named if named != "" else "Empire"
 
 
-## Other player's id -> when the truce ends (server ms, 0 if unknown).
-func _truces() -> Dictionary:
-	var out := {}
-	for entry: Variant in as_array(session.social.get("activeTruces")):
-		if not (entry is Dictionary):
-			continue
-		var other := String(pick(entry, ["otherPlayerId", "playerId", "withPlayerId"], ""))
-		if other == "":
-			var a := String(pick(entry, ["playerAId", "fromPlayerId"], ""))
-			var b := String(pick(entry, ["playerBId", "toPlayerId"], ""))
-			other = b if a == session.self_id else a
-		if other != "" and other != session.self_id:
-			out[other] = float(pick(entry, ["endsAt", "expiresAt"], 0.0))
-	return out
-
-
-func _request_id(request: Dictionary) -> String:
-	return String(pick(request, ["id", "requestId"], ""))
-
-
-func _who(request: Dictionary, outgoing: bool) -> Array:
-	var id := String(pick(request, ["toPlayerId", "toId", "targetPlayerId"] if outgoing else ["fromPlayerId", "fromId"], ""))
-	var named := String(pick(request, ["toName", "toPlayerName", "targetPlayerName"] if outgoing else ["fromPlayerName", "fromName"], ""))
-	return [id, named if named != "" else player_name(id)]
+func _open(id: String) -> void:
+	state.focus_id = id
+	state.draft = {}
+	host.open("Deal")
 
 
 func build(body: VBoxContainer) -> void:
-	var incoming := 0
-	var groups := [
-		["allianceRequests", "Alliance offered", "ALLIANCE", false], ["truceRequests", "Truce offered", "TRUCE", false],
-		["outgoingAllianceRequests", "Alliance sent", "ALLIANCE", true], ["outgoingTruceRequests", "Truce sent", "TRUCE", true],
-	]
-	var rows: Array = []
-	for group: Array in groups:
-		for request: Variant in as_array(session.social.get(group[0])):
-			if request is Dictionary:
-				rows.append(_request_row(request, group[1], group[2], group[3]))
-				incoming += 0 if group[3] else 1
-	section(body, "Requests", "%d waiting" % incoming if incoming > 0 else "")
-	if rows.is_empty():
-		empty(body, "No requests")
-	for row: Control in rows:
-		body.add_child(row)
-	var allies := _allies()
-	var truces := _truces()
-	var others: Array = []
-	for entry: Variant in as_array(session.init.get("playerStyles")):
+	var now := session.now_ms()
+	var ending: Array = []
+	for truce: Variant in as_array(session.social.get("activeTruces")):
+		if truce is Dictionary and SocialTerms.ending_soon(truce, now):
+			ending.append(truce)
+	ending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("endsAt", 0)) < float(b.get("endsAt", 0)))
+	var phone := host.is_phone()
+	body.add_theme_constant_override("separation", 8 if phone else 14)
+	if not ending.is_empty():
+		var endings := HudScreenDiplomacyCard.wrap(body, "Truces ending · %d" % ending.size(), phone)
+		for truce: Dictionary in ending:
+			var id := String(truce.get("otherPlayerId", ""))
+			var fits := SocialTerms.extension_fits(truce, 12, now)
+			endings.add_child(_row(id, _name(id, truce.get("otherPlayerName")), "Truce ends %s" % SocialTerms.remaining(float(truce.get("endsAt", 0)), now), HudKit.RED_HI,
+				[small_button("Extend" if fits else "Open", fits, _open.bind(id))]))
+
+	var requests: Array = []
+	for offer: Variant in state.offers:
+		if not (offer is Dictionary):
+			continue
+		var incoming := String(offer.get("toPlayerId", "")) == session.self_id
+		var id := String(offer.get("fromPlayerId" if incoming else "toPlayerId", ""))
+		var what := "settling payment" if String(offer.get("status", "")) == "settling" else ("offer received" if incoming else "offer sent")
+		requests.append(_row("", String(offer.get("fromPlayerName" if incoming else "toPlayerName", "")), "Resource trade · %s" % what, HudKit.MUTED, [small_button("Review trade", true, _open.bind(id))]))
+	for request: Variant in as_array(session.social.get("truceRequests")):
+		if request is Dictionary:
+			requests.append(_request_row("truce", request))
+	for request: Variant in as_array(session.social.get("allianceRequests")):
+		if request is Dictionary:
+			requests.append(_request_row("alliance", request))
+	if not requests.is_empty():
+		var asked := HudScreenDiplomacyCard.wrap(body, "Requests · %d" % requests.size(), phone)
+		for row: Control in requests:
+			asked.add_child(row)
+
+	var sent: Array = []
+	for request: Variant in as_array(session.social.get("outgoingTruceRequests")):
+		if request is Dictionary:
+			sent.append(_sent_row("truce", request))
+	for request: Variant in as_array(session.social.get("outgoingAllianceRequests")):
+		if request is Dictionary:
+			sent.append(_sent_row("alliance", request))
+	if not sent.is_empty():
+		var waiting := HudScreenDiplomacyCard.wrap(body, "Sent · %d" % sent.size(), phone)
+		for row: Control in sent:
+			waiting.add_child(row)
+
+	var order := {"war": 0, "truce": 1, "ally": 2, "met": 3}
+	var empires: Array = []
+	var contacts := state.contact_ids()
+	for id: String in contacts:
+		empires.append({"id": id, "name": _name(id), "stance": state.stance(id), "tiles": state.tiles_of(id)})
+	empires.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var rank_a := int(order[a["stance"]["kind"]])
+		var rank_b := int(order[b["stance"]["kind"]])
+		if rank_a != rank_b:
+			return rank_a < rank_b
+		if int(a["tiles"]) != int(b["tiles"]):
+			return int(a["tiles"]) > int(b["tiles"])
+		return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
+	var inner := HudScreenDiplomacyCard.inner_width(host.body_width(), phone)
+	var met := HudScreenDiplomacyCard.wrap(body, "Empires you've met · %d" % empires.size(), phone)
+	if empires.is_empty():
+		met.add_child(HudScreenDiplomacyCard.line("No empires met yet", 14, 18, 18))
+	else:
+		var grid := HudScreenDiplomacyCard.grid(inner, phone)
+		var wide := (inner - (grid.columns - 1) * (8.0 if phone else 10.0)) / grid.columns
+		for entry: Dictionary in empires:
+			var id := String(entry["id"])
+			grid.add_child(HudScreenDiplomacyCard.card(self, state, id, String(entry["name"]), String(entry["stance"]["label"]), String(entry["stance"]["kind"]), int(entry["tiles"]), bool(entry["stance"]["ending"]), wide, _open.bind(id)))
+		met.add_child(grid)
+
+	var unmet: Array = []
+	for entry: Variant in as_array(session.leaderboard.get("overall")):
 		if entry is Dictionary:
 			var id := String(entry.get("id", ""))
-			if id != "" and id != session.self_id and not id.begins_with("barbarian"):
-				others.append(entry)
-	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var rank_a := _standing(String(a["id"]), allies, truces)
-		var rank_b := _standing(String(b["id"]), allies, truces)
-		return rank_a < rank_b if rank_a != rank_b else String(a.get("name", "")).naturalnocasecmp_to(String(b.get("name", ""))) < 0)
-	section(body, "Empires", str(others.size()))
-	if others.is_empty():
-		empty(body, "No other empires")
-	for entry: Dictionary in others:
-		body.add_child(_empire_row(entry, allies, truces))
+			if id != "" and id != session.self_id and not id.begins_with("barbarian") and not contacts.has(id):
+				unmet.append(entry)
+	if not unmet.is_empty():
+		var strangers := HudScreenDiplomacyCard.wrap(body, "Not met yet · %d" % unmet.size(), phone)
+		strangers.add_child(HudScreenDiplomacyCard.line("Find their land to meet them", 12, 1, 8))
+		var grid := HudScreenDiplomacyCard.grid(inner, phone)
+		var wide := (inner - (grid.columns - 1) * (8.0 if phone else 10.0)) / grid.columns
+		for entry: Dictionary in unmet:
+			var id := String(entry["id"])
+			grid.add_child(HudScreenDiplomacyCard.card(self, state, id, _name(id, entry.get("name")), "Not met", "met", int(entry.get("tiles", 0)), false, wide, _open.bind(id)))
+		strangers.add_child(grid)
 
 
-func _standing(id: String, allies: Array, truces: Dictionary) -> int:
-	return 0 if id in allies else (1 if truces.has(id) else 2)
-
-
-func _request_row(request: Dictionary, label: String, family: String, outgoing: bool) -> Control:
-	var who := _who(request, outgoing)
-	var id := _request_id(request)
-	var panel := card()
-	var line := HudKit.row(8)
-	line.add_child(HudKit.swatch(color_of(String(who[0])), 12))
+## A request line (.v2d-req): crest (none for a resource trade), name over a
+## detail line, then buttons; a phone wraps the buttons under.
+func _row(id: String, named: String, detail: String, detail_tint: Color, buttons: Array) -> Control:
+	var phone := host.is_phone()
+	var line := HudKit.row(10)
+	if id != "":
+		line.add_child(SocialKit.crest(state, id, named, color_of(id)))
 	var column := HudKit.column(0)
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(name_label(String(who[1])))
-	var detail := label
-	if request.has("durationHours"):
-		detail += " · %dh" % int(request["durationHours"])
-	column.add_child(figure(detail, HudKit.MUTED, 10))
+	column.add_child(name_label(named, HudKit.TEXT, 14))
+	column.add_child(wrapped(detail, detail_tint, 12))
 	line.add_child(column)
-	if outgoing:
-		line.add_child(small_button("Cancel", false, func() -> void: session.send(family + "_CANCEL", {"requestId": id})))
-	else:
-		line.add_child(small_button("Accept", true, func() -> void: session.send(family + "_ACCEPT", {"requestId": id})))
-		line.add_child(small_button("Reject", false, func() -> void: session.send(family + "_REJECT", {"requestId": id})))
-	panel.add_child(line)
-	return panel
-
-
-func _empire_row(entry: Dictionary, allies: Array, truces: Dictionary) -> Control:
-	var id := String(entry["id"])
-	var named := String(entry.get("name", id))
-	var target := {"targetPlayerName": named, "targetPlayerId": id}
-	var panel := card()
-	var line := HudKit.row(8)
-	line.add_child(HudKit.swatch(color_of(id), 12))
-	line.add_child(name_label(named))
-	var status := "—"
-	var tint := HudKit.MUTED
-	if id in allies:
-		status = "Ally"
-		tint = GOOD
-	elif truces.has(id):
-		var left := float(truces[id]) - session.now_ms()
-		status = "Truce %s" % span(left) if float(truces[id]) > 0.0 else "Truce"
-		tint = HudKit.GOLD
-	line.add_child(figure(status, tint, 11))
-	var buttons: Array[Button] = []
-	if id in allies:
-		buttons.append(small_button("Break alliance", false, func() -> void: session.send("ALLIANCE_BREAK", {"targetPlayerId": id})))
-	else:
-		var sent := _sent_to(id, "outgoingAllianceRequests")
-		var offer := small_button("Alliance sent" if sent else "Offer alliance", false, func() -> void: session.send("ALLIANCE_REQUEST", target))
-		offer.disabled = sent
-		buttons.append(offer)
-	if truces.has(id):
-		buttons.append(small_button("Break truce", false, func() -> void: session.send("TRUCE_BREAK", {"targetPlayerId": id})))
-	elif not (id in allies):
-		if _sent_to(id, "outgoingTruceRequests"):
-			var waiting := small_button("Truce sent", false, func() -> void: pass)
-			waiting.disabled = true
-			buttons.append(waiting)
-		else:
-			for hours: int in [12, 24]:
-				var fields := target.duplicate()
-				fields["durationHours"] = hours
-				buttons.append(small_button("Truce %dh" % hours, false, func() -> void: session.send("TRUCE_REQUEST", fields)))
-	if host.is_phone():
-		var column := HudKit.column(6)
-		column.add_child(line)
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 6)
-		flow.add_theme_constant_override("v_separation", 6)
-		for button: Button in buttons:
+	for button: Control in buttons:
+		button.custom_minimum_size.y = 36 if phone else 30
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_top", 6)
+	pad.add_theme_constant_override("margin_bottom", 6)
+	if phone and buttons.size() > 1:
+		var stack := HudKit.column(10)
+		stack.add_child(line)
+		var flow := SocialKit.flow()
+		for button: Control in buttons:
 			flow.add_child(button)
-		column.add_child(flow)
-		panel.add_child(column)
+		stack.add_child(flow)
+		pad.add_child(stack)
 	else:
-		for button: Button in buttons:
+		for button: Control in buttons:
 			line.add_child(button)
-		panel.add_child(line)
-	return panel
+		pad.add_child(line)
+	return pad
 
 
-func _sent_to(id: String, key: String) -> bool:
-	for request: Variant in as_array(session.social.get(key)):
-		if request is Dictionary and String(_who(request, true)[0]) == id:
-			return true
-	return false
+func _alliance_what(request: Dictionary, incoming: bool) -> String:
+	var other := String(request.get("fromPlayerId" if incoming else "toPlayerId", ""))
+	var standing := state.fealty_with(other)
+	if incoming:
+		return "Demands fealty" if standing == "SWEAR" else "Swears fealty"
+	return "Fealty offered" if standing == "SWEAR" else "Fealty demanded"
+
+
+func _truce_what(request: Dictionary) -> String:
+	return "Extend truce %dh" % int(request.get("durationHours", 12)) if bool(request.get("extendsTruce", false)) else "Truce"
+
+
+func _request_row(kind: String, request: Dictionary) -> Control:
+	var now := session.now_ms()
+	var id := String(request.get("fromPlayerId", ""))
+	var named := _name(id, request.get("fromName"))
+	var what := _alliance_what(request, true) if kind == "alliance" else _truce_what(request)
+	if kind == "truce" and not bool(request.get("extendsTruce", false)):
+		what += " · %s left" % SocialTerms.remaining(float(request.get("createdAt", 0)) + float(request.get("durationHours", 12)) * 3600000.0, now)
+	var terms := SocialTerms.describe(request.get("terms"), named, true)
+	if terms != "":
+		what += " · " + terms
+	var request_id := String(request.get("id", ""))
+	var family := "ALLIANCE" if kind == "alliance" else "TRUCE"
+	var accept := SocialTerms.accept_truce_label(request, now) if kind == "truce" else "Accept"
+	return _row(id, named, what, HudKit.MUTED, [
+		small_button(accept, true, func() -> void: session.send(family + "_ACCEPT", {"requestId": request_id, "confirmedResourceSupply": true})),
+		small_button("Counter", false, func() -> void:
+			state.focus_id = id
+			state.draft = {"counters": {"kind": kind, "requestId": request_id}, "treaty": kind, "hours": int(request.get("durationHours", 12)),
+				"terms": SocialTerms.swapped(request["terms"]) if request.get("terms") is Dictionary else SocialTerms.empty()}
+			host.open("Deal")),
+		small_button("Decline", false, func() -> void: session.send(family + "_REJECT", {"requestId": request_id})),
+	])
+
+
+func _sent_row(kind: String, request: Dictionary) -> Control:
+	var id := String(request.get("toPlayerId", ""))
+	var named := _name(id, request.get("toName"))
+	var what := _alliance_what(request, false) if kind == "alliance" else _truce_what(request)
+	var terms := SocialTerms.describe(request.get("terms"), named, false)
+	if terms != "":
+		what += " · " + terms
+	what += " · waiting"
+	if request.get("expiresAt") is float or request.get("expiresAt") is int:
+		what += " · %s left" % SocialTerms.remaining(float(request["expiresAt"]), session.now_ms())
+	var request_id := String(request.get("id", ""))
+	var family := "ALLIANCE" if kind == "alliance" else "TRUCE"
+	return _row(id, named, what, HudKit.MUTED, [small_button("Withdraw", false, func() -> void: session.send(family + "_CANCEL", {"requestId": request_id}))])

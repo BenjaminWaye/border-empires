@@ -15,8 +15,6 @@ const CRAG_SINK := 0.5
 const CRAG_TURN := 0.0
 ## How far a crag leans from upright toward the slope it stands on (0..1).
 const CRAG_LEAN := 0.0
-## Warm painted stone over the grey scans.
-const TINT := Color(1.18, 1.0, 0.76)
 
 var world: WorldData
 var fog: FogOfWar
@@ -53,10 +51,8 @@ func add_tiles(indices: PackedInt32Array, reach := 2) -> void:
 	for origin in indices:
 		for dy in range(-reach, reach + 1):
 			for dx in range(-reach, reach + 1):
-				var x := origin % world.width + dx
-				var y := origin / world.width + dy
-				if not world.in_bounds(x, y):
-					continue
+				var x := posmod(origin % world.width + dx, world.width)
+				var y := posmod(origin / world.width + dy, world.height)
 				var index := world.index_of(x, y)
 				if _done.has(index) or (fog != null and not fog.is_explored(index)):
 					continue
@@ -80,13 +76,13 @@ func _clear_of_storm(x: int, y: int) -> bool:
 	if fog == null:
 		return true
 	for offset in Territory.NEIGHBORS:
-		if world.in_bounds(x + offset.x * 2, y + offset.y * 2) and not fog.is_explored(world.index_of(x + offset.x * 2, y + offset.y * 2)):
+		if not fog.is_explored(WorldWrap.index(world, x + offset.x * 2, y + offset.y * 2)):
 			return false
 	return true
 
 
 func _mountain(x: int, y: int) -> bool:
-	return world.in_bounds(x, y) and world.terrain[world.index_of(x, y)] == WorldData.TERRAIN_MOUNTAIN
+	return world.terrain[WorldWrap.index(world, x, y)] == WorldData.TERRAIN_MOUNTAIN  # the world wraps
 
 
 func _place_crags(x: int, y: int) -> void:

@@ -17,13 +17,15 @@ var world: WorldData
 var territory: Territory
 var sites := Sites.new()
 var actions := TileActions.new()
+var orders := Orders.new()
 var screens: Node
+var meadow: Meadow
 var _scenery_queue := PackedInt32Array()
 var _scenery_head := 0
-var _labels := {}
 var _autoplay_clock := 0.0
 var _preview_for := -1
 var _preview_text := ""
+var _preview_body := {}
 
 
 func setup(main: Node) -> void:
@@ -33,31 +35,51 @@ func setup(main: Node) -> void:
 	territory = main.territory
 	add_child(sites)
 	sites.setup(world, main.props.library)
+	add_child(InsurgentPatrols.new(self))  # soldiers patrolling each Insurgent camp
 	actions.setup(session, world, territory)
 	session.revealed.connect(_on_revealed)
 	session.tiles_changed.connect(_on_tiles_changed)
 	session.player_changed.connect(_refresh_figures)
 	session.rejected.connect(func(text: String) -> void:
-		print("server refused: ", text)
+		if host._args.has("snap"):  # scripted test runs log what the server refused
+			print("server refused: ", text)
 		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
 		if not session.self_id.begins_with("ai-"):
-			host.hud.toast(text))
+			host.hud.toast(text, "Action failed", "warn"))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
-		print("chronicle [%s]: %s" % [kind, text])
-		if kind == "combat" or kind == "alliance" or kind == "tech":
+		if host._args.has("snap"):  # scripted test runs log the chronicle
+			print("chronicle [%s]: %s" % [kind, text])
+		# An ATTACK_ALERT line is feedOnly on the web (client-network.ts): the banner says it.
+		if (kind == "combat" and not text.begins_with("Under attack: ")) or kind == "alliance" or kind == "tech":
 			host.hud.toast(text))
 	session.attack_preview.connect(_on_attack_preview)
 	host.hud.set_storm(host.fog.texture)
 	host.hud.action_pressed.connect(_on_action)
 	host.hud.destination_pressed.connect(open_screen)
+	host.hud._tile.owner_pressed.connect(func(id: String) -> void:  # a rival's name (Insurgents too): their profile
+		HudScreenPlayer.show(screens as HudScreens, id))
 	if ClassDB.class_exists("HudScreens") or ResourceLoader.exists("res://scripts/hud_screens.gd"):
 		screens = (load("res://scripts/hud_screens.gd") as GDScript).new()
 		host.hud.add_child(screens)
 		screens.call("setup", session, self)
+		SocialState.of(session).attach_ui(screens)  # threads, trades, envoy, cosmetics, guide
+	GalaxySpaceView.attach(session, self, host.hud)  # sector number line; galaxy launchers for accounts the server says hold one
+	HudLens.attach(self)  # map lens button, lens menu, phone map overview, world map
+	BuildCatalogPlan.of(session)  # dev queue's planned tier: drains to the server as its 20 free up
+	ReachBorder.attach(self)  # every empire's reach border (Aether Survey Line)
+	MapLabels.attach(self)  # town plates, opening-move arrows, names on the ground
+	FullscreenCards.attach(self)  # Town Captured, Waystation Activated, survey and unlock cards; waystation Activate toasts
+	add_child(orders)  # muster orders, queues, in-flight markers, targeting, battles
+	orders.setup(self)
+	AfcJoinDrop.attach(self)  # a freshly landed AFC of ours drops from orbit
+	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
 	_refresh_figures()
 
 
 func open_screen(screen: String) -> void:
+	if screen == "Settings" and FlowGame.current != null:
+		FlowGame.current.open_settings()  # the web's own Settings dialog
+		return
 	if screens != null:
 		screens.call("open", screen)
 
@@ -69,6 +91,8 @@ func fly_to(index: int) -> void:
 
 func _on_revealed(indices: PackedInt32Array) -> void:
 	host.fog.reveal(indices)
+	if RockChunks.current != null:
+		RockChunks.current.reveal(indices)
 	if _scenery_queue.is_empty():
 		_scenery_since = Time.get_ticks_msec()
 	_scenery_queue.append_array(indices)
@@ -93,6 +117,11 @@ func _grow_scenery() -> void:
 		host.trees.add_tiles(slice)
 	if host.rocks != null:
 		host.rocks.add_tiles(slice)
+	if meadow == null:
+		meadow = Meadow.new()
+		add_child(meadow)
+		meadow.setup(world)
+	meadow.add_tiles(slice)
 
 
 func _on_tiles_changed(indices: PackedInt32Array) -> void:
@@ -100,7 +129,8 @@ func _on_tiles_changed(indices: PackedInt32Array) -> void:
 		if index >= 0:
 			_draw_site(index)
 	sites.flush()
-	if host.selected >= 0 and host.selected in indices:
+	# A hidden bar (hideTileActionMenu, e.g. after Launch Attack) stays hidden on later updates.
+	if host.selected >= 0 and host.selected in indices and bool(host.hud._tile.get_meta("wanted", false)):
 		select(host.selected)
 
 
@@ -116,7 +146,7 @@ func _draw_site(index: int) -> void:
 	var y := index / world.width
 	if state.has("combat"):
 		# The server marks a tile once when a fight resolves on it.
-		_flash(index, bool(state["combat"].get("attackerWon", false)))
+		orders.battle.resolved(index, state["combat"])
 		state.erase("combat")
 	var wanted := {}
 	var town: Dictionary = state.get("town", {})
@@ -130,7 +160,7 @@ func _draw_site(index: int) -> void:
 				yaw = atan2(offset.x, offset.y)
 				break
 		wanted["dock"] = ["dock", yaw, 1.0]
-	if state.has("afc"):
+	if state.has("afc") and not AfcJoinDrop.hides(index):  # the join drop owns the AFC while it plays
 		wanted["afc"] = ["afc", 0.0, 1.0]
 	var wonder: Variant = state.get("naturalWonder")
 	if wonder is Dictionary:
@@ -156,34 +186,18 @@ func _draw_site(index: int) -> void:
 			scale *= 0.58
 		sites.put(slot, index, entry[0], entry[1], scale, offset)
 		place += 1
+	# planetary-defense-camp-overlay.ts: an Insurgent camp (its SETTLED tile) is the pillbox
+	# outpost on open land; in a captured town or dock only the war banner, at the front edge.
+	var camp := String(state.get("ownerId", "")).begins_with("barbarian") and String(state.get("ownershipState", "")) == "SETTLED"
+	var banner := camp and (wanted.has("town") or wanted.has("dock") or state.has("townType"))
+	sites.put("camp", index, "" if not camp else ("planetary-defense-banner" if banner else "planetary-defense-camp"), 0.0, 0.55 if banner else 1.0, Vector2(0.3, 0.45) if banner and not wanted.has("dock") else Vector2.ZERO)
+	crowd += 1 if camp and not banner else 0
 	if crowd > 0 and host.trees != null:
 		host.trees.open_site(index)
 
 
 var _screen_clock := 0.0
 var _researched := false
-
-
-## A fight just resolved here: a burst that rises and fades.
-func _flash(index: int, attacker_won: bool) -> void:
-	var mark := Label3D.new()
-	mark.text = "✦"
-	mark.font_size = 96
-	mark.modulate = Color(1.0, 0.82, 0.35) if attacker_won else Color(0.95, 0.35, 0.25)
-	mark.outline_modulate = Color(0.05, 0.03, 0.02, 0.9)
-	mark.outline_size = 14
-	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	mark.no_depth_test = true
-	mark.pixel_size = 0.012
-	var x := index % world.width + 0.5
-	var z := index / world.width + 0.5
-	mark.position = Vector3(x, maxf(world.height_at(x, z), 0.0) + 0.6, z)
-	add_child(mark)
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(mark, "position:y", mark.position.y + 0.9, 1.4)
-	tween.tween_property(mark, "modulate:a", 0.0, 1.4)
-	tween.chain().tween_callback(mark.queue_free)
 
 
 func tick(delta: float) -> void:
@@ -197,33 +211,18 @@ func tick(delta: float) -> void:
 	if host._args.has("select") and _screen_clock > 3.0:
 		var at := String(host._args["select"]).split(",")
 		host._args.erase("select")
+		if not " --cam=" in " " + " ".join(OS.get_cmdline_args() + OS.get_cmdline_user_args()):  # without --cam, look at the tile
+			host.rig.jump_to(Vector3(int(at[0]) + 0.5, 0.0, int(at[1]) + 0.5), host.rig.distance, host.rig.yaw)
 		host._select_tile(Vector2i(int(at[0]), int(at[1])))
 	session.watch(host.rig.focus)
 	_grow_scenery()
+	if host._args.has("cam") and _screen_clock > 2.0:
+		# --cam=x,z,distance: test flag, puts the camera somewhere.
+		var at := String(host._args["cam"]).split_floats(",")
+		host._args.erase("cam")
+		host.rig.jump_to(Vector3(at[0], 0.0, at[1]), at[2], host.rig.yaw)
 	if host._args.has("autoplay"):
 		_autoplay(delta)
-
-
-## Name plates over each known capital, added as capitals come into view.
-func _refresh_labels() -> void:
-	for empire in range(1, territory.empire_count() + 1):
-		var capital := territory.capitals[empire]
-		if capital < 0 or _labels.get(empire, -1) == capital:
-			continue
-		_labels[empire] = capital
-		var label := Label3D.new()
-		label.text = territory.empire_name(empire)
-		label.font = load("res://fonts/cinzel-latin-700-normal.woff2")
-		label.font_size = 40
-		label.outline_size = 12
-		label.modulate = territory.colors[empire].lightened(0.45)
-		label.outline_modulate = Color(0.03, 0.04, 0.07, 0.9)
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.fixed_size = true
-		label.pixel_size = 0.00042
-		label.no_depth_test = true
-		label.position = Vector3(capital % world.width + 0.5, 2.6, capital / world.width + 0.5)
-		add_child(label)
 
 
 func _refresh_figures() -> void:
@@ -235,7 +234,7 @@ func _refresh_figures() -> void:
 		host.hud.set_integrity(float(player["integrityPct"]))
 
 
-## Crest, rivals and name plates; main.gd calls this a few times a second.
+## Crest and rivals; main.gd calls this a few times a second.
 func refresh_hud() -> void:
 	var me := session.self_empire()
 	var towns := session.own_towns.size()
@@ -246,7 +245,6 @@ func refresh_hud() -> void:
 			var empire := territory.empire_for(String(row.get("id", "")))
 			rivals.append([String(row.get("name", "")), territory.colors[empire], int(row.get("tiles", 0))])
 	host.hud.set_rivals(rivals.slice(0, 4))
-	_refresh_labels()
 
 
 func select(index: int) -> void:
@@ -254,8 +252,9 @@ func select(index: int) -> void:
 	var info := world.describe(index)
 	var title: String = info["terrain"]
 	var lines := PackedStringArray(["(%d,%d)" % [info["x"], info["y"]]])
+	host.hud._tile.set_status(actions.header(index)["status"])  # the header chip (TileHeaderStatus)
 	if not session.explored.has(index):
-		host.hud.show_tile_live("Unexplored", lines[0], "", Color.TRANSPARENT, [])
+		host.hud.show_tile_live("Unexplored", lines[0] + " · This tile has not been explored yet.", "", Color.TRANSPARENT, actions.list(index))
 		return
 	if info["biome"] != "":
 		lines.append(info["biome"])
@@ -272,6 +271,7 @@ func select(index: int) -> void:
 		title = "AFC"
 	elif state.has("dockId"):
 		title = "Dock"
+	title = TileTitle.title_label(world, state, index)
 	var standing := actions.structure_on(state)
 	if not standing.is_empty():
 		var status := String(standing[2].get("status", ""))
@@ -290,21 +290,42 @@ func select(index: int) -> void:
 	var empire := territory.empire_for(owner) if owner != "" else 0
 	var offered := actions.list(index)
 	for action: Dictionary in offered:
-		if action["id"] == "attack" and not bool(action["disabled"]):
+		if action["id"] == "attack" and not bool(action["disabled"]) and not action.has("pact"):
 			if _preview_for != index:
 				_preview_for = index
 				_preview_text = ""
+				_preview_body = {}
 				var from := actions._own_neighbor(index)
 				session.send("ATTACK_PREVIEW", {"fromX": from % world.width, "fromY": from / world.width, "toX": index % world.width, "toY": index / world.width, "requestId": str(index)})
-			action["detail"] = _preview_text
-	host.hud.show_tile_live(title, " · ".join(lines), "Yours" if owner == session.self_id else ("Unclaimed" if owner == "" else territory.empire_name(empire)), territory.colors[empire], offered)
+			# The web's note is the cost (attackPreviewManpowerCostForTarget); the odds are the tooltip.
+			action["detail"] = TileActionAttack.estimate(state, _preview_body, session.now_ms())
+			action["description"] = _preview_text if _preview_text != "" else "Calculating win chance..."
+	host.hud._tile.set_extras(_extras(index, state, owner, territory.empire_name(empire), offered))
+	host.hud.show_tile_live(title, " · ".join(lines), TileTitle.owner_label(world, state, index, session.self_id, territory.empire_name(empire)), territory.colors[empire], offered)
+
+
+## The tile panel's stance tag, linked owner name and fact strip (TileFacts).
+func _extras(index: int, state: Dictionary, owner: String, owner_name: String, offered: Array) -> Dictionary:
+	var sea := world.terrain[index] == WorldData.TERRAIN_SEA or world.terrain[index] == WorldData.TERRAIN_COASTAL_SEA
+	var kind := "" if sea else TileFacts.stance(owner, session.self_id, session.social)
+	# The odds only beside a Launch Attack (TileMenuView.combatBreakdown), not a march.
+	var preview := _preview_body if _preview_for == index and offered.any(func(row: Dictionary) -> bool: return row["id"] == "attack") else {}
+	var risk := {}
+	if not preview.is_empty() and orders.launch._risk_line(index, float(preview.get("winChance", -1.0))) != "":
+		var from := orders.launch.origin_for(index)
+		if from >= 0:
+			risk = {"x": from % world.width, "y": from / world.width}
+	return {"tag": kind, "tag_words": TileFacts.stance_label(kind, owner, session.social, session.now_ms()), "owner_id": owner,
+		"owner_name": owner_name if owner != "" and owner != session.self_id else "", "facts": TileFacts.facts_for(state, session.self_id, orders.state, index, preview, risk, self),
+		"help": TileTitle.ownership_help(TileTitle.help_kind(world, state, index, session.self_id))}  # the subtitle's dotted help
 
 
 func _on_attack_preview(body: Dictionary) -> void:
 	if str(_preview_for) != String(body.get("requestId", "")):
 		return
-	_preview_text = "%d%% to win" % int(round(float(body.get("winChance", 0)) * 100.0)) if bool(body.get("valid", true)) and body.has("winChance") else String(body.get("reason", ""))
-	if host.selected == _preview_for:
+	_preview_body = body
+	_preview_text = "%d%% win chance" % int(round(float(body.get("winChance", 0)) * 100.0)) if bool(body.get("valid", true)) and body.has("winChance") else ("Attack " + String(body.get("reason", "")) if String(body.get("reason", "")) != "" else "")
+	if host.selected == _preview_for and bool(host.hud._tile.get_meta("wanted", false)):
 		select(_preview_for)
 
 

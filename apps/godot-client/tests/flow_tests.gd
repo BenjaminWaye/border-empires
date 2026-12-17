@@ -1,0 +1,135 @@
+extends SceneTree
+## Checks for the sign-in, join and reconnect code that need no server:
+## godot --headless --path apps/godot-client -s tests/flow_tests.gd
+## Firebase is never called: the account code is given a stand-in transport.
+
+var _failures := 0
+var _checks := 0
+var _calls: Array = []
+var _replies: Array = []
+
+
+func _initialize() -> void:
+	FlowStore.reset_for_tests("user://flow-tests.cfg")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://flow-tests.cfg"))
+	_test_store()
+	_test_requests()
+	await _test_account()
+	_test_words()
+	_test_link()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://flow-tests.cfg"))
+	print("%d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(condition: bool, message: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures += 1
+		printerr("FAIL: %s" % message)
+
+
+func _fake(url: String, headers: PackedStringArray, body: String) -> Dictionary:
+	_calls.append({"url": url, "headers": headers, "body": body})
+	return _replies.pop_front()
+
+
+func _test_store() -> void:
+	_check(is_equal_approx(FlowStore.volume(), 0.35), "volume starts at the web's 0.35")
+	_check(not FlowStore.muted(), "sound starts on")
+	FlowStore.snap = true
+	_check(FlowStore.muted(), "a --snap run is muted")
+	FlowStore.snap = false
+	FlowStore.write("audio", "muted", true)
+	FlowStore.reset_for_tests("user://flow-tests.cfg")
+	_check(FlowStore.muted(), "mute is remembered")
+	FlowStore.write("audio", "muted", false)
+	_check(FlowStore.http_origin("wss://api-staging.borderempires.com/ws") == "https://api-staging.borderempires.com", "https origin of a wss address")
+	_check(FlowStore.http_origin("ws://127.0.0.1:3101/ws") == "http://127.0.0.1:3101", "http origin of a local address")
+	_check(is_equal_approx(FlowAudio.linear(false, 0.5, 0.32), 0.16) and FlowAudio.linear(true, 0.5) == 0.0, "gain follows volume and mute")
+	_check(FlowAudio.mode_for(true, true) == "combat" and FlowAudio.mode_for(false, true) == "tension" and FlowAudio.mode_for(false, false) == "calm", "music mode order")
+
+
+func _test_requests() -> void:
+	var sign_in := FlowAuth.request_for("sign_in", "KEY", {"email": "a@b.c", "password": "pw"})
+	_check(String(sign_in["url"]).ends_with("accounts:signInWithPassword?key=KEY"), "sign-in address")
+	var body: Dictionary = JSON.parse_string(sign_in["body"])
+	_check(body["email"] == "a@b.c" and body["password"] == "pw" and body["returnSecureToken"] == true, "sign-in body")
+	var guest := FlowAuth.request_for("guest", "KEY")
+	_check(String(guest["url"]).ends_with("accounts:signUp?key=KEY") and not (JSON.parse_string(guest["body"]) as Dictionary).has("email"), "guest sign-up carries no email")
+	var refresh := FlowAuth.request_for("refresh", "KEY", {"refresh_token": "r/1 2"})
+	_check(String(refresh["url"]).begins_with("https://securetoken.googleapis.com/v1/token") and refresh["body"] == "grant_type=refresh_token&refresh_token=r%2F1%202", "refresh is a form post with the token escaped")
+	_check(FlowAuth.error_code({"status": 200, "json": {}}) == "", "200 is a success")
+	_check(FlowAuth.error_code({"status": 0, "json": null}) == "auth/network-request-failed", "no answer is a network error")
+	_check(FlowAuth.error_code({"status": 400, "json": {"error": {"message": "WEAK_PASSWORD : Password should be at least 6 characters"}}}) == "auth/weak-password", "codes with a tail are read")
+	_check(FlowAuth.error_text("auth/wrong-password") == "Firebase: Error (auth/wrong-password).", "error sentence as the SDK words it")
+	var session := FlowAuth.session_from({"id_token": "i", "refresh_token": "r", "user_id": "u", "expires_in": "3600"}, 100.0)
+	_check(session["id_token"] == "i" and session["uid"] == "u" and is_equal_approx(session["expires_at"], 3700.0), "secure-token reply is read")
+
+
+func _test_account() -> void:
+	var auth := FlowAuth.new()
+	auth.api_key = "KEY"
+	auth.transport = _fake
+	root.add_child(auth)
+	_check(not auth.signed_in(), "starts signed out")
+	_replies = [{"status": 400, "json": {"error": {"message": "INVALID_LOGIN_CREDENTIALS"}}}]
+	var failed: String = await auth.sign_in("a@b.c", "bad")
+	_check(failed != "" and not auth.signed_in(), "a refused sign-in leaves the player signed out (%s)" % failed)
+	_replies = [{"status": 200, "json": {"idToken": "id-1", "refreshToken": "ref-1", "localId": "uid-1", "expiresIn": "3600", "email": "a@b.c"}}]
+	_check(await auth.sign_in("a@b.c", "good") == "" and auth.signed_in() and auth.email == "a@b.c" and not auth.guest, "sign-in is kept")
+	_calls.clear()
+	_check(await auth.token_for_server() == "id-1" and _calls.is_empty(), "a fresh token is reused without a call")
+	auth.expires_at = Time.get_unix_time_from_system() + 60.0
+	_replies = [{"status": 200, "json": {"id_token": "id-2", "refresh_token": "ref-2", "user_id": "uid-1", "expires_in": "3600"}}]
+	_check(await auth.token_for_server() == "id-2" and _calls.size() == 1 and String(_calls[0]["body"]).contains("ref-1"), "a token near expiry is renewed")
+	_replies = [{"status": 200, "json": {"id_token": "id-3", "refresh_token": "ref-3", "user_id": "uid-1", "expires_in": "3600"}}]
+	_check(await auth.token_for_server(true) == "id-3", "a forced renewal (reconnect, AUTH_FAIL) asks again")
+	var again := FlowAuth.new()
+	again.transport = _fake
+	root.add_child(again)
+	again.restore()
+	_check(again.signed_in() and again.refresh_token == "ref-3" and again.email == "a@b.c", "the session is restored from user://")
+	_replies = [{"status": 0, "json": null}]
+	_check(await auth.token_for_server(true) == "" and auth.signed_in(), "a network failure keeps the session")
+	_replies = [{"status": 400, "json": {"error": {"message": "TOKEN_EXPIRED"}}}]
+	_check(await auth.token_for_server(true) == "" and not auth.signed_in(), "a dead session signs the player out")
+	_replies = [{"status": 200, "json": {"idToken": "g", "refreshToken": "gr", "localId": "gu", "expiresIn": "3600"}}]
+	_check(await auth.sign_in_guest() == "" and auth.guest and auth.label() == "Guest", "guest session")
+	auth.sign_out()
+	_check(not auth.signed_in() and String(FlowStore.read("auth", "refresh_token", "")) == "", "sign out forgets the saved session")
+	auth.queue_free()
+	again.queue_free()
+
+
+func _test_words() -> void:
+	_check(FlowLobbyWords.countdown(5025000.0) == "1:23:45" and FlowLobbyWords.countdown(65000.0) == "1:05" and FlowLobbyWords.countdown(-5.0) == "0:00", "countdown text")
+	_check(FlowLobbyWords.wait_hint(3) == "Usually takes just a few seconds... 3s" and FlowLobbyWords.wait_hint(12).begins_with("Taking longer than usual"), "joining hint")
+	_check(FlowLobbyWords.difficulty(1, 600.0) == "high" and FlowLobbyWords.difficulty(9, 10.0) == "moderate" and FlowLobbyWords.difficulty(2, 10.0) == "low" and FlowLobbyWords.difficulty(4, -1.0) == "moderate", "difficulty bands")
+	var lines := FlowLobbyWords.warning_lines(FlowLobbyWords.DAY_MS * 2.0 + 1000.0, 1000.0, false, 200.0)
+	_check(lines[0] == "This Sector Contest is on **day 3**.", "day line")
+	_check(lines[1] == "You land with **3,152 extra manpower** (2,000 landing reserve plus 1,152 for the time you missed).", "manpower line: %s" % lines[1])
+	_check(String(lines[2]).ends_with("Expect border fights. You can wait for the next Sector Contest instead."), "difficulty line")
+	var row := FlowLobbyWords.board_row("public", "Imperial Sector", {"sectorNumber": 7.0, "houses": 3.0, "maxHouses": 120.0, "aiHouses": 20.0, "full": false}, true, "land")
+	_check(row["title"] == "Sector #007 · Imperial Sector" and row["detail"] == "3 of 120 player Houses + 20 AI", "sector row")
+	_check(FlowSeasonEndTabs.readable("Need 55979 tiles, 1234.5 or 1,000") == "Need 55,979 tiles, 1,234.5 or 1,000", "victory label digits: %s" % FlowSeasonEndTabs.readable("Need 55979 tiles, 1234.5 or 1,000"))
+	_check(FlowSeasonEnd.button_label(false, false, false, 3, 10) == "Join the next Sector Contest (3/10)" and FlowSeasonEnd.button_label(false, true, false, 4, 10) == "You're in · 4/10 Houses committed" and FlowSeasonEnd.button_label(true, true, false, 10, 10) == "Starting the next Sector Contest…", "next-contest button")
+	_check(FlowSeasonEnd.progress_line(65.0, -INF) == "Building the next world · 1:05" and FlowSeasonEnd.progress_line(95.0, -INF).ends_with("taking longer than usual") and FlowSeasonEnd.progress_line(95.0, 2.2) == "World ready · joining in 3s", "next-world progress line")
+	_check(FlowFallen.fell_message({"spawnTileKey": "12,34", "fellToPlayerId": "x"}, "House Rook") == "Your empire fell to House Rook. You've been given a new start at (12, 34).", "fell message")
+	_check(FlowFallen.fell_message({"withdrawn": true}, "") == "You withdrew your House. You've been given a new start.", "withdrawn message")
+
+
+func _test_link() -> void:
+	for attempt in [1, 2, 3, 4, 9]:
+		var base := minf(16.0, 2.0 * pow(2.0, mini(3, attempt - 1)))
+		var wait := FlowLink.backoff_s(attempt)
+		_check(wait >= base * 0.5 and wait <= base * 1.5, "backoff for attempt %d" % attempt)
+	var live := LiveSession.new()
+	live.actions["old"] = {"target": 1, "type": "EXPAND"}
+	var adopted := FlowLink.adopt_pending(live, {"recovery": {"nextClientSeq": 9, "pendingCommands": [
+		{"commandId": "a", "type": "ATTACK", "status": "ACCEPTED", "payload": {"fromX": 1, "fromY": 1, "toX": 2, "toY": 1}},
+		{"commandId": "b", "type": "EXPAND", "status": "QUEUED", "payload": {"fromX": 1, "fromY": 1, "toX": 1, "toY": 2}},
+		{"commandId": "c", "type": "BUILD", "status": "ACCEPTED", "payload": {}},
+	]}})
+	_check(adopted == 1 and live.actions.has("a") and not live.actions.has("old") and not live.actions.has("b"), "after a reconnect only accepted claims and attacks are tracked; the rest is dropped")
+	live.free()

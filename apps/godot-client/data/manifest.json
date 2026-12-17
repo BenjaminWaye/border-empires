@@ -1,0 +1,1498 @@
+{
+ "effects": {
+  "unlockCultivationEstate": [
+   "CULTIVATION_ESTATE"
+  ],
+  "unlockReclamationWorks": [
+   "RECLAMATION_WORKS"
+  ],
+  "unlockForts": [
+   "FORT"
+  ],
+  "unlockTitaniumBastion": [
+   "TITANIUM_BASTION"
+  ],
+  "unlockThunderBastion": [
+   "THUNDER_BASTION"
+  ],
+  "unlockObservatory": [
+   "OBSERVATORY"
+  ],
+  "unlockHydrogarden": [
+   "HYDROGARDEN"
+  ],
+  "unlockHydroworksUpgrade": [
+   "HYDROWORKS"
+  ],
+  "unlockTitaniumRefinery": [
+   "TITANIUM_REFINERY"
+  ],
+  "unlockUmbriteRefinery": [
+   "UMBRITE_REFINERY"
+  ],
+  "unlockCrystalRefinery": [
+   "CRYSTAL_REFINERY"
+  ],
+  "unlockManufactory": [
+   "MANUFACTORY"
+  ],
+  "unlockIncubationEngine": [
+   "INCUBATION_ENGINE"
+  ],
+  "unlockCensusHall": [
+   "CENSUS_HALL"
+  ],
+  "unlockClearingHouse": [
+   "CLEARING_HOUSE"
+  ],
+  "unlockTradeNexus": [
+   "TRADE_NEXUS"
+  ],
+  "unlockUmbriteWorks": [
+   "UMBRITE_WORKS"
+  ],
+  "unlockTitaniumWorks": [
+   "TITANIUM_WORKS"
+  ],
+  "unlockAetherCondenser": [
+   "AETHER_CONDENSER"
+  ],
+  "unlockAdvancedSynthesizers": [
+   "HIGH_YIELD_UMBRITE_WORKS",
+   "HIGH_YIELD_TITANIUM_WORKS",
+   "HIGH_YIELD_AETHER_CONDENSER"
+  ],
+  "unlockTitaniumSmelter": [
+   "TITANIUM_SMELTER"
+  ],
+  "unlockUmbriteDistillery": [
+   "UMBRITE_DISTILLERY"
+  ],
+  "unlockCrystalCutter": [
+   "CRYSTAL_CUTTER"
+  ],
+  "unlockAmbaricTransformer": [
+   "AMBARIC_TRANSFORMER"
+  ],
+  "unlockHarborExchange": [
+   "HARBOR_EXCHANGE"
+  ],
+  "unlockMinistryHall": [
+   "MINISTRY_HALL"
+  ],
+  "unlockAncillaryDepot": [
+   "ANCILLARY_DEPOT"
+  ],
+  "unlockVivarium": [
+   "VIVARIUM"
+  ],
+  "unlockSkyDock": [
+   "SKY_DOCK"
+  ],
+  "unlockAstralDock": [
+   "ASTRAL_DOCK_PART_1",
+   "ASTRAL_DOCK_PART_2",
+   "ASTRAL_DOCK_PART_3",
+   "ASTRAL_DOCK"
+  ],
+  "unlockResonanceGrid": [
+   "RESONANCE_GRID"
+  ],
+  "unlockImperialExchange": [
+   "IMPERIAL_EXCHANGE_PART_1",
+   "IMPERIAL_EXCHANGE_PART_2",
+   "IMPERIAL_EXCHANGE_PART_3",
+   "IMPERIAL_EXCHANGE"
+  ],
+  "unlockSovereignSiegeEngine": [
+   "SOVEREIGN_SIEGE_ENGINE_PART_1",
+   "SOVEREIGN_SIEGE_ENGINE_PART_2",
+   "SOVEREIGN_SIEGE_ENGINE_PART_3",
+   "SOVEREIGN_SIEGE_ENGINE"
+  ],
+  "unlockAegisDome": [
+   "AEGIS_DOME_PART_1",
+   "AEGIS_DOME_PART_2",
+   "AEGIS_DOME_PART_3",
+   "AEGIS_DOME"
+  ],
+  "unlockNeuralWorks": [
+   "NEURAL_WORKS"
+  ],
+  "unlockAncillaryFactory": [
+   "ANCILLARY_FACTORY"
+  ],
+  "unlockReserveLattice": [
+   "RESERVE_LATTICE"
+  ],
+  "unlockTitaniumWeaponsFactory": [
+   "TITANIUM_WEAPONS_FACTORY"
+  ],
+  "unlockUmbriteWeaponsFactory": [
+   "UMBRITE_WEAPONS_FACTORY"
+  ],
+  "unlockCensusDirectorate": [
+   "CENSUS_DIRECTORATE_PART_1",
+   "CENSUS_DIRECTORATE_PART_2",
+   "CENSUS_DIRECTORATE_PART_3",
+   "CENSUS_DIRECTORATE"
+  ],
+  "unlockTitaniumLevy": [
+   "TITANIUM_LEVY_PART_1",
+   "TITANIUM_LEVY_PART_2",
+   "TITANIUM_LEVY_PART_3",
+   "TITANIUM_LEVY"
+  ],
+  "unlockSiegeBatteries": [
+   "SIEGE_BATTERY"
+  ],
+  "unlockSiegeTower": [
+   "SIEGE_TOWER"
+  ],
+  "unlockDreadTower": [
+   "DREAD_TOWER"
+  ]
+ },
+ "abilities": {
+  "unlockRevealEmpire": [
+   "reveal_empire"
+  ],
+  "unlockRevealEmpireStats": [
+   "reveal_empire_stats"
+  ],
+  "unlockAetherWall": [
+   "aether_wall"
+  ],
+  "unlockSurveySweep": [
+   "survey_sweep"
+  ],
+  "unlockAetherLance": [
+   "aether_lance"
+  ],
+  "unlockRetortRecasting": [
+   "retort_recasting"
+  ],
+  "unlockSabotage": [
+   "siphon"
+  ],
+  "unlockAetherEmp": [
+   "aether_emp"
+  ],
+  "unlockCityOverclock": [
+   "city_overclock"
+  ],
+  "unlockNavalInfiltration": [
+   "aether_bridge"
+  ],
+  "unlockStormfront": [
+   "stormfront"
+  ],
+  "unlockAegisLock": [
+   "aegis_lock"
+  ],
+  "unlockAstralDockLaunch": [
+   "astral_dock_launch"
+  ],
+  "unlockTerrainShaping": [
+   "create_mountain",
+   "remove_mountain"
+  ]
+ },
+ "effectLabels": {
+  "unlockHydrogarden": "Unlocks Hydrogardens (+2 FOOD slot), and adds +1 FOOD slot on every owned fish tile",
+  "unlockTitaniumRefinery": "Unlocks the Titanium Refinery",
+  "unlockUmbriteRefinery": "Unlocks the Umbrite Refinery",
+  "unlockCrystalRefinery": "Unlocks the Crystal Refinery",
+  "unlockCultivationEstate": "Unlocks Cultivation Estate",
+  "unlockReclamationWorks": "Unlocks Reclamation Works",
+  "unlockManufactory": "Unlocks Manufactories",
+  "unlockForts": "Unlocks forts",
+  "unlockObservatory": "Unlocks Aether Towers",
+  "unlockSiegeBatteries": "Unlocks Siege Batteries",
+  "unlockIncubationEngine": "Unlocks the Incubation Engine",
+  "unlockCensusHall": "Unlocks census halls",
+  "unlockClearingHouse": "Unlocks clearing houses",
+  "unlockTradeNexus": "Unlocks trade nexuses",
+  "unlockUmbriteWorks": "Unlocks Umbrite Works",
+  "unlockTitaniumWorks": "Unlocks titanium works",
+  "unlockAetherCondenser": "Unlocks aether condensers",
+  "unlockSynthOverload": "Unlocks synth overload",
+  "unlockAdvancedSynthesizers": "Unlocks grand synthesis upgrades",
+  "unlockTitaniumSmelter": "Unlocks the Titanium Smelter",
+  "unlockUmbriteDistillery": "Unlocks the Umbrite Distillery",
+  "unlockCrystalCutter": "Unlocks the Crystal Cutter",
+  "unlockAmbaricTransformer": "Unlocks Aether Towers",
+  "unlockHarborExchange": "Unlocks harbor exchanges",
+  "unlockMinistryHall": "Unlocks ministry halls",
+  "unlockAncillaryDepot": "Unlocks Ancillary Depot",
+  "unlockVivarium": "Unlocks Vivarium",
+  "unlockSkyDock": "Unlocks Sky Docks",
+  "unlockResonanceGrid": "Unlocks resonance grids",
+  "unlockAstralDock": "Unlocks Astral Dock",
+  "unlockImperialExchange": "Unlocks Imperial Exchange",
+  "unlockSovereignSiegeEngine": "Unlocks Sovereign Siege Engine",
+  "unlockAegisDome": "Unlocks Aegis Dome",
+  "unlockRevealEmpire": "Unlocks empire reveal",
+  "unlockRevealEmpireStats": "Unlocks Reveal Empire Stats",
+  "unlockAetherWall": "Unlocks Aether Wall",
+  "unlockAetherLance": "Unlocks Aether Purge",
+  "unlockRetortRecasting": "Unlocks Retort Transmutation",
+  "unlockSurveySweep": "Unlocks Survey Sweep",
+  "unlockAetherEmp": "Unlocks Aether EMP",
+  "unlockCityOverclock": "Unlocks City Overclock",
+  "unlockAstralDockLaunch": "Unlocks Launch Satellite",
+  "unlockDeepStrike": "Unlocks deep strike",
+  "unlockNavalInfiltration": "Unlocks Aether Bridge",
+  "unlockSabotage": "Unlocks Siphon",
+  "unlockImperialExchangeLevy": "Unlocks Exchange Levy",
+  "unlockSovereignSiegeEngineStrike": "Unlocks Worldbreaker Shot",
+  "unlockStormfront": "Unlocks Stormfront",
+  "unlockAegisLock": "Unlocks Aegis Lock",
+  "unlockTitaniumBastion": "Unlocks Titanium Bastion",
+  "unlockSiegeTower": "Unlocks Siege Tower",
+  "unlockThunderBastion": "Unlocks Thunder Bastion",
+  "unlockDreadTower": "Unlocks Dread Tower",
+  "unlockHydroworksUpgrade": "Unlocks Hydroworks (every Hydrogarden within 10 tiles gains +2 FOOD slots)",
+  "unlockNeuralWorks": "Unlocks Neural Works",
+  "unlockTerrainShaping": "Unlocks terrain works",
+  "unlockAncillaryFactory": "Unlocks Ancillary Factory",
+  "unlockReserveLattice": "Unlocks Reserve Lattice",
+  "unlockCensusDirectorate": "Unlocks Census Directorate",
+  "unlockTitaniumWeaponsFactory": "Unlocks Titanium Weapons Factory",
+  "unlockUmbriteWeaponsFactory": "Unlocks Umbrite Weapons Factory",
+  "unlockTitaniumLevy": "Unlocks The Titanium Levy",
+  "dockRoutesVisible": "Shows dock routes"
+ },
+ "structures": {
+  "CULTIVATION_ESTATE": {
+   "name": "Cultivation Estate",
+   "monumentPart": false,
+   "art": "overlays/cultivation-estate-overlay.svg",
+   "crop": [
+    0.032031,
+    0.067187,
+    0.935938,
+    0.932813
+   ],
+   "where": "Cultivation Estate: build on a garrisoned sedative biota tile",
+   "slots": []
+  },
+  "RECLAMATION_WORKS": {
+   "name": "Reclamation Works",
+   "monumentPart": false,
+   "art": "overlays/reclamation-works-overlay.svg",
+   "crop": [
+    0.078125,
+    0.028125,
+    0.84375,
+    0.935938
+   ],
+   "where": "Reclamation Works: build on a garrisoned precursor salvage tile",
+   "slots": []
+  },
+  "FORT": {
+   "name": "Fort",
+   "monumentPart": false,
+   "art": "overlays/fort-ring-overlay-closed.svg",
+   "crop": [
+    0.016,
+    0.031,
+    0.969,
+    0.969
+   ],
+   "where": "Fort: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 1
+    }
+   ]
+  },
+  "TITANIUM_BASTION": {
+   "name": "Titanium Bastion",
+   "monumentPart": false,
+   "art": "overlays/fort-ring-overlay-closed.svg",
+   "crop": [
+    0.016,
+    0.031,
+    0.969,
+    0.969
+   ],
+   "where": "Titanium Bastion: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 2
+    }
+   ]
+  },
+  "THUNDER_BASTION": {
+   "name": "Thunder Bastion",
+   "monumentPart": false,
+   "art": "overlays/fort-ring-overlay-closed.svg",
+   "crop": [
+    0.016,
+    0.031,
+    0.969,
+    0.969
+   ],
+   "where": "Thunder Bastion: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 4
+    }
+   ]
+  },
+  "OBSERVATORY": {
+   "name": "Aether Tower",
+   "monumentPart": false,
+   "art": "overlays/observatory-overlay.svg",
+   "crop": [
+    0.326562,
+    0.054688,
+    0.346875,
+    0.890625
+   ],
+   "where": "Aether Tower: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "HYDROGARDEN": {
+   "name": "Hydrogarden",
+   "monumentPart": false,
+   "art": "overlays/farm-hydroponic-overlay-1.svg",
+   "crop": [
+    0.172,
+    0.145,
+    0.656,
+    0.676
+   ],
+   "where": "Hydrogarden: build on a garrisoned grain tile",
+   "slots": []
+  },
+  "HYDROWORKS": {
+   "name": "Hydroworks",
+   "monumentPart": false,
+   "art": "overlays/town-district/hydroworks.svg",
+   "crop": [
+    0.04375,
+    0.234375,
+    0.9125,
+    0.760938
+   ],
+   "where": "Hydroworks: build on a garrisoned tile",
+   "slots": []
+  },
+  "TITANIUM_REFINERY": {
+   "name": "Titanium Refinery",
+   "monumentPart": false,
+   "art": "overlays/town-district/titanium-refinery.svg",
+   "crop": [
+    0.04375,
+    0.047656,
+    0.9125,
+    0.947656
+   ],
+   "where": "Titanium Refinery: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "UMBRITE_REFINERY": {
+   "name": "Umbrite Refinery",
+   "monumentPart": false,
+   "art": "overlays/town-district/umbrite-refinery.svg",
+   "crop": [
+    0.04375,
+    0.094531,
+    0.9125,
+    0.900781
+   ],
+   "where": "Umbrite Refinery: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "CRYSTAL_REFINERY": {
+   "name": "Crystal Refinery",
+   "monumentPart": false,
+   "art": "overlays/town-district/crystal-refinery.svg",
+   "crop": [
+    0.04375,
+    0.229687,
+    0.9125,
+    0.765625
+   ],
+   "where": "Crystal Refinery: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "MANUFACTORY": {
+   "name": "Manufactory",
+   "monumentPart": false,
+   "art": "overlays/town-district/manufactory.svg",
+   "crop": [
+    0.04375,
+    0.032031,
+    0.9125,
+    0.963281
+   ],
+   "where": "Manufactory: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "INCUBATION_ENGINE": {
+   "name": "Incubation Engine",
+   "monumentPart": false,
+   "art": "overlays/town-district/incubation-engine.svg",
+   "crop": [
+    0.04375,
+    0.111719,
+    0.9125,
+    0.883594
+   ],
+   "where": "Incubation Engine: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "CENSUS_HALL": {
+   "name": "Census Hall",
+   "monumentPart": false,
+   "art": "overlays/town-district/census-hall.svg",
+   "crop": [
+    0.04375,
+    0.092188,
+    0.9125,
+    0.903125
+   ],
+   "where": "Census Hall: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "CLEARING_HOUSE": {
+   "name": "Clearing House",
+   "monumentPart": false,
+   "art": "overlays/town-district/clearing-house.svg",
+   "crop": [
+    0.04375,
+    0.122656,
+    0.9125,
+    0.872656
+   ],
+   "where": "Clearing House: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "TRADE_NEXUS": {
+   "name": "Trade Nexus",
+   "monumentPart": false,
+   "art": "overlays/town-district/trade-nexus.svg",
+   "crop": [
+    0.04375,
+    0.078125,
+    0.9125,
+    0.917188
+   ],
+   "where": "Trade Nexus: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "UMBRITE_WORKS": {
+   "name": "Umbrite Works",
+   "monumentPart": false,
+   "art": "overlays/town-district/umbrite-works.svg",
+   "crop": [
+    0.04375,
+    0.057031,
+    0.9125,
+    0.938281
+   ],
+   "where": "Umbrite Works: build from a town's Build tab",
+   "slots": []
+  },
+  "TITANIUM_WORKS": {
+   "name": "Titanium Works",
+   "monumentPart": false,
+   "art": "overlays/town-district/titanium-works.svg",
+   "crop": [
+    0.04375,
+    0.142187,
+    0.9125,
+    0.853125
+   ],
+   "where": "Titanium Works: build from a town's Build tab",
+   "slots": []
+  },
+  "AETHER_CONDENSER": {
+   "name": "Aether Condenser",
+   "monumentPart": false,
+   "art": "overlays/town-district/aether-condenser.svg",
+   "crop": [
+    0.04375,
+    0.04375,
+    0.9125,
+    0.951563
+   ],
+   "where": "Aether Condenser: build from a town's Build tab",
+   "slots": []
+  },
+  "HIGH_YIELD_UMBRITE_WORKS": {
+   "name": "High-Yield Umbrite Works",
+   "monumentPart": false,
+   "art": "overlays/town-district/high-yield-umbrite-works.svg",
+   "crop": [
+    0.04375,
+    0.067187,
+    0.9125,
+    0.928125
+   ],
+   "where": "High-Yield Umbrite Works: build from a town's Build tab",
+   "slots": []
+  },
+  "HIGH_YIELD_TITANIUM_WORKS": {
+   "name": "High-Yield Titanium Works",
+   "monumentPart": false,
+   "art": "overlays/town-district/high-yield-titanium-works.svg",
+   "crop": [
+    0.04375,
+    0.189844,
+    0.9125,
+    0.805469
+   ],
+   "where": "High-Yield Titanium Works: build from a town's Build tab",
+   "slots": []
+  },
+  "HIGH_YIELD_AETHER_CONDENSER": {
+   "name": "High-Yield Aether Condenser",
+   "monumentPart": false,
+   "art": "overlays/town-district/high-yield-aether-condenser.svg",
+   "crop": [
+    0.04375,
+    0,
+    0.9125,
+    0.995313
+   ],
+   "where": "High-Yield Aether Condenser: build from a town's Build tab",
+   "slots": []
+  },
+  "TITANIUM_SMELTER": {
+   "name": "Titanium Smelter",
+   "monumentPart": false,
+   "art": "overlays/town-district/titanium-smelter.svg",
+   "crop": [
+    0.04375,
+    0.200781,
+    0.9125,
+    0.794531
+   ],
+   "where": "Titanium Smelter: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "UMBRITE_DISTILLERY": {
+   "name": "Umbrite Distillery",
+   "monumentPart": false,
+   "art": "overlays/town-district/umbrite-distillery.svg",
+   "crop": [
+    0.04375,
+    0.214062,
+    0.9125,
+    0.78125
+   ],
+   "where": "Umbrite Distillery: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "CRYSTAL_CUTTER": {
+   "name": "Crystal Cutter",
+   "monumentPart": false,
+   "art": "overlays/town-district/crystal-cutter.svg",
+   "crop": [
+    0.04375,
+    0.15,
+    0.9125,
+    0.845313
+   ],
+   "where": "Crystal Cutter: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "AMBARIC_TRANSFORMER": {
+   "name": "Ambaric Transformer",
+   "monumentPart": false,
+   "art": "overlays/town-district/ambaric-transformer.svg",
+   "crop": [
+    0.04375,
+    0.13125,
+    0.9125,
+    0.864063
+   ],
+   "where": "Ambaric Transformer: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "HARBOR_EXCHANGE": {
+   "name": "Harbor Exchange",
+   "monumentPart": false,
+   "art": "overlays/harbor-exchange-overlay.svg",
+   "crop": [
+    0.054688,
+    0.128125,
+    0.890625,
+    0.74375
+   ],
+   "where": "Harbor Exchange: build on a dock you hold",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "MINISTRY_HALL": {
+   "name": "Ministry Hall",
+   "monumentPart": false,
+   "art": "overlays/town-district/ministry-hall.svg",
+   "crop": [
+    0.04375,
+    0.110156,
+    0.9125,
+    0.885156
+   ],
+   "where": "Ministry Hall: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "ANCILLARY_DEPOT": {
+   "name": "Ancillary Depot",
+   "monumentPart": false,
+   "art": "overlays/town-district/ancillary-depot.svg",
+   "crop": [
+    0.04375,
+    0.190625,
+    0.9125,
+    0.804688
+   ],
+   "where": "Ancillary Depot: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "VIVARIUM": {
+   "name": "Vivarium",
+   "monumentPart": false,
+   "art": "overlays/town-district/vivarium.svg",
+   "crop": [
+    0.04375,
+    0.182031,
+    0.9125,
+    0.813281
+   ],
+   "where": "Vivarium: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "SKY_DOCK": {
+   "name": "Sky Dock",
+   "monumentPart": false,
+   "art": "overlays/town-district/sky-dock.svg",
+   "crop": [
+    0.04375,
+    0.076563,
+    0.9125,
+    0.91875
+   ],
+   "where": "Sky Dock: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 3
+    }
+   ]
+  },
+  "ASTRAL_DOCK_PART_1": {
+   "name": "Launch Cradle",
+   "monumentPart": true,
+   "art": "overlays/town-district/astral-dock-part-1.svg",
+   "crop": [
+    0.04375,
+    0.194531,
+    0.9125,
+    0.800781
+   ],
+   "where": "Launch Cradle: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "ASTRAL_DOCK_PART_2": {
+   "name": "Orbital Array",
+   "monumentPart": true,
+   "art": "overlays/town-district/astral-dock-part-2.svg",
+   "crop": [
+    0.04375,
+    0.089063,
+    0.9125,
+    0.90625
+   ],
+   "where": "Orbital Array: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "ASTRAL_DOCK_PART_3": {
+   "name": "Aether Sail",
+   "monumentPart": true,
+   "art": "overlays/town-district/astral-dock-part-3.svg",
+   "crop": [
+    0.04375,
+    0,
+    0.9125,
+    0.995313
+   ],
+   "where": "Aether Sail: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "ASTRAL_DOCK": {
+   "name": "Astral Dock",
+   "monumentPart": false,
+   "art": "overlays/astral-dock-overlay.svg",
+   "crop": [
+    0.063281,
+    0.054688,
+    0.873438,
+    0.890625
+   ],
+   "where": "Astral Dock: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "RESONANCE_GRID": {
+   "name": "Resonance Grid",
+   "monumentPart": false,
+   "art": "overlays/town-district/resonance-grid.svg",
+   "crop": [
+    0.04375,
+    0.189062,
+    0.9125,
+    0.80625
+   ],
+   "where": "Resonance Grid: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_1": {
+   "name": "Golden Ledger",
+   "monumentPart": true,
+   "art": "overlays/town-district/imperial-exchange-part-1.svg",
+   "crop": [
+    0.04375,
+    0.209375,
+    0.9125,
+    0.785938
+   ],
+   "where": "Golden Ledger: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_2": {
+   "name": "Counting Engine",
+   "monumentPart": true,
+   "art": "overlays/town-district/imperial-exchange-part-2.svg",
+   "crop": [
+    0.04375,
+    0.253125,
+    0.9125,
+    0.742188
+   ],
+   "where": "Counting Engine: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "IMPERIAL_EXCHANGE_PART_3": {
+   "name": "Sovereign Seal",
+   "monumentPart": true,
+   "art": "overlays/town-district/imperial-exchange-part-3.svg",
+   "crop": [
+    0.04375,
+    0.136719,
+    0.9125,
+    0.858594
+   ],
+   "where": "Sovereign Seal: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "IMPERIAL_EXCHANGE": {
+   "name": "Imperial Exchange",
+   "monumentPart": false,
+   "art": "overlays/imperial-exchange-overlay.svg",
+   "crop": [
+    0.054688,
+    0.073438,
+    0.890625,
+    0.853125
+   ],
+   "where": "Imperial Exchange: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_1": {
+   "name": "The Long Barrel",
+   "monumentPart": true,
+   "art": "overlays/town-district/sovereign-siege-engine-part-1.svg",
+   "crop": [
+    0.04375,
+    0.250781,
+    0.9125,
+    0.744531
+   ],
+   "where": "The Long Barrel: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_2": {
+   "name": "Fracture Core",
+   "monumentPart": true,
+   "art": "overlays/town-district/sovereign-siege-engine-part-2.svg",
+   "crop": [
+    0.04375,
+    0.057813,
+    0.9125,
+    0.9375
+   ],
+   "where": "Fracture Core: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_3": {
+   "name": "Sky-Marking Array",
+   "monumentPart": true,
+   "art": "overlays/town-district/sovereign-siege-engine-part-3.svg",
+   "crop": [
+    0.04375,
+    0.079687,
+    0.9125,
+    0.915625
+   ],
+   "where": "Sky-Marking Array: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "SOVEREIGN_SIEGE_ENGINE": {
+   "name": "Sovereign Siege Engine",
+   "monumentPart": false,
+   "art": "overlays/sovereign-siege-engine-overlay.svg",
+   "crop": [
+    0.054688,
+    0.067187,
+    0.890625,
+    0.865625
+   ],
+   "where": "Sovereign Siege Engine: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "AEGIS_DOME_PART_1": {
+   "name": "Shield Lattice",
+   "monumentPart": true,
+   "art": "overlays/town-district/aegis-dome-part-1.svg",
+   "crop": [
+    0.04375,
+    0.253906,
+    0.9125,
+    0.741406
+   ],
+   "where": "Shield Lattice: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "AEGIS_DOME_PART_2": {
+   "name": "Ward Anchor",
+   "monumentPart": true,
+   "art": "overlays/town-district/aegis-dome-part-2.svg",
+   "crop": [
+    0.04375,
+    0.096875,
+    0.9125,
+    0.898438
+   ],
+   "where": "Ward Anchor: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "AEGIS_DOME_PART_3": {
+   "name": "Aegis Crown",
+   "monumentPart": true,
+   "art": "overlays/town-district/aegis-dome-part-3.svg",
+   "crop": [
+    0.04375,
+    0.174219,
+    0.9125,
+    0.821094
+   ],
+   "where": "Aegis Crown: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "AEGIS_DOME": {
+   "name": "Aegis Dome",
+   "monumentPart": false,
+   "art": "overlays/aegis-dome-overlay.svg",
+   "crop": [
+    0.054688,
+    0.11875,
+    0.890625,
+    0.7625
+   ],
+   "where": "Aegis Dome: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "NEURAL_WORKS": {
+   "name": "Neural Works",
+   "monumentPart": false,
+   "art": "overlays/town-district/neural-works.svg",
+   "crop": [
+    0.04375,
+    0.110156,
+    0.9125,
+    0.885156
+   ],
+   "where": "Neural Works: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "ANCILLARY_FACTORY": {
+   "name": "Ancillary Factory",
+   "monumentPart": false,
+   "art": "overlays/town-district/ancillary-factory.svg",
+   "crop": [
+    0.04375,
+    0.235156,
+    0.9125,
+    0.760156
+   ],
+   "where": "Ancillary Factory: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    }
+   ]
+  },
+  "RESERVE_LATTICE": {
+   "name": "Reserve Lattice",
+   "monumentPart": false,
+   "art": "overlays/town-district/reserve-lattice.svg",
+   "crop": [
+    0.04375,
+    0.13125,
+    0.9125,
+    0.864063
+   ],
+   "where": "Reserve Lattice: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "FOOD",
+     "count": 1
+    },
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "TITANIUM_WEAPONS_FACTORY": {
+   "name": "Titanium Weapons Factory",
+   "monumentPart": false,
+   "art": "overlays/town-district/titanium-weapons-factory.svg",
+   "crop": [
+    0.04375,
+    0.136719,
+    0.9125,
+    0.858594
+   ],
+   "where": "Titanium Weapons Factory: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "TITANIUM",
+     "count": 1
+    }
+   ]
+  },
+  "UMBRITE_WEAPONS_FACTORY": {
+   "name": "Umbrite Weapons Factory",
+   "monumentPart": false,
+   "art": "overlays/town-district/umbrite-weapons-factory.svg",
+   "crop": [
+    0.04375,
+    0.14375,
+    0.9125,
+    0.851563
+   ],
+   "where": "Umbrite Weapons Factory: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 1
+    }
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_1": {
+   "name": "Census Engine",
+   "monumentPart": true,
+   "art": "overlays/town-district/census-directorate-part-1.svg",
+   "crop": [
+    0.04375,
+    0.171094,
+    0.9125,
+    0.824219
+   ],
+   "where": "Census Engine: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_2": {
+   "name": "Registry Vault",
+   "monumentPart": true,
+   "art": "overlays/town-district/census-directorate-part-2.svg",
+   "crop": [
+    0.04375,
+    0.184375,
+    0.9125,
+    0.810938
+   ],
+   "where": "Registry Vault: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "CENSUS_DIRECTORATE_PART_3": {
+   "name": "Levy Charter",
+   "monumentPart": true,
+   "art": "overlays/town-district/census-directorate-part-3.svg",
+   "crop": [
+    0.04375,
+    0.088281,
+    0.9125,
+    0.907031
+   ],
+   "where": "Levy Charter: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "CENSUS_DIRECTORATE": {
+   "name": "Census Directorate",
+   "monumentPart": false,
+   "art": "overlays/census-directorate-overlay.svg",
+   "crop": [
+    0.107813,
+    0.054688,
+    0.784375,
+    0.890625
+   ],
+   "where": "Census Directorate: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "TITANIUM_LEVY_PART_1": {
+   "name": "Muster Klaxon",
+   "monumentPart": true,
+   "art": "overlays/town-district/titanium-levy-part-1.svg",
+   "crop": [
+    0.04375,
+    0.196875,
+    0.9125,
+    0.798438
+   ],
+   "where": "Muster Klaxon: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "TITANIUM_LEVY_PART_2": {
+   "name": "Titanium Standard",
+   "monumentPart": true,
+   "art": "overlays/town-district/titanium-levy-part-2.svg",
+   "crop": [
+    0.04375,
+    0.075,
+    0.9125,
+    0.920313
+   ],
+   "where": "Titanium Standard: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "TITANIUM_LEVY_PART_3": {
+   "name": "Levy Writ",
+   "monumentPart": true,
+   "art": "overlays/town-district/titanium-levy-part-3.svg",
+   "crop": [
+    0.04375,
+    0.208594,
+    0.9125,
+    0.786719
+   ],
+   "where": "Levy Writ: build from a town's Build tab",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 1
+    }
+   ]
+  },
+  "TITANIUM_LEVY": {
+   "name": "The Titanium Levy",
+   "monumentPart": false,
+   "art": "overlays/titanium-levy-overlay.svg",
+   "crop": [
+    0.085156,
+    0.054688,
+    0.829687,
+    0.890625
+   ],
+   "where": "The Titanium Levy: build on a garrisoned tile",
+   "slots": [
+    {
+     "resource": "CRYSTAL",
+     "count": 4
+    }
+   ]
+  },
+  "SIEGE_BATTERY": {
+   "name": "Siege Battery",
+   "monumentPart": false,
+   "art": "overlays/siege-battery-overlay.svg",
+   "crop": [
+    0.054688,
+    0.124219,
+    0.890625,
+    0.751562
+   ],
+   "where": "Siege Battery: build on a tile you hold",
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 1
+    }
+   ]
+  },
+  "SIEGE_TOWER": {
+   "name": "Siege Tower",
+   "monumentPart": false,
+   "art": "overlays/siege-tower-overlay.svg",
+   "crop": [
+    0.239844,
+    0.054688,
+    0.520312,
+    0.890625
+   ],
+   "where": "Siege Tower: build on a tile you hold",
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 2
+    }
+   ]
+  },
+  "DREAD_TOWER": {
+   "name": "Dread Tower",
+   "monumentPart": false,
+   "art": "overlays/dread-tower-overlay.svg",
+   "crop": [
+    0.225,
+    0.054688,
+    0.55,
+    0.890625
+   ],
+   "where": "Dread Tower: build on a tile you hold",
+   "slots": [
+    {
+     "resource": "UMBRITE",
+     "count": 3
+    }
+   ]
+  }
+ },
+ "resources": {
+  "TITANIUM": {
+   "art": "resources/titanium-96.png"
+  },
+  "CRYSTAL": {
+   "art": "simple/crystal.svg"
+  },
+  "UMBRITE": {
+   "art": "resources/umbrite-96.png"
+  }
+ },
+ "abilityInfo": {
+  "reveal_empire": {
+   "name": "Reveal Empire",
+   "art": "abilities/reveal-empire.svg"
+  },
+  "reveal_empire_stats": {
+   "name": "Reveal Empire Stats",
+   "art": "abilities/reveal-empire-stats.svg"
+  },
+  "aether_wall": {
+   "name": "Aether Wall",
+   "art": "abilities/aether-wall.svg"
+  },
+  "survey_sweep": {
+   "name": "Survey Sweep",
+   "art": "abilities/survey-sweep.svg"
+  },
+  "aether_lance": {
+   "name": "Aether Purge",
+   "art": "abilities/aether-purge.svg"
+  },
+  "retort_recasting": {
+   "name": "Retort Transmutation",
+   "art": "abilities/retort-transmutation.svg"
+  },
+  "siphon": {
+   "name": "Siphon",
+   "art": "abilities/siphon.svg"
+  },
+  "aether_emp": {
+   "name": "Aether EMP",
+   "art": "abilities/aether-emp.svg"
+  },
+  "city_overclock": {
+   "name": "City Overclock",
+   "art": "abilities/city-overclock.svg"
+  },
+  "aether_bridge": {
+   "name": "Aether Bridge",
+   "art": "abilities/aether-bridge.svg"
+  },
+  "stormfront": {
+   "name": "Stormfront",
+   "art": "abilities/stormfront.svg"
+  },
+  "aegis_lock": {
+   "name": "Aegis Lock",
+   "art": "abilities/aegis-lock.svg"
+  },
+  "astral_dock_launch": {
+   "name": "Launch Satellite",
+   "art": "abilities/launch-satellite.svg"
+  },
+  "create_mountain": {
+   "name": "Create Mountain",
+   "art": "abilities/create-mountain.svg"
+  },
+  "remove_mountain": {
+   "name": "Remove Mountain",
+   "art": "abilities/remove-mountain.svg"
+  }
+ },
+ "manufactoryPointerLabel": "Manufactory +10 each",
+ "synergies": {
+  "afc-vanguard-3": [
+   {
+    "withId": "afc-vanguard-2",
+    "text": "Faster fights build stacks sooner."
+   }
+  ],
+  "afc-vanguard-5": [
+   {
+    "withId": "afc-vanguard-3",
+    "text": "A flag at full Momentum forces 2 tiles to surrender instead of 1."
+   }
+  ],
+  "afc-dominion-5": [
+   {
+    "withId": "afc-dominion-1",
+    "text": "Relay Beacons cost one-sixth of the usual manpower."
+   }
+  ],
+  "afc-exchequer-5": [
+   {
+    "withId": "afc-exchequer-1",
+    "text": "The same core towns earn +200% Coin in total."
+   }
+  ],
+  "afc-oracle-5": [
+   {
+    "withId": "afc-oracle-4",
+    "text": "Counterphase opens towers that still have shots."
+   }
+  ],
+  "afc-chancery-4": [
+   {
+    "withId": "afc-chancery-1",
+    "text": "A forced armistice pays Envoy income like any other truce."
+   }
+  ]
+ }
+}

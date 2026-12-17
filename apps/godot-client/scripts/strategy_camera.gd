@@ -24,6 +24,9 @@ var _press_msec := 0
 var _moved := 0.0
 var _mouse_pan := false
 var _mouse_rotate := false
+## Whole worlds the camera has travelled across the seams (the world wraps on
+## both axes, as on the web; see WorldWrap). The focus stays inside the world.
+var lap := Vector2.ZERO
 ## Returns true when a screen point is covered by HUD, so map gestures skip it.
 var ui_blocker := func(_point: Vector2) -> bool: return false
 
@@ -34,10 +37,12 @@ func setup(world_data: WorldData, start_tile: Vector2i) -> void:
 	camera.near = 0.5
 	camera.far = 1400.0
 	add_child(camera)
+	RenderingServer.global_shader_parameter_set("world_wrap", Vector4(lap.x, lap.y, world.width, world.height))
 	jump_to(Vector3(start_tile.x + 0.5, 0, start_tile.y + 0.5), 42.0, 0.35)
 
 
 func jump_to(target: Vector3, new_distance: float, new_yaw: float) -> void:
+	target = _nearest(target)
 	focus = target
 	distance = new_distance
 	yaw = new_yaw
@@ -48,7 +53,7 @@ func jump_to(target: Vector3, new_distance: float, new_yaw: float) -> void:
 
 
 func fly_to(target: Vector3, new_distance: float) -> void:
-	_goal_focus = target
+	_goal_focus = _nearest(target)
 	_goal_distance = new_distance
 
 
@@ -69,14 +74,33 @@ func _process(delta: float) -> void:
 	var keys := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	if keys != Vector2.ZERO:
 		_goal_focus += Vector3(keys.x, 0, keys.y).rotated(Vector3.UP, yaw) * distance * delta
-	_goal_focus.x = clampf(_goal_focus.x, 0.0, world.width)
-	_goal_focus.z = clampf(_goal_focus.z, 0.0, world.height)
 	_goal_distance = clampf(_goal_distance, MIN_DISTANCE, MAX_DISTANCE)
 	var blend := 1.0 - exp(-14.0 * delta)
 	focus = focus.lerp(_goal_focus, blend)
 	distance = lerpf(distance, _goal_distance, blend)
 	yaw = lerp_angle(yaw, _goal_yaw, blend)
+	_wrap()
 	_apply()
+
+
+## The world wraps: once the focus crosses a seam, the camera jumps a whole
+## world back. What it sees does not change (WorldWrap draws the world past
+## each seam), and the shaders' lap keeps their patterns from jumping.
+func _wrap() -> void:
+	var shift := Vector3(-floorf(focus.x / world.width) * world.width, 0.0, -floorf(focus.z / world.height) * world.height)
+	if shift == Vector3.ZERO:
+		return
+	focus += shift
+	_goal_focus += shift
+	lap -= Vector2(shift.x, shift.z)
+	RenderingServer.global_shader_parameter_set("world_wrap", Vector4(lap.x, lap.y, world.width, world.height))
+
+
+## The copy of a point (on this side of a seam or past it) nearest the focus,
+## so flights take the short way round.
+func _nearest(target: Vector3) -> Vector3:
+	var d := WorldWrap.delta(Vector2(focus.x, focus.z), Vector2(target.x, target.z), Vector2(world.width, world.height))
+	return Vector3(focus.x + d.x, target.y, focus.z + d.y)
 
 
 ## World position on the sea-level plane under a screen point.
@@ -103,7 +127,7 @@ func tile_at(screen: Vector2) -> Vector2i:
 				hit = point
 				break
 			t += 0.05
-	return Vector2i(floori(hit.x), floori(hit.z))
+	return Vector2i(posmod(floori(hit.x), world.width), posmod(floori(hit.z), world.height))
 
 
 func _zoom(factor: float, anchor_screen: Vector2) -> void:

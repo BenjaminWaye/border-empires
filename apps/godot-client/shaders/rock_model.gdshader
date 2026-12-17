@@ -26,6 +26,8 @@ uniform float fill = 0.0;
 uniform float moss = 0.0;
 uniform float moss_from = 0.9;
 
+// See scripts/world_wrap.gd: xy whole worlds the camera has travelled, zw the world's size.
+global uniform vec4 world_wrap;
 varying vec3 world_pos;
 varying vec3 world_n;
 
@@ -42,6 +44,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 	world_n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 

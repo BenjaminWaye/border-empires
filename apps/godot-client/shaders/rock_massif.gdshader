@@ -13,8 +13,13 @@ uniform vec2 rock_size;
 uniform float rock_scale = 0.85;
 uniform vec3 sun_direction = vec3(-0.6, 0.5, 0.6);
 
+// See scripts/world_wrap.gd: xy whole worlds the camera has travelled, zw the world's size.
+global uniform vec4 world_wrap;
 varying vec3 world_pos;
 varying vec3 smooth_n;
+// What to take off world_pos to find this rock in its own textures: the
+// travelled worlds, and the offset of a copy drawn past a seam.
+varying flat vec2 rock_shift;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -53,12 +58,14 @@ vec4 smooth_tex(sampler2D tex, vec2 uv) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	rock_shift = floor(MODEL_MATRIX[3].xz / world_wrap.zw + 0.0001) * world_wrap.zw + world_wrap.xy;
+	world_pos.xz += world_wrap.xy;
 	smooth_n = NORMAL;
 }
 
 void fragment() {
 	vec2 p = world_pos.xz;
-	vec2 uv = (p - rock_origin) / rock_size;
+	vec2 uv = (p - rock_shift - rock_origin) / rock_size;
 	vec4 shape = smooth_tex(shape_tex, uv);
 	vec4 tone = smooth_tex(tone_tex, uv);
 	vec2 nxz = (shape.rg * 2.0 - 1.0);

@@ -2,44 +2,49 @@ class_name TileActions
 extends RefCounted
 ## What the player can do on a tile, and the server message each choice
 ## sends. This only decides what to offer: the server validates every command
-## and its refusal is shown to the player.
+## and its refusal is shown to the player. Labels, cost lines and greyed
+## reasons follow the web's tile panel (client-tile-action-logic.ts
+## menuActionsForSingleTile and the files it calls; see TileActionCosts,
+## TileActionAbilities); TileBarRoles then orders them as the HUD v2 bar.
 ##
-## Each action is {id, label, detail, disabled, reason, group}. Build actions
-## have the id "build:<STRUCTURE_TYPE>".
+## Each action is {id, label, detail, disabled, reason, group, role} plus,
+## where the web has one, "description" (its longer text, shown as the Build
+## list's description line and as a tooltip). "detail" is the web's cost line,
+## the note under a button. Build actions have the id "build:<STRUCTURE_TYPE>".
 
 const FORT_TIERS := ["FORT", "TITANIUM_BASTION", "THUNDER_BASTION"]
 const SIEGE_TIERS := ["SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"]
-## Great Projects and their three parts open with one technology each
-## (packages/shared/src/monument-tech-unlocks.ts).
-const MONUMENT_TECH := {"IMPERIAL_EXCHANGE": "urban-mintworks", "SOVEREIGN_SIEGE_ENGINE": "world-engine", "AEGIS_DOME": "aegis-dome", "ASTRAL_DOCK": "astral-dock", "CENSUS_DIRECTORATE": "demographic-registry", "TITANIUM_LEVY": "grand-levy-doctrine"}
 const OVERLAYS := {"fort": "CANCEL_FORT_BUILD", "siegeBattery": "CANCEL_SIEGE_BATTERY_BUILD", "observatory": "CANCEL_STRUCTURE_BUILD", "economicStructure": "CANCEL_STRUCTURE_BUILD"}
-
-## Abilities aimed at one tile: id -> [label, message, technology that unlocks it].
-const TILE_ABILITIES := {
-	"aether_purge": ["Aether Purge", "AETHER_LANCE", "crystal-lattices"],
-	"aether_emp": ["Aether EMP", "AETHER_EMP", "cryptography"],
-	"siphon": ["Siphon", "SIPHON_TILE", "logistics"],
-	"survey": ["Survey sweep", "SURVEY_SWEEP", "beacon-towers"],
-	"make_mountain": ["Raise mountain", "CREATE_MOUNTAIN", "terrain-engineering"],
-	"remove_mountain": ["Level mountain", "REMOVE_MOUNTAIN", "terrain-engineering"],
-	"aether_bridge": ["Aether bridge", "CAST_AETHER_BRIDGE", "navigation"],
-	"suppress_tower": ["Suppress tower", "SUPPRESS_AETHER_TOWER", "crystal-lattices"],
-	"hijack_tower": ["Hijack tower", "HIJACK_AETHER_TOWER", "crystal-lattices"],
-}
 ## Strikes launched from one of our Great Projects at a tile: id -> [label, message, structure].
 const STRIKES := {
 	"bombard": ["Bombard", "SKY_DOCK_BOMBARD", "SKY_DOCK"],
 	"levy": ["Levy", "IMPERIAL_EXCHANGE_LEVY", "IMPERIAL_EXCHANGE"],
 	"siege_strike": ["Siege Engine strike", "SOVEREIGN_SIEGE_ENGINE_STRIKE", "SOVEREIGN_SIEGE_ENGINE"],
 }
-## Powers used on the Great Project itself: structure -> [label, message].
-const PROJECT_POWERS := {"AEGIS_DOME": ["Aegis lock", "AEGIS_LOCK"], "ASTRAL_DOCK": ["Launch", "ASTRAL_DOCK_LAUNCH"], "TITANIUM_LEVY": ["Levy muster", "TITANIUM_LEVY_MUSTER"]}
-const TOWN_FOCUSES := ["BALANCED", "GROWTH", "LEVY", "COMMERCE"]
+## Powers used on the Great Project itself: structure -> [label, message, cost line].
+const PROJECT_POWERS := {
+	"AEGIS_DOME": ["Aegis Lock", "AEGIS_LOCK", "Free • 15m regional lockdown • 60m cooldown"],
+	"ASTRAL_DOCK": ["Launch Satellite", "ASTRAL_DOCK_LAUNCH", "full-map vision for 24h • wait for current satellite to come down before relaunching"],
+}
+const GROWTH_LABELS := {"TOWN": "Upgrade Settlement to Town", "CITY": "Upgrade Town to City", "GREAT_CITY": "Upgrade City to Great City", "METROPOLIS": "Upgrade Great City to Metropolis"}
+## Counterphase Emitter (AFC Oracle IV) and Resonance Hijack (Oracle V): id -> [domain, label, description].
+const TOWER_SUPPRESSION := {
+	"suppress_tower": ["afc-oracle-4", "Suppress Aether Tower", "Disable casting and shielding for 5 minutes, opening it to Resonance Hijack. Uses 1 of your tower's shots; Aegis Domes block it."],
+	"hijack_tower": ["afc-oracle-5", "Hijack Aether Tower", "Take the tower over in 10 minutes. Your casting tower is revealed to its owner until then; if they take, suppress or unpower it, the hijack fails. Uses 1 shot; once per 24h."],
+}
+const TOWER_MESSAGES := {"suppress_tower": "SUPPRESS_AETHER_TOWER", "hijack_tower": "HIJACK_AETHER_TOWER"}
+const ABANDON_TEXT := "Give this tile up. The land goes neutral; anything built on it (fort, Aether Tower, economic structure) stays standing and is picked up by whoever claims the tile next. Siege Batteries and Relay Beacons are razed, and any mustered manpower is returned to your pool."
+const EXPLORE_TEXT := "Send your scout drone to look this way. It reveals land around it as it flies and claims nothing."
 
 var session: LiveSession
 var world: WorldData
 var territory: Territory
 var catalog := {}
+## Orders, queues and the remaining abilities (tile_actions_more.gd).
+var more: TileActionsMore
+var builds := TileActionBuilds.new()
+## Rival / ally attack rows and the break-pact card (tile_action_attack.gd).
+var attack := TileActionAttack.new()
 
 
 func setup(live: LiveSession, world_data: WorldData, territory_state: Territory) -> void:
@@ -49,6 +54,8 @@ func setup(live: LiveSession, world_data: WorldData, territory_state: Territory)
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/structures.json"))
 	if parsed is Dictionary:
 		catalog = parsed.get("structures", {})
+	builds.setup(self)
+	attack.setup(self)
 
 
 func structure_name(type: String) -> String:
@@ -97,27 +104,6 @@ func _row(id: String, label: String, detail := "", group := "act", reason := "")
 	return {"id": id, "label": label, "detail": detail, "group": group, "disabled": reason != "", "reason": reason}
 
 
-func _cost_text(spec: Dictionary, resource_cost: Variant = null) -> String:
-	var cost: Dictionary = spec.get("cost", {})
-	var parts := PackedStringArray()
-	if float(cost.get("manpower", 0)) > 0:
-		parts.append("%d manpower" % int(cost["manpower"]))
-	var strategic: Dictionary = cost.get("strategic", {}).duplicate()
-	if resource_cost is Dictionary and resource_cost.has("resource"):
-		strategic[String(resource_cost["resource"])] = resource_cost.get("amount", 0)
-	for resource: String in strategic:
-		parts.append("%d %s" % [int(strategic[resource]), resource.to_lower()])
-	if float(cost.get("gold", 0)) > 0:
-		parts.append("%d coin" % int(cost["gold"]))
-	return ", ".join(parts)
-
-
-func _ability(out: Array, id: String) -> void:
-	var entry: Array = TILE_ABILITIES[id]
-	if session.has_tech(entry[2]):
-		out.append(_row(id, entry[0], "", "ability"))
-
-
 ## Our nearest working structure of a type, or -1.
 func _own_active(type: String, near: int) -> int:
 	var best := -1
@@ -132,99 +118,268 @@ func _own_active(type: String, near: int) -> int:
 	return best
 
 
+func _tower(index: int) -> bool:
+	return more != null and more._tower_in_range(index)
+
+
 func list(index: int) -> Array:
-	var out: Array = []
+	var rows := more.amend(index, _list(index)) if more != null else _list(index)
+	attack.gate(index, rows)
+	TileAttackEnRoute.gate(session, more.orders if more != null else null, index, rows)  # "Attack En Route"
+	if not session.explored.has(index):
+		# Unexplored ground offers Explore (and Expand To, Cancel Waypoint) only.
+		rows = rows.filter(func(row: Dictionary) -> bool: return String(row.get("group", "")) != "ability")
+	return TileBarRoles.arrange(rows)
+
+
+## The bar's header: {title, subtitle, help_kind, help, status}. "help" is the
+## subtitle's expandable ownership help ([{name, text, current}]); "status" is
+## the header chip ("Unexplored — terrain unknown"), or "".
+func header(index: int) -> Dictionary:
+	var x := index % world.width
+	var y := index / world.width
+	if not session.explored.has(index):
+		return {"title": "Unexplored", "subtitle": "(%d, %d)" % [x, y], "help_kind": "", "help": [], "status": {"text": "Unexplored — terrain unknown", "tone": "neutral", "help": ""}}
+	var state := session.tile(index)
+	var owner := String(state.get("ownerId", ""))
+	var name := territory.empire_name(territory.empire_for(owner)) if owner != "" else ""
+	var kind := TileTitle.help_kind(world, state, index, session.self_id)
+	return {"title": TileTitle.title_label(world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
+
+
+func _list(index: int) -> Array:
+	if not session.explored.has(index):
+		return _unexplored(index)
 	var state := session.tile(index)
 	var terrain := world.terrain[index]
+	var tower := _tower(index)
 	if terrain == WorldData.TERRAIN_MOUNTAIN:
-		_ability(out, "remove_mountain")
-		_ability(out, "survey")
-		return out
+		return TileActionAbilities.mountain(session, tower)
 	if terrain != WorldData.TERRAIN_LAND:
-		_ability(out, "aether_bridge")
-		return out
-	var me := session.self_id
+		return []
+	var out: Array = []
 	var owner := String(state.get("ownerId", ""))
-	var player := session.player
-	if owner == "":
-		var from := _own_neighbor(index)
-		if from >= 0:
-			out.append(_row("expand", "Expand here", "%d manpower" % int(player.get("expandManpowerCost", 10))))
+	var ally: bool = owner in session.social.get("allies", [])
+	if owner == "" and bool(state.get("fogged", false)):
+		# foggedTileActions: Expand To, and only beside it the beacon toward here.
+		var claim := _expand_row(index)
+		if not claim.is_empty():
+			out.append(claim)
+			var toward := _toward(index)
+			if not toward.is_empty():
+				out.append(toward)
+	elif owner == "":
+		var expand := _expand_row(index)
+		if not expand.is_empty():
+			out.append(expand)
+		if TileActionCosts.in_reach(session, world, index):
+			out.append(_beacon_row(index))
 		else:
-			out.append(_row("expand_to", "Expand to here", "path claimed step by step"))
-		out.append(_row("scout", "Send scout", "", "act", "" if _has_afc() else "Needs an AFC"))
-		_ability(out, "survey")
-		_ability(out, "make_mountain")
-		return out
-	if owner != me:
-		var from := _own_neighbor(index)
-		var ally: bool = owner in session.social.get("allies", [])
-		if not ally:
-			out.append(_row("attack", "Attack", "", "act", "" if from >= 0 else "No land of ours beside it"))
-		if not owner.begins_with("barbarian"):
-			out.append(_row("diplomacy", "Diplomacy", session.name_of(owner)))
-		if not ally:
-			for id: String in ["aether_purge", "aether_emp", "siphon"]:
-				_ability(out, id)
-			if state.has("observatory"):
-				_ability(out, "suppress_tower")
-				_ability(out, "hijack_tower")
-			for id: String in STRIKES:
-				if _own_active(STRIKES[id][2], index) >= 0:
-					out.append(_row(id, STRIKES[id][0], "", "ability"))
-			if not owner.begins_with("barbarian") and session.has_tech("beacon-towers"):
-				out.append(_row("reveal_empire", "Reveal empire", "", "ability"))
-		return out
-	# Our own tile.
-	var frontier := String(state.get("ownershipState", "")) == "FRONTIER"
-	var settling := false
-	for pending: Variant in player.get("pendingSettlements", []):
-		if pending is Dictionary and int(pending.get("x", -1)) == index % world.width and int(pending.get("y", -1)) == index / world.width:
-			settling = true
-	if settling:
-		out.append(_row("cancel_settle", "Cancel garrison"))
-	elif frontier:
-		out.append(_row("settle", "Garrison", "%d manpower" % int(player.get("settleManpowerCost", 20))))
-	var standing := structure_on(state)
-	if not standing.is_empty():
-		var status := String(standing[2].get("status", ""))
-		if status == "under_construction":
-			out.append(_row("cancel_build", "Cancel build", structure_name(standing[1])))
-			out.append(_row("rush", "Rush", "pay to finish now"))
-		elif status != "removing":
-			out.append(_row("remove", "Remove", structure_name(standing[1])))
-			if standing[0] == "observatory":
-				out.append(_row("tower_off" if status == "active" else "tower_on", "Switch off" if status == "active" else "Switch on", "Aether Tower"))
-			elif PROJECT_POWERS.has(standing[1]) and status == "active":
-				out.append(_row("project_power", PROJECT_POWERS[standing[1]][0], "", "ability"))
-			elif standing[2].has("converterMode"):
-				var mode := String(standing[2]["converterMode"])
-				out.append(_row("mode_exchange" if mode == "SYNTHESIZE" else "mode_synthesize", "Switch to exchange" if mode == "SYNTHESIZE" else "Switch to synthesis"))
-				out.append(_row("converter_off" if status == "active" else "converter_on", "Switch off" if status == "active" else "Switch on", structure_name(standing[1])))
-	var town: Dictionary = state.get("town", {})
-	var growth: Variant = town.get("nextPopulationTierUpgrade")
-	if growth is Dictionary:
-		out.append(_row("grow_town", "Grow to %s" % String(growth.get("targetTier", "")).capitalize(), "%d coin" % int(growth.get("goldCost", 0)), "act", "" if bool(growth.get("available", false)) else "Needs %d people" % int(growth.get("requiredPopulation", 0))))
-	if not town.is_empty():
-		for focus: String in TOWN_FOCUSES:
-			if String(town.get("focus", "BALANCED")) != focus:
-				out.append(_row("focus:" + focus, "Focus: " + focus.capitalize(), "", "muster"))
-	var waystation: Variant = state.get("waystation")
-	if waystation is Dictionary and not bool(waystation.get("activated", false)):
-		out.append(_row("waystation", "Activate waystation"))
-	if state.has("muster"):
-		var mode := String(state["muster"].get("mode", "HOLD"))
-		out.append(_row("muster_advance" if mode == "HOLD" else "muster_hold", "Advance from flag" if mode == "HOLD" else "Hold at flag", "%d mustered" % int(state["muster"].get("amount", 0)), "muster"))
-		out.append(_row("muster_upgrade", "Upgrade flag", "", "muster"))
-		out.append(_row("muster_clear", "Clear flag", "", "muster"))
+			var toward := _toward(index)
+			if not toward.is_empty():
+				out.append(toward)
+		out.append_array(_core(index, state, tower, false))
+	elif owner == session.self_id:
+		out.append_array(_own(index, state, tower))
+	elif ally:
+		out.append(_diplomacy(owner))
+		out.append(attack.ally_row(index, owner))
+		out.append_array(_core(index, state, tower, true))
 	else:
-		out.append(_row("muster_hold", "Set muster flag", "", "muster"))
-	if not state.has("afc") and not _has_afc():
-		out.append(_row("build_afc", "Build AFC", "", "act", "" if _afc_site_clear(index) else "Needs clear ground 3 by 3"))
-	out.append_array(_builds(index, state, standing))
-	if not state.has("afc"):
-		out.append(_row("abandon", "Abandon", "", "danger"))
+		out.append_array(attack.rival_rows(index, owner))
+		var core := _core(index, state, tower, false)
+		var mountain: Array = core.filter(func(row: Dictionary) -> bool: return row["id"] == "make_mountain")
+		out.append_array(core.filter(func(row: Dictionary) -> bool: return row["id"] != "make_mountain"))
+		if not owner.begins_with("barbarian"):
+			out.append(_diplomacy(owner))
+			out.append_array(attack.break_truce_row(owner))
+			if session.has_tech("beacon-towers"):
+				out.append(_row("reveal_empire", "Reveal Empire", "Free • toggle, no cooldown"))
+			out.append_array(TileActionAbilities.siphon(session, state))
+		out.append_array(mountain)
+	out.append_array(_waystation(state, owner))
 	return out
+
+
+## openUnexploredTileActionMenu: Explore with the drone's charges; with no
+## AFC, Expand To comes back and Explore is greyed.
+func _unexplored(index: int) -> Array:
+	var charges := HudScreenAfcText.scout_status(session.afc.charges, session.now_ms()).split(" · ")
+	var explore := _row("scout", "Explore", charges[0], "act", "")
+	explore["description"] = EXPLORE_TEXT
+	if charges.size() > 1 and charges[0].begins_with("0/"):
+		explore["disabled"] = true
+		explore["reason"] = charges[1]
+	if not TileActionCosts.afc_offline(session):
+		return [explore]
+	explore["disabled"] = true
+	explore["reason"] = "Scout drones launch from an AFC, and you have none right now"
+	var expand := _expand_row(index)
+	return [explore] if expand.is_empty() else [expand, explore]
+
+
+## expandToAction: a direct claim beside our land inside our reach, else a
+## waypoint route walked there step by step; nothing when no route exists.
+func _expand_row(index: int) -> Dictionary:
+	var have := TileActionCosts.manpower(session)
+	if _own_neighbor(index) >= 0 and TileActionCosts.in_reach(session, world, index):
+		var cost := TileActionCosts.expand_cost(session, world, index)
+		return _row("expand", "Expand To", TileActionCosts.claim_label(world, index, cost), "act", "Need %d manpower" % cost if have < cost else "")
+	if more == null:
+		return {}
+	var route: PackedInt32Array = more.orders.state._route_to(index, session.self_empire())
+	if route.is_empty():
+		return {}
+	var total := 0
+	for step in route:
+		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
+	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", "Need %d manpower" % total if have < total else "")
+
+
+## build_relay_beacon_frontier: claim, garrison and build a Relay Beacon in one go.
+func _beacon_row(index: int) -> Dictionary:
+	var expand := TileActionCosts.expand_cost(session, world, index)
+	var settle := TileActionCosts.settle_manpower(session)
+	var beacon := TileActionCosts.beacon_manpower(session)
+	var total := expand + settle + beacon
+	var split := "(%d expand + %d garrison + %d build)" % [expand, settle, beacon]
+	var ms := TileActionCosts.settle_ms(session, world, index) + TileActionCosts.beacon_build_ms(session)
+	var slot := TileActionCosts.beacon_slot_reason(session)
+	var reason := "Need %d manpower %s" % [total, split] if TileActionCosts.manpower(session) < total else slot
+	if TileActionCosts.afc_offline(session):
+		reason = TileActionCosts.AFC_OFFLINE
+	var row := _row("beacon_frontier", "Build Relay Beacon", "%d m.p. %s • %s total" % [total, split, TileActionCosts.build_time(ms)], "act", reason)
+	row["description"] = "Expand your borders • +%d vision" % TileActionCosts.BEACON_VISION_BONUS
+	return row
+
+
+func _toward(index: int) -> Dictionary:
+	return _placer().toward_row(index) if _placer() != null else {}
+
+
+## The beacon placement helper (owned by the placement bar).
+func _placer() -> BeaconPlace:
+	if more == null:
+		return null
+	var place: OrdersPlace = more.orders.select.place
+	if place.beacon == null:
+		place.beacon = BeaconPlace.new()
+		place.beacon.setup(self, more.orders.game.host)
+	return place.beacon
+
+
+func _diplomacy(owner: String) -> Dictionary:
+	var row := _row("diplomacy", "Diplomacy")
+	row["description"] = "Offer a truce or fealty" if not owner in session.social.get("allies", []) else ""
+	return row
+
+
+## crystalCoreActions and createMountainAction, plus the AFC tower rows on a rival's working tower.
+func _core(index: int, state: Dictionary, tower: bool, friendly: bool) -> Array:
+	var out: Array = []
+	var owner := String(state.get("ownerId", ""))
+	var hostile := owner != "" and owner != session.self_id and not friendly
+	var watch: Variant = state.get("observatory")
+	if hostile and watch is Dictionary and String(watch.get("status", "")) == "active":
+		for id: String in TOWER_SUPPRESSION:
+			if TOWER_SUPPRESSION[id][0] in session.player.get("domainIds", []):
+				var row := _row(id, TOWER_SUPPRESSION[id][1], "", "ability", "" if tower else "Need an active Aether Tower in range")
+				row["description"] = TOWER_SUPPRESSION[id][2]
+				out.append(row)
+	out.append_array(TileActionAbilities.core(session, world, index, state, tower, owner == session.self_id or friendly))
+	out.append_array(TileActionAbilities.create_mountain(session, state, tower))
+	return out
+
+
+## Our own tile, in the web's order: survey and project powers, removal,
+## town growth, builds, the frontier beacon, Garrison, abilities, Abandon.
+func _own(index: int, state: Dictionary, tower: bool) -> Array:
+	var out: Array = []
+	out.append_array(TileActionAbilities.survey(session, state))
+	var standing := structure_on(state)
+	var status := String(standing[2].get("status", "")) if not standing.is_empty() else ""
+	if not standing.is_empty() and PROJECT_POWERS.has(standing[1]):
+		var power: Array = PROJECT_POWERS[standing[1]]
+		var offline := "Monument still offline" if status != "active" else ("Needs nearby Aether Tower" if standing[2].get("powered", true) == false else "")
+		out.append(_row("project_power", power[0], power[2], "ability", offline))
+	if not standing.is_empty() and status not in ["under_construction", "removing"]:
+		var removal := _row("remove", "Remove %s" % ("Siege Battery" if standing[0] == "siegeBattery" else structure_name(standing[1])), "%s • disables structure effects during removal" % TileActionCosts.build_time(TileActionCosts.STRUCTURE_REMOVAL_MS), "act", "" if String(state.get("ownershipState", "")) == "SETTLED" else "Requires garrisoned owned tile")
+		out.append(removal)
+		if standing[0] == "observatory":
+			out.append(_row("tower_off" if status == "active" else "tower_on", "Disable Aether Tower" if status == "active" else "Enable Aether Tower"))
+		elif standing[2].has("converterMode"):
+			var mode := String(standing[2]["converterMode"])
+			out.append(_row("mode_exchange" if mode == "SYNTHESIZE" else "mode_synthesize", "Switch to exchange" if mode == "SYNTHESIZE" else "Switch to synthesis"))
+			out.append(_row("converter_off" if status == "active" else "converter_on", "Switch off" if status == "active" else "Switch on", structure_name(standing[1])))
+	elif status == "under_construction":
+		# The web keeps these in the tile's Progress view.
+		out.append(_row("cancel_build", "Cancel build", structure_name(standing[1])))
+		out.append(_row("rush", "Rush", "pay to finish now"))
+	var growth := _growth(state)
+	if not growth.is_empty():
+		out.append(growth)
+	out.append_array(builds.rows(index, state, standing))
+	var frontier := String(state.get("ownershipState", "")) == "FRONTIER"
+	if frontier:
+		# isFrontierRelayBeacon: the settle-then-build beacon is on the bar too, not only in Build.
+		for row: Dictionary in out.duplicate():
+			if row["id"] == "build:RELAY_BEACON":
+				var copy := row.duplicate()
+				copy["group"] = "act"
+				out.append(copy)
+	out.append_array(_garrison(index, state, frontier))
+	out.append_array(_core(index, state, tower, false))
+	var town: Dictionary = state.get("town", {}) if state.get("town") is Dictionary else {}
+	if String(town.get("populationTier", state.get("townPopulationTier", ""))) != "SETTLEMENT" and not state.has("afc"):
+		var abandon := _row("abandon", "Abandon Territory")
+		abandon["description"] = ABANDON_TEXT
+		out.append(abandon)
+	return out
+
+
+## settleActionsForFrontierTile: Garrison (Garrison Many… is the orders' row).
+func _garrison(index: int, state: Dictionary, frontier: bool) -> Array:
+	var x := index % world.width
+	var y := index / world.width
+	for pending: Variant in session.player.get("pendingSettlements", []):
+		if pending is Dictionary and int(pending.get("x", -1)) == x and int(pending.get("y", -1)) == y:
+			return [_row("cancel_settle", "Cancel garrison")]
+	if not frontier:
+		return []
+	var cost := TileActionCosts.settle_manpower(session)
+	var reason := "Need %d manpower" % cost if TileActionCosts.manpower(session) < cost else ""
+	var toward := {}
+	if not TileActionCosts.in_reach(session, world, index) and not TileActionCosts.ignores_reach(state):
+		toward = _toward(index)
+		reason = TileActionCosts.OUT_OF_REACH if not toward.is_empty() else "%s · Relay Beacon extends reach" % TileActionCosts.OUT_OF_REACH
+	var row := _row("settle", "Garrison", "%d coin, %d manpower • %s" % [TileActionCosts.SETTLE_COST, cost, TileActionCosts.settle_time_label(session, world, index)], "act", reason)
+	if state.has("town") or state.has("townName") or state.has("dockId") or state.has("resource") or state.has("naturalWonder") or _neighbor_has(index, "town"):
+		row["recommended"] = true
+	return [row] if toward.is_empty() else [row, toward]
+
+
+## townGrowthActionForUpgrade: only once the town has grown enough.
+func _growth(state: Dictionary) -> Dictionary:
+	var town: Dictionary = state.get("town", {}) if state.get("town") is Dictionary else {}
+	var growth: Variant = town.get("nextPopulationTierUpgrade")
+	if not (growth is Dictionary) or not bool(growth.get("available", false)):
+		return {}
+	var gold := int(growth.get("goldCost", 0))
+	var free := TileActionCosts.free_slots(session, "FOOD")
+	var reason := "Need %d coin" % gold if TileActionCosts.gold(session) < gold else (TileActionCosts.slot_reason("FOOD", free) if free < 1 else "")
+	return _row("grow_town", String(GROWTH_LABELS.get(String(growth.get("targetTier", "")), "Upgrade")), "%d coin + 1 FOOD slot" % gold, "act", reason)
+
+
+## waystationActions: on any seen tile with an unopened cache; only its owner can open it.
+func _waystation(state: Dictionary, owner: String) -> Array:
+	var waystation: Variant = state.get("waystation")
+	if not (waystation is Dictionary) or bool(waystation.get("activated", false)):
+		return []
+	var row := _row("waystation", "Activate", "", "act", "" if owner == session.self_id else "Claim this tile to activate")
+	row["description"] = "Unlock the crates and collect one random waystation reward. The cache is beamed away afterwards."
+	if owner == session.self_id:
+		row["recommended"] = true
+	return [row]
 
 
 ## The AFC's footprint rule (packages/shared/src/afc-landing-site): the 3 by 3
@@ -250,110 +405,45 @@ func _afc_site_clear(index: int) -> bool:
 	return true
 
 
-func _has_afc() -> bool:
-	return not session.own_afcs.is_empty()
-
-
-## Structures that may go on this tile: the catalogue's placement rule, and
-## the technology that unlocks each.
-func _builds(index: int, state: Dictionary, standing: Array) -> Array:
-	var out: Array = []
-	var surfaces := {}
-	var ownership := String(state.get("ownershipState", ""))
-	if ownership == "SETTLED":
-		surfaces["settled"] = true
-	if ownership == "FRONTIER":
-		surfaces["frontier"] = true
-	var resource := String(state.get("resource", ""))
-	if resource != "":
-		surfaces["resource"] = true
-	if state.has("dockId"):
-		surfaces["dock"] = true
-	if state.has("town") or state.has("townPopulationTier"):
-		surfaces["town"] = true
-	# The game counts the tiles a town or dock supports; beside one is the
-	# same thing for every case seen so far.
-	if _neighbor_has(index, "town"):
-		surfaces["support"] = true
-	if _neighbor_has(index, "dockId"):
-		surfaces["dock_support"] = true
-	var slots_used := int(session.player.get("activeDevelopmentProcessCount", 0))
-	var slots := int(session.player.get("developmentProcessLimit", 3))
-	var afc := _has_afc()
-	var types: Array = catalog.keys()
-	types.sort()
-	for type: String in types:
-		var entry: Dictionary = catalog[type]
-		var placement: Variant = entry.get("placement")
-		if not (placement is Dictionary):
-			continue
-		var kinds: Array = placement.get("resourceTypes", [])
-		if (not kinds.is_empty() and not (resource in kinds)) or (bool(placement.get("excludesResourceTiles", false)) and resource != ""):
-			continue
-		var shows := false
-		for surface: String in placement.get("showOn", []):
-			if surfaces.has(surface):
-				shows = true
-		if not shows:
-			continue
-		var spec: Dictionary = entry.get("spec", {})
-		var locked := false
-		var monument := type.split("_PART_")[0]
-		if MONUMENT_TECH.has(monument) and not session.has_tech(MONUMENT_TECH[monument]):
-			locked = true
-		for tech: String in spec.get("techIds", []):
-			if not session.has_tech(tech):
-				locked = true
-		# Locked structures stay off the list: the Manifest shows what unlocks them.
-		if locked:
-			continue
-		var reason := ""
-		if not afc:
-			reason = "Needs an AFC"
-		elif not standing.is_empty() and not _is_upgrade(type, standing[1]):
-			reason = "%s stands here" % structure_name(standing[1])
-		elif slots_used >= slots:
-			reason = "All %d development slots are busy" % slots
-		out.append(_row("build:" + type, structure_name(type), _cost_text(spec, entry.get("cost", {}).get("resourceCost")), "build", reason))
-	return out
-
-
-## A higher tier of the fort or siege line that already stands here.
-func _is_upgrade(type: String, standing_type: String) -> bool:
-	var fort_line := ["PALISADE"] + FORT_TIERS
-	for line: Array in [fort_line, SIEGE_TIERS]:
-		if type in line and standing_type in line:
-			return line.find(type) > line.find(standing_type)
-	return false
-
-
 ## Sends the command for an action id from `list`. Returns false if the id
 ## needs something the caller must supply (diplomacy opens a screen).
 func run(index: int, id: String) -> bool:
-	var state := session.tile(index)
-	if id.begins_with("build:"):
-		var type := id.trim_prefix("build:")
-		if type in FORT_TIERS:
-			session.tile_command("BUILD_FORT", index, {"tier": type})
-		elif type in SIEGE_TIERS:
-			session.tile_command("BUILD_SIEGE_BATTERY", index, {"tier": type})
-		elif type == "OBSERVATORY":
-			session.tile_command("BUILD_OBSERVATORY", index)
-		else:
-			session.tile_command("BUILD_ECONOMIC_STRUCTURE", index, {"structureType": type})
+	if more != null and attack.run(index, id, more.orders.select.confirm, more.orders.select.hud):
 		return true
-	if TILE_ABILITIES.has(id):
-		session.tile_command(TILE_ABILITIES[id][1], index)
+	if more != null and id == "attack_connected_region":
+		more.orders.launch.start(attack.region(index), "region", index, true)
+		return true
+	if more != null and id in ["beacon_frontier", "relay_beacon_toward"]:
+		# Reach preview + Confirm before anything is spent (triggerBuildForStructureType).
+		var at := index if id == "beacon_frontier" else _placer().start_tile(index)
+		if at >= 0:
+			more.orders.select.place.begin("RELAY_BEACON", at)
+			if at != index:
+				more.orders.fly_to(at)
+		return true
+	if more != null and more.run(index, id):
+		return true
+	var state := session.tile(index)
+	var x := index % world.width
+	var y := index / world.width
+	if id.begins_with("build:"):
+		builds.run(index, id.trim_prefix("build:"))
+		return true
+	if TileActionAbilities.ROWS.has(id):
+		session.tile_command(TileActionAbilities.message(id), index)
+		return true
+	if TOWER_MESSAGES.has(id):
+		session.tile_command(TOWER_MESSAGES[id], index)
 		return true
 	if STRIKES.has(id):
 		session.advance(STRIKES[id][1], _own_active(STRIKES[id][2], index), index)
 		return true
 	if id.begins_with("focus:"):
-		session.command("SET_TOWN_FOCUS", {"tiles": [{"x": index % world.width, "y": index / world.width}], "focus": id.trim_prefix("focus:")})
+		session.command("SET_TOWN_FOCUS", {"tiles": [{"x": x, "y": y}], "focus": id.trim_prefix("focus:")})
 		return true
 	match id:
 		"project_power":
-			session.command(PROJECT_POWERS[structure_on(state)[1]][1], {"fromX": index % world.width, "fromY": index / world.width})
+			session.command(PROJECT_POWERS[structure_on(state)[1]][1], {"fromX": x, "fromY": y})
 		"mode_exchange", "mode_synthesize":
 			session.tile_command("SET_CONVERTER_STRUCTURE_MODE", index, {"mode": "EXCHANGE" if id == "mode_exchange" else "SYNTHESIZE"})
 		"muster_upgrade":
@@ -365,9 +455,9 @@ func run(index: int, id: String) -> bool:
 		"attack":
 			session.advance("ATTACK", _own_neighbor(index), index)
 		"expand_to":
-			session.send("WAYPOINT_ENQUEUE", {"x": index % world.width, "y": index / world.width})
+			session.send("WAYPOINT_ENQUEUE", more.orders.state.route.enqueue_fields(index) if more != null else {"x": x, "y": y})
 		"scout":
-			session.send("EXPLORE", {"x": index % world.width, "y": index / world.width})
+			session.send("EXPLORE", {"x": x, "y": y})
 		"settle":
 			session.tile_command("SETTLE", index)
 		"cancel_settle":

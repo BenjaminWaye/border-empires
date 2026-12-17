@@ -23,6 +23,39 @@ func note() -> String:
 	return ""
 
 
+## The figures with styling, as BBCode ("Next [b][color=#f0cf82]40 Coin[/color][/b] · 1 / 42");
+## "" to show note() as plain text.
+func note_rich() -> String:
+	return ""
+
+
+## The muted line beside the title (.v2s-hint).
+func hint() -> String:
+	return ""
+
+
+## True for a drawer over the live map (Chronicle) instead of a framed screen.
+func drawer() -> bool:
+	return false
+
+
+## True for a legacy side panel docked at the right edge (a phone sheet),
+## which draws its own head; see HudPanelDock.
+func dock() -> bool:
+	return false
+
+
+## True when the screen lays out the whole body itself (own scrolling, fixed
+## panels); otherwise the body scrolls as one column.
+func fills() -> bool:
+	return false
+
+
+## Widest the body grows, centred; 0 for the full width.
+func max_width() -> float:
+	return 900.0
+
+
 ## Which changes redraw this sheet: "player", "tech", "social", "standings",
 ## "tiles", "notice".
 func listens() -> Array:

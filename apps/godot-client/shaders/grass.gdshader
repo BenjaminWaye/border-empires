@@ -3,11 +3,13 @@ render_mode cull_disabled;
 // Grass blades: coloured from the ground they stand on so they blend into
 // the terrain, lighter toward the tip, and swayed by a rolling wind.
 
-uniform sampler2D color_tex : source_color, filter_linear, repeat_disable;
+uniform sampler2D color_tex : source_color, filter_linear, repeat_enable;
 uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
 uniform vec2 world_size = vec2(640.0, 320.0);
 uniform float fade = 1.0;
 
+// See scripts/world_wrap.gd: xy whole worlds the camera has travelled, zw the world's size.
+global uniform vec4 world_wrap;
 varying vec3 world_pos;
 varying float along;
 
@@ -20,6 +22,7 @@ void vertex() {
 	VERTEX.y *= fade;
 	VERTEX.xz += vec2(0.035, 0.022) * sway * along * along;
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + vec3(0.2, 0.0, 0.12) * sway * along);
 }
 

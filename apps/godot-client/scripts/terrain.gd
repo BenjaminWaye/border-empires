@@ -186,11 +186,8 @@ func _build_color_image() -> Image:
 				var sum := Vector3.ZERO
 				var count := 0
 				for offset in Territory.NEIGHBORS:
-					var nx: int = x + offset.x
-					var ny: int = y + offset.y
-					if not world.in_bounds(nx, ny):
-						continue
-					var n := ny * world.width + nx
+					# The world wraps: the far edge is the neighbour past this one.
+					var n := posmod(y + offset.y, world.height) * world.width + posmod(x + offset.x, world.width)
 					if world.terrain[n] == WorldData.TERRAIN_LAND or _spread.has(n):
 						sum += Vector3(bytes[n * 3], bytes[n * 3 + 1], bytes[n * 3 + 2])
 						count += 1

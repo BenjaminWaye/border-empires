@@ -62,7 +62,7 @@ func setup(world_data: WorldData, fog: FogOfWar, sun: DirectionalLight3D, scan: 
 func _near_mountain(tx: int, tz: int) -> bool:
 	for dz in range(-2, 3):
 		for dx in range(-2, 3):
-			if world.in_bounds(tx + dx, tz + dz) and world.terrain[world.index_of(tx + dx, tz + dz)] == WorldData.TERRAIN_MOUNTAIN:
+			if world.terrain[WorldWrap.index(world, tx + dx, tz + dz)] == WorldData.TERRAIN_MOUNTAIN:
 				return true
 	return false
 

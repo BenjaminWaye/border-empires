@@ -74,6 +74,8 @@ func run(main: Node3D, directory: String) -> void:
 		if main._args.has("grass"):
 			main.grass.fill(shot[1], shot[2])
 		await _settle(12)
+		while RockChunks.current != null and RockChunks.current.busy():
+			await _settle(2)
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [directory, shot[0]])
 		print("saved %s" % shot[0])
 	get_tree().quit()
@@ -133,18 +135,4 @@ func _first_forest(world: WorldData) -> Vector3:
 	for index in range(world.width * world.height / 2, world.width * world.height):
 		if world.is_forest(index) and world.is_forest(index + 1) and world.is_forest(index + world.width) and world.terrain[index + 3] == WorldData.TERRAIN_MOUNTAIN:
 			return Vector3(index % world.width + 0.5, 0, index / world.width + 0.5)
-	return Vector3(world.width * 0.5, 0, world.height * 0.5)
-
-
-func _mountain_view(world: WorldData) -> Vector3:
-	for index in range(world.width * world.height / 3, world.width * world.height):
-		var x := index % world.width
-		if x < 8 or x > world.width - 8:
-			continue
-		var count := 0
-		for offset in range(-3, 4):
-			if world.terrain[index + offset] == WorldData.TERRAIN_MOUNTAIN and world.terrain[index + offset + world.width] == WorldData.TERRAIN_MOUNTAIN:
-				count += 1
-		if count >= 6 and world.is_land(index + world.width * 4):
-			return Vector3(x + 0.5, 0, index / world.width + 3.5)
 	return Vector3(world.width * 0.5, 0, world.height * 0.5)

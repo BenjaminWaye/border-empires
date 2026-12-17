@@ -41,3 +41,7 @@ rock_region={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+world_wrap={
+"type": "vec4",
+"value": Vector4(0, 0, 640, 320)
+}

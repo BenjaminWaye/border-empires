@@ -8,9 +8,9 @@ shader_type spatial;
 #include "res://shaders/terrain_height.gdshaderinc"
 #include "res://shaders/terrain_overlay.gdshaderinc"
 
-uniform sampler2D color_tex : source_color, filter_linear, repeat_disable;
+uniform sampler2D color_tex : source_color, filter_linear, repeat_enable;
 // r: mountain, g: snow biome, b: sand biome (linear filtered tile masks).
-uniform sampler2D mask_tex : filter_linear, repeat_disable;
+uniform sampler2D mask_tex : filter_linear, repeat_enable;
 uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D detail_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cell_tex : filter_linear_mipmap, repeat_enable;
@@ -21,6 +21,7 @@ varying vec3 shape; // ridge, mountain mask, base height
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 	vec4 s = surface(world_pos.xz);
 	VERTEX.y = s.x;
 	world_pos.y = s.x;

@@ -13,9 +13,9 @@ const float ROCK = 2.0;
 const float SNOW = 3.0;
 const float FOREST = 4.0;
 
-uniform sampler2D color_tex : source_color, filter_linear, repeat_disable;
+uniform sampler2D color_tex : source_color, filter_linear, repeat_enable;
 // r: mountain, g: snow biome, b: sand biome, a: forest (linear filtered).
-uniform sampler2D mask_tex : filter_linear, repeat_disable;
+uniform sampler2D mask_tex : filter_linear, repeat_enable;
 uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_layers : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -28,6 +28,7 @@ varying vec3 shape; // ridge, mountain mask, base height
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos.xz += world_wrap.xy;
 	vec4 s = surface(world_pos.xz);
 	VERTEX.y = s.x;
 	world_pos.y = s.x;

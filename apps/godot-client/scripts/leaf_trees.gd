@@ -85,7 +85,7 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 	# Ragged edges: a forest thins out where it meets open ground.
 	var open := 0
 	for offset in Territory.NEIGHBORS:
-		if world.in_bounds(x + offset.x, y + offset.y) and not world.is_forest(world.index_of(x + offset.x, y + offset.y)):
+		if not world.is_forest(WorldWrap.index(world, x + offset.x, y + offset.y)):
 			open += 1
 	# Clumps and glades: density drifts over a few tiles, taller in the thick of it.
 	var thick := world.relief(x * 0.031 + 0.27, y * 0.031 + 0.64)
@@ -123,7 +123,7 @@ func _forest_depth(px: float, pz: float) -> float:
 	var best := 1.0
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
-			if (dx == 0 and dy == 0) or not world.in_bounds(x + dx, y + dy) or world.is_forest(world.index_of(x + dx, y + dy)):
+			if (dx == 0 and dy == 0) or world.is_forest(WorldWrap.index(world, x + dx, y + dy)):
 				continue
 			var near := Vector2(clampf(px, x + dx, x + dx + 1.0), clampf(pz, y + dy, y + dy + 1.0))
 			best = minf(best, near.distance_to(Vector2(px, pz)))
@@ -141,7 +141,7 @@ func _straggle(index: int) -> int:
 		var y := index / world.width
 		var toward := Vector2.ZERO
 		for offset in Territory.NEIGHBORS:
-			if world.in_bounds(x + offset.x, y + offset.y) and world.is_forest(world.index_of(x + offset.x, y + offset.y)):
+			if world.is_forest(WorldWrap.index(world, x + offset.x, y + offset.y)):
 				toward += Vector2(offset.x, offset.y)
 		if toward == Vector2.ZERO:
 			continue
@@ -194,10 +194,8 @@ func _open_round(index: int, radius: int, inner: float, outer: float) -> void:
 	var cy := index / world.width
 	for dy in range(-radius, radius + 1):
 		for dx in range(-radius, radius + 1):
-			if not world.in_bounds(cx + dx, cy + dy):
-				continue
 			var amount := inner if maxi(absi(dx), absi(dy)) <= 1 else outer
-			var tile := world.index_of(cx + dx, cy + dy)
+			var tile := WorldWrap.index(world, cx + dx, cy + dy)
 			_clearing[tile] = maxf(_clearing.get(tile, 0.0), amount)
 
 

@@ -17,8 +17,9 @@ func fetch(ws_url: String, season: Dictionary) -> WorldData:
 	var style := String(season.get("mapStyle", "continents"))
 	var version := int(season.get("worldgenVersion", 1))
 	var cache := "user://worlds/world-%d-%s-v%d.json" % [seed_value, style, version]
-	if FileAccess.file_exists(cache):
-		var cached: Variant = JSON.parse_string(FileAccess.get_file_as_string(cache))
+	var cached_text := FileAccess.get_file_as_string(cache) if FileAccess.file_exists(cache) else ""
+	if not cached_text.is_empty():
+		var cached: Variant = JSON.parse_string(cached_text)
 		if cached is Dictionary:
 			var world := WorldData.from_layers(cached)
 			if world != null:
@@ -38,13 +39,17 @@ func fetch(ws_url: String, season: Dictionary) -> WorldData:
 		request.queue_free()
 		if reply[0] == HTTPRequest.RESULT_SUCCESS and reply[1] == 200:
 			var text := (reply[3] as PackedByteArray).get_string_from_utf8()
-			var parsed: Variant = JSON.parse_string(text)
+			var parsed: Variant = JSON.parse_string(text) if not text.is_empty() else null
 			var world: WorldData = WorldData.from_layers(parsed) if parsed is Dictionary and parsed.has("data") else null
 			if world != null:
 				DirAccess.make_dir_recursive_absolute("user://worlds")
-				var file := FileAccess.open(cache, FileAccess.WRITE)
+				# Write beside, then rename: another run never reads a half-written cache.
+				var partial := cache + ".part%d" % OS.get_process_id()
+				var file := FileAccess.open(partial, FileAccess.WRITE)
 				if file != null:
 					file.store_string(text)
+					file.close()
+					DirAccess.rename_absolute(partial, cache)
 				return world
 			break
 		# 429: the server is still preparing this map.

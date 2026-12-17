@@ -33,6 +33,8 @@ var trees: LeafTrees
 
 func _ready() -> void:
 	_parse_args()
+	if FlowStart.intercept(self, _args):
+		return
 	if _args.has("live"):
 		_start_live()
 		return
@@ -70,7 +72,8 @@ func _start_live() -> void:
 	if world == null:
 		_notice.text = fetch.failure
 		return
-	if bool(live.init.get("needsSeasonJoin", false)):
+	await RockChunkStore.resolve(self, world, url, live.season(), _args)
+	if bool(live.init.get("needsSeasonJoin", false)) and FlowGame.auto_join(_args):
 		live.send("JOIN_SEASON")
 	territory = Territory.new()
 	territory.setup_live(world, live.init.get("playerStyles", []), live.self_id)
@@ -84,12 +87,15 @@ func _start_live() -> void:
 	game = LiveGame.new()
 	add_child(game)
 	game.setup(self)
+	FlowGame.attach(self)
 	live.bind(world, territory)
 
 
 ## The connection dropped (or the season ended): say so, then log in afresh.
 ## The map is cached on the device, so coming back takes a few seconds.
 func _on_live_lost(reason: String) -> void:
+	if FlowLink.handle_lost(self, reason):
+		return
 	if _notice == null:
 		_notice = Label.new()
 		_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -109,7 +115,7 @@ func _build_scene() -> void:
 	if _args.has("diorama"):
 		world.diorama_relief = true
 		world.prepare_diorama_ground()
-		if not _args.has("no-rock-bake") and world.load_rock_bake("res://baked"):
+		if not _args.has("no-rock-bake") and not RockChunkStore.attach(world, _args) and live == null and world.load_rock_bake("res://baked"):
 			var meta := world.rock_meta
 			RenderingServer.global_shader_parameter_set("rock_region", Vector4(meta["minX"], meta["minZ"], meta["minX"] + meta["sizeX"], meta["minZ"] + meta["sizeZ"]))
 		# The key art's coral for the empire in view.
@@ -153,7 +159,9 @@ func _build_scene() -> void:
 		rocks.massif_crags = _args.has("cliff-pieces")
 		rocks.crag_detail = float(_args.get("cliff-detail", "1.0"))
 		rocks.setup(world, fog)
-		if not world.rock_meta.is_empty():
+		if world.rock_store != null:
+			RockChunks.spawn(self, _args)
+		elif not world.rock_meta.is_empty():
 			var massif := RockMassif.new()
 			add_child(massif)
 			massif.setup(world, fog, sun, Terrain._scan("rock_diff"))
@@ -173,6 +181,7 @@ func _build_scene() -> void:
 	add_child(rig)
 	rig.setup(world, Vector2i(capital % world.width, capital / world.width))
 	rig.tile_tapped.connect(_select_tile)
+	WorldWrap.attach(self)  # the world wraps on both axes, as on the web
 	hud = Hud.new()
 	add_child(hud)
 	_apply_ui_scale()
@@ -211,6 +220,10 @@ func _parse_args() -> void:
 			_args["diorama"] = "1"
 		if not _args.has("view-empire"):
 			_args["view-empire"] = "9"
+	# A phone has no command line: it plays live on the dev server reached
+	# through `adb reverse tcp:3101 tcp:3101`, until sign-in exists.
+	if OS.has_feature("mobile") and not _args.has("live"):
+		_args["live"] = "1"
 
 
 ## HUD scale: density-based on phones, so controls keep a physical size.
@@ -363,7 +376,7 @@ func _water_material(river: float) -> ShaderMaterial:
 
 func _build_water() -> void:
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(world.width + 1600.0, world.height + 1600.0)
+	plane.size = Vector2(world.width, world.height)  # the world wraps: WorldWrap draws the sea past each seam
 	var sea := MeshInstance3D.new()
 	sea.mesh = plane
 	sea.position = Vector3(world.width * 0.5, 0.0, world.height * 0.5)
@@ -392,32 +405,6 @@ func _snap() -> void:
 			get_tree().quit()
 
 
-## --profile: hides each part of the scene in turn and prints what it costs
-## in triangles, draw calls and frame time, then quits.
-func _profile() -> void:
-	for i in 300:
-		await get_tree().process_frame
-	var base := await _measure()
-	print("profile all: %dk tris, %d draws, %.1f ms" % [base[0] / 1000, base[1], base[2]])
-	for child in get_children():
-		if not (child is Node3D) or not child.visible or child is Camera3D or child is DirectionalLight3D:
-			continue
-		child.visible = false
-		var without := await _measure()
-		child.visible = true
-		print("profile %s (%s): %dk tris, %d draws, %.1f ms" % [child.name, child.get_script().resource_path.get_file() if child.get_script() != null else child.get_class(), (base[0] - without[0]) / 1000, base[1] - without[1], base[2] - without[2]])
-	get_tree().quit()
-
-
-func _measure() -> Array:
-	for i in 4:
-		await get_tree().process_frame
-	var started := Time.get_ticks_usec()
-	for i in 30:
-		await get_tree().process_frame
-	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), (Time.get_ticks_usec() - started) / 30000.0]
-
-
 var _profiling := false
 
 
@@ -428,7 +415,7 @@ func _process(delta: float) -> void:
 		game.tick(delta)
 	if _args.has("profile") and not _profiling:
 		_profiling = true
-		_profile()
+		MainProfile.run(self)
 	if _args.has("snap"):
 		_snap()
 	if not _sim_paused and live == null:
@@ -488,6 +475,8 @@ func _select_tile(tile: Vector2i) -> void:
 		return
 	selected = world.index_of(tile.x, tile.y)
 	terrain.set_selected_tile(tile.x, tile.y)
+	if game != null and HudScreenTownTap.take(game.screens, selected):
+		return
 	if game != null:
 		game.select(selected)
 	else:
