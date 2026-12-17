@@ -1,0 +1,299 @@
+class_name HudScreenChronicleAway
+extends RefCounted
+## The top of the Chronicle's Yours list for a returning player: the "Since
+## you last looked" headline (client-hud-v2-chronicle-headline.ts, with the
+## WELCOME_BACK lines of client-welcome-back.ts) and the victory-path progress
+## since the last visit (client-hud-v2-chronicle-progress.ts).
+
+const PROGRESS_HEADING := "YOUR VICTORY PATHS SINCE YOUR LAST VISIT"
+## Nothing recorded for this long ends a visit (VISIT_GAP_MS).
+const VISIT_GAP_MS := 30.0 * 60000.0
+const RECORD_EVERY_MS := 60000.0
+const PROGRESS_CAP := 3
+const STORE := "user://visit-progress-%s.json"
+
+static var _visit := {}
+static var _recorded_at := 0.0
+
+
+# ---- headline ----
+
+static func _afcs(features: Variant) -> int:
+	var total := 0
+	for feature: Variant in HudScreenBase.as_array(features):
+		if feature is Dictionary and String(feature.get("kind", "")) == "AFC":
+			total += int(feature.get("count", 0))
+	return total
+
+
+## [tilesLost, tilesGained, afcsLost] one card moved (cardGround).
+static func _ground(card: Dictionary, me: String) -> Array:
+	match String(card.get("kind", "")):
+		"TERRITORY_FLIP_GROUP":
+			if String(card.get("direction", "")) == "LOST":
+				return [int(card.get("tileCount", 0)), 0, _afcs(card.get("features"))]
+			return [0, int(card.get("tileCount", 0)), 0]
+		"COMBAT":
+			var captured := 1 if bool(card.get("attackerWon", false)) else 0
+			var seized := 1 if bool(card.get("originSeized", false)) else 0
+			if String(card.get("attackerId", "")) == me:
+				return [seized, captured, _afcs(card.get("seizedOriginFeatures")) if seized else 0]
+			return [captured, seized, _afcs(card.get("capturedFeatures")) if captured else 0]
+		"COMBAT_GROUP":
+			if String(card.get("role", "")) == "ATTACKER":
+				return [int(card.get("originsSeized", 0)), int(card.get("captures", 0)), _afcs(card.get("seizedOriginFeatures"))]
+			return [int(card.get("captures", 0)), int(card.get("originsSeized", 0)), _afcs(card.get("capturedFeatures"))]
+		"SIEGE":
+			var fell := String(card.get("outcome", "")) == "FELL"
+			return [1 if fell else 0, int(card.get("originsSeized", 0)), _afcs(card.get("capturedFeatures")) if fell else 0]
+	return [0, 0, 0]
+
+
+static func _raided(card: Dictionary, me: String) -> float:
+	match String(card.get("kind", "")):
+		"COMBAT":
+			return float(card.get("defenderGoldLoss", 0)) if String(card.get("defenderId", "")) == me else 0.0
+		"COMBAT_GROUP":
+			return float(card.get("defenderGoldLoss", 0)) if String(card.get("role", "")) == "DEFENDER" else 0.0
+	return 0.0
+
+
+static func _count(n: float) -> String:
+	return HudScreenBase.num(floorf(n))
+
+
+static func _plural(n: int, noun: String) -> String:
+	return "%d %s%s" % [n, noun, "" if n == 1 else "s"]
+
+
+static func _names(list: Array) -> String:
+	if list.size() <= 1:
+		return String(list[0]) if list.size() == 1 else ""
+	return "%s and %s" % [", ".join(PackedStringArray(list.slice(0, -1))), list[-1]]
+
+
+static func _tiles(n: int) -> String:
+	return "%s tile%s" % [_count(n), "" if n == 1 else "s"]
+
+
+## chronicleHeadlineTally + chronicleHeadlineLines: up to four statements.
+static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
+	var me := s.session.self_id
+	var since := s.away_since
+	var recent: Array = HudScreenBase.as_array(timeline.get("cards")).filter(func(card: Variant) -> bool: return card is Dictionary and float(card.get("occurredAt", 0)) > since)
+	var whole := since <= float(timeline.get("from", 0))
+	var ground := [0, 0, 0]
+	var counts := {}
+	var truces: Array = []
+	var raided := 0.0
+	for card: Dictionary in recent:
+		var moved := _ground(card, me)
+		for at in 3:
+			ground[at] += moved[at]
+		var kind := String(card.get("kind", ""))
+		counts[kind] = int(counts.get(kind, 0)) + 1
+		raided += _raided(card, me)
+		if kind == "DIPLOMACY":
+			var event := String(card.get("event", ""))
+			if event == "TRUCE_ENDED" or (event == "TRUCE_BROKEN" and String(card.get("byPlayerId", "")) != me):
+				var id := String(card.get("counterpartyPlayerId", ""))
+				var named := s.player_name(id) if id != "" else ""
+				named = named if named != "" and named != id else String(card.get("counterpartyName", id))
+				if not truces.has(named):
+					truces.append(named)
+	var summary := HudScreenBase.as_dict(timeline.get("summary"))
+	var lost: int = int(summary.get("tilesLost", 0)) if whole else ground[0]
+	var gained: int = int(summary.get("tilesClaimed", 0)) if whole else ground[1]
+	var towns_lost: int = maxi(int(summary.get("townsLost", 0)), int(counts.get("TOWN_LOST", 0))) if whole else int(counts.get("TOWN_LOST", 0))
+	var towns_taken: int = maxi(int(summary.get("townsCaptured", 0)), int(counts.get("TOWN_CAPTURED", 0))) if whole else int(counts.get("TOWN_CAPTURED", 0))
+	var afcs: int = maxi(_afcs(summary.get("featuresLost")), ground[2]) if whole else ground[2]
+	var built: int = maxi(int(summary.get("buildingsCompleted", 0)), int(counts.get("BUILDING_COMPLETED", 0))) if whole else int(counts.get("BUILDING_COMPLETED", 0))
+	var waystations: int = maxi(int(summary.get("waystationsActivated", 0)), int(counts.get("WAYSTATION_ACTIVATED", 0))) if whole else int(counts.get("WAYSTATION_ACTIVATED", 0))
+	var coin: float = roundf(float(timeline.get("goldRaidedFromYou", 0)) if whole else raided)
+	var lines: Array = []
+	var results := PackedStringArray()
+	if built > 0:
+		results.append("Built %s" % _plural(built, "structure"))
+	if waystations > 0:
+		results.append("%s %s" % ["activated" if not results.is_empty() else "Activated", _plural(waystations, "waystation")])
+	var won: Array = []
+	if gained > 0:
+		won.append(_tiles(gained))
+	if towns_taken > 0:
+		won.append(_plural(towns_taken, "town"))
+	if not won.is_empty():
+		results.append("%s %s" % ["gained" if not results.is_empty() else "Gained", _names(won)])
+	if not results.is_empty():
+		lines.append("%s." % " · ".join(results))
+	var gone: Array = []
+	if lost > 0:
+		gone.append(_tiles(lost))
+	if towns_lost > 0:
+		gone.append(_plural(towns_lost, "town"))
+	if afcs > 0:
+		gone.append("your AFC" if afcs == 1 else "%d AFCs" % afcs)
+	if not gone.is_empty():
+		lines.append("Lost %s." % _names(gone))
+	var notice := HudScreenBase.as_dict(s.session.player.get("respawnNotice"))
+	if String(notice.get("reasonCode", "")) == "eliminated" and float(notice.get("at", 0)) > since:
+		var spawn := String(notice.get("spawnTileKey", "")).split(",")
+		lines.append("Wiped out · new start at (%s, %s)." % [spawn[0], spawn[1]] if spawn.size() == 2 and spawn[0].is_valid_int() and spawn[1].is_valid_int() else "Wiped out · new start given.")
+	var other := PackedStringArray()
+	if not truces.is_empty():
+		other.append("%s with %s ended" % ["Truce" if truces.size() == 1 else "Truces", _names(truces)])
+	if coin > 0.0:
+		other.append("%s coin raided" % _count(coin))
+	if not other.is_empty():
+		lines.append("%s." % " · ".join(other))
+	return lines
+
+
+## awayDurationText: "45m", "9h", "2d 3h".
+static func away_text(ms: float) -> String:
+	var minutes := maxi(1, roundi(ms / 60000.0))
+	if minutes < 60:
+		return "%dm" % minutes
+	var hours := minutes / 60
+	if hours < 24:
+		return "%dh" % hours
+	return "%dd %dh" % [hours / 24, hours % 24] if hours % 24 > 0 else "%dd" % (hours / 24)
+
+
+## welcomeBackLines, when the summary came after the read watermark.
+static func welcome(s: HudScreenChronicle) -> Array:
+	var back := s.session.welcome_back
+	if back.is_empty() or float(back.get("at", 0)) <= s.away_since:
+		return []
+	var parts := PackedStringArray()
+	for entry: Array in [["goldEarned", "+%s coin"], ["manpowerRefilled", "+%s manpower"], ["flagsDrawn", "%s manpower to flags"]]:
+		if float(back.get(entry[0], 0)) >= 1.0:
+			parts.append(String(entry[1]) % _count(float(back[entry[0]])))
+	var lines: Array = []
+	if not parts.is_empty():
+		lines.append("Away %s: %s." % [away_text(maxf(0.0, float(back.get("elapsedMs", 0)))), " · ".join(parts)])
+	if back.get("incomeCapped") == true:
+		lines.append("Coin stopped after 24h away.")
+	return lines
+
+
+## .v2c-headline, or null when there is nothing to say.
+static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
+	var happened := events(s, timeline)
+	var lines := welcome(s) + happened
+	if lines.is_empty():
+		return null
+	var first := String(happened[0]) if not happened.is_empty() else ""
+	var loss_only := first.begins_with("Lost") or first.begins_with("Wiped")
+	var column := HudKit.column(4)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(s.text("Since you last looked", HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
+	for line: String in lines:
+		column.add_child(s.text(line, HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
+	var box := s.pad(column, [12, 10, 12, 10], HudKit.CHIP, HudKit.EDGE, HudKit.RED_HI if loss_only else HudKit.GOLD)
+	return s.pad(box, [14, 10, 14, 8])
+
+
+# ---- victory-path progress ----
+
+## selfShare (client-hud-v2-ranks.ts): the player's way to the win line, 0..1, or -1.
+static func share(objective: Dictionary, me: String) -> float:
+	if String(objective.get("leaderPlayerId", "")) == me:
+		if objective.get("conditionMet") == true:
+			return 1.0
+		return clampf(float(objective["progress"]), 0.0, 1.0) if HudScreenTownsData.number(objective.get("progress")) else -1.0
+	return clampf(float(objective["selfProgress"]), 0.0, 1.0) if HudScreenTownsData.number(objective.get("selfProgress")) else -1.0
+
+
+static func _key(session: LiveSession) -> String:
+	var season := String(session.season().get("seasonId", ""))
+	return "%s|%s" % [season, session.self_id] if season != "" and session.self_id != "" else ""
+
+
+static func _snapshot(session: LiveSession, now: float) -> Dictionary:
+	var paths := {}
+	for objective: Variant in session.season_victory:
+		if objective is Dictionary:
+			var mine := share(objective, session.self_id)
+			if mine >= 0.0:
+				paths[String(objective.get("id", ""))] = mine
+	return {"at": now, "paths": paths}
+
+
+static func _path(key: String) -> String:
+	return STORE % key.md5_text()
+
+
+## recordVisitProgress: remembers the figures about once a minute; after a gap
+## of VISIT_GAP_MS the newest remembered figures become the baseline.
+static func record(session: LiveSession) -> void:
+	var key := _key(session)
+	var now := session.now_ms()
+	if key == "" or (String(_visit.get("key", "")) == key and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
+		return
+	var current := _snapshot(session, now)
+	if (current["paths"] as Dictionary).is_empty():
+		return
+	var held: Dictionary = _visit if String(_visit.get("key", "")) == key else _load(key)
+	if String(held.get("key", "")) != key:
+		held = {"key": key}
+	var latest: Variant = held.get("latest")
+	if latest is Dictionary and now - float(latest.get("at", 0)) > VISIT_GAP_MS:
+		held = {"key": key, "baseline": latest}
+	held["latest"] = current
+	_visit = held
+	_recorded_at = now
+	var file := FileAccess.open(_path(key), FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(held))
+
+
+static func _load(key: String) -> Dictionary:
+	if not FileAccess.file_exists(_path(key)):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path(key)))
+	return parsed if parsed is Dictionary and String(parsed.get("key", "")) == key else {}
+
+
+## progressDeltas: paths whose whole percent moved since the baseline, biggest first.
+static func deltas(session: LiveSession) -> Array:
+	if String(_visit.get("key", "")) != _key(session) or not (_visit.get("baseline") is Dictionary):
+		return []
+	var before_paths := HudScreenBase.as_dict(_visit["baseline"].get("paths"))
+	var out: Array = []
+	for objective: Variant in session.season_victory:
+		if not (objective is Dictionary):
+			continue
+		var id := String(objective.get("id", ""))
+		var now_share := share(objective, session.self_id)
+		if not before_paths.has(id) or now_share < 0.0:
+			continue
+		var before := roundi(float(before_paths[id]) * 100.0)
+		var now := roundi(now_share * 100.0)
+		if before != now:
+			out.append({"name": String(objective.get("name", id)), "before": before, "now": now})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absi(a["now"] - a["before"]) > absi(b["now"] - b["before"]))
+	return out.slice(0, PROGRESS_CAP)
+
+
+## .v2c-progress: one button that opens Ranks, or null when no path moved.
+static func progress(s: HudScreenChronicle) -> Control:
+	var moved := deltas(s.session)
+	if moved.is_empty():
+		return null
+	var column := HudKit.column(2)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(s.text(PROGRESS_HEADING, HudKit.mono_font, 10, HudKit.MUTED, true, 1.3, 1.2))
+	for entry: Dictionary in moved:
+		var line := HudKit.row(8)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(s.text(String(entry["name"]), HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
+		var gain: bool = int(entry["now"]) > int(entry["before"])
+		line.add_child(s.text("%d%% → %d%%" % [entry["before"], entry["now"]], HudKit.mono_bold_font, 13, HudKit.GREEN_HI if gain else HudKit.RED_HI, false, 1.35))
+		column.add_child(line)
+	var box := s.pad(column, [12, 8, 12, 8], HudKit.CHIP, HudKit.EDGE, HudScreenChronicle.AETHER)
+	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	box.tooltip_text = "Open Ranks"
+	box.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			s.host.open("Ranks"))
+	return s.pad(box, [14, 8, 14, 8])

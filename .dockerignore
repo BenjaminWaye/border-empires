@@ -12,3 +12,6 @@ node_modules
 *.db
 *.db-shm
 *.db-wal
+# Not part of any server image: the native client and its art review material.
+apps/godot-client
+docs/visual-upgrade

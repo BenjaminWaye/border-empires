@@ -155,11 +155,14 @@ path and the true-3D path together:
 |---|---|---|
 | Three variant meshes replacing the nine bespoke overlays | `client-map-3d-natural-wonders/` (one module per variant; colour/glyph per relic) | Three variant images in the overlay-images pass (`client-map-2d-natural-wonder-overlay.ts`) |
 | Fogged-relic silhouette and light column | Column billboard rendered above fog | Column marker drawn at the fog edge on the relic's tile |
-| Shatter-zone ground material | Ground contour already spans 3×3 (`client-map-3d-wonder-ground-contour.ts`); extend to radius 3 | Tinted ground pass for the zone |
+| Shatter-zone ground material | Ground pass at radius 3 (the old 3×3 wonder ground contour was removed with the wonder models, 2026-12-17) | Tinted ground pass for the zone |
 | Blade ridges | Existing mountain rendering (they are ordinary `MOUNTAIN` tiles) | Existing mountain rendering |
 
-Storybook gets one story per variant in the natural wonders gallery,
-`packages/storybook/src/map/natural-wonders/NaturalWonders.stories.ts`.
+Storybook relic stories live under `packages/storybook/src/map/natural-wonders/relics/`.
+
+The nine pre-relic animated wonder models are not in the game and were
+deleted on 2026-12-17; `client-map-3d-natural-wonders/` now draws relic
+installations only.
 
 ## Out of scope
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- "origin", not "no-referrer": with no-referrer the hand-off POST carries Origin: null and the app must refuse it. -->
+    <meta name="referrer" content="origin" />
+    <title>Sign in to Border Empires</title>
+    <link rel="stylesheet" href="/legal.css" />
+  </head>
+  <body>
+    <main class="legal-shell"><article class="legal-card">
+      <header class="legal-head"><p class="legal-kicker">Border Empires · App sign-in</p><h1>Sign in</h1></header>
+      <div class="legal-body">
+        <p id="native-signin-status" role="status" aria-live="polite"></p>
+        <button id="native-signin-go" type="button">Continue</button>
+        <p><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms</a></p>
+      </div>
+    </article></main>
+    <script type="module" src="/src/client-native-signin/client-native-signin-page.ts"></script>
+  </body>
+</html>

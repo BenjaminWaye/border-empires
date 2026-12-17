@@ -345,6 +345,16 @@ From high above, the charts also write each House's name across its heartland,
 only where held in depth. Thresholds are in the
 [gameplay reference](../game-mechanics.md).
 
+### The living map
+
+What the player sees is not the ground itself but a **living map** aboard the
+ship: the player is a general there, coordinating the House's Ancillary armies
+on it (owner, 2026-12-15). Towns, beacons and other works stand on the map as
+polished markers, like pieces on a board. Ground no survey has reached has
+not been formed on the map yet: it lies as a dark unshaped mass that only
+partly takes the form of the land beneath it, edged in brass where the
+charted map ends.
+
 ## 11. Houses and the planetary economy
 
 ### Landings
