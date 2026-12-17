@@ -3,7 +3,9 @@
 // /native-signin.html?provider=…&port=…&state=… in the system browser, and
 // this page runs the same Firebase popup sign-in the web game uses. The
 // session then goes back to the app on 127.0.0.1 only (RFC 8252 loopback
-// redirect), in the URL fragment so it never reaches a server log or Referer.
+// redirect) as a form POST: it is never in a URL, so it is not in the
+// address bar, browser history or a Referer, even when the app has stopped
+// listening. The app checks the state it chose and this page's Origin.
 
 export const NATIVE_SIGNIN_PROVIDERS = ["google.com", "apple.com", "oidc.twitch", "oidc.discord"] as const;
 export type NativeSigninProvider = (typeof NATIVE_SIGNIN_PROVIDERS)[number];
@@ -35,10 +37,13 @@ export const parseNativeSigninRequest = (search: string): NativeSigninRequest | 
 };
 
 /** Where the session goes: the app's own loopback listener, never another host. */
-export const nativeSigninCallbackUrl = (request: NativeSigninRequest, refreshToken: string): string => {
-  const fragment = new URLSearchParams({ state: request.state, refresh_token: refreshToken });
-  return `http://127.0.0.1:${request.port}/callback#${fragment.toString()}`;
-};
+export const nativeSigninCallbackUrl = (request: NativeSigninRequest): string => `http://127.0.0.1:${request.port}/callback`;
+
+/** The fields posted to the listener. */
+export const nativeSigninCallbackFields = (request: NativeSigninRequest, refreshToken: string): Record<string, string> => ({
+  state: request.state,
+  refresh_token: refreshToken
+});
 
 const errorCode = (error: unknown): string =>
   typeof error === "object" && error !== null && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";

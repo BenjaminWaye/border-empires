@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="referrer" content="no-referrer" />
+    <!-- "origin", not "no-referrer": with no-referrer the hand-off POST carries Origin: null and the app must refuse it. -->
+    <meta name="referrer" content="origin" />
     <title>Sign in to Border Empires</title>
     <link rel="stylesheet" href="/legal.css" />
   </head>

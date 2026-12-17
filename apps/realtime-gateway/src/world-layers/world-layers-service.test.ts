@@ -47,4 +47,31 @@ describe("world layers service", () => {
     expect(await service.get(request(3))).toEqual({ status: "ok", json: "ok" });
     expect(service.counters().failures).toBe(1);
   });
+
+  it("rations other style/version variants of a seed that is already cached", async () => {
+    let clock = 0;
+    const service = createWorldLayersService(async (r) => `${r.seed}:${r.mapStyle}:${r.worldgenVersion}`, { cooldownMs: 0, variantCooldownMs: 600_000, now: () => clock });
+    expect(await service.get(request(7))).toEqual({ status: "ok", json: "7:continents:14" });
+    clock = 1;
+    expect(await service.get({ seed: 7, mapStyle: "islands", worldgenVersion: 14 })).toEqual({ status: "ok", json: "7:islands:14" });
+    clock = 2;
+    expect(await service.get({ seed: 7, mapStyle: "islands", worldgenVersion: 13 })).toEqual({ status: "busy" });
+    expect(await service.get(request(7))).toEqual({ status: "ok", json: "7:continents:14" });
+    clock = 600_002;
+    expect(await service.get({ seed: 7, mapStyle: "islands", worldgenVersion: 13 })).toEqual({ status: "ok", json: "7:islands:13" });
+  });
+
+  it("keeps the map players keep asking for when the cache is full", async () => {
+    let clock = 0;
+    const service = createWorldLayersService(async (r) => String(r.seed), { cooldownMs: 0, variantCooldownMs: 0, now: () => clock });
+    await service.get(request(1));
+    for (const seed of [2, 3, 4, 5]) {
+      clock += 1;
+      await service.get(request(1));
+      await service.get(request(seed));
+    }
+    const builds = service.counters().builds;
+    await service.get(request(1));
+    expect(service.counters().builds).toBe(builds);
+  });
 });

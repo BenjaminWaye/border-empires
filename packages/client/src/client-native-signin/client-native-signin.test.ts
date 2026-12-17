@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nativeSigninCallbackUrl, nativeSigninErrorMessage, parseNativeSigninRequest } from "./client-native-signin.js";
+import { nativeSigninCallbackFields, nativeSigninCallbackUrl, nativeSigninErrorMessage, parseNativeSigninRequest } from "./client-native-signin.js";
 
 const STATE = "abcdefghijklmnop0123_-";
 
@@ -22,14 +22,13 @@ describe("parseNativeSigninRequest", () => {
 });
 
 describe("nativeSigninCallbackUrl", () => {
-  it("sends the session to loopback only, in the fragment", () => {
-    const url = new URL(nativeSigninCallbackUrl({ provider: "google.com", port: 49152, state: STATE }, "r/t+=&x"));
+  it("posts the session to loopback only, never in the URL", () => {
+    const request = { provider: "google.com" as const, port: 49152, state: STATE };
+    const url = new URL(nativeSigninCallbackUrl(request));
     expect(url.origin).toBe("http://127.0.0.1:49152");
     expect(url.pathname).toBe("/callback");
-    expect(url.search).toBe("");
-    const fragment = new URLSearchParams(url.hash.slice(1));
-    expect(fragment.get("state")).toBe(STATE);
-    expect(fragment.get("refresh_token")).toBe("r/t+=&x");
+    expect(url.search + url.hash).toBe("");
+    expect(nativeSigninCallbackFields(request, "r/t+=&x")).toEqual({ state: STATE, refresh_token: "r/t+=&x" });
   });
 });
 

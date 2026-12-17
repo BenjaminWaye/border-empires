@@ -7,11 +7,20 @@ import { worldLayersService, type WorldLayersService } from "./world-layers-serv
 // Godot client). Public like the other world routes: it carries only what the
 // web client computes locally from the seed in INIT. Only the world this
 // gateway is running is served, so the route cannot be made to build others.
+const SEED_CACHE_MS = 30_000;
+
 export const registerWorldLayersRoute = (
   app: FastifyInstance,
   deps: { currentWorldSeed: () => Promise<number | undefined> },
   service: WorldLayersService = worldLayersService
 ): void => {
+  // The season's seed changes only at a rollover; asking the simulation on
+  // every request would make each one (cache hits too) cost a season RPC.
+  let seedCache: { at: number; seed: Promise<number | undefined> } | undefined;
+  const currentSeed = (): Promise<number | undefined> => {
+    if (!seedCache || Date.now() - seedCache.at > SEED_CACHE_MS) seedCache = { at: Date.now(), seed: deps.currentWorldSeed().catch(() => undefined) };
+    return seedCache.seed;
+  };
   app.get("/world-layers", async (request, reply) => {
     const query = request.query as { seed?: string; style?: string; version?: string };
     const seed = Number(query.seed);
@@ -21,7 +30,7 @@ export const registerWorldLayersRoute = (
       reply.code(400);
       return { ok: false, error: "seed, style and version must name a real world" };
     }
-    if ((await deps.currentWorldSeed().catch(() => undefined)) !== seed) {
+    if ((await currentSeed()) !== seed) {
       service.noteWrongSeason();
       reply.code(404);
       return { ok: false, error: "this server is not running that world" };

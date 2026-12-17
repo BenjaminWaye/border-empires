@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from "firebase/app";
 import { browserPopupRedirectResolver, inMemoryPersistence, initializeAuth, OAuthProvider, signInWithPopup, type AuthProvider } from "firebase/auth";
 import { createDiscordProvider, createGoogleProvider, createTwitchProvider } from "../client-app-runtime-env/client-auth-providers.js";
-import { NATIVE_SIGNIN_LABELS, nativeSigninCallbackUrl, nativeSigninErrorMessage, parseNativeSigninRequest, type NativeSigninProvider } from "./client-native-signin.js";
+import { NATIVE_SIGNIN_LABELS, nativeSigninCallbackFields, nativeSigninCallbackUrl, nativeSigninErrorMessage, parseNativeSigninRequest, type NativeSigninProvider } from "./client-native-signin.js";
 
 // Authentication only: no telemetry, analytics or game socket. The session is
 // kept in memory, so the browser keeps nothing once it is handed to the app.
@@ -33,7 +33,25 @@ const providerFor = (id: NativeSigninProvider): AuthProvider => {
 
 const status = document.querySelector<HTMLElement>("#native-signin-status")!;
 const button = document.querySelector<HTMLButtonElement>("#native-signin-go")!;
-const request = parseNativeSigninRequest(location.search);
+// Never inside another site's frame (no click-jacking the hand-off).
+const framed = window.top !== window.self;
+const request = framed ? undefined : parseNativeSigninRequest(location.search);
+
+// A form POST keeps the session out of every URL (see client-native-signin.ts).
+const handOff = (target: NonNullable<typeof request>, refreshToken: string): void => {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = nativeSigninCallbackUrl(target);
+  for (const [name, value] of Object.entries(nativeSigninCallbackFields(target, refreshToken))) {
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    form.append(input);
+  }
+  document.body.append(form);
+  form.submit();
+};
 
 if (!request) {
   button.hidden = true;
@@ -41,7 +59,7 @@ if (!request) {
 } else {
   const label = NATIVE_SIGNIN_LABELS[request.provider];
   button.textContent = `Continue with ${label}`;
-  status.textContent = "Sign in here, then return to the app.";
+  status.textContent = `Continue only if you just chose ${label} in the Border Empires app on this device.`;
   // A popup needs the player's click; opening it on load gets it blocked.
   button.onclick = async () => {
     button.disabled = true;
@@ -49,7 +67,7 @@ if (!request) {
     try {
       const credential = await signInWithPopup(auth, providerFor(request.provider));
       status.textContent = "Signed in. Returning to the app...";
-      location.replace(nativeSigninCallbackUrl(request, credential.user.refreshToken));
+      handOff(request, credential.user.refreshToken);
     } catch (error) {
       button.disabled = false;
       status.textContent = nativeSigninErrorMessage(error, label);

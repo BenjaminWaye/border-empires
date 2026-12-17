@@ -24,6 +24,12 @@ const WORKER_MAX_OLD_GEN_MB = 256;
 // than one start per cooldown. A season's layers are cached, so normal play
 // builds once per gateway boot.
 const DEFAULT_COOLDOWN_MS = 10_000;
+// The route checks the seed against the running season but cannot check the
+// style and version (the season summary does not carry them), so once a seed
+// has a cached map, building another variant of it waits this long. Cycling
+// the ~28 style/version pairs of the live seed then costs one build per ten
+// minutes instead of one per cooldown.
+const DEFAULT_VARIANT_COOLDOWN_MS = 10 * 60_000;
 
 const keyOf = (request: WorldLayersRequest): string => `${request.seed}:${request.mapStyle}:${request.worldgenVersion}`;
 
@@ -53,10 +59,13 @@ export const buildWorldLayersInWorker: WorldLayersBuilder = (request) =>
 
 export const createWorldLayersService = (
   build: WorldLayersBuilder = buildWorldLayersInWorker,
-  options: { cooldownMs?: number; now?: () => number } = {}
+  options: { cooldownMs?: number; variantCooldownMs?: number; now?: () => number } = {}
 ): WorldLayersService => {
   const cooldownMs = options.cooldownMs ?? DEFAULT_COOLDOWN_MS;
+  const variantCooldownMs = options.variantCooldownMs ?? DEFAULT_VARIANT_COOLDOWN_MS;
   const now = options.now ?? Date.now;
+  const variantBuiltAt = new Map<number, number>();
+  const seedCached = (seed: number): boolean => [...cache.keys()].some((key) => key.startsWith(`${seed}:`));
   const cache = new Map<string, string>();
   const inFlight = new Map<string, Promise<WorldLayersResult>>();
   const counts = { builds: 0, cacheHits: 0, busyRejections: 0, failures: 0, wrongSeason: 0 };
@@ -76,15 +85,20 @@ export const createWorldLayersService = (
       const cached = cache.get(key);
       if (cached !== undefined) {
         counts.cacheHits += 1;
+        // Least recently used goes first, so the map players keep asking for stays.
+        cache.delete(key);
+        cache.set(key, cached);
         return Promise.resolve({ status: "ok", json: cached });
       }
       const running = inFlight.get(key);
       if (running) return running;
-      if (inFlight.size > 0 || now() - lastStartAt < cooldownMs) {
+      const variant = seedCached(request.seed);
+      if (inFlight.size > 0 || now() - lastStartAt < cooldownMs || (variant && now() - (variantBuiltAt.get(request.seed) ?? Number.NEGATIVE_INFINITY) < variantCooldownMs)) {
         counts.busyRejections += 1;
         return Promise.resolve({ status: "busy" });
       }
       lastStartAt = now();
+      if (variant) variantBuiltAt.set(request.seed, now());
       counts.builds += 1;
       const job = build(request)
         .then((json): WorldLayersResult => {

@@ -1,5 +1,7 @@
 # Key art review (critic pass, 2026-12-14)
 
+Status: review record (2026-12-14)
+
 Reviewed against `art-directions.md`, `key-art-prompts.json` and the four source
 screenshots in `apps/godot-client/docs/`. Nothing was generated or edited.
 

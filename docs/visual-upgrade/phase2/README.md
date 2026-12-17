@@ -1,5 +1,7 @@
 # Phase 2: Diorama slice, first pass (2026-12-14)
 
+Status: retired 2026-12-17; historical record of the web Diorama slice
+
 > Retired 2026-12-17: the web slice, its Storybook stories and textures were
 > deleted. The massif code the Godot mountain bake uses lives on unchanged in
 > `apps/godot-client/tools/rock-source/`. Paths below are historical.

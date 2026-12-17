@@ -46,12 +46,16 @@ static func play_now(primary: bool, height: float, size: int, on_press: Callable
 ## A provider button (.auth-sso-btn); `on_press` runs the browser sign-in (FlowSso).
 static func sso(label: String, fill: Color, ink: Color, width: float, on_press: Callable) -> Button:
 	var button := FlowKit.panel_button(label, on_press, 17 if width > 480.0 else 16, 68 if width > 900.0 else 36)
+	if not on_press.is_valid():
+		# Phones: the browser hand-off pauses the app (FlowSso.available).
+		button.disabled = true
+		button.tooltip_text = "Not available in the phone app yet. Use email or play as a guest."
 	var style := FlowKit.box(fill, Color(1, 1, 1, 0.24) if fill.a > 0.95 else FlowKit.BRASS_700, 4, 1, 10, 8)
 	# :hover backgrounds from client-auth-sso-style.css; the others keep their fill.
 	var hover_fill: Color = {"9146ff": Color("772ce8"), "5865f2": Color("4752c4")}.get(fill.to_html(false), fill)
 	var hover := FlowKit.box(hover_fill, Color(1, 1, 1, 0.24) if fill.a > 0.95 else FlowKit.BRASS_700, 4, 1, 10, 8)
 	button.add_theme_stylebox_override("normal", style)
-	button.add_theme_stylebox_override("disabled", style)
+	button.add_theme_stylebox_override("disabled", FlowKit.box(Color(fill, fill.a * 0.55), Color(1, 1, 1, 0.24) if fill.a > 0.95 else FlowKit.BRASS_700, 4, 1, 10, 8))
 	for state: String in ["hover", "pressed"]:
 		button.add_theme_stylebox_override(state, hover)
 	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:

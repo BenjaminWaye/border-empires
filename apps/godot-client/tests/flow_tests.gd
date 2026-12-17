@@ -141,22 +141,23 @@ func _test_link() -> void:
 func _test_sso_parts() -> void:
 	var url := FlowSso.page_url("https://staging.borderempires.com/", "oidc.twitch", 49200, "ab12")
 	_check(url == "https://staging.borderempires.com/native-signin.html?provider=oidc.twitch&port=49200&state=ab12", "sign-in page address")
-	var head := "POST /token HTTP/1.1\r\nHost: 127.0.0.1:49200\r\nOrigin: http://127.0.0.1:49200\r\nContent-Length: 34\r\n\r\n"
+	var site := "https://staging.borderempires.com"
+	var head := "POST /callback HTTP/1.1\r\nHost: 127.0.0.1:49200\r\nOrigin: %s\r\nContent-Length: 34\r\n\r\n" % site
 	_check(FlowSso.parse_request(head.to_utf8_buffer()).is_empty(), "a request waits for its whole body")
 	var request := FlowSso.parse_request((head + "state=ab12&refresh_token=r%2F1%2B2").to_utf8_buffer())
-	_check(request["method"] == "POST" and request["path"] == "/token", "request line is read")
-	var taken := FlowSso.respond(request, "ab12", 49200)
-	_check(taken["token"] == "r/1+2" and String(taken["reply"]).begins_with("HTTP/1.1 200"), "the matching state hands over the token")
-	_check(FlowSso.respond(request, "other", 49200)["token"] == "", "a wrong state is refused")
+	_check(request["method"] == "POST" and request["path"] == "/callback", "request line is read")
+	var taken := FlowSso.respond(request, "ab12", site + "/")
+	_check(taken["token"] == "r/1+2" and String(taken["reply"]).begins_with("HTTP/1.1 200") and String(taken["reply"]).contains("Signed in"), "the matching state from the web client hands over the token")
+	_check(FlowSso.respond(request, "other", site)["token"] == "", "a wrong state is refused")
+	_check(FlowSso.respond(request, "ab12", "https://play.borderempires.com")["token"] == "", "a post from another web client is refused")
 	request["headers"]["origin"] = "https://evil.example"
-	_check(FlowSso.respond(request, "ab12", 49200)["token"] == "", "a post from another site is refused")
-	var page := FlowSso.respond(FlowSso.parse_request("GET /callback HTTP/1.1\r\n\r\n".to_utf8_buffer()), "ab12", 49200)
-	_check(String(page["reply"]).contains("history.replaceState") and String(page["reply"]).contains("text/html"), "the callback page wipes the token from the address bar")
-	_check(String(FlowSso.respond({"method": "GET", "path": "/x"}, "ab12", 49200)["reply"]).begins_with("HTTP/1.1 404"), "anything else is not found")
+	_check(FlowSso.respond(request, "ab12", site)["token"] == "", "a post from another site is refused")
+	var get := FlowSso.parse_request("GET /callback?state=ab12&refresh_token=x HTTP/1.1\r\n\r\n".to_utf8_buffer())
+	_check(String(FlowSso.respond(get, "ab12", site)["reply"]).begins_with("HTTP/1.1 404"), "a token in a URL is never taken")
 	_check(FlowStore.server("staging")["web"] == "https://staging.borderempires.com", "staging signs in on the staging web client")
 
 
-## The listener end to end: the page address, then the browser's POST.
+## The listener end to end: the page address, then the browser's form POST.
 func _test_sso_round_trip() -> void:
 	var run := FlowSso.new()
 	var opened: Array[String] = []
@@ -177,12 +178,13 @@ func _test_sso_round_trip() -> void:
 		await process_frame
 		peer.poll()
 		if not sent and peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-			peer.put_data(("POST /token HTTP/1.1\r\nOrigin: http://127.0.0.1:%d\r\nContent-Length: %d\r\n\r\n%s" % [port, body.length(), body]).to_utf8_buffer())
+			peer.put_data(("POST /callback HTTP/1.1\r\nOrigin: http://localhost:5173\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %d\r\n\r\n%s" % [body.length(), body]).to_utf8_buffer())
 			sent = true
 		if not result.is_empty():
 			break
 	_check(result == ["tok-9", ""], "the listener takes the token from the browser (%s)" % [result])
 	run.queue_free()
+	_check(FlowSso.available(), "desktop builds offer browser sign-in")
 
 
 func _test_adopt() -> void:
