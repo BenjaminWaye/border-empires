@@ -32,12 +32,14 @@ export const handleGenericBuildAction = (input: {
     return true;
   }
   // Refinery rows open a field / town picker first (client-refineries/refinery-action-handler.ts).
+  // One view per press: it is the whole tile menu (overview text, progress cards, a tile detail request), and
+  // building it three times for the rows below made every town plot build lag.
   const view = input.viewForTile?.(input.selected);
   const row = view ? [...(view.buildings ?? []), ...(view.actions ?? [])].find((candidate) => candidate.id === actionId) : undefined;
   if (handleRefineryTileAction({ actionId, selected: input.selected, row, hideMenu: input.hideMenu })) return true;
   const type = structureTypeForTileAction(actionId);
   // Fortify / Siege rows open the tier picker; the chosen tier rides the normal build path.
-  const tierRow = input.viewForTile?.(input.selected).buildings.find((candidate) => candidate.id === input.actionId);
+  const tierRow = view?.buildings.find((candidate) => candidate.id === input.actionId);
   if (type && tierRow?.tierOptions?.length) {
     input.hideMenu();
     if (tierRow.disabled) return true;
@@ -59,7 +61,7 @@ export const handleGenericBuildAction = (input: {
     // Concrete support orders use the paced queue even when the cached slot count still reports room.
     if (input.queueDevelopmentAction && input.state && input.selected.ownerId === input.state.me &&
         input.selected.ownershipState === "SETTLED" && !input.selected.town && structureRequiresTownOrSupportTile(type)) {
-      const action = input.viewForTile?.(input.selected).buildings.find((candidate) => candidate.id === input.actionId);
+      const action = view?.buildings.find((candidate) => candidate.id === input.actionId);
       // Count it as a Place press like any queued build, so the town screen's Place shows "✓ Queued" then
       // "Place another" (client-build-placed-feedback.ts); this path skips the dispatcher that announces.
       const label = action?.label ?? type;
