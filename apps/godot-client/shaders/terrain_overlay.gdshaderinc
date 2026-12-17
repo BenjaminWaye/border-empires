@@ -1,5 +1,5 @@
 // Map overlays shared by the stylised and realistic terrain shaders:
-// territory dashes and outline, tile grid and the selected-tile ring.
+// territory dashes and outlines, tile grid and the selected-tile ring.
 // Requires world_size from terrain_height.gdshaderinc.
 
 uniform sampler2D owner_tex : source_color, filter_nearest, repeat_enable;
@@ -11,7 +11,8 @@ uniform float overview = 0.0;
 // 1: the live game's marks. Frontier land is wide diagonal stripes, garrisoned
 // land a fill that is vivid at its rim and fades inward, one solid outer line.
 uniform float live_marks = 0.0;
-// 1: the key art's broken dashes in the empire's saturated colour.
+// 1: the live game's frontier hatch (frontier_hatch) in the empire's colour,
+// garrisoned land a pale pad under a vivid rim.
 uniform float dash_marks = 0.0;
 
 // Physical pixels per CSS pixel, so the frontier dashes keep the web's
@@ -71,6 +72,9 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 	vec2 tile = floor(xz);
 	vec2 f = fract(xz);
 	vec4 owner = texture(owner_tex, (tile + 0.5) / world_size);
+	// Outside the owner branch: screen derivatives are undefined in control
+	// flow that differs between neighbouring pixels.
+	float web_hatch = frontier_hatch(xz);
 	float land_mask = smoothstep(-0.01, 0.03, h) * (1.0 - smoothstep(0.03, 0.25, mountain));
 	if (owner.a > 0.0) {
 		float me = owner_key(owner.a);
@@ -96,7 +100,7 @@ void apply_overlays(inout vec3 albedo, inout vec3 emission, vec2 xz, float h, fl
 		float hatch = mix(dashes * 0.7, 0.3, overview) * (1.0 - mountain);
 		if (dash_marks > 0.5) {
 			// The live game's frontier: the web hatch at every zoom.
-			hatch = frontier_hatch(xz) * (1.0 - mountain);
+			hatch = web_hatch * (1.0 - mountain) * (1.0 - rocky);
 		}
 		// Garrisoned ground is a pale worn pad, so buildings read against it.
 		float cover = mix(hatch, 0.62, garrisoned);

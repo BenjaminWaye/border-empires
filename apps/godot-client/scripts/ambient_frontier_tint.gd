@@ -19,7 +19,7 @@ const PULSE_TOWARD_WHITE := 0.35
 const TINT_EXPANSION_MS := 1500.0
 const NEUTRAL_BASE := Color("8f9a84")
 ## Roughly how strongly the frontier fill covers the ground (terrain_overlay).
-const FILL_SHARE := 0.4
+const FILL_SHARE := 0.25
 const MAX_FADES := 512
 const LIFT := 0.016
 
