@@ -10,6 +10,26 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import type { RuntimeStructureCommandContext } from "./runtime-structure-command-handlers.js";
 import { rejectCommand, structureLabel } from "./runtime-structure-command-handlers-reject.js";
+import { ALL_MONUMENT_PART_TYPES, monumentBaseTypeForPartType } from "./monument-uniqueness.js";
+
+// One Great Project part (of any of the 18 component types) per city: a
+// player spreads a monument's 3 parts across 3 different Great Cities /
+// Monumental Cities. The client build menu already gated this, but the
+// server never did, so two different parts could still land in one city.
+function rejectSecondMonumentPartInTown(
+  context: RuntimeStructureCommandContext,
+  command: CommandEnvelope,
+  townKey: string,
+  structureType: BuildableStructureType
+): boolean {
+  if (!monumentBaseTypeForPartType(structureType)) return false;
+  const existing = ALL_MONUMENT_PART_TYPES.find(
+    (type) => type !== structureType && context.economicStructureForSupportedTown(command.playerId, townKey, type as EconomicStructureType)
+  );
+  if (!existing) return false;
+  rejectCommand(context, command, "BUILD_INVALID", `this city already has ${structureLabel(existing)} (one Great Project part per city)`);
+  return true;
+}
 
 // User decision: the only structure that belongs directly ON a town tile is
 // a Fort — every other support-ring building clicked on the town tile itself
@@ -61,6 +81,7 @@ export function resolveTownSupportTarget(
       rejectCommand(context, command, "BUILD_INVALID", `town already has ${structureLabel(structureType)}`);
       return undefined;
     }
+    if (rejectSecondMonumentPartInTown(context, command, townKey, structureType)) return undefined;
     if (economicType === "NEURAL_WORKS" && context.neuralWorksAlreadyInNetwork(command.playerId, townKey)) {
       rejectCommand(context, command, "BUILD_INVALID", "connected town network already has a Neural Works");
       return undefined;
@@ -83,6 +104,7 @@ export function resolveTownSupportTarget(
     rejectCommand(context, command, "BUILD_INVALID", `town already has ${structureLabel(structureType)}`);
     return undefined;
   }
+  if (supportedTownKey && rejectSecondMonumentPartInTown(context, command, supportedTownKey, structureType)) return undefined;
   if (economicType === "NEURAL_WORKS" && supportedTownKey && context.neuralWorksAlreadyInNetwork(command.playerId, supportedTownKey)) {
     rejectCommand(context, command, "BUILD_INVALID", "connected town network already has a Neural Works");
     return undefined;
