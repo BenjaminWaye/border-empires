@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
 import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
 import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
 import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
@@ -50,4 +51,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CARRIER_BEACH_EXPAND_ENTRY,
   SIEGE_RANGE_BY_TIER_ENTRY,
   SIPHON_DRAIN_ENTRY,
+  TAP_CLEARS_STALE_REACH_ENTRY,
 ];
