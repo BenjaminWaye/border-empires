@@ -202,6 +202,8 @@ export const createInitialState = () => ({
   revealEmpireFxQueue: [] as Array<{ x: number; y: number; queuedAt: number }>,
   revealEmpireStatsFxQueue: [] as Array<{ x: number; y: number; queuedAt: number }>,
   bombardFxQueue: [] as Array<{ x: number; y: number; queuedAt: number; tiles: Array<{ dx: number; dy: number; outcome: "hit" | "miss" }> }>, ...createInitialSiegeBombardmentState(), ...createInitialScorchMarkState(),
+  // Worldbreaker Shot: the engine charging and firing (at the engine), then the shell landing (at the target).
+  sovereignSiegeEngineChargeFxQueue: [] as Array<{ x: number; y: number; queuedAt: number }>,
   sovereignSiegeEngineStrikeFxQueue: [] as Array<{ x: number; y: number; queuedAt: number }>,
   // Drives the global camera-shake trigger (client-map-3d-camera-shake-fx.ts) —
   // pushed once per newly-seen SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT broadcast, for

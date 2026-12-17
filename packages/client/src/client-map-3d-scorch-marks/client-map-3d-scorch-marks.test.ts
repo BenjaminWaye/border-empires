@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Group, InstancedMesh } from "three";
 import { SCORCH_MARK_LIFETIME_MS, type ScorchMark } from "@border-empires/shared";
-import { MAX_SCORCH_DECALS, createScorchMarkLayer3D } from "./client-map-3d-scorch-marks.js";
+import { CRATER_DECAL_TILES, MAX_SCORCH_DECALS, createScorchMarkLayer3D } from "./client-map-3d-scorch-marks.js";
 
 const NOW = 5 * SCORCH_MARK_LIFETIME_MS;
 const mark = (x: number, y: number, occurredAt = NOW - 1000): ScorchMark => ({ x, y, occurredAt, source: "bombard" });
@@ -21,6 +21,19 @@ describe("3D scorch mark decals", () => {
     expect((mesh.geometry.getAttribute("aHeat").array as Float32Array)[0]).toBeGreaterThan(0.9);
     layer.dispose();
     expect(parent.children).toHaveLength(0);
+  });
+
+  it("draws a Worldbreaker crater over its whole 3x3, after the burns round its rim", () => {
+    const layer = createScorchMarkLayer3D(new Group());
+    layer.sync([{ ...mark(5, 5), source: "crater" }, { ...mark(6, 5), source: "siege_engine" }], NOW, place);
+    const mesh = layer.group.children[0] as InstancedMesh;
+    const craterFlags = mesh.geometry.getAttribute("aCrater").array as Float32Array;
+    expect([craterFlags[0], craterFlags[1]]).toEqual([0, 1]);
+    const e = mesh.instanceMatrix.array;
+    // Second instance: the crater, centred on its tile and CRATER_DECAL_TILES wide.
+    expect([e[16 + 12], e[16 + 14]]).toEqual([5, 5]);
+    expect(Math.hypot(e[16]!, e[16 + 2]!)).toBeCloseTo(CRATER_DECAL_TILES, 5);
+    expect(CRATER_DECAL_TILES).toBeGreaterThan(3);
   });
 
   it("never exceeds its instance budget", () => {

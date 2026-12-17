@@ -187,10 +187,6 @@ export const beginCrystalTargeting = (
       deps.pushFeed("Select your Sovereign Siege Engine first.", "combat", "warn");
       return;
     }
-    if (state.gold < 1_000) {
-      deps.pushFeed("Worldbreaker Shot needs 1,000 coin.", "combat", "warn");
-      return;
-    }
     if (cooldown > 0) {
       deps.pushFeed(`Sovereign Siege Engine cooling down for ${deps.formatCooldownShort(cooldown)}.`, "combat", "warn");
       return;
@@ -311,8 +307,8 @@ export const executeCrystalTargeting = (
     const originKey = state.crystalTargeting.originByTarget.get(targetKey);
     if (!originKey) return false;
     const [fromX, fromY] = originKey.split(",").map((value) => Number(value));
+    // The charge, shot and shake play for everyone, the caster too, from the server's announcement.
     pacedSocketSend(deps.ws, { type: "SOVEREIGN_SIEGE_ENGINE_STRIKE", fromX, fromY, toX: tile.x, toY: tile.y });
-    state.sovereignSiegeEngineStrikeFxQueue.push({ x: tile.x, y: tile.y, queuedAt: Date.now() });
   } else if (ability === "sky_dock_bombard") {
     const originKey = state.crystalTargeting.originByTarget.get(targetKey);
     if (!originKey) return false;

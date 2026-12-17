@@ -468,17 +468,15 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
         id: "sovereign_siege_engine_strike",
         label: "Worldbreaker Shot",
         ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0 && state.gold >= 1_000,
+          economicStructure.status === "active" && isPowered && cooldown <= 0,
           economicStructure.status !== "active"
             ? "Monument still offline"
             : !isPowered
               ? "Needs nearby Aether Tower"
               : cooldown > 0
                 ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : state.gold < 1_000
-                  ? "Need 1,000 coin"
-                  : "",
-          "1,000 coin • shatter one enemy land tile into mountain • 10m cooldown"
+                : "",
+          "Free • 3x3 crater: towns lose 5M pop (destroyed at 0), buildings destroyed • once every 24h"
         )
       });
     }

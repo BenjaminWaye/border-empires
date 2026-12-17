@@ -90,18 +90,19 @@ describe("crystal targeting cost gates", () => {
     });
   }
 
-  it("still enforces the gold cost on Worldbreaker Shot", () => {
+  // Worldbreaker Shot is free since 2026-12-17 (24h cooldown instead of 1,000 coin).
+  it("arms Worldbreaker Shot with an empty treasury", () => {
     const state = createInitialState();
     state.me = "me";
     state.strategicResources.CRYSTAL = 0;
-    state.gold = 10;
+    state.gold = 0;
     const selected = ownedStructureTile("SOVEREIGN_SIEGE_ENGINE");
     state.tiles.set(keyFor(selected.x, selected.y), selected);
     const feed: string[] = [];
 
     beginCrystalTargeting(state, "sovereign_siege_engine_strike", depsWithFeed(feed, selected));
 
-    expect(feed).toContain("Worldbreaker Shot needs 1,000 coin.");
+    expect(feed.filter((line) => line.includes("coin"))).toEqual([]);
   });
 
   // Regression: the warning named a non-existent "Aether Bridge" Manifest instead of the unlocking catalog entry.

@@ -8,8 +8,8 @@ import { manpowerPerBatch } from "@border-empires/shared";
 import {
   AEGIS_DOME_PROTECTION_RADIUS, AEGIS_LOCK_DURATION_MS, AMBARIC_TRANSFORMER_RADIUS, SKY_DOCK_BOMBARD_RANGE,
   IMPERIAL_EXCHANGE_LEVY_COOLDOWN_MS, CENSUS_DIRECTORATE_REGEN_PER_MANPOWER_BUILDING,
-  RESONANCE_GRID_BOMBARD_BLOCK_RADIUS, TITANIUM_LEVY_MANPOWER_CONVERSION_RATIO, SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST,
-  SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS_RATIO
+  RESONANCE_GRID_BOMBARD_BLOCK_RADIUS, TITANIUM_LEVY_MANPOWER_CONVERSION_RATIO, SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS,
+  SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS
 } from "../server-game-constants/server-game-constants.js";
 import { percentLabel, type ModifierStructureType, type StructureModifier } from "./structure-modifier-catalog-types.js";
 
@@ -33,8 +33,8 @@ export const utilityStructureModifiers = (type: ModifierStructureType): Structur
   if (type === "IMPERIAL_EXCHANGE") return [{ statLabel: `Rival coin levy (every ${hoursFromMs(IMPERIAL_EXCHANGE_LEVY_COOLDOWN_MS)}h)`, valueText: "100%", tone: "positive", isTownWide: false }];
   if (type === "SOVEREIGN_SIEGE_ENGINE") {
     return [{
-      statLabel: "Worldbreaker strike population loss",
-      valueText: `${percentLabel(SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS_RATIO * 100)} for ${SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST.toLocaleString()} coin`,
+      statLabel: `Worldbreaker Shot, 3x3 crater (every ${hoursFromMs(SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS)}h)`,
+      valueText: `−${(SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS / 1_000_000).toLocaleString()}M pop per town, buildings destroyed`,
       tone: "positive",
       isTownWide: false
     }];
