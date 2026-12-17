@@ -103,6 +103,10 @@ func _draw_site(index: int) -> void:
 	var state := session.tile(index)
 	var x := index % world.width
 	var y := index / world.width
+	if state.has("combat"):
+		# The server marks a tile once when a fight resolves on it.
+		_flash(index, bool(state["combat"].get("attackerWon", false)))
+		state.erase("combat")
 	var wanted := {}
 	var town: Dictionary = state.get("town", {})
 	var tier := String(town.get("populationTier", state.get("townPopulationTier", "")))
@@ -147,6 +151,28 @@ func _draw_site(index: int) -> void:
 
 var _screen_clock := 0.0
 var _researched := false
+
+
+## A fight just resolved here: a burst that rises and fades.
+func _flash(index: int, attacker_won: bool) -> void:
+	var mark := Label3D.new()
+	mark.text = "✦"
+	mark.font_size = 96
+	mark.modulate = Color(1.0, 0.82, 0.35) if attacker_won else Color(0.95, 0.35, 0.25)
+	mark.outline_modulate = Color(0.05, 0.03, 0.02, 0.9)
+	mark.outline_size = 14
+	mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	mark.no_depth_test = true
+	mark.pixel_size = 0.012
+	var x := index % world.width + 0.5
+	var z := index / world.width + 0.5
+	mark.position = Vector3(x, maxf(world.height_at(x, z), 0.0) + 0.6, z)
+	add_child(mark)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(mark, "position:y", mark.position.y + 0.9, 1.4)
+	tween.tween_property(mark, "modulate:a", 0.0, 1.4)
+	tween.chain().tween_callback(mark.queue_free)
 
 
 func tick(delta: float) -> void:

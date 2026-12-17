@@ -2,7 +2,7 @@
 
 A Godot 4.7 client that renders one real Border Empires world with the game's
 production 3D models, to judge whether a native client is worth pursuing. It is
-a spike: it is not wired to the gateway and is not part of any deploy.
+a spike and is not part of any deploy. It can play on a real game server (see Live play below); without `--live` it shows a demo world.
 
 ## What is real and what is demo
 
@@ -138,3 +138,37 @@ mesh; `shaders/rock_massif.gdshader` paints it. The default rectangle (tiles
 92,124 to 176,188) covers the showcase views of empire 9 only; outside it, and
 without `baked/` or with `--no-rock-bake`, the older height-function mountains
 are drawn. A mountain that straddles the rectangle's edge is cut there.
+
+## Live play
+
+`--live[=<ws url>] --token=<token>` logs in to a game server and plays on it
+(default `ws://127.0.0.1:3101/ws` as `player-1`, the local dev login). A `wss://`
+URL, or `--hosted`, opens the two sockets (control and bulk) and asks for the
+cut-up login message, as staging and production expect.
+
+- **Map**: the gateway serves the season's seed-made layers at
+  `GET /world-layers?seed=&style=&version=` (`apps/realtime-gateway/src/world-layers/`);
+  the client caches them under `user://worlds/`. A server without that route
+  falls back to a bundled `data/world-<seed>-<style>` export if there is one.
+- **State**: `scripts/live_session.gd` keeps tiles (overlays parsed), the
+  player's figures, standings, tech, diplomacy and a chronicle, and sends
+  commands. Nothing is applied before the server says so.
+- **Scene**: `scripts/live_game.gd` clears the storm and brings in trees,
+  stones and deposits as tiles are revealed, and draws towns, docks, AFCs,
+  wonders and structures (`scripts/sites.gd`).
+- **Tile panel**: `scripts/tile_actions.gd` decides what to offer; the
+  structure catalogue is `data/structures.json`, exported with
+  `tools/export-catalog.mts`.
+- **Screens**: `scripts/hud_screens.gd` (Manifest, AFC, Towns, Diplomacy,
+  Ranks, Chronicle, Profile).
+
+Test flags: `--autoplay` (researches, garrisons, builds and expands by itself),
+`--select=x,y` (opens the tile panel), `--screen=<name>` (opens a screen),
+`--snap=<png> --snap-frames=<n> --snap-quit`.
+
+Not ported yet: Aether walls, matter recasting, refinery fields, resource
+trades, gifts, house threads, AI envoy, march orders, the development and
+waypoint queues' own panels, cosmetics, hints and the guide, season lobby and season-end screens,
+the galaxy layer, sign-in (a Firebase token must be passed with `--token`),
+battle presentation beyond a marker, and the carved mountain for worlds that
+have no rock bake.

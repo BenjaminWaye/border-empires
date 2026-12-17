@@ -14,6 +14,28 @@ const SIEGE_TIERS := ["SIEGE_BATTERY", "SIEGE_TOWER", "DREAD_TOWER"]
 const MONUMENT_TECH := {"IMPERIAL_EXCHANGE": "urban-mintworks", "SOVEREIGN_SIEGE_ENGINE": "world-engine", "AEGIS_DOME": "aegis-dome", "ASTRAL_DOCK": "astral-dock", "CENSUS_DIRECTORATE": "demographic-registry", "TITANIUM_LEVY": "grand-levy-doctrine"}
 const OVERLAYS := {"fort": "CANCEL_FORT_BUILD", "siegeBattery": "CANCEL_SIEGE_BATTERY_BUILD", "observatory": "CANCEL_STRUCTURE_BUILD", "economicStructure": "CANCEL_STRUCTURE_BUILD"}
 
+## Abilities aimed at one tile: id -> [label, message, technology that unlocks it].
+const TILE_ABILITIES := {
+	"aether_purge": ["Aether Purge", "AETHER_LANCE", "crystal-lattices"],
+	"aether_emp": ["Aether EMP", "AETHER_EMP", "cryptography"],
+	"siphon": ["Siphon", "SIPHON_TILE", "logistics"],
+	"survey": ["Survey sweep", "SURVEY_SWEEP", "beacon-towers"],
+	"make_mountain": ["Raise mountain", "CREATE_MOUNTAIN", "terrain-engineering"],
+	"remove_mountain": ["Level mountain", "REMOVE_MOUNTAIN", "terrain-engineering"],
+	"aether_bridge": ["Aether bridge", "CAST_AETHER_BRIDGE", "navigation"],
+	"suppress_tower": ["Suppress tower", "SUPPRESS_AETHER_TOWER", "crystal-lattices"],
+	"hijack_tower": ["Hijack tower", "HIJACK_AETHER_TOWER", "crystal-lattices"],
+}
+## Strikes launched from one of our Great Projects at a tile: id -> [label, message, structure].
+const STRIKES := {
+	"bombard": ["Bombard", "SKY_DOCK_BOMBARD", "SKY_DOCK"],
+	"levy": ["Levy", "IMPERIAL_EXCHANGE_LEVY", "IMPERIAL_EXCHANGE"],
+	"siege_strike": ["Siege Engine strike", "SOVEREIGN_SIEGE_ENGINE_STRIKE", "SOVEREIGN_SIEGE_ENGINE"],
+}
+## Powers used on the Great Project itself: structure -> [label, message].
+const PROJECT_POWERS := {"AEGIS_DOME": ["Aegis lock", "AEGIS_LOCK"], "ASTRAL_DOCK": ["Launch", "ASTRAL_DOCK_LAUNCH"], "TITANIUM_LEVY": ["Levy muster", "TITANIUM_LEVY_MUSTER"]}
+const TOWN_FOCUSES := ["BALANCED", "GROWTH", "LEVY", "COMMERCE"]
+
 var session: LiveSession
 var world: WorldData
 var territory: Territory
@@ -87,11 +109,37 @@ func _cost_text(spec: Dictionary) -> String:
 	return ", ".join(parts)
 
 
+func _ability(out: Array, id: String) -> void:
+	var entry: Array = TILE_ABILITIES[id]
+	if session.has_tech(entry[2]):
+		out.append(_row(id, entry[0], "", "ability"))
+
+
+## Our nearest working structure of a type, or -1.
+func _own_active(type: String, near: int) -> int:
+	var best := -1
+	var best_distance := INF
+	for index: int in session.tiles:
+		var state: Dictionary = session.tiles[index]
+		var built: Variant = state.get("economicStructure")
+		if built is Dictionary and state.get("ownerId", "") == session.self_id and built.get("type", "") == type and built.get("status", "") == "active":
+			var distance := Vector2(index % world.width - near % world.width, index / world.width - near / world.width).length()
+			if distance < best_distance:
+				best_distance = distance
+				best = index
+	return best
+
+
 func list(index: int) -> Array:
 	var out: Array = []
 	var state := session.tile(index)
 	var terrain := world.terrain[index]
+	if terrain == WorldData.TERRAIN_MOUNTAIN:
+		_ability(out, "remove_mountain")
+		_ability(out, "survey")
+		return out
 	if terrain != WorldData.TERRAIN_LAND:
+		_ability(out, "aether_bridge")
 		return out
 	var me := session.self_id
 	var owner := String(state.get("ownerId", ""))
@@ -103,6 +151,8 @@ func list(index: int) -> Array:
 		else:
 			out.append(_row("expand_to", "Expand to here", "path claimed step by step"))
 		out.append(_row("scout", "Send scout", "", "act", "" if _has_afc() else "Needs an AFC"))
+		_ability(out, "survey")
+		_ability(out, "make_mountain")
 		return out
 	if owner != me:
 		var from := _own_neighbor(index)
@@ -111,6 +161,17 @@ func list(index: int) -> Array:
 			out.append(_row("attack", "Attack", "", "act", "" if from >= 0 else "No land of ours beside it"))
 		if not owner.begins_with("barbarian"):
 			out.append(_row("diplomacy", "Diplomacy", session.name_of(owner)))
+		if not ally:
+			for id: String in ["aether_purge", "aether_emp", "siphon"]:
+				_ability(out, id)
+			if state.has("observatory"):
+				_ability(out, "suppress_tower")
+				_ability(out, "hijack_tower")
+			for id: String in STRIKES:
+				if _own_active(STRIKES[id][2], index) >= 0:
+					out.append(_row(id, STRIKES[id][0], "", "ability"))
+			if not owner.begins_with("barbarian") and session.has_tech("beacon-towers"):
+				out.append(_row("reveal_empire", "Reveal empire", "", "ability"))
 		return out
 	# Our own tile.
 	var frontier := String(state.get("ownershipState", "")) == "FRONTIER"
@@ -132,18 +193,27 @@ func list(index: int) -> Array:
 			out.append(_row("remove", "Remove", structure_name(standing[1])))
 			if standing[0] == "observatory":
 				out.append(_row("tower_off" if status == "active" else "tower_on", "Switch off" if status == "active" else "Switch on", "Aether Tower"))
+			elif PROJECT_POWERS.has(standing[1]) and status == "active":
+				out.append(_row("project_power", PROJECT_POWERS[standing[1]][0], "", "ability"))
 			elif standing[2].has("converterMode"):
+				var mode := String(standing[2]["converterMode"])
+				out.append(_row("mode_exchange" if mode == "SYNTHESIZE" else "mode_synthesize", "Switch to exchange" if mode == "SYNTHESIZE" else "Switch to synthesis"))
 				out.append(_row("converter_off" if status == "active" else "converter_on", "Switch off" if status == "active" else "Switch on", structure_name(standing[1])))
 	var town: Dictionary = state.get("town", {})
 	var growth: Variant = town.get("nextPopulationTierUpgrade")
 	if growth is Dictionary:
 		out.append(_row("grow_town", "Grow to %s" % String(growth.get("targetTier", "")).capitalize(), "%d coin" % int(growth.get("goldCost", 0)), "act", "" if bool(growth.get("available", false)) else "Needs %d people" % int(growth.get("requiredPopulation", 0))))
+	if not town.is_empty():
+		for focus: String in TOWN_FOCUSES:
+			if String(town.get("focus", "BALANCED")) != focus:
+				out.append(_row("focus:" + focus, "Focus: " + focus.capitalize(), "", "muster"))
 	var waystation: Variant = state.get("waystation")
 	if waystation is Dictionary and not bool(waystation.get("activated", false)):
 		out.append(_row("waystation", "Activate waystation"))
 	if state.has("muster"):
 		var mode := String(state["muster"].get("mode", "HOLD"))
 		out.append(_row("muster_advance" if mode == "HOLD" else "muster_hold", "Advance from flag" if mode == "HOLD" else "Hold at flag", "%d mustered" % int(state["muster"].get("amount", 0)), "muster"))
+		out.append(_row("muster_upgrade", "Upgrade flag", "", "muster"))
 		out.append(_row("muster_clear", "Clear flag", "", "muster"))
 	else:
 		out.append(_row("muster_hold", "Set muster flag", "", "muster"))
@@ -265,7 +335,24 @@ func run(index: int, id: String) -> bool:
 		else:
 			session.tile_command("BUILD_ECONOMIC_STRUCTURE", index, {"structureType": type})
 		return true
+	if TILE_ABILITIES.has(id):
+		session.tile_command(TILE_ABILITIES[id][1], index)
+		return true
+	if STRIKES.has(id):
+		session.advance(STRIKES[id][1], _own_active(STRIKES[id][2], index), index)
+		return true
+	if id.begins_with("focus:"):
+		session.command("SET_TOWN_FOCUS", {"tiles": [{"x": index % world.width, "y": index / world.width}], "focus": id.trim_prefix("focus:")})
+		return true
 	match id:
+		"project_power":
+			session.command(PROJECT_POWERS[structure_on(state)[1]][1], {"fromX": index % world.width, "fromY": index / world.width})
+		"mode_exchange", "mode_synthesize":
+			session.tile_command("SET_CONVERTER_STRUCTURE_MODE", index, {"mode": "EXCHANGE" if id == "mode_exchange" else "SYNTHESIZE"})
+		"muster_upgrade":
+			session.tile_command("UPGRADE_MUSTER_CAP", index)
+		"reveal_empire":
+			session.command("REVEAL_EMPIRE", {"targetPlayerId": String(state.get("ownerId", ""))})
 		"expand":
 			session.advance("EXPAND", _own_neighbor(index), index)
 		"attack":

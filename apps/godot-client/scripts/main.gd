@@ -87,12 +87,17 @@ func _start_live() -> void:
 	live.bind(world, territory)
 
 
+## The connection dropped (or the season ended): say so, then log in afresh.
+## The map is cached on the device, so coming back takes a few seconds.
 func _on_live_lost(reason: String) -> void:
 	if _notice == null:
 		_notice = Label.new()
 		_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_notice.position.y = 180
 		add_child(_notice)
-	_notice.text = "Disconnected: %s" % reason
+	_notice.text = "Disconnected: %s. Reconnecting..." % reason
+	await get_tree().create_timer(4.0).timeout
+	get_tree().reload_current_scene()
 
 
 func _build_scene() -> void:
