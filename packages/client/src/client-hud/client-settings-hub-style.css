@@ -25,11 +25,11 @@
    however many buttons the hub grows (it was pushed below the fold twice). */
 .settings-hub-footer {
   position: sticky;
-  bottom: -12px; /* #side-panel-body's bottom padding */
+  bottom: 0;
   z-index: 1;
   display: grid;
-  margin-top: 6px;
-  padding: 12px 0;
+  margin: 6px -10px 0; /* span the card's 10px side padding so nothing shows beside it */
+  padding: 12px 10px;
   border-top: 1px solid var(--sp-brass-700);
   background: rgb(24, 18, 12);
 }

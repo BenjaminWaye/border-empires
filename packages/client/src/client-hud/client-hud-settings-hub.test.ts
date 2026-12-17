@@ -48,7 +48,7 @@ describe("Settings hub", () => {
     const css = readFileSync(fileURLToPath(new URL("./client-settings-hub-style.css", import.meta.url)), "utf8");
     const rule = /\.settings-hub-footer\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(rule).toMatch(/position:\s*sticky/);
-    expect(rule).toMatch(/bottom:\s*-?\d/);
+    expect(rule).toMatch(/bottom:\s*0;/); // a negative offset clips the footer below the visible edge
     expect(rule).toMatch(/background:/);
   });
 });
