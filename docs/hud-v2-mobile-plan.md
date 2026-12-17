@@ -281,6 +281,13 @@ through the shared picker highlight), the plot Place would have auto-picked is c
 glowing plot moves it, and a foot bar offers Cancel / Build here. Desktop keeps
 the list and Place.
 
+Many of one building (2026-12-17): Build here keeps the pick open with the next
+open plot chosen (Cancel reads Done once one is built), and with two or more
+open plots the bar offers "Build on all N open plots". The town screen's
+Place also carries "Place on every open plot" for plot buildings, on any
+screen size; both go through `runTownPlotBuilds`, which builds on each plot
+without opening its tile menu and redraws the town screen once.
+
 ### Phase 5: destination screens
 
 Chronicle half sheet, Manifest lane-by-lane, AFC single column, Diplomacy

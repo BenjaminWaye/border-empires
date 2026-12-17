@@ -1,4 +1,4 @@
-import { townBuildTarget } from "./client-hud-v2-town-build-target.js";
+import { townBuildTarget, townPlotTakes } from "./client-hud-v2-town-build-target.js";
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
@@ -319,25 +319,19 @@ export const runTileActionOn = (deps: HudV2Deps, actionId: TileActionDef["id"], 
       return;
     }
     deps.state.selected = { x: target.x, y: target.y };
+    if (saved) {
+      // A town plot build: aim the action at the plot without opening the plot's own menu, which built and
+      // drew its whole tile menu and redrew the town screen around it -- only to reopen the town's at once.
+      menu.currentTileKey = targetKey ?? "";
+      deps.actionFlow.handleTileAction(actionId, targetKey, originKey);
+      return;
+    }
     const centre = screenCentre();
     deps.actionFlow.openSingleTileActionMenu(target, centre.x, centre.y);
     deps.actionFlow.handleTileAction(actionId, targetKey, originKey);
   };
   placingTownBuild = Boolean(repeat);
   try { run(); } finally { placingTownBuild = false; }
-  if (saved) {
-    // Return to town placement after consuming an explicitly picked support tile.
-    // Subsequent presses reserve another empty support plot before dispatch.
-    const town = deps.state.tiles.get(saved.townKey);
-    if (town) {
-      deps.state.selected = { x: town.x, y: town.y };
-      const centre = screenCentre();
-      deps.actionFlow.openSingleTileActionMenu(town, centre.x, centre.y);
-      screen.townBuildSelection = selection;
-      screen.townCategory = category;
-      renderTownScreen(deps);
-    }
-  }
   if (type) {
     // This press's own confirmation: a press rejected locally clears an earlier "✓ Placed" rather than inherit it.
     const presses = buildPlacedPresses();
@@ -345,8 +339,69 @@ export const runTileActionOn = (deps: HudV2Deps, actionId: TileActionDef["id"], 
     placeFlash = nextPlaceFlash(placeFlash, { went, outcome: presses.outcome }, actionId, Date.now());
     if (placeFlashTimer) clearTimeout(placeFlashTimer);
     placeFlashTimer = went && placeFlash ? setTimeout(() => renderTownScreen(deps), BUILD_PLACED_FLASH_MS + 50) : undefined;
+  }
+  const town = saved && deps.state.tiles.get(saved.townKey);
+  // Back to the town for the next press (which reserves another empty plot before dispatch).
+  if (saved && town && reopenTown(deps, town, selection, category)) return;
+  if (type) renderTownScreen(deps);
+};
+
+/**
+ * Reopens the town's menu after a plot build, keeping the picked building and its tab. Reopening redraws the town
+ * screen (flash included); it is drawn again only when that reset the tab (the focus was a picked plot).
+ * False when the town screen did not come back.
+ */
+const reopenTown = (deps: HudV2Deps, town: Tile, selection: string | undefined, category: typeof screen.townCategory): boolean => {
+  deps.state.selected = { x: town.x, y: town.y };
+  deps.state.tileActionMenu.currentTileKey = keyOf(town);
+  screen.townBuildSelection = selection;
+  screen.townCategory = category;
+  const centre = screenCentre();
+  deps.actionFlow.openSingleTileActionMenu(town, centre.x, centre.y);
+  if (screen.id !== "town") return false;
+  if (screen.townBuildSelection !== selection || screen.townCategory !== category) {
+    screen.townBuildSelection = selection;
+    screen.townCategory = category;
     renderTownScreen(deps);
   }
+  return true;
+};
+
+/**
+ * Builds `actionId` on each of `plotKeys` (the town's open plots, in order) in one go, the way that many Place
+ * presses would, stopping at the first the game refuses (coin or manpower spent, queue full). The town's menu
+ * and screen are drawn once at the end, not per plot. Returns how many went through.
+ */
+export const runTownPlotBuilds = (deps: HudV2Deps, actionId: TileActionDef["id"], plotKeys: readonly string[]): number => {
+  const saved = current;
+  const town = saved && deps.state.tiles.get(saved.townKey);
+  if (screen.id !== "town" || !saved || !town) return 0;
+  const selection = screen.townBuildSelection;
+  const category = screen.townCategory;
+  const menu = deps.state.tileActionMenu;
+  let placed = 0;
+  placingTownBuild = true;
+  try {
+    for (const key of plotKeys) {
+      const plot = deps.state.tiles.get(key);
+      if (!plot || !townPlotTakes(deps, town, plot, actionId)) continue;
+      const before = buildPlacedPresses().count;
+      deps.state.selected = { x: plot.x, y: plot.y };
+      menu.mode = "single";
+      menu.currentTileKey = key;
+      deps.actionFlow.handleTileAction(actionId, key, undefined);
+      if (buildPlacedPresses().count === before) break;
+      placed += 1;
+    }
+  } finally {
+    placingTownBuild = false;
+  }
+  const presses = buildPlacedPresses();
+  placeFlash = nextPlaceFlash(placeFlash, { went: placed > 0, outcome: presses.outcome }, actionId, Date.now());
+  if (placeFlashTimer) clearTimeout(placeFlashTimer);
+  placeFlashTimer = placed > 0 && placeFlash ? setTimeout(() => renderTownScreen(deps), BUILD_PLACED_FLASH_MS + 50) : undefined;
+  reopenTown(deps, town, selection, category);
+  return placed;
 };
 
 /** ◁ ▷: open the previous / next town and move the camera there. */

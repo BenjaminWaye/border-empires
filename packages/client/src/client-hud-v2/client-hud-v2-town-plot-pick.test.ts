@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { queueDevelopmentAction } from "../client-development-queue/client-development-queue.js";
+import { announceBuildPlaced } from "../client-queue-logic/client-build-placed-feedback.js";
 import { refineryPickerHighlight } from "../client-refineries/refinery-picker-highlight.js";
 import { createInitialState } from "../client-state/client-state.js";
 import { handleTownPlotPlacementTap, TOWN_PLOT_PICK_BODY_CLASS, townPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
@@ -49,7 +50,11 @@ const setup = (compact: boolean) => {
         const tile = state.tiles.get(key)!;
         if (queueDevelopmentAction(state, { kind: "BUILD", tileKey: key, x: tile.x, y: tile.y,
           label: "Manufactory", optimisticKind: "MANUFACTORY", payload: { type: "BUILD_STRUCTURE", x: tile.x, y: tile.y, structureType: "MANUFACTORY" } },
-          { renderHud: vi.fn(), pushFeed: vi.fn() })) sent.push(key);
+          { renderHud: vi.fn(), pushFeed: vi.fn() })) {
+          sent.push(key);
+          // As the real build path does (client-generic-build-action.ts): a queued Place counts as a press.
+          announceBuildPlaced({ pushFeed: vi.fn() }, "BUILD_STRUCTURE", "Manufactory", "queued", {});
+        }
         state.tileActionMenu.visible = false;
         townOnMenuHidden(undefined);
       }
@@ -92,6 +97,11 @@ describe("phone town plot pick", () => {
 
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toEqual(["6,6"]);
+    // The pick stays on the map with the next open plot framed: the next one is a single tap.
+    expect(townPlotPlacement()?.candidates).not.toContain("6,6");
+    expect(townPlotPlacement()?.placed).toBe(1);
+    expect(document.getElementById("v2t-pick")?.textContent).toContain("✓ 1 queued");
+    click('[data-v2-plot-pick="cancel"]');
     expect(townPlotPlacement()).toBeUndefined();
     expect(picking()).toBe(false);
     expect(refineryPickerHighlight()).toBeUndefined();

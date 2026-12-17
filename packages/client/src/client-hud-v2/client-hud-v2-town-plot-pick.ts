@@ -15,8 +15,9 @@ import { structureTypeForTileAction } from "../client-tile-action-support/client
 import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
-import { tileBuildings, townPlotCandidates } from "./client-hud-v2-town-build-target.js";
-import { renderTownScreen, runTileActionOn, townScreenKeys } from "./client-hud-v2-town-runtime.js";
+import { tileBuildings, townPlotCandidates, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
+import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
 
 export const TOWN_PLOT_PICK_HOST_ID = "v2t-pick";
 
@@ -55,14 +56,20 @@ export const pickBarCost = (cost: string): string => {
 
 export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {
   const others = pick.candidates.length - 1;
+  const placed = pick.placed ?? 0;
   // Names the plot by what the player sees (its frame), not by world coordinates.
-  const hint = pick.missed
+  const where = pick.missed
     ? "Tap a glowing plot to build there"
     : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
+  const hint = placed > 0 && !pick.missed ? `✓ ${placed} queued · ${where}` : where;
+  // Ten Manufactories took twenty-odd taps, one pick each (2026-12-17 playtest): one press fills every open plot.
+  const all = pick.candidates.length > 1
+    ? `<button type="button" class="v2s-btn v2t-pick-all" data-v2-plot-pick="all">Build on all ${pick.candidates.length} open plots</button>`
+    : "";
   return `<div class="v2t-pick-bar">
     <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
     <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(hint)}</div>
-    <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">Cancel</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">Build here</button></div>
+    <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">${placed > 0 ? "Done" : "Cancel"}</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">Build here</button>${all}</div>
   </div>`;
 };
 
@@ -127,8 +134,11 @@ const confirm = (deps: HudV2Deps): void => {
   const pick = townPlotPlacement();
   const town = pick && deps.state.tiles.get(pick.townKey);
   if (!pick || !town) return stop();
-  const fresh = townPlotCandidates(deps, town, pick.actionId as TileActionDef["id"]).map(keyOf);
-  if (!fresh.includes(pick.chosenKey)) {
+  const actionId = pick.actionId as TileActionDef["id"];
+  // Only the chosen plot is checked; the whole ring is scanned again only when it can no longer take it.
+  const chosen = deps.state.tiles.get(pick.chosenKey);
+  if (!chosen || !townPlotTakes(deps, town, chosen, actionId)) {
+    const fresh = townPlotCandidates(deps, town, actionId).map(keyOf);
     const next = fresh[0];
     if (!next) {
       stop();
@@ -143,7 +153,37 @@ const confirm = (deps: HudV2Deps): void => {
   }
   stop();
   screen.townBuildSelection = pick.actionId;
-  runTileActionOn(deps, pick.actionId as TileActionDef["id"], pick.chosenKey, undefined);
+  const before = buildPlacedPresses().count;
+  runTileActionOn(deps, actionId, pick.chosenKey, undefined);
+  if (buildPlacedPresses().count === before) return;
+  // Stay on the map with the next open plot framed, so the next one is a single tap.
+  const rest = pick.candidates.filter((key) => key !== pick.chosenKey);
+  const next = rest[0];
+  if (!next || screen.id !== "town" || townScreenKeys()?.townKey !== pick.townKey) return;
+  setTownPlotPlacement({ ...pick, candidates: rest, chosenKey: next, missed: false, placed: (pick.placed ?? 0) + 1 }, onPlotTap(deps));
+  renderBar(deps);
+};
+
+/** Build on all: every open plot the pick shows, chosen one first, in one press. */
+const buildAll = (deps: HudV2Deps): void => {
+  const pick = townPlotPlacement();
+  if (!pick) return;
+  stop();
+  const keys = [pick.chosenKey, ...pick.candidates.filter((key) => key !== pick.chosenKey)];
+  const placed = runTownPlotBuilds(deps, pick.actionId as TileActionDef["id"], keys);
+  const town = deps.state.tiles.get(pick.townKey);
+  if (placed === 0 && town) reportNoPlot(deps, town);
+  deps.renderHud();
+};
+
+/** Place on every open plot (the town screen's button, on any screen size): the same as Build on all. */
+export const placeOnAllPlots = (deps: HudV2Deps, actionId: string): void => {
+  const town = openTown(deps);
+  if (!town || !plotAction(deps, town, actionId)) return;
+  const keys = townPlotCandidates(deps, town, actionId as TileActionDef["id"]).map(keyOf);
+  const placed = keys.length > 0 ? runTownPlotBuilds(deps, actionId as TileActionDef["id"], keys) : 0;
+  if (placed === 0) reportNoPlot(deps, town);
+  else deps.renderHud();
 };
 
 /** Cancel (or Esc): back to the town screen, nothing built. */
@@ -168,7 +208,13 @@ export const townPlotPickClick = (deps: HudV2Deps, target: Element): boolean => 
   const bar = target.closest<HTMLElement>("[data-v2-plot-pick]");
   if (bar) {
     if (bar.dataset.v2PlotPick === "confirm") confirm(deps);
+    else if (bar.dataset.v2PlotPick === "all") buildAll(deps);
     else cancelTownPlotPick(deps);
+    return true;
+  }
+  const fill = target.closest<HTMLElement>("[data-v2-place-all]")?.dataset.v2PlaceAll;
+  if (fill) {
+    placeOnAllPlots(deps, fill);
     return true;
   }
   const row = target.closest<HTMLElement>("[data-v2-build-pick]")?.dataset.v2BuildPick;

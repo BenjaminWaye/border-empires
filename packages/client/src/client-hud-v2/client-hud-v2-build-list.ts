@@ -108,10 +108,13 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   placed?: BuildPlacedOutcome | undefined;
   /** The tile's auto-improve toggle (client-resource-improvement-action.ts), shown under a resource improvement's Place. */
   autoImprove?: AutoImproveOption | undefined;
+  /** The picked building goes on the town's plots: offer one press that fills every open one (client-hud-v2-town-plot-pick.ts). */
+  fillAll?: (actionId: TileActionDef["id"]) => boolean;
 }): string => {
   const sel = input.buildings.find((b) => b.id === input.selection && !b.disabled);
   if (!sel) return "";
   const target = ` data-target-key="${esc(sel.targetKey ?? input.targetKey)}"${sel.originKey ? ` data-origin-key="${esc(sel.originKey)}"` : ""}`;
-  const bulk = input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "";
+  const fill = input.fillAll?.(sel.id) ? `<button type="button" class="v2s-btn v2t-build-all" data-v2-place-all="${esc(sel.id)}">Place on every open plot</button>` : "";
+  const bulk = (input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "") + fill;
   return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : input.placeLabel)}</button>${bulk}</div>`;
 };

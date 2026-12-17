@@ -7,7 +7,8 @@
 
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townCoinNote, townPlotIncomeNote, townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
-import { biotaAdjustedTownManpower, manpowerPerBatch, townFoodSlotDemandForTier } from "@border-empires/shared";
+import { biotaAdjustedTownManpower, manpowerPerBatch, structureRequiresTownOrSupportTile, townFoodSlotDemandForTier } from "@border-empires/shared";
+import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { townFoodSlotDemand } from "../client-town-food-demand/client-town-food-demand.js";
 import type { ClientAutoSettleState } from "../client-auto-settle-prompt/client-auto-settle-prefs.js";
 import { townCharacterLabelForProfile, townStatModifiersForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
@@ -223,7 +224,12 @@ const buildPanelHtml = (input: TownScreenInput): string => {
   });
   const place = buildPlaceHtml({
     buildings: input.focusView.buildings, selection: input.buildSelection, targetKey: keyOf(input.focus), placeLabel, docked: true, placed: input.placed,
-    autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus)
+    autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus),
+    // On the town itself, a plot building can fill every open plot in one press (a selected plot builds just there).
+    fillAll: (id) => {
+      const type = supportFocus ? undefined : structureTypeForTileAction(id);
+      return Boolean(type && structureRequiresTownOrSupportTile(type));
+    }
   });
   return `${list}${place}`;
 };
