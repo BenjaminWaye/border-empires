@@ -7,8 +7,8 @@
 
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townCoinNote, townPlotIncomeNote, townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
-import { biotaAdjustedTownManpower, manpowerPerBatch, structureRequiresTownOrSupportTile, townFoodSlotDemandForTier } from "@border-empires/shared";
-import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
+import { biotaAdjustedTownManpower, manpowerPerBatch, townFoodSlotDemandForTier } from "@border-empires/shared";
+import { repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { townFoodSlotDemand } from "../client-town-food-demand/client-town-food-demand.js";
 import type { ClientAutoSettleState } from "../client-auto-settle-prompt/client-auto-settle-prefs.js";
 import { townCharacterLabelForProfile, townStatModifiersForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
@@ -73,6 +73,8 @@ export type TownScreenInput = {
   refineryStatusOf?: RefineryStatusOf;
   /** The "Build plots" card (client-hud-v2-town-plots.ts); the card is left out when absent. */
   plotsHtml?: string;
+  /** How many of the town's plots are open (empty and garrisoned); "Place on every open plot" needs two. */
+  openPlots?: number;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
   placed?: BuildPlacedOutcome | undefined;
   /** The picked building was already placed from this screen: once the confirmation fades, Place reads "Place another". */
@@ -226,10 +228,8 @@ const buildPanelHtml = (input: TownScreenInput): string => {
     buildings: input.focusView.buildings, selection: input.buildSelection, targetKey: keyOf(input.focus), placeLabel, docked: true, placed: input.placed,
     autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus),
     // On the town itself, a plot building can fill every open plot in one press (a selected plot builds just there).
-    fillAll: (id) => {
-      const type = supportFocus ? undefined : structureTypeForTileAction(id);
-      return Boolean(type && structureRequiresTownOrSupportTile(type));
-    }
+    // Only for a building a town holds many of, and only when there are two or more open plots to fill.
+    fillAll: (id) => !supportFocus && (input.openPlots ?? 0) > 1 && repeatablePlotBuilding(id) !== undefined
   });
   return `${list}${place}`;
 };

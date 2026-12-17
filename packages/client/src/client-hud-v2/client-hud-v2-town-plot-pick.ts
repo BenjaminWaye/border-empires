@@ -15,7 +15,8 @@ import { structureTypeForTileAction } from "../client-tile-action-support/client
 import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
-import { tileBuildings, townPlotCandidates, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes, townRingKeys } from "./client-hud-v2-town-build-target.js";
+import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
 
@@ -54,7 +55,8 @@ export const pickBarCost = (cost: string): string => {
   return [...price, ...(upkeep ? [upkeep] : [])].join(" • ");
 };
 
-export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {
+/** `allCount`: how many "Build on all" would queue (open plots the player can pay for); offered from 2. */
+export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">, allCount = 0): string => {
   const others = pick.candidates.length - 1;
   const placed = pick.placed ?? 0;
   // Names the plot by what the player sees (its frame), not by world coordinates.
@@ -63,8 +65,8 @@ export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileAc
     : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
   const hint = placed > 0 && !pick.missed ? `✓ ${placed} queued · ${where}` : where;
   // Ten Manufactories took twenty-odd taps, one pick each (2026-12-17 playtest): one press fills every open plot.
-  const all = pick.candidates.length > 1
-    ? `<button type="button" class="v2s-btn v2t-pick-all" data-v2-plot-pick="all">Build on all ${pick.candidates.length} open plots</button>`
+  const all = allCount > 1
+    ? `<button type="button" class="v2s-btn v2t-pick-all" data-v2-plot-pick="all">Build ${allCount} — ${allCount === pick.candidates.length ? "every open plot" : "all you can afford"}</button>`
     : "";
   return `<div class="v2t-pick-bar">
     <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
@@ -87,7 +89,9 @@ const renderBar = (deps: HudV2Deps): void => {
   const town = pick && deps.state.tiles.get(pick.townKey);
   const action = town && plotAction(deps, town, pick.actionId);
   if (pick && action) {
-    writeHtml(TOWN_PLOT_PICK_HOST_ID, townPlotPickBarHtml(pick, action));
+    const type = repeatablePlotBuilding(pick.actionId);
+    const allCount = type ? affordablePlotBuilds(deps.state, type, pick.candidates.length) : 0;
+    writeHtml(TOWN_PLOT_PICK_HOST_ID, townPlotPickBarHtml(pick, action, allCount));
     return;
   }
   stop();
@@ -156,32 +160,54 @@ const confirm = (deps: HudV2Deps): void => {
   const before = buildPlacedPresses().count;
   runTileActionOn(deps, actionId, pick.chosenKey, undefined);
   if (buildPlacedPresses().count === before) return;
-  // Stay on the map with the next open plot framed, so the next one is a single tap.
-  const rest = pick.candidates.filter((key) => key !== pick.chosenKey);
+  // A building a town can hold many of: stay on the map with the next open plot framed, so the next one is a
+  // single tap. The rest are re-checked cheaply (taken, lost or queued meanwhile drop out); Build here still
+  // checks the framed one in full.
+  if (!repeatablePlotBuilding(pick.actionId)) return;
+  const rest = pick.candidates.filter((key) => {
+    const tile = key !== pick.chosenKey ? deps.state.tiles.get(key) : undefined;
+    return Boolean(tile && townPlotOpen(deps.state, town, tile));
+  });
   const next = rest[0];
   if (!next || screen.id !== "town" || townScreenKeys()?.townKey !== pick.townKey) return;
   setTownPlotPlacement({ ...pick, candidates: rest, chosenKey: next, missed: false, placed: (pick.placed ?? 0) + 1 }, onPlotTap(deps));
   renderBar(deps);
 };
 
-/** Build on all: every open plot the pick shows, chosen one first, in one press. */
+/** Not enough coin or manpower for one more: say so, rather than that no plot is open. */
+const reportUnaffordable = (deps: HudV2Deps, town: Tile, actionId: string): void => {
+  const label = plotAction(deps, town, actionId)?.label.replace(/^Build /, "") ?? "building";
+  pushFeed(deps.state, `Not enough coin or manpower for another ${label}.`, "error", "warn");
+};
+
+/** Build on all: every open plot the pick shows that the player can pay for, chosen one first, in one press. */
 const buildAll = (deps: HudV2Deps): void => {
   const pick = townPlotPlacement();
-  if (!pick) return;
+  const type = pick && repeatablePlotBuilding(pick.actionId);
+  if (!pick || !type) return;
+  const limit = affordablePlotBuilds(deps.state, type, pick.candidates.length);
   stop();
   const keys = [pick.chosenKey, ...pick.candidates.filter((key) => key !== pick.chosenKey)];
-  const placed = runTownPlotBuilds(deps, pick.actionId as TileActionDef["id"], keys);
+  const placed = runTownPlotBuilds(deps, pick.actionId as TileActionDef["id"], keys, limit);
   const town = deps.state.tiles.get(pick.townKey);
-  if (placed === 0 && town) reportNoPlot(deps, town);
+  if (placed === 0 && town) {
+    if (limit === 0) reportUnaffordable(deps, town, pick.actionId);
+    else reportNoPlot(deps, town);
+    renderTownScreen(deps);
+  }
   deps.renderHud();
 };
 
 /** Place on every open plot (the town screen's button, on any screen size): the same as Build on all. */
 export const placeOnAllPlots = (deps: HudV2Deps, actionId: string): void => {
   const town = openTown(deps);
-  if (!town || !plotAction(deps, town, actionId)) return;
-  const keys = townPlotCandidates(deps, town, actionId as TileActionDef["id"]).map(keyOf);
-  const placed = keys.length > 0 ? runTownPlotBuilds(deps, actionId as TileActionDef["id"], keys) : 0;
+  const type = repeatablePlotBuilding(actionId);
+  if (!town || !type || !plotAction(deps, town, actionId)) return;
+  const keys = townRingKeys(deps, town);
+  const limit = affordablePlotBuilds(deps.state, type, keys.length);
+  if (limit === 0) return reportUnaffordable(deps, town, actionId);
+  // The batch checks each plot as it reaches it and stops once `limit` are placed.
+  const placed = runTownPlotBuilds(deps, actionId as TileActionDef["id"], keys, limit);
   if (placed === 0) reportNoPlot(deps, town);
   else deps.renderHud();
 };

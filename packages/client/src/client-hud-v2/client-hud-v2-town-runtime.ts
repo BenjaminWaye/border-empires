@@ -105,6 +105,13 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
   return steps;
 };
 
+/** Open plots (empty, garrisoned, nothing queued) in the town's ring; gates "Place on every open plot". */
+const townOpenPlotCount = (state: HudV2Deps["state"], town: Tile): number => {
+  const busy = new Set([...state.developmentQueue.map((entry) => entry.tileKey), ...state.settleProgressByTile.keys(), ...state.autoSettleTargets]);
+  const plots = townBuildPlots(state.tiles, town, state.me, busy);
+  return plots ? townPlotCounts(plots).open : 0;
+};
+
 export const renderTownScreen = (deps: HudV2Deps): void => {
   if (screen.id !== "town" || !current) return;
   const town = deps.state.tiles.get(current.townKey);
@@ -138,6 +145,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     dormantHere: townDormantRows(deps.state, town),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
+    openPlots: townOpenPlotCount(deps.state, town),
     foodFixLabel: foodFixLabel(),
     biota,
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
@@ -368,14 +376,15 @@ const reopenTown = (deps: HudV2Deps, town: Tile, selection: string | undefined, 
 };
 
 /**
- * Builds `actionId` on each of `plotKeys` (the town's open plots, in order) in one go, the way that many Place
- * presses would, stopping at the first the game refuses (coin or manpower spent, queue full). The town's menu
- * and screen are drawn once at the end, not per plot. Returns how many went through.
+ * Builds `actionId` on the first `limit` of `plotKeys` (the town's plots, in order) that can take it, the way
+ * that many Place presses would, stopping early at the first the game refuses (queue full). Plots are checked
+ * one at a time as the batch reaches them, so it stops looking once `limit` are placed. The town screen is
+ * drawn once at the end; each queued build still redraws the HUD as a single press does. Returns how many went.
  */
-export const runTownPlotBuilds = (deps: HudV2Deps, actionId: TileActionDef["id"], plotKeys: readonly string[]): number => {
+export const runTownPlotBuilds = (deps: HudV2Deps, actionId: TileActionDef["id"], plotKeys: readonly string[], limit: number): number => {
   const saved = current;
   const town = saved && deps.state.tiles.get(saved.townKey);
-  if (screen.id !== "town" || !saved || !town) return 0;
+  if (screen.id !== "town" || !saved || !town || limit <= 0) return 0;
   const selection = screen.townBuildSelection;
   const category = screen.townCategory;
   const menu = deps.state.tileActionMenu;
@@ -383,6 +392,7 @@ export const runTownPlotBuilds = (deps: HudV2Deps, actionId: TileActionDef["id"]
   placingTownBuild = true;
   try {
     for (const key of plotKeys) {
+      if (placed >= limit) break;
       const plot = deps.state.tiles.get(key);
       if (!plot || !townPlotTakes(deps, town, plot, actionId)) continue;
       const before = buildPlacedPresses().count;
@@ -395,12 +405,13 @@ export const runTownPlotBuilds = (deps: HudV2Deps, actionId: TileActionDef["id"]
     }
   } finally {
     placingTownBuild = false;
+    // Even if a build threw: never leave the selection and menu aimed at a plot under an open town screen.
+    const presses = buildPlacedPresses();
+    placeFlash = nextPlaceFlash(placeFlash, { went: placed > 0, outcome: presses.outcome }, actionId, Date.now());
+    if (placeFlashTimer) clearTimeout(placeFlashTimer);
+    placeFlashTimer = placed > 0 && placeFlash ? setTimeout(() => renderTownScreen(deps), BUILD_PLACED_FLASH_MS + 50) : undefined;
+    reopenTown(deps, town, selection, category);
   }
-  const presses = buildPlacedPresses();
-  placeFlash = nextPlaceFlash(placeFlash, { went: placed > 0, outcome: presses.outcome }, actionId, Date.now());
-  if (placeFlashTimer) clearTimeout(placeFlashTimer);
-  placeFlashTimer = placed > 0 && placeFlash ? setTimeout(() => renderTownScreen(deps), BUILD_PLACED_FLASH_MS + 50) : undefined;
-  reopenTown(deps, town, selection, category);
   return placed;
 };
 

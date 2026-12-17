@@ -28,13 +28,19 @@ const hub: Tile = {
 const plot = (x: number, y: number): Tile => ({ x, y, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
 const PLOTS = [plot(6, 5), plot(6, 6), plot(4, 5), plot(4, 4)];
 
-const setup = (compact: boolean, opts: { refuseAfter?: number } = {}) => {
+type SetupOpts = { refuseAfter?: number; manpower?: number; building?: { id: TileActionDef["id"]; label: string; type: "MANUFACTORY" | "CENSUS_HALL" } };
+
+const setup = (compact: boolean, opts: SetupOpts = {}) => {
   document.body.innerHTML = `<div id="${SCREEN_HOST_ID}"></div>`;
   document.body.classList.toggle("hud-v2-compact", compact);
   const state = createInitialState();
   state.me = "me";
+  // Manufactory: 0 coin, 150 manpower each (structure-costs.ts).
+  state.manpower = opts.manpower ?? 10_000;
+  state.gold = 10_000;
   for (const tile of [hub, ...PLOTS]) state.tiles.set(`${tile.x},${tile.y}`, tile);
-  const manufactory: TileActionDef = { id: "build_manufactory", label: "Build Manufactory", cost: "300 coin" };
+  const building = opts.building ?? { id: "build_manufactory", label: "Build Manufactory", type: "MANUFACTORY" as const };
+  const manufactory: TileActionDef = { id: building.id, label: building.label, cost: "150 manpower" };
   const buildView: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [manufactory], crystal: [] };
   const sent: string[] = [];
   const opened: string[] = [];
@@ -61,7 +67,7 @@ const setup = (compact: boolean, opts: { refuseAfter?: number } = {}) => {
         townOnMenuHidden(undefined);
         if (opts.refuseAfter !== undefined && sent.length >= opts.refuseAfter) return;
         if (queueDevelopmentAction(state, { kind: "BUILD", tileKey: key, x: tile.x, y: tile.y,
-          label: "Manufactory", optimisticKind: "MANUFACTORY", payload: { type: "BUILD_STRUCTURE", x: tile.x, y: tile.y, structureType: "MANUFACTORY" } },
+          label: building.label, optimisticKind: building.type, payload: { type: "BUILD_STRUCTURE", x: tile.x, y: tile.y, structureType: building.type } },
           { renderHud: vi.fn(), pushFeed: vi.fn() })) {
           sent.push(key);
           announceBuildPlaced({ pushFeed: vi.fn() }, "BUILD_STRUCTURE", "Manufactory", "queued", {});
@@ -106,7 +112,7 @@ describe("building many plot buildings in a town", () => {
   it("phone: Build on all fills every open plot in one press", () => {
     const { sent, click } = setup(true);
     click(ROW);
-    expect(document.querySelector('[data-v2-plot-pick="all"]')?.textContent).toBe("Build on all 4 open plots");
+    expect(document.querySelector('[data-v2-plot-pick="all"]')?.textContent).toBe("Build 4 — every open plot");
     click('[data-v2-plot-pick="all"]');
     expect([...sent].sort()).toEqual(PLOTS.map((t) => `${t.x},${t.y}`).sort());
     expect(picking()).toBe(false);
@@ -148,6 +154,37 @@ describe("building many plot buildings in a town", () => {
     expect(sent).toEqual(["6,5"]);
     expect(screen.townBuildSelection).toBe("build_manufactory");
     expect(screen.townCategory).toBe(category);
+  });
+
+  // Review of #3340: a batch must not outrun the player's manpower -- queued builds reserve nothing on the
+  // client, so every build past what they can pay for would be refused by the server when its turn came.
+  it("fills only as many plots as the player can pay for", () => {
+    const { sent, click } = setup(true, { manpower: 320 });
+    click(ROW);
+    expect(document.querySelector('[data-v2-plot-pick="all"]')?.textContent).toBe("Build 2 — all you can afford");
+    click('[data-v2-plot-pick="all"]');
+    expect(sent).toHaveLength(2);
+  });
+
+  it("says it is short of manpower, not out of plots, when it can pay for none", () => {
+    const { deps, sent, click } = setup(false, { manpower: 100 });
+    click(ROW);
+    click('[data-v2-place-all="build_manufactory"]');
+    expect(sent).toEqual([]);
+    expect(JSON.stringify(deps.state.feed)).toContain("Not enough coin or manpower for another Manufactory");
+  });
+
+  // Review of #3340: one-per-town buildings were offered on every plot (each copy past the first refused by the
+  // server), and Build here kept the pick open for a second copy.
+  it("offers no fill and closes the pick for a one-per-town building", () => {
+    const { sent, click } = setup(true, { building: { id: "build_census_hall", label: "Build Census Hall", type: "CENSUS_HALL" } });
+    click('[data-v2-build-pick="build_census_hall"]');
+    expect(document.querySelector('[data-v2-plot-pick="all"]')).toBeNull();
+    click('[data-v2-plot-pick="confirm"]');
+    expect(sent).toHaveLength(1);
+    expect(picking()).toBe(false);
+    expect(screen.id).toBe("town");
+    expect(document.querySelector("[data-v2-place-all]")).toBeNull();
   });
 
   it("Place stops looking at plots once it has found one", () => {
