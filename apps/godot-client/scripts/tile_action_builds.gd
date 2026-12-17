@@ -46,8 +46,8 @@ func rows(index: int, state: Dictionary, _standing: Array) -> Array:
 ## first through the server's continuation (CLAIM_CONTINUATION_SET).
 func run(index: int, type: String) -> void:
 	var session := base.session
-	if type == "RELAY_BEACON" and base.more != null:
-		base.more.orders.select.place.begin("RELAY_BEACON", index)
+	if type in ["RELAY_BEACON", "HYDROWORKS"] and base.more != null:  # HYDROWORKS: range square + Confirm first (triggerBuildForStructureType)
+		base.more.orders.select.place.begin(type, index)
 		return
 	var state := session.tile(index)
 	if String(state.get("ownershipState", "")) == "FRONTIER" and not type in SIEGE_TIERS:

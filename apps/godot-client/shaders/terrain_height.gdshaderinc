@@ -18,6 +18,8 @@ uniform sampler2D facet_tex : filter_linear, repeat_enable;
 uniform sampler2D range_tex : filter_linear, repeat_enable;
 // Share of land round each tile (r: near, g: far), for the Diorama coast.
 uniform sampler2D coast_tex : filter_linear, repeat_enable;
+// Land guard (WorldShore): 1 on land tiles, easing to 0 inside the sea tile beside them.
+uniform sampler2D shore_tex : filter_linear, repeat_enable;
 uniform vec2 world_size = vec2(640.0, 320.0);
 // 1 in the Diorama look: mountains become taller, sharper ridged massifs.
 // Mirrored by WorldData.height_at when its diorama_relief is set.
@@ -99,7 +101,10 @@ float shore_cut(vec2 xz, float land_height) {
 	vec2 share = coast_share_raw(xz);
 	// A wide shallow shelf, then a short decisive drop to the open-sea floor.
 	float seabed = -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, share.g)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, share.g), 1.2);
-	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.r);
+	// Land tiles are 100% land: the shore shaping stays in water tiles. Mirrors WorldShore.
+	float guard = textureLod(shore_tex, xz / world_size, 0.0).r;
+	float land = mix(land_height, max(land_height, 0.03), guard);
+	return seabed + (land - seabed) * max(smoothstep(0.3, 0.86, share.r), guard);
 }
 
 // x: height, y: ridge (0..1, 1 on crests), z: mountain mask, w: base height.

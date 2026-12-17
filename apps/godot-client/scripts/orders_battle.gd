@@ -73,7 +73,7 @@ func mark(index: int, label: String) -> void:
 func resolved(index: int, combat: Dictionary) -> void:
 	var won := bool(combat.get("attackerWon", false))
 	if won and String(combat.get("defenderOwnerId", "")) == session.self_id:
-		orders.map.flash_lost(index)
+		return  # our tile lost: FxwBattleFlash flashes it from the ownership change (fxw_layer.gd, M21)
 	else:
 		# Other fights: the brass ring alone, no words.
 		mark(index, "")
@@ -88,10 +88,7 @@ func _on_raw(type: String, body: Dictionary) -> void:
 			mark(orders.state.index_of(body.get("target")), "Attack sent")
 		"FRONTIER_RESULT":
 			mark(orders.state.index_of(body.get("target")), "+1 tile")
-		"MUSTER_CAPTURED":
-			_floats.append({"index": orders.state.index_of(body), "text": "+%d manpower" % int(body.get("gained", body.get("amount", 0))), "color": Color("7fe08a"), "at": Time.get_ticks_msec()})
-		"MUSTER_LOST":
-			_floats.append({"index": orders.state.index_of(body), "text": "−%d manpower" % int(body.get("amount", 0)), "color": Color("ff4a3d"), "at": Time.get_ticks_msec()})
+		# MUSTER_CAPTURED / MUSTER_LOST: the floating badges are FxwFloatingText (fxw_layer.gd, M20).
 
 
 func _process(_delta: float) -> void:

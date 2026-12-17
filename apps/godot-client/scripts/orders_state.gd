@@ -24,6 +24,8 @@ var world: WorldData
 var flags := {}
 ## Tile index -> [overlay key, overlay] for our builds going up or coming down.
 var builds := {}
+## Same shape for every visible site, whoever owns it (the web draws crew, crates and pods for all of them).
+var sites := {}
 ## Tile index -> true for our working Aether Towers.
 var towers := {}
 ## commandId -> {origin, target (tile indices), startAt, resolvesAt, type}.
@@ -217,11 +219,17 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 			towers[index] = true
 		else:
 			towers.erase(index)
+		var seen: Array = []
+		for key: String in BUILD_KEYS:
+			var overlay: Variant = state.get(key)
+			if overlay is Dictionary and String(overlay.get("status", "")) in ["under_construction", "removing"]:
+				seen = [key, overlay]
+		if seen.is_empty():
+			sites.erase(index)
+		else:
+			sites[index] = seen
 		if String(state.get("ownerId", "")) == session.self_id:
-			for key: String in BUILD_KEYS:
-				var overlay: Variant = state.get(key)
-				if overlay is Dictionary and String(overlay.get("status", "")) in ["under_construction", "removing"]:
-					building = [key, overlay]
+			building = seen
 		if building.is_empty():
 			if builds.erase(index):
 				touched = true

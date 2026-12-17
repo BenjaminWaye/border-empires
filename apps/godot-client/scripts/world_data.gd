@@ -44,6 +44,8 @@ var heights := PackedFloat32Array()
 var ground_heights := PackedFloat32Array()
 ## Share of land round each tile: near, far. See prepare_diorama_ground.
 var coast := PackedFloat32Array()
+## Land guard field: 1 on land tiles, easing to 0 inside the sea tile beside them (WorldShore).
+var shore_ramp := PackedByteArray()
 ## Seamless relief noise, sampled identically here and in the terrain shader.
 var relief_image: Image
 var smooth_image: Image
@@ -383,7 +385,10 @@ func shore_cut(wx: float, wz: float, land_height: float) -> float:
 	var share := coast_share_raw(wx, wz)
 	# A wide shallow shelf, then a short decisive drop to the open-sea floor.
 	var seabed := -0.04 - 0.26 * (1.0 - smoothstep(0.12, 0.5, share.y)) - 1.4 * pow(1.0 - smoothstep(0.02, 0.14, share.y), 1.2)
-	return seabed + (land_height - seabed) * smoothstep(0.3, 0.86, share.x)
+	# Land tiles are 100% land: the shore shaping stays in water tiles (WorldShore).
+	var guard := WorldShore.ramp(self, wx, wz)
+	var land := lerpf(land_height, maxf(land_height, WorldShore.LAND_FLOOR), guard)
+	return seabed + (land - seabed) * maxf(smoothstep(0.3, 0.86, share.x), guard)
 
 
 ## Share of land round a point on the bent coast: x close up, y far out.
@@ -445,6 +450,7 @@ func prepare_diorama_ground() -> void:
 				for d in range(-reach, reach + 1):
 					sum += across[posmod(y + d, height) * width + x] * weights[d + reach]
 				coast[(y * width + x) * 2 + pass_index] = sum / total
+	shore_ramp = WorldShore.build(self)
 
 
 func describe(index: int) -> Dictionary:

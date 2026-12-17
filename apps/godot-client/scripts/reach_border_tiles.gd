@@ -24,12 +24,13 @@ var world: WorldData
 var _tint_material := StandardMaterial3D.new()
 var _strip_material := StandardMaterial3D.new()
 var _hatch_material := ShaderMaterial.new()
+var _front_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	name = "ReachBorderTiles"
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for material: StandardMaterial3D in [_tint_material, _strip_material]:
+	for material: StandardMaterial3D in [_tint_material, _strip_material, _front_material]:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -41,6 +42,7 @@ func _ready() -> void:
 	_hatch_material.set_shader_parameter("opacity", HATCH_OPACITY)
 	_hatch_material.render_priority = 2
 	_strip_material.render_priority = 3
+	_front_material.render_priority = 4
 
 
 static func is_dormant(tile: Dictionary) -> bool:
@@ -90,25 +92,78 @@ func rebuild(dormant: Array, pockets: Array) -> void:
 		var hatch := _begin()
 		hatch.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 		var strips := _begin()
+		var rims := _begin()
+		var fills := _begin()
+		var has_front := false
 		for entry: Array in pockets:
 			var at: Vector2i = entry[0]
 			_patch(hatch, Rect2(at.x, at.y, 1, 1), entry[1].srgb_to_linear(), entry[2].srgb_to_linear(), true)
 			var edges: Array = entry[4]
 			var mark := Color(entry[3], EDGE_OPACITY)
+			var front: Array = entry[5] if entry.size() > 5 else []
+			if not front.is_empty():
+				# The spikes front line replaces the plain strips (ReachIncursionFront).
+				has_front = true
+				var seat := _hill_seat(at, edges)
+				for piece: Dictionary in front:
+					_fan(rims, at, piece["outline"], Color(entry[3], 1.0), seat)
+					_fan(fills, at, piece["points"], Color(entry[1], 1.0), seat)
+				continue
 			if edges[0]: _patch(strips, Rect2(at.x, at.y, 1, EDGE_WIDTH), mark, Color.BLACK, false)
 			if edges[1]: _patch(strips, Rect2(at.x + 1 - EDGE_WIDTH, at.y, EDGE_WIDTH, 1), mark, Color.BLACK, false)
 			if edges[2]: _patch(strips, Rect2(at.x, at.y + 1 - EDGE_WIDTH, 1, EDGE_WIDTH), mark, Color.BLACK, false)
 			if edges[3]: _patch(strips, Rect2(at.x, at.y, EDGE_WIDTH, 1), mark, Color.BLACK, false)
 		hatch.commit(array_mesh)
 		array_mesh.surface_set_material(array_mesh.get_surface_count() - 1, _hatch_material)
-		strips.commit(array_mesh)
-		array_mesh.surface_set_material(array_mesh.get_surface_count() - 1, _strip_material)
+		# A tool with no triangles adds no surface, so only style one that was added.
+		_commit(strips, array_mesh, _strip_material)
+		if has_front:
+			_commit(rims, array_mesh, _strip_material)
+			_commit(fills, array_mesh, _front_material)
 	mesh = array_mesh if array_mesh.get_surface_count() > 0 else null
 	visible = mesh != null
 
 
 func draw_calls() -> int:
 	return mesh.get_surface_count() if visible and mesh != null else 0
+
+
+## A convex tile-local polygon as a fan over the ground (the web's flat quads, draped).
+func _fan(tool: SurfaceTool, at: Vector2i, polygon: PackedVector2Array, color: Color, seat := NAN) -> void:
+	var points: Array[Vector3] = []
+	for p in polygon:
+		var x := at.x + 0.5 + p.x
+		var z := at.y + 0.5 + p.y
+		points.append(Vector3(x, seat if not is_nan(seat) else maxf(world.height_at(x, z), 0.0) + RISE + 0.004, z))
+	for i in range(1, points.size() - 1):
+		for v: Vector3 in [points[0], points[i], points[i + 1]]:
+			tool.set_color(color)
+			tool.add_vertex(v)
+
+
+## tileBorderTopY: on a hill tile the flat front line sits on the highest point of the
+## border along its open sides (N, E, S, W), so a ridge running into the next hill never
+## buries it. NAN off hills, where each point just follows the ground.
+func _hill_seat(at: Vector2i, edges: Array) -> float:
+	var index := world.index_of(at.x, at.y)
+	if world.hills[index] != 1:
+		return NAN
+	var any: bool = edges[0] or edges[1] or edges[2] or edges[3]
+	var top := -INF
+	for i in 11:
+		var f := i / 10.0
+		if not any or edges[0]: top = maxf(top, world.height_at(at.x + f, at.y))
+		if not any or edges[2]: top = maxf(top, world.height_at(at.x + f, at.y + 1.0))
+		if not any or edges[3]: top = maxf(top, world.height_at(at.x, at.y + f))
+		if not any or edges[1]: top = maxf(top, world.height_at(at.x + 1.0, at.y + f))
+	return maxf(top, 0.0) + RISE + 0.004
+
+
+static func _commit(tool: SurfaceTool, array_mesh: ArrayMesh, material: Material) -> void:
+	var before := array_mesh.get_surface_count()
+	tool.commit(array_mesh)
+	if array_mesh.get_surface_count() > before:
+		array_mesh.surface_set_material(array_mesh.get_surface_count() - 1, material)
 
 
 static func _begin() -> SurfaceTool:

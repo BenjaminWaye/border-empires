@@ -49,8 +49,10 @@ func _init(at: Vector3, started_ms: float) -> void:
 	position = at
 	started_at = started_ms
 	_textures()
-	if ResourceLoader.exists(MODEL):
+	_model = BldAfcRig.make(ModelLibrary.new(), _modules())  # M57: arms and bays unfold after impact
+	if _model == null and ResourceLoader.exists(MODEL):
 		_model = (load(MODEL) as PackedScene).instantiate()
+	if _model != null:
 		_model.position.y = DROP_HEIGHT
 		add_child(_model)
 	_streak_mesh = _cylinder(0.85, 0.85, 1.0, _material("#ffb066", _streak))
@@ -66,6 +68,15 @@ func _init(at: Vector3, started_ms: float) -> void:
 	_power_on = _sprite("#7fe8ff", 3.4)
 	_power_on.position.y = 0.5
 	_build_smoke()
+
+
+## The landing AFC's docked modules (DropSite.moduleIds).
+static func _modules() -> Array:
+	var drop := AfcJoinDrop.current
+	if drop == null or drop.index < 0:
+		return []
+	var afc: Variant = drop.game.session.tile(drop.index).get("afc")
+	return afc.get("modules", []) if afc is Dictionary and afc.get("modules") is Array else []
 
 
 func age_ms(now_ms: float) -> float:
@@ -85,6 +96,9 @@ func step(now_ms: float, pad_y: float) -> bool:
 		position.y = pad_y
 		if _model != null:
 			_model.position.y = 0.0
+		if _model is BldAfcRig:  # afcJoinDeploymentPose
+			var pose := BldAfc.join_pose(landed)
+			(_model as BldAfcRig).set_pose(pose.x, pose.y)
 		for node: MeshInstance3D in [_streak_mesh, _streak_core, _head_glow, _burn_cone, _burn_glow, _ground_blast]:
 			_fade(node, 0.0)
 		_touchdown(landed)

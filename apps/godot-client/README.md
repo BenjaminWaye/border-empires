@@ -8,10 +8,10 @@ a spike and is not part of any deploy. It can play on a real game server (see Li
 
 | Real | Demo or approximate |
 |---|---|
-| World: terrain, biomes, hills, forests, resources, towns, docks, rivers and natural wonders from the shared worldgen (`tools/export-world.mts`) | Territory: empires grow from real fair-spawn sites by a toy loop in `scripts/territory.gd`, not the game's rules |
+| World: terrain, biomes, hills, forests, resources, towns, docks, rivers and relic sites from the shared worldgen (`tools/export-world.mts`) | Territory: empires grow from real fair-spawn sites by a toy loop in `scripts/territory.gd`, not the game's rules |
 | Models: towns (all five tiers), forests, mountains, docks, deposits, AFC and every structure, exported from the three.js client's own factories (`tools/export-models.mts`) | Town tiers and the structures around each capital are picked by hash, not from game state |
-| Camera, tile picking, HUD, minimap, tap-to-select and "Expand here" | Natural wonders keep their exact geometry but their animated shaders are replaced by flat materials |
-| | Terrain, water and rivers are new Godot shaders, not ports of the three.js ones, in a stylised faceted look that matches the low-poly models; the map does not wrap |
+| Camera, tile picking, HUD, minimap, tap-to-select and "Expand here" | |
+| | Terrain, water and rivers are new Godot shaders, not ports of the three.js ones, in a stylised faceted look that matches the low-poly models |
 | | Ownership is drawn as diagonal dashes inside a solid outline; garrisoned tiles get a solid fill. Which tiles are garrisoned is a demo rule (within 3 tiles of the capital) |
 | | Grass tufts are off by default; pass `--grass` to draw them |
 | | Mountains are sculpted terrain relief (ridged noise, rock strata, snow line). The game's low-poly mountain models are still exported; pass `--mountain-models` to draw them instead |
@@ -148,7 +148,7 @@ With `--diorama`, mountains are drawn as sculpted rock when `baked/` exists
 
     node apps/godot-client/tools/bake-rock.mjs [minX minZ maxX maxZ]
 
-It runs the web slice's massif code (`packages/client/src/client-map-3d-diorama`:
+It runs the massif code kept from the retired web Diorama spike (`tools/rock-source/`:
 flat-sided crags carved by droplet erosion, then chipped pieces) over the
 mountain tiles of `data/world.json`, breaks the rock into upright slabs,
 rebuilds it as peaks with crests, gullies, beds and a scree foot
@@ -218,8 +218,8 @@ cut-up login message, as staging and production expect.
   player's figures, standings, tech, diplomacy and a chronicle, and sends
   commands. Nothing is applied before the server says so.
 - **Scene**: `scripts/live_game.gd` clears the storm and brings in trees,
-  stones and deposits as tiles are revealed, and draws towns, docks, AFCs,
-  wonders and structures (`scripts/sites.gd`).
+  stones and deposits as tiles are revealed, and draws towns, docks, AFCs
+  and structures (`scripts/sites.gd`) and relic sites (`scripts/wld_relics.gd`).
 - **Tile panel**: `scripts/tile_actions.gd` decides what to offer; the
   structure catalogue is `data/structures.json`, exported with
   `tools/export-catalog.mts`.

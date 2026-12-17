@@ -16,6 +16,8 @@ func _initialize() -> void:
 	RockChunksTest.run(world, _check)
 	ForestLayersTest.run(_check)
 	WorldWrapTest.run(world, _check)
+	WorldShoreTest.run(world, _check)
+	RefineryRulesTest.run(_check)
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

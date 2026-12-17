@@ -31,6 +31,19 @@ func parts(model: String) -> Array:
 	return found
 
 
+## Parts for the live map: a town's get its web animation (TownAnim); every
+## other model is parts(). The growth effect keeps using parts(), which stay
+## plain StandardMaterial3D meshes.
+func live_parts(model: String) -> Array:
+	if not model.begins_with("town-"):
+		return parts(model)
+	var found: Array = []
+	var plain := parts(model)
+	for index in plain.size():
+		found.append([TownAnim.mesh(model, plain[index][0], index), plain[index][1]])
+	return found
+
+
 func _one_green(mesh: Mesh) -> Mesh:
 	var out := ArrayMesh.new()
 	for surface in mesh.get_surface_count():

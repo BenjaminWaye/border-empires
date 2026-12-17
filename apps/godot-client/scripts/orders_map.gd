@@ -108,6 +108,7 @@ func setup(hub: Orders) -> void:
 	add_child(_highlight)
 	add_child(crowd)
 	hub.targeting.changed.connect(_draw_targets)
+	add_child(CombatMapLayer.new(hub))  # wrecks, marines, marches, arrow, insignia, supply, in-flight outlines
 
 
 func ground(index: int, lift := 0.1) -> Vector3:
@@ -301,8 +302,12 @@ func _draw_progress(keep: Dictionary, now: float, mine: Color) -> void:
 		OrdersMapKit.fill_settle(marker, mine, maxf(0.04, progress))
 		keep["set:%d" % index] = marker
 		crowd.wanderers(ground(index, 0.0), index % world.width, index / world.width, maxi(2, roundi(2 + progress * 16)), 0.84, Time.get_ticks_msec())
-	for index: int in state.builds:
-		var overlay: Dictionary = state.builds[index][1]
+	var drawn := 0
+	for index: int in state.sites:
+		drawn += 1
+		if drawn > 96:  # MAX_CONSTRUCTION_SITES
+			break
+		var overlay: Dictionary = state.sites[index][1]
 		var ends := float(overlay.get("completesAt", 0))
 		var began := float(overlay.get("startedAt", ends - 300000.0))
 		if ends <= began:
@@ -316,7 +321,9 @@ func _draw_progress(keep: Dictionary, now: float, mine: Color) -> void:
 		var crates := 4 - steps_done % 4 if building else steps_done % 4 + 1
 		var crew := clampi(roundi(float(overlay.get("manpower", 50)) / 12.5), 4, 12)
 		var stalled := paused or fraction >= 1.0
-		crowd.site(ground(index, 0.0), index % world.width, index / world.width, SITE_HEIGHT, phase + 1 if building else 4 - phase, crates, crew, float(overlay.get("pausedAt", ends)) if stalled else now)
+		BldxPods.track(index, state.sites[index][0], overlay, phase, building, stalled, ground(index, 0.0), began, ends)  # M34: the AFC flies a parts pod at each new phase
+		var fort: bool = state.sites[index][0] == "fort"  # FORT_CONSTRUCTION_LAYOUT: the stack and crew stay inside the walls
+		crowd.site(ground(index, 0.0), index % world.width, index / world.width, BldxSites.height_at(index, SITE_HEIGHT), phase + 1 if building else 4 - phase, 0 if BldxPods.awaiting(index) else crates, crew, float(overlay.get("pausedAt", ends)) if stalled else now, Vector2(-0.17, -0.33) if fort else Vector2(-0.4, -0.4), 0.56 if fort else 0.84)
 	for index: int in state.incoming:
 		var left := float(state.incoming[index]["resolvesAt"]) - now
 		if not _incoming_seen.has(index):

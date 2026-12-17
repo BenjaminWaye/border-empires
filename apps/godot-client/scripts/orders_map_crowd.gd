@@ -63,7 +63,7 @@ func soldiers(centre: Vector3, wx: int, wy: int, fill: float, advance: bool, now
 
 ## A construction site: scaffold posts and bars up to the built bands, the
 ## parts stack and the crew (registerConstructionScaffold, construction-crew).
-func site(centre: Vector3, wx: int, wy: int, height: float, bands: int, crates: int, crew: int, crew_ms: float) -> void:
+func site(centre: Vector3, wx: int, wy: int, height: float, bands: int, crates: int, crew: int, crew_ms: float, stack := Vector2(-0.4, -0.4), span := 0.84) -> void:
 	var top := height * bands / 4.0 + 0.05
 	for cx: float in [-0.3, 0.3]:
 		for cz: float in [-0.3, 0.3]:
@@ -74,8 +74,8 @@ func site(centre: Vector3, wx: int, wy: int, height: float, bands: int, crates: 
 			_pending[_bars].append(Transform3D(Basis.from_scale(Vector3(0.6, 1, 1)), centre + Vector3(0, level, edge)))
 			_pending[_bars].append(Transform3D(Basis(Vector3.UP, PI / 2) * Basis.from_scale(Vector3(0.6, 1, 1)), centre + Vector3(edge, level, 0)))
 	for c in crates:
-		_put(_crates, centre + Vector3(-0.4, 0, -0.4) + CRATE_SLOTS[c])
-	wanderers(centre, wx, wy, crew, 0.84, crew_ms)
+		_put(_crates, centre + Vector3(stack.x, 0, stack.y) + CRATE_SLOTS[c])
+	wanderers(centre, wx, wy, crew, span, crew_ms)
 
 
 func _put(layer: MultiMeshInstance3D, at: Vector3) -> void:

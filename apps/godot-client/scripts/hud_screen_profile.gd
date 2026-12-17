@@ -182,11 +182,14 @@ static func _when(epoch_ms: float) -> String:
 ## whether each is held.
 func _charges_panel() -> Control:
 	if not (_charges is Dictionary):
+		_charges = ChargeState.of(session).payload  # a push that arrived before this screen listened
+	if not (_charges is Dictionary):
 		return P.note_panel("House Charges", "Your House's sealed charges arrive once your AFC has landed.")
 	var all := as_array(_charges.get("charges"))
 	if all.is_empty():
 		return P.note_panel("House Charges", "No charges for this world.")
 	var made := P.panel("House Charges")
+	made[1].add_child(ChargeManage.button(session, game, host))  # "Manage charges" leads, glowing after the Charges panel's note
 	made[1].add_child(P.none("Secret goals near your landing · hold them at season end"))
 	var lines: Array = []
 	for charge: Variant in all:

@@ -1,7 +1,9 @@
 class_name BuildCatalogRefinery
 extends RefCounted
 ## The refinery field search (client-refineries/refinery-field-options.ts on
-## the shared rules of packages/shared/src/refineries/): for a town and a
+## the shared rules of packages/shared/src/refineries/, ported in
+## refinery_rules*.gd; the Gives line reads the local status of
+## bldy_refinery_view.gd): for a town and a
 ## refinery type, every field of that resource within REACH land steps of
 ## the town: eligible (linked to the town by our land and free), taken (another
 ## of our refineries processes it) or unlinked (in reach over any land only),
@@ -14,7 +16,6 @@ const BOOSTER_SLOTS_PER_TILE := 1  # REFINERY_BOOSTER_SLOTS_PER_TILE
 const FIELDS := {"TITANIUM_REFINERY": "TITANIUM", "UMBRITE_REFINERY": "UMBRITE", "CRYSTAL_REFINERY": "GEMS"}
 const BOOSTERS := {"TITANIUM_REFINERY": "TITANIUM_SMELTER", "UMBRITE_REFINERY": "UMBRITE_DISTILLERY", "CRYSTAL_REFINERY": "CRYSTAL_CUTTER"}
 const NAMES := {"TITANIUM": "Titanium", "UMBRITE": "Umbrite", "GEMS": "Gems"}
-const STEPS := [Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(1, 0), Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1)]
 
 var state: BuildCatalogState
 var session: LiveSession
@@ -32,74 +33,123 @@ func per_tile(type: String, town: int) -> int:
 	return SLOTS_PER_TILE + (BOOSTER_SLOTS_PER_TILE if _active_booster(String(BOOSTERS.get(type, "")), town) else 0)
 
 
-## refineryGivesFact (client-hud-v2-refinery-gives.ts) from the wire status
-## (economicStructure.refinery): [value, tone], or [] when `index` holds no refinery.
+## refineryGivesFact (client-hud-v2-refinery-gives.ts) on the local refinery
+## status (bldy_refinery_view.gd, the shared rules): [value, tone], or [] when
+## `index` holds no refinery.
 func gives(index: int) -> Array:
 	var works: Variant = session.tile(index).get("economicStructure")
 	var type := String(works.get("type", "")) if works is Dictionary else ""
 	if not FIELDS.has(type):
 		return []
-	var resource: String = FIELDS[type]
-	var name := "Crystal" if resource == "GEMS" else String(NAMES[resource])
-	var boosted := _active_booster(String(BOOSTERS[type]), state.assigned_town(index))
-	var rate := ["+%d %s slots per garrisoned field tile" % [SLOTS_PER_TILE + (BOOSTER_SLOTS_PER_TILE if boosted else 0), name], ""]
-	var status := String(works.get("status", ""))
-	var wire: Variant = works.get("refinery")
-	if not _mine(index) or not (wire is Dictionary):
-		return ["+%d %s slots per garrisoned field tile" % [SLOTS_PER_TILE, name], ""] if not _mine(index) else rate
-	if status == "inactive":
-		return ["Nothing · switched off", "warn"]
-	if status != "active":
-		return rate
-	if wire.has("unassigned"):
-		return ["Nothing · no field", "warn"]
-	if not bool(wire.get("linked", false)):
-		return ["Nothing · link broken", "warn"]
-	if not wire.has("fieldX"):
-		return rate
-	var field := _field(world.index_of(int(wire["fieldX"]), int(wire["fieldY"])), resource)
-	var processed := field.filter(func(at: int) -> bool: return _mine(at) and String(session.tile(at).get("ownershipState", "")) == "SETTLED").size()
-	if processed == 0:
-		return ["Nothing · garrison its %s field" % name, "warn"]
-	return ["+%d %s slots · %d/%d field tiles garrisoned" % [processed * (SLOTS_PER_TILE + (BOOSTER_SLOTS_PER_TILE if boosted else 0)), name, processed, field.size()], ""]
+	var view := BldyRefineryView.new(session)
+	return BldyRefineryView.gives(type, _mine(index), String(works.get("status", "")), view.status(index))
 
 
-## {id, anchor, count, garrisoned, distance, status, reason, gain, full, per_tile}, eligible first.
-func options(type: String, town: int) -> Array:
+## refineryFieldOptions on the shared rules (refinery_rules*.gd):
+## {id, anchor, count, garrisoned, distance, status, reason, gain, full, per_tile},
+## eligible first, then taken, then unlinked, each nearest first.
+func options(type: String, town: int, exclude := -1) -> Array:
 	var resource := String(FIELDS.get(type, ""))
-	var taken := {}
-	for index: int in session.own_structures:
-		var other: Variant = session.tile(index).get("economicStructure")
-		if not (other is Dictionary) or String(other.get("type", "")) != type or not (other.get("refineryField") is Dictionary):
+	var view := BldyRefineryView.new(session)
+	var rules := view.rules
+	var centre := xy(town)
+	var town_key := RefineryRules.key_of(centre.x, centre.y)
+	if rules.tile_at(centre.x, centre.y).is_empty() or resource == "":
+		return []
+	var near: Array = []  # myRefineriesNearTown: ours within REACH * 2 + the widest ring
+	var span := RefineryRules.REACH_LAND_TILES * 2 + RefineryRules.MAX_SUPPORT_RING_RADIUS
+	for index: int in session.own_works:
+		if not RefineryRules.is_refinery_type(String(session.own_works[index])):
 			continue
-		var id := _field_id(world.index_of(int(other["refineryField"].get("x", 0)), int(other["refineryField"].get("y", 0))), resource)
-		if id != "":
-			taken[id] = index
-	var slots := per_tile(type, town)
+		var at := xy(index)
+		if absi(WorldWrap.delta(Vector2(centre), Vector2(at), Vector2(world.width, world.height)).x) <= span and absi(WorldWrap.delta(Vector2(centre), Vector2(at), Vector2(world.width, world.height)).y) <= span:
+			near.append(rules.tile_at(at.x, at.y))
+	var exclude_key := RefineryRules.key_of(xy(exclude).x, xy(exclude).y) if exclude >= 0 else ""
+	var me_id := session.self_id
+	var taken := RefineryRulesChoice.taken_field_ids(rules, me_id, near, view.resolve, exclude_key)
+	var holders := {}
+	for tile: Dictionary in near:
+		var record: Dictionary = tile["economicStructure"]
+		if not (record.get("refineryField") is Dictionary) or RefineryRules.key_of(int(tile["x"]), int(tile["y"])) == exclude_key or not RefineryRulesEval.can_hold_field(tile, view.resolve):
+			continue
+		var resolved := RefineryRulesEval.effective_field(rules, me_id, record["refineryField"], RefineryRules.RESOURCE_BY_TYPE[String(record["type"])])
+		if not resolved.is_empty() and not holders.has(resolved["field"]["id"]):
+			holders[resolved["field"]["id"]] = tile
+	var boosted := RefineryRulesEval.town_has_booster(rules, me_id, town_key, RefineryRules.BOOSTER_BY_RESOURCE[resource], view.resolve)
+	var slots := SLOTS_PER_TILE + (BOOSTER_SLOTS_PER_TILE if boosted else 0)
 	var out: Array = []
 	var seen := {}
-	for held: bool in [true, false]:
-		var reach := _reach(town, held)
-		var tiles := reach.keys().filter(func(index: int) -> bool: return _resource(index) == resource)
-		tiles.sort_custom(func(a: int, b: int) -> bool: return reach[a] < reach[b] or (reach[a] == reach[b] and _before(a, b)))
-		for index: int in tiles:
-			var id := _field_id(index, resource)
-			if seen.has(id):
-				continue
-			seen[id] = true
-			var field := _field(index, resource)
-			var garrisoned := field.filter(func(tile: int) -> bool: return _mine(tile) and String(session.tile(tile).get("ownershipState", "")) == "SETTLED").size()
-			var option := {"id": id, "anchor": index, "count": field.size(), "garrisoned": garrisoned, "distance": int(reach[index]), "status": "eligible", "reason": "", "gain": garrisoned * slots, "full": field.size() * slots, "per_tile": slots}
-			if not held:
-				option["status"] = "unlinked"
-				option["reason"] = "Not linked: join it to this town with your land within %d tiles" % REACH if field.any(_mine) else "Not linked: claim the field and a land path to it"
-			elif taken.has(id):
-				option["status"] = "taken"
-				option["reason"] = "Processed by your refinery at %s" % _at(taken[id])
-			out.append(option)
+	var make := func(field: Dictionary, anchor_x: int, anchor_y: int, distance: int) -> Dictionary:
+		var garrisoned := 0
+		for tile: Dictionary in field["tiles"]:
+			if RefineryRules.is_settled_of(tile, me_id):
+				garrisoned += 1
+		return {"id": field["id"], "anchor": at_xy(anchor_x, anchor_y), "count": field["tiles"].size(), "garrisoned": garrisoned, "distance": distance, "status": "eligible", "reason": "",
+			"gain": garrisoned * slots, "full": field["tiles"].size() * slots, "per_tile": slots}
+	for eligible: Dictionary in RefineryRulesChoice.eligible_fields(rules, me_id, type, town_key, taken):
+		var field := rules.field_at(eligible["anchorX"], eligible["anchorY"], resource)
+		seen[field["id"]] = true
+		var option: Dictionary = make.call(field, eligible["anchorX"], eligible["anchorY"], eligible["distance"])
+		if eligible["taken"]:
+			option["status"] = "taken"
+			var holder: Variant = holders.get(field["id"])
+			option["reason"] = "Processed by your refinery at (%d, %d)" % [holder["x"], holder["y"]] if holder is Dictionary else "Processed by another of your refineries"
+		out.append(option)
+	var reach := _land_reach(rules, centre)
+	var reached: Array = []
+	for key: String in reach:
+		var tile := rules.tile_by_key(key)
+		if String(tile.get("resource", "")) == resource:
+			reached.append({"tile": tile, "distance": int(reach[key])})
+	reached.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["distance"] < b["distance"] or (a["distance"] == b["distance"] and RefineryRules.tile_before(a["tile"], b["tile"])))
+	for entry: Dictionary in reached:
+		var field := rules.field_at(int(entry["tile"]["x"]), int(entry["tile"]["y"]), resource)
+		if seen.has(field["id"]):
+			continue
+		seen[field["id"]] = true
+		var option: Dictionary = make.call(field, int(entry["tile"]["x"]), int(entry["tile"]["y"]), entry["distance"])
+		var any_held := false
+		for tile: Dictionary in field["tiles"]:
+			any_held = any_held or RefineryRules.held_by(tile, me_id)
+		option["status"] = "unlinked"
+		option["reason"] = "Not linked: join it to this town with your land within %d tiles" % REACH if any_held else "Not linked: claim the field and a land path to it"
+		out.append(option)
 	var rank := {"eligible": 0, "taken": 1, "unlinked": 2}
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank[a["status"]] < rank[b["status"]] or (rank[a["status"]] == rank[b["status"]] and int(a["distance"]) < int(b["distance"])))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if rank[a["status"]] != rank[b["status"]]:
+			return rank[a["status"]] < rank[b["status"]]
+		return a["distance"] < b["distance"] if a["distance"] != b["distance"] else String(a["id"]) < String(b["id"]))
 	return out
+
+
+## landReachFromTown: land steps from the town over any LAND (ownership ignored) within REACH.
+func _land_reach(rules: RefineryRules, town: Vector2i) -> Dictionary:
+	var distances := {RefineryRules.key_of(town.x, town.y): 0}
+	var queue: Array = [rules.tile_at(town.x, town.y)]
+	var head := 0
+	while head < queue.size():
+		var tile: Dictionary = queue[head]
+		head += 1
+		var distance := int(distances[RefineryRules.key_of(int(tile["x"]), int(tile["y"]))])
+		if distance >= REACH:
+			continue
+		for key: String in rules.neighbor_keys(int(tile["x"]), int(tile["y"])):
+			if distances.has(key):
+				continue
+			var neighbor := rules.tile_by_key(key)
+			if neighbor.is_empty() or String(neighbor.get("terrain", "")) != "LAND":
+				continue
+			distances[key] = distance + 1
+			queue.append(neighbor)
+	return distances
+
+
+func at_xy(x: int, y: int) -> int:
+	return world.index_of(posmod(x, world.width), posmod(y, world.height))
+
+
+func xy(index: int) -> Vector2i:
+	return Vector2i(index % world.width, index / world.width)
 
 
 ## The field sheet's rows (refinery-choice-sheet.ts): label and slot gain, the field's facts, why not.
@@ -134,63 +184,3 @@ func _active_booster(booster: String, town: int) -> bool:
 		if works is Dictionary and String(works.get("type", "")) == booster and String(works.get("status", "")) == "active" and _mine(entry[0]) and String(tile.get("ownershipState", "")) == "SETTLED" and state.assigned_town(entry[0]) == town:
 			return true
 	return false
-
-
-func _resource(index: int) -> String:
-	var given := String(session.tile(index).get("resource", ""))
-	if given != "":
-		return given
-	var code: int = world.resource[index]
-	return String(WorldData.RESOURCE_NAMES[code]).to_upper() if code < WorldData.RESOURCE_NAMES.size() else ""
-
-
-func _step(index: int, step: Vector2i) -> int:
-	return world.index_of(posmod(index % world.width + step.x, world.width), posmod(index / world.width + step.y, world.height))
-
-
-## Land steps from the town over our held land (`held`) or over any land.
-func _reach(town: int, held: bool) -> Dictionary:
-	var distances := {town: 0}
-	var queue: Array = [town]
-	var head := 0
-	while head < queue.size():
-		var index: int = queue[head]
-		head += 1
-		if int(distances[index]) >= REACH:
-			continue
-		for step: Vector2i in STEPS:
-			var next := _step(index, step)
-			if distances.has(next) or world.terrain[next] != WorldData.TERRAIN_LAND:
-				continue
-			if held and not (_mine(next) and String(session.tile(next).get("ownershipState", "")) in ["FRONTIER", "SETTLED"]):
-				continue
-			distances[next] = int(distances[index]) + 1
-			queue.append(next)
-	return distances
-
-
-## refineryFieldAt: the 8-connected deposit tiles of one resource.
-func _field(index: int, resource: String) -> Array:
-	var found: Array = [index]
-	var keys := {index: true}
-	var head := 0
-	while head < found.size():
-		var tile: int = found[head]
-		head += 1
-		for step: Vector2i in STEPS:
-			var next := _step(tile, step)
-			if not keys.has(next) and _resource(next) == resource:
-				keys[next] = true
-				found.append(next)
-	return found
-
-
-## A field's id: its lowest tile (x, then y).
-func _field_id(index: int, resource: String) -> String:
-	if _resource(index) != resource:
-		return ""
-	var best := -1
-	for tile: int in _field(index, resource):
-		if best < 0 or _before(tile, best):
-			best = tile
-	return _at(best)

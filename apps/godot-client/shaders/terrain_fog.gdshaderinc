@@ -7,6 +7,14 @@
 uniform sampler2D explored_tex : filter_linear, repeat_enable;
 uniform sampler2D fog_noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float fog_enabled = 0.0;
+// Remembered (fogged) tiles: r is 1 on land the player has seen but no longer
+// sees (WldFogWash). The web lays a slate wash over them
+// (client-map-3d-fogged-mist/client-map-3d-fog-overlays.ts: FOGGED_WASH at
+// FOGGED_WASH_OPACITY, client-unexplored-storm-palette.ts).
+uniform sampler2D fogged_tex : filter_linear, repeat_enable;
+uniform float fogged_enabled = 0.0;
+const vec3 FOGGED_WASH = vec3(0.0685, 0.0887, 0.117);  // #4a5460, linear
+const float FOGGED_WASH_OPACITY = 0.55;
 
 // The web's survey edge (client-map-3d-unexplored-storm-shader.ts,
 // client-unexplored-storm-palette.ts): the contour sits ~a quarter tile into
@@ -54,6 +62,11 @@ float storm_tone(vec2 at, vec2 drift) {
 
 // view_distance: tiles from the camera to this point.
 void apply_storm(inout vec3 albedo, inout vec3 emission, vec2 xz, float view_distance) {
+	if (fogged_enabled > 0.5) {
+		float fogged = texture(fogged_tex, xz / world_size).r * FOGGED_WASH_OPACITY;
+		albedo = mix(albedo, FOGGED_WASH, fogged);
+		emission *= 1.0 - fogged;
+	}
 	vec4 storm = storm_field(xz);
 	if (storm.x + storm.y + storm.z <= 0.0) return;
 	vec2 drift = vec2(TIME * 0.006, TIME * 0.004);

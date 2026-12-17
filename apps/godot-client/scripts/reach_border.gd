@@ -334,9 +334,21 @@ func _place_tiles(window: Rect2) -> void:
 			n = WorldWrap.tile(n, Vector2i(world.width, world.height))
 			var held: bool = String(session.tile(world.index_of(n.x, n.y)).get("ownerId", "")) == pocket[0]
 			edges.append(not held)
-		pockets.append([at, theirs, ReachBorderTiles.hatch_mine(theirs, _owner_color(pocket[1])), ReachBorderTiles.mark_color(theirs), edges])
+		var front: Array = ReachIncursionFront.pieces(Vector2i(world.width, world.height), x, y, _kind_at.bind(at, String(pocket[0]), String(pocket[1])))
+		pockets.append([at, theirs, ReachBorderTiles.hatch_mine(theirs, _owner_color(pocket[1])), ReachBorderTiles.mark_color(theirs), edges, front])
 	meshes.set_dead(dead)
 	tiles_layer.rebuild(dormant, pockets)
+
+
+## incursionNeighbourKindAt: what sits (dx, dy) from a pocket tile held by `pusher`.
+func _kind_at(dx: int, dy: int, at: Vector2i, pusher: String, me: String) -> String:
+	var n := WorldWrap.tile(at + Vector2i(dx, dy), Vector2i(world.width, world.height))
+	var index := world.index_of(n.x, n.y)
+	var owner := String(session.tile(index).get("ownerId", ""))
+	if owner == pusher:
+		var in_reach := _my_reach.has(n) if me == session.self_id else String(session.tile(index).get("reachOwnerId", "")) == me
+		return "pocket" if in_reach else "rival"
+	return "mine" if owner == me else "other"
 
 
 func draw_calls() -> int:

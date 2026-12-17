@@ -20,13 +20,14 @@ const SCRIPTS := {
 	"Deal": "res://scripts/hud_screen_deal.gd",
 	"Messages": "res://scripts/hud_screen_messages.gd",
 	"Crest": "res://scripts/hud_screen_cosmetics.gd",
+	"Charges": "res://scripts/hud_screen_charges.gd",
 	"Economy": "res://scripts/hud_panel_economy.gd",
 	"Integrity": "res://scripts/hud_panel_integrity.gd",
 	"Manpower": "res://scripts/hud_panel_manpower.gd",
 }
 
 ## Bubble the HUD lights for each screen (client-hud-v2-nav.ts).
-const BUBBLES := {"Manifest": "manifest", "Towns": "towns", "Town": "towns", "AFC": "afc", "Diplomacy": "diplomacy", "Deal": "diplomacy", "Messages": "diplomacy", "Ranks": "ranks", "Chronicle": "chronicle", "Profile": "self", "Crest": "self"}
+const BUBBLES := {"Manifest": "manifest", "Towns": "towns", "Town": "towns", "AFC": "afc", "Diplomacy": "diplomacy", "Deal": "diplomacy", "Messages": "diplomacy", "Ranks": "ranks", "Chronicle": "chronicle", "Profile": "self", "Crest": "self", "Charges": "self"}
 
 var session: LiveSession
 var game: LiveGame

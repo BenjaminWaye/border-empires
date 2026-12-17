@@ -56,6 +56,7 @@ func setup(world_data: WorldData, owner_texture: Texture2D) -> void:
 		material.set_shader_parameter("diorama_relief", 1.0)
 		material.set_shader_parameter("beach_tex", _scan("aerial_beach_01_diff"))
 		material.set_shader_parameter("coast_tex", ImageTexture.create_from_image(Image.create_from_data(world.width, world.height, false, Image.FORMAT_RGF, world.coast.to_byte_array())))
+		material.set_shader_parameter("shore_tex", ImageTexture.create_from_image(WorldShore.image(world)))
 		material.set_shader_parameter("live_marks", 1.0 if live_marks else 0.0)
 		material.set_shader_parameter("dash_marks", 0.0 if live_marks else 1.0)
 	if realistic:
@@ -95,6 +96,11 @@ func _bake_hills() -> void:
 	bake.shader = load("res://shaders/hill_bake.gdshader")
 	bake.set_shader_parameter("hill_tex", material.get_shader_parameter("hill_tex"))
 	bake.set_shader_parameter("world_size", Vector2(world.width, world.height))
+	bake.set_shader_parameter("pad_count", mini(WorldHills.pads.size(), WorldHills.MAX_PADS))  # M59: AFC pads cut the hills
+	if not WorldHills.pads.is_empty():
+		var padded := WorldHills.pads.duplicate()
+		padded.resize(WorldHills.MAX_PADS)
+		bake.set_shader_parameter("pads", padded)
 	quad.material = bake
 	viewport.add_child(quad)
 	add_child(viewport)

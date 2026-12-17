@@ -3,7 +3,7 @@ extends Node3D
 ## Diorama look: forests as soft round-crowned trees. A crown is a cloud of
 ## small leaf-cluster cards, each turned to face the camera and lit as part of
 ## one smooth rounded crown, so the scene's own sun shades it from any heading.
-## Ported from packages/client/src/client-map-3d-diorama/diorama-leaf-card-trees.ts.
+## Ported from the web Diorama spike's diorama-leaf-card-trees.ts (spike deleted 2026-12-17).
 ## Purely visual, placed from tile data; nothing here is a photograph.
 
 const BLOCK := 24
@@ -23,6 +23,9 @@ var _materials := {}
 var _pending := {}
 var _seed := 0
 var _clearing := {}
+## M57/M59: AFC pad centres (world tile coords); no tree stands within PAD_RADIUS of one.
+var _pads: Array = []
+const PAD_RADIUS := 1.65
 
 
 ## capitals and sites are tile indices: forests open into a clearing round a
@@ -78,6 +81,45 @@ func open_site(index: int) -> void:
 	_open_round(index, 1, 0.75, 0.75)
 
 
+## An AFC's footprint (the web clears the forest under its 3x3 pad): drops
+## every tree already standing within PAD_RADIUS of the centre and keeps later
+## plantings out. Runs once per new AFC; scans only the tree blocks near it.
+func clear_pad(index: int) -> void:
+	var center := Vector2(index % world.width + 0.5, index / world.width + 0.5)
+	for pad: Vector2 in _pads:
+		if pad == center:
+			return
+	_pads.append(center)
+	for child in get_children():
+		var instance := child as MultiMeshInstance3D
+		if instance == null or instance.multimesh == null:
+			continue
+		var box := instance.get_aabb()
+		if center.x < box.position.x - 2.0 or center.x > box.end.x + 2.0 or center.y < box.position.z - 2.0 or center.y > box.end.z + 2.0:
+			if absf(center.x - world.width) > 4.0 and absf(center.y - world.height) > 4.0 and center.x > 4.0 and center.y > 4.0:
+				continue
+		var multimesh := instance.multimesh
+		for i in multimesh.instance_count:
+			var at := multimesh.get_instance_transform(i)
+			if _in_pad(at.origin.x, at.origin.z, center):
+				multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), at.origin))
+
+
+func _in_pad(px: float, pz: float, center: Vector2) -> bool:
+	var dx := absf(px - center.x)
+	var dz := absf(pz - center.y)
+	dx = minf(dx, world.width - dx)
+	dz = minf(dz, world.height - dz)
+	return dx <= PAD_RADIUS and dz <= PAD_RADIUS
+
+
+func _padded(px: float, pz: float) -> bool:
+	for pad: Vector2 in _pads:
+		if _in_pad(px, pz, pad):
+			return true
+	return false
+
+
 ## A tile's trees: a jittered 4 x 4 grid with a few gaps, so crowns overlap
 ## into one canopy without standing in rows.
 func _plant(x: int, y: int, jungle: bool) -> int:
@@ -96,8 +138,8 @@ func _plant(x: int, y: int, jungle: bool) -> int:
 		var px := x + (i % 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1320 + i) - 0.5) * 0.26
 		var pz := y + (i / 4 + 0.5) / 4.0 + (WorldData.hash01(x, y, 1340 + i) - 0.5) * 0.26
 		var ground := world.height_at(px, pz)
-		# No trees up on a mountain flank.
-		if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
+		# No trees up on a mountain flank, or under an AFC.
+		if ground > 0.36 or world.rock_rise(px, pz) > 0.02 or (not _pads.is_empty() and _padded(px, pz)):
 			continue
 		# The outline is worn back unevenly, so it never follows the tile line.
 		var depth := _forest_depth(px, pz)
@@ -157,7 +199,7 @@ func _straggle(index: int) -> int:
 			var px := cx + (WorldData.hash01(x, y, 1520 + i) - 0.5) * 0.36
 			var pz := cz + (WorldData.hash01(x, y, 1540 + i) - 0.5) * 0.36
 			var ground := world.height_at(px, pz)
-			if ground > 0.36 or world.rock_rise(px, pz) > 0.02:
+			if ground > 0.36 or world.rock_rise(px, pz) > 0.02 or (not _pads.is_empty() and _padded(px, pz)):
 				continue
 			var fir := WorldData.hash01(x, y, 1560 + i) < 0.08 + smoothstep(0.47, 0.57, world.relief(x * 0.06 + 0.71, y * 0.06 + 0.13)) * 0.86
 			var height := (0.5 if fir else 0.37) * lerpf(0.65, 1.1, WorldData.hash01(x, y, 1580 + i))

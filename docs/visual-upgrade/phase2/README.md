@@ -1,5 +1,9 @@
 # Phase 2: Diorama slice, first pass (2026-12-14)
 
+> Retired 2026-12-17: the web slice, its Storybook stories and textures were
+> deleted. The massif code the Godot mountain bake uses lives on unchanged in
+> `apps/godot-client/tools/rock-source/`. Paths below are historical.
+
 A fixed 20x20-tile coastline in the three.js client, in the picked Diorama
 direction. Style reference: `../key-art/round2/3-diorama-frontier.jpg`.
 

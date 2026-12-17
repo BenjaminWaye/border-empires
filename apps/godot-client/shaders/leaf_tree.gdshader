@@ -10,6 +10,13 @@ uniform vec3 lit_color = vec3(0.13, 0.25, 0.05);
 uniform vec3 shade_color = vec3(0.022, 0.075, 0.035);
 uniform vec3 sun_direction = vec3(-0.6, 0.5, 0.6);
 
+// Remembered land (WldFogWash): trees and peaks are multiplied by the web's
+// FOGGED_FEATURE_TINT (#9aa4af) where the land is fogged.
+uniform sampler2D fogged_tex : hint_default_black, filter_linear, repeat_enable;
+uniform float fogged_enabled = 0.0;
+uniform vec2 fogged_world = vec2(640.0, 320.0);
+const vec3 FOGGED_FEATURE_TINT = vec3(0.323, 0.371, 0.431);
+varying vec2 world_xz;
 varying vec4 look;
 varying float trunk;
 varying vec3 crown_normal;
@@ -33,6 +40,7 @@ void vertex() {
 	// The card bulges a little toward its own edges, so a clump is round too.
 	crown_normal = normalize(NORMAL + spread * 0.9);
 	look = vec4(UV2.x, card.z, card.w, INSTANCE_CUSTOM.r);
+	world_xz = VERTEX.xz;  // world_vertex_coords: already world space
 }
 
 void fragment() {
@@ -74,5 +82,9 @@ void fragment() {
 		// Sky light reaches the top of a crown, not its underside.
 		AO = mix(0.25, 1.0, smoothstep(-0.4, 0.7, crown.y)) * mix(0.6, 1.0, smoothstep(0.3, 0.7, look.x));
 		AO_LIGHT_AFFECT = 0.25;
+	}
+	if (fogged_enabled > 0.5) {
+		float f = texture(fogged_tex, world_xz / fogged_world).r;
+		ALBEDO *= mix(vec3(1.0), FOGGED_FEATURE_TINT, f);
 	}
 }

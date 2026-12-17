@@ -19,6 +19,13 @@ var box := Rect2()
 ## Frames the explored land (the HUD's minimap); off shows the whole world.
 var follow_explored := false
 var _explored_count := -1
+var _relics_seen := -1
+
+
+func _process(_delta: float) -> void:
+	if _relics_seen != MinimapRelics.revision and has_node("Frame"):
+		_relics_seen = MinimapRelics.revision
+		get_node("Frame").queue_redraw()
 
 
 func setup(world_data: WorldData, territory: Territory) -> void:
@@ -124,6 +131,7 @@ func _draw_frame(frame: Control) -> void:
 	var half := Vector2(_extent, _extent * 0.6)
 	var rect := Rect2((cam - half - box.position) * scale, (half * 2.0 * scale).max(Vector2(2, 2)))
 	var ui := maxf(1.0, size.x / 220.0)
+	MinimapRelics.draw(frame, box, size, world)  # relic badges (M70)
 	frame.draw_rect(rect, Color(1.0, 240 / 255.0, 180 / 255.0, 0.95), false, 1.5 * ui)
 	frame.draw_circle((cam - box.position) * scale, 2.8 * ui, Color("#ffd166"), true, -1.0, true)
 

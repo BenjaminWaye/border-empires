@@ -23,6 +23,8 @@ signal notice(text: String, kind: String, tile: int)
 ## Any server message, for screens that follow something specific.
 signal raw(type: String, body: Dictionary)
 signal attack_preview(body: Dictionary)
+## A message went out on an open socket (type and its own fields); cast effects start from it.
+signal sent(type: String, fields: Dictionary)
 
 const CHUNK_SIZE := 64
 const RESOURCE_CODES := {"UMBRITE": 1, "FARM": 2, "GEMS": 3, "TITANIUM": 4, "FISH": 5, "LUXURY_BIOTA": 6, "PRECURSOR_SALVAGE": 7}
@@ -89,6 +91,8 @@ var afc_tiles := {}
 var own_works := {}
 var town_tiles := {}
 var waystation_tiles := {}
+var observatory_tiles := {}
+var prospect_tiles := {}
 ## AFC upgrade state and scout charges (the AFC screen reads them).
 var afc := HudScreenAfcState.new()
 var _joined := false
@@ -151,7 +155,7 @@ func name_of(player_id: String) -> String:
 func bind(world_data: WorldData, territory_state: Territory) -> void:
 	world = world_data
 	territory = territory_state
-	var seen := _decode_runs(player.get("exploredTiles", {}))
+	var seen := ExploredRuns.decode(player.get("exploredTiles", {}), world.width, world.height)
 	for index in seen:
 		explored[index] = true
 	if not seen.is_empty():
@@ -168,25 +172,6 @@ func bind(world_data: WorldData, territory_state: Territory) -> void:
 			if tiles[index].get("ownerId", "") == self_id:
 				home = index
 				break
-
-
-## Explored memory arrives as alternating run lengths over y * width + x,
-## starting with an unexplored run.
-func _decode_runs(record: Variant) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	if not (record is Dictionary) or int(record.get("width", 0)) != world.width or int(record.get("height", 0)) != world.height:
-		return out
-	var cell := 0
-	var on := false
-	var limit := world.width * world.height
-	for run: Variant in record.get("runs", []):
-		var length := maxi(int(run), 0)
-		if on:
-			for i in range(cell, mini(cell + length, limit)):
-				out.append(i)
-		cell += length
-		on = not on
-	return out
 
 
 ## Asks for the map round a point; the server sends what we may see there.
@@ -206,6 +191,8 @@ func send(type: String, fields := {}) -> void:
 		bulk.send(body)
 	else:
 		client.send(body)
+	if client.is_open():
+		sent.emit(type, fields)
 
 
 ## Sends a game command with its sequence number and id; returns the id.
@@ -217,6 +204,8 @@ func command(type: String, fields := {}) -> String:
 	body["commandId"] = id
 	_seq += 1
 	client.send(body)
+	if client.is_open():
+		sent.emit(type, fields)
 	return id
 
 
@@ -447,6 +436,7 @@ func _apply(incoming: Array, full: bool) -> void:
 		if String(entry.get("visibilityState", "")) == "UNEXPLORED":
 			continue
 		var state: Dictionary = {} if full or not tiles.has(index) else tiles[index]
+		state.erase("visibilityState")  # VISIBLE or omitted clears FOG (client-gateway-sync.ts)
 		for key: String in entry:
 			var value: Variant = entry[key]
 			var empty: bool = value == null or (value is String and value == "")

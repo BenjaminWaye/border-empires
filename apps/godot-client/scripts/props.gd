@@ -39,7 +39,6 @@ func setup(world_data: WorldData, territory_state: Territory) -> void:
 		_build_blocks()
 		_build_towns()
 		_build_docks()
-		_build_wonders()
 		_build_capitals()
 		_flush(self, 0.0)
 	_build_rivers()
@@ -64,7 +63,7 @@ func _ground(x: float, z: float) -> Vector3:
 	return Vector3(x, maxf(world.height_at(x, z), 0.0), z)
 
 
-func _place(model: String, x: int, y: int, yaw: float, scale := 1.0) -> void:
+func _place(model: String, x: int, y: int, yaw: float, scale := 1.0, offset := Vector2.ZERO) -> void:
 	if fog != null and not fog.is_explored(world.index_of(x, y)):
 		return
 	if diorama and model == "farmland-detailed":
@@ -72,7 +71,7 @@ func _place(model: String, x: int, y: int, yaw: float, scale := 1.0) -> void:
 	if not _pending.has(model):
 		_pending[model] = []
 	var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale)
-	_pending[model].append(Transform3D(basis, _ground(x + 0.5, y + 0.5)))
+	_pending[model].append(Transform3D(basis, _ground(x + 0.5 + offset.x, y + 0.5 + offset.y)))
 
 
 func _quarter_turn(x: int, y: int, salt: int) -> float:
@@ -137,6 +136,8 @@ func _place_tile_detail(x: int, y: int) -> void:
 				_place("%s-%d" % [DEPOSITS[kind], pick % 3], x, y, 0.0)
 			elif kind == 2:
 				_place("farmland-detailed", x, y, 0.0)
+			elif kind == 5:
+				_place_fishing(x, y)
 			elif world.is_forest(index):
 				var band := "tropical" if world.biome[index] == WorldData.BIOME_JUNGLE else "temperate"
 				if leaf_trees:
@@ -147,7 +148,13 @@ func _place_tile_detail(x: int, y: int) -> void:
 					_place("forest-%s-%d" % [band, pick % 6], x, y, _quarter_turn(x, y, 29))
 		_:
 			if world.resource[index] == 5:
-				_place("fishing-site", x, y, 0.0)
+				_place_fishing(x, y)
+
+
+## A fishing site faces its water and leans toward it (WldFishing).
+func _place_fishing(x: int, y: int) -> void:
+	var at := WldFishing.placement(world, x, y)
+	_place("fishing-site", x, y, at[0], 1.0, at[1])
 
 
 ## Town tier comes from the server in the real game; here it is demo data.
@@ -170,12 +177,6 @@ func _build_docks() -> void:
 				yaw = atan2(offset.x, offset.y)
 				break
 		_place("dock", x, y, yaw)
-
-
-func _build_wonders() -> void:
-	for wonder: Dictionary in world.wonders:
-		var index := int(wonder["index"])
-		_place("wonder-%s" % String(wonder["type"]).to_lower().replace("_", "-"), index % world.width, index / world.width, 0.0)
 
 
 ## An AFC on every demo capital with a ring of structures two tiles out.

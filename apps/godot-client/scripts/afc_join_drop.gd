@@ -264,7 +264,7 @@ func _inject_test() -> void:
 		return
 	print("afc drop test: fresh AFC on home tile ", at)
 	var now := int(session.now_ms())
-	var afc := {"ownerId": session.self_id, "status": "active", "activatedAt": now, "landedAt": now}
+	var afc := {"ownerId": session.self_id, "status": "active", "activatedAt": now, "landedAt": now, "modules": ["trade", "radar", "masonry"]}
 	FlowStore.write(SEEN_SECTION, "AFC_JOIN_DROP_%d" % now, false)
 	session.call("_on_message", "TILE_DELTA_BATCH", {"type": "TILE_DELTA_BATCH", "tiles": [{"x": at % game.world.width, "y": at / game.world.width, "afcJson": JSON.stringify(afc)}]})
 	game.host.rig.jump_to(Vector3(at % game.world.width + 0.5, 0.0, at / game.world.width + 0.5), 22.0, game.host.rig.yaw)

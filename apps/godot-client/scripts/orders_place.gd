@@ -121,6 +121,9 @@ func valid() -> bool:
 		return select.rows.afc_site_valid(tile, _replacement)
 	if structure == "RELAY_BEACON":
 		return beacon.valid(tile)
+	if structure == "HYDROWORKS":
+		var state := session.tile(tile)  # canBuildPlacementStructure: our settled, empty land
+		return String(state.get("ownerId", "")) == session.self_id and String(state.get("ownershipState", "")) == "SETTLED" and world.terrain[tile] == WorldData.TERRAIN_LAND and not (state.has("economicStructure") or state.has("town") or state.has("fort") or state.has("siegeBattery") or state.has("observatory") or state.has("afc") or state.has("dockId"))
 	return select.rows.call_down_charges() > 0 and select.rows.call_down_problem(tile) == ""
 
 
@@ -138,6 +141,13 @@ func confirm() -> void:
 	if not active:
 		return
 	var at := tile
+	if structure == "HYDROWORKS":
+		if not valid():
+			select.hud.toast("Cannot build here. The tile is no longer valid.", "", "warn")
+		else:
+			session.tile_command("BUILD_ECONOMIC_STRUCTURE", at, {"structureType": "HYDROWORKS"})
+		cancel()
+		return
 	if structure == "RELAY_BEACON":
 		var warning := beacon.confirm(at)
 		if not warning.is_empty():
@@ -164,7 +174,17 @@ func marks() -> Array:
 	if not active or tile < 0:
 		return []
 	if structure == "RELAY_BEACON":
-		return [] if valid() else [[tile, BLOCKED, 0.12, 0.65, 1.0]]
+		# An invalid spot shows its whole reach square (REACH_RADIUS_BY_KIND.OUTPOST: 2 * 5 + 1 tiles across); a valid one grows its reach (BeaconPlace).
+		return [] if valid() else [[tile, BLOCKED, 0.12, 0.65, float(ReachDisk.RADIUS["OUTPOST"] * 2 + 1)]]
+	if structure == "HYDROWORKS":
+		# The 21x21 range square (HYDROWORKS_RADIUS 10), and a green wash on each of our active Hydrogardens inside it.
+		var out: Array = [[tile, VALID if valid() else BLOCKED, 0.12, 0.65, 21.0]]
+		for index: int in session.own_works:
+			var spot := WorldWrap.delta(Vector2(tile % world.width, tile / world.width), Vector2(index % world.width, index / world.width), Vector2(world.width, world.height))
+			var built: Variant = session.tile(index).get("economicStructure")
+			if index != tile and absf(spot.x) <= 10.0 and absf(spot.y) <= 10.0 and built is Dictionary and String(built.get("type", "")) == "HYDROGARDEN" and String(built.get("status", "")) == "active" and not bool(session.tile(index).get("fogged", false)):
+				out.append([index, Color("50dc6e"), 0.42, 0.0, 0.92])
+		return out
 	return [[tile, VALID if valid() else BLOCKED, 0.12, 0.65, 3.0]]
 
 
@@ -176,6 +196,8 @@ func _render() -> void:
 		_label.text = beacon.label(tile)
 		beacon.show(tile)
 		select.pill.offer_fixed(tile, beacon.offer(tile), confirm)
+	elif structure == "HYDROWORKS":
+		_label.text = "Placing Hydroworks — click a tile to move, then confirm"
 	elif _recovery:
 		_label.text = "Call down AFC · %d gold · choose a tile, then confirm" % OrdersSelectRows.AFC_REPLACEMENT_COST
 	else:

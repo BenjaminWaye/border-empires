@@ -21,6 +21,9 @@ static func take(session: LiveSession, index: int, state: Dictionary, mine: bool
 	_index(session.own_works, index, mine and built is Dictionary, type)
 	_index(session.town_tiles, index, state.has("town"))
 	_index(session.waystation_tiles, index, state.get("waystation") is Dictionary)
+	# Every known Aether Tower and prospect-clue tile (the ambient map layers).
+	_index(session.observatory_tiles, index, state.get("observatory") is Dictionary)
+	_index(session.prospect_tiles, index, state.has("prospectSignature"))
 
 
 static func _index(book: Dictionary, index: int, present: bool, value: Variant = true) -> void:

@@ -1,5 +1,5 @@
 // The carved rock of the Diorama look, as a function of world position: the
-// web client's massif code (packages/client/src/client-map-3d-diorama: faceted
+// massif code from the retired web Diorama spike (now tools/rock-source: faceted
 // crags carved by droplet erosion, then the chipped-rock sculpt) run over an
 // exported world, then stood up into peaks. Shared by tools/bake-rock.mjs (one
 // rectangle, the demo world) and tools/bake-rock-chunks.mjs (any world, cut
@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const client = join(here, "../../../packages/client/src/client-map-3d-diorama");
+const client = join(here, "rock-source");
 const shim = pathToFileURL(join(here, "rock-bake-shim.mjs")).href;
 
 const hash = (x, z, salt) => {
@@ -87,7 +87,7 @@ export const loadRockSculpt = async (world, region) => {
   registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier.endsWith("diorama-slice-map.js")) return { url: shim, shortCircuit: true };
-      if (specifier.startsWith("./") && specifier.endsWith(".js") && context.parentURL?.includes("client-map-3d-diorama")) {
+      if (specifier.startsWith("./") && specifier.endsWith(".js") && context.parentURL?.includes("/rock-source/")) {
         return nextResolve(specifier.replace(/\.js$/, ".ts"), context);
       }
       return nextResolve(specifier, context);

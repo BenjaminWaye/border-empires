@@ -61,6 +61,8 @@ var _drawer := false
 ## bubbles, phone tab bar); CHROME_ORB keeps the desktop manpower orb (the web Town screen).
 const CHROME_NO_NAV := 1
 const CHROME_ORB := 2
+## CHROME_HIDE: a desktop screen that covers the bar and nav (the House Charges hand).
+const CHROME_HIDE := 4
 var _chrome_flags := 0
 var _show_stats := OS.get_cmdline_user_args().has("--stats")
 ## Food and Integrity read "…" until the first full player update or 15 s
@@ -268,6 +270,7 @@ func _layout() -> void:
 	_tile.set_compact(_phone)
 	_orb.set_compact(_phone)
 	_destinations.visible = not _phone and not (_chrome_flags & CHROME_NO_NAV)
+	_chrome.visible = _phone or not (_chrome_flags & CHROME_HIDE)
 	_tab_bar.visible = _phone and not (tile_open and not framed) and not (_chrome_flags & CHROME_NO_NAV)
 	_minimap_frame.visible = not _phone and _screen == ""
 	_right_column.visible = not framed

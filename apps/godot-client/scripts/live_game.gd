@@ -9,7 +9,7 @@ const SCENERY_MIN_BATCH := 48
 const SCENERY_MAX_WAIT_MS := 20000
 var _scenery_since := 0
 const TOWN_MODELS := {"SETTLEMENT": "town-settlement", "TOWN": "town-town", "CITY": "town-city", "GREAT_CITY": "town-great_city", "METROPOLIS": "town-metropolis"}
-const SLOTS := ["town", "dock", "afc", "wonder", "econ", "tower", "siege", "fort"]
+const SLOTS := ["town", "dock", "afc", "econ", "tower", "siege", "fort"]
 
 var host: Node
 var session: LiveSession
@@ -72,7 +72,13 @@ func setup(main: Node) -> void:
 	add_child(orders)  # muster orders, queues, in-flight markers, targeting, battles
 	orders.setup(self)
 	AfcJoinDrop.attach(self)  # a freshly landed AFC of ours drops from orbit
+	FxCasts.attach(self)  # cast effects, survey pings, module deliveries, strike camera shake
+	FxwLayer.attach(self)  # map layer M13-M21: bombard, siege fire, scorch, unsettle, town growth, floating text, battle flash
 	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
+	ChargeBubble.attach(self)  # sealed-charges bubble, docked orb, crest pointer (charge_*.gd)
+	AmbientLayers.attach(self)  # smoke, border dust, expand crews, tints, range rings, badges (ambient_*.gd)
+	WldLayers.attach(self)  # map layer M65-M79: watchtowers, waystations, harbours, support plots, fog wash...
+	BldSites.attach(self)  # map layer M57-M64: AFC modules, forts, siege, Aether Tower, Umbrite rig
 	_refresh_figures()
 
 
@@ -138,7 +144,7 @@ func _model_for(type: String) -> String:
 	return "structure-" + type.to_lower().replace("_", "-")
 
 
-## Draws what stands on a tile: town, dock, AFC, wonder and any structures.
+## Draws what stands on a tile: town, dock, AFC and any structures.
 ## Several things on one tile share it, each a little smaller.
 func _draw_site(index: int) -> void:
 	var state := session.tile(index)
@@ -151,26 +157,20 @@ func _draw_site(index: int) -> void:
 	var wanted := {}
 	var town: Dictionary = state.get("town", {})
 	var tier := String(town.get("populationTier", state.get("townPopulationTier", "")))
-	if TOWN_MODELS.has(tier):
+	if TOWN_MODELS.has(tier) and not FxwTownGrowth.hides(index):  # the growth (M17) owns the town while it plays
 		wanted["town"] = [TOWN_MODELS[tier], floorf(WorldData.hash01(x, y, 53) * 4.0) * PI * 0.5, 1.0]
 	if state.has("dockId"):
-		var yaw := 0.0
-		for offset: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]:
-			if world.in_bounds(x + offset.x, y + offset.y) and world.terrain[world.index_of(x + offset.x, y + offset.y)] != WorldData.TERRAIN_LAND:
-				yaw = atan2(offset.x, offset.y)
-				break
-		wanted["dock"] = ["dock", yaw, 1.0]
+		var facing := WldHarbour.facing(world, x, y)  # harbourFacingAt: first sea side S, E, N, W (wraps)
+		wanted["dock"] = ["dock", atan2(facing.x, facing.y), 1.0]
 	if state.has("afc") and not AfcJoinDrop.hides(index):  # the join drop owns the AFC while it plays
 		wanted["afc"] = ["afc", 0.0, 1.0]
-	var wonder: Variant = state.get("naturalWonder")
-	if wonder is Dictionary:
-		wanted["wonder"] = ["wonder-" + String(wonder.get("type", "")).to_lower().replace("_", "-"), 0.0, 1.0]
 	for pair: Array in [["economicStructure", "econ", ""], ["observatory", "tower", "OBSERVATORY"], ["siegeBattery", "siege", "SIEGE_BATTERY"], ["fort", "fort", "FORT"]]:
 		var overlay: Variant = state.get(pair[0])
 		if overlay is Dictionary:
 			var type := String(overlay.get("type", overlay.get("variant", pair[2])))
 			# A building still going up stands at two thirds height.
 			wanted[pair[1]] = [_model_for(type), 0.0, 0.66 if String(overlay.get("status", "")) == "under_construction" else 1.0]
+	BldSites.adjust(index, state, wanted)  # M57-M64: fort walls, dimmed tower, battery facing, AFC modules, Umbrite rig
 	var crowd := wanted.size()
 	var place := 0
 	for slot: String in SLOTS:
@@ -184,6 +184,8 @@ func _draw_site(index: int) -> void:
 			var angle := TAU * place / crowd + 0.6
 			offset = Vector2(cos(angle), sin(angle)) * 0.24
 			scale *= 0.58
+		if entry.size() > 3:
+			offset += entry[3]  # M61: a siege battery's recoil kick
 		sites.put(slot, index, entry[0], entry[1], scale, offset)
 		place += 1
 	# planetary-defense-camp-overlay.ts: an Insurgent camp (its SETTLED tile) is the pillbox

@@ -57,7 +57,7 @@ func flush() -> void:
 		var transforms: Array = _placed[model].values()
 		if not _nodes.has(model):
 			var made: Array = []
-			for part: Array in library.parts(model):
+			for part: Array in library.live_parts(model):
 				var multimesh := MultiMesh.new()
 				multimesh.transform_format = MultiMesh.TRANSFORM_3D
 				multimesh.mesh = part[0]

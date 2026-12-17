@@ -5,7 +5,7 @@ extends Node3D
 ## broken into chipped pieces), baked by tools/bake-rock.mjs. This builds a
 ## mesh over the baked height and lights and colours it from the baked maps:
 ## hollows fall dark, raised edges are worn pale, light falls in flat tones.
-## Ported from packages/client/src/client-map-3d-diorama/diorama-rock.ts.
+## Ported from the web Diorama spike's diorama-rock.ts (spike deleted 2026-12-17).
 
 const CELLS := 48
 const CHUNK := 8

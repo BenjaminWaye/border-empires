@@ -92,7 +92,37 @@ static func _hill_shape(tx: int, tz: int, flags: int, at: Vector2) -> float:
 	return maxf(0.0, plateau + mounds + rough) * 0.45 * (0.3 if flags & 32 != 0 else 1.0)
 
 
+## M59 (client-map-3d-afc-hill-cut.ts): AFC pad centres (world coordinates); the
+## hill is cut to ground within PAD_FULL tiles of one and fades back to the
+## normal dome by PAD_FADE (smoothstep). Mirrored in hill_bake.gdshader.
+const PAD_FULL := 1.65
+const PAD_FADE := 1.85
+const MAX_PADS := 48
+static var pads := PackedVector2Array()
+
+
+static func pad_mask(world: WorldData, wx: float, wz: float) -> float:
+	var best := 0.0
+	for pad in pads:
+		var dx := wx - pad.x
+		var dz := wz - pad.y
+		dx -= roundf(dx / world.width) * world.width
+		dz -= roundf(dz / world.height) * world.height
+		var d := sqrt(dx * dx + dz * dz)
+		if d <= PAD_FULL:
+			return 1.0
+		if d < PAD_FADE:
+			var t := 1.0 - (d - PAD_FULL) / (PAD_FADE - PAD_FULL)
+			best = maxf(best, t * t * (3.0 - 2.0 * t))
+	return best
+
+
 static func rise(world: WorldData, wx: float, wz: float) -> float:
+	var raw := _rise(world, wx, wz)
+	return raw if pads.is_empty() or raw <= 0.0 else raw * (1.0 - pad_mask(world, wx, wz))
+
+
+static func _rise(world: WorldData, wx: float, wz: float) -> float:
 	var tx := floori(wx)
 	var tz := floori(wz)
 	if world.hill_flags.is_empty():

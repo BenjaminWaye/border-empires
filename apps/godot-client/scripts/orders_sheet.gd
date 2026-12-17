@@ -61,6 +61,7 @@ func setup(hub: Orders) -> void:
 func close() -> void:
 	_card.visible = false
 	_flag = -1
+	AmbientOrderMarks.clear_preview()
 
 
 func open_orders(flag: int) -> void:
@@ -284,6 +285,7 @@ func _paint_orders() -> void:
 		picker.add_child(segment)
 	_body.add_child(picker)
 	_body.add_child(_text(String(picked[2]) if not picked.is_empty() else "Pick what the flag does on its own.", SOFT, 12))
+	AmbientOrderMarks.clear_preview() if _order == "" else AmbientOrderMarks.set_preview(orders, _flag, _order, _house if _order == "losses" else String(orders.state.flags.get(_flag, {}).get("focusOwnerId", "")))  # M41 order marks on the map
 	if _order != "":
 		_body.add_child(_preview_line(OrdersFlagMenu.order_line(orders, _flag, _order, _house if _order == "losses" else String(orders.state.flags.get(_flag, {}).get("focusOwnerId", "")))))
 	if _order == "losses" and not _houses.is_empty():

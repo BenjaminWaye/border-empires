@@ -66,9 +66,10 @@ describe("exact integer lattice hash (3D shaders)", () => {
         offenders.push(path.slice(srcRoot.length));
       }
     }
-    // 9: the storm/mist noise reads its lattice from a baked texture now
-    // (client-map-3d-storm-noise-texture.ts), so it has no corner hash here.
-    expect(latticeShaders).toBeGreaterThanOrEqual(9);
+    // 6: the storm/mist noise reads its lattice from a baked texture now
+    // (client-map-3d-storm-noise-texture.ts), so it has no corner hash here;
+    // the pre-relic wonder models and the Diorama spike were deleted (2026-12-17).
+    expect(latticeShaders).toBeGreaterThanOrEqual(6);
     expect(offenders).toEqual([]);
   });
 });
