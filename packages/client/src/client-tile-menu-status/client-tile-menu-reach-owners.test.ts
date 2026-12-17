@@ -32,6 +32,11 @@ describe("foreignOwnersReachingTile", () => {
     expect(foreignOwnersReachingTile(tiles, mine, "me")).toEqual([]);
   });
 
+  it("skips a fogged rival anchor: it is frozen as last seen and may already be razed", () => {
+    const tiles = mapOf(mine, { ...enemyTown(52, 51, "rival"), fogged: true } as Tile);
+    expect(foreignOwnersReachingTile(tiles, mine, "me")).toEqual([]);
+  });
+
   it("lists each covering owner once, even with several anchors", () => {
     const tiles = mapOf(mine, enemyTown(52, 50, "rival"), enemyTown(48, 50, "rival"), enemyTown(50, 52, "other"));
     expect(foreignOwnersReachingTile(tiles, mine, "me").sort()).toEqual(["other", "rival"]);

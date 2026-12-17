@@ -15,7 +15,7 @@ const wrap = (value: number, size: number): number => ((value % size) + size) % 
 /**
  * Owners (other than `me`) whose reach anchors cover `target`, derived from
  * the tiles this client has cached. Like `computeLocalReachSet` this is an
- * approximation (no contested-tile clipping, fogged anchors are invisible),
+ * approximation (no contested-tile clipping; fogged anchors are skipped as stale),
  * so an empty result means "unknown", not "nobody".
  */
 export const foreignOwnersReachingTile = (tiles: ReachOverlayTileMap, target: Tile, me: string): string[] => {
@@ -30,6 +30,9 @@ export const foreignOwnersReachingTile = (tiles: ReachOverlayTileMap, target: Ti
       const tile = tiles.get(tileKey(wrap(target.x + dx, WORLD_WIDTH), wrap(target.y + dy, WORLD_HEIGHT)));
       // Barbarians hold no reach anchors (server: runtime-reach-anchors.ts isBarbarianOwner), even in a captured town.
       if (!tile?.ownerId || tile.ownerId === me || owners.has(tile.ownerId) || tile.ownerId.startsWith("barbarian")) continue;
+      // A fogged tile is frozen as last seen: a rival beacon razed out of sight would keep naming its House on
+      // your own land after the server's stamp cleared (2026-12-17). The server stamp covers what this misses.
+      if (tile.fogged) continue;
       const covers = localAnchorsForTile(tile).some(
         (anchor) =>
           Math.abs(dx) <= REACH_RADIUS_BY_KIND[anchor.kind] &&
