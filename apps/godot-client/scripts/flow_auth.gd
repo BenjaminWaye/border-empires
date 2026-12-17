@@ -6,8 +6,9 @@ extends Node
 ## (anonymous), and a refresh token kept on the device so the ID token the
 ## game server wants is renewed before it runs out and on every reconnect.
 ##
-## Google, Apple, Twitch and Discord sign-in need a browser or the platform's
-## own sign-in sheet to obtain the provider's token; REST alone cannot do it
+## Google, Apple, Twitch and Discord sign-in run in the system browser
+## (FlowSso), which hands back a refresh token for `adopt`. Saving a guest's
+## empire to one of them still needs the guest's session in that browser
 ## (see `provider_requirements`).
 
 signal changed
@@ -78,7 +79,7 @@ static func request_for(kind: String, key: String, fields := {}) -> Dictionary:
 			"headers": PackedStringArray(["Content-Type: application/x-www-form-urlencoded"]),
 			"body": "grant_type=refresh_token&refresh_token=%s" % String(fields.get("refresh_token", "")).uri_encode(),
 		}
-	var endpoints := {"sign_in": "signInWithPassword", "sign_up": "signUp", "guest": "signUp", "update": "update", "link": "update", "reset": "sendOobCode"}
+	var endpoints := {"sign_in": "signInWithPassword", "sign_up": "signUp", "guest": "signUp", "update": "update", "link": "update", "reset": "sendOobCode", "lookup": "lookup"}
 	var body := {}
 	match kind:
 		"sign_in", "sign_up":
@@ -91,6 +92,8 @@ static func request_for(kind: String, key: String, fields := {}) -> Dictionary:
 			body = {"idToken": fields.get("id_token", ""), "email": fields.get("email", ""), "password": fields.get("password", ""), "returnSecureToken": true}
 		"reset":
 			body = {"requestType": "PASSWORD_RESET", "email": fields.get("email", "")}
+		"lookup":
+			body = {"idToken": fields.get("id_token", "")}
 	return {
 		"url": "%s%s?key=%s" % [IDENTITY, endpoints[kind], key],
 		"headers": PackedStringArray(["Content-Type: application/json"]),
@@ -178,6 +181,27 @@ func link_email(address: String, password: String) -> String:
 	return ""
 
 
+## Takes over a session signed in elsewhere (FlowSso's browser sign-in):
+## renews it at once, then reads the account's email and name.
+func adopt(token: String) -> String:
+	var reply: Dictionary = await _call("refresh", {"refresh_token": token})
+	var failed := error_code(reply)
+	if failed != "":
+		return failed
+	guest = false
+	email = ""
+	display_name = ""
+	_take(session_from(reply["json"], Time.get_unix_time_from_system()))
+	var info: Dictionary = await _call("lookup", {"id_token": id_token})
+	var users: Variant = info["json"].get("users") if error_code(info) == "" else null
+	if users is Array and not (users as Array).is_empty() and users[0] is Dictionary:
+		email = String(users[0].get("email", ""))
+		display_name = String(users[0].get("displayName", ""))
+		_save()
+		changed.emit()
+	return ""
+
+
 func send_password_reset(address: String) -> String:
 	return error_code(await _call("reset", {"email": address.strip_edges()}))
 
@@ -218,7 +242,7 @@ func sign_out() -> void:
 
 ## What a native build must add for the sign-in methods REST cannot do.
 static func provider_requirements() -> String:
-	return "Google, Apple, Twitch and Discord sign-in need the provider's own token first: the platform sign-in sheet (Google Sign-In / Credential Manager on Android, Sign in with Apple and Google Sign-In on iOS, a browser OAuth round trip on Steam). The provider token is then exchanged at accounts:signInWithIdp, which this class can already store and refresh. Email + password and guest need nothing more."
+	return "Saving a guest's empire to Google or Apple links the provider to the guest account, which needs the guest's own session where the provider sign-in runs. The browser sign-in (FlowSso) starts a fresh session, so this still needs the platform sign-in sheet or a linking step on native-signin.html. Email + password linking works now."
 
 
 func _enter(kind: String, fields: Dictionary, as_guest: bool) -> String:

@@ -43,6 +43,9 @@ var _go := Callable()
 ## The server's base odds for the open march (ATTACK_PREVIEW march: true), or -1.
 var _march_odds := -1.0
 var _march_line: Label
+var _march_notes: Label
+## The march preview's defender breakdown carried the siege row: 1, 0, or -1 before it lands.
+var _march_besieged := -1
 
 
 func setup(hub: Orders) -> void:
@@ -88,8 +91,9 @@ func open_orders(flag: int) -> void:
 func open_march(flag: int, target: int) -> void:
 	_flag = flag
 	_target = target
-	_commit = int(OrdersState.ATTACK_COST)
 	_march_odds = -1.0
+	_march_besieged = -1
+	_commit = _march_floor()
 	# client-march-win-chance-preview.ts: the server scores the march's target.
 	session.send("ATTACK_PREVIEW", {"fromX": flag % world.width, "fromY": flag / world.width, "toX": target % world.width, "toY": target / world.width, "march": true, "requestId": "march:%d" % target})
 	_paint()
@@ -99,27 +103,80 @@ func _on_preview(body: Dictionary) -> void:
 	if String(body.get("requestId", "")) != "march:%d" % _target or not _card.visible:
 		return
 	_march_odds = float(body["winChance"]) if bool(body.get("valid", true)) and body.has("winChance") else -1.0
+	var defender: Variant = body.get("defender")
+	_march_besieged = -1
+	if _march_odds >= 0.0 and defender is Dictionary:
+		_march_besieged = 0
+		for entry: Variant in defender.get("battle", []):
+			if entry is Dictionary and String(entry.get("label", "")) == "Besieged":
+				_march_besieged = 1
+	_refresh_march()
 	if _march_line != null and is_instance_valid(_march_line):
-		_march_line.text = _march_win_line()
 		_place()
 
 
-## client-win-chance-paint-trigger.ts describeMarchWinChance, on the
-## server's odds scaled by the commitment (winChanceAtCommit).
+func _refresh_march() -> void:
+	if _march_line != null and is_instance_valid(_march_line):
+		_march_line.text = _march_win_line()
+	if _march_notes != null and is_instance_valid(_march_notes):
+		_march_notes.text = _march_note()
+		_march_notes.visible = _march_notes.text != ""
+
+
+## floorForTarget: a garrisoned target's fort requirement, else the generic attack cost.
+func _march_floor() -> int:
+	if String(session.tile(_target).get("ownershipState", "")) == "SETTLED":
+		return orders.state.route.muster_for(_target)
+	return int(OrdersState.ATTACK_COST)
+
+
+func _march_odds_model() -> MarchOdds:
+	var hills := func(index: int) -> bool: return world.hills[index] == 1 and world.terrain[index] == WorldData.TERRAIN_LAND
+	return MarchOdds.new(session.self_id, world.width, world.height, session.tile, hills, orders.state.flags)
+
+
+## client-win-chance-paint-trigger.ts describeMarchWinChance: the web's own
+## estimate shows at once; the server's march odds replace its base once they
+## land. The claim-cost line follows (claimCostNote).
 func _march_win_line() -> String:
 	var state := session.tile(_target)
 	var owner := String(state.get("ownerId", ""))
 	if owner == "" or owner == session.self_id:
 		return "The target isn't enemy-held — win chances show on enemy tiles along the arrow"
-	if _march_odds < 0.0:
-		return "Calculating win chance..."
-	var eligible := String(state.get("ownershipState", "")) == "SETTLED" or float(state.get("captureHoldUntil", 0)) > session.now_ms()
-	var chance := _march_odds
-	if eligible and chance > 0.0 and chance < 1.0:
-		var odds := chance / (1.0 - chance) * (_commit / OrdersState.ATTACK_COST)
-		chance = odds / (1.0 + odds)
-	var effort := "commits %d manpower" % _commit if eligible else "extra manpower doesn't change the odds here"
-	return "Win chance %d%% at %s · %s" % [int(round(chance * 100.0)), orders.state.at(_target), effort]
+	var now := session.now_ms()
+	var floor_mp := float(_march_floor())
+	var model := _march_odds_model()
+	var chance := model.chance(_target, float(_commit), floor_mp, now, _march_odds)
+	var besieged: bool = _march_besieged == 1 if _march_odds >= 0.0 and _march_besieged >= 0 else model.besieged(_target)
+	var effort := "commits %d manpower" % _commit if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
+	return "Win chance %d%%%s at %s · %s%s" % [int(floor(chance * 100.0 + 0.5)), " · Besieged" if besieged else "", orders.state.at(_target), effort, _claim_note()]
+
+
+func _point(index: int) -> Vector2i:
+	return Vector2i(index % world.width, index / world.width)
+
+
+func _claim_note() -> String:
+	var tiles: Array = MarchNotes.claim_tiles(_point(_flag), _point(_target), Vector2i(world.width, world.height), func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x))
+	var prices: Array = tiles.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
+	return MarchNotes.claim_line(prices, float(orders.state.route.expand_cost(_target)))
+
+
+## marchSheetNote: nearby-war growth, launch-tile risk, flag fill time.
+func _march_note() -> String:
+	var owner_at := func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", ""))
+	var fights := MarchNotes.fight_tiles(_point(_flag), _point(_target), session.self_id, owner_at)
+	var points: Array = [_point(_flag)]
+	points.append_array(fights)
+	points.append(_point(_target))
+	var towns: Array = []
+	for index: int in session.own_towns:
+		if String(session.tile(index).get("ownershipState", "")) == "SETTLED":
+			towns.append(_point(index))
+	var grows: bool = MarchNotes.CITADEL_RESERVES in session.player.get("domainIds", [])
+	var growth := MarchNotes.growth_line(towns, points, grows)
+	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
+	return MarchNotes.sheet_note(session.self_id, session.tile(_flag).get("muster", {}), float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth)
 
 
 ## Rival Houses with land in sight within 10 tiles of the flag
@@ -359,7 +416,7 @@ func _send_orders() -> void:
 
 
 func _paint_march() -> void:
-	var floor_cost := int(OrdersState.ATTACK_COST)
+	var floor_cost := _march_floor()
 	var top := maxi(floor_cost, int(session.player.get("manpowerCap", 0)))
 	_body.add_child(HudKit.label("Commit march to (%d, %d)" % [_target % world.width, _target / world.width], HudKit.title_font, 15, GOLD_HI))
 	_body.add_child(_text("From (%d, %d)" % [_flag % world.width, _flag / world.width], MUTED))
@@ -372,8 +429,14 @@ func _paint_march() -> void:
 	_slider(section, floor_cost, top, 10.0, _commit, func(value: float) -> void:
 		_commit = int(value)
 		readout.text = "%d MP" % _commit
-		_march_line.text = _march_win_line())
+		_refresh_march())
 	_body.add_child(_march_line)
+	# .effort-confirm-note: the fill time and risk lines under the info line.
+	_march_notes = HudKit.mono(_march_note(), Color("f0a447"), 11)
+	_march_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_march_notes.custom_minimum_size.x = 200
+	_march_notes.visible = _march_notes.text != ""
+	_body.add_child(_march_notes)
 	_actions("Go", true, func() -> void:
 		session.tile_command("SET_MUSTER", _flag, {"mode": "MARCH", "targetX": _target % world.width, "targetY": _target / world.width, "commitManpower": _commit})
 		orders.hud.toast("March sent: %d manpower from (%d, %d) to (%d, %d)" % [_commit, _flag % world.width, _flag / world.width, _target % world.width, _target / world.width], "", "info")

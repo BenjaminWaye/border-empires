@@ -8,13 +8,14 @@ const PATH := "user://flow.cfg"
 ## The web client's public Firebase config
 ## (packages/client/src/client-app-runtime-env/client-app-runtime-env.ts).
 const FIREBASE_API_KEY := "AIzaSyCJP6fuxWLAHykFOTWDyxnkaNVnVAlNX8g"
-## Gateways, as createClientSocketSetup picks them by hostname. A native
+## Gateways, as createClientSocketSetup picks them by hostname, and the web
+## client beside each (where FlowSso's browser sign-in page lives). A native
 ## build has no hostname: release builds use production; development builds
 ## may pick.
 const SERVERS := [
-	{"id": "prod", "label": "Production", "url": "wss://api.borderempires.com/ws"},
-	{"id": "staging", "label": "Staging", "url": "wss://api-staging.borderempires.com/ws"},
-	{"id": "local", "label": "Local dev server", "url": "ws://127.0.0.1:3101/ws"},
+	{"id": "prod", "label": "Production", "url": "wss://api.borderempires.com/ws", "web": "https://play.borderempires.com"},
+	{"id": "staging", "label": "Staging", "url": "wss://api-staging.borderempires.com/ws", "web": "https://staging.borderempires.com"},
+	{"id": "local", "label": "Local dev server", "url": "ws://127.0.0.1:3101/ws", "web": "http://localhost:5173"},
 ]
 const DEFAULT_VOLUME := 0.35
 const DISCORD_URL := "https://discord.gg/KaKSnaH5T"

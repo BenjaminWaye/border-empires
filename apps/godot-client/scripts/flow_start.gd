@@ -230,11 +230,11 @@ func _signin_step(view: Vector2) -> Control:
 	column.add_child(head)
 	var list := FlowKit.column(12)
 	column.add_child(list)
-	list.add_child(FlowStartParts.sso("Continue with Google", Color(44 / 255.0, 30 / 255.0, 18 / 255.0, 0.92), FlowKit.PARCH_300, view.x))
+	list.add_child(FlowStartParts.sso("Continue with Google", Color(44 / 255.0, 30 / 255.0, 18 / 255.0, 0.92), FlowKit.PARCH_300, view.x, _on_sso.bind("Google")))
 	if OS.get_name() == "iOS":
-		list.add_child(FlowStartParts.sso("Continue with Apple", Color.BLACK, Color.WHITE, view.x))
-	list.add_child(FlowStartParts.sso("Continue with Twitch", Color("9146ff"), Color.WHITE, view.x))
-	list.add_child(FlowStartParts.sso("Continue with Discord", Color("5865f2"), Color.WHITE, view.x))
+		list.add_child(FlowStartParts.sso("Continue with Apple", Color.BLACK, Color.WHITE, view.x, _on_sso.bind("Apple")))
+	list.add_child(FlowStartParts.sso("Continue with Twitch", Color("9146ff"), Color.WHITE, view.x, _on_sso.bind("Twitch")))
+	list.add_child(FlowStartParts.sso("Continue with Discord", Color("5865f2"), Color.WHITE, view.x, _on_sso.bind("Discord")))
 	list.add_child(FlowStartParts.divider("Or", narrow))
 	# The native app's email + password block (client-native-shell.ts).
 	var email := FlowStartParts.native_field("your@email.com", _email, false, func(value: String) -> void: _email = value)
@@ -315,6 +315,21 @@ func _on_email_password(mode: String) -> void:
 		return
 	FlowStore.write("auth", "returning", true)
 	_password = ""
+	_connect_account()
+
+
+## Provider sign-in in the system browser (FlowSso); pressing again restarts it.
+func _on_sso(label: String) -> void:
+	if _busy:
+		return
+	_set_status("Finish signing in with %s in your browser." % label)
+	var failed := await FlowSso.sign_in(self, auth, label, String(FlowStore.chosen_server().get("web", "")))
+	if failed == "cancelled":
+		return
+	if failed != "":
+		_set_status(failed, true)
+		return
+	FlowStore.write("auth", "returning", true)
 	_connect_account()
 
 

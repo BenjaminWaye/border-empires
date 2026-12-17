@@ -17,6 +17,9 @@ func _initialize() -> void:
 	await _test_account()
 	_test_words()
 	_test_link()
+	_test_sso_parts()
+	await _test_sso_round_trip()
+	await _test_adopt()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://flow-tests.cfg"))
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -133,3 +136,69 @@ func _test_link() -> void:
 	]}})
 	_check(adopted == 1 and live.actions.has("a") and not live.actions.has("old") and not live.actions.has("b"), "after a reconnect only accepted claims and attacks are tracked; the rest is dropped")
 	live.free()
+
+
+func _test_sso_parts() -> void:
+	var url := FlowSso.page_url("https://staging.borderempires.com/", "oidc.twitch", 49200, "ab12")
+	_check(url == "https://staging.borderempires.com/native-signin.html?provider=oidc.twitch&port=49200&state=ab12", "sign-in page address")
+	var head := "POST /token HTTP/1.1\r\nHost: 127.0.0.1:49200\r\nOrigin: http://127.0.0.1:49200\r\nContent-Length: 34\r\n\r\n"
+	_check(FlowSso.parse_request(head.to_utf8_buffer()).is_empty(), "a request waits for its whole body")
+	var request := FlowSso.parse_request((head + "state=ab12&refresh_token=r%2F1%2B2").to_utf8_buffer())
+	_check(request["method"] == "POST" and request["path"] == "/token", "request line is read")
+	var taken := FlowSso.respond(request, "ab12", 49200)
+	_check(taken["token"] == "r/1+2" and String(taken["reply"]).begins_with("HTTP/1.1 200"), "the matching state hands over the token")
+	_check(FlowSso.respond(request, "other", 49200)["token"] == "", "a wrong state is refused")
+	request["headers"]["origin"] = "https://evil.example"
+	_check(FlowSso.respond(request, "ab12", 49200)["token"] == "", "a post from another site is refused")
+	var page := FlowSso.respond(FlowSso.parse_request("GET /callback HTTP/1.1\r\n\r\n".to_utf8_buffer()), "ab12", 49200)
+	_check(String(page["reply"]).contains("history.replaceState") and String(page["reply"]).contains("text/html"), "the callback page wipes the token from the address bar")
+	_check(String(FlowSso.respond({"method": "GET", "path": "/x"}, "ab12", 49200)["reply"]).begins_with("HTTP/1.1 404"), "anything else is not found")
+	_check(FlowStore.server("staging")["web"] == "https://staging.borderempires.com", "staging signs in on the staging web client")
+
+
+## The listener end to end: the page address, then the browser's POST.
+func _test_sso_round_trip() -> void:
+	var run := FlowSso.new()
+	var opened: Array[String] = []
+	run.open_url = func(address: String) -> int:
+		opened.append(address)
+		return OK
+	root.add_child(run)
+	var result: Array = []
+	run.done.connect(func(token: String, error: String) -> void: result.append_array([token, error]))
+	_check(run.begin("google.com", "http://localhost:5173") == "" and opened.size() == 1, "the browser is sent to the page")
+	var query := FlowSso.parse_form(opened[0].split("?")[1])
+	var port := int(query["port"])
+	var peer := StreamPeerTCP.new()
+	peer.connect_to_host("127.0.0.1", port)
+	var body := "state=%s&refresh_token=tok-9" % query["state"]
+	var sent := false
+	for i in 300:
+		await process_frame
+		peer.poll()
+		if not sent and peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
+			peer.put_data(("POST /token HTTP/1.1\r\nOrigin: http://127.0.0.1:%d\r\nContent-Length: %d\r\n\r\n%s" % [port, body.length(), body]).to_utf8_buffer())
+			sent = true
+		if not result.is_empty():
+			break
+	_check(result == ["tok-9", ""], "the listener takes the token from the browser (%s)" % [result])
+	run.queue_free()
+
+
+func _test_adopt() -> void:
+	var auth := FlowAuth.new()
+	auth.api_key = "KEY"
+	auth.transport = _fake
+	root.add_child(auth)
+	_calls.clear()
+	_replies = [
+		{"status": 200, "json": {"id_token": "id-s", "refresh_token": "ref-s", "user_id": "uid-s", "expires_in": "3600"}},
+		{"status": 200, "json": {"users": [{"localId": "uid-s", "email": "t@twitch.tv", "displayName": "Streamer"}]}},
+	]
+	_check(await auth.adopt("ref-s") == "" and auth.signed_in() and not auth.guest and auth.uid == "uid-s", "a browser session is taken over")
+	_check(auth.email == "t@twitch.tv" and auth.label() == "Streamer", "its email and name are read")
+	_check(String(_calls[1]["url"]).contains("accounts:lookup") and String(_calls[1]["body"]).contains("id-s"), "lookup sends the new ID token")
+	_replies = [{"status": 400, "json": {"error": {"message": "INVALID_REFRESH_TOKEN"}}}]
+	_check(await auth.adopt("bad") != "", "a bad token is refused")
+	auth.sign_out()
+	auth.queue_free()
