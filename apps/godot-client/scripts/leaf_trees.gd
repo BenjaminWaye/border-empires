@@ -15,6 +15,9 @@ const PALETTE := {
 
 var world: WorldData
 var fog: FogOfWar
+## Live play: nothing is planted at setup; add_tiles plants as tiles appear.
+var live := false
+var _planted := {}
 var _meshes := {}
 var _materials := {}
 var _pending := {}
@@ -40,17 +43,39 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar, sun: DirectionalLight3D,
 		material.set_shader_parameter("shade_color", PALETTE[kind][1])
 		material.set_shader_parameter("sun_direction", sun.global_transform.basis.z)
 		_materials[kind] = material
-	var count := 0
+	if live:
+		return
+	var all := PackedInt32Array()
 	for index in world.width * world.height:
-		if not world.is_forest(index) or (fog != null and not fog.is_explored(index)):
+		if fog == null or fog.is_explored(index):
+			all.append(index)
+	var count := add_tiles(all)
+	print("leaf trees: %d" % count)
+
+
+## Plants the trees of tiles not planted before; live play calls this as the
+## storm clears. Returns how many trees went in.
+func add_tiles(indices: PackedInt32Array) -> int:
+	var count := 0
+	for index in indices:
+		if _planted.has(index):
 			continue
+		_planted[index] = true
 		if world.town_set.has(index) or world.dock_set.has(index) or world.resource[index] != 0:
 			continue
-		count += _plant(index % world.width, index / world.width, world.biome[index] == WorldData.BIOME_JUNGLE)
-	count += _stragglers()
+		if world.is_forest(index):
+			count += _plant(index % world.width, index / world.width, world.biome[index] == WorldData.BIOME_JUNGLE)
+		else:
+			count += _straggle(index)
 	for key: String in _pending:
 		_flush(key)
-	print("leaf trees: %d" % count)
+	_pending.clear()
+	return count
+
+
+## Thins the forest round a town, dock or structure found after login.
+func open_site(index: int) -> void:
+	_open_round(index, 1, 0.75, 0.75)
 
 
 ## A tile's trees: a jittered 4 x 4 grid with a few gaps, so crowns overlap
@@ -107,12 +132,10 @@ func _forest_depth(px: float, pz: float) -> float:
 
 ## Lone trees and pairs on the open ground beside a forest, nearer the trees
 ## than not, so the forest thins out instead of ending at a wall.
-func _stragglers() -> int:
+func _straggle(index: int) -> int:
 	var planted := 0
-	for index in world.width * world.height:
-		if not world.is_land(index) or world.is_forest(index) or world.hills[index] == 1:
-			continue
-		if (fog != null and not fog.is_explored(index)) or world.town_set.has(index) or world.dock_set.has(index) or world.resource[index] != 0 or _clearing.has(index):
+	for once in 1:
+		if not world.is_land(index) or world.hills[index] == 1 or _clearing.has(index):
 			continue
 		var x := index % world.width
 		var y := index / world.width

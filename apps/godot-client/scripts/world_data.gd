@@ -138,6 +138,40 @@ static func load_from(json_path: String, bin_path: String) -> WorldData:
 	return world
 
 
+## A world from the server's /world-layers reply: the seed-made layers only.
+## Towns, docks, resources and wonders arrive later, tile by tile, as the
+## player explores.
+static func from_layers(meta: Dictionary) -> WorldData:
+	var world := WorldData.new()
+	world.width = int(meta["width"])
+	world.height = int(meta["height"])
+	world.seed = int(meta["seed"])
+	var raw := Marshalls.base64_to_raw(String(meta["data"])).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var size := world.width * world.height
+	if raw.size() != size * 5:
+		return null
+	world.terrain = raw.slice(0, size)
+	world.biome = raw.slice(size, size * 2)
+	world.region = raw.slice(size * 2, size * 3)
+	world.shade = raw.slice(size * 3, size * 4)
+	world.hills = raw.slice(size * 4, size * 5)
+	world.resource.resize(size)
+	world.rivers = meta.get("rivers", [])
+	world._build_heights()
+	return world
+
+
+## Forgets what an exported map knows but a player has not seen yet.
+func forget_unseen() -> void:
+	towns.clear()
+	town_set.clear()
+	docks.clear()
+	dock_set.clear()
+	spawn_sites.clear()
+	wonders = []
+	resource.fill(0)
+
+
 func index_of(x: int, y: int) -> int:
 	return y * width + x
 

@@ -26,6 +26,9 @@ var fog: FogOfWar
 var live: LiveSession
 var _built := false
 var _notice: Label
+var game: LiveGame
+var rocks: Rocks
+var trees: LeafTrees
 
 
 func _ready() -> void:
@@ -39,8 +42,10 @@ func _ready() -> void:
 	_build_scene()
 
 
-## Logs in, then builds the scene for the world the server is running.
+## Logs in, fetches the map of the world the server is running, then builds
+## the scene; LiveGame takes it from there.
 func _start_live() -> void:
+	_args["diorama"] = "1"
 	_notice = Label.new()
 	_notice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -50,32 +55,36 @@ func _start_live() -> void:
 	live = LiveSession.new()
 	add_child(live)
 	live.lost.connect(_on_live_lost)
+	live.login_phase.connect(func(text: String) -> void:
+		if _notice != null and not _built:
+			_notice.text = text)
 	var url := String(_args["live"])
-	live.start(url if url.contains("://") else "ws://127.0.0.1:3101/ws", String(_args.get("token", "player-1")))
+	url = url if url.contains("://") else "ws://127.0.0.1:3101/ws"
+	# Hosted servers expect two sockets and a cut-up login message.
+	live.start(url, String(_args.get("token", "player-1")), url.begins_with("wss://") or _args.has("hosted"))
 	await live.joined
-	var season := live.season()
-	var base := "res://data/world-%d-%s" % [int(season.get("worldSeed", 0)), String(season.get("mapStyle", "continents"))]
-	if not FileAccess.file_exists(base + ".json"):
-		# The game makes its map from the seed; until that is ported, each
-		# world has to be exported first with tools/export-world.mts.
-		_notice.text = "No map for this world yet (seed %d, %s)." % [int(season.get("worldSeed", 0)), String(season.get("mapStyle", ""))]
+	var fetch := WorldFetch.new()
+	add_child(fetch)
+	fetch.progress.connect(func(text: String) -> void: _notice.text = text)
+	world = await fetch.fetch(url, live.season())
+	if world == null:
+		_notice.text = fetch.failure
 		return
-	world = WorldData.load_from(base + ".json", base + ".bin.gz")
+	if bool(live.init.get("needsSeasonJoin", false)):
+		live.send("JOIN_SEASON")
 	territory = Territory.new()
 	territory.setup_live(world, live.init.get("playerStyles", []), live.self_id)
-	live.bind(world, territory)
-	if live.home < 0:
-		_notice.text = "This player has no town in this world."
-		return
+	var home_tile: Variant = live.player.get("homeTile")
+	if home_tile is Dictionary:
+		live.home = world.index_of(int(home_tile["x"]), int(home_tile["y"]))
 	_notice.queue_free()
 	_notice = null
 	_build_scene()
 	hud.live = true
-	live.player_changed.connect(_refresh_live_figures)
-	live.rejected.connect(func(text: String) -> void:
-		print("server refused: ", text)
-		hud.set_stats(text))
-	_refresh_live_figures()
+	game = LiveGame.new()
+	add_child(game)
+	game.setup(self)
+	live.bind(world, territory)
 
 
 func _on_live_lost(reason: String) -> void:
@@ -84,12 +93,6 @@ func _on_live_lost(reason: String) -> void:
 		_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		add_child(_notice)
 	_notice.text = "Disconnected: %s" % reason
-
-
-func _refresh_live_figures() -> void:
-	var player := live.player
-	var food: Variant = player.get("strategicResources", {}).get("FOOD", 0)
-	hud.set_resources(float(player.get("gold", 0)), float(player.get("incomePerMinute", 0)) * 1440.0, float(food), float(player.get("manpower", 0)), float(player.get("manpowerCap", 0)))
 
 
 func _build_scene() -> void:
@@ -116,7 +119,10 @@ func _build_scene() -> void:
 		for step in Showcase.WARMUP_SIM_STEPS if _args.has("showcase") else 0:
 			territory.demo_step(3, true)
 		fog = FogOfWar.new()
-		fog.build(world, territory, view_empire())
+		if live != null:
+			fog.begin_live(world)
+		else:
+			fog.build(world, territory, view_empire())
 		terrain.set_explored(fog.texture)
 	_build_water()
 	props = Props.new()
@@ -128,7 +134,8 @@ func _build_scene() -> void:
 	props.setup(world, territory)
 	_style_rivers()
 	if _args.has("diorama"):
-		var rocks := Rocks.new()
+		rocks = Rocks.new()
+		rocks.live = live != null
 		add_child(rocks)
 		rocks.crags = _args.has("crags")
 		# The mountain is the carved massif. --cliff-pieces sets scanned cliff
@@ -142,14 +149,17 @@ func _build_scene() -> void:
 			add_child(massif)
 			massif.setup(world, fog, sun, Terrain._scan("rock_diff"))
 		if props.leaf_trees:
-			var trees := LeafTrees.new()
+			trees = LeafTrees.new()
+			trees.live = live != null
 			add_child(trees)
 			var capitals: Array = Array(territory.capitals).filter(func(index: int) -> bool: return index >= 0)
 			trees.setup(world, fog, sun, capitals, world.town_set.keys() + world.dock_set.keys())
 	grass = Grass.new()
 	add_child(grass)
 	grass.setup(world, terrain.color_texture, terrain.material.get_shader_parameter("detail_tex"))
-	var capital := territory.capitals[view_empire()]
+	var capital: int = live.home if live != null else territory.capitals[view_empire()]
+	if capital < 0:
+		capital = world.index_of(world.width / 2, world.height / 2)
 	rig = StrategyCamera.new()
 	add_child(rig)
 	rig.setup(world, Vector2i(capital % world.width, capital / world.width))
@@ -158,7 +168,8 @@ func _build_scene() -> void:
 	add_child(hud)
 	_apply_ui_scale()
 	hud.setup(world, territory)
-	_build_empire_labels()
+	if live == null:
+		_build_empire_labels()
 	rig.ui_blocker = hud.covers
 	hud.expand_pressed.connect(_expand_selected)
 	hud.home_pressed.connect(_go_home)
@@ -404,10 +415,8 @@ var _profiling := false
 func _process(delta: float) -> void:
 	if not _built:
 		return
-	if live != null:
-		live.watch(rig.focus)
-		if _args.has("autoplay"):
-			_live_autoplay(delta)
+	if game != null:
+		game.tick(delta)
 	if _args.has("profile") and not _profiling:
 		_profiling = true
 		_profile()
@@ -430,6 +439,11 @@ func _process(delta: float) -> void:
 
 
 func _refresh_hud() -> void:
+	if game != null:
+		game.refresh_hud()
+		hud.set_view(rig.focus, rig.distance * 0.55)
+		hud.set_stats("" if _args.has("no-stats") else "%d fps · %d draws · %dk tris · live" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)])
+		return
 	var mine := territory.tile_counts[view_empire()]
 	var rank := 1
 	for empire in range(1, territory.empire_count() + 1):
@@ -456,7 +470,7 @@ func _refresh_hud() -> void:
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),
 		RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_video_adapter_name(),
-		"live server" if live != null else "demo data: territory, figures",
+		"demo data: territory, figures",
 	])
 
 
@@ -465,7 +479,10 @@ func _select_tile(tile: Vector2i) -> void:
 		return
 	selected = world.index_of(tile.x, tile.y)
 	terrain.set_selected_tile(tile.x, tile.y)
-	_show_selected()
+	if game != null:
+		game.select(selected)
+	else:
+		_show_selected()
 
 
 func _show_selected() -> void:
@@ -474,50 +491,10 @@ func _show_selected() -> void:
 
 
 func _expand_selected() -> void:
-	if live != null:
-		_expand_live()
-		return
 	if selected >= 0 and territory.claim(selected, view_empire()):
 		_show_selected()
 
 
-var _autoplay_clock := 0.0
-
-
-## --live --autoplay: claims a free tile beside ours every two seconds, to
-## exercise the round trip without a hand on the mouse.
-func _live_autoplay(delta: float) -> void:
-	_autoplay_clock += delta
-	if _autoplay_clock < 2.0:
-		return
-	_autoplay_clock = 0.0
-	var home := Vector2i(live.home % world.width, live.home / world.width)
-	for radius in range(1, 12):
-		for dy in range(-radius, radius + 1):
-			for dx in range(-radius, radius + 1):
-				var at := home + Vector2i(dx, dy)
-				if maxi(absi(dx), absi(dy)) != radius or not world.in_bounds(at.x, at.y):
-					continue
-				var index := world.index_of(at.x, at.y)
-				if territory.owners[index] == 0 and territory.can_claim(index, view_empire()):
-					selected = index
-					_expand_live()
-					print("autoplay: expand to ", at, " · tiles held ", territory.tile_counts[view_empire()])
-					return
-
-
-## Live: asks the server to claim the selected tile from one of ours beside it.
-func _expand_live() -> void:
-	if selected < 0 or not territory.can_claim(selected, view_empire()):
-		return
-	var at := Vector2i(selected % world.width, selected / world.width)
-	for offset in Territory.NEIGHBORS:
-		var from := at + offset
-		if world.in_bounds(from.x, from.y) and territory.owners[world.index_of(from.x, from.y)] == view_empire():
-			live.expand(from, at)
-			return
-
-
 func _go_home() -> void:
-	var capital := territory.capitals[view_empire()]
+	var capital: int = live.home if live != null else territory.capitals[view_empire()]
 	rig.fly_to(Vector3(capital % world.width + 0.5, 0, capital / world.width + 0.5), 42.0)

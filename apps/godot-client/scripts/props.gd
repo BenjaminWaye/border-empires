@@ -28,20 +28,36 @@ var fog: FogOfWar
 var diorama := false
 ## Diorama look: forests are drawn by LeafTrees instead of the forest models.
 var leaf_trees := false
+var _placed := {}
 
 
 func setup(world_data: WorldData, territory_state: Territory) -> void:
 	world = world_data
 	territory = territory_state
 	library.diorama = diorama
-	_build_blocks()
-	_build_towns()
-	_build_docks()
-	_build_wonders()
 	if not territory.live:
+		_build_blocks()
+		_build_towns()
+		_build_docks()
+		_build_wonders()
 		_build_capitals()
-	_flush(self, 0.0)
+		_flush(self, 0.0)
 	_build_rivers()
+
+
+## Live play: places the ground detail (deposits, fishing sites) of tiles the
+## storm has just cleared. Towns, docks and structures are drawn by Sites.
+func add_tiles(indices: PackedInt32Array) -> void:
+	for index in indices:
+		if _placed.has(index):
+			continue
+		_placed[index] = true
+		_place_tile_detail(index % world.width, index / world.width)
+	if _pending.is_empty():
+		return
+	var batch := Node3D.new()
+	add_child(batch)
+	_flush(batch, DETAIL_VISIBLE_DISTANCE)
 
 
 func _ground(x: float, z: float) -> Vector3:

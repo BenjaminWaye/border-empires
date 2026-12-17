@@ -37,6 +37,8 @@ var _dirty := false
 var live := false
 var ids := {}
 var names: Array[String] = [""]
+## Live play: 1 where the tile is garrisoned (the server calls it settled).
+var settled := PackedByteArray()
 
 
 func setup(world_data: WorldData, empire_count: int) -> void:
@@ -70,6 +72,7 @@ func setup_live(world_data: WorldData, styles: Array, first_id: String) -> void:
 	world = world_data
 	live = true
 	owners.resize(world.width * world.height)
+	settled.resize(world.width * world.height)
 	image = Image.create_empty(world.width, world.height, false, Image.FORMAT_RGBA8)
 	texture = ImageTexture.create_from_image(image)
 	var ordered: Array = styles.filter(func(style: Dictionary) -> bool: return String(style.get("id", "")) == first_id)
@@ -86,6 +89,58 @@ func setup_live(world_data: WorldData, styles: Array, first_id: String) -> void:
 	for empire in range(1, colors.size()):
 		_frontiers[empire] = PackedInt32Array()
 		capitals[empire] = -1
+
+
+## Live play: the empire number of a server player id, adding the player if
+## the login message did not name them (insurgents, late joiners).
+func empire_for(id: String) -> int:
+	if ids.has(id):
+		return int(ids[id])
+	if colors.size() >= GARRISON_FLAG:
+		return 0
+	ids[id] = colors.size()
+	colors.append(Color(0.32, 0.3, 0.28) if id.begins_with("barbarian") else Color.from_hsv(fmod(colors.size() * 0.618034, 1.0), 0.5, 0.75))
+	names.append("Insurgents" if id.begins_with("barbarian") else id)
+	tile_counts.append(0)
+	_frontiers.append(PackedInt32Array())
+	capitals.append(-1)
+	return colors.size() - 1
+
+
+## Live play: a player changed name or colour.
+func style_player(id: String, player_name: String, color: String) -> void:
+	var empire := empire_for(id)
+	if empire == 0:
+		return
+	names[empire] = player_name
+	if color != "":
+		colors[empire] = Color.from_string(color, colors[empire])
+		for index in owners.size():
+			if owners[index] == empire:
+				_paint(index)
+		_dirty = true
+		flush()
+
+
+## Live play: who holds a tile and whether it is garrisoned (settled).
+func set_tile(index: int, empire: int, garrisoned: bool) -> void:
+	var flag := 1 if garrisoned and empire != 0 else 0
+	if owners[index] == empire and settled[index] == flag:
+		return
+	settled[index] = flag
+	if owners[index] != empire:
+		set_owner(index, empire)
+	else:
+		_paint(index)
+
+
+func _paint(index: int) -> void:
+	var empire := owners[index]
+	var color := colors[empire]
+	# Alpha carries the empire id, plus 128 when the tile is garrisoned.
+	var key := empire + (GARRISON_FLAG if empire != 0 and is_garrisoned(index, empire) else 0)
+	image.set_pixel(index % world.width, index / world.width, Color(color.r, color.g, color.b, key / 255.0))
+	_dirty = true
 
 
 func empire_count() -> int:
@@ -125,7 +180,7 @@ func _pick_spread_sites(count: int) -> PackedInt32Array:
 ## The real game decides this from its own state.
 func is_garrisoned(index: int, empire: int) -> bool:
 	if live:
-		return false
+		return settled[index] == 1
 	var capital := capitals[empire]
 	var dx := absi(index % world.width - capital % world.width)
 	var dy := absi(index / world.width - capital / world.width)
@@ -142,11 +197,7 @@ func set_owner(index: int, empire: int) -> void:
 	if empire != 0:
 		tile_counts[empire] += 1
 		_frontiers[empire].append(index)
-	var color := colors[empire]
-	# Alpha carries the empire id, plus 128 when the tile is garrisoned.
-	var key := empire + (GARRISON_FLAG if empire != 0 and is_garrisoned(index, empire) else 0)
-	image.set_pixel(index % world.width, index / world.width, Color(color.r, color.g, color.b, key / 255.0))
-	_dirty = true
+	_paint(index)
 
 
 ## Uploads pending ownership changes; one texture update per batch.

@@ -12,6 +12,10 @@ signal expand_pressed
 signal home_pressed
 signal pause_toggled(paused: bool)
 signal minimap_picked(world_position: Vector2)
+## Live play: a tile action button ("expand", "build:FORT"...) was pressed.
+signal action_pressed(id: String)
+## One of the destination tiles (Manifest, Towns...) or the crest ("Profile").
+signal destination_pressed(name: String)
 
 const DESTINATIONS := [["Manifest", "▤"], ["Towns", "▥"], ["AFC", "♜"], ["Diplomacy", "♥"], ["Ranks", "♛"], ["Chronicle", "☰"]]
 const TABS := ["Map", "Manifest", "Diplo", "Chron", "More"]
@@ -43,6 +47,16 @@ var _lens_row: PanelContainer
 var _tab_bar: PanelContainer
 var _stats := HudKit.mono("", Color(1, 1, 1, 0.7), 10)
 var _paused := false
+var _demo_actions: Control
+var _action_scroll := ScrollContainer.new()
+var _action_flow := HFlowContainer.new()
+var _toast := HudKit.panel(8)
+var _toast_text := HudKit.label("", HudKit.body_font, 13, HudKit.TEXT)
+var _toast_until := 0
+var _slots := HudKit.mono("", HudKit.GOLD, 11)
+var _integrity := HudKit.mono("Integrity 100%", HudKit.TEXT, 12)
+## Screens opened over the map; the camera ignores clicks on them.
+var blockers: Array[Control] = []
 
 
 func setup(world: WorldData, territory: Territory) -> void:
@@ -100,7 +114,7 @@ func _build_resource_bar() -> void:
 	_resource_bar = HudKit.row(4)
 	_resource_bar.add_child(_chip(_coin))
 	_resource_bar.add_child(_chip(_food))
-	_resource_bar.add_child(_chip(HudKit.mono("Integrity 100%", HudKit.TEXT, 12)))
+	_resource_bar.add_child(_chip(_integrity))
 	_resource_bar.add_child(_chip(HudKit.label("⚙", HudKit.mono_bold_font, 12, HudKit.GOLD)))
 	_root.add_child(_resource_bar)
 
@@ -113,6 +127,10 @@ func _build_destinations() -> void:
 	_crest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crest.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_crest_panel.add_child(_crest)
+	_crest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_crest_panel.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			destination_pressed.emit("Profile"))
 	_destinations.add_child(_crest_panel)
 	for destination: Array in DESTINATIONS:
 		var tile := PanelContainer.new()
@@ -127,6 +145,12 @@ func _build_destinations() -> void:
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(caption)
 		tile.add_child(column)
+		tile.mouse_filter = Control.MOUSE_FILTER_STOP
+		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var destination_name: String = destination[0]
+		tile.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				destination_pressed.emit(destination_name))
 		_destinations.add_child(tile)
 	_root.add_child(_destinations)
 
@@ -135,7 +159,8 @@ func _build_tracker() -> void:
 	_tracker = HudKit.panel(12)
 	var slots := HudKit.row(8)
 	slots.add_child(HudKit.heading("Dev slots"))
-	slots.add_child(HudKit.mono("◇◇◇ 0/3 · 3 free  ▾", HudKit.GOLD, 11))
+	_slots.text = "◇◇◇ 0/3 · 3 free"
+	slots.add_child(_slots)
 	_tracker.add_child(slots)
 	_root.add_child(_tracker)
 	_tracker_line = HudKit.panel(6)
@@ -177,8 +202,20 @@ func _build_tile_panel() -> void:
 	_pause_button.pressed.connect(_toggle_pause)
 	actions.add_child(_pause_button)
 	column.add_child(actions)
+	_demo_actions = actions
+	_action_scroll.custom_minimum_size = Vector2(0, 0)
+	_action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_action_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_action_flow.add_theme_constant_override("h_separation", 6)
+	_action_flow.add_theme_constant_override("v_separation", 6)
+	_action_scroll.add_child(_action_flow)
+	_action_scroll.visible = false
+	column.add_child(_action_scroll)
 	_tile_panel.add_child(column)
 	_root.add_child(_tile_panel)
+	_toast.visible = false
+	_toast.add_child(_toast_text)
+	_root.add_child(_toast)
 
 
 func _build_phone_chrome() -> void:
@@ -330,6 +367,63 @@ func show_tile(info: Dictionary, owner_name: String, owner_color: Color, can_exp
 	_layout.call_deferred()
 
 
+## Live play: the tile panel with what the player can do there. Each action
+## is {id, label, detail, disabled, reason, group} from TileActions.
+func show_tile_live(title: String, detail: String, owner_name: String, owner_color: Color, actions: Array) -> void:
+	_tile_title.text = title.to_upper()
+	_tile_detail.text = detail
+	_tile_owner.text = owner_name
+	_tile_swatch.color = owner_color if owner_color.a > 0.0 else Color(0.45, 0.43, 0.38)
+	_demo_actions.visible = false
+	for child in _action_flow.get_children():
+		_action_flow.remove_child(child)
+		child.queue_free()
+	for action: Dictionary in actions:
+		var text: String = action["label"]
+		if String(action.get("detail", "")) != "":
+			text += " · " + String(action["detail"])
+		var button := HudKit.button(text, action.get("group", "act") == "act")
+		button.disabled = bool(action.get("disabled", false))
+		button.tooltip_text = String(action.get("reason", ""))
+		var id: String = action["id"]
+		button.pressed.connect(func() -> void: action_pressed.emit(id))
+		_action_flow.add_child(button)
+	_action_scroll.visible = not actions.is_empty()
+	_action_scroll.custom_minimum_size.y = minf(34.0 * ceilf(actions.size() / 3.0), 150.0)
+	_tile_panel.visible = true
+	_layout.call_deferred()
+
+
+func set_storm(explored: Texture2D) -> void:
+	_minimap.set_storm(explored)
+
+
+func hide_tile() -> void:
+	_tile_panel.visible = false
+
+
+## A short line the player should see now: a refusal, a battle result.
+func toast(text: String) -> void:
+	_toast_text.text = text
+	_toast.visible = text != ""
+	_toast_until = Time.get_ticks_msec() + 4500
+	_toast.reset_size()
+	_toast.position = Vector2((_root.get_viewport_rect().size.x - _toast.size.x) * 0.5, 132)
+
+
+func _process(_delta: float) -> void:
+	if _toast.visible and Time.get_ticks_msec() > _toast_until:
+		_toast.visible = false
+
+
+func set_slots(used: int, limit: int) -> void:
+	_slots.text = "%s%s %d/%d · %d free" % ["◆".repeat(used), "◇".repeat(maxi(limit - used, 0)), used, limit, maxi(limit - used, 0)]
+
+
+func set_integrity(percent: float) -> void:
+	_integrity.text = "Integrity %d%%" % int(round(percent))
+
+
 func set_stats(text: String) -> void:
 	_stats.text = text
 
@@ -343,5 +437,8 @@ func set_view(focus: Vector3, extent: float) -> void:
 func covers(point: Vector2) -> bool:
 	for control: Control in [_resource_bar, _destinations, _tracker, _tracker_line, _clock, _rivals, _minimap_frame, _tile_panel, _orb, _lens_row, _tab_bar]:
 		if control.visible and control.get_global_rect().has_point(point):
+			return true
+	for control in blockers:
+		if is_instance_valid(control) and control.is_visible_in_tree() and control.get_global_rect().has_point(point):
 			return true
 	return false

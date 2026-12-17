@@ -20,6 +20,9 @@ const TINT := Color(1.18, 1.0, 0.76)
 
 var world: WorldData
 var fog: FogOfWar
+## Live play: nothing is placed at setup; add_tiles places as tiles appear.
+var live := false
+var _done := {}
 ## False leaves the ranges to the terrain alone (boulders stay).
 var crags := false
 ## Over the baked massif: sculpted crags set into its faces (see _place_massif_crags).
@@ -35,20 +38,42 @@ func setup(world_data: WorldData, fog_of_war: FogOfWar) -> void:
 	fog = fog_of_war
 	for model: String in CRAGS + BOULDERS:
 		_meshes[model] = _unit_mesh(model)
+	if live:
+		return
+	var all := PackedInt32Array()
 	for index in world.width * world.height:
-		if fog != null and not fog.is_explored(index):
-			continue
-		var x := index % world.width
-		var y := index / world.width
-		if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN:
-			if crags:
-				_place_crags(x, y)
-			elif massif_crags and not world.rock_meta.is_empty():
-				_place_massif_crags(x, y)
-		elif world.is_land(index) and world.hills[index] != 1 and _clear_of_storm(x, y):
-			_place_boulders(x, y)
+		all.append(index)
+	add_tiles(all, 0)
+
+
+## Places the rocks of tiles not done before. Loose stones wait until the
+## ground two tiles round them is clear of storm, so `reach` 2 looks again at
+## the neighbours of newly cleared tiles.
+func add_tiles(indices: PackedInt32Array, reach := 2) -> void:
+	for origin in indices:
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				var x := origin % world.width + dx
+				var y := origin / world.width + dy
+				if not world.in_bounds(x, y):
+					continue
+				var index := world.index_of(x, y)
+				if _done.has(index) or (fog != null and not fog.is_explored(index)):
+					continue
+				if world.terrain[index] == WorldData.TERRAIN_MOUNTAIN:
+					_done[index] = true
+					if crags:
+						_place_crags(x, y)
+					elif massif_crags and not world.rock_meta.is_empty():
+						_place_massif_crags(x, y)
+				elif not world.is_land(index) or world.hills[index] == 1:
+					_done[index] = true
+				elif _clear_of_storm(x, y):
+					_done[index] = true
+					_place_boulders(x, y)
 	for model: String in _pending:
 		_flush(model)
+	_pending.clear()
 
 
 func _clear_of_storm(x: int, y: int) -> bool:
@@ -222,4 +247,3 @@ func _flush(model: String) -> void:
 	if model in CRAGS:
 		instance.lod_bias = crag_detail
 	add_child(instance)
-	print("rocks: %d x %s" % [transforms.size(), model])

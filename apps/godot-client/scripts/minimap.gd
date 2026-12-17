@@ -39,6 +39,24 @@ func setup(world_data: WorldData, territory: Territory) -> void:
 	add_child(frame)
 
 
+## Live play: hides what the player has not explored. `explored` is the
+## storm texture (red 1 where seen).
+func set_storm(explored: Texture2D) -> void:
+	var storm := TextureRect.new()
+	storm.texture = explored
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tCOLOR = vec4(0.09, 0.09, 0.1, 1.0 - texture(TEXTURE, UV).r);\n}\n"
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	storm.material = material
+	storm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	storm.stretch_mode = TextureRect.STRETCH_SCALE
+	storm.set_anchors_preset(Control.PRESET_FULL_RECT)
+	storm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(storm)
+	move_child(storm, get_node("Frame").get_index())
+
+
 func _terrain_image() -> Image:
 	var image := Image.create_empty(world.width, world.height, false, Image.FORMAT_RGB8)
 	for index in world.width * world.height:

@@ -9,6 +9,8 @@ const FADE := 4
 
 var explored := PackedByteArray()
 var texture: ImageTexture
+var _image: Image
+var _width := 0
 
 
 func build(world: WorldData, territory: Territory, empire: int) -> void:
@@ -50,3 +52,19 @@ func build(world: WorldData, territory: Territory, empire: int) -> void:
 
 func is_explored(index: int) -> bool:
 	return explored.is_empty() or explored[index] == 1
+
+
+## Live play: everything starts under the storm; the server clears it.
+func begin_live(world: WorldData) -> void:
+	_width = world.width
+	explored.resize(world.width * world.height)
+	_image = Image.create_empty(world.width, world.height, false, Image.FORMAT_R8)
+	texture = ImageTexture.create_from_image(_image)
+
+
+## Clears the storm over tiles the server has shown us.
+func reveal(indices: PackedInt32Array) -> void:
+	for index in indices:
+		explored[index] = 1
+		_image.set_pixel(index % _width, index / _width, Color.WHITE)
+	texture.update(_image)

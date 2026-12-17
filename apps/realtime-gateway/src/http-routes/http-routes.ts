@@ -44,6 +44,7 @@ import { registerSectorWaitlistRoutes, type SectorWaitlistRouteDeps } from "./re
 import { registerSectorBoardRoute, type SectorBoardRouteDeps } from "./register-sector-board-route.js";
 import { registerAdminHouseReportsRoute } from "./register-admin-house-reports-route.js";
 import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
+import { registerWorldLayersRoute } from "../world-layers/world-layers-route.js";
 
 export type GatewayDebugEvent = {
   at: number;
@@ -457,6 +458,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   });
   registerScorchMarkRoutes(app, { ...(deps.scorchMarkStore ? { scorchMarkStore: deps.scorchMarkStore } : {}) });
   if (deps.activityApi) registerActivityApiRoute(app, deps.activityApi);
+  registerWorldLayersRoute(app);
 };
   const forceRequested = (value: unknown): boolean =>
     value === true || value === "true" || value === "1" || value === 1;
