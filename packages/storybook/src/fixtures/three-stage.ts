@@ -37,6 +37,8 @@ export type StageOptions = {
   readonly orthoHalfHeight?: number;
   /** Optional HDR glow for emissive asset studies. */
   readonly bloom?: boolean;
+  /** Optional replacement for the plain per-frame render, e.g. a post-processing chain. */
+  readonly postProcess?: (renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera | OrthographicCamera, width: number, height: number) => { readonly render: () => void; readonly dispose: () => void };
 };
 
 export const createStage = (opts: StageOptions = {}): Stage => {
@@ -100,9 +102,11 @@ export const createStage = (opts: StageOptions = {}): Stage => {
     composer.addPass(output);
   }
 
+  const post = opts.postProcess?.(renderer, scene, camera, width, height);
   let rafId = 0;
   const tick = (): void => {
-    if (composer) composer.render();
+    if (post) post.render();
+    else if (composer) composer.render();
     else renderer.render(scene, camera);
     rafId = requestAnimationFrame(tick);
   };
@@ -110,6 +114,7 @@ export const createStage = (opts: StageOptions = {}): Stage => {
 
   const dispose = (): void => {
     cancelAnimationFrame(rafId);
+    post?.dispose();
     bloom?.dispose();
     output?.dispose();
     composer?.dispose();

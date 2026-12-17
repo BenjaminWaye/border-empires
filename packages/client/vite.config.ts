@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => ({
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         deletion: fileURLToPath(new URL("./delete-account.html", import.meta.url)),
         house: fileURLToPath(new URL("./house.html", import.meta.url)),
+        // The desktop/native app's browser sign-in hand-off (client-native-signin/).
+        nativeSignin: fileURLToPath(new URL("./native-signin.html", import.meta.url)),
         ...(mode !== "native" ? { admin: fileURLToPath(new URL("./admin.html", import.meta.url)) } : {})
       },
       output: {
