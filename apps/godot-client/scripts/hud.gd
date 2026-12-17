@@ -18,7 +18,8 @@ signal action_pressed(id: String)
 signal destination_pressed(name: String)
 
 const DESTINATIONS := [["Manifest", "▤"], ["Towns", "▥"], ["AFC", "♜"], ["Diplomacy", "♥"], ["Ranks", "♛"], ["Chronicle", "☰"]]
-const TABS := ["Map", "Manifest", "Diplo", "Chron", "More"]
+const TABS := ["Manifest", "Towns", "AFC", "Diplo", "Ranks", "Chron", "Me"]
+const TAB_SCREENS := {"Diplo": "Diplomacy", "Chron": "Chronicle", "Me": "Profile"}
 
 var _root := Control.new()
 var _resource_bar: HBoxContainer
@@ -234,8 +235,13 @@ func _build_phone_chrome() -> void:
 		var tab := PanelContainer.new()
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.custom_minimum_size = Vector2(0, 40)
-		tab.add_theme_stylebox_override("panel", HudKit.box(Color(0.5, 0.41, 0.2, 0.35) if index == 0 else HudKit.PANEL_RAISED, HudKit.GILT, 4))
-		var caption := HudKit.label(TABS[index], HudKit.mono_bold_font, 10, HudKit.GOLD if index == 0 else HudKit.MUTED)
+		tab.add_theme_stylebox_override("panel", HudKit.box(HudKit.PANEL_RAISED, HudKit.GILT, 4))
+		var screen: String = TAB_SCREENS.get(TABS[index], TABS[index])
+		tab.mouse_filter = Control.MOUSE_FILTER_STOP
+		tab.gui_input.connect(func(event: InputEvent) -> void:
+			if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+				destination_pressed.emit(screen))
+		var caption := HudKit.label(TABS[index], HudKit.mono_bold_font, 9, HudKit.GOLD)
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tab.add_child(caption)

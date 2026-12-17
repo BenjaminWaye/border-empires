@@ -26,6 +26,8 @@ func setup(world_data: WorldData, model_library: ModelLibrary) -> void:
 func put(slot: String, index: int, model: String, yaw := 0.0, scale := 1.0, offset := Vector2.ZERO) -> void:
 	var key := "%s:%d" % [slot, index]
 	var previous: String = _model_at.get(key, "")
+	if previous == "" and model == "":
+		return
 	if model != "" and not library.has(model):
 		model = ""
 	var x := index % world.width + 0.5 + offset.x

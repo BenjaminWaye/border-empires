@@ -74,6 +74,12 @@ var chronicle: Array = []
 ## In-flight claims and attacks: commandId -> {target: int, resolvesAt: ms}.
 var actions := {}
 var reach := {}
+## Kept as tiles change, so screens and the tile panel never scan every tile:
+## our AFC tiles, our town tiles, and our working structures by type.
+var own_afcs := {}
+var own_towns := {}
+var own_structures := {}
+var _joined := false
 var _clock_offset := 0.0
 var _seq := 1
 var _subscribed := Vector3i(-1, -1, -1)
@@ -158,11 +164,13 @@ func _decode_runs(record: Variant) -> PackedInt32Array:
 		return out
 	var cell := 0
 	var on := false
+	var limit := world.width * world.height
 	for run: Variant in record.get("runs", []):
+		var length := maxi(int(run), 0)
 		if on:
-			for i in int(run):
-				out.append(cell + i)
-		cell += int(run)
+			for i in range(cell, mini(cell + length, limit)):
+				out.append(i)
+		cell += length
 		on = not on
 	return out
 
@@ -281,6 +289,7 @@ func _on_message(type: String, body: Dictionary) -> void:
 				social[key] = body.get(key, [])
 			social["allies"] = player.get("allies", [])
 			_take_player({"eventLog": player.get("eventLog", [])})
+			_joined = true
 			joined.emit()
 		"PLAYER_UPDATE":
 			_take_player(body)
@@ -309,7 +318,7 @@ func _on_message(type: String, body: Dictionary) -> void:
 		"TILE_DELTA_BATCH", "REVEAL_MAP_CHUNK":
 			_take(body.get("tiles", []), false)
 		"TILE_SNAPSHOT_REPLACE":
-			_take(body.get("tiles", []), true)
+			_replace_all(body.get("tiles", []))
 		"CHUNK_FULL":
 			_take(body.get("tilesMaskedByFog", []), false)
 		"CHUNK_BATCH":
@@ -330,8 +339,11 @@ func _on_message(type: String, body: Dictionary) -> void:
 		"RAID_RESULT":
 			_note("%s raided us" % name_of(String(body.get("attackerId", ""))), "combat", _spot(body))
 		"COMBAT_CANCELLED":
-			for id: Variant in body.get("cancelledCommandIds", []):
-				actions.erase(String(id))
+			# The server names one command and a count; like the web client,
+			# drop every attack in flight.
+			for id: String in actions.keys():
+				if actions[id]["type"] != "EXPAND":
+					actions.erase(id)
 		"ATTACK_PREVIEW_RESULT":
 			attack_preview.emit(body)
 		"ALLIANCE_UPDATE":
@@ -355,7 +367,11 @@ func _on_message(type: String, body: Dictionary) -> void:
 			lost.emit("The season ended; restart to join the new one.")
 		"ERROR":
 			actions.erase(String(body.get("commandId", "")))
-			rejected.emit(String(body.get("message", body.get("code", "rejected"))))
+			if not _joined:
+				# Refused at the door (bad or expired token, server starting).
+				lost.emit(String(body.get("message", body.get("code", "login refused"))))
+			else:
+				rejected.emit(String(body.get("message", body.get("code", "rejected"))))
 	if NOTICES.has(type):
 		var line: Array = NOTICES[type]
 		var who := String(body.get("fromPlayerName", body.get("playerName", "")))
@@ -369,6 +385,23 @@ func _take(incoming: Array, full: bool) -> void:
 		_pending.append([incoming, full])
 	else:
 		_apply(incoming, full)
+
+
+## The server replaced our whole view: what it no longer lists is forgotten.
+func _replace_all(incoming: Array) -> void:
+	if territory == null:
+		_pending.append([incoming, true])
+		return
+	var old := PackedInt32Array(tiles.keys())
+	tiles.clear()
+	for index in old:
+		tiles[index] = {}
+		_show(index)
+	_apply(incoming, true)
+	for index in old:
+		if tiles[index].is_empty():
+			tiles.erase(index)
+	tiles_changed.emit(old)
 
 
 ## A `full` tile states everything; a delta changes only the fields it
@@ -404,6 +437,10 @@ func _apply(incoming: Array, full: bool) -> void:
 					state[key.trim_suffix("Json")] = parsed
 				else:
 					state.erase(key.trim_suffix("Json"))
+					if key == "townJson":
+						# The town is gone: its summary fields go with it.
+						for field: String in ["townName", "townType", "townPopulationTier"]:
+							state.erase(field)
 			elif empty:
 				state.erase(key)
 			else:
@@ -432,7 +469,19 @@ func _show(index: int) -> void:
 	if state.has("dockId"):
 		world.dock_set[index] = true
 	var owner: Variant = state.get("ownerId")
+	var mine: bool = owner is String and owner == self_id
+	_index(own_afcs, index, mine and state.has("afc"))
+	_index(own_towns, index, mine and (state.has("town") or state.has("townName")))
+	var built: Variant = state.get("economicStructure")
+	_index(own_structures, index, mine and built is Dictionary and built.get("status", "") == "active", String(built.get("type", "")) if built is Dictionary else "")
 	var empire := territory.empire_for(owner) if owner is String else 0
 	territory.set_tile(index, empire, String(state.get("ownershipState", "")) == "SETTLED")
 	if empire != 0 and territory.capitals[empire] < 0 and (bool(state.get("capital", false)) or state.has("afc")):
 		territory.capitals[empire] = index
+
+
+func _index(book: Dictionary, index: int, present: bool, value: Variant = true) -> void:
+	if present:
+		book[index] = value
+	else:
+		book.erase(index)

@@ -45,6 +45,7 @@ import { registerSectorBoardRoute, type SectorBoardRouteDeps } from "./register-
 import { registerAdminHouseReportsRoute } from "./register-admin-house-reports-route.js";
 import type { HouseSafetyStore } from "../house-safety/house-safety-store.js";
 import { registerWorldLayersRoute } from "../world-layers/world-layers-route.js";
+import { worldLayersService } from "../world-layers/world-layers-service.js";
 
 export type GatewayDebugEvent = {
   at: number;
@@ -239,7 +240,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
     return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus()
-      + hostedGalaxyCreditCounters.renderPrometheus();
+      + hostedGalaxyCreditCounters.renderPrometheus() + worldLayersService.renderPrometheus();
   });
 
   registerAdminPageRoutes(app, {
@@ -458,7 +459,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   });
   registerScorchMarkRoutes(app, { ...(deps.scorchMarkStore ? { scorchMarkStore: deps.scorchMarkStore } : {}) });
   if (deps.activityApi) registerActivityApiRoute(app, deps.activityApi);
-  registerWorldLayersRoute(app);
+  registerWorldLayersRoute(app, { currentWorldSeed: async () => (await deps.getCurrentSeasonSummary()).worldSeed });
 };
   const forceRequested = (value: unknown): boolean =>
     value === true || value === "true" || value === "1" || value === 1;

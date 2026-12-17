@@ -24,6 +24,13 @@ describe("world layers service", () => {
     expect(await service.get(request(2))).toEqual({ status: "ok", json: "2" });
   });
 
+  it("counts requests for a world the gateway is not running", () => {
+    const service = createWorldLayersService(async () => "x");
+    service.noteWrongSeason();
+    expect(service.counters().wrongSeason).toBe(1);
+    expect(service.renderPrometheus()).toContain('gateway_world_layers_total{outcome="wrongSeason"} 1');
+  });
+
   it("reports a failed build and lets the next request try again", async () => {
     let clock = 0;
     let fail = true;

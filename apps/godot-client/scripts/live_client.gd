@@ -68,8 +68,13 @@ func _take(text: String) -> void:
 	if text.begins_with(FRAME_MARK):
 		var bar := text.find("|")
 		var head := text.substr(FRAME_MARK.length(), bar - FRAME_MARK.length()).split("/")
-		if bar < 0 or head.size() != 3 or int(head[0]) != (0 if int(head[0]) == 0 else _parts.size()):
+		if bar < 0 or head.size() != 3 or int(head[0]) != (0 if int(head[0]) == 0 else _parts.size()) or (int(head[0]) > 0 and int(head[1]) != _part_count):
+			# A broken sequence: drop it and let what was held through.
 			_parts.clear()
+			var stranded := _held
+			_held = []
+			for later: String in stranded:
+				_dispatch(later)
 			return
 		if int(head[0]) == 0:
 			_parts.clear()

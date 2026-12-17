@@ -97,13 +97,16 @@ func _row(id: String, label: String, detail := "", group := "act", reason := "")
 	return {"id": id, "label": label, "detail": detail, "group": group, "disabled": reason != "", "reason": reason}
 
 
-func _cost_text(spec: Dictionary) -> String:
+func _cost_text(spec: Dictionary, resource_cost: Variant = null) -> String:
 	var cost: Dictionary = spec.get("cost", {})
 	var parts := PackedStringArray()
 	if float(cost.get("manpower", 0)) > 0:
 		parts.append("%d manpower" % int(cost["manpower"]))
-	for resource: String in cost.get("strategic", {}):
-		parts.append("%d %s" % [int(cost["strategic"][resource]), resource.to_lower()])
+	var strategic: Dictionary = cost.get("strategic", {}).duplicate()
+	if resource_cost is Dictionary and resource_cost.has("resource"):
+		strategic[String(resource_cost["resource"])] = resource_cost.get("amount", 0)
+	for resource: String in strategic:
+		parts.append("%d %s" % [int(strategic[resource]), resource.to_lower()])
 	if float(cost.get("gold", 0)) > 0:
 		parts.append("%d coin" % int(cost["gold"]))
 	return ", ".join(parts)
@@ -119,14 +122,13 @@ func _ability(out: Array, id: String) -> void:
 func _own_active(type: String, near: int) -> int:
 	var best := -1
 	var best_distance := INF
-	for index: int in session.tiles:
-		var state: Dictionary = session.tiles[index]
-		var built: Variant = state.get("economicStructure")
-		if built is Dictionary and state.get("ownerId", "") == session.self_id and built.get("type", "") == type and built.get("status", "") == "active":
-			var distance := Vector2(index % world.width - near % world.width, index / world.width - near / world.width).length()
-			if distance < best_distance:
-				best_distance = distance
-				best = index
+	for index: int in session.own_structures:
+		if session.own_structures[index] != type:
+			continue
+		var distance := Vector2(index % world.width - near % world.width, index / world.width - near / world.width).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = index
 	return best
 
 
@@ -249,11 +251,7 @@ func _afc_site_clear(index: int) -> bool:
 
 
 func _has_afc() -> bool:
-	for index: int in session.tiles:
-		var state: Dictionary = session.tiles[index]
-		if state.has("afc") and state.get("ownerId", "") == session.self_id:
-			return true
-	return false
+	return not session.own_afcs.is_empty()
 
 
 ## Structures that may go on this tile: the catalogue's placement rule, and
@@ -312,12 +310,21 @@ func _builds(index: int, state: Dictionary, standing: Array) -> Array:
 		var reason := ""
 		if not afc:
 			reason = "Needs an AFC"
-		elif not standing.is_empty() and not (type in FORT_TIERS and standing[0] != "fort" and standing[0] != "siegeBattery"):
+		elif not standing.is_empty() and not _is_upgrade(type, standing[1]):
 			reason = "%s stands here" % structure_name(standing[1])
 		elif slots_used >= slots:
 			reason = "All %d development slots are busy" % slots
-		out.append(_row("build:" + type, structure_name(type), _cost_text(spec), "build", reason))
+		out.append(_row("build:" + type, structure_name(type), _cost_text(spec, entry.get("cost", {}).get("resourceCost")), "build", reason))
 	return out
+
+
+## A higher tier of the fort or siege line that already stands here.
+func _is_upgrade(type: String, standing_type: String) -> bool:
+	var fort_line := ["PALISADE"] + FORT_TIERS
+	for line: Array in [fort_line, SIEGE_TIERS]:
+		if type in line and standing_type in line:
+			return line.find(type) > line.find(standing_type)
+	return false
 
 
 ## Sends the command for an action id from `list`. Returns false if the id

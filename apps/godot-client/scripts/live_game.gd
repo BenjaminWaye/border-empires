@@ -5,6 +5,9 @@ extends Node
 ## and runs the tile panel. `host` is main.gd.
 
 const SCENERY_PER_FRAME := 500
+const SCENERY_MIN_BATCH := 48
+const SCENERY_MAX_WAIT_MS := 20000
+var _scenery_since := 0
 const TOWN_MODELS := {"SETTLEMENT": "town-settlement", "TOWN": "town-town", "CITY": "town-city", "GREAT_CITY": "town-great_city", "METROPOLIS": "town-metropolis"}
 const SLOTS := ["town", "dock", "afc", "wonder", "econ", "tower", "siege", "fort"]
 
@@ -36,7 +39,9 @@ func setup(main: Node) -> void:
 	session.player_changed.connect(_refresh_figures)
 	session.rejected.connect(func(text: String) -> void:
 		print("server refused: ", text)
-		host.hud.toast(text))
+		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
+		if not session.self_id.begins_with("ai-"):
+			host.hud.toast(text))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
 		print("chronicle [%s]: %s" % [kind, text])
 		if kind == "combat" or kind == "alliance" or kind == "tech":
@@ -64,6 +69,8 @@ func fly_to(index: int) -> void:
 
 func _on_revealed(indices: PackedInt32Array) -> void:
 	host.fog.reveal(indices)
+	if _scenery_queue.is_empty():
+		_scenery_since = Time.get_ticks_msec()
 	_scenery_queue.append_array(indices)
 
 
@@ -74,6 +81,10 @@ func _grow_scenery() -> void:
 		if not _scenery_queue.is_empty():
 			_scenery_queue = PackedInt32Array()
 			_scenery_head = 0
+		return
+	# A handful of tiles (one claim's worth) waits for more, so a long session
+	# does not pile up thousands of tiny batches.
+	if _scenery_head == 0 and _scenery_queue.size() < SCENERY_MIN_BATCH and Time.get_ticks_msec() - _scenery_since < SCENERY_MAX_WAIT_MS:
 		return
 	var slice := _scenery_queue.slice(_scenery_head, _scenery_head + SCENERY_PER_FRAME)
 	_scenery_head += slice.size()
@@ -227,11 +238,7 @@ func _refresh_figures() -> void:
 ## Crest, rivals and name plates; main.gd calls this a few times a second.
 func refresh_hud() -> void:
 	var me := session.self_empire()
-	var towns := 0
-	for index: int in session.tiles:
-		var state: Dictionary = session.tiles[index]
-		if state.get("ownerId", "") == session.self_id and state.has("town"):
-			towns += 1
+	var towns := session.own_towns.size()
 	host.hud.set_empire(territory.empire_name(me), territory.colors[me], territory.tile_counts[me], towns, 1, territory.empire_count())
 	var rivals: Array = []
 	for row: Variant in session.leaderboard.get("overall", []):

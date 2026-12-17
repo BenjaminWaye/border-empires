@@ -1,12 +1,17 @@
 import type { FastifyInstance } from "fastify";
 import { CURRENT_WORLDGEN_VERSION } from "@border-empires/shared";
-import { createWorldLayersService, type WorldLayersService } from "./world-layers-service.js";
+import { worldLayersService, type WorldLayersService } from "./world-layers-service.js";
 
 // GET /world-layers?seed=22&style=continents&version=14
 // The season's map for clients that cannot run the JavaScript worldgen (the
 // Godot client). Public like the other world routes: it carries only what the
-// web client computes locally from the seed in INIT.
-export const registerWorldLayersRoute = (app: FastifyInstance, service: WorldLayersService = createWorldLayersService()): void => {
+// web client computes locally from the seed in INIT. Only the world this
+// gateway is running is served, so the route cannot be made to build others.
+export const registerWorldLayersRoute = (
+  app: FastifyInstance,
+  deps: { currentWorldSeed: () => Promise<number | undefined> },
+  service: WorldLayersService = worldLayersService
+): void => {
   app.get("/world-layers", async (request, reply) => {
     const query = request.query as { seed?: string; style?: string; version?: string };
     const seed = Number(query.seed);
@@ -15,6 +20,11 @@ export const registerWorldLayersRoute = (app: FastifyInstance, service: WorldLay
     if (!Number.isSafeInteger(seed) || !mapStyle || !Number.isInteger(worldgenVersion) || worldgenVersion < 1 || worldgenVersion > CURRENT_WORLDGEN_VERSION) {
       reply.code(400);
       return { ok: false, error: "seed, style and version must name a real world" };
+    }
+    if ((await deps.currentWorldSeed().catch(() => undefined)) !== seed) {
+      service.noteWrongSeason();
+      reply.code(404);
+      return { ok: false, error: "this server is not running that world" };
     }
     const result = await service.get({ seed, mapStyle, worldgenVersion });
     if (result.status === "busy") {

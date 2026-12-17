@@ -95,6 +95,10 @@ func _on_live_lost(reason: String) -> void:
 		_notice.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		_notice.position.y = 180
 		add_child(_notice)
+	if not _built:
+		# Never got in (refused token, server down): say why and stop.
+		_notice.text = "Could not join: %s" % reason
+		return
 	_notice.text = "Disconnected: %s. Reconnecting..." % reason
 	await get_tree().create_timer(4.0).timeout
 	get_tree().reload_current_scene()
