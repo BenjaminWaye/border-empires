@@ -133,6 +133,18 @@ pnpm dev
 - Client: http://localhost:5173
 - Gateway health: http://localhost:3101/health
 
+### Godot client (in development)
+
+`apps/godot-client` is a native Godot 4.7 client for desktop, Android and iOS,
+being ported from the web client. It is not a pnpm workspace package and has
+not shipped. It connects to the real gateways: release builds always use
+production, development builds can pick production, staging or the local
+server. It signs in with Firebase (email, guest, and on desktop Google, Twitch
+or Discord through `packages/client/native-signin.html`) and loads the season
+map from the gateway's public `GET /world-layers` route. Builds run against
+production with real accounts, so treat any exported build as a real client.
+See its [README](apps/godot-client/README.md).
+
 ### Android and iOS apps
 
 `apps/mobile` packages the client with Capacitor 8 and checked-in Android Studio
