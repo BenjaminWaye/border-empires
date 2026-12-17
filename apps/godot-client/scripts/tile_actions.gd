@@ -102,7 +102,7 @@ func list(index: int) -> Array:
 			out.append(_row("expand", "Expand here", "%d manpower" % int(player.get("expandManpowerCost", 10))))
 		else:
 			out.append(_row("expand_to", "Expand to here", "path claimed step by step"))
-		out.append(_row("scout", "Send scout"))
+		out.append(_row("scout", "Send scout", "", "act", "" if _has_afc() else "Needs an AFC"))
 		return out
 	if owner != me:
 		var from := _own_neighbor(index)
@@ -148,11 +148,34 @@ func list(index: int) -> Array:
 	else:
 		out.append(_row("muster_hold", "Set muster flag", "", "muster"))
 	if not state.has("afc") and not _has_afc():
-		out.append(_row("call_afc", "Call down AFC", "", "act"))
+		out.append(_row("build_afc", "Build AFC", "", "act", "" if _afc_site_clear(index) else "Needs clear ground 3 by 3"))
 	out.append_array(_builds(index, state, standing))
 	if not state.has("afc"):
 		out.append(_row("abandon", "Abandon", "", "danger"))
 	return out
+
+
+## The AFC's footprint rule (packages/shared/src/afc-landing-site): the 3 by 3
+## round the site is bare land or mountain, and no AFC or wonder within two.
+func _afc_site_clear(index: int) -> bool:
+	var x := index % world.width
+	var y := index / world.width
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if not world.in_bounds(x + dx, y + dy):
+				return false
+			var near_index := world.index_of(x + dx, y + dy)
+			var near := session.tile(near_index)
+			if near.has("afc") or near.has("naturalWonder"):
+				return false
+			if absi(dx) <= 1 and absi(dy) <= 1:
+				var terrain := world.terrain[near_index]
+				if terrain != WorldData.TERRAIN_LAND and terrain != WorldData.TERRAIN_MOUNTAIN:
+					return false
+				for key: String in ["town", "townName", "dockId", "fort", "siegeBattery", "observatory", "economicStructure", "resource"]:
+					if near.has(key):
+						return false
+	return true
 
 
 func _has_afc() -> bool:
@@ -188,6 +211,7 @@ func _builds(index: int, state: Dictionary, standing: Array) -> Array:
 		surfaces["dock_support"] = true
 	var slots_used := int(session.player.get("activeDevelopmentProcessCount", 0))
 	var slots := int(session.player.get("developmentProcessLimit", 3))
+	var afc := _has_afc()
 	var types: Array = catalog.keys()
 	types.sort()
 	for type: String in types:
@@ -216,7 +240,9 @@ func _builds(index: int, state: Dictionary, standing: Array) -> Array:
 		if locked:
 			continue
 		var reason := ""
-		if not standing.is_empty() and not (type in FORT_TIERS and standing[0] != "fort" and standing[0] != "siegeBattery"):
+		if not afc:
+			reason = "Needs an AFC"
+		elif not standing.is_empty() and not (type in FORT_TIERS and standing[0] != "fort" and standing[0] != "siegeBattery"):
 			reason = "%s stands here" % structure_name(standing[1])
 		elif slots_used >= slots:
 			reason = "All %d development slots are busy" % slots
@@ -274,8 +300,8 @@ func run(index: int, id: String) -> bool:
 			session.tile_command("SET_MUSTER", index, {"mode": "ADVANCE"})
 		"muster_clear":
 			session.tile_command("CLEAR_MUSTER", index)
-		"call_afc":
-			session.tile_command("CALL_DOWN_AFC", index)
+		"build_afc":
+			session.tile_command("BUILD_AFC", index)
 		_:
 			return false
 	return true

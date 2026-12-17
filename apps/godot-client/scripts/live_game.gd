@@ -145,7 +145,22 @@ func _draw_site(index: int) -> void:
 		host.trees.open_site(index)
 
 
+var _screen_clock := 0.0
+var _researched := false
+
+
 func tick(delta: float) -> void:
+	# --screen=<name>: opens a HUD screen a few seconds in, for test shots.
+	if _screen_clock >= 0.0:
+		_screen_clock += delta
+		if host._args.has("screen") and _screen_clock > 4.0:
+			_screen_clock = -1.0
+			open_screen(String(host._args["screen"]))
+	# --select=x,y: opens the tile panel on a tile, for test shots.
+	if host._args.has("select") and _screen_clock > 3.0:
+		var at := String(host._args["select"]).split(",")
+		host._args.erase("select")
+		host._select_tile(Vector2i(int(at[0]), int(at[1])))
 	session.watch(host.rig.focus)
 	_grow_scenery()
 	if host._args.has("autoplay"):
@@ -283,6 +298,11 @@ func _autoplay(delta: float) -> void:
 	if _autoplay_clock < 2.0 or session.home < 0:
 		return
 	_autoplay_clock = 0.0
+	if session.current_research == null and int(session.player.get("availableTechPicks", 0)) > 0 and not session.tech_choices.is_empty() and not _researched:
+		_researched = true
+		print("autoplay: research ", session.tech_choices[0])
+		session.command("CHOOSE_TECH", {"techId": session.tech_choices[0]})
+		return
 	var me := session.self_empire()
 	var home := Vector2i(session.home % world.width, session.home / world.width)
 	for radius in range(0, 14):
@@ -297,8 +317,8 @@ func _autoplay(delta: float) -> void:
 				for action: Dictionary in offered:
 					if bool(action["disabled"]):
 						continue
-					if action["id"] == "call_afc" and territory.owners[index] == me:
-						pick = "call_afc"
+					if action["id"] == "build_afc" and territory.owners[index] == me:
+						pick = "build_afc"
 						break
 					if action["id"] == "expand" and territory.owners[index] == 0 and not _in_flight(index):
 						pick = "expand"
