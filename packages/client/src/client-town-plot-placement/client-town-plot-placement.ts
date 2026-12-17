@@ -15,6 +15,8 @@ export type TownPlotPlacement = {
   readonly chosenKey: string;
   /** Set by a tap off the glowing plots until the next tap, so the bar can say where to tap. */
   readonly missed?: boolean;
+  /** How many this pick has built so far: after Build here the pick stays open on the next plot. */
+  readonly placed?: number;
 };
 
 /** Body class while a pick runs: the town screen's panels hide and the pick bar shows. */

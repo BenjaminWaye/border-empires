@@ -199,6 +199,8 @@
 .v2t-build-all { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; }
 .v2t-place-docked:has(.v2t-build-all) { flex-wrap: wrap; }
 .v2t-place-docked .v2t-build-all { flex-basis: 100%; }
+.v2t-place-docked:has(.v2t-place-all) { flex-wrap: wrap; }
+.v2t-place-docked .v2t-place-all { flex-basis: 100%; }
 
 /* Build plots card: one pip per support plot (client-hud-v2-town-plots.ts). */
 /* Pips come grouped by state; a wider gap between groups, and a legend with the same swatches, makes it a tally. */

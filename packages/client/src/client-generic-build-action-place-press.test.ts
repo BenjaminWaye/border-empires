@@ -17,12 +17,21 @@ describe("support-plot build counts as a Place press", () => {
     const plot: Tile = { x: 6, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" };
     const view = { buildings: [{ id: "build_farm_plot", label: "Build Farm Plot", disabled }], actions: [] } as unknown as TileMenuView;
     const pushFeed = vi.fn();
+    const viewForTile = vi.fn(() => view);
     const run = () => handleGenericBuildAction({
-      state, selected: plot, actionId: "build_farm_plot", viewForTile: () => view, handleBuildAction: vi.fn(), pushFeed, hideMenu: vi.fn(),
+      state, selected: plot, actionId: "build_farm_plot", viewForTile, handleBuildAction: vi.fn(), pushFeed, hideMenu: vi.fn(),
       queueDevelopmentAction: (entry: QueueEntry) => queueDevelopmentAction(state, entry, { renderHud: vi.fn(), pushFeed: vi.fn() })
     });
-    return { state, pushFeed, run };
+    return { state, pushFeed, run, viewForTile };
   };
+
+  // Regression (2026-12-17 playtest, "lag when building"): one press built the plot's whole tile menu view three
+  // times (refinery row, tier row, the row itself), and the view scans every known tile.
+  it("builds the tile menu view once per press", () => {
+    const { run, viewForTile } = setup();
+    run();
+    expect(viewForTile).toHaveBeenCalledTimes(1);
+  });
 
   it("announces the queued build, so Place can confirm it", () => {
     const { state, pushFeed, run } = setup();
