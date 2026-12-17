@@ -168,13 +168,16 @@ export const buildSnapshotTileDetail = (
     // Only the player's own tiles: elsewhere the sim may mask the resource
     // (lock-target-only tiles, unrevealed resource tech), so absent != none.
     ...(tile.ownerId === playerId ? { resource: tile.resource ?? null } : {}),
-    // Same desync again for reach: the sim stamps reachOwnerId on every tile
-    // it returns whenever any reach covers it (runtime-visible-state.ts), and
-    // the gateway decode leaves it undefined when none does -- which
-    // JSON.stringify drops, so tapping a tile could never clear a stale rival
-    // stamp. Players saw "Inside <House> Reach" and the rival hatch on their
-    // own land long after that House's beacon was razed (2026-12-17).
-    reachOwnerId: tile.reachOwnerId ?? null,
+    // Same desync again for reach: a sim-decoded tile always carries the key
+    // (proto3 reach_owner_id under `defaults: true`), undefined when no reach
+    // covers it, and JSON.stringify drops undefined -- so tapping a tile could
+    // never clear a stale rival stamp. Players saw "Inside <House> Reach" on
+    // their own land days after that House's beacon was razed (2026-12-17).
+    // Only the player's own tiles, which the sim always sends in full: a
+    // rival's lock-target stub omits reach it may well have (absent != none).
+    // Only when the key was decoded: a tile the gateway inserted from a
+    // fallback delta never learned its reach.
+    ...(tile.ownerId === playerId && "reachOwnerId" in tile ? { reachOwnerId: tile.reachOwnerId ?? null } : {}),
     detailLevel: "full"
   };
   if (tile.ownerId !== playerId || tile.ownershipState !== "SETTLED") return update;
