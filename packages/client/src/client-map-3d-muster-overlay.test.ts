@@ -1,8 +1,8 @@
-import { Color, InstancedMesh, Scene } from "three";
+import { Color, InstancedMesh, Matrix4, Scene, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { BANNER_CLOTH, bannerRestPoint, MUSTER_PLINTH_RADIUS, MUSTER_PLINTH_TOP_Y } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
-import { createMusterOverlay } from "./client-map-3d-muster-overlay.js";
+import { BANNER_CLOTH, bannerRestPoint, MUSTER_PLINTH_OUTER_RADIUS, MUSTER_PLINTH_RADIUS, MUSTER_PLINTH_TOP_Y } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
+import { createMusterOverlay, SOLDIER_W, soldierPos } from "./client-map-3d-muster-overlay.js";
 import { bannerCrestIndex } from "./client-map-3d-muster-banner/muster-banner-crest-atlas.js";
 
 const meshNamed = (scene: Scene, name: string): InstancedMesh => {
@@ -28,13 +28,54 @@ describe("3d muster banner overlay", () => {
     overlay.dispose();
   });
 
+  it("hides soldiers behind the banner and plinth instead of painting them over it", () => {
+    const scene = new Scene();
+    const overlay = createMusterOverlay(scene);
+    const soldiers = meshNamed(scene, "muster-soldiers");
+    expect((soldiers.material as { depthTest: boolean }).depthTest).toBe(true);
+    overlay.dispose();
+  });
+
+  it("halts marching soldiers at the plinth's rim, so the depth-tested plinth never buries them", () => {
+    // A soldier's whole base, not just its centre, stays clear of the plinth's corner caps.
+    const clearance = MUSTER_PLINTH_OUTER_RADIUS + SOLDIER_W * 0.5;
+    for (let wy = 0; wy < 6; wy++) {
+      for (let wx = 0; wx < 6; wx++) {
+        for (let i = 0; i < 16; i++) {
+          for (let nowMs = 0; nowMs < 3400; nowMs += 170) {
+            const { x, z } = soldierPos(nowMs, wx, wy, i, 3400);
+            expect(Math.hypot(x, z)).toBeGreaterThanOrEqual(clearance);
+          }
+        }
+      }
+    }
+  });
+
+  it("stands siege guards clear of the plinth too", () => {
+    const scene = new Scene();
+    const overlay = createMusterOverlay(scene);
+    const soldiers = meshNamed(scene, "muster-soldiers");
+    overlay.addMuster(0, 0, 0, 1, "#ff0000", false, 1, 2, Date.now() + 60_000);
+    overlay.commit();
+    overlay.tick(0);
+    const matrix = new Matrix4();
+    const position = new Vector3();
+    expect(soldiers.count).toBeGreaterThan(0);
+    for (let i = 0; i < soldiers.count; i++) {
+      soldiers.getMatrixAt(i, matrix);
+      position.setFromMatrixPosition(matrix);
+      expect(Math.hypot(position.x, position.z)).toBeGreaterThanOrEqual(MUSTER_PLINTH_OUTER_RADIUS + SOLDIER_W * 0.5);
+    }
+    overlay.dispose();
+  });
+
   it("puts one banner on each mustering tile, tinted in the owner's colour", () => {
     const scene = new Scene();
     const overlay = createMusterOverlay(scene);
     const body = meshNamed(scene, "muster-banner-body");
     const enamel = meshNamed(scene, "muster-banner-enamel");
     const cloth = meshNamed(scene, "muster-banner-cloth");
-    const soldiers = scene.children.find((c): c is InstancedMesh => c instanceof InstancedMesh && !c.name)!;
+    const soldiers = meshNamed(scene, "muster-soldiers");
 
     overlay.addMuster(1, 2, 0.3, 0.5, "#ff0000", false, 1, 2);
     overlay.addMuster(4, 5, 0.1, 0.5, "#00ff00", true, 4, 5);
@@ -122,7 +163,7 @@ describe("3d muster banner overlay", () => {
     const regaliaEnamel = meshNamed(scene, "muster-banner-regalia-enamel");
     const body = meshNamed(scene, "muster-banner-body");
     const cloth = meshNamed(scene, "muster-banner-cloth");
-    const soldiers = scene.children.find((c): c is InstancedMesh => c instanceof InstancedMesh && !c.name)!;
+    const soldiers = meshNamed(scene, "muster-soldiers");
 
     overlay.addMuster(1, 2, 0.3, 0.5, "#ff0000", false, 1, 2);
     overlay.commit();
