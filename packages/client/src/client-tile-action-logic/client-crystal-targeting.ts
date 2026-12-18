@@ -69,7 +69,9 @@ export const computeCrystalTargets = (
   const selectedKey = selected ? deps.keyFor(selected.x, selected.y) : "";
   const knownTerrain = knownTerrainAt(state, deps.keyFor, deps.wrapX, deps.wrapY, deps.terrainAt);
   for (const tile of state.tiles.values()) {
-    if (tile.fogged || tile.terrain !== "LAND") continue;
+    // Unexplored tiles never reach state.tiles. A fogged tile keeps its last-known state, which is
+    // enough to aim the Worldbreaker Shot (the shooter then gets a look at it); every other ability needs live sight.
+    if (tile.terrain !== "LAND" || (tile.fogged && ability !== "sovereign_siege_engine_strike")) continue;
     if (ability === "aether_bridge") {
       if (!hasAdjacentSeaEightWay(tile.x, tile.y, knownTerrain)) continue;
       // Landing on a hostile owner's shielded coast is rejected server-side (runtime-ability-command-handlers.ts).

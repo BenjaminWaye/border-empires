@@ -258,6 +258,13 @@ export const SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS = 5_000_000;
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_RADIUS = 1;
 /** The engine charges and the shell flies this long before the blast lands; clients play the charge over it. */
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS = 2_900;
+/**
+ * The shooter gets a live look this far (Chebyshev) around the target, from
+ * the moment the shot is accepted until REVEAL_TTL after impact, so a target
+ * picked in fog shows its crater (owner ask 2026-12-18).
+ */
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_RADIUS = 3;
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS = 5 * 60_000;
 export const AEGIS_DOME_PROTECTION_RADIUS = 25;
 export const AEGIS_LOCK_COOLDOWN_MS = 60 * 60_000;
 export const AEGIS_LOCK_DURATION_MS = 15 * 60_000;

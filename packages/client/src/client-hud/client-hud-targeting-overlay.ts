@@ -60,7 +60,7 @@ export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElemen
         : ability === "siphon"
           ? "Pick an enemy town or resource tile. One of your Aether Towers drains the 3x3 around it (resource slots move to you) until you cancel it from that tower. Land glowing red inside a red outline is shielded by an enemy Aether Tower and can't be siphoned."
           : ability === "sovereign_siege_engine_strike"
-            ? "Pick an enemy tile. The shot tears a 3x3 crater around it: every building there is destroyed and every town loses 5 million people, destroyed if that empties it. Your own and allied land is spared."
+            ? "Tap an enemy tile to fire (fogged land works too). The shot tears a 3x3 crater around it: every building there is destroyed and every town loses 5 million people, destroyed if that empties it. Your own and allied land is spared."
             : "Pick a highlighted target tile.";
     const status = selectedOrigin
       ? `Origin ${selectedOrigin.x}, ${selectedOrigin.y} → Target ${state.selected?.x}, ${state.selected?.y}`
