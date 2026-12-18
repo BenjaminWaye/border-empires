@@ -12,10 +12,11 @@ import { drawLoopMinFrameGapMs, isPhoneViewport } from "./client-runtime-loop-fr
 import { fxPacedGapMs, fxQualityGovernor } from "./client-fx-physics/fx-quality.js";
 import { drainAbilityFxQueues2D, drainSiegeFireFxQueue2D } from "./client-map-render-2d-fx-scripts/fx-2d-queue-drains.js";
 import { fireSiegeForLaunchedAttacks } from "./client-battle-overlay/client-siege-live-attacks.js";
+import { playWorldShake2D } from "./client-worldbreaker-shot/client-map-2d-world-shake.js";
 
 // The 2D map's field and impact effects pass, drawn after routes and before
 // the minimap: 24 h scorch marks, Aether walls and bridges, a selected dock's landing ground and
-// frontier supply lines, bombard impacts, and crystal ability / monument effects. Only called while the 2D canvas
+// frontier supply lines, bombard impacts, the Worldbreaker Shot's map shake, and crystal ability / monument effects. Only called while the 2D canvas
 // renderer is active (client-runtime-loop.ts guards the call with
 // isTrue3DRendererActive()); the true-3D map draws its own versions of all
 // of these.
@@ -91,6 +92,8 @@ export const createFieldFxPass2D = (state: ClientState, deps: FieldFxPass2DDeps)
     bombardFx.drain(state, fxNow);
     const tileCenter = (x: number, y: number): { sx: number; sy: number } => deps.worldToScreen(x, y, size, halfW, halfH);
     bombardFx.draw({ ctx: deps.ctx, tileCenter, size, nowMs: fxNow });
+    // A Worldbreaker Shot shakes the whole map (the 3D map shakes its camera instead).
+    for (const shake of state.sovereignSiegeEngineStrikeShakeQueue.splice(0)) playWorldShake2D(deps.canvas, Date.now() - shake.queuedAt);
     // Crystal abilities and monument effects (client-fx-physics/ability-recipes/).
     drainAbilityFxQueues2D(state, (wx, wy, script) => abilityFx.play(wx, wy, script, fxNow));
     // Siege Battery / Tower / Dread Tower firing on a battle (client-fx-physics/siege-fire-recipes/), from launch on.

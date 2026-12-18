@@ -169,7 +169,7 @@ describe("tech detail structure mapping", () => {
     expect(structureInfoForKey("AMBARIC_TRANSFORMER", deps).detail).toContain("30-tile");
     expect(structureInfoForKey("IMPERIAL_EXCHANGE", deps).detail).toContain("24 hours");
     expect(structureInfoForKey("SOVEREIGN_SIEGE_ENGINE", deps).title).toBe("Sovereign Siege Engine");
-    expect(structureInfoForKey("SOVEREIGN_SIEGE_ENGINE", deps).detail).toContain("10 minutes");
+    expect(structureInfoForKey("SOVEREIGN_SIEGE_ENGINE", deps).detail).toContain("24 hours");
     expect(structureInfoForKey("AEGIS_DOME", deps).detail).toContain("15-minute");
     // Fort/siege multiplier numbers now live in `modifiers` (the shared
     // game-domain catalog), not the qualitative `effects` bullets.

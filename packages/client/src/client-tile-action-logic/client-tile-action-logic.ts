@@ -462,23 +462,21 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       });
     }
     if (economicStructure?.type === "SOVEREIGN_SIEGE_ENGINE" && economicStructure.ownerId === state.me) {
-      const cooldown = deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike");
+      const cooldown = Math.max(deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike"), (economicStructure.bombardCooldownUntil ?? 0) - Date.now()); // engine-saved 24h cooldown
       const isPowered = economicStructure.powered !== false;
       out.push({
         id: "sovereign_siege_engine_strike",
         label: "Worldbreaker Shot",
         ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0 && state.gold >= 1_000,
+          economicStructure.status === "active" && isPowered && cooldown <= 0,
           economicStructure.status !== "active"
             ? "Monument still offline"
             : !isPowered
               ? "Needs nearby Aether Tower"
               : cooldown > 0
                 ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : state.gold < 1_000
-                  ? "Need 1,000 coin"
-                  : "",
-          "1,000 coin • shatter one enemy land tile into mountain • 10m cooldown"
+                : "",
+          "Free • 3x3 crater: towns lose 5M pop (destroyed at 0), buildings destroyed • once every 24h"
         )
       });
     }

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, type ScorchMark } from "@border-empires/shared";
+import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, parseScorchMarkSource, type ScorchMark } from "@border-empires/shared";
 import type { ScorchMarkStore, ScorchMarkStoreOptions } from "./scorch-mark-store.js";
 
 // Durable twin of InMemoryScorchMarkStore, so scorch marks survive a gateway
@@ -46,7 +46,7 @@ export class SqliteScorchMarkStore implements ScorchMarkStore {
   async listLive(): Promise<ScorchMark[]> {
     const cutoff = this.now() - SCORCH_MARK_LIFETIME_MS;
     const rows = this.db.prepare(`SELECT x, y, occurred_at, source FROM scorch_marks WHERE occurred_at >= ? ORDER BY occurred_at ASC`).all(cutoff) as Row[];
-    return rows.map((row) => ({ x: row.x, y: row.y, occurredAt: row.occurred_at, source: row.source === "siege_engine" ? "siege_engine" : "bombard" }));
+    return rows.map((row) => ({ x: row.x, y: row.y, occurredAt: row.occurred_at, source: parseScorchMarkSource(row.source) }));
   }
 
   async clear(): Promise<void> {

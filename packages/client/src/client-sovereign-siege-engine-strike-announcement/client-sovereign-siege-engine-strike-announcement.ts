@@ -7,6 +7,8 @@ export type SovereignSiegeEngineStrikeAnnouncementInfo = {
   townName: string;
   populationTier: TownPopulationTier;
   populationLost: number;
+  /** The headline town was wiped off the map. */
+  townDestroyed?: boolean;
   casterName: string;
   targetOwnerName: string;
   onJumpToTarget: () => void;
@@ -50,22 +52,29 @@ export const showSovereignSiegeEngineStrikeOverlay = (info: SovereignSiegeEngine
 };
 
 const overlayHtml = (info: SovereignSiegeEngineStrikeAnnouncementInfo): string => {
+  const hitTown = Boolean(info.townName) || info.populationLost > 0;
   const tier = tierLabel(info.populationTier);
-  const townName = info.townName || tier;
+  const townName = hitTown ? info.townName || tier : "Cratered Ground";
   const lossLabel = Math.round(info.populationLost).toLocaleString();
+  const owner = info.targetOwnerName ? `<strong>${escapeHtml(info.targetOwnerName)}</strong>'s` : "unclaimed";
+  const verdict = info.townDestroyed
+    ? `${owner} ${escapeHtml(tier.toLowerCase())} was wiped off the map`
+    : hitTown
+      ? `${owner} ${escapeHtml(tier.toLowerCase())} was torn open`
+      : `${owner} land was torn open`;
 
   return `
     <div id="sovereign-siege-engine-strike-backdrop"></div>
     <div id="sovereign-siege-engine-strike-modal">
       <div id="sovereign-siege-engine-strike-hero">${artSvg}
         <div id="sovereign-siege-engine-strike-hero-fade"></div>
-        <div id="sovereign-siege-engine-strike-eyebrow">Sovereign Siege Engine Strike</div>
+        <div id="sovereign-siege-engine-strike-eyebrow">Worldbreaker Shot</div>
         <div id="sovereign-siege-engine-strike-name">${escapeHtml(townName)}</div>
-        <div id="sovereign-siege-engine-strike-meta">${escapeHtml(tier)} &middot; (${info.x}, ${info.y})</div>
+        <div id="sovereign-siege-engine-strike-meta">${info.townDestroyed ? "Destroyed" : hitTown ? escapeHtml(tier) : "3x3 crater"} &middot; (${info.x}, ${info.y})</div>
       </div>
       <button id="sovereign-siege-engine-strike-close" class="sovereign-siege-engine-strike-close-btn" type="button" aria-label="Close">&#10005;</button>
       <div id="sovereign-siege-engine-strike-body">
-        <div id="sovereign-siege-engine-strike-owner"><strong>${escapeHtml(info.casterName)}</strong> unleashed the Sovereign Siege Engine on <strong>${escapeHtml(info.targetOwnerName)}</strong>'s city</div>
+        <div id="sovereign-siege-engine-strike-owner"><strong>${escapeHtml(info.casterName)}</strong> fired the Worldbreaker Shot: ${verdict}</div>
         <div id="sovereign-siege-engine-strike-stats" class="sovereign-siege-engine-strike-stats-single">
           <div class="sovereign-siege-engine-strike-stat">
             <div class="sovereign-siege-engine-strike-stat-label">Lives Lost</div>

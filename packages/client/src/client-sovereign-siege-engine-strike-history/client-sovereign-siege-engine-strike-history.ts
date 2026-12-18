@@ -37,11 +37,18 @@ export const fetchSovereignSiegeEngineStrikeHistory = async (wsUrl: string): Pro
   }
 };
 
+// A Worldbreaker Shot can land on empty ground (no town, no people lost):
+// say where it struck rather than naming an owner and a "city" that weren't there.
+export const strikeRecordText = (record: SovereignSiegeEngineStrikeHistoryRecord): string =>
+  !record.townName && record.populationLost <= 0
+    ? `${record.casterName} fired a Worldbreaker Shot at (${record.targetX}, ${record.targetY}).`
+    : `${record.casterName} struck ${record.targetOwnerName}'s ${record.townName || "city"} with the Worldbreaker Shot — ${Math.round(record.populationLost).toLocaleString()} lives lost.`;
+
 // Renders a persisted strike record as an Activity Feed card, reusing the
 // existing feedHtml() renderer for the "World Events" history section
 // (client-hud.ts) instead of building bespoke history UI.
 export const sovereignSiegeEngineStrikeRecordToFeedEntry = (record: SovereignSiegeEngineStrikeHistoryRecord): FeedEntry => ({
-  text: `${record.casterName} struck ${record.targetOwnerName}'s ${record.townName || "city"} with the Sovereign Siege Engine — ${Math.round(record.populationLost).toLocaleString()} lives lost.`,
+  text: strikeRecordText(record),
   type: "combat",
   severity: "error",
   at: record.occurredAt,

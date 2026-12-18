@@ -138,7 +138,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_census_directorate") return "Place the final Census Directorate after finishing three parts.";
   if (actionId === "build_titanium_levy") return "Place the final Titanium Levy after finishing three parts.";
   if (actionId === "imperial_exchange_levy") return "Choose one rival and seize 100% of their coin. Free, 24h cooldown.";
-  if (actionId === "sovereign_siege_engine_strike") return "Arm the Sovereign Siege Engine and choose an enemy land tile to shatter into mountain.";
+  if (actionId === "sovereign_siege_engine_strike") return "Charge the Sovereign Siege Engine and choose an enemy tile. The shot tears a 3x3 crater: every town in it loses 5 million people and is destroyed if that empties it, and every building in it is destroyed. Your own and allied land is spared. Free; once every 24 hours.";
   if (actionId === "sky_dock_bombard") return "Arm the Sky Dock and choose an enemy land tile within 30 tiles to bombard.";
   if (actionId === "retort_recast_food") return "Recast this exposed resource tile into a food vein.";
   if (actionId === "retort_recast_titanium") return "Recast this exposed resource tile into a titanium vein.";

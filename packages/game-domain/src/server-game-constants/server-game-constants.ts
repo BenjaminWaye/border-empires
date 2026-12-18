@@ -248,9 +248,16 @@ export const HYDROWORKS_OUTPUT_MULT = 2;
 export const MINISTRY_HALL_RADIUS = 10;
 export const RESONANCE_GRID_RADIUS = 30;
 export const IMPERIAL_EXCHANGE_LEVY_COOLDOWN_MS = 24 * 60 * 60_000; // §15/§17: free activation, takes 100% of chosen target's gold.
-export const SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST = 1_000;
-export const SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS = 10 * 60_000;
-export const SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS_RATIO = 0.30;
+// Worldbreaker Shot (owner ask 2026-12-17): free, once every 24h. Blasts a
+// crater over the 3x3 around the target: every town in it loses a flat 5M
+// population and is destroyed if that empties it (the only way to destroy a
+// town), and every building in it is destroyed.
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS = 24 * 60 * 60_000;
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS = 5_000_000;
+/** Chebyshev radius of the blast around the target tile: 1 = a 3x3 crater. */
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_RADIUS = 1;
+/** The engine charges and the shell flies this long before the blast lands; clients play the charge over it. */
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS = 2_900;
 export const AEGIS_DOME_PROTECTION_RADIUS = 25;
 export const AEGIS_LOCK_COOLDOWN_MS = 60 * 60_000;
 export const AEGIS_LOCK_DURATION_MS = 15 * 60_000;
