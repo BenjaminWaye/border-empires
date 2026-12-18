@@ -21,12 +21,16 @@ describe("settlement overlay regression guard", () => {
   });
 
   it("does not treat settlements as support-building anchors or build hosts", () => {
+    // supportedOwnedTownsForTile (client-origin-selection.ts) delegates to
+    // assignedTownForSupportTile, which holds the settlement filter.
+    const supportStructuresSource = clientSource("../client-support-structures/client-support-structures.ts");
     const originSelectionSource = clientSource("../client-origin-selection/client-origin-selection.ts");
     const roadNetworkSource = clientSource("../client-road-network/client-road-network.ts");
     const overviewModifierSource = clientSource("../client-tile-overview-modifiers/client-tile-overview-modifiers.ts");
     const tileActionLogicSource = clientSource("../client-tile-action-logic/client-tile-action-logic.ts");
     const tileMenuSource = clientSource("../client-tile-menu-view/client-tile-menu-view.ts");
-    expect(originSelectionSource).toContain('candidate.town.populationTier !== "SETTLEMENT"');
+    expect(originSelectionSource).toContain("assignedTownForSupportTile(state.tiles, tile, state.me)");
+    expect(supportStructuresSource).toContain('candidate.town.populationTier !== "SETTLEMENT"');
     expect(roadNetworkSource).toContain('tile.town.populationTier !== "SETTLEMENT"');
     // The support row is emitted through a structured stat grid rather than a
     // formatted line, and has been reshaped more than once. Assert the actual

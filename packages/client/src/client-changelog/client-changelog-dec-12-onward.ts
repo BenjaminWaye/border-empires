@@ -26,6 +26,7 @@ import { CARRIER_BEACH_EXPAND_ENTRY } from "./client-changelog-carrier-beach-exp
 import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tier.js";
 import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
 import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.js";
+import { GREAT_PROJECT_PART_PER_CITY_ENTRY } from "./client-changelog-great-project-part-per-city.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
@@ -58,6 +59,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   TAP_CLEARS_STALE_REACH_ENTRY,
   APP_BROWSER_SIGNIN_ENTRY,
   TOWN_PLOT_FILL_ENTRY,
+  GREAT_PROJECT_PART_PER_CITY_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
 ];
