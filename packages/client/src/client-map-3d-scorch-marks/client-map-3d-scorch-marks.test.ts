@@ -45,6 +45,16 @@ describe("3D scorch mark decals", () => {
     expect(layer.liveCount()).toBe(0);
   });
 
+  // Review of PR #3342: a map full of burns filled the budget before the crater was reached, dropping it.
+  it("keeps a slot for a crater even when burns fill the budget", () => {
+    const layer = createScorchMarkLayer3D(new Group());
+    const burns = Array.from({ length: MAX_SCORCH_DECALS + 50 }, (_, i) => mark(i, 0));
+    layer.sync([...burns, { ...mark(5, 5), source: "crater" }], NOW, place);
+    const mesh = layer.group.children[0] as InstancedMesh;
+    expect(layer.liveCount()).toBe(MAX_SCORCH_DECALS);
+    expect((mesh.geometry.getAttribute("aCrater").array as Float32Array)[MAX_SCORCH_DECALS - 1]).toBe(1);
+  });
+
   // Review of PR #3290: the layer's geometry and shader were never freed when the 3D renderer was torn down
   // (renderer toggle, context loss). The renderer needs WebGL, so like the anchored-fx guard this reads the wiring.
   it("is freed with the 3D renderer", () => {

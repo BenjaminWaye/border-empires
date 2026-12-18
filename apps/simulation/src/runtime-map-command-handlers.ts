@@ -31,6 +31,8 @@ export type RuntimeMapCommandContext = Pick<RuntimeDiplomacySettlementContext, "
   now: () => number;
   // Runs `task` later (the Worldbreaker Shot lands after its charge). Without one, delayed work runs at once.
   scheduleAfter?: (delayMs: number, task: () => void) => void;
+  // Gives a House that just lost its only income town a Settlement again (runtime-economy.ts).
+  ensureGrossIncomeSettlementForPlayer?: (playerId: string, commandId: string) => boolean;
   emitEvent: (event: SimulationEvent) => void;
   ownedLandWithinRange: (playerId: string, x: number, y: number, range: number) => boolean;
   pickReadyOwnedObservatoryForTarget: (playerId: string, targetX: number, targetY: number, now: number) => string | undefined;

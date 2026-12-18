@@ -462,7 +462,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       });
     }
     if (economicStructure?.type === "SOVEREIGN_SIEGE_ENGINE" && economicStructure.ownerId === state.me) {
-      const cooldown = deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike");
+      const cooldown = Math.max(deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike"), (economicStructure.bombardCooldownUntil ?? 0) - Date.now()); // engine-saved 24h cooldown
       const isPowered = economicStructure.powered !== false;
       out.push({
         id: "sovereign_siege_engine_strike",

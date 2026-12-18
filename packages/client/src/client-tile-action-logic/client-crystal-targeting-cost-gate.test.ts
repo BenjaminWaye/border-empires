@@ -105,6 +105,19 @@ describe("crystal targeting cost gates", () => {
     expect(feed.filter((line) => line.includes("coin"))).toEqual([]);
   });
 
+  // Regression: the engine's saved 24h cooldown (bombardCooldownUntil) blocks the shot after a reload clears the in-memory one.
+  it("refuses Worldbreaker Shot while the engine's saved cooldown runs", () => {
+    const state = createInitialState();
+    state.me = "me";
+    const selected = ownedStructureTile("SOVEREIGN_SIEGE_ENGINE");
+    selected.economicStructure = { ...selected.economicStructure!, bombardCooldownUntil: Date.now() + 3_600_000 };
+    state.tiles.set(keyFor(selected.x, selected.y), selected);
+    const feed: string[] = [];
+    beginCrystalTargeting(state, "sovereign_siege_engine_strike", depsWithFeed(feed, selected));
+    expect(feed.some((line) => line.startsWith("Sovereign Siege Engine cooling down"))).toBe(true);
+    expect(state.crystalTargeting.active).toBe(false);
+  });
+
   // Regression: the warning named a non-existent "Aether Bridge" Manifest instead of the unlocking catalog entry.
   it("names the unlocking Manifest from the catalog when Aether Bridge is locked", () => {
     const state = createInitialState();

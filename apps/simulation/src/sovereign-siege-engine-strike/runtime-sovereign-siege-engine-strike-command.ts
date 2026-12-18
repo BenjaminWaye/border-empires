@@ -1,4 +1,5 @@
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
+import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
   SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS,
   SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS,
@@ -10,21 +11,30 @@ import { parseSovereignSiegeEngineStrikePayload } from "../runtime-command-parse
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { emitScorchMarks } from "../scorch-marks/scorch-marks-broadcast.js";
 import { rejectCommand, type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
+import { runtimeLogError } from "../runtime-log/runtime-log.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { worldbreakerBlastTile, worldbreakerCraterTiles, type WorldbreakerTownHit } from "./worldbreaker-blast.js";
 
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY = "sovereign_siege_engine_strike";
 
+type StrikePayload = { fromX: number; fromY: number; toX: number; toY: number };
+type BlastResult = { readonly towns: WorldbreakerTownHit[]; readonly structuresDestroyed: number; readonly victimIds: ReadonlySet<string> };
+
 // Worldbreaker Shot (owner ask 2026-12-17): free, once every 24h. The shell
 // tears a crater over the 3x3 around the target (worldbreaker-blast.ts):
 // buildings there are destroyed, towns lose 5M population and are destroyed
-// if that empties them. The caster's own land and that of allies and truce
-// partners is spared. Every player is told (and their map shakes) through one
+// if that empties them. Spared: the caster's own land, that of allies and
+// truce partners, and any crater tile under an enemy Aegis Dome. Every player
+// is told (and their map shakes) through one
 // SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT broadcast per shot, sent as the
-// engine starts to charge; the blast itself lands IMPACT_DELAY later, in step
-// with the charge-and-fire effect clients play (worldbreaker-shot-timeline.ts).
-// A restart inside that window loses the shot but leaves only the short
-// charge cooldown, so it can simply be fired again.
+// engine starts to charge; the blast lands IMPACT_DELAY later, in step with
+// the charge-and-fire effect clients play (worldbreaker-shot-timeline.ts).
+//
+// The 24h cooldown is stamped on the engine itself (`bombardCooldownUntil`,
+// the field Sky Dock uses), so it is saved with the tile and survives a
+// restart and reaches the client. During the charge only a short in-memory
+// cooldown blocks a second shot: a restart inside that window loses the shot
+// without spending the 24h.
 export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapCommandContext, command: CommandEnvelope): void {
   const actor = context.players.get(command.playerId);
   const payload = parseSovereignSiegeEngineStrikePayload(command.payloadJson);
@@ -32,15 +42,13 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
     rejectCommand(context, command, "BAD_COMMAND", "invalid command payload");
     return;
   }
+  if (!Number.isInteger(payload.toX) || !Number.isInteger(payload.toY) || payload.toX < 0 || payload.toY < 0 || payload.toX >= WORLD_WIDTH || payload.toY >= WORLD_HEIGHT) {
+    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "target is off the map");
+    return;
+  }
   const anchorKey = simulationTileKey(payload.fromX, payload.fromY);
-  const anchor = context.tiles.get(anchorKey);
-  if (
-    !anchor ||
-    anchor.ownerId !== actor.id ||
-    anchor.economicStructure?.ownerId !== actor.id ||
-    anchor.economicStructure.type !== "SOVEREIGN_SIEGE_ENGINE" ||
-    anchor.economicStructure.status !== "active"
-  ) {
+  const anchor = activeEngine(context, actor.id, anchorKey);
+  if (!anchor) {
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "select an active Sovereign Siege Engine");
     return;
   }
@@ -53,7 +61,8 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
     return;
   }
   const now = context.now();
-  if (context.getAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY) > now) {
+  const cooldownUntil = Math.max(context.getAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY), anchor.economicStructure?.bombardCooldownUntil ?? 0);
+  if (cooldownUntil > now) {
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "ability on cooldown");
     return;
   }
@@ -61,19 +70,57 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "blocked by an Aegis Dome");
     return;
   }
-  // Accepted. The engine charges and the shell flies for IMPACT_DELAY before
-  // anything is hit; until then a short cooldown stops a second shot.
+  // Accepted. Until the shell lands, a short cooldown stops a second shot.
   context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, now + SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS);
-  const spared = (ownerId: string | undefined): boolean =>
-    Boolean(ownerId) && (ownerId === actor.id || actor.allies.has(ownerId!) || Boolean(actor.truces?.has(ownerId!)));
-  const blast = (apply: boolean): BlastResult => runBlast(context, command, payload, spared, apply);
-  // Every connected player hears the shot (and feels the ground shake) as it
-  // starts charging, whatever their fog: the "__broadcast__" sentinel skips
-  // per-player routing. What it will do is worked out now, for the news.
-  const preview = blast(false);
+  const preview = runBlast(context, command, payload, actor, false);
+  announce(context, command, payload, actor, preview, now);
+  context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
+  const land = (): void => {
+    try {
+      landShot(context, command, payload, actor, anchorKey);
+    } catch (err) {
+      // Runs off a timer, outside command dispatch: never let it take the simulation down.
+      runtimeLogError({ err, commandId: command.commandId, playerId: actor.id }, "worldbreaker shot impact failed");
+    }
+  };
+  if (context.scheduleAfter) context.scheduleAfter(SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS, land);
+  else land();
+}
+
+const activeEngine = (context: RuntimeMapCommandContext, actorId: string, anchorKey: string): DomainTileState | undefined => {
+  const anchor = context.tiles.get(anchorKey);
+  const engine = anchor?.economicStructure;
+  return anchor && anchor.ownerId === actorId && engine?.ownerId === actorId && engine.type === "SOVEREIGN_SIEGE_ENGINE" && engine.status === "active"
+    ? anchor
+    : undefined;
+};
+
+/** The shell lands: blast the crater and start the 24h cooldown, unless the engine was lost while it charged. */
+function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, anchorKey: string): void {
+  const anchor = activeEngine(context, actor.id, anchorKey);
+  if (!anchor?.economicStructure) return;
+  const impactAt = context.now();
+  const result = runBlast(context, command, payload, actor, true);
+  const cooldownUntil = impactAt + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS;
+  const stamped: DomainTileState = { ...anchor, economicStructure: { ...anchor.economicStructure, bombardCooldownUntil: cooldownUntil } };
+  context.replaceTileState(anchorKey, stamped, command.commandId);
+  context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [context.tileDeltaFromState(stamped)] });
+  context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, cooldownUntil);
+  for (const victimId of result.victimIds) {
+    // A House whose only income town was in the crater still keeps a way to earn (the same guarantee as everywhere else).
+    context.ensureGrossIncomeSettlementForPlayer?.(victimId, command.commandId);
+    if (!context.players.get(victimId)?.isAi) context.emitEconomyUpdate?.(command, victimId);
+  }
+}
+
+function announce(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, preview: BlastResult, now: number): void {
+  // The headline town is the one hit hardest (a destroyed town first).
   const headline = [...preview.towns].sort((a, b) => Number(b.destroyed) - Number(a.destroyed) || b.populationLost - a.populationLost)[0];
   const centerOwnerId = headline?.ownerId ?? context.tiles.get(simulationTileKey(payload.toX, payload.toY))?.ownerId;
   const targetOwner = centerOwnerId ? context.players.get(centerOwnerId) : undefined;
+  // Every connected player hears the shot (and feels the ground shake) as it
+  // starts charging, whatever their fog: the "__broadcast__" sentinel skips
+  // per-player routing. What it will do is worked out now, for the news.
   context.emitPlayerMessage(
     { commandId: `${command.commandId}:bc`, playerId: "__broadcast__" },
     {
@@ -96,53 +143,44 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
       targetOwnerName: targetOwner?.name ?? centerOwnerId ?? ""
     }
   );
-  context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
-  const land = (): void => {
-    const impactAt = context.now();
-    blast(true);
-    context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, impactAt + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS);
-  };
-  if (context.scheduleAfter) context.scheduleAfter(SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS, land);
-  else land();
 }
-
-type BlastResult = { readonly towns: WorldbreakerTownHit[]; readonly structuresDestroyed: number };
 
 /**
  * Works out (and with `apply`, carries out) the blast over the 3x3 crater as
  * the world stands now. Applying writes the struck tiles, sends their deltas
  * and leaves the crater and burnt ground every player sees for 24 h.
  */
-function runBlast(
-  context: RuntimeMapCommandContext,
-  command: CommandEnvelope,
-  payload: { fromX: number; fromY: number; toX: number; toY: number },
-  spared: (ownerId: string | undefined) => boolean,
-  apply: boolean
-): BlastResult {
+function runBlast(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, apply: boolean): BlastResult {
+  const spared = (tile: DomainTileState): boolean => {
+    const ownerId = tile.ownerId;
+    if (ownerId && (ownerId === actor.id || actor.allies.has(ownerId) || Boolean(actor.truces?.has(ownerId)))) return true;
+    return context.isTileShieldedByEnemyAegisDome(actor.id, tile.x, tile.y);
+  };
   const changedTiles: SimulationTileWireDelta[] = [];
   const towns: WorldbreakerTownHit[] = [];
+  const victimIds = new Set<string>();
   const scorched: Array<{ x: number; y: number }> = [];
   let structuresDestroyed = 0;
   for (const at of worldbreakerCraterTiles(payload.toX, payload.toY, SOVEREIGN_SIEGE_ENGINE_STRIKE_RADIUS, { width: WORLD_WIDTH, height: WORLD_HEIGHT })) {
     const key = simulationTileKey(at.x, at.y);
     const tile = context.tiles.get(key);
-    if (!tile || tile.terrain !== "LAND" || spared(tile.ownerId)) continue;
+    if (!tile || tile.terrain !== "LAND" || spared(tile)) continue;
     if (at.x !== payload.toX || at.y !== payload.toY) scorched.push(at);
     const outcome = worldbreakerBlastTile(tile, SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS);
     if (!outcome.changed) continue;
     structuresDestroyed += outcome.structuresDestroyed;
     if (outcome.town) towns.push(outcome.town);
+    if (tile.ownerId) victimIds.add(tile.ownerId);
     if (!apply) continue;
     context.replaceTileState(key, outcome.tile, command.commandId, command.playerId);
     changedTiles.push(context.tileDeltaFromState(outcome.tile));
   }
-  if (!apply) return { towns, structuresDestroyed };
+  if (!apply) return { towns, structuresDestroyed, victimIds };
   if (changedTiles.length > 0) {
     context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: command.playerId, tileDeltas: changedTiles });
   }
   const now = context.now();
   emitScorchMarks(context.emitPlayerMessage, `${command.commandId}:crater`, now, "crater", [{ x: payload.toX, y: payload.toY }]);
   emitScorchMarks(context.emitPlayerMessage, command.commandId, now, "siege_engine", scorched);
-  return { towns, structuresDestroyed };
+  return { towns, structuresDestroyed, victimIds };
 }

@@ -59,3 +59,19 @@ export const placeSettlementOnOwnedLand = (
   context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [context.tileDeltaFromState(relocated)] });
   return true;
 };
+
+export type RelocateSettlementContext = Omit<PlaceSettlementOnOwnedLandContext, "territoryTileKeys"> & {
+  summaryForPlayer: (playerId: string) => { readonly territoryTileKeys: ReadonlySet<string> };
+};
+
+/** Re-places a player's lost Settlement as a "Refuge" on their own land; false when they hold no land (respawnIfEliminated handles that). */
+export const relocateSettlementForPlayer = (context: RelocateSettlementContext, playerId: string, commandId: string, population: number): boolean => {
+  if (context.summaryForPlayer(playerId).territoryTileKeys.size === 0) return false;
+  return placeSettlementOnOwnedLand(
+    { ...context, territoryTileKeys: (id) => context.summaryForPlayer(id).territoryTileKeys },
+    playerId,
+    commandId,
+    population,
+    "Refuge"
+  );
+};

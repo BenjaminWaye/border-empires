@@ -485,7 +485,7 @@ import {
   type RallySpawnOutcome, type RuntimeRespawnContext
 } from "../runtime-respawn-helpers.js";
 import { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
-import { placeSettlementOnOwnedLand } from "../runtime-relocated-settlement-tile.js";
+import { relocateSettlementForPlayer as relocateSettlementForPlayerImpl } from "../runtime-relocated-settlement-tile.js";
 import { createAlliedFlagSupplySync } from "../allied-flag-supply/allied-flag-supply-sync.js";
 import { publishOwnershipChange } from "./runtime-ownership-change-sample.js";
 import { handleDuplicatePendingSettlement, handleSettleOnNonFrontierTile } from "../runtime-settle-duplicate.js";
@@ -2696,6 +2696,7 @@ export class SimulationRuntime {
     return buildMapCommandContext({
       ...(this.resourceSupply ? { resourceSupply: this.resourceSupply } : {}),
       emitEconomyUpdate: (command, id) => this.emitPlayerStateUpdate(command, id),
+      ensureGrossIncomeSettlementForPlayer: (playerId, commandId) => this.ensureGrossIncomeSettlementForPlayer(playerId, commandId),
       settleEconomy: (at, ids) => { for (const id of ids) { const p = this.state.players.get(id); if (p) { applyPassiveIncomeForPlayerImpl(this.passiveIncomeContext(), p, at, PASSIVE_INCOME_INACTIVITY_CAP_MS, false); this.applyManpowerRegen(p, at); } } },
       players: this.state.players,
       tiles: this.state.tiles, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,
@@ -2982,15 +2983,7 @@ export class SimulationRuntime {
   }
 
   private relocateSettlementForPlayer(playerId: string, commandId: string, population: number): boolean {
-    if (this.summaryForPlayer(playerId).territoryTileKeys.size === 0) return false; // respawnIfEliminated handles full eliminations.
-    const context = {
-      tiles: this.state.tiles,
-      territoryTileKeys: (id: string) => this.summaryForPlayer(id).territoryTileKeys,
-      replaceTileState: (key: string, tile: DomainTileState, cid: string) => this.replaceTileState(key, tile, cid),
-      tileDeltaFromState: (tile: DomainTileState) => this.tileDeltaFromState(tile),
-      emitEvent: (event: SimulationEvent) => this.emitEvent(event)
-    };
-    return placeSettlementOnOwnedLand(context, playerId, commandId, population, "Refuge");
+    return relocateSettlementForPlayerImpl(this.respawnContext(), playerId, commandId, population);
   }
 
   private respawnPlayerOnUnownedLand(playerId: string, commandId: string): boolean { return respawnPlayerOnUnownedLandImpl(this.respawnContext(), playerId, commandId); }

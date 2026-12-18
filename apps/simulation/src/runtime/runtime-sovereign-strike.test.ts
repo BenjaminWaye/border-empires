@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS, SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS } from "@border-empires/game-domain";
 import { SimulationRuntime } from "./runtime.js";
 import { buildPlayer } from "./runtime.test-helpers.js";
@@ -9,19 +9,22 @@ import { buildPlayer } from "./runtime.test-helpers.js";
 
 type TileFixture = Record<string, unknown>;
 
-const engineTiles = (options: { omitTransformer?: boolean }): TileFixture[] => [
-  { x: 0, y: 0, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "SOVEREIGN_SIEGE_ENGINE", status: "active" } },
+const engineTiles = (options: { omitTransformer?: boolean; engineCooldownUntil?: number }): TileFixture[] => [
+  {
+    x: 0, y: 0, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED",
+    economicStructure: { ownerId: "player-1", type: "SOVEREIGN_SIEGE_ENGINE", status: "active", ...(options.engineCooldownUntil ? { bombardCooldownUntil: options.engineCooldownUntil } : {}) }
+  },
   ...(options.omitTransformer ? [] : [{ x: 1, y: 0, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructure: { ownerId: "player-1", type: "AMBARIC_TRANSFORMER", status: "active" } }]),
   // §5.4 slot supply so neither structure is dormant.
   ...[3, 4, 6, 7, 8].map((x) => ({ x, y: 0, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "GEMS" })),
   { x: 5, y: 0, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FISH" }
 ];
 
-const enemyAegisDomeTiles = (): TileFixture[] => [
-  { x: 51, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", economicStructure: { ownerId: "player-2", type: "AEGIS_DOME", status: "active" } },
-  { x: 52, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", economicStructure: { ownerId: "player-2", type: "AMBARIC_TRANSFORMER", status: "active" } },
-  ...[53, 54, 56, 57, 58].map((x) => ({ x, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", resource: "GEMS" })),
-  { x: 55, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", resource: "FARM" }
+const enemyAegisDomeTiles = (domeX = 51): TileFixture[] => [
+  { x: domeX, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", economicStructure: { ownerId: "player-2", type: "AEGIS_DOME", status: "active" } },
+  { x: domeX + 1, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", economicStructure: { ownerId: "player-2", type: "AMBARIC_TRANSFORMER", status: "active" } },
+  ...[2, 3, 5, 6, 7].map((dx) => ({ x: domeX + dx, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", resource: "GEMS" })),
+  { x: domeX + 4, y: 50, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", resource: "FARM" }
 ];
 
 // The blast lands SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS after the shot is accepted; tests hold it here and land it on demand.
@@ -30,7 +33,7 @@ const landPendingImpacts = (runtime: SimulationRuntime): void => {
   for (const task of (pendingImpacts.get(runtime) ?? []).splice(0)) task();
 };
 
-const buildRuntime = (targetArea: TileFixture[], options: { points?: number; omitTransformer?: boolean; nowRef?: { value: number } } = {}): SimulationRuntime => {
+const buildRuntime = (targetArea: TileFixture[], options: { points?: number; omitTransformer?: boolean; engineCooldownUntil?: number; nowRef?: { value: number } } = {}): SimulationRuntime => {
   const pending: Array<() => void> = [];
   const runtime = new SimulationRuntime({
     now: () => options.nowRef?.value ?? 1_000,
@@ -51,7 +54,7 @@ const enemyTile = (x: number, y: number, extra: TileFixture = {}): TileFixture =
 const town = (population: number, populationTier: string, name = "Target"): TileFixture => ({ town: { type: "MARKET", name, populationTier, population } });
 
 let clientSeq = 0;
-const strike = async (runtime: SimulationRuntime, commandId = "strike", issuedAt = 1_000, options: { land?: boolean } = {}): Promise<Array<Record<string, unknown>>> => {
+const strike = async (runtime: SimulationRuntime, commandId = "strike", issuedAt = 1_000, options: { land?: boolean; toX?: number; toY?: number } = {}): Promise<Array<Record<string, unknown>>> => {
   const events: Array<Record<string, unknown>> = [];
   const off = runtime.onEvent((event) => events.push(event as unknown as Record<string, unknown>));
   runtime.submitCommand({
@@ -61,7 +64,7 @@ const strike = async (runtime: SimulationRuntime, commandId = "strike", issuedAt
     clientSeq: (clientSeq += 1),
     issuedAt,
     type: "SOVEREIGN_SIEGE_ENGINE_STRIKE",
-    payloadJson: JSON.stringify({ fromX: 0, fromY: 0, toX: 50, toY: 50 })
+    payloadJson: JSON.stringify({ fromX: 0, fromY: 0, toX: options.toX ?? 50, toY: options.toY ?? 50 })
   });
   await Promise.resolve();
   if (options.land !== false) landPendingImpacts(runtime);
@@ -197,5 +200,50 @@ describe("Worldbreaker Shot", () => {
     const runtime = buildRuntime([enemyTile(50, 50)], { omitTransformer: true });
     const events = await strike(runtime);
     expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", message: "Sovereign Siege Engine requires a nearby Ambaric Transformer" }));
+  });
+
+  it("keeps the 24h cooldown on the engine itself, so it survives a restart", async () => {
+    const runtime = buildRuntime([enemyTile(50, 50)]);
+    await strike(runtime, "first");
+    const engine = JSON.parse(tileAt(runtime, 0, 0)?.economicStructureJson ?? "{}") as { bombardCooldownUntil?: number };
+    expect(engine.bombardCooldownUntil).toBe(1_000 + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS);
+    // A fresh runtime (no in-memory cooldown) loaded with that engine still refuses to fire.
+    const restarted = buildRuntime([enemyTile(50, 50, town(1_000, "TOWN"))], { engineCooldownUntil: 1_000 + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS });
+    const events = await strike(restarted, "after-restart");
+    expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", commandId: "after-restart", message: "ability on cooldown" }));
+    expect(townAt(restarted, 50, 50)?.population).toBe(1_000);
+  });
+
+  it("spares crater tiles under an enemy Aegis Dome even when the centre is outside it", async () => {
+    // Dome at x=76 covers x>=51 (radius 25) but not the target at x=50.
+    const runtime = buildRuntime([enemyTile(50, 50, town(1_000, "TOWN", "Open")), enemyTile(51, 50, town(1_000, "TOWN", "Shielded")), ...enemyAegisDomeTiles(76)]);
+    await strike(runtime, "strike-edge");
+    expect(townAt(runtime, 50, 50)).toBeUndefined();
+    expect(townAt(runtime, 51, 50)?.population).toBe(1_000);
+  });
+
+  it("rejects a target off the map", async () => {
+    const runtime = buildRuntime([enemyTile(50, 50)]);
+    const events = await strike(runtime, "off-map", 1_000, { toX: -1, toY: 50 });
+    expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", commandId: "off-map", message: "target is off the map" }));
+  });
+
+  it("fizzles without spending the 24h if the engine is lost while it charges", async () => {
+    const runtime = buildRuntime([enemyTile(50, 50, town(1_000, "TOWN"))]);
+    await strike(runtime, "lost", 1_000, { land: false });
+    // The engine is torn down before the shell lands.
+    const tiles = (runtime as unknown as { state: { tiles: Map<string, Record<string, unknown>> } }).state.tiles;
+    tiles.set("0,0", { ...tiles.get("0,0"), economicStructure: undefined });
+    landPendingImpacts(runtime);
+    expect(townAt(runtime, 50, 50)?.population).toBe(1_000);
+  });
+
+  it("runs the income guarantee for every House it hit, so one that lost its only town is not left without income", async () => {
+    const runtime = buildRuntime([enemyTile(50, 50, town(1_000, "TOWN", "Only"))]);
+    const guarantee = vi.spyOn(runtime as unknown as { ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean }, "ensureGrossIncomeSettlementForPlayer");
+    await strike(runtime, "last-town");
+    expect(townAt(runtime, 50, 50)).toBeUndefined();
+    expect(guarantee).toHaveBeenCalledWith("player-2", "last-town");
+    expect(guarantee).not.toHaveBeenCalledWith("player-1", expect.anything());
   });
 });

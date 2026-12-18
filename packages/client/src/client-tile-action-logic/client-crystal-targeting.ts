@@ -181,12 +181,13 @@ export const beginCrystalTargeting = (
     }
   }
   if (ability === "sovereign_siege_engine_strike") {
-    const cooldown = deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike");
     const current = deps.selectedTile();
     if (!current?.economicStructure || current.economicStructure.ownerId !== state.me || current.economicStructure.type !== "SOVEREIGN_SIEGE_ENGINE") {
       deps.pushFeed("Select your Sovereign Siege Engine first.", "combat", "warn");
       return;
     }
+    // The 24h cooldown the server saves on the engine (it outlives the in-memory one across reloads).
+    const cooldown = Math.max(deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike"), (current.economicStructure.bombardCooldownUntil ?? 0) - Date.now());
     if (cooldown > 0) {
       deps.pushFeed(`Sovereign Siege Engine cooling down for ${deps.formatCooldownShort(cooldown)}.`, "combat", "warn");
       return;

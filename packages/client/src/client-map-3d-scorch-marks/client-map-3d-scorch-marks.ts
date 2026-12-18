@@ -155,8 +155,8 @@ export const createScorchMarkLayer3D = (parent: Object3D): ScorchMarkLayer3D => 
   const sync: ScorchMarkLayer3D["sync"] = (marks, nowMs, place) => {
     material.uniforms.uTime!.value = (nowMs % 3_600_000) / 1000;
     let count = 0;
-    const place1 = (mark: ScorchMark): void => {
-      if (count >= MAX_SCORCH_DECALS) return;
+    const place1 = (mark: ScorchMark, limit: number): void => {
+      if (count >= limit) return;
       const strength = scorchMarkStrength(mark, nowMs);
       if (strength <= 0) return;
       const at = place(mark.x, mark.y);
@@ -175,12 +175,13 @@ export const createScorchMarkLayer3D = (parent: Object3D): ScorchMarkLayer3D => 
       craterFlag.setX(count, isCrater ? 1 : 0);
       count += 1;
     };
-    const craters: ScorchMark[] = [];
-    for (const mark of marks) {
-      if (mark.source === "crater") craters.push(mark);
-      else place1(mark);
-    }
-    for (const mark of craters) place1(mark);
+    // Craters go last (drawn over the burns) with their slots held back, so a
+    // map full of burnt ground can never crowd a Worldbreaker crater out.
+    const all = [...marks];
+    const craters = all.filter((mark) => mark.source === "crater");
+    const burnLimit = MAX_SCORCH_DECALS - Math.min(craters.length, MAX_SCORCH_DECALS);
+    for (const mark of all) if (mark.source !== "crater") place1(mark, burnLimit);
+    for (const mark of craters) place1(mark, MAX_SCORCH_DECALS);
     mesh.count = count;
     if (count === 0 && lastCount === 0) return;
     lastCount = count;
