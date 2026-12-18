@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
 import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
@@ -56,4 +57,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   TAP_CLEARS_STALE_REACH_ENTRY,
   APP_BROWSER_SIGNIN_ENTRY,
   TOWN_PLOT_FILL_ENTRY,
+  TOWN_PLOT_SLIDER_ENTRY,
 ];

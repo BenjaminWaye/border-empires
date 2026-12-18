@@ -1,4 +1,5 @@
 import { townBuildTarget, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
@@ -105,7 +106,7 @@ const townBiotaSteps = (state: HudV2Deps["state"], town: Tile, townKey: string):
   return steps;
 };
 
-/** Open plots (empty, garrisoned, nothing queued) in the town's ring; gates "Place on every open plot". */
+/** Open plots (empty, garrisoned, nothing queued) in the town's ring; gates "Place several…". */
 const townOpenPlotCount = (state: HudV2Deps["state"], town: Tile): number => {
   const busy = new Set([...state.developmentQueue.map((entry) => entry.tileKey), ...state.settleProgressByTile.keys(), ...state.autoSettleTargets]);
   const plots = townBuildPlots(state.tiles, town, state.me, busy);
@@ -145,7 +146,10 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     dormantHere: townDormantRows(deps.state, town),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
-    openPlots: townOpenPlotCount(deps.state, town),
+    canPlaceMany: (actionId) => {
+      const type = repeatablePlotBuilding(actionId);
+      return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
+    },
     foodFixLabel: foodFixLabel(),
     biota,
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),

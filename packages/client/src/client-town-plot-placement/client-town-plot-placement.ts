@@ -17,6 +17,31 @@ export type TownPlotPlacement = {
   readonly missed?: boolean;
   /** How many this pick has built so far: after Build here the pick stays open on the next plot. */
   readonly placed?: number;
+  /** How many to build at once (the bar's slider); the chosen plot and its nearest open neighbours are framed. */
+  readonly count?: number;
+};
+
+const parseKey = (key: string): [number, number] => {
+  const [x, y] = key.split(",").map(Number);
+  return [x ?? 0, y ?? 0];
+};
+
+/**
+ * The plots the pick will build on, in order: the chosen one, then the other candidates nearest it first
+ * (ties in ring order), `count` of them -- so pulling the slider further frames more plots, spreading out
+ * from the one the player chose.
+ */
+export const townPlotPickSelection = (pick: TownPlotPlacement): string[] => {
+  const [cx, cy] = parseKey(pick.chosenKey);
+  const distance = (key: string): number => {
+    const [x, y] = parseKey(key);
+    return Math.max(Math.abs(x - cx), Math.abs(y - cy));
+  };
+  const rest = pick.candidates.filter((key) => key !== pick.chosenKey)
+    .map((key, index) => ({ key, index, d: distance(key) }))
+    .sort((a, b) => a.d - b.d || a.index - b.index)
+    .map(({ key }) => key);
+  return [pick.chosenKey, ...rest].slice(0, Math.max(1, pick.count ?? 1));
 };
 
 /** Body class while a pick runs: the town screen's panels hide and the pick bar shows. */
@@ -31,7 +56,7 @@ export const townPlotPlacement = (): TownPlotPlacement | undefined => active;
 
 const syncView = (): void => {
   setRefineryPickerHighlight(active
-    ? buildRefineryHighlight([{ keys: active.candidates, tone: "eligible" }, { keys: [active.chosenKey], tone: "site" }])
+    ? buildRefineryHighlight([{ keys: active.candidates, tone: "eligible" }, { keys: townPlotPickSelection(active), tone: "site" }])
     : undefined);
   if (typeof document !== "undefined") document.body?.classList.toggle(TOWN_PLOT_PICK_BODY_CLASS, Boolean(active));
 };

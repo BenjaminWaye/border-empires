@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
-import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { townPlotPickSelection } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { affordablePlotBuilds, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 
 describe("town plot fill", () => {
   // Review of #3340: fill-all on a refinery row opened its field picker and then reported "no open plot";
@@ -24,5 +25,20 @@ describe("town plot fill", () => {
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(3);
     state.manpower = 100;
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(0);
+  });
+
+  it("totals what the next N cost", () => {
+    const state = createInitialState();
+    state.me = "me";
+    expect(plotBuildsCost(state, "MANUFACTORY", 4)).toEqual({ gold: 0, manpower: 600 });
+    expect(plotBuildsCost(state, "MANUFACTORY", 0)).toEqual({ gold: 0, manpower: 0 });
+  });
+
+  it("frames the chosen plot first, then its nearest open plots, as many as the count", () => {
+    const pick = { townKey: "5,5", actionId: "build_manufactory", candidates: ["9,9", "4,4", "6,6", "3,3"], chosenKey: "4,4" };
+    expect(townPlotPickSelection(pick)).toEqual(["4,4"]);
+    expect(townPlotPickSelection({ ...pick, count: 2 })).toEqual(["4,4", "3,3"]);
+    expect(townPlotPickSelection({ ...pick, count: 3 })).toEqual(["4,4", "3,3", "6,6"]);
+    expect(townPlotPickSelection({ ...pick, count: 9 })).toEqual(["4,4", "3,3", "6,6", "9,9"]);
   });
 });

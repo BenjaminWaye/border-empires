@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queueDevelopmentAction } from "../client-development-queue/client-development-queue.js";
 import { announceBuildPlaced } from "../client-queue-logic/client-build-placed-feedback.js";
 import { createInitialState } from "../client-state/client-state.js";
-import { TOWN_PLOT_PICK_BODY_CLASS, townPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { refineryPickerHighlight } from "../client-refineries/refinery-picker-highlight.js";
+import { handleTownPlotPlacementTap, TOWN_PLOT_PICK_BODY_CLASS, townPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { screenClick } from "./client-hud-v2-screens.js";
@@ -83,6 +84,12 @@ const setup = (compact: boolean, opts: SetupOpts = {}) => {
 
 const ROW = '[data-v2-build-pick="build_manufactory"]';
 const picking = (): boolean => document.body.classList.contains(TOWN_PLOT_PICK_BODY_CLASS);
+const siteKeys = (): string[] => [...(refineryPickerHighlight() ?? new Map()).entries()].filter(([, tone]) => tone === "site").map(([key]) => key);
+const drag = (value: number): void => {
+  const slider = document.querySelector<HTMLInputElement>("[data-v2-plot-count]")!;
+  slider.value = String(value);
+  slider.dispatchEvent(new Event("input", { bubbles: true }));
+};
 
 describe("building many plot buildings in a town", () => {
   afterEach(() => {
@@ -109,28 +116,55 @@ describe("building many plot buildings in a town", () => {
     expect(screen.id).toBe("town");
   });
 
-  it("phone: Build on all fills every open plot in one press", () => {
+  // 2026-12-18 owner ask: a slider in the plot selection view -- the further it is pulled, the more plots are
+  // framed on the map -- showing the total manpower before anything is built.
+  it("phone: the slider frames more plots the further it is pulled and shows their total cost", () => {
     const { sent, click } = setup(true);
     click(ROW);
-    expect(document.querySelector('[data-v2-plot-pick="all"]')?.textContent).toBe("Build 4 — every open plot");
-    click('[data-v2-plot-pick="all"]');
-    expect([...sent].sort()).toEqual(PLOTS.map((t) => `${t.x},${t.y}`).sort());
+    const slider = document.querySelector<HTMLInputElement>("[data-v2-plot-count]")!;
+    expect(slider.max).toBe("4");
+    expect(slider.value).toBe("1");
+    expect(siteKeys()).toHaveLength(1);
+    drag(3);
+    expect(townPlotPlacement()?.count).toBe(3);
+    // The chosen plot and its nearest open neighbours, in both renderers' shared highlight.
+    expect(siteKeys()).toHaveLength(3);
+    expect(siteKeys()).toContain(townPlotPlacement()!.chosenKey);
+    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 450 manpower");
+    expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 3");
+    const framed = siteKeys();
+    click('[data-v2-plot-pick="confirm"]');
+    expect([...sent].sort()).toEqual([...framed].sort());
     expect(picking()).toBe(false);
     expect(screen.id).toBe("town");
   });
 
-  it("stops filling at the first plot the game refuses", () => {
+  it("moving the chosen plot moves the framed group with it", () => {
+    const { click } = setup(true);
+    click(ROW);
+    drag(2);
+    expect(handleTownPlotPlacementTap(4, 4)).toBe(true);
+    expect(siteKeys()).toContain("4,4");
+    expect(siteKeys()).toContain("4,5");
+  });
+
+  it("stops at the first plot the game refuses", () => {
     const { sent, click } = setup(true, { refuseAfter: 2 });
     click(ROW);
-    click('[data-v2-plot-pick="all"]');
+    drag(4);
+    click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(2);
     expect(screen.id).toBe("town");
   });
 
-  it("desktop: Place on every open plot fills them all from the town screen", () => {
+  it("desktop: Place several… opens the plot selection with the slider at the most you can build", () => {
     const { sent, click } = setup(false);
     click(ROW);
-    click('[data-v2-place-all="build_manufactory"]');
+    click('[data-v2-place-many="build_manufactory"]');
+    expect(picking()).toBe(true);
+    expect(document.querySelector<HTMLInputElement>("[data-v2-plot-count]")?.value).toBe("4");
+    expect(siteKeys()).toHaveLength(4);
+    click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(4);
     expect(screen.id).toBe("town");
   });
@@ -158,20 +192,20 @@ describe("building many plot buildings in a town", () => {
 
   // Review of #3340: a batch must not outrun the player's manpower -- queued builds reserve nothing on the
   // client, so every build past what they can pay for would be refused by the server when its turn came.
-  it("fills only as many plots as the player can pay for", () => {
+  it("lets the slider go only as far as the player can pay for", () => {
     const { sent, click } = setup(true, { manpower: 320 });
     click(ROW);
-    expect(document.querySelector('[data-v2-plot-pick="all"]')?.textContent).toBe("Build 2 — all you can afford");
-    click('[data-v2-plot-pick="all"]');
+    expect(document.querySelector<HTMLInputElement>("[data-v2-plot-count]")?.max).toBe("2");
+    drag(4);
+    expect(townPlotPlacement()?.count).toBe(2);
+    click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(2);
   });
 
-  it("says it is short of manpower, not out of plots, when it can pay for none", () => {
-    const { deps, sent, click } = setup(false, { manpower: 100 });
+  it("offers no Place several… when only one is affordable", () => {
+    const { click } = setup(false, { manpower: 200 });
     click(ROW);
-    click('[data-v2-place-all="build_manufactory"]');
-    expect(sent).toEqual([]);
-    expect(JSON.stringify(deps.state.feed)).toContain("Not enough coin or manpower for another Manufactory");
+    expect(document.querySelector("[data-v2-place-many]")).toBeNull();
   });
 
   // Review of #3340: one-per-town buildings were offered on every plot (each copy past the first refused by the
@@ -179,12 +213,12 @@ describe("building many plot buildings in a town", () => {
   it("offers no fill and closes the pick for a one-per-town building", () => {
     const { sent, click } = setup(true, { building: { id: "build_census_hall", label: "Build Census Hall", type: "CENSUS_HALL" } });
     click('[data-v2-build-pick="build_census_hall"]');
-    expect(document.querySelector('[data-v2-plot-pick="all"]')).toBeNull();
+    expect(document.querySelector("[data-v2-plot-count]")).toBeNull();
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toHaveLength(1);
     expect(picking()).toBe(false);
     expect(screen.id).toBe("town");
-    expect(document.querySelector("[data-v2-place-all]")).toBeNull();
+    expect(document.querySelector("[data-v2-place-many]")).toBeNull();
   });
 
   it("Place stops looking at plots once it has found one", () => {
