@@ -418,3 +418,19 @@ describe("createClientOriginSelection", () => {
     });
   });
 });
+
+// Review of the Great Project part fix: where two towns' support rings
+// overlap, the build menu must anchor on the town the server assigns the
+// tile to (nearest first), not the lowest-x town, or a part button enables
+// and then gets refused (or greys out when the server would accept).
+describe("supportedOwnedTownsForTile", () => {
+  it("picks the nearer town where two support rings overlap, as the server does", () => {
+    const { state, selector } = createSelector();
+    addTile(state, { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { populationTier: "METROPOLIS" } as never });
+    addTile(state, { x: 13, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { populationTier: "TOWN" } as never });
+    const shared = { x: 12, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile;
+    addTile(state, shared);
+
+    expect(selector.supportedOwnedTownsForTile(shared).map((town) => [town.x, town.y])).toEqual([[13, 10]]);
+  });
+});
