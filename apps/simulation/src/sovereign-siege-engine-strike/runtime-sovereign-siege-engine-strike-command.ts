@@ -13,7 +13,8 @@ import { emitScorchMarks } from "../scorch-marks/scorch-marks-broadcast.js";
 import { rejectCommand, type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { runtimeLogError } from "../runtime-log/runtime-log.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
-import { grantWorldbreakerReveal } from "./worldbreaker-reveal.js";
+import { grantWorldbreakerReveal, revokeWorldbreakerReveal } from "./worldbreaker-reveal.js";
+import type { PendingWatchtowerReveal } from "../runtime-watchtower-reveal-tick.js";
 import { worldbreakerBlastTile, worldbreakerCraterTiles, type WorldbreakerTownHit } from "./worldbreaker-blast.js";
 
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY = "sovereign_siege_engine_strike";
@@ -69,6 +70,13 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "ability on cooldown");
     return;
   }
+  // The client may aim at last-known fogged land: re-check it is still a rival's, so a stale
+  // target is refused before any cooldown is spent and the look below is never a free scout.
+  const target = context.tiles.get(simulationTileKey(payload.toX, payload.toY));
+  if (!target || target.terrain !== "LAND" || !target.ownerId || isFriendlyOwner(actor, target.ownerId)) {
+    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "target is not enemy land");
+    return;
+  }
   if (context.isTileShieldedByEnemyAegisDome(actor.id, payload.toX, payload.toY)) {
     rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "blocked by an Aegis Dome");
     return;
@@ -79,11 +87,11 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
   announce(context, command, payload, actor, preview, now);
   // The target may be in fog: let the shooter watch it land and see the crater.
   const revealInput = context.worldbreakerRevealContext?.();
-  if (revealInput) grantWorldbreakerReveal(revealInput, actor.id, payload.toX, payload.toY, now, command.commandId);
+  const reveal = revealInput ? grantWorldbreakerReveal(revealInput, actor.id, payload.toX, payload.toY, now, command.commandId) : undefined;
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
   const land = (): void => {
     try {
-      landShot(context, command, payload, actor, anchorKey);
+      landShot(context, command, payload, actor, anchorKey, reveal);
     } catch (err) {
       // Runs off a timer, outside command dispatch: never let it take the simulation down.
       runtimeLogError({ err, commandId: command.commandId, playerId: actor.id }, "worldbreaker shot impact failed");
@@ -92,6 +100,10 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
   if (context.scheduleAfter) context.scheduleAfter(SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS, land);
   else land();
 }
+
+/** The caster's own land and that of allies and truce partners: never a target, always spared by the blast. */
+const isFriendlyOwner = (actor: DomainPlayer, ownerId: string): boolean =>
+  ownerId === actor.id || actor.allies.has(ownerId) || Boolean(actor.truces?.has(ownerId));
 
 const activeEngine = (context: RuntimeMapCommandContext, actorId: string, anchorKey: string): DomainTileState | undefined => {
   const anchor = context.tiles.get(anchorKey);
@@ -102,9 +114,14 @@ const activeEngine = (context: RuntimeMapCommandContext, actorId: string, anchor
 };
 
 /** The shell lands: blast the crater and start the 24h cooldown, unless the engine was lost while it charged. */
-function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, anchorKey: string): void {
+function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, anchorKey: string, reveal?: PendingWatchtowerReveal): void {
   const anchor = activeEngine(context, actor.id, anchorKey);
-  if (!anchor?.economicStructure) return;
+  if (!anchor?.economicStructure) {
+    // Fizzled: no blast, so no look at the target either.
+    const revealInput = context.worldbreakerRevealContext?.();
+    if (reveal && revealInput) revokeWorldbreakerReveal(revealInput, reveal, command.commandId);
+    return;
+  }
   const impactAt = context.now();
   const result = runBlast(context, command, payload, actor, true);
   const cooldownUntil = impactAt + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS;
@@ -158,8 +175,7 @@ function announce(context: RuntimeMapCommandContext, command: CommandEnvelope, p
  */
 function runBlast(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, apply: boolean): BlastResult {
   const spared = (tile: DomainTileState): boolean => {
-    const ownerId = tile.ownerId;
-    if (ownerId && (ownerId === actor.id || actor.allies.has(ownerId) || Boolean(actor.truces?.has(ownerId)))) return true;
+    if (tile.ownerId && isFriendlyOwner(actor, tile.ownerId)) return true;
     return context.isTileShieldedByEnemyAegisDome(actor.id, tile.x, tile.y);
   };
   const changedTiles: SimulationTileWireDelta[] = [];

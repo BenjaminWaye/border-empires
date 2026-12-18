@@ -26,49 +26,88 @@ const enemyRow: TileFixture[] = Array.from({ length: 13 }, (_, i) => ({
   ...(i === 6 ? { town: { type: "MARKET", name: "Target", populationTier: "TOWN", population: 20_000 } } : {})
 }));
 
+const buildRuntime = (nowRef: { value: number }, extraTiles: TileFixture[] = []) => {
+  const pending: Array<() => void> = [];
+  const runtime = new SimulationRuntime({
+    now: () => nowRef.value,
+    scheduleAfter: (delayMs, task) => { if (delayMs === SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS) pending.push(task); },
+    initialPlayers: new Map([
+      ["player-1", buildPlayer("player-1", { points: 20_000, manpower: 10_000 })],
+      ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })]
+    ]) as never,
+    initialState: { tiles: [...ownTiles, ...enemyRow, ...extraTiles] as never, activeLocks: [] }
+  });
+  const events: SimulationEvent[] = [];
+  runtime.onEvent((event) => events.push(event));
+  const visibleXs = (y = 50): Set<number> =>
+    new Set(runtime.exportVisibleStateForPlayer("player-1").tiles.filter((t) => t.y === y).map((t) => t.x));
+  const fire = async (commandId: string, toX: number, toY: number): Promise<void> => {
+    runtime.submitCommand({
+      commandId, sessionId: "session-1", playerId: "player-1", clientSeq: events.length + 1, issuedAt: nowRef.value,
+      type: "SOVEREIGN_SIEGE_ENGINE_STRIKE", payloadJson: JSON.stringify({ fromX: 0, fromY: 0, toX, toY })
+    });
+    await Promise.resolve();
+  };
+  const land = (): void => { for (const task of pending.splice(0)) task(); };
+  return { runtime, events, visibleXs, fire, land };
+};
+
 describe("Worldbreaker Shot reveal", () => {
   it("shows the shooter the fogged target area through impact, then fogs it again", async () => {
-    let now = 1_000;
-    const pending: Array<() => void> = [];
-    const runtime = new SimulationRuntime({
-      now: () => now,
-      scheduleAfter: (delayMs, task) => { if (delayMs === SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS) pending.push(task); },
-      initialPlayers: new Map([
-        ["player-1", buildPlayer("player-1", { points: 20_000, manpower: 10_000 })],
-        ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })]
-      ]) as never,
-      initialState: { tiles: [...ownTiles, ...enemyRow] as never, activeLocks: [] }
-    });
-    const events: SimulationEvent[] = [];
-    runtime.onEvent((event) => events.push(event));
-    const visibleXs = (): Set<number> =>
-      new Set(runtime.exportVisibleStateForPlayer("player-1").tiles.filter((t) => t.y === 50).map((t) => t.x));
+    const now = { value: 1_000 };
+    const { runtime, events, visibleXs, fire, land } = buildRuntime(now);
     const edge = 50 + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_RADIUS;
 
     expect(visibleXs().has(50)).toBe(false);
-
-    runtime.submitCommand({
-      commandId: "strike", sessionId: "session-1", playerId: "player-1", clientSeq: 1, issuedAt: now,
-      type: "SOVEREIGN_SIEGE_ENGINE_STRIKE", payloadJson: JSON.stringify({ fromX: 0, fromY: 0, toX: 50, toY: 50 })
-    });
-    await Promise.resolve();
+    await fire("strike", 50, 50);
     expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_RESOLVED", commandId: "strike" }));
     // Visible while the engine charges, out to the reveal radius and no further.
     expect(visibleXs().has(50)).toBe(true);
     expect(visibleXs().has(edge)).toBe(true);
     expect(visibleXs().has(edge + 1)).toBe(false);
 
-    now += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
-    for (const task of pending.splice(0)) task();
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
     const crater = runtime.exportVisibleStateForPlayer("player-1").tiles.find((t) => t.x === 50 && t.y === 50);
     expect(crater).toBeDefined();
     expect(crater?.townJson ?? "").toBe("");
 
-    runtime.tickWatchtowerReveals(now + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
     expect(visibleXs().has(50)).toBe(true);
 
-    runtime.tickWatchtowerReveals(now + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
     expect(visibleXs().has(50)).toBe(false);
     expect(events.some((e) => e.eventType === "TILE_DELTA_BATCH" && e.commandId.startsWith("worldbreaker-shot-expire:"))).toBe(true);
+  });
+
+  it("refuses a target that is no longer enemy land (stale fog) or never was, revealing nothing and spending no cooldown", async () => {
+    const now = { value: 1_000 };
+    // (60,60) was enemy land when last seen; it is unowned now. (70,70) is the caster's own.
+    const { events, visibleXs, fire } = buildRuntime(now, [
+      { x: 60, y: 60, terrain: "LAND" },
+      { x: 70, y: 70, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" }
+    ]);
+    for (const [id, x, y] of [["unowned", 60, 60], ["own", 70, 70], ["unknown", 90, 90]] as const) {
+      await fire(id, x, y);
+      expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", commandId: id, message: "target is not enemy land" }));
+      // Nothing new comes into view (the caster's own tile is visible anyway).
+      if (id !== "own") expect(visibleXs(y).has(x)).toBe(false);
+    }
+    // No cooldown was spent: a real enemy target still fires.
+    await fire("real", 50, 50);
+    expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_RESOLVED", commandId: "real" }));
+  });
+
+  it("takes the look back if the shot fizzles because the engine was lost while it charged", async () => {
+    const now = { value: 1_000 };
+    const { runtime, visibleXs, fire, land } = buildRuntime(now);
+    await fire("strike", 50, 50);
+    expect(visibleXs().has(50)).toBe(true);
+    // The engine is lost mid-charge.
+    const tiles = (runtime as unknown as { state: { tiles: Map<string, Record<string, unknown>> } }).state.tiles;
+    tiles.set("0,0", { ...tiles.get("0,0"), economicStructure: undefined });
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    expect(visibleXs().has(50)).toBe(false);
   });
 });
