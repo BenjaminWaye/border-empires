@@ -13,6 +13,7 @@ import { emitScorchMarks } from "../scorch-marks/scorch-marks-broadcast.js";
 import { rejectCommand, type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { runtimeLogError } from "../runtime-log/runtime-log.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
+import { grantWorldbreakerReveal } from "./worldbreaker-reveal.js";
 import { worldbreakerBlastTile, worldbreakerCraterTiles, type WorldbreakerTownHit } from "./worldbreaker-blast.js";
 
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY = "sovereign_siege_engine_strike";
@@ -24,7 +25,9 @@ type BlastResult = { readonly towns: WorldbreakerTownHit[]; readonly structuresD
 // tears a crater over the 3x3 around the target (worldbreaker-blast.ts):
 // buildings there are destroyed, towns lose 5M population and are destroyed
 // if that empties them. Spared: the caster's own land, that of allies and
-// truce partners, and any crater tile under an enemy Aegis Dome. Every player
+// truce partners, and any crater tile under an enemy Aegis Dome. The target
+// may be fogged (never unexplored, which the client can't pick): the shooter
+// gets a temporary look around it (worldbreaker-reveal.ts). Every player
 // is told (and their map shakes) through one
 // SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT broadcast per shot, sent as the
 // engine starts to charge; the blast lands IMPACT_DELAY later, in step with
@@ -74,6 +77,9 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
   context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, now + SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS);
   const preview = runBlast(context, command, payload, actor, false);
   announce(context, command, payload, actor, preview, now);
+  // The target may be in fog: let the shooter watch it land and see the crater.
+  const revealInput = context.worldbreakerRevealContext?.();
+  if (revealInput) grantWorldbreakerReveal(revealInput, actor.id, payload.toX, payload.toY, now, command.commandId);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
   const land = (): void => {
     try {

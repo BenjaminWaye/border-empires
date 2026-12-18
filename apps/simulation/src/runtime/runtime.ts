@@ -2701,7 +2701,7 @@ export class SimulationRuntime {
       players: this.state.players,
       tiles: this.state.tiles, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,
       now: this.now, scheduleAfter: (delayMs, task) => this.scheduleAfter(delayMs, task),
-      emitEvent: (event) => this.emitEvent(event),
+      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => this.watchtowerRevealContext(),
       ownedLandWithinRange: (playerId, x, y, range) => this.ownedLandWithinRange(playerId, x, y, range),
       pickReadyOwnedObservatoryForTarget: (playerId, targetX, targetY, now) => this.observatoryShots.pickForTarget(playerId, targetX, targetY, now),
       spendObservatoryShot: (tileKey, now, commandId, playerId) => this.observatoryShots.spend(tileKey, now, commandId, playerId),

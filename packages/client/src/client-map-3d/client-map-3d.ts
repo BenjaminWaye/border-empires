@@ -862,7 +862,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
           addReachTileOverlays3D(reachOverlay3D, tile, wx, wy, { x, z, y: flatOverlayY }, reach3DCache, reachTileDeps3D, activeFrontierAttackClaimKeys.has(tileKey));
         }
         tileIntel3D.addTile(tile, visibility, x, z, flatOverlayY);
-        if (deps.state.crystalTargeting.active && tile && visibility === "visible" && deps.state.crystalTargeting.validTargets.has(tileKey)) {
+        if (deps.state.crystalTargeting.active && tile && visibility !== "unexplored" && deps.state.crystalTargeting.validTargets.has(tileKey)) {
           crystalTargetingOverlay.addInstance(x, z, flatOverlayY);
         }
       }

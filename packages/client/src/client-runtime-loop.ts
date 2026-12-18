@@ -339,7 +339,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
       if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
       if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
-      if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
+      if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis !== "unexplored" && state.crystalTargeting.validTargets.has(wk)) {
         deps.ctx.fillStyle =
           crystalTone === "amber"
             ? "rgba(255, 187, 72, 0.12)"
@@ -556,7 +556,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         if (t && vis === "visible" && t.terrain === "LAND") drawConstructionCountdownOverlay(t, wk, px, py, size);
         if (!isTrue3DRendererActive() && t && vis === "visible") drawSiphonOverlay2D(deps.ctx, t, px, py, size, Date.now()); // drained-tile electricity + siphon-mode tower ring; 3D: client-map-3d-siphon-drain
 
-        if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis === "visible" && state.crystalTargeting.validTargets.has(wk)) {
+        if (!isTrue3DRendererActive() && crystalTargetingActive && t && vis !== "unexplored" && state.crystalTargeting.validTargets.has(wk)) {
           deps.ctx.fillStyle =
             crystalTone === "amber"
               ? "rgba(255, 187, 72, 0.12)"
