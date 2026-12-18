@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { WORLD_WIDTH } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import { townPlotPickSelection } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { affordablePlotBuilds, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
@@ -40,5 +41,11 @@ describe("town plot fill", () => {
     expect(townPlotPickSelection({ ...pick, count: 2 })).toEqual(["4,4", "3,3"]);
     expect(townPlotPickSelection({ ...pick, count: 3 })).toEqual(["4,4", "3,3", "6,6"]);
     expect(townPlotPickSelection({ ...pick, count: 9 })).toEqual(["4,4", "3,3", "6,6", "9,9"]);
+  });
+
+  // Review of #3343: the world wraps, so a plot across the seam is the chosen plot's neighbour.
+  it("counts plots across the world's edge as near", () => {
+    const pick = { townKey: "0,5", actionId: "build_manufactory", candidates: ["3,5", `${WORLD_WIDTH - 1},5`], chosenKey: "0,4" };
+    expect(townPlotPickSelection({ ...pick, count: 2 })).toEqual(["0,4", `${WORLD_WIDTH - 1},5`]);
   });
 });

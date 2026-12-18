@@ -5,6 +5,7 @@
 // through the shared picker highlight (refinery-picker-highlight.ts: 2D
 // district-canvas.ts, true-3D client-map-3d-placement-overlay.ts). The HUD
 // side (client-hud-v2-town-plot-pick.ts) owns starting, confirming and the bar.
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { buildRefineryHighlight, setRefineryPickerHighlight } from "../client-refineries/refinery-picker-highlight.js";
 
 export type TownPlotPlacement = {
@@ -33,9 +34,11 @@ const parseKey = (key: string): [number, number] => {
  */
 export const townPlotPickSelection = (pick: TownPlotPlacement): string[] => {
   const [cx, cy] = parseKey(pick.chosenKey);
+  // The world wraps: a plot across the seam from the chosen one is its neighbour, not the far side of the map.
+  const wrapped = (delta: number, size: number): number => Math.min(Math.abs(delta) % size, size - (Math.abs(delta) % size));
   const distance = (key: string): number => {
     const [x, y] = parseKey(key);
-    return Math.max(Math.abs(x - cx), Math.abs(y - cy));
+    return Math.max(wrapped(x - cx, WORLD_WIDTH), wrapped(y - cy, WORLD_HEIGHT));
   };
   const rest = pick.candidates.filter((key) => key !== pick.chosenKey)
     .map((key, index) => ({ key, index, d: distance(key) }))

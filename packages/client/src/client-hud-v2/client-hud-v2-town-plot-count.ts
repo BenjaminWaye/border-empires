@@ -47,7 +47,8 @@ export const pickCountHtml = (state: HudV2Deps["state"], pick: TownPlotPlacement
   if (max < 2) return "";
   const count = pickCount(pick, max);
   const total = pickTotalText(count, name, totalFor(state, pick, count));
-  return `<div class="v2t-pick-count"><input type="range" class="v2t-pick-slider" min="1" max="${max}" step="1" value="${count}" data-v2-plot-count aria-label="How many to build"><span class="v2t-pick-total" role="status">${esc(total)}</span></div>`;
+  // The building's name rides on the slider, so a drag re-states the total without reading other labels.
+  return `<div class="v2t-pick-count"><input type="range" class="v2t-pick-slider" min="1" max="${max}" step="1" value="${count}" data-v2-plot-count data-v2-plot-name="${esc(name)}" aria-label="How many to build"><span class="v2t-pick-total">${esc(total)}</span></div>`;
 };
 
 let latestDeps: HudV2Deps | undefined;
@@ -69,9 +70,12 @@ export const installTownPlotCountBinding = (deps: HudV2Deps): void => {
     if (!slider?.matches?.("[data-v2-plot-count]") || !pick || !latestDeps) return;
     const max = pickMaxCount(latestDeps.state, pick);
     const count = Math.min(Math.max(1, Math.round(Number(slider.value) || 1)), max);
+    // Spending since the bar was drawn can lower the most: keep the handle where the count really is.
+    if (Number(slider.max) !== max) slider.max = String(max);
+    if (Number(slider.value) !== count) slider.value = String(count);
     setTownPlotPlacement({ ...pick, count, missed: false });
     const bar = slider.closest(".v2t-pick-bar");
-    const name = bar?.querySelector(".v2t-pick-name")?.textContent?.replace(/^Build /, "") ?? "";
+    const name = slider.dataset.v2PlotName ?? "";
     const total = bar?.querySelector(".v2t-pick-total");
     if (total) total.textContent = pickTotalText(count, name, totalFor(latestDeps.state, pick, count));
     const confirm = bar?.querySelector("[data-v2-plot-pick=\"confirm\"]");

@@ -10,7 +10,7 @@
 // cost (client-hud-v2-town-plot-count.ts); Build N builds them all.
 // Desktop keeps the list and Place (its map stays visible beside the panels),
 // and opens this pick from the town screen's "Place several…".
-import { structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { DEV_QUEUE_TOTAL_CAP, structureRequiresTownOrSupportTile } from "@border-empires/shared";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { buildActionIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
@@ -19,7 +19,7 @@ import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, to
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
-import { repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickHintText, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
@@ -147,6 +147,13 @@ const confirm = (deps: HudV2Deps): void => {
   if (!pick || !town) return stop();
   const actionId = pick.actionId as TileActionDef["id"];
   const count = pickCount(pick, pickMaxCount(deps.state, pick));
+  if ((pick.count ?? 1) > 1 && count !== pick.count) {
+    // Spent elsewhere since the slider was set: never build fewer than the button said without a word.
+    setTownPlotPlacement({ ...pick, count });
+    pushFeed(deps.state, `Coin or manpower now covers ${count}; the count was lowered. Press Build again to go ahead.`, "info", "warn");
+    renderBar(deps);
+    return;
+  }
   if (count > 1) return buildMany(deps, pick, town, count);
   // Only the chosen plot is checked; the whole ring is scanned again only when it can no longer take it.
   const chosen = deps.state.tiles.get(pick.chosenKey);
@@ -186,17 +193,27 @@ const confirm = (deps: HudV2Deps): void => {
 /**
  * Build N: the framed plots, chosen one first. A framed plot taken meanwhile is skipped and the next open plot
  * takes its place (the batch re-checks each as it reaches it), so N still go up when N plots can take them.
+ * Fewer than N says how many went and why the rest did not.
  */
 const buildMany = (deps: HudV2Deps, pick: TownPlotPlacement, town: Tile, count: number): void => {
   const framed = townPlotPickSelection({ ...pick, count: pick.candidates.length });
   stop();
   screen.townBuildSelection = pick.actionId;
   const placed = runTownPlotBuilds(deps, pick.actionId as TileActionDef["id"], framed, count);
-  if (placed === 0) {
-    reportNoPlot(deps, town);
-    renderTownScreen(deps);
+  if (placed < count) {
+    const why = shortfallReason(deps, town, pick.actionId);
+    pushFeed(deps.state, placed === 0 ? `Nothing was built: ${why}.` : `Queued ${placed} of ${count}: ${why}.`, placed === 0 ? "error" : "info", "warn");
+    if (placed === 0) renderTownScreen(deps);
   }
   deps.renderHud();
+};
+
+/** Why a batch stopped short: the money, the build queue, or the plots. */
+const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
+  const type = repeatablePlotBuilding(actionId);
+  if (type && affordablePlotBuilds(deps.state, type, 1) === 0) return "not enough coin or manpower for more";
+  if (deps.state.developmentQueue.length >= DEV_QUEUE_TOTAL_CAP) return "the build queue is full";
+  return (townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON).replace(/\.$/, "");
 };
 
 /** Cancel (or Esc): back to the town screen, nothing built. */

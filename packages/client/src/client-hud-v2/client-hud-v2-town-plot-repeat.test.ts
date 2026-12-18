@@ -14,6 +14,7 @@ import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.
 import { screenClick } from "./client-hud-v2-screens.js";
 import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import { townBuildTarget } from "./client-hud-v2-town-build-target.js";
+import { onTownKey } from "./client-hud-v2-town-keys.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
 
 const hub: Tile = {
@@ -192,6 +193,50 @@ describe("building many plot buildings in a town", () => {
 
   // Review of #3340: a batch must not outrun the player's manpower -- queued builds reserve nothing on the
   // client, so every build past what they can pay for would be refused by the server when its turn came.
+  // Review of #3343: Build N re-clamped to what was affordable at the press and quietly built fewer.
+  it("lowers the count and says so, instead of building fewer than Build N said", () => {
+    const { state, sent, click } = setup(true);
+    click(ROW);
+    drag(4);
+    state.manpower = 320;
+    click('[data-v2-plot-pick="confirm"]');
+    expect(sent).toEqual([]);
+    expect(townPlotPlacement()?.count).toBe(2);
+    expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 2");
+    expect(JSON.stringify(state.feed)).toContain("the count was lowered");
+  });
+
+  // Review of #3343: a batch cut short closed the pick without a word.
+  it("says how many went when a batch stops short, and why", () => {
+    const { state, sent, click } = setup(true, { refuseAfter: 2 });
+    click(ROW);
+    drag(4);
+    click('[data-v2-plot-pick="confirm"]');
+    expect(sent).toHaveLength(2);
+    expect(JSON.stringify(state.feed)).toContain("Queued 2 of 4");
+  });
+
+  // Review of #3343: the handle stayed past the most the player could still afford.
+  it("keeps the slider handle on the count when spending lowered the most", () => {
+    const { state, click } = setup(true);
+    click(ROW);
+    state.manpower = 320;
+    drag(4);
+    const slider = document.querySelector<HTMLInputElement>("[data-v2-plot-count]")!;
+    expect(slider.value).toBe("2");
+    expect(slider.max).toBe("2");
+    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("2 × Manufactory · 300 manpower");
+  });
+
+  // Review of #3343: on desktop, ← / → stepped to another town mid-pick, leaving Build N aimed at the old one.
+  it("leaves town keys alone while plots are being picked", () => {
+    const { deps, click } = setup(false);
+    click(ROW);
+    click('[data-v2-place-many="build_manufactory"]');
+    expect(onTownKey(deps, { key: "ArrowRight", target: null, altKey: false, ctrlKey: false, metaKey: false })).toBe(false);
+    expect(onTownKey(deps, { key: "1", target: null, altKey: false, ctrlKey: false, metaKey: false })).toBe(false);
+  });
+
   it("lets the slider go only as far as the player can pay for", () => {
     const { sent, click } = setup(true, { manpower: 320 });
     click(ROW);

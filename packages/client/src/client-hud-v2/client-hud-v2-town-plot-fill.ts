@@ -1,5 +1,6 @@
-// Which town plot buildings can be built many times in one go ("Build on all", "Place on every open plot",
-// and the phone pick staying open after Build here), and how many of them the player can pay for now.
+// Which town plot buildings can be built many times in one go (the plot pick's "how many" slider, the town
+// screen's "Place several…", and the pick staying open after Build here), how many of them the player can pay
+// for now, and what that many cost together.
 import {
   isRefineryType,
   isTownSupportPlacementStructure,
