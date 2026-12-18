@@ -1,0 +1,158 @@
+class_name OrdersBattle
+extends Control
+## Battle presentation: the brass action markers the web client pins on a
+## confirmed tile ("Expanding", "Attack sent", "+1 tile";
+## client-action-markers.ts and .css), an edge arrow when the tile is off
+## screen, the manpower figures of a captured or lost muster flag
+## (client-muster-capture.ts), and the flash on a tile where a fight resolved.
+
+const MARKER_MS := 4000.0
+const MARKER_CAP := 8
+const FLOAT_MS := 5000.0
+const BRASS := Color("d9ad52")
+const BRASS_PALE := Color("f4dfa6")
+const PILL := Color(0.141, 0.094, 0.071, 0.9)
+
+var orders: Orders
+var session: LiveSession
+var world: WorldData
+## Each {index, label, at (ticks ms)}.
+var _markers: Array = []
+## Each {index, text, color, at}.
+var _floats: Array = []
+
+
+func setup(hub: Orders) -> void:
+	orders = hub
+	session = hub.session
+	world = hub.world
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hub.hud.add_child(self)
+	hub.hud.move_child(self, 0)
+	session.raw.connect(_on_raw)
+
+
+## The line the chronicle and the toast carry for our attack's result
+## (client-alerts.ts combatResolutionAlert).
+static func result_line(live: LiveSession, body: Dictionary) -> String:
+	var target: Variant = body.get("target")
+	var spot := "(%d, %d)" % [int(target.get("x", 0)), int(target.get("y", 0))] if target is Dictionary else "The tile"
+	var loss := float(body.get("manpowerDelta", 0))
+	var lost := " Lost %d manpower." % int(round(absf(loss))) if loss < -0.01 else ""
+	var defender := String(body.get("defenderOwnerId", ""))
+	var who := live.name_of(defender) if defender != "" else "its holder"
+	if String(body.get("attackType", "")) == "SETTLE":
+		return "Garrison Established · %s was garrisoned." % spot
+	if String(body.get("attackType", "")) == "EXPAND" and defender == "":
+		return "Territory Claimed · %s was claimed." % spot
+	if bool(body.get("attackerWon", false)):
+		var gold := float(body.get("pillagedGold", 0))
+		var plunder := " Plundered %d coin." % int(round(gold)) if gold >= 1.0 else ""
+		return "Victory · %s was conquered from %s.%s%s" % [spot, who, plunder, lost]
+	var origin: Variant = body.get("origin")
+	if origin is Dictionary:
+		for change: Variant in body.get("changes", []):
+			if change is Dictionary and int(change.get("x", -1)) == int(origin.get("x", -2)) and int(change.get("y", -1)) == int(origin.get("y", -2)):
+				return "Attack Beaten Back · Attack on %s's territory was beaten back and we lost our launch tile (%d, %d): a failed attack loses it unless a fort holds it.%s" % [who, int(origin["x"]), int(origin["y"]), lost]
+	return "Attack Beaten Back · Attack on %s's territory was beaten back.%s" % [who, lost]
+
+
+func mark(index: int, label: String) -> void:
+	if index < 0:
+		return
+	for marker: Dictionary in _markers.duplicate():
+		if int(marker["index"]) == index:
+			_markers.erase(marker)
+	_markers.append({"index": index, "label": label, "at": Time.get_ticks_msec()})
+	while _markers.size() > MARKER_CAP:
+		_markers.pop_front()
+
+
+## The server marked a tile where a fight just resolved (tile `combat`).
+func resolved(index: int, combat: Dictionary) -> void:
+	var won := bool(combat.get("attackerWon", false))
+	if won and String(combat.get("defenderOwnerId", "")) == session.self_id:
+		return  # our tile lost: FxwBattleFlash flashes it from the ownership change (fxw_layer.gd, M21)
+	else:
+		# Other fights: the brass ring alone, no words.
+		mark(index, "")
+
+
+func _on_raw(type: String, body: Dictionary) -> void:
+	match type:
+		"ACTION_ACCEPTED":
+			if String(body.get("actionType", "")) == "EXPAND":
+				mark(orders.state.index_of(body.get("target")), "Expanding")
+		"COMBAT_START":
+			mark(orders.state.index_of(body.get("target")), "Attack sent")
+		"FRONTIER_RESULT":
+			mark(orders.state.index_of(body.get("target")), "+1 tile")
+		# MUSTER_CAPTURED / MUSTER_LOST: the floating badges are FxwFloatingText (fxw_layer.gd, M20).
+
+
+func _process(_delta: float) -> void:
+	if not _markers.is_empty() or not _floats.is_empty():
+		queue_redraw()
+
+
+func _draw() -> void:
+	var now := Time.get_ticks_msec()
+	var camera := orders.rig.camera
+	var view := get_viewport_rect().size
+	for marker: Dictionary in _markers.duplicate():
+		var age := float(now - int(marker["at"]))
+		if age >= MARKER_MS:
+			_markers.erase(marker)
+			continue
+		var fade_start := MARKER_MS * 0.6
+		var alpha := minf(1.0, age / 150.0) * (1.0 if age <= fade_start else 1.0 - (age - fade_start) / (MARKER_MS - fade_start))
+		var world_at: Vector3 = orders.map.ground(int(marker["index"]), 0.2)
+		var at := camera.unproject_position(world_at)
+		var behind := camera.is_position_behind(world_at)
+		if behind or not Rect2(Vector2(20, 20), view - Vector2(40, 40)).has_point(at):
+			_draw_edge_arrow(at if not behind else view - at, view, alpha)
+			continue
+		# The ring grows from 0.45 to 1.25 of 44 px and fades, every 1.1 s.
+		var beat := fmod(age, 1100.0) / 1100.0
+		draw_arc(at, 22.0 * lerpf(0.45, 1.25, 1.0 - pow(1.0 - beat, 2.0)), 0.0, TAU, 40, Color(BRASS, alpha * (1.0 - beat)), 3.0, true)
+		if String(marker["label"]) != "":
+			_draw_pill(at + Vector2(0, -18), String(marker["label"]), BRASS_PALE, alpha)
+	for entry: Dictionary in _floats.duplicate():
+		var age := float(now - int(entry["at"]))
+		if age >= FLOAT_MS or int(entry["index"]) < 0:
+			_floats.erase(entry)
+			continue
+		var world_at: Vector3 = orders.map.ground(int(entry["index"]), 0.6)
+		if camera.is_position_behind(world_at):
+			continue
+		var t := age / FLOAT_MS
+		_draw_text(camera.unproject_position(world_at) + Vector2(0, -40.0 * t), String(entry["text"]), Color(entry["color"], 1.0 - t * t), 16)
+
+
+func _draw_pill(anchor: Vector2, text: String, ink: Color, alpha: float) -> void:
+	var font: Font = HudKit.body_font
+	var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	var box := Rect2(anchor - Vector2(size.x * 0.5 + 9, size.y + 6), size + Vector2(18, 6))
+	var style := HudKit.box(Color(PILL, PILL.a * alpha), Color(BRASS, alpha), 0, 10)
+	draw_style_box(style, box)
+	draw_string(font, Vector2(box.position.x + 9, box.end.y - 3 - font.get_descent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(ink, alpha))
+
+
+func _draw_text(at: Vector2, text: String, color: Color, size: int) -> void:
+	var font: Font = HudKit.mono_bold_font
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string_outline(font, at - Vector2(width * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 6, Color(0.03, 0.02, 0.02, color.a))
+	draw_string(font, at - Vector2(width * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+## A 34 px brass circle on the screen edge with a chevron toward the tile.
+func _draw_edge_arrow(toward: Vector2, view: Vector2, alpha: float) -> void:
+	var centre := view * 0.5
+	var direction := (toward - centre).normalized()
+	var reach := minf((view.x * 0.5 - 28.0) / maxf(absf(direction.x), 0.001), (view.y * 0.5 - 28.0) / maxf(absf(direction.y), 0.001))
+	var at := centre + direction * reach
+	draw_circle(at, 17.0, Color(PILL, 0.94 * alpha))
+	draw_arc(at, 17.0, 0.0, TAU, 32, Color(BRASS, alpha), 2.0, true)
+	var side := direction.orthogonal()
+	draw_polyline(PackedVector2Array([at - direction * 3.0 + side * 6.0, at + direction * 5.0, at - direction * 3.0 - side * 6.0]), Color(BRASS_PALE, alpha), 3.0, true)

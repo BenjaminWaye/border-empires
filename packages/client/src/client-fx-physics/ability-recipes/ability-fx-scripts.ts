@@ -7,6 +7,7 @@ import { retortRecastFx, type RetortTargetResource } from "./fx-retort-recast.js
 import { REVEAL_EMPIRE_FX } from "./fx-reveal-empire.js";
 import { REVEAL_EMPIRE_STATS_FX } from "./fx-reveal-empire-stats.js";
 import { SIPHON_FX } from "./fx-siphon.js";
+import { SOVEREIGN_SIEGE_ENGINE_CHARGE_FX } from "./fx-sovereign-siege-engine-charge.js";
 import { SOVEREIGN_SIEGE_ENGINE_STRIKE_FX } from "./fx-sovereign-siege-engine-strike.js";
 import { SURVEY_SWEEP_FX } from "./fx-survey-sweep.js";
 import { UNSETTLE_FX } from "./fx-unsettle.js";
@@ -23,6 +24,7 @@ export type AbilityFxId =
   | "retortRecast"
   | "revealEmpire"
   | "revealEmpireStats"
+  | "sovereignSiegeEngineCharge"
   | "sovereignSiegeEngineStrike"
   | "imperialExchangeLevy"
   | "aegisLock"
@@ -37,6 +39,7 @@ const FIXED: Readonly<Record<Exclude<AbilityFxId, "retortRecast">, FxScript>> = 
   siphon: SIPHON_FX,
   revealEmpire: REVEAL_EMPIRE_FX,
   revealEmpireStats: REVEAL_EMPIRE_STATS_FX,
+  sovereignSiegeEngineCharge: SOVEREIGN_SIEGE_ENGINE_CHARGE_FX,
   sovereignSiegeEngineStrike: SOVEREIGN_SIEGE_ENGINE_STRIKE_FX,
   imperialExchangeLevy: IMPERIAL_EXCHANGE_LEVY_FX,
   aegisLock: AEGIS_LOCK_FX,

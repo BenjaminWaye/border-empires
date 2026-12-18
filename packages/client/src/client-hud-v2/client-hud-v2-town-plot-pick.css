@@ -23,3 +23,9 @@ body.hud-v2-town-plot-picking .v2t-pick:not(:empty) { display: block; position: 
 .v2t-pick-hint.v2t-warn { color: var(--v2-amber); }
 .v2t-pick-acts { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .v2t-pick-acts .v2s-btn { min-height: 48px; }
+/* The "how many" slider (client-hud-v2-town-plot-count.ts): a thumb big enough for a thumb, the total beside it. */
+.v2t-pick-count { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
+.v2t-pick-slider { width: 100%; min-height: 36px; accent-color: var(--v2-gold-hi); }
+.v2t-pick-total { font-size: 13px; font-weight: 700; color: var(--v2-gold-hi); white-space: nowrap; }
+/* Desktop opens the pick from "Place several…": a bar the width of a panel, not the whole screen. */
+body:not(.hud-v2-compact) .v2t-pick-bar { max-width: 520px; margin: 0 auto; border: 1px solid var(--v2-edge-strong); border-bottom: 0; }

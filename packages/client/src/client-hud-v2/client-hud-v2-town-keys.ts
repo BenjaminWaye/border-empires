@@ -2,6 +2,7 @@
 // (Confirm stays a deliberate press: a stray Enter must not lock a town until the next refill),
 // and ← / → step to the previous or next town, so tuning many towns needs no mouse travel.
 import { TOWN_FOCUSES } from "@border-empires/shared";
+import { townPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { myTowns, runTownFocusPick, stepTown } from "./client-hud-v2-town-runtime.js";
 
@@ -17,6 +18,9 @@ const focusCardShown = (): boolean => typeof document === "undefined" || documen
 /** Handles one keydown; returns true when the town screen used it. */
 export const onTownKey = (deps: HudV2Deps, event: Pick<KeyboardEvent, "key" | "target" | "altKey" | "ctrlKey" | "metaKey">): boolean => {
   if (screen.id !== "town" || event.altKey || event.ctrlKey || event.metaKey || typing(event.target) || modalOpen()) return false;
+  // Picking plots: the panels these keys act on are hidden, and a step to another town would leave this
+  // town's pick (and Build N) aimed at the wrong town. Esc still cancels the pick.
+  if (townPlotPlacement()) return false;
   const index = ["1", "2", "3", "4"].indexOf(event.key);
   const focus = index >= 0 ? TOWN_FOCUSES[index] : undefined;
   if (focus) {

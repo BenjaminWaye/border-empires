@@ -5,18 +5,24 @@
 // hides the town screen; the town's open plots glow on the map (2D and
 // true-3D, via client-town-plot-placement.ts), the plot Place would have
 // auto-picked is chosen, a tap on another glowing plot moves it, and the bar
-// at the foot builds or cancels.
-// Desktop keeps the list and Place: its map stays visible beside the panels.
-import { structureRequiresTownOrSupportTile } from "@border-empires/shared";
+// at the foot builds or cancels. For a building a town holds many of, a slider
+// in the bar frames more plots the further it is pulled and shows their total
+// cost (client-hud-v2-town-plot-count.ts); Build N builds them all.
+// Desktop keeps the list and Place (its map stays visible beside the panels),
+// and opens this pick from the town screen's "Place several…".
+import { DEV_QUEUE_TOTAL_CAP, structureRequiresTownOrSupportTile } from "@border-empires/shared";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { buildActionIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
-import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
-import { tileBuildings, townPlotCandidates } from "./client-hud-v2-town-build-target.js";
-import { renderTownScreen, runTileActionOn, townScreenKeys } from "./client-hud-v2-town-runtime.js";
+import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
+import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickHintText, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
+import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
+import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
 
 export const TOWN_PLOT_PICK_HOST_ID = "v2t-pick";
 
@@ -53,16 +59,17 @@ export const pickBarCost = (cost: string): string => {
   return [...price, ...(upkeep ? [upkeep] : [])].join(" • ");
 };
 
-export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">): string => {
-  const others = pick.candidates.length - 1;
-  // Names the plot by what the player sees (its frame), not by world coordinates.
-  const hint = pick.missed
-    ? "Tap a glowing plot to build there"
-    : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
+/**
+ * `count`: the slider's row, already drawn (pickCountHtml); "" for a single building. `count` is how many the
+ * pick builds now, for the hint and the Build label.
+ */
+export const townPlotPickBarHtml = (pick: TownPlotPlacement, action: Pick<TileActionDef, "id" | "label" | "cost">, slider = "", count = 1): string => {
+  const placed = pick.placed ?? 0;
   return `<div class="v2t-pick-bar">
     <div class="v2t-pick-head"><span class="v2t-pick-ico">${buildActionIconHtml(action.id) ?? ""}</span><span class="v2t-pick-text"><span class="v2t-pick-name">${esc(action.label)}</span>${action.cost ? `<span class="v2t-pick-cost">${esc(pickBarCost(action.cost))}</span>` : ""}</span></div>
-    <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(hint)}</div>
-    <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">Cancel</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">Build here</button></div>
+    ${slider}
+    <div class="v2t-pick-hint${pick.missed ? " v2t-warn" : ""}" role="status">${esc(pickHintText(pick, count))}</div>
+    <div class="v2t-pick-acts"><button type="button" class="v2s-btn" data-v2-plot-pick="cancel">${placed > 0 ? "Done" : "Cancel"}</button><button type="button" class="v2s-btn v2s-btn-primary" data-v2-plot-pick="confirm" data-hud-v2-action="${esc(action.id)}">${pickConfirmLabel(count)}</button></div>
   </div>`;
 };
 
@@ -80,7 +87,12 @@ const renderBar = (deps: HudV2Deps): void => {
   const town = pick && deps.state.tiles.get(pick.townKey);
   const action = town && plotAction(deps, town, pick.actionId);
   if (pick && action) {
-    writeHtml(TOWN_PLOT_PICK_HOST_ID, townPlotPickBarHtml(pick, action));
+    // Spending elsewhere or plots lost can lower the most the slider offers below the count picked.
+    const max = pickMaxCount(deps.state, pick);
+    const count = pickCount(pick, max);
+    if (count !== (pick.count ?? 1)) setTownPlotPlacement({ ...pick, count });
+    const slider = pickCountHtml(deps.state, { ...pick, count }, action.label.replace(/^Build /, ""), max);
+    writeHtml(TOWN_PLOT_PICK_HOST_ID, townPlotPickBarHtml({ ...pick, count }, action, slider, count));
     return;
   }
   stop();
@@ -104,9 +116,13 @@ const onPlotTap = (deps: HudV2Deps) => (x: number, y: number): boolean => {
   return true;
 };
 
-/** Starts the map pick for `actionId` on the open town screen; false when this press is not a phone plot build. */
-export const startTownPlotPick = (deps: HudV2Deps, actionId: string): boolean => {
-  if (!isCompact()) return false;
+/**
+ * Starts the map pick for `actionId` on the open town screen; false when this press is not a plot build it
+ * takes. A phone's row or Place starts it with one plot; the town screen's "Place several…" (any screen size,
+ * `many`) starts it with the slider at the most the player can build.
+ */
+export const startTownPlotPick = (deps: HudV2Deps, actionId: string, opts: { many?: boolean } = {}): boolean => {
+  if (!opts.many && !isCompact()) return false;
   const town = openTown(deps);
   if (!town || !plotAction(deps, town, actionId)) return false;
   const candidates = townPlotCandidates(deps, town, actionId as TileActionDef["id"]).map(keyOf);
@@ -116,7 +132,9 @@ export const startTownPlotPick = (deps: HudV2Deps, actionId: string): boolean =>
     return true;
   }
   screen.townBuildSelection = actionId;
-  setTownPlotPlacement({ townKey: keyOf(town), actionId, candidates, chosenKey: first }, onPlotTap(deps));
+  installTownPlotCountBinding(deps);
+  const pick: TownPlotPlacement = { townKey: keyOf(town), actionId, candidates, chosenKey: first };
+  setTownPlotPlacement(opts.many ? { ...pick, count: pickMaxCount(deps.state, pick) } : pick, onPlotTap(deps));
   renderBar(deps);
   deps.renderHud();
   return true;
@@ -127,8 +145,20 @@ const confirm = (deps: HudV2Deps): void => {
   const pick = townPlotPlacement();
   const town = pick && deps.state.tiles.get(pick.townKey);
   if (!pick || !town) return stop();
-  const fresh = townPlotCandidates(deps, town, pick.actionId as TileActionDef["id"]).map(keyOf);
-  if (!fresh.includes(pick.chosenKey)) {
+  const actionId = pick.actionId as TileActionDef["id"];
+  const count = pickCount(pick, pickMaxCount(deps.state, pick));
+  if ((pick.count ?? 1) > 1 && count !== pick.count) {
+    // Spent elsewhere since the slider was set: never build fewer than the button said without a word.
+    setTownPlotPlacement({ ...pick, count });
+    pushFeed(deps.state, `Coin or manpower now covers ${count}; the count was lowered. Press Build again to go ahead.`, "info", "warn");
+    renderBar(deps);
+    return;
+  }
+  if (count > 1) return buildMany(deps, pick, town, count);
+  // Only the chosen plot is checked; the whole ring is scanned again only when it can no longer take it.
+  const chosen = deps.state.tiles.get(pick.chosenKey);
+  if (!chosen || !townPlotTakes(deps, town, chosen, actionId)) {
+    const fresh = townPlotCandidates(deps, town, actionId).map(keyOf);
     const next = fresh[0];
     if (!next) {
       stop();
@@ -143,7 +173,47 @@ const confirm = (deps: HudV2Deps): void => {
   }
   stop();
   screen.townBuildSelection = pick.actionId;
-  runTileActionOn(deps, pick.actionId as TileActionDef["id"], pick.chosenKey, undefined);
+  const before = buildPlacedPresses().count;
+  runTileActionOn(deps, actionId, pick.chosenKey, undefined);
+  if (buildPlacedPresses().count === before) return;
+  // A building a town can hold many of: stay on the map with the next open plot framed, so the next one is a
+  // single tap. The rest are re-checked cheaply (taken, lost or queued meanwhile drop out); Build here still
+  // checks the framed one in full.
+  if (!repeatablePlotBuilding(pick.actionId)) return;
+  const rest = pick.candidates.filter((key) => {
+    const tile = key !== pick.chosenKey ? deps.state.tiles.get(key) : undefined;
+    return Boolean(tile && townPlotOpen(deps.state, town, tile));
+  });
+  const next = rest[0];
+  if (!next || screen.id !== "town" || townScreenKeys()?.townKey !== pick.townKey) return;
+  setTownPlotPlacement({ ...pick, candidates: rest, chosenKey: next, missed: false, placed: (pick.placed ?? 0) + 1 }, onPlotTap(deps));
+  renderBar(deps);
+};
+
+/**
+ * Build N: the framed plots, chosen one first. A framed plot taken meanwhile is skipped and the next open plot
+ * takes its place (the batch re-checks each as it reaches it), so N still go up when N plots can take them.
+ * Fewer than N says how many went and why the rest did not.
+ */
+const buildMany = (deps: HudV2Deps, pick: TownPlotPlacement, town: Tile, count: number): void => {
+  const framed = townPlotPickSelection({ ...pick, count: pick.candidates.length });
+  stop();
+  screen.townBuildSelection = pick.actionId;
+  const placed = runTownPlotBuilds(deps, pick.actionId as TileActionDef["id"], framed, count);
+  if (placed < count) {
+    const why = shortfallReason(deps, town, pick.actionId);
+    pushFeed(deps.state, placed === 0 ? `Nothing was built: ${why}.` : `Queued ${placed} of ${count}: ${why}.`, placed === 0 ? "error" : "info", "warn");
+    if (placed === 0) renderTownScreen(deps);
+  }
+  deps.renderHud();
+};
+
+/** Why a batch stopped short: the money, the build queue, or the plots. */
+const shortfallReason = (deps: HudV2Deps, town: Tile, actionId: string): string => {
+  const type = repeatablePlotBuilding(actionId);
+  if (type && affordablePlotBuilds(deps.state, type, 1) === 0) return "not enough coin or manpower for more";
+  if (deps.state.developmentQueue.length >= DEV_QUEUE_TOTAL_CAP) return "the build queue is full";
+  return (townTileOpenPlotReason(deps.state, town) ?? TOWN_PLOTS_TAKEN_REASON).replace(/\.$/, "");
 };
 
 /** Cancel (or Esc): back to the town screen, nothing built. */
@@ -171,6 +241,8 @@ export const townPlotPickClick = (deps: HudV2Deps, target: Element): boolean => 
     else cancelTownPlotPick(deps);
     return true;
   }
+  const many = target.closest<HTMLElement>("[data-v2-place-many]")?.dataset.v2PlaceMany;
+  if (many) return startTownPlotPick(deps, many, { many: true });
   const row = target.closest<HTMLElement>("[data-v2-build-pick]")?.dataset.v2BuildPick;
   if (row) return startTownPlotPick(deps, row);
   const place = target.closest<HTMLButtonElement>("[data-hud-v2-action]");

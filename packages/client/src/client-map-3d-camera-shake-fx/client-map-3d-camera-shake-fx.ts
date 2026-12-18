@@ -1,13 +1,14 @@
 import type { PerspectiveCamera } from "three";
+import { WORLDBREAKER_SHAKE_TOTAL_MS, worldbreakerShakeOffset } from "../client-worldbreaker-shot/worldbreaker-shot-timeline.js";
 
-// Global "the ground just moved" feedback for a Sovereign Siege Engine strike — every
-// connected client plays this once, live, when the broadcast arrives (see
-// client-network.ts's SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT handling). Flat
-// magnitude/duration for every strike; not scaled by population lost or by
-// camera distance from the target, since the broadcast itself is unconditional
-// for every player regardless of where they're looking.
-const DURATION_MS = 500;
-const AMPLITUDE = 0.4;
+// "The world just moved" for a Worldbreaker Shot (Sovereign Siege Engine
+// Strike): every connected client plays it once, live, when the strike
+// broadcast arrives (client-sovereign-siege-engine-strike-network.ts). It
+// follows the shot's timeline (worldbreaker-shot-timeline.ts): a rumble while
+// the engine charges, a kick as it fires, then a heavy jolt at impact dying
+// away. Not scaled by distance: the whole world feels it. The 2D map plays
+// the same curve on its canvas (client-map-2d-world-shake.ts).
+const AMPLITUDE = 1.1;
 
 export type CameraShakeFx = {
   readonly trigger: (nowMs: number) => void;
@@ -38,15 +39,14 @@ export const createCameraShakeFx = (camera: PerspectiveCamera): CameraShakeFx =>
 
     if (startedAt === undefined) return;
     const age = nowMs - startedAt;
-    if (age >= DURATION_MS) {
+    if (age >= WORLDBREAKER_SHAKE_TOTAL_MS) {
       startedAt = undefined;
       return;
     }
-
-    const decay = 1 - age / DURATION_MS;
-    appliedX = Math.sin(age * 0.09) * AMPLITUDE * decay;
-    appliedZ = Math.cos(age * 0.07) * AMPLITUDE * decay;
-    appliedY = Math.sin(age * 0.13) * AMPLITUDE * 0.3 * decay;
+    const offset = worldbreakerShakeOffset(age);
+    appliedX = offset.x * AMPLITUDE;
+    appliedY = offset.y * AMPLITUDE;
+    appliedZ = offset.z * AMPLITUDE;
     camera.position.x += appliedX;
     camera.position.y += appliedY;
     camera.position.z += appliedZ;

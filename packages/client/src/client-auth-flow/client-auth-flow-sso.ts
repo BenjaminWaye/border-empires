@@ -12,8 +12,8 @@ import { logSignUpIfNewUser, type SignUpMethod } from "./client-auth-flow-analyt
 // Firebase provider ids for the popup sign-in buttons. Twitch and Discord have
 // no built-in Firebase provider, so each is a custom OpenID Connect provider
 // whose id is "oidc." + the provider name configured in the Firebase console.
-export const TWITCH_PROVIDER_ID = "oidc.twitch";
-export const DISCORD_PROVIDER_ID = "oidc.discord";
+import { DISCORD_PROVIDER_ID, TWITCH_PROVIDER_ID } from "../client-app-runtime-env/client-auth-providers.js";
+export { DISCORD_PROVIDER_ID, TWITCH_PROVIDER_ID };
 
 export const APPLE_PROVIDER_ID = "apple.com";
 

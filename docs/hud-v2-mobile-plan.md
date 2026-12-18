@@ -281,6 +281,21 @@ through the shared picker highlight), the plot Place would have auto-picked is c
 glowing plot moves it, and a foot bar offers Cancel / Build here. Desktop keeps
 the list and Place.
 
+Many of one building (2026-12-17, slider 2026-12-18): only for buildings a
+town holds many of (stacking `same_tile` types such as Manufactory; never
+one-per-town `town_support` buildings or refineries,
+`client-hud-v2-town-plot-fill.ts`). Build here keeps the pick open with the
+next open plot chosen (Cancel reads Done once one is built). The bar carries a
+"how many" slider (`client-hud-v2-town-plot-count.ts`) from 1 to the open plots
+the player's coin and manpower cover: the further it is pulled, the more plots
+are framed on the map -- the chosen one, then its nearest open plots
+(`townPlotPickSelection`) -- and the bar shows their total manpower (and coin)
+and Build N. A tap on another glowing plot moves the group's start. Desktop
+opens the same pick from the town screen's "Place several…" (shown with two or
+more plots open and affordable), the slider at its most. Build N goes through
+`runTownPlotBuilds`, which builds on each plot without opening its tile menu
+and redraws the town screen once (each queued build still redraws the HUD).
+
 ### Phase 5: destination screens
 
 Chronicle half sheet, Manifest lane-by-lane, AFC single column, Diplomacy

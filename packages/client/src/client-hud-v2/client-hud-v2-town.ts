@@ -72,6 +72,8 @@ export type TownScreenInput = {
   refineryStatusOf?: RefineryStatusOf;
   /** The "Build plots" card (client-hud-v2-town-plots.ts); the card is left out when absent. */
   plotsHtml?: string;
+  /** Whether "Place several…" can be offered for this building here: two or more plots open and affordable. */
+  canPlaceMany?: (actionId: TileActionDef["id"]) => boolean;
   /** A Place press's outcome while its confirmation shows on the button (set per press in runTileActionOn). */
   placed?: BuildPlacedOutcome | undefined;
   /** The picked building was already placed from this screen: once the confirmation fades, Place reads "Place another". */
@@ -223,7 +225,10 @@ const buildPanelHtml = (input: TownScreenInput): string => {
   });
   const place = buildPlaceHtml({
     buildings: input.focusView.buildings, selection: input.buildSelection, targetKey: keyOf(input.focus), placeLabel, docked: true, placed: input.placed,
-    autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus)
+    autoImprove: autoImproveOptionForTile(input.autoSettle, input.focus),
+    // On the town itself, a plot building can fill every open plot in one press (a selected plot builds just there).
+    // On the town itself, for a building it holds many of, when two or more plots are open and affordable.
+    placeMany: (id) => !supportFocus && (input.canPlaceMany?.(id) ?? false)
   });
   return `${list}${place}`;
 };

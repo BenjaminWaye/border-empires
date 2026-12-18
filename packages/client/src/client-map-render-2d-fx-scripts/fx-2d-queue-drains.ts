@@ -17,6 +17,7 @@ export type FxQueueKey2D =
   | "retortRecastFxQueue"
   | "revealEmpireFxQueue"
   | "revealEmpireStatsFxQueue"
+  | "sovereignSiegeEngineChargeFxQueue"
   | "sovereignSiegeEngineStrikeFxQueue"
   | "imperialExchangeLevyFxQueue"
   | "aegisLockFxQueue"
@@ -30,6 +31,7 @@ export const FX_QUEUES_2D: Readonly<Record<FxQueueKey2D, AbilityFxId>> = {
   retortRecastFxQueue: "retortRecast",
   revealEmpireFxQueue: "revealEmpire",
   revealEmpireStatsFxQueue: "revealEmpireStats",
+  sovereignSiegeEngineChargeFxQueue: "sovereignSiegeEngineCharge",
   sovereignSiegeEngineStrikeFxQueue: "sovereignSiegeEngineStrike",
   imperialExchangeLevyFxQueue: "imperialExchangeLevy",
   aegisLockFxQueue: "aegisLock",

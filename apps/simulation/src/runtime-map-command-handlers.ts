@@ -11,17 +11,13 @@ import {
   SKY_DOCK_BOMBARD_MAX_MISS_CHANCE,
   SKY_DOCK_BOMBARD_RANGE,
   ASTRAL_DOCK_LAUNCH_COOLDOWN_MS,
-  ASTRAL_DOCK_LAUNCH_DURATION_MS,
-  SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS,
-  SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST,
-  SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS_RATIO
+  ASTRAL_DOCK_LAUNCH_DURATION_MS
 } from "@border-empires/game-domain";
 import { AEGIS_LOCK_ACTIVE_UNTIL_KEY, ASTRAL_DOCK_LAUNCH_ACTIVE_UNTIL_KEY } from "./runtime-ability-helpers.js";
 import {
   parseAegisLockPayload,
   parseSkyDockBombardPayload,
-  parseAstralDockLaunchPayload,
-  parseSovereignSiegeEngineStrikePayload
+  parseAstralDockLaunchPayload
 } from "./runtime-command-parsers.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { emitScorchMarks } from "./scorch-marks/scorch-marks-broadcast.js";
@@ -33,6 +29,10 @@ export type RuntimeMapCommandContext = Pick<RuntimeDiplomacySettlementContext, "
   tiles: Map<string, DomainTileState>;
   ownedAfcTileKeys?: (playerId: string) => Iterable<string>;
   now: () => number;
+  // Runs `task` later (the Worldbreaker Shot lands after its charge). Without one, delayed work runs at once.
+  scheduleAfter?: (delayMs: number, task: () => void) => void;
+  // Gives a House that just lost its only income town a Settlement again (runtime-economy.ts).
+  ensureGrossIncomeSettlementForPlayer?: (playerId: string, commandId: string) => boolean;
   emitEvent: (event: SimulationEvent) => void;
   ownedLandWithinRange: (playerId: string, x: number, y: number, range: number) => boolean;
   pickReadyOwnedObservatoryForTarget: (playerId: string, targetX: number, targetY: number, now: number) => string | undefined;
@@ -229,108 +229,8 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
 // §15: Imperial Exchange Levy — moved to runtime-imperial-exchange-levy-command.ts
 // (already over the 500-line soft cap here; see scripts/check-file-line-limits.mjs).
 
-export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapCommandContext, command: CommandEnvelope): void {
-  const actor = context.players.get(command.playerId);
-  const payload = parseSovereignSiegeEngineStrikePayload(command.payloadJson);
-  if (!actor || !payload) {
-    rejectCommand(context, command, "BAD_COMMAND", "invalid command payload");
-    return;
-  }
-  const anchorKey = simulationTileKey(payload.fromX, payload.fromY);
-  const anchor = context.tiles.get(anchorKey);
-  if (
-    !anchor ||
-    anchor.ownerId !== actor.id ||
-    anchor.economicStructure?.ownerId !== actor.id ||
-    anchor.economicStructure.type !== "SOVEREIGN_SIEGE_ENGINE" ||
-    anchor.economicStructure.status !== "active"
-  ) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "select an active Sovereign Siege Engine");
-    return;
-  }
-  // Worldbreaker Ignition (tech "worldbreaker-fire") was cut — the strike
-  // ability now fires immediately once Sovereign Siege Engine is built, gated only by
-  // owning an active, powered monument (checked above/below).
-  if (!context.isStructurePowered(actor.id, anchorKey, "SOVEREIGN_SIEGE_ENGINE")) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "Sovereign Siege Engine requires a nearby Ambaric Transformer");
-    return;
-  }
-  if (context.isStructureDormant(actor.id, anchorKey, "economicStructure")) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "Sovereign Siege Engine has no free resource slot");
-    return;
-  }
-  const now = context.now();
-  if (context.getAbilityCooldownUntil(actor.id, "sovereign_siege_engine_strike") > now) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "ability on cooldown");
-    return;
-  }
-  const targetKey = simulationTileKey(payload.toX, payload.toY);
-  if (context.isTileShieldedByEnemyAegisDome(actor.id, payload.toX, payload.toY)) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "blocked by an Aegis Dome");
-    return;
-  }
-  if (actor.points < SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST) {
-    rejectCommand(context, command, "SOVEREIGN_SIEGE_ENGINE_STRIKE_INVALID", "insufficient coin");
-    return;
-  }
-  actor.points -= SOVEREIGN_SIEGE_ENGINE_STRIKE_GOLD_COST;
-  const target = context.tiles.get(targetKey);
-  if (target) {
-    let updated: DomainTileState = target;
-    if (target.economicStructure && target.economicStructure.ownerId !== actor.id) {
-      updated = { ...updated, economicStructure: undefined };
-    }
-    if (target.town && (target.ownershipState === "SETTLED" || target.ownershipState === "FRONTIER") && target.ownerId !== actor.id) {
-      const pop = typeof target.town.population === "number" ? target.town.population : 0;
-      const loss = Math.floor(pop * SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS_RATIO);
-      let nextTier = updated.town!.populationTier;
-      if (loss > 0) {
-        const newPop = Math.max(1, pop - loss);
-        const currentTier = updated.town!.populationTier;
-        if (currentTier !== "SETTLEMENT") {
-          if (newPop >= 5_000_000) nextTier = "METROPOLIS";
-          else if (newPop >= 1_000_000) nextTier = "GREAT_CITY";
-          else if (newPop >= 100_000) nextTier = "CITY";
-          else nextTier = "TOWN";
-        }
-        updated = { ...updated, town: { ...updated.town!, population: newPop, populationTier: nextTier } };
-      }
-      // Tell every connected player a Sovereign Siege Engine leveled a city, regardless
-      // of their fog-of-war visibility — this bypasses normal per-player
-      // TILE_DELTA_BATCH visibility filtering via the "__broadcast__" sentinel
-      // (same mechanism handleSetMusterCommand uses in
-      // runtime-structure-lifecycle-command-handlers.ts).
-      const townOwner = target.ownerId ? context.players.get(target.ownerId) : undefined;
-      context.emitPlayerMessage(
-        { commandId: `${command.commandId}:bc`, playerId: "__broadcast__" },
-        {
-          type: "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT",
-          strikeId: `${command.commandId}:bc`,
-          occurredAt: now,
-          casterName: actor.name ?? actor.id,
-          targetX: payload.toX,
-          targetY: payload.toY,
-          townName: target.town.name ?? "",
-          populationTier: nextTier,
-          populationLost: loss,
-          targetOwnerName: townOwner?.name ?? target.ownerId ?? "unknown"
-        }
-      );
-    }
-    if (updated !== target) {
-      context.replaceTileState(targetKey, updated, command.commandId);
-      context.emitEvent({
-        eventType: "TILE_DELTA_BATCH",
-        commandId: command.commandId,
-        playerId: command.playerId,
-        tileDeltas: [context.tileDeltaFromState(updated)]
-      });
-    }
-  }
-  emitScorchMarks(context.emitPlayerMessage, command.commandId, now, "siege_engine", [{ x: target?.x ?? payload.toX, y: target?.y ?? payload.toY }]);
-  context.setAbilityCooldownUntil(actor.id, "sovereign_siege_engine_strike", now + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS);
-  context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
-}
+// Worldbreaker Shot (Sovereign Siege Engine Strike) lives in
+// sovereign-siege-engine-strike/runtime-sovereign-siege-engine-strike-command.ts.
 
 export function handleAegisLockCommand(context: RuntimeMapCommandContext, command: CommandEnvelope): void {
   const actor = context.players.get(command.playerId);

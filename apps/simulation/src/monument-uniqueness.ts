@@ -25,6 +25,10 @@ export const isMonumentBaseType = (type: string): type is MonumentalStructureTyp
 
 export const monumentPartTypesForBaseType = (type: MonumentalStructureType): readonly string[] => PART_TYPES_FOR_BASE[type];
 
+// All 18 component types across every monument, for the "one Great Project
+// part per city" placement gate (runtime-structure-town-support-target.ts).
+export const ALL_MONUMENT_PART_TYPES: readonly string[] = Object.values(PART_TYPES_FOR_BASE).flat();
+
 export const monumentBaseTypeForPartType = (type: string): MonumentalStructureType | undefined => BASE_TYPE_FOR_PART.get(type);
 
 // Reject gate: is `type` (a monument base OR one of its 3 component types)

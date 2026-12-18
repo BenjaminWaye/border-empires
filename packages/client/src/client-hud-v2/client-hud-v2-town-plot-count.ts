@@ -1,0 +1,89 @@
+// The plot pick's "how many" slider (client-hud-v2-town-plot-pick.ts): for a building a town holds many of,
+// pulling it frames more of the town's open plots on the map, spreading out from the chosen one
+// (townPlotPickSelection), and the bar shows what that many cost together before anything is built.
+import type { BuildableStructureType } from "@border-empires/shared";
+import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import type { HudV2Deps } from "./client-hud-v2-context.js";
+import { affordablePlotBuilds, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+
+const fmt = (value: number): string => Math.round(value).toLocaleString("en-US");
+
+/** The most the slider offers: open plots the player can pay for; 1 (no slider) for a one-per-town building. */
+export const pickMaxCount = (state: HudV2Deps["state"], pick: TownPlotPlacement): number => {
+  const type = repeatablePlotBuilding(pick.actionId);
+  return type ? Math.max(1, affordablePlotBuilds(state, type, pick.candidates.length)) : 1;
+};
+
+/** The pick's count, kept within 1..max (spending or lost plots can shrink max under it). */
+export const pickCount = (pick: TownPlotPlacement, max: number): number => Math.min(Math.max(1, pick.count ?? 1), max);
+
+/** "4 × Manufactory · 600 manpower" (coin only when the building costs any). */
+export const pickTotalText = (count: number, name: string, total: { gold: number; manpower: number }): string =>
+  [`${count} × ${name}`, ...(total.manpower > 0 ? [`${fmt(total.manpower)} manpower`] : []), ...(total.gold > 0 ? [`${fmt(total.gold)} coin`] : [])].join(" · ");
+
+export const pickConfirmLabel = (count: number): string => (count > 1 ? `Build ${count}` : "Build here");
+
+/** The bar's hint. Names plots by what the player sees (their frames), never by world coordinates. */
+export const pickHintText = (pick: TownPlotPlacement, count: number): string => {
+  if (pick.missed) return "Tap a glowing plot to build there";
+  const placed = pick.placed ?? 0;
+  const others = pick.candidates.length - 1;
+  const where = count > 1
+    ? `${count} framed plots · tap a glowing plot to start from there`
+    : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
+  return placed > 0 ? `✓ ${placed} queued · ${where}` : where;
+};
+
+const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): { gold: number; manpower: number } => {
+  const type = repeatablePlotBuilding(pick.actionId) as BuildableStructureType;
+  return plotBuildsCost(state, type, count);
+};
+
+const esc = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** The slider row, or "" when there is nothing to choose (max under 2). */
+export const pickCountHtml = (state: HudV2Deps["state"], pick: TownPlotPlacement, name: string, max: number): string => {
+  if (max < 2) return "";
+  const count = pickCount(pick, max);
+  const total = pickTotalText(count, name, totalFor(state, pick, count));
+  // The building's name rides on the slider, so a drag re-states the total without reading other labels.
+  return `<div class="v2t-pick-count"><input type="range" class="v2t-pick-slider" min="1" max="${max}" step="1" value="${count}" data-v2-plot-count data-v2-plot-name="${esc(name)}" aria-label="How many to build"><span class="v2t-pick-total">${esc(total)}</span></div>`;
+};
+
+let latestDeps: HudV2Deps | undefined;
+
+/**
+ * One document-level listener (installed on the first pick): a drag updates the pick's count -- which reframes
+ * the plots in both renderers -- and the total, hint and Build label in place. The bar is not redrawn, so the
+ * slider under the player's finger is never replaced mid-drag.
+ */
+export const installTownPlotCountBinding = (deps: HudV2Deps): void => {
+  latestDeps = deps;
+  if (typeof document === "undefined") return;
+  const doc = document as Document & { __townPlotCountBound?: boolean };
+  if (doc.__townPlotCountBound) return;
+  doc.__townPlotCountBound = true;
+  document.addEventListener("input", (event) => {
+    const slider = event.target as HTMLInputElement | null;
+    const pick = townPlotPlacement();
+    if (!slider?.matches?.("[data-v2-plot-count]") || !pick || !latestDeps) return;
+    const max = pickMaxCount(latestDeps.state, pick);
+    const count = Math.min(Math.max(1, Math.round(Number(slider.value) || 1)), max);
+    // Spending since the bar was drawn can lower the most: keep the handle where the count really is.
+    if (Number(slider.max) !== max) slider.max = String(max);
+    if (Number(slider.value) !== count) slider.value = String(count);
+    setTownPlotPlacement({ ...pick, count, missed: false });
+    const bar = slider.closest(".v2t-pick-bar");
+    const name = slider.dataset.v2PlotName ?? "";
+    const total = bar?.querySelector(".v2t-pick-total");
+    if (total) total.textContent = pickTotalText(count, name, totalFor(latestDeps.state, pick, count));
+    const confirm = bar?.querySelector("[data-v2-plot-pick=\"confirm\"]");
+    if (confirm) confirm.textContent = pickConfirmLabel(count);
+    const hint = bar?.querySelector(".v2t-pick-hint");
+    if (hint) {
+      hint.textContent = pickHintText({ ...pick, missed: false }, count);
+      hint.classList.remove("v2t-warn");
+    }
+  });
+};

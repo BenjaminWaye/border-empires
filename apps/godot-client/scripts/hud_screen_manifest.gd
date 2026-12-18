@@ -1,0 +1,168 @@
+class_name HudScreenManifest
+extends HudScreenBase
+## Manifest (web: the "Manifest" bubble; client-hud-v2-manifest.ts): the tree
+## of lanes by tier, the state legend, and a fixed detail panel for the picked
+## Manifest with its Commission button.
+
+var _selected := ""
+var _closed: Array = []
+var _pending := ""
+var _pending_at := 0.0
+var _scroll: ScrollContainer
+var _scroll_at := Vector2.ZERO
+var _wired := false
+
+
+func title() -> String:
+	return "Manifest"
+
+
+func hint() -> String:
+	return "Research · paid in coin"
+
+
+func note() -> String:
+	return HudScreenManifestData.head_note(_techs(), _owned())
+
+
+func note_rich() -> String:
+	return HudScreenManifestData.head_note(_techs(), _owned(), true)
+
+
+func fills() -> bool:
+	return true
+
+
+func max_width() -> float:
+	return 0.0
+
+
+func listens() -> Array:
+	return ["tech", "player"]
+
+
+func interval() -> float:
+	return 1.0 if _pending != "" else 0.0
+
+
+func opened() -> void:
+	_scroll_at = Vector2.ZERO
+	_scroll = null
+	if not _wired:
+		_wired = true
+		# The simulation refusing the commission (a TECH_* error) frees the button.
+		session.raw.connect(func(type: String, body: Dictionary) -> void:
+			if type == "ERROR" and _pending != "" and String(body.get("code", "")).begins_with("TECH_"):
+				_pending = ""
+				host.refresh())
+
+
+func _techs() -> Array:
+	return session.tech_catalog.filter(func(tech: Variant) -> bool: return tech is Dictionary)
+
+
+func _owned() -> Array:
+	return as_array(session.player.get("techIds"))
+
+
+## The commission sent and not yet answered, or "" (pendingTechCommissionId).
+func _pending_id() -> String:
+	if _pending != "" and (_pending in _owned() or Time.get_ticks_msec() - _pending_at >= HudScreenManifestData.PENDING_TIMEOUT_MS):
+		_pending = ""
+	return _pending
+
+
+func build(body: VBoxContainer) -> void:
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll_at = Vector2(_scroll.scroll_horizontal, _scroll.scroll_vertical)
+	var techs := _techs()
+	var column := HudKit.column(0)
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(column)
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	HudKit.thin_scrollbar(_scroll.get_v_scroll_bar())
+	HudKit.thin_scrollbar(_scroll.get_h_scroll_bar())
+	column.add_child(_scroll)
+	if techs.is_empty():
+		var loading := HudKit.label("Loading Manifests…", HudKit.body_regular_font, 14, HudKit.MUTED)
+		loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		loading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pad := MarginContainer.new()
+		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+			pad.add_theme_constant_override(side, 18)
+		pad.add_child(loading)
+		_scroll.add_child(pad)
+	else:
+		var tree := HudScreenManifestTree.new()
+		tree.show_tree(techs, _owned(), session.tech_choices, _closed, _selected)
+		tree.picked.connect(func(id: String) -> void:
+			_selected = id
+			host.refresh())
+		tree.lane_toggled.connect(func(branch: String) -> void:
+			if branch in _closed:
+				_closed.erase(branch)
+			else:
+				_closed.append(branch)
+			host.refresh())
+		_scroll.add_child(tree)
+		var at := _scroll_at
+		var scroll := _scroll
+		(func() -> void:
+			if is_instance_valid(scroll):
+				scroll.scroll_horizontal = int(at.x)
+				scroll.scroll_vertical = int(at.y)).call_deferred()
+	column.add_child(HudScreenManifestDetail.legend())
+	var tech := _shown(techs)
+	if tech.is_empty():
+		return
+	var gold := float(session.player.get("gold", 0))
+	var net := float(session.player.get("incomePerMinute", 0)) - float(as_dict(session.player.get("upkeepPerMinute")).get("gold", 0))
+	var detail := HudScreenManifestDetail.panel(session, techs, tech, _owned(), session.tech_choices, gold, net, _pending_id(), host.is_phone(), _commission, _go_to_town, HudScreenManifestPointer.town(session, game.orders.state if game != null else null))
+	if not host.is_phone():
+		column.add_child(detail)
+		return
+	# .v2m-detail on a phone: at most 42dvh, scrolling inside itself.
+	var cap := floorf(host.get_viewport_rect().size.y * 0.42)
+	if detail.get_combined_minimum_size().y <= cap:
+		column.add_child(detail)
+		return
+	var well := ScrollContainer.new()
+	well.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	well.custom_minimum_size.y = cap
+	HudKit.thin_scrollbar(well.get_v_scroll_bar())
+	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	well.add_child(detail)
+	column.add_child(well)
+
+
+## The picked Manifest, else the first one that can be commissioned.
+func _shown(techs: Array) -> Dictionary:
+	for tech: Dictionary in techs:
+		if String(tech.get("id", "")) == _selected:
+			return tech
+	for tech: Dictionary in techs:
+		if HudScreenManifestData.state_of(tech, _owned(), session.tech_choices) == "available":
+			return tech
+	return {}
+
+
+func _commission(id: String) -> void:
+	if _pending_id() != "":
+		return
+	_selected = id
+	_pending = id
+	_pending_at = Time.get_ticks_msec()
+	session.command("CHOOSE_TECH", {"techId": id})
+	host.refresh()
+
+
+## The Manufactory pointer: back to the map with that town selected.
+func _go_to_town(index: int) -> void:
+	host.close()
+	game.fly_to(index)
+	if game.host != null and game.host.has_method("_select_tile"):
+		game.host.call("_select_tile", Vector2i(index % session.world.width, index / session.world.width))
+

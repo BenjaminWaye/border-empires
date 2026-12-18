@@ -1,0 +1,2765 @@
+{
+ "structures": {
+  "PALISADE": {
+   "name": "Palisade",
+   "spec": {
+    "type": "PALISADE",
+    "kind": "FORT",
+    "variant": "PALISADE",
+    "cost": {
+     "gold": 0,
+     "manpower": 30
+    },
+    "buildMs": 600000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "fort"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 30,
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "FORT": {
+   "name": "Fort",
+   "spec": {
+    "type": "FORT",
+    "kind": "FORT",
+    "variant": "FORT",
+    "cost": {
+     "gold": 0,
+     "manpower": 300
+    },
+    "buildMs": 600000,
+    "techIds": [
+     "masonry"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "fort"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300,
+    "resourceCost": {
+     "resource": "TITANIUM",
+     "amount": 45
+    },
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "TITANIUM_BASTION": {
+   "name": "Titanium Bastion",
+   "spec": {
+    "type": "TITANIUM_BASTION",
+    "kind": "FORT",
+    "variant": "TITANIUM_BASTION",
+    "cost": {
+     "gold": 0,
+     "manpower": 480
+    },
+    "buildMs": 600000,
+    "techIds": [
+     "masonry",
+     "fortified-walls"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "fort"
+   },
+   "cost": null,
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "THUNDER_BASTION": {
+   "name": "Thunder Bastion",
+   "spec": {
+    "type": "THUNDER_BASTION",
+    "kind": "FORT",
+    "variant": "THUNDER_BASTION",
+    "cost": {
+     "gold": 0,
+     "manpower": 960
+    },
+    "buildMs": 600000,
+    "techIds": [
+     "masonry",
+     "steelworking",
+     "fortified-walls"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "fort"
+   },
+   "cost": null,
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "OBSERVATORY": {
+   "name": "Aether Tower",
+   "spec": {
+    "type": "OBSERVATORY",
+    "kind": "OBSERVATORY",
+    "cost": {
+     "gold": 0,
+     "manpower": 80
+    },
+    "buildMs": 600000,
+    "techIds": [
+     "crystal-lattices"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "observatory"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80,
+    "scaling": {
+     "kind": "doubling"
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "SIEGE_BATTERY": {
+   "name": "Siege Battery",
+   "spec": {
+    "type": "SIEGE_BATTERY",
+    "kind": "OUTPOST",
+    "variant": "SIEGE_BATTERY",
+    "cost": {
+     "gold": 0,
+     "manpower": 60,
+     "strategic": {
+      "UMBRITE": 45
+     }
+    },
+    "buildMs": 60000,
+    "techIds": [
+     "leatherworking"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "siegeBattery"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 60,
+    "resourceCost": {
+     "resource": "UMBRITE",
+     "amount": 45
+    },
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.1
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "frontier",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "SIEGE_TOWER": {
+   "name": "Siege Tower",
+   "spec": {
+    "type": "SIEGE_TOWER",
+    "kind": "OUTPOST",
+    "variant": "SIEGE_TOWER",
+    "cost": {
+     "gold": 0,
+     "manpower": 120,
+     "strategic": {
+      "UMBRITE": 90
+     }
+    },
+    "buildMs": 60000,
+    "techIds": [
+     "leatherworking",
+     "siegecraft"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "siegeBattery"
+   },
+   "cost": null,
+   "placement": {
+    "showOn": [
+     "settled",
+     "frontier",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "DREAD_TOWER": {
+   "name": "Dread Tower",
+   "spec": {
+    "type": "DREAD_TOWER",
+    "kind": "OUTPOST",
+    "variant": "DREAD_TOWER",
+    "cost": {
+     "gold": 0,
+     "manpower": 240,
+     "strategic": {
+      "UMBRITE": 140
+     }
+    },
+    "buildMs": 60000,
+    "techIds": [
+     "leatherworking",
+     "siegecraft",
+     "standing-army"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "siegeBattery"
+   },
+   "cost": null,
+   "placement": {
+    "showOn": [
+     "settled",
+     "frontier",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "RELAY_BEACON": {
+   "name": "Relay Beacon",
+   "spec": {
+    "type": "RELAY_BEACON",
+    "kind": "OUTPOST",
+    "variant": "RELAY_BEACON",
+    "cost": {
+     "gold": 0,
+     "manpower": 100
+    },
+    "buildMs": 60000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 100
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "military"
+   }
+  },
+  "HYDROGARDEN": {
+   "name": "Hydrogarden",
+   "spec": {
+    "type": "HYDROGARDEN",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80,
+     "strategic": {
+      "FOOD": 20
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "agriculture"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80,
+    "resourceCost": {
+     "resource": "FOOD",
+     "amount": 20
+    }
+   },
+   "placement": {
+    "showOn": [
+     "resource"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "resource",
+    "resourceTypes": [
+     "FARM"
+    ]
+   }
+  },
+  "HYDROWORKS": {
+   "name": "Hydroworks",
+   "spec": {
+    "type": "HYDROWORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80,
+     "strategic": {
+      "FOOD": 20
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "irrigation"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80,
+    "resourceCost": {
+     "resource": "FOOD",
+     "amount": 20
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "FARM_PLOT": {
+   "name": "Farm Plot",
+   "spec": {
+    "type": "FARM_PLOT",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support",
+    "excludesResourceTiles": true
+   }
+  },
+  "HYDROGARDEN_PLOT": {
+   "name": "Hydrogarden Plot",
+   "spec": {
+    "type": "HYDROGARDEN_PLOT",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "agriculture"
+    ],
+    "prerequisiteStructureTypes": [
+     "FARM_PLOT"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support",
+    "excludesResourceTiles": true
+   }
+  },
+  "CULTIVATION_ESTATE": {
+   "name": "Cultivation Estate",
+   "spec": {
+    "type": "CULTIVATION_ESTATE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 33
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "frontier-concessions"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 33
+   },
+   "placement": {
+    "showOn": [
+     "resource"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "resource",
+    "resourceTypes": [
+     "LUXURY_BIOTA"
+    ]
+   }
+  },
+  "RECLAMATION_WORKS": {
+   "name": "Reclamation Works",
+   "spec": {
+    "type": "RECLAMATION_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 60
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "trade"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 60
+   },
+   "placement": {
+    "showOn": [
+     "resource"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "resource",
+    "resourceTypes": [
+     "PRECURSOR_SALVAGE"
+    ]
+   }
+  },
+  "MANUFACTORY": {
+   "name": "Manufactory",
+   "spec": {
+    "type": "MANUFACTORY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "trade"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "INCUBATION_ENGINE": {
+   "name": "Incubation Engine",
+   "spec": {
+    "type": "INCUBATION_ENGINE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80,
+     "strategic": {
+      "FOOD": 40
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "pottery"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80,
+    "resourceCost": {
+     "resource": "FOOD",
+     "amount": 40
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CENSUS_HALL": {
+   "name": "Census Hall",
+   "spec": {
+    "type": "CENSUS_HALL",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80,
+     "strategic": {
+      "FOOD": 30
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80,
+    "resourceCost": {
+     "resource": "FOOD",
+     "amount": 30
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CLEARING_HOUSE": {
+   "name": "Clearing House",
+   "spec": {
+    "type": "CLEARING_HOUSE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150,
+     "strategic": {
+      "CRYSTAL": 80
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "coinage"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150,
+    "resourceCost": {
+     "resource": "CRYSTAL",
+     "amount": 80
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_REFINERY": {
+   "name": "Titanium Refinery",
+   "spec": {
+    "type": "TITANIUM_REFINERY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "mining"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "UMBRITE_REFINERY": {
+   "name": "Umbrite Refinery",
+   "spec": {
+    "type": "UMBRITE_REFINERY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "leatherworking"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "CRYSTAL_REFINERY": {
+   "name": "Crystal Refinery",
+   "spec": {
+    "type": "CRYSTAL_REFINERY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 80
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "mining"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 80
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_SMELTER": {
+   "name": "Titanium Smelter",
+   "spec": {
+    "type": "TITANIUM_SMELTER",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "industrial-extraction"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "UMBRITE_DISTILLERY": {
+   "name": "Umbrite Distillery",
+   "spec": {
+    "type": "UMBRITE_DISTILLERY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "industrial-extraction"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CRYSTAL_CUTTER": {
+   "name": "Crystal Cutter",
+   "spec": {
+    "type": "CRYSTAL_CUTTER",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "industrial-extraction"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "SKY_DOCK": {
+   "name": "Sky Dock",
+   "spec": {
+    "type": "SKY_DOCK",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "aeronautics"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150,
+    "scaling": {
+     "kind": "doubling"
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "AMBARIC_TRANSFORMER": {
+   "name": "Ambaric Transformer",
+   "spec": {
+    "type": "AMBARIC_TRANSFORMER",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 400,
+     "strategic": {
+      "CRYSTAL": 160
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "plastics"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 400,
+    "resourceCost": {
+     "resource": "CRYSTAL",
+     "amount": 160
+    },
+    "scaling": {
+     "kind": "incremental",
+     "rate": 0.15
+    }
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "UMBRITE_WORKS": {
+   "name": "Umbrite Works",
+   "spec": {
+    "type": "UMBRITE_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "workshops"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.020833333333333332
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "HIGH_YIELD_UMBRITE_WORKS": {
+   "name": "High-Yield Umbrite Works",
+   "spec": {
+    "type": "HIGH_YIELD_UMBRITE_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300,
+     "strategic": {
+      "UMBRITE": 40
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "advanced-synthetication"
+    ],
+    "prerequisiteStructureTypes": [
+     "UMBRITE_WORKS"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.03125
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300,
+    "resourceCost": {
+     "resource": "UMBRITE",
+     "amount": 40
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_WORKS": {
+   "name": "Titanium Works",
+   "spec": {
+    "type": "TITANIUM_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "alchemy"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.020833333333333332
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "HIGH_YIELD_TITANIUM_WORKS": {
+   "name": "High-Yield Titanium Works",
+   "spec": {
+    "type": "HIGH_YIELD_TITANIUM_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300,
+     "strategic": {
+      "TITANIUM": 40
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "advanced-synthetication"
+    ],
+    "prerequisiteStructureTypes": [
+     "TITANIUM_WORKS"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.03125
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300,
+    "resourceCost": {
+     "resource": "TITANIUM",
+     "amount": 40
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "AETHER_CONDENSER": {
+   "name": "Aether Condenser",
+   "spec": {
+    "type": "AETHER_CONDENSER",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "crystal-lattices"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.027777777777777776
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "HIGH_YIELD_AETHER_CONDENSER": {
+   "name": "High-Yield Aether Condenser",
+   "spec": {
+    "type": "HIGH_YIELD_AETHER_CONDENSER",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300,
+     "strategic": {
+      "CRYSTAL": 40
+     }
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "advanced-synthetication"
+    ],
+    "prerequisiteStructureTypes": [
+     "AETHER_CONDENSER"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [
+     {
+      "label": "Coin upkeep",
+      "perMinute": {
+       "GOLD": 0.041666666666666664
+      }
+     }
+    ],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300,
+    "resourceCost": {
+     "resource": "CRYSTAL",
+     "amount": 40
+    }
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TRADE_NEXUS": {
+   "name": "Trade Nexus",
+   "spec": {
+    "type": "TRADE_NEXUS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "ledger-keeping"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "ANCILLARY_DEPOT": {
+   "name": "Ancillary Depot",
+   "spec": {
+    "type": "ANCILLARY_DEPOT",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "organized-supply"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "VIVARIUM": {
+   "name": "Vivarium",
+   "spec": {
+    "type": "VIVARIUM",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 200
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "census-records"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 200
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "HARBOR_EXCHANGE": {
+   "name": "Harbor Exchange",
+   "spec": {
+    "type": "HARBOR_EXCHANGE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 100
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "trade"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 100
+   },
+   "placement": {
+    "showOn": [
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "NEURAL_WORKS": {
+   "name": "Neural Works",
+   "spec": {
+    "type": "NEURAL_WORKS",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "MINISTRY_HALL": {
+   "name": "Ministry Hall",
+   "spec": {
+    "type": "MINISTRY_HALL",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "civil-service"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "RESONANCE_GRID": {
+   "name": "Resonance Grid",
+   "spec": {
+    "type": "RESONANCE_GRID",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "radar"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "ANCILLARY_FACTORY": {
+   "name": "Ancillary Factory",
+   "spec": {
+    "type": "ANCILLARY_FACTORY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 150
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "remade-concordat"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 150
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "RESERVE_LATTICE": {
+   "name": "Reserve Lattice",
+   "spec": {
+    "type": "RESERVE_LATTICE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 300
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "conveyor-networks"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 300
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_WEAPONS_FACTORY": {
+   "name": "Titanium Weapons Factory",
+   "spec": {
+    "type": "TITANIUM_WEAPONS_FACTORY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 100
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "masonry"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 100
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "UMBRITE_WEAPONS_FACTORY": {
+   "name": "Umbrite Weapons Factory",
+   "spec": {
+    "type": "UMBRITE_WEAPONS_FACTORY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 100
+    },
+    "buildMs": 300000,
+    "techIds": [
+     "leatherworking"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 100
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "support"
+   }
+  },
+  "IMPERIAL_EXCHANGE_PART_1": {
+   "name": "Golden Ledger",
+   "spec": {
+    "type": "IMPERIAL_EXCHANGE_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "IMPERIAL_EXCHANGE_PART_2": {
+   "name": "Counting Engine",
+   "spec": {
+    "type": "IMPERIAL_EXCHANGE_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "IMPERIAL_EXCHANGE_PART_3": {
+   "name": "Sovereign Seal",
+   "spec": {
+    "type": "IMPERIAL_EXCHANGE_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_1": {
+   "name": "The Long Barrel",
+   "spec": {
+    "type": "SOVEREIGN_SIEGE_ENGINE_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_2": {
+   "name": "Fracture Core",
+   "spec": {
+    "type": "SOVEREIGN_SIEGE_ENGINE_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "SOVEREIGN_SIEGE_ENGINE_PART_3": {
+   "name": "Sky-Marking Array",
+   "spec": {
+    "type": "SOVEREIGN_SIEGE_ENGINE_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "AEGIS_DOME_PART_1": {
+   "name": "Shield Lattice",
+   "spec": {
+    "type": "AEGIS_DOME_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "AEGIS_DOME_PART_2": {
+   "name": "Ward Anchor",
+   "spec": {
+    "type": "AEGIS_DOME_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "AEGIS_DOME_PART_3": {
+   "name": "Aegis Crown",
+   "spec": {
+    "type": "AEGIS_DOME_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "ASTRAL_DOCK_PART_1": {
+   "name": "Launch Cradle",
+   "spec": {
+    "type": "ASTRAL_DOCK_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "ASTRAL_DOCK_PART_2": {
+   "name": "Orbital Array",
+   "spec": {
+    "type": "ASTRAL_DOCK_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "ASTRAL_DOCK_PART_3": {
+   "name": "Aether Sail",
+   "spec": {
+    "type": "ASTRAL_DOCK_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CENSUS_DIRECTORATE_PART_1": {
+   "name": "Census Engine",
+   "spec": {
+    "type": "CENSUS_DIRECTORATE_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CENSUS_DIRECTORATE_PART_2": {
+   "name": "Registry Vault",
+   "spec": {
+    "type": "CENSUS_DIRECTORATE_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "CENSUS_DIRECTORATE_PART_3": {
+   "name": "Levy Charter",
+   "spec": {
+    "type": "CENSUS_DIRECTORATE_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_LEVY_PART_1": {
+   "name": "Muster Klaxon",
+   "spec": {
+    "type": "TITANIUM_LEVY_PART_1",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_LEVY_PART_2": {
+   "name": "Titanium Standard",
+   "spec": {
+    "type": "TITANIUM_LEVY_PART_2",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "TITANIUM_LEVY_PART_3": {
+   "name": "Levy Writ",
+   "spec": {
+    "type": "TITANIUM_LEVY_PART_3",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1000
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1000
+   },
+   "placement": {
+    "showOn": [
+     "town",
+     "support"
+    ],
+    "placementMode": "town_support",
+    "sortGroup": "support"
+   }
+  },
+  "IMPERIAL_EXCHANGE": {
+   "name": "Imperial Exchange",
+   "spec": {
+    "type": "IMPERIAL_EXCHANGE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "IMPERIAL_EXCHANGE_PART_1",
+     "IMPERIAL_EXCHANGE_PART_2",
+     "IMPERIAL_EXCHANGE_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "SOVEREIGN_SIEGE_ENGINE": {
+   "name": "Sovereign Siege Engine",
+   "spec": {
+    "type": "SOVEREIGN_SIEGE_ENGINE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "SOVEREIGN_SIEGE_ENGINE_PART_1",
+     "SOVEREIGN_SIEGE_ENGINE_PART_2",
+     "SOVEREIGN_SIEGE_ENGINE_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "AEGIS_DOME": {
+   "name": "Aegis Dome",
+   "spec": {
+    "type": "AEGIS_DOME",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "AEGIS_DOME_PART_1",
+     "AEGIS_DOME_PART_2",
+     "AEGIS_DOME_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "ASTRAL_DOCK": {
+   "name": "Astral Dock",
+   "spec": {
+    "type": "ASTRAL_DOCK",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "ASTRAL_DOCK_PART_1",
+     "ASTRAL_DOCK_PART_2",
+     "ASTRAL_DOCK_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "CENSUS_DIRECTORATE": {
+   "name": "Census Directorate",
+   "spec": {
+    "type": "CENSUS_DIRECTORATE",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "CENSUS_DIRECTORATE_PART_1",
+     "CENSUS_DIRECTORATE_PART_2",
+     "CENSUS_DIRECTORATE_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  },
+  "TITANIUM_LEVY": {
+   "name": "The Titanium Levy",
+   "spec": {
+    "type": "TITANIUM_LEVY",
+    "kind": "ECONOMIC",
+    "cost": {
+     "gold": 0,
+     "manpower": 1600
+    },
+    "buildMs": 300000,
+    "techIds": [],
+    "prerequisiteStructureTypes": [
+     "TITANIUM_LEVY_PART_1",
+     "TITANIUM_LEVY_PART_2",
+     "TITANIUM_LEVY_PART_3"
+    ],
+    "consumesDevelopmentSlot": true,
+    "placement": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "upkeep": [],
+    "tileField": "economicStructure"
+   },
+   "cost": {
+    "baseGoldCost": 0,
+    "manpowerCost": 1600
+   },
+   "placement": {
+    "showOn": [
+     "settled",
+     "resource",
+     "town",
+     "support",
+     "dock"
+    ],
+    "placementMode": "same_tile",
+    "sortGroup": "general"
+   }
+  }
+ },
+ "fortTiers": {
+  "PALISADE": {
+   "variant": "PALISADE",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 30,
+   "defenseMult": 1.35
+  },
+  "FORT": {
+   "variant": "FORT",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 300,
+   "defenseMult": 2.5
+  },
+  "TITANIUM_BASTION": {
+   "variant": "TITANIUM_BASTION",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 480,
+   "defenseMult": 4
+  },
+  "THUNDER_BASTION": {
+   "variant": "THUNDER_BASTION",
+   "gold": 0,
+   "titanium": 0,
+   "manpower": 960,
+   "defenseMult": 6.5
+  }
+ },
+ "siegeTiers": {
+  "SIEGE_BATTERY": {
+   "variant": "SIEGE_BATTERY",
+   "gold": 0,
+   "umbrite": 45,
+   "titanium": 0,
+   "manpower": 60,
+   "attackMult": 1.6
+  },
+  "SIEGE_TOWER": {
+   "variant": "SIEGE_TOWER",
+   "gold": 0,
+   "umbrite": 90,
+   "titanium": 0,
+   "manpower": 120,
+   "attackMult": 1.8
+  },
+  "DREAD_TOWER": {
+   "variant": "DREAD_TOWER",
+   "gold": 0,
+   "umbrite": 140,
+   "titanium": 0,
+   "manpower": 240,
+   "attackMult": 2
+  }
+ }
+}
