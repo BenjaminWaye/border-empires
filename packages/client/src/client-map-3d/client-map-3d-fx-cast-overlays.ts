@@ -230,6 +230,11 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
   };
 
   const syncSovereignSiegeEngineStrikeFxQueue = (): void => {
+    while (state.sovereignSiegeEngineChargeFxQueue.length > 0) {
+      const cast = state.sovereignSiegeEngineChargeFxQueue.shift()!;
+      const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);
+      layers.abilityFx.spawn(sceneX, sceneZ, aetherBridgeTileSurfaceY(cast.x, cast.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, abilityFxScript("sovereignSiegeEngineCharge"));
+    }
     while (state.sovereignSiegeEngineStrikeFxQueue.length > 0) {
       const cast = state.sovereignSiegeEngineStrikeFxQueue.shift()!;
       const { sceneX, sceneZ } = fxXZ(cast.x, cast.y);

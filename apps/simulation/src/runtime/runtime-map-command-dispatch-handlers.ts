@@ -6,9 +6,9 @@ import {
   handleAstralDockLaunchCommand as handleAstralDockLaunchCommandImpl,
   handleCreateMountainCommand as handleCreateMountainCommandImpl,
   handleRemoveMountainCommand as handleRemoveMountainCommandImpl,
-  handleSovereignSiegeEngineStrikeCommand as handleSovereignSiegeEngineStrikeCommandImpl,
   type RuntimeMapCommandContext
 } from "../runtime-map-command-handlers.js";
+import { handleSovereignSiegeEngineStrikeCommand as handleSovereignSiegeEngineStrikeCommandImpl } from "../sovereign-siege-engine-strike/runtime-sovereign-siege-engine-strike-command.js";
 import { handleRetortRecastCommand as handleRetortRecastCommandImpl } from "../runtime-retort-recast-command-handler.js";
 import { handleSyncTruceCommand as handleSyncTruceCommandImpl } from "../runtime-truce-sync-command.js";
 import { handleDiplomacySettlementCommand as handleDiplomacySettlementCommandImpl } from "../runtime-diplomacy-settlement-command.js";

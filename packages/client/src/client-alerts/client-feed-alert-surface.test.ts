@@ -15,9 +15,9 @@ const freshState = (): { feed: FeedEntry[] } & Pick<ClientState, "captureAlert">
 describe("feed warn/error entries surface on the alert card", () => {
   it("shows a warn written only to the feed", () => {
     const state = freshState();
-    pushFeed(state, "Worldbreaker Shot needs 1,000 coin.", "combat", "warn");
-    expect(state.feed[0]?.text).toBe("Worldbreaker Shot needs 1,000 coin.");
-    expect(state.captureAlert).toMatchObject({ title: "Combat", detail: "Worldbreaker Shot needs 1,000 coin.", tone: "warn", fromFeed: true });
+    pushFeed(state, "Sky Dock bombardment needs 1,000 coin.", "combat", "warn");
+    expect(state.feed[0]?.text).toBe("Sky Dock bombardment needs 1,000 coin.");
+    expect(state.captureAlert).toMatchObject({ title: "Combat", detail: "Sky Dock bombardment needs 1,000 coin.", tone: "warn", fromFeed: true });
   });
 
   it("shows an error with the error tone", () => {

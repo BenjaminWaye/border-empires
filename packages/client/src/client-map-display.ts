@@ -217,7 +217,7 @@ export const structureInfoForKey = (
     if (key === "NEURAL_WORKS") return ["Boosts outpost muster speed within 50 tiles", "One per connected-town network"];
     if (key === "IMPERIAL_EXCHANGE") return ["Unique world monument", "Free", "Requires nearby Ambaric Transformer power"];
     if (key === "AEGIS_DOME") return ["Unique world monument", "Aegis Lock prevents hostile ownership changes in that radius, free", "Requires nearby Ambaric Transformer power"];
-    if (key === "SOVEREIGN_SIEGE_ENGINE") return ["Unique world monument", "Every 10 minutes, anywhere on the map", "Requires nearby Ambaric Transformer power"];
+    if (key === "SOVEREIGN_SIEGE_ENGINE") return ["Unique world monument", "Free, once every 24 hours, anywhere on the map", "Requires nearby Ambaric Transformer power"];
     if (key === "CENSUS_DIRECTORATE") return ["Unique world monument"];
     if (key === "TITANIUM_LEVY") return ["Unique world monument", "Freezes empire-wide manpower regen afterward", "Requires nearby Ambaric Transformer power"];
     if (key === "WEAPONS_WORKSHOP") return ["Retired; replaced by Titanium and Umbrite Weapons Factories"];
