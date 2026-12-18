@@ -3,6 +3,7 @@ import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
 import { WORLDBREAKER_CRATER_ENTRY } from "./client-changelog-worldbreaker-crater.js";
+import { WORLDBREAKER_FOG_REVEAL_ENTRY } from "./client-changelog-worldbreaker-fog-reveal.js";
 import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
 import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
 import { OPEN_ARTILLERY_ENTRY } from "./client-changelog-open-artillery.js";
@@ -62,4 +63,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   TOWN_PLOT_SLIDER_ENTRY,
   GREAT_PROJECT_PART_PER_CITY_ENTRY,
   WORLDBREAKER_CRATER_ENTRY,
+  WORLDBREAKER_FOG_REVEAL_ENTRY,
 ];
