@@ -32,8 +32,8 @@ import { structureLabelForRemoval } from "../client-structure-time-labels/client
 import type { SupportTownStructureKey } from "../client-support-structures/client-support-structures.js";
 import {
   MONUMENT_COMPONENT_BUILD_DEFS,
-  MONUMENT_COMPONENT_TYPES,
-  playerOwnsActiveOrBuildingMonumentPart
+  monumentPartPlacementBlockedReason,
+  monumentPartsInTown
 } from "../client-tile-action-monument-parts/client-tile-action-monument-parts.js";
 import { settleDurationMsForState, type DevelopmentSlotSummary } from "../client-queue-logic/client-queue-logic.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
@@ -1044,11 +1044,6 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       const townHasUmbriteSynth = deps.townHasSupportStructure(townBuildSource, "UMBRITE_WORKS");
       const townHasTitaniumWorks = deps.townHasSupportStructure(townBuildSource, "TITANIUM_WORKS");
       const townHasNeuralWorks = deps.townHasSupportStructure(townBuildSource, "NEURAL_WORKS");
-      // One monument component (of any of the 18 unique types, from any of
-      // the 6 monuments) per Great City/Monumental City — unified into one
-      // check now that each is its own distinct structure type rather than
-      // 6 hand-listed "identical Part" types.
-      const townHasAnyMonumentPart = MONUMENT_COMPONENT_TYPES.some((type) => deps.townHasSupportStructure(townBuildSource, type));
       const townHasReserveLattice = deps.townHasSupportStructure(townBuildSource, "RESERVE_LATTICE");
       const townHasAncillaryFactory = deps.townHasSupportStructure(townBuildSource, "ANCILLARY_FACTORY");
       const isGreatCity = townBuildSource.town?.populationTier === "GREAT_CITY" || townBuildSource.town?.populationTier === "METROPOLIS";
@@ -1225,11 +1220,12 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
           )
         )
       });
-      // Monument-component build defs and the per-player "already built this
-      // part" ownership check live in client-tile-action-monument-parts.ts
+      // Monument-component build defs and the part-placement gates (already
+      // built here / in a named town / one part per city) live in client-tile-action-monument-parts.ts
       // (500-line file budget, AGENTS.md).
+      const partsInTown = monumentPartsInTown(townBuildSource, deps.townHasSupportStructure);
       for (const def of MONUMENT_COMPONENT_BUILD_DEFS) {
-        const alreadyOwnsThisPart = playerOwnsActiveOrBuildingMonumentPart(state, def.structureType);
+        const partBlockedReason = monumentPartPlacementBlockedReason(state, townBuildSource, def.structureType, partsInTown);
         out.push({
           id: def.actionId,
           label: def.actionLabel,
@@ -1238,22 +1234,17 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
             ...chainedBuildAvailability(
               def.structureType,
               !supportBlockedReason &&
-                !alreadyOwnsThisPart &&
-                !townHasAnyMonumentPart &&
+                !partBlockedReason &&
                 isGreatCity &&
                 hasBuildTech(state, def.techId) &&
                 hasFreeResourceSlots(state, def.structureType),
-              supportBlockedReason
-                ? supportBlockedReason
-                : alreadyOwnsThisPart
-                  ? "Part already built in nearby town"
-                  : townHasAnyMonumentPart
-                    ? "Nearby great city already hosts a monument component"
-                    : !isGreatCity
-                      ? "Requires Great City or Monumental City"
-                      : !hasBuildTech(state, def.techId)
-                        ? `Requires ${def.techLabel}`
-                        : (missingResourceSlotReason(state, def.structureType) ?? "Unavailable"),
+              supportBlockedReason ||
+                partBlockedReason ||
+                (!isGreatCity
+                  ? "Requires Great City or Monumental City"
+                  : !hasBuildTech(state, def.techId)
+                    ? `Requires ${def.techLabel}`
+                    : (missingResourceSlotReason(state, def.structureType) ?? "Unavailable")),
               `${deps.structureCostText(def.structureType)} • ${buildTimeLabel(economicBuildMsForState(state, def.structureType))} • 1 of 3 unique components for the ${def.monumentLabel}${upkeepSuffixFor(def.structureType)}`
             )
           )
