@@ -54,13 +54,9 @@ export const MONUMENT_COMPONENT_BUILD_DEFS: readonly MonumentComponentBuildDef[]
   { actionId: "build_titanium_levy_part_3", structureType: "TITANIUM_LEVY_PART_3", actionLabel: "Build Levy Writ", techId: "grand-levy-doctrine", techLabel: "Grand Levy Doctrine", monumentLabel: "The Titanium Levy" }
 ];
 
-// Mirrors the server's per-player, global "already built this exact part"
-// gate (§16, monument components are uniquely-named one-of structures, not
-// stackable) -- runtime-structure-command-handlers.ts's BUILD_INVALID reject
-// on a repeat of the same PART_n type, which only looks at an active or
-// under_construction structure. Matched exactly (status checked, not just
-// type/owner) so a part mid-demolition ("removing") -- legally rebuildable
-// server-side -- doesn't stay wrongly disabled on the client.
+// Mirrors the server's per-player "already built this exact part" gate
+// (runtime-structure-command-handlers.ts: a part only counts while active or
+// under_construction, so one mid-demolition elsewhere doesn't block it).
 // Returns where the player's copy of `partType` (active or under construction)
 // stands -- the town its support tile serves, so the build menu can say
 // "Already built in this city" vs "Already built in <town>" instead of a vague "nearby town".
@@ -81,6 +77,14 @@ const ownedMonumentPartTown = (
   return { found: false, town: undefined };
 };
 
+// Every monument part standing in `town`'s own support ring. Computed once
+// per menu build and handed to monumentPartPlacementBlockedReason for each of
+// the 18 part buttons (each lookup is a ring scan).
+export const monumentPartsInTown = (
+  town: Tile,
+  townHasSupportStructure: (townTile: Tile | undefined, structureType: SupportTownStructureKey) => boolean
+): SupportTownStructureKey[] => MONUMENT_COMPONENT_TYPES.filter((type) => townHasSupportStructure(town, type));
+
 // Why a monument part can't go up in `town`, most specific first: the part
 // already stands HERE, it stands in another (named) town, or this city
 // already holds a different part (one Great Project part per city). Returns
@@ -89,7 +93,7 @@ export const monumentPartPlacementBlockedReason = (
   state: ClientState,
   town: Tile,
   partType: NonNullable<Tile["economicStructure"]>["type"],
-  townHasSupportStructure: (townTile: Tile | undefined, structureType: SupportTownStructureKey) => boolean
+  partsInTown: readonly SupportTownStructureKey[]
 ): string | undefined => {
   const owned = ownedMonumentPartTown(state, partType);
   if (owned.found) {
@@ -97,7 +101,7 @@ export const monumentPartPlacementBlockedReason = (
     const townName = owned.town?.town?.name;
     return townName ? `Already built in ${townName}` : "Already built in another town";
   }
-  const otherPartHere = MONUMENT_COMPONENT_TYPES.find((type) => type !== partType && townHasSupportStructure(town, type));
+  const otherPartHere = partsInTown.find((type) => type !== partType);
   if (otherPartHere) return `This city already has ${structureDisplayName(otherPartHere)} (one Great Project part per city)`;
   return undefined;
 };

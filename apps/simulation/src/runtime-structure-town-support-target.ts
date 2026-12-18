@@ -11,6 +11,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import type { RuntimeStructureCommandContext } from "./runtime-structure-command-handlers.js";
 import { rejectCommand, structureLabel } from "./runtime-structure-command-handlers-reject.js";
 import { ALL_MONUMENT_PART_TYPES, monumentBaseTypeForPartType } from "./monument-uniqueness.js";
+import { economicStructureTypesForSupportedTown } from "./town-support-lookup.js";
 
 // One Great Project part (of any of the 18 component types) per city: a
 // player spreads a monument's 3 parts across 3 different Great Cities /
@@ -23,11 +24,12 @@ function rejectSecondMonumentPartInTown(
   structureType: BuildableStructureType
 ): boolean {
   if (!monumentBaseTypeForPartType(structureType)) return false;
-  const existing = ALL_MONUMENT_PART_TYPES.find(
-    (type) => type !== structureType && context.economicStructureForSupportedTown(command.playerId, townKey, type as EconomicStructureType)
-  );
+  // One ring scan for every type (town-support-lookup.ts asks multi-type
+  // callers to use economicStructureTypesForSupportedTown, not N lookups).
+  const townTypes = economicStructureTypesForSupportedTown(context.tiles, command.playerId, townKey);
+  const existing = ALL_MONUMENT_PART_TYPES.find((type) => type !== structureType && townTypes.has(type as EconomicStructureType));
   if (!existing) return false;
-  rejectCommand(context, command, "BUILD_INVALID", `this city already has ${structureLabel(existing)} (one Great Project part per city)`);
+  rejectCommand(context, command, "BUILD_INVALID", `This city already has ${structureLabel(existing)} (one Great Project part per city)`);
   return true;
 }
 

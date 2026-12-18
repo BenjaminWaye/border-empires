@@ -128,10 +128,9 @@ describe("monument component build-menu gate", () => {
 
     const actions = menuActionsForSingleTile(state, city, baseDeps as never);
     const action = findAction(actions, "build_imperial_exchange_part_2");
-    // Owning PART_1 elsewhere is a townHasAnyMonumentPart hit for this SAME
-    // city too (any component already there), so this only proves the part-
-    // specific reason isn't the (wrong) one firing -- not that the button is
-    // enabled outright (see the DIFFERENT-city case below for that).
+    // Only proves the part-specific reason isn't the (wrong) one firing; the
+    // stubbed baseDeps can't place PART_1 in any ring (see the DIFFERENT-city
+    // case below for the button being enabled outright).
     expect(action?.disabledReason).not.toBe("Already built in another town");
   });
 

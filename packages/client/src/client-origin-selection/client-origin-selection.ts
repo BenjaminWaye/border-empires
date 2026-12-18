@@ -1,6 +1,6 @@
-import { MAX_SUPPORT_RING_RADIUS, attackCrossesRiver, RIVER_CROSSING_ATTACK_MULT, SIEGE_BATTERY_ATTACK_MULT, WORLD_HEIGHT, WORLD_WIDTH, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
+import { attackCrossesRiver, RIVER_CROSSING_ATTACK_MULT, SIEGE_BATTERY_ATTACK_MULT, WORLD_HEIGHT, WORLD_WIDTH, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
 import { tileSyncDebugEnabled } from "../client-debug/client-debug.js";
-import { townHasSupportStructureType } from "../client-support-structures/client-support-structures.js";
+import { assignedTownForSupportTile, townHasSupportStructureType } from "../client-support-structures/client-support-structures.js";
 import type { SupportTownStructureKey } from "../client-support-structures/client-support-structures.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -76,24 +76,15 @@ export const createClientOriginSelection = (deps: OriginSelectionDeps) => {
     return true;
   };
 
-  // Scans outward from `tile` (bounded to MAX_SUPPORT_RING_RADIUS) instead of
-  // walking every known tile in state.tiles -- see town-support-ring.ts's doc
-  // comment for why an unbounded scan here is exactly the bug class that
-  // module exists to prevent. Each candidate town is filtered by ITS OWN
-  // tier's radius.
-  const supportedOwnedTownsForTile = (tile: Tile): Tile[] =>
-    supportRingCandidates(state.tiles, tile.x, tile.y, MAX_SUPPORT_RING_RADIUS)
-      .filter(
-        ({ tile: candidate, dx, dy }) =>
-          candidate.town &&
-          candidate.ownerId === state.me &&
-          candidate.ownershipState === "SETTLED" &&
-          candidate.town.populationTier !== "SETTLEMENT" &&
-          Math.max(Math.abs(dx), Math.abs(dy)) <= supportRingRadiusForTier(candidate.town.populationTier)
-      )
-      .map(({ tile: candidate }) => candidate)
-      .sort((a, b) => a.x - b.x || a.y - b.y)
-      .slice(0, 1);
+  // The one town this tile serves, picked exactly as the server does
+  // (assignedTownForSupportTile: nearest town first, then lowest x, then y),
+  // so a menu anchored on it gates on the same town the server will check.
+  // Sorting by x/y alone picked a farther town where two rings overlap.
+  const supportedOwnedTownsForTile = (tile: Tile): Tile[] => {
+    if (!state.me) return [];
+    const town = assignedTownForSupportTile(state.tiles, tile, state.me);
+    return town ? [town] : [];
+  };
 
   const townHasSupportStructure = (
     town: Tile | undefined,

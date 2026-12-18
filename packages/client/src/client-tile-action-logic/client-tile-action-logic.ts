@@ -32,7 +32,8 @@ import { structureLabelForRemoval } from "../client-structure-time-labels/client
 import type { SupportTownStructureKey } from "../client-support-structures/client-support-structures.js";
 import {
   MONUMENT_COMPONENT_BUILD_DEFS,
-  monumentPartPlacementBlockedReason
+  monumentPartPlacementBlockedReason,
+  monumentPartsInTown
 } from "../client-tile-action-monument-parts/client-tile-action-monument-parts.js";
 import { settleDurationMsForState, type DevelopmentSlotSummary } from "../client-queue-logic/client-queue-logic.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
@@ -1224,8 +1225,9 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       // Monument-component build defs and the part-placement gates (already
       // built here / in a named town / one part per city) live in client-tile-action-monument-parts.ts
       // (500-line file budget, AGENTS.md).
+      const partsInTown = monumentPartsInTown(townBuildSource, deps.townHasSupportStructure);
       for (const def of MONUMENT_COMPONENT_BUILD_DEFS) {
-        const partBlockedReason = monumentPartPlacementBlockedReason(state, townBuildSource, def.structureType, deps.townHasSupportStructure);
+        const partBlockedReason = monumentPartPlacementBlockedReason(state, townBuildSource, def.structureType, partsInTown);
         out.push({
           id: def.actionId,
           label: def.actionLabel,
