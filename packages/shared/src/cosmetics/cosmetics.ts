@@ -1,4 +1,6 @@
-import { CREST_COSMETICS } from "./crest-cosmetics.js";
+import { CREST_COSMETICS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
+
+export { PAID_CREST_PRICE_USD_CENTS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
 
 // Account cosmetics (docs/gdd.md §8, launch scope item 5).
 //
@@ -83,6 +85,12 @@ export const ownedWithFreeCosmetics = (granted: readonly CosmeticId[]): Cosmetic
 /** Crest ids in catalogue order, for pickers. */
 export const CREST_COSMETIC_IDS: readonly CrestCosmeticId[] = CREST_COSMETICS.map((entry) => entry.id);
 
+/** The free crests, in catalogue order: the ones AI and guest Houses are given. */
+export const FREE_CREST_COSMETIC_IDS: readonly CrestCosmeticId[] = CREST_COSMETIC_IDS.filter((id) => isFreeCosmetic(id));
+
+/** Crests sold in the shop: owned only once bought. */
+export const PAID_CREST_COSMETIC_IDS: readonly CrestCosmeticId[] = CREST_COSMETIC_IDS.filter((id) => !isFreeCosmetic(id));
+
 export const isCrestCosmeticId = (value: unknown): value is CrestCosmeticId =>
   typeof value === "string" && (CREST_COSMETIC_IDS as readonly string[]).includes(value);
 
@@ -112,6 +120,8 @@ export const isEmptyCosmeticSelection = (selection: PlayerCosmeticSelection): bo
 // never needs to know about products. Owner decisions, 2026-11-25: one
 // product, "Claim the title of Count", USD 4.99, granting the High-noble
 // standard and the Lancet guard together, and making the account a Count.
+// Owner request, 2026-12-15: each paid House crest is sold on its own for
+// USD 0.99 (PAID_CREST_PRODUCTS in crest-cosmetics.ts).
 export type CosmeticProduct = {
   /** Stable id: sent by the payment provider's webhook. Never rename. */
   readonly id: string;
@@ -139,7 +149,8 @@ export const COSMETIC_PRODUCTS = [
     priceUsdCents: 499,
     grants: ["flag-high-noble", "ancillaries-lancet-guard"],
     title: "Count"
-  }
+  },
+  ...PAID_CREST_PRODUCTS
 ] as const satisfies readonly CosmeticProduct[];
 
 export type CosmeticProductId = (typeof COSMETIC_PRODUCTS)[number]["id"];

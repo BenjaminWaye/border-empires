@@ -1,4 +1,4 @@
-import { CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
+import { CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, type Texture } from "three";
 
 import { loadCrestImage } from "../client-house-crest/client-crest-image.js";
@@ -18,6 +18,9 @@ const CELL = 128;
 /** Crest size inside its cell; the rest is room for the outline. */
 const GLYPH = 104;
 const OUTLINE_PX = 7;
+
+/** The first `aBannerCrest` value of a paid crest: the shader stitches those in gold. Paid crests follow the free ones in the catalogue. */
+export const FIRST_GILDED_CREST_INDEX = CREST_COSMETIC_IDS.length - PAID_CREST_COSMETIC_IDS.length + 1;
 
 /** `aBannerCrest` value for an owner's crest: 0 for none. */
 export const bannerCrestIndex = (crest: CrestCosmeticId | undefined): number =>

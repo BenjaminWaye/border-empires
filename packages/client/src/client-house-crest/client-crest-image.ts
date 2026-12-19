@@ -30,7 +30,7 @@ const forgetFailedOnce = (key: string, image: HTMLImageElement): void => {
 /**
  * The crest as a decoded image, or undefined until it has loaded (the first
  * call starts loading it; a later frame draws it). A failed load is retried
- * once. Bounded: 12 crests, and callers use a fixed colour or two.
+ * once. Bounded: 20 crests, and callers use a fixed colour or two.
  */
 export const crestImage = (id: CrestCosmeticId, color = "#ffffff"): HTMLImageElement | undefined => {
   if (typeof Image === "undefined") return undefined;

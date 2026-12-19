@@ -1,22 +1,13 @@
 import type { CrestCosmeticId } from "@border-empires/shared";
 
+import { gildedCrestSilhouette, gildedCrestSvg } from "./client-house-crest-gilded.js";
+import { line, ring, teeth } from "./client-house-crest-shapes.js";
+
 // House crest charges (docs/cosmetics.md "House crests"). Steampunk icon
 // style: "think emoji" -- one bold silhouette per crest on a 24-unit grid,
 // strokes no thinner than 1.8 units, so each reads at 16-24 px. Every shape
 // is drawn in currentColor; the emblem's field is the House colour and CSS
 // outlines the whole glyph (.house-crest-glyph) so it reads on light colours.
-
-const ring = (cx: number, cy: number, r: number, width: number): string =>
-  `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="${width}"/>`;
-
-/** `count` rectangular cog teeth round (cx, cy), each `w` wide, from `inner` to `outer`. */
-const teeth = (cx: number, cy: number, inner: number, outer: number, count: number, w: number): string =>
-  Array.from({ length: count }, (_, i) =>
-    `<rect x="${cx - w / 2}" y="${cy - outer}" width="${w}" height="${outer - inner}" rx="0.5" transform="rotate(${(360 / count) * i} ${cx} ${cy})"/>`
-  ).join("");
-
-const line = (d: string, width = 2.4): string =>
-  `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const spanner = (angle: number): string =>
   `<g transform="rotate(${angle} 12 12)"><path fill-rule="evenodd" d="M8.6 5.6a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0z M10.9 2.2h2.2v3.6h-2.2z"/><rect x="10.8" y="8" width="2.4" height="12" rx="1.2"/><circle cx="12" cy="19.8" r="2"/></g>`;
@@ -33,9 +24,20 @@ export const CREST_GLYPHS: Record<CrestCosmeticId, string> = {
   "crest-compass": `${ring(12, 12, 6.8, 1.8)}<path d="M12 1.6l2.4 8 8 2.4-8 2.4-2.4 8-2.4-8-8-2.4 8-2.4z"/>`,
   "crest-kraken": `<path fill-rule="evenodd" d="M5.8 12C5.8 5 18.2 5 18.2 12z M8.6 9.4a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z M13 9.4a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z"/>${line("M7 12c-1.6 3-3.6 3.6-4.4 6.4M10 12c0 4-1.6 6.4-3.4 8.6M14 12c0 4 1.6 6.4 3.4 8.6M17 12c1.6 3 3.6 3.6 4.4 6.4", 2.2)}`,
   "crest-stag": `<path d="M9.2 10.6h5.6l-1.4 8.4L12 21.4l-1.4-2.4z M8.8 10.8l-2.6-1 1.6 2.6z M15.2 10.8l2.6-1-1.6 2.6z"/>${line("M10.4 10.4C8.6 8 6.6 6 5.6 2.4M7.6 6.6L3.6 6.2M6.4 4.4l2.4-1.8M13.6 10.4C15.4 8 17.4 6 18.4 2.4M16.4 6.6l4-0.4M17.6 4.4l-2.4-1.8", 2)}`,
-  "crest-hammer": `<g transform="rotate(-40 12 12)"><rect x="4.4" y="3" width="15.2" height="6" rx="1.2"/><rect x="10.7" y="8" width="2.6" height="14" rx="1.3"/></g>`
+  "crest-hammer": `<g transform="rotate(-40 12 12)"><rect x="4.4" y="3" width="15.2" height="6" rx="1.2"/><rect x="10.7" y="8" width="2.6" height="14" rx="1.3"/></g>`,
+  // Paid crests (USD 0.99 each): their silhouettes, as the map stitches them.
+  // In the HUD they are drawn gilded and moving (client-house-crest-gilded.ts).
+  "crest-phoenix": gildedCrestSilhouette("crest-phoenix"),
+  "crest-dragon": gildedCrestSilhouette("crest-dragon"),
+  "crest-wolf": gildedCrestSilhouette("crest-wolf"),
+  "crest-sun-lion": gildedCrestSilhouette("crest-sun-lion"),
+  "crest-eclipse": gildedCrestSilhouette("crest-eclipse"),
+  "crest-orrery": gildedCrestSilhouette("crest-orrery"),
+  "crest-storm-cog": gildedCrestSilhouette("crest-storm-cog"),
+  "crest-ouroboros": gildedCrestSilhouette("crest-ouroboros")
 };
 
-/** The crest as an inline SVG, sized by its container's font size (see .house-crest-glyph). */
+/** The crest as an inline SVG, sized by its container's font size (see .house-crest-glyph). Paid crests come gilded. */
 export const crestSvg = (id: CrestCosmeticId): string =>
+  gildedCrestSvg(id) ??
   `<svg class="house-crest-glyph" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${CREST_GLYPHS[id]}</svg>`;

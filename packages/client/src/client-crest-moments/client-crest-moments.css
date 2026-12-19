@@ -1,0 +1,75 @@
+/* Crest moments (client-crest-moment-layer.ts): a House's gilded crest rises
+   over the tile it just took, a burst of its stone's colour behind it, and
+   fades. 2.6 s, matching CREST_MOMENT_MS. Under the sheets, with the other
+   map overlays; never takes a tap. */
+.crest-moment-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.crest-moment {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: crest-moment-rise 2.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.crest-moment-emblem {
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #f3d27a;
+  border-radius: 11px;
+  color: #fff;
+  font-size: 30px;
+  box-shadow: 0 0 0 1px #3a2408, 0 4px 14px #000b, 0 0 18px #ffd77a99;
+  animation: crest-moment-strike 2.6s ease-out both;
+}
+/* Rays of the crest's stone colour, turning, with a bright core. */
+.crest-moment-burst {
+  position: absolute;
+  left: -70px;
+  top: -70px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fffbe6 0 12%, color-mix(in srgb, var(--moment-stone, #ffd56b) 85%, #fff) 22%, transparent 58%),
+    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--moment-stone, #ffd56b) 70%, transparent) 0deg 7deg, transparent 7deg 22.5deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: crest-moment-burst 2.6s ease-out both;
+}
+@keyframes crest-moment-rise {
+  0% { transform: translateY(14px); opacity: 0; }
+  10% { opacity: 1; }
+  30% { transform: translateY(-6px); }
+  78% { transform: translateY(-14px); opacity: 1; }
+  100% { transform: translateY(-22px); opacity: 0; }
+}
+@keyframes crest-moment-strike {
+  0% { transform: scale(0.4); }
+  16% { transform: scale(1.22); }
+  30%, 100% { transform: scale(1); }
+}
+@keyframes crest-moment-burst {
+  0% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+  14% { transform: scale(1.1) rotate(25deg); opacity: 1; }
+  60% { transform: scale(1) rotate(70deg); opacity: 0.75; }
+  100% { transform: scale(1.15) rotate(110deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crest-moment, .crest-moment-emblem { animation: crest-moment-still 2.6s linear both; }
+  .crest-moment-burst { display: none; }
+}
+@keyframes crest-moment-still {
+  0%, 100% { opacity: 0; }
+  10%, 80% { opacity: 1; }
+}

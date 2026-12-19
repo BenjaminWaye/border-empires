@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { profileCourtFields, profileCourtHtml } from "../client-hud-v2/client-hud-v2-profile-court.js";
 import { renderSeasonLobbyPanelHtml } from "../client-season-lobby-panel.js";
-import { isCount, titleClaimOpen } from "./client-cosmetic-shop-entry.js";
+import { crestsForSale, isCount, shopOpenTo, titleClaimOpen } from "./client-cosmetic-shop-entry.js";
 
 const COUNT: CosmeticId[] = ["flag-high-noble", "ancillaries-lancet-guard"];
 const player = { ownedCosmetics: [] as CosmeticId[], authSessionReady: true, authIsGuest: false };
@@ -38,5 +38,15 @@ describe("ways into the Court", () => {
     expect(renderSeasonLobbyPanelHtml(lobby)).not.toContain("data-cosmetic-shop-open");
     // Already a Count: the title shows, no offer.
     expect(renderSeasonLobbyPanelHtml(lobby, true, true, "p3")).not.toContain("data-cosmetic-shop-open");
+  });
+
+  it("offers the paid crests an account does not own, only where it can buy", () => {
+    expect(shopOpenTo({ ...player, ownedCosmetics: COUNT }, true)).toBe(true);
+    const forSale = crestsForSale({ ...player, ownedCosmetics: ["crest-phoenix"] }, true);
+    expect(forSale).toContain("crest-dragon");
+    expect(forSale).not.toContain("crest-phoenix");
+    expect(forSale).not.toContain("crest-cog");
+    expect(crestsForSale(player, false)).toEqual([]);
+    expect(crestsForSale({ ...player, authIsGuest: true }, true)).toEqual([]);
   });
 });

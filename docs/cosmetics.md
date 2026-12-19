@@ -2,7 +2,7 @@
 
 Status: canonical reference
 Owner: Border Empires maintainers
-Last verified: 2026-11-27
+Last verified: 2026-12-15
 
 The product decisions are in [`gdd.md`](gdd.md) §8. This page describes what
 is built and the rules new cosmetics must follow.
@@ -50,6 +50,10 @@ Owner decisions, 2026-11-25:
 | Product id | Shop name | Price | Grants | Title |
 |---|---|---|---|---|
 | `title-count` | Claim the title of Count | USD 4.99, one-time | `flag-high-noble` and `ancillaries-lancet-guard` | Count |
+| `crest-phoenix`, `crest-dragon`, `crest-wolf`, `crest-sun-lion`, `crest-eclipse`, `crest-orrery`, `crest-storm-cog`, `crest-ouroboros` | "Phoenix crest" and so on | USD 0.99 each, one-time | That one crest (the product id is the crest's id) | None |
+
+The paid crests were added on 2026-12-15 (owner request): see
+[Paid crests](#paid-crests).
 
 Products live in `COSMETIC_PRODUCTS` beside the catalogue. Ownership is still
 stored per cosmetic, so a product is only a list of grants; taxes and other
@@ -66,6 +70,9 @@ Count** on your own empire's profile and **Claim a title** beside your own
 name on the contest roster (`client-cosmetic-shop-entry.ts`: signed in, not a
 guest, not a Count, web builds with `VITE_WEB_SHOP=1` only). A Count sees a
 Count badge on their own profile instead. Settings has no shop button.
+Paid crests are sold from a **House crests** gallery below the Count's pitch
+(`client-cosmetic-shop-crests.ts`) and from the crest picker (see
+[Paid crests](#paid-crests)).
 
 **The title.** An account that owns everything a titled product grants holds
 its title (`accountTitleFor`); revoking one of the cosmetics (a refund) takes
@@ -181,20 +188,21 @@ and with a Titanium Weapons Factory blue's guards wear titanium plate:
 ## House crests
 
 Owner decision, 2026-11-27: build a crest picker now, free, so a House's
-emblem stops being only its initial in a coloured square. Paid crests may
-come later.
+emblem stops being only its initial in a coloured square. Paid crests
+followed on 2026-12-15.
 
 - **Catalogue.** `packages/shared/src/cosmetics/crest-cosmetics.ts`, slot
-  `crest`, 12 crests: cog, anchor, tower, lighthouse, airship, crossed
-  spanners, gear-wing, key, compass, kraken, stag and hammer. Every entry has
-  `free: true`. There is no crown, which would read as the earned Duke title.
+  `crest`, 20 crests. The first 12 are free (`free: true`): cog, anchor,
+  tower, lighthouse, airship, crossed spanners, gear-wing, key, compass,
+  kraken, stag and hammer. The other 8 are paid (below). There is no crown,
+  which would read as the earned Duke title.
 - **Free cosmetics.** A `free` cosmetic is owned by every account without a
   grant: the gateway adds every free id to `COSMETICS_STATE.owned`
   (`ownedWithFreeCosmetics`) and accepts `SET_COSMETIC` for it without a
   stored grant. Free cosmetics are never written to `account_cosmetics_owned`
   and never count towards a title. Admin grant and revoke ignore a free id
-  (they answer `ok` and change nothing), so a revoke cannot clear a crest. To sell a crest later, add it without
-  `free` and grant it like any other cosmetic.
+  (they answer `ok` and change nothing), so a revoke cannot clear a free crest. A paid
+  crest has no `free` and is granted, refunded and revoked like any other cosmetic.
 - **Once per Sector Contest** (owner decision, 2026-11-27). Like the name and
   colour, a House can change its crest once per contest, the first pick from
   the letter included. The gateway records the contest of each crest change in
@@ -257,10 +265,112 @@ come later.
 | Battle sides (`client-hud-v2-battle.ts`) | Yes |
 | Profile hero (`client-hud-v2-profile.ts`) | Yes |
 | Public House web page (`client-public-house-view.ts`) | No: `GET /public/house/:id` does not carry the crest yet |
-| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×3 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
+| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. The cloth shader rounds the crest index before finding its cell (a varying arriving as 12.9999 used to put row-start crests, such as Airship, Compass, Phoenix and Eclipse, in the wrong cell and speckle the flag). A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
 | Muster flags, 2D canvas | Your own besieged flag's pennant (the only muster flag 2D draws, see the known gap above) carries your crest in place of the High-noble sun once tiles are drawn 48 px or larger (`client-map-render-muster-siege-badge.ts`); smaller, the pennant stays plain. Rivals' flags are not drawn on the 2D map for anyone |
 
-AI Houses show their letter: nothing picks a crest for them.
+Default crests for AI and guest Houses come only from the 12 free crests
+(`FREE_CREST_COSMETIC_IDS`), in the same order as before, so no House is
+given a paid crest and no existing guest's default changed.
+
+### Paid crests
+
+Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
+
+| Id | Name | Look |
+|---|---|---|
+| `crest-phoenix` | Phoenix | A phoenix rising, wings spread, trailing flame |
+| `crest-dragon` | Dragon | A horned dragon's head, jaws open |
+| `crest-wolf` | Dire wolf | A dire wolf's head, ears back, eyes narrowed |
+| `crest-sun-lion` | Sun lion | A lion's head in a blazing mane |
+| `crest-eclipse` | Eclipse | A dark moon crossing a burning sun |
+| `crest-orrery` | Orrery | A world and its moons on their brass rings |
+| `crest-storm-cog` | Storm cog | A thunderbolt in a great cog |
+| `crest-ouroboros` | Ouroboros | A serpent devouring its own tail |
+
+- **Same footprint as the free crests.** A paid crest sits in the same
+  square, in place of the letter, on the House colour; it takes no more of
+  the emblem and hides the House colour no more than a free one. Its
+  silhouette is stitched on muster flags through the same atlas (now 4×5
+  cells).
+- **Gilded** (owner request 2026-12-16, "make the paid ones even more
+  premium"). `client-house-crest-gilded.ts`; every HUD emblem gets this
+  through `crestSvg`, so it shows wherever the House's emblem does:
+  - **Cast as a gold relic** (`client-house-crest-relic.ts`, maths in
+    `client-house-crest-relic-shade.ts`). Each part of the crest is
+    rasterised once a session and given relief: the gold is domed from its
+    edges over a distance field, engraved grooves (feathers, scales, fur)
+    are cut into it, and gems sit in it as cabochons. It is lit as polished
+    gold under a turning studio of soft lights, in two lightings that
+    cross-fade, so the light plays over the metal. A dark bronze rim keeps
+    it readable on a gold House colour. The art (parts, engraving, stones)
+    is in `client-house-crest-gilded-art.ts`.
+  - Until a crest's relic is ready, or for good where no canvas can be had,
+    a flat gold SVG of the same parts shows. A relic becoming ready injects
+    one style rule, so emblems already on screen switch over without a
+    redraw. Bounded: one relic per paid crest (8), 256 px a frame.
+  - A sweep of light crosses every gilded crest every 5 s.
+  - Each has a stone and a motion of its own, inside its own square:
+
+    | Crest | Stone | Motion |
+    |---|---|---|
+    | Phoenix | Ruby in its brow | Crown flame flickers; embers rise from the tail |
+    | Dragon | Amber eye | Eye smoulders; sparks spit from the jaws |
+    | Dire wolf | Sapphire eyes | Eyes burn ice-white and dim |
+    | Sun lion | Ruby eyes | Mane turns slowly |
+    | Eclipse | Obsidian moon | Corona turns; a diamond-ring flare at the moon's edge |
+    | Orrery | Lapis world | Two gold moons orbit, each at its own speed |
+    | Storm cog | Storm-crystal bolt | Cog turns; the bolt flashes white |
+    | Ouroboros | Emerald eye | Serpent turns, chasing its tail |
+
+  - Every motion starts `--crest-t` into its cycle, from the wall clock, so
+    the HUD redrawing an emblem does not restart it. `prefers-reduced-motion`
+    stops them all (the relic keeps one lighting) and hides the sweep,
+    embers and flashes.
+  - Each SVG has its own gradient and mask ids (an emblem can be on screen
+    many times). Cost after casting: CSS transform and opacity animations
+    only; nothing per frame in script.
+  - **Crest moments** (owner go-ahead 2026-12-16, after research showed
+    paid cosmetics sell best when a rival sees them at the moment of
+    contact). When a House with a gilded crest takes a tile, its crest rises
+    over the tile in its emblem, with a burst in its stone's colour, for
+    2.6 s, then fades. Everyone watching that ground sees it: the attacker,
+    and the rival who just lost it. A capture is spotted where tile updates
+    merge (`client-tile-merge.ts`): a new capture-hold deadline that began in
+    the last 8 s. A House's captures within 1.5 s share one moment, and at
+    most 6 play at once (`client-crest-moments/`). It is a DOM layer placed
+    through the frame's projection, so it serves both the 2D canvas and
+    true-3D. Free crests have no moment. Reduced motion: a still fade, no
+    burst. It shows only what the map already shows.
+  - True-3D muster flags: a paid crest (`aBannerCrest` at or past
+    `FIRST_GILDED_CREST_INDEX`) is stitched in bright gold thread, half
+    metal, with a glint sweeping across it. The glint flashes in the
+    crest's stone colour, and an aura of that colour breathes round the
+    stitching, emitted so it glows on a dark map
+    (`muster-banner-crest-gems.ts`). A free crest keeps the banner's thread.
+  - 2D pennant: drawn in gold (`crestImage(crest, "#f5c754")`).
+  - The Court sells them as **Gilded crests**, each tile live and animated
+    on the buyer's colour with a slow halo behind it; the Pay step names the
+    crest's stone and motion.
+- **Products.** `PAID_CREST_PRODUCTS` (in `COSMETIC_PRODUCTS`): one product
+  per crest, id equal to the crest id, `priceUsdCents: 99`, granting just
+  that crest, no title. Bought, confirmed by email and granted exactly like
+  the Count bundle (`apps/sector-control/src/cosmetic-shop/`); a full refund
+  or a lost dispute revokes the crest, and the House falls back to its
+  letter.
+- **Where it is sold** (web builds with the shop only, signed-in non-guest
+  accounts; never in the apps, which show no prices):
+  - **The crest picker** in Edit Name, Colour & Crest lists unowned paid
+    crests after the others, dimmed with a gold edge and a "$0.99" tag. A
+    press closes the dialog and opens the Court on that crest's confirm step
+    (`data-cosmetic-shop-open="<product id>"`). In the apps and for guests
+    they are not listed at all.
+  - **The Court** shows a House crests gallery under the Count's pitch, each
+    crest on the buyer's own House colour, with its price, "Owned" or
+    "Arriving".
+- **Wearing it.** A bought crest appears in the picker like a free one. It
+  still counts as the once-per-contest crest change: a House that already
+  changed its crest this contest can buy one now and wear it from the next
+  contest. The gallery says so.
 
 ## Ownership and selection
 
@@ -318,7 +428,8 @@ for.
 
 - A player who shows no cosmetic (no crest either) adds **no bytes** to
   `INIT` or to any broadcast.
-- `COSMETICS_STATE.owned` always lists the 12 free crest ids, about 200
+- `COSMETICS_STATE.owned` always lists the 12 free crest ids (bought crests
+  are listed with the other grants), about 200
   bytes, once per session to that player only.
 - A non-default look is one short id per slot, about 45 bytes as JSON today. A
   change is one broadcast, serialised once and shared by every recipient.

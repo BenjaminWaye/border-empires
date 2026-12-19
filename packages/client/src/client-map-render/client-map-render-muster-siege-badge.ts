@@ -13,7 +13,7 @@
 // `crest` is the owner's House crest (a free cosmetic): it is the pennant's
 // charge, in place of the High-noble sun, once the tile is drawn large enough
 // to read it (CREST_MIN_TILE_PX); smaller, the pennant stays plain.
-import type { CrestCosmeticId } from "@border-empires/shared";
+import { isFreeCosmetic, type CrestCosmeticId } from "@border-empires/shared";
 
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { crestImage } from "../client-house-crest/client-crest-image.js";
@@ -22,7 +22,8 @@ import { crestImage } from "../client-house-crest/client-crest-image.js";
 export const CREST_MIN_TILE_PX = 48;
 
 const drawPennantCrest = (ctx: CanvasRenderingContext2D, crest: CrestCosmeticId, poleX: number, top: number, radius: number): boolean => {
-  const image = crestImage(crest);
+  // A paid crest is drawn in gold on the 2D pennant too, as it is gilded in the HUD and stitched in gold thread in 3D.
+  const image = crestImage(crest, isFreeCosmetic(crest) ? "#ffffff" : "#f5c754");
   if (!image) return false;
   const side = radius * 0.5;
   ctx.save();
