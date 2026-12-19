@@ -37,6 +37,17 @@ describe("planAfcLanding", () => {
     expect(planAfcLanding(world([{ x: WORLD_WIDTH - 1, y: 10, afc: {} }]), 1, 10, "me", hostile).blocker).toBe("afc");
   });
 
+  it("keeps your own fort only on the AFC tile itself", () => {
+    const plan = planAfcLanding(world([{ x: 10, y: 10, fort: { ownerId: "me" } }, { x: 11, y: 11, fort: { ownerId: "me" } }]), 10, 10, "me", hostile);
+    expect(plan.demolish.map(({ x, y }) => `${x},${y}`)).toEqual(["11,11"]);
+  });
+
+  it("is blocked where a rival's shield covers ground it would take or strip, not your own", () => {
+    const shieldedAll = () => true;
+    expect(planAfcLanding(world([{ x: 11, y: 10, ownerId: "r" }]), 10, 10, "me", hostile, shieldedAll).blocker).toBe("shielded");
+    expect(planAfcLanding(world([{ x: 11, y: 10, ownerId: "me", siegeBattery: { ownerId: "me" } }]), 10, 10, "me", hostile, shieldedAll).blocker).toBeUndefined();
+  });
+
   it("never touches an ally's building, even on the builder's own land", () => {
     expect(planAfcLanding(world([{ x: 11, y: 10, ownerId: "me", siegeBattery: { ownerId: "ally" } }]), 10, 10, "me", (id) => id === "ally").blocker).toBe("treaty");
   });

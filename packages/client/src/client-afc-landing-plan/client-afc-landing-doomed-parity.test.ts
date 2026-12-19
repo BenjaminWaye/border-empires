@@ -5,7 +5,7 @@ import { WORLD_HEIGHT, WORLD_WIDTH, tileKey } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import { createPlacementRangeOverlay } from "../client-map-3d-placement-overlay/client-map-3d-placement-overlay.js";
 import { renderBuildingPlacementPreview2D } from "../client-placement-preview-2d/client-placement-preview-2d.js";
-import { afcPlacementDoomedTiles } from "./client-afc-landing-plan.js";
+import { afcPlacementDoomedTiles, pickAfcRecoverySite } from "./client-afc-landing-plan.js";
 
 // Owner request 2026-12-19: while placing a Build AFC, the buildings its landing would blow up are tinted red, in 2D and 3D.
 it("tints the buildings a Build AFC landing destroys red in both renderers, and nothing else", () => {
@@ -35,4 +35,15 @@ it("tints the buildings a Build AFC landing destroys red in both renderers, and 
   state.buildingPlacement.active = false;
   overlay.sync(deps);
   expect(red[0]?.visible).toBe(false);
+});
+
+// Review of #3348: the recovery popup's Choose site must not open on a site that blows up your buildings when a quiet one is in view.
+it("picks a quiet recovery site first and warns when only a strike site is left", () => {
+  const state = createInitialState();
+  state.me = "me";
+  state.tiles.set("10,10", { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+  state.tiles.set("11,10", { x: 11, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } });
+  expect(pickAfcRecoverySite(state)?.warning).toContain("Destroys your Manufactory");
+  state.tiles.set("30,30", { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+  expect(pickAfcRecoverySite(state)).toMatchObject({ tile: { x: 30, y: 30 }, warning: "" });
 });

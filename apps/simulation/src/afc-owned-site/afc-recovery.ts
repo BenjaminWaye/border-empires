@@ -1,28 +1,40 @@
-import { AFC_REPLACEMENT_DELIVERY_MS, WORLD_HEIGHT, WORLD_WIDTH, afcReplacementCost, isCaptureHoldActive, planAfcLanding, wrapX, wrapY, type AfcLandingPlan } from "@border-empires/shared";
+import { AFC_LANDING_BLOCKER_TEXT, AFC_REPLACEMENT_DELIVERY_MS, WORLD_HEIGHT, WORLD_WIDTH, afcReplacementCost, isCaptureHoldActive, planAfcLanding, wrapX, wrapY, type AfcLandingPlan } from "@border-empires/shared";
 import type { DomainPlayer } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { RuntimeStructureCommandContext } from "../runtime-structure-command-handlers.js";
 import { landBuiltAfc } from "../runtime-build-afc-command-handler.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 
-export type AfcRecoverySiteContext = Pick<RuntimeStructureCommandContext, "tiles" | "now" | "locksByTile" | "players">;
+export type AfcRecoverySiteContext = Pick<RuntimeStructureCommandContext, "tiles" | "now" | "locksByTile" | "players" | "isTileShieldedByAegisLock">;
 
 /**
- * The landing plan for a player-placed AFC (Build AFC or a replacement) at (x, y), or undefined when
- * the site can't take one: the centre must be your own LAND, SETTLED or FRONTIER, outside a capture
- * hold, and no footprint tile may be in a fight. Buildings in the way are blown up and hostile land
- * in the footprint is taken (owner decision 2026-12-19, planAfcLanding).
+ * Where a player-placed AFC (Build AFC or a replacement) can land at (x, y): the centre must be your
+ * own LAND, SETTLED or FRONTIER, outside a capture hold, and no footprint tile may be in a fight.
+ * Buildings in the way are blown up and hostile land in the footprint is taken (owner decision
+ * 2026-12-19, planAfcLanding), except where a rival's Aegis Lock shields it. `problem` names why not.
  */
-export function afcLandingPlanFor(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): AfcLandingPlan | undefined {
+export function afcLandingSite(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): { plan: AfcLandingPlan } | { problem: string } {
   const tile = context.tiles.get(`${x},${y}`);
-  if (!tile || tile.ownerId !== playerId || tile.terrain !== "LAND" ||
-    (tile.ownershipState !== "SETTLED" && tile.ownershipState !== "FRONTIER") || isCaptureHoldActive(tile, context.now())) return undefined;
+  if (!tile || tile.ownerId !== playerId || tile.terrain !== "LAND" || (tile.ownershipState !== "SETTLED" && tile.ownershipState !== "FRONTIER")) {
+    return { problem: "An AFC needs land you own" };
+  }
+  if (isCaptureHoldActive(tile, context.now())) return { problem: "That land is still in a capture hold" };
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-    if (context.locksByTile.has(`${wrapX(x + dx, WORLD_WIDTH)},${wrapY(y + dy, WORLD_HEIGHT)}`)) return undefined;
+    if (context.locksByTile.has(`${wrapX(x + dx, WORLD_WIDTH)},${wrapY(y + dy, WORLD_HEIGHT)}`)) return { problem: "A fight is under way in the 3×3 landing zone" };
   }
   const actor = context.players.get(playerId);
-  const plan = planAfcLanding((tx, ty) => context.tiles.get(`${tx},${ty}`), x, y, playerId, (ownerId) => Boolean(actor && isAlliedOrTruced(actor, ownerId)));
-  return plan.blocker ? undefined : plan;
+  const plan = planAfcLanding(
+    (tx, ty) => context.tiles.get(`${tx},${ty}`), x, y, playerId,
+    (ownerId) => Boolean(actor && isAlliedOrTruced(actor, ownerId)),
+    (tx, ty) => context.isTileShieldedByAegisLock?.(playerId, tx, ty) ?? false
+  );
+  return plan.blocker ? { problem: AFC_LANDING_BLOCKER_TEXT[plan.blocker] } : { plan };
+}
+
+/** The landing plan when (x, y) can take a player-placed AFC; see afcLandingSite. */
+export function afcLandingPlanFor(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): AfcLandingPlan | undefined {
+  const site = afcLandingSite(context, playerId, x, y);
+  return "plan" in site ? site.plan : undefined;
 }
 
 export function validReplacementSite(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): boolean {
@@ -37,7 +49,8 @@ export function emitRecoveryState(context: Pick<RuntimeStructureCommandContext, 
 
 export function orderAfcReplacement(context: RuntimeStructureCommandContext, actor: DomainPlayer, command: CommandEnvelope, x: number, y: number): string | undefined {
   if (actor.afcRecovery?.pending) return "An AFC delivery is already in progress";
-  if (!validReplacementSite(context, actor.id, x, y)) return "Choose an empty owned landing site with a clear AFC footprint";
+  const site = afcLandingSite(context, actor.id, x, y);
+  if ("problem" in site) return `Can't land an AFC here: ${site.problem}`;
   const globalLosses = context.afcGlobalLosses?.() ?? actor.afcRecovery?.globalLosses ?? 0;
   const cost = afcReplacementCost();
   if (actor.points < cost) return `Replacement AFC needs ${cost} gold. Continue fighting or withdraw and redeploy.`;

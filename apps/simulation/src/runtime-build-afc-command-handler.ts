@@ -1,4 +1,4 @@
-import { afcLandingPlanFor, orderAfcReplacement, validReplacementSite } from "./afc-owned-site/afc-recovery.js";
+import { afcLandingPlanFor, afcLandingSite, orderAfcReplacement } from "./afc-owned-site/afc-recovery.js";
 import { demolishForAfcLanding } from "./afc-landing-footprint/afc-landing-demolition.js";
 import { afcBuildCost } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
@@ -29,8 +29,9 @@ export const handleBuildAfcCommand = (context: RuntimeStructureCommandContext, c
   }
   // Same site rule as a replacement (owner request 2026-12-15): FRONTIER is fine outside a capture
   // hold, and landBuiltAfc settles the tile as the AFC lands.
-  if (!tile || !validReplacementSite(context, actor.id, payload.x, payload.y)) {
-    return rejectCommand(context, command, "BUILD_INVALID", "AFCs need your own land outside a capture hold, with no town, dock, resource, Great Project, relic, other AFC or ally's land in the 3×3 footprint and no fighting on it");
+  const site = afcLandingSite(context, actor.id, payload.x, payload.y);
+  if (!tile || "problem" in site) {
+    return rejectCommand(context, command, "BUILD_INVALID", `Can't land an AFC here: ${"problem" in site ? site.problem : "An AFC needs land you own"}`);
   }
   const cost = afcBuildCost(ownedAfcCount);
   if (actor.points < cost) return rejectCommand(context, command, "INSUFFICIENT_GOLD", `AFC needs ${cost} coin`);
@@ -59,7 +60,9 @@ export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: Dom
   const tileDeltas = [...changedKeys].flatMap((key) => { const latest = context.tiles.get(key); return latest ? [context.tileDeltaFromState(latest)] : []; });
   context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: actor.id, tileDeltas });
   context.emitPlayerStateUpdate({ playerId: actor.id, commandId });
-  for (const ownerId of demolished.ownerIds) if (ownerId !== actor.id) context.emitPlayerStateUpdate({ playerId: ownerId, commandId });
+  // Every House that lost a building or land here gets a fresh player state (tile count, income, slots).
+  const losers = new Set([...demolished.ownerIds, ...(plan?.seize ?? []).map((entry) => entry.ownerId)]);
+  for (const ownerId of losers) if (ownerId !== actor.id && context.players.has(ownerId)) context.emitPlayerStateUpdate({ playerId: ownerId, commandId });
   if (plan && (plan.demolish.length > 0 || plan.seize.length > 0)) context.flushReachUpdates(`reach-update:${commandId}`);
   // A new AFC opens 8 slots: call down any module copies that were waiting for one.
   const delivery = afcModuleDeliveryContextFor(context);

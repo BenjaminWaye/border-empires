@@ -56,3 +56,19 @@ export const afcPlacementDoomedTiles = (state: PlanState & Pick<ClientState, "bu
   const seen = new Set<string>();
   return plan.demolish.flatMap(({ x, y }) => (seen.has(`${x},${y}`) ? [] : (seen.add(`${x},${y}`), [{ x, y }])));
 };
+
+/**
+ * The site the AFC recovery popup's "Choose site" opens placement on: a quiet one (nothing blown up,
+ * no land taken) when any is in view, else the first site that can land at all, with its warning.
+ */
+export const pickAfcRecoverySite = (state: PlanState, nowMs: number = Date.now()): { tile: Tile; warning: string } | undefined => {
+  let fallback: { tile: Tile; warning: string } | undefined;
+  for (const tile of state.tiles.values()) {
+    const plan = clientAfcLandingPlan(state, tile, nowMs);
+    if (!plan || plan.blocker) continue;
+    const warning = afcLandingWarningText(state, plan);
+    if (!warning) return { tile, warning };
+    fallback ??= { tile, warning };
+  }
+  return fallback;
+};

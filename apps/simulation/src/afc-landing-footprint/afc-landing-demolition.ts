@@ -1,5 +1,6 @@
 import type { AfcLandingPlan } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
+import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 export type AfcLandingDemolitionContext = {
@@ -20,16 +21,17 @@ export const demolishForAfcLanding = (
 ): { tileKeys: string[]; ownerIds: Set<string> } => {
   const tileKeys: string[] = [];
   const ownerIds = new Set<string>();
+  const demolished: AfcLandingPlan["demolish"] = [];
   for (const entry of plan.demolish) {
     const key = simulationTileKey(entry.x, entry.y);
     const tile = context.tiles.get(key);
     if (!tile?.[entry.kind]) continue;
-    context.replaceTileState(key, { ...tile, [entry.kind]: undefined }, commandId);
+    // A siphon stamp drains the building's output; with the building gone it goes too, as on capture.
+    context.replaceTileState(key, { ...tile, [entry.kind]: undefined, sabotage: undefined }, commandId);
     if (!tileKeys.includes(key)) tileKeys.push(key);
     if (entry.ownerId) ownerIds.add(entry.ownerId);
+    demolished.push(entry);
   }
-  if (tileKeys.length > 0) {
-    console.info(JSON.stringify({ event: "afc_landing_demolished", commandId, demolished: plan.demolish.map(({ x, y, kind, type, ownerId }) => ({ x, y, kind, type, ownerId })) }));
-  }
+  if (demolished.length > 0) runtimeLogInfo({ event: "afc_landing_demolished", commandId, demolished }, "AFC landing demolished buildings");
   return { tileKeys, ownerIds };
 };

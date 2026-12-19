@@ -35,7 +35,9 @@ const fixture = (extra: Array<Partial<DomainTileState> & { x: number; y: number 
   };
   const at = (x: number, y: number) => runtime.exportState().tiles.find((t) => t.x === x && t.y === y);
   const rejected = () => events.some((e) => e.eventType === "COMMAND_REJECTED" && e.commandId === "build-afc");
-  return { build, at, rejected };
+  const rejection = () => events.find((e) => e.eventType === "COMMAND_REJECTED" && e.commandId === "build-afc");
+  const playerUpdateFor = (playerId: string) => events.some((e) => e.eventType === "PLAYER_MESSAGE" && e.messageType === "PLAYER_UPDATE" && e.playerId === playerId);
+  return { build, at, rejected, rejection, playerUpdateFor };
 };
 
 const rivalBeacon = { x: 16, y: 16, ownerId: "r", ownershipState: "SETTLED" as const, economicStructure: { ownerId: "r", type: "RELAY_BEACON" as const, status: "active" as const } };
@@ -50,15 +52,26 @@ describe("AFC landing strike", () => {
     expect(f.at(16, 16)).toMatchObject({ ownerId: "p", ownershipState: "SETTLED" });
   });
 
-  it("demolishes your own buildings in the footprint but keeps your own Palisade", async () => {
+  it("demolishes your own buildings in the footprint but keeps your own Palisade on the AFC tile", async () => {
     const f = fixture([
       { x: 14, y: 15, economicStructure: { ownerId: "p", type: "MANUFACTORY", status: "active" } },
-      { x: 15, y: 15, fort: { ownerId: "p", status: "active", variant: "PALISADE" } }
+      { x: 15, y: 15, fort: { ownerId: "p", status: "active", variant: "PALISADE" } },
+      // A fort on another footprint tile would split the AFC's super tile, so it goes (review of #3348).
+      { x: 16, y: 14, fort: { ownerId: "p", status: "active", variant: "FORT" } }
     ]);
     await f.build();
     expect(f.rejected()).toBe(false);
     expect(f.at(14, 15)?.economicStructureJson).toBeUndefined();
     expect(f.at(15, 15)?.fortJson).toContain('"variant":"PALISADE"');
+    expect(f.at(16, 14)?.fortJson).toBeUndefined();
+  });
+
+  it("refreshes the player state of a House that only loses land", async () => {
+    const f = fixture([{ x: 14, y: 16, ownerId: "r", ownershipState: "SETTLED" }]);
+    await f.build();
+    expect(f.rejected()).toBe(false);
+    expect(f.at(14, 16)).toMatchObject({ ownerId: "p" });
+    expect(f.playerUpdateFor("r")).toBe(true);
   });
 
   it("refuses a footprint that touches an ally's land or a town, and leaves everything standing", async () => {
@@ -71,6 +84,7 @@ describe("AFC landing strike", () => {
     const town = fixture([rivalBeacon, { x: 14, y: 14, ownerId: "r", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "TOWN" } }]);
     await town.build();
     expect(town.rejected()).toBe(true);
+    expect(JSON.stringify(town.rejection())).toContain("A town is inside the 3×3 landing zone");
     expect(town.at(16, 16)?.economicStructureJson).toContain("RELAY_BEACON");
   });
 });

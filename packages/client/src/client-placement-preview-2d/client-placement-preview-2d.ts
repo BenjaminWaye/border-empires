@@ -166,7 +166,6 @@ export const renderBuildingPlacementPreview2D = (
     }
     deps.ctx.strokeStyle = valid ? "rgba(102, 220, 255, 0.95)" : "rgba(220, 80, 80, 0.9)";
     deps.ctx.lineWidth = 3;
-    deps.ctx.lineWidth = 3;
     deps.ctx.strokeRect(center.sx - size * 1.5 + 2, center.sy - size * 1.5 + 2, size * 3 - 4, size * 3 - 4);
     deps.ctx.restore();
     return;

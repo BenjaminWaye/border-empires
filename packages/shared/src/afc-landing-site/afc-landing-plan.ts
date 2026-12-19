@@ -7,7 +7,7 @@ import type { AfcFootprintTile } from "./afc-landing-site.js";
  * What a player-placed AFC (Build AFC or a paid replacement) does to its 3×3 footprint.
  * Owner decision 2026-12-19: the landing blows up buildings in the way (yours and hostile Houses',
  * never an ally's or truce partner's) and takes rival land in the footprint, like a strike; your own
- * forts stay. Towns, docks, resources, Great Projects, relics and other AFCs still block.
+ * fort on the AFC tile itself stays. Towns, docks, resources, Great Projects, relics and other AFCs still block.
  * Spawn, respawn and Orbital Drop Clearance sites keep the plain isAfcFootprintClear rule.
  */
 
@@ -34,7 +34,7 @@ export interface AfcLandingDemolition {
   type: string | undefined;
 }
 
-export type AfcLandingBlocker = "afc" | "relic" | "water" | "town" | "dock" | "resource" | "monument" | "treaty";
+export type AfcLandingBlocker = "afc" | "relic" | "water" | "town" | "dock" | "resource" | "monument" | "treaty" | "shielded";
 
 export interface AfcLandingPlan {
   blocker?: AfcLandingBlocker;
@@ -52,7 +52,8 @@ export const AFC_LANDING_BLOCKER_TEXT: Record<AfcLandingBlocker, string> = {
   dock: "A dock is inside the 3×3 landing zone",
   resource: "A resource is inside the 3×3 landing zone",
   monument: "A Great Project is inside the 3×3 landing zone",
-  treaty: "An ally's or truce partner's land is inside the 3×3 landing zone"
+  treaty: "An ally's or truce partner's land is inside the 3×3 landing zone",
+  shielded: "A rival's Aegis Lock shields part of the 3×3 landing zone"
 };
 
 const MONUMENT_TYPES: ReadonlySet<string> = new Set(MONUMENTAL_STRUCTURE_TYPES);
@@ -65,13 +66,16 @@ const KINDS: readonly AfcLandingStructureKind[] = ["fort", "observatory", "siege
 /**
  * @param friendly true for an owner whose land and buildings the builder may not touch (ally or
  *   truce partner). Never called for the builder or for an unowned tile.
+ * @param shielded true when a rival's Aegis Lock covers (x, y) against the builder, as it does
+ *   against attacks; asked only for tiles the landing would take or strip. Server-side only.
  */
 export function planAfcLanding(
   getTile: (x: number, y: number) => AfcLandingPlanTile | undefined,
   x: number,
   y: number,
   builderId: string,
-  friendly: (ownerId: string) => boolean
+  friendly: (ownerId: string) => boolean,
+  shielded: (x: number, y: number) => boolean = () => false
 ): AfcLandingPlan {
   const plan: AfcLandingPlan = { demolish: [], seize: [] };
   const block = (blocker: AfcLandingBlocker): AfcLandingPlan => ({ blocker, demolish: [], seize: [] });
@@ -88,15 +92,19 @@ export function planAfcLanding(
     if (isGreatProjectStructureType(tile.economicStructure?.type)) return block("monument");
     const rivalOwner = tile.ownerId && tile.ownerId !== builderId ? tile.ownerId : undefined;
     if (rivalOwner && friendly(rivalOwner)) return block("treaty");
+    let touchesRival = Boolean(rivalOwner);
     for (const kind of KINDS) {
       const structure = tile[kind];
       if (!structure) continue;
       const structureOwner = structure.ownerId ?? tile.ownerId;
       if (structureOwner && structureOwner !== builderId && friendly(structureOwner)) return block("treaty");
-      // Your own forts stay: a fort can stand on an AFC tile (owner decision 2026-12-06).
-      if (kind === "fort" && structureOwner === builderId) continue;
+      // Your own fort stays on the AFC tile itself, the one footprint tile a fort may stand on
+      // (owner decision 2026-12-06); on the other eight it would split the super tile, so it goes.
+      if (kind === "fort" && structureOwner === builderId && dx === 0 && dy === 0) continue;
+      if (structureOwner !== builderId) touchesRival = true;
       plan.demolish.push({ x: tile.x, y: tile.y, kind, ownerId: structureOwner, type: kind === "economicStructure" ? structure.type : undefined });
     }
+    if (touchesRival && shielded(tile.x, tile.y)) return block("shielded");
     if (rivalOwner) plan.seize.push({ x: tile.x, y: tile.y, ownerId: rivalOwner });
   }
   return plan;
