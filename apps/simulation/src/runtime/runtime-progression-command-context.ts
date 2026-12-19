@@ -1,9 +1,10 @@
 import { maintainAfcCoreTownForTileChange } from "../afc-specializations/afc-core-towns.js";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { maintainTownConnectivityForTileChange, type TownConnectivityState } from "../economy-network/town-connectivity-incremental.js";
+import { maintainTownConnectivityForTileChange } from "../economy-network/town-connectivity-incremental.js";
 import { flushRadiusYieldRefresh } from "../radius-yield-refresh/radius-yield-refresh.js";
 import { reconcileOutpostVisionBonus, resyncPlayerOutpostVisionBonuses, type OutpostVisionCoverageDeps } from "../runtime-outpost-vision.js";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
+import type { RuntimeEconomyCaches } from "../runtime-economy-caches/runtime-economy-caches.js";
 import { mapTile } from "../runtime-snapshot-sections.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js";
 import { reconcileTownVisionBonus, resyncPlayerTownVisionBonuses } from "../runtime-town-vision/runtime-town-vision.js";
@@ -32,7 +33,8 @@ export interface ProgressionCommandContextDeps {
   readonly replaceTileState: RuntimeProgressionCommandContext["replaceTileState"];
   readonly autoClaimFrontier: RuntimeProgressionCommandContext["autoClaimFrontier"];
   readonly snapshotTileCache: Map<string, DomainTileState>;
-  readonly townConnectivityStateByPlayer: Map<string, TownConnectivityState>;
+  // The economy caches the progression handlers maintain or drop (one bundle, not eight separate maps).
+  readonly economyCaches: Pick<RuntimeEconomyCaches, "townConnectivityStateByPlayer" | "economySnapshotCacheByPlayer" | "resourceSlotDemandCacheByPlayer" | "resourceSlotDormancyCacheByPlayer" | "tileYieldContextCacheByPlayer" | "townNetworkCacheByPlayer" | "manpowerStructureBonusCacheByPlayer" | "upkeepAccrualCacheByPlayer">;
   readonly dockLinksByDockTileKey: ReadonlyMap<string, readonly string[]>;
   readonly settledTilesForPlayer: (playerId: string) => readonly DomainTileState[];
   readonly outpostVisionDeps: () => OutpostVisionCoverageDeps;
@@ -41,13 +43,6 @@ export interface ProgressionCommandContextDeps {
   readonly now: () => number;
   readonly invalidateTileStringifyCache: (tileKey: string) => void;
   readonly summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
-  readonly economySnapshotCacheByPlayer: Map<string, unknown>;
-  readonly resourceSlotDemandCacheByPlayer: Map<string, unknown>;
-  readonly resourceSlotDormancyCacheByPlayer: Map<string, unknown>;
-  readonly tileYieldContextCacheByPlayer: Map<string, unknown>;
-  readonly townNetworkCacheByPlayer: Map<string, unknown>;
-  readonly manpowerStructureBonusCacheByPlayer: Map<string, unknown>;
-  readonly upkeepAccrualCacheByPlayer: Map<string, unknown>;
   readonly ownedOutpostTilesForPlayer: (playerId: string) => DomainTileState[];
   readonly incomePerMinuteForPlayer: RuntimeProgressionCommandContext["incomePerMinuteForPlayer"];
   readonly resourceSlotSupplyForPlayer: RuntimeProgressionCommandContext["resourceSlotSupplyForPlayer"];
@@ -91,7 +86,7 @@ export function buildProgressionCommandContext(deps: ProgressionCommandContextDe
       // crossing the SETTLEMENT boundary turns a corridor tile into a
       // connectivity barrier, and leaving the structure merged across it
       // inflates connectedTownCount for towns on either side.
-      maintainTownConnectivityForTileChange(deps.townConnectivityStateByPlayer, tileKey, previous, tile);
+      maintainTownConnectivityForTileChange(deps.economyCaches.townConnectivityStateByPlayer, tileKey, previous, tile);
       flushRadiusYieldRefresh({ tileKey, previous, next: tile, tiles: deps.tiles, dockLinksByDockTileKey: deps.dockLinksByDockTileKey, settledTilesForPlayer: (p) => deps.settledTilesForPlayer(p), tileDeltaFromState: (t) => deps.tileDeltaFromState(t), emitEvent: (e) => deps.emitEvent(e), now: () => deps.now() });
       reconcileTownVisionBonus({ players: deps.players, coverage: deps.visibilityCoverage, callbacks: deps.visionTransitionCallbacks }, previous, tile);
       reconcileOutpostVisionBonus(deps.outpostVisionDeps(), previous, tile);
@@ -100,24 +95,24 @@ export function buildProgressionCommandContext(deps: ProgressionCommandContextDe
     invalidateTileStringifyCache: (tileKey) => deps.invalidateTileStringifyCache(tileKey),
     summaryForPlayer: (playerId) => deps.summaryForPlayer(playerId),
     invalidateEconomySnapshot: (playerId) => {
-      deps.economySnapshotCacheByPlayer.delete(playerId);
+      deps.economyCaches.economySnapshotCacheByPlayer.delete(playerId);
       // UPGRADE_TOWN_TIER changes the town's FOOD slot demand
       // (townFoodSlotDemandForTier) — this setTileState path skips
       // refreshEconomyCachesForTileChange (see its own comment above), so
       // the resource-slot caches need invalidating here instead.
-      deps.resourceSlotDemandCacheByPlayer.delete(playerId);
-      deps.resourceSlotDormancyCacheByPlayer.delete(playerId);
+      deps.economyCaches.resourceSlotDemandCacheByPlayer.delete(playerId);
+      deps.economyCaches.resourceSlotDormancyCacheByPlayer.delete(playerId);
     },
     invalidateTileYieldContext: (playerId) => {
-      deps.tileYieldContextCacheByPlayer.delete(playerId);
+      deps.economyCaches.tileYieldContextCacheByPlayer.delete(playerId);
       // UPGRADE_TOWN_TIER can move a town across the SETTLEMENT boundary,
       // which now changes graph membership in buildConnectedTownNetworkForPlayer
       // (settlements are excluded) — the cached network must be rebuilt too,
       // not just the yield context that wraps it.
-      deps.townNetworkCacheByPlayer.delete(playerId);
-      deps.manpowerStructureBonusCacheByPlayer.delete(playerId);
+      deps.economyCaches.townNetworkCacheByPlayer.delete(playerId);
+      deps.economyCaches.manpowerStructureBonusCacheByPlayer.delete(playerId);
     },
-    invalidateUpkeepAccrual: (playerId) => deps.upkeepAccrualCacheByPlayer.delete(playerId),
+    invalidateUpkeepAccrual: (playerId) => deps.economyCaches.upkeepAccrualCacheByPlayer.delete(playerId),
     resyncVisionRadius: (playerId) => {
       deps.visibilityCoverage.resyncVisionRadius(playerId, deps.visionTransitionCallbacks);
       // A base-radius change also moves every owned town's +1 reveal ring (and each AFC's, once it outgrows AFC_VISION_RADIUS).
@@ -135,7 +130,7 @@ export function buildProgressionCommandContext(deps: ProgressionCommandContextDe
     // §23.2: a tech/domain choice can change slot waivers, which the
     // tile-mutation-only cache invalidation below doesn't catch.
     invalidateResourceSlotDemand: (playerId) => {
-      deps.resourceSlotDemandCacheByPlayer.delete(playerId); deps.resourceSlotDormancyCacheByPlayer.delete(playerId);
+      deps.economyCaches.resourceSlotDemandCacheByPlayer.delete(playerId); deps.economyCaches.resourceSlotDormancyCacheByPlayer.delete(playerId);
     },
     resyncRevealedResourceTilesForPlayer: (playerId, category) => {
       const tileDeltas: SimulationTileWireDelta[] = [];

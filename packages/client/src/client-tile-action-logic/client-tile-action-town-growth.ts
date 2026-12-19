@@ -7,7 +7,8 @@ import { garrisonTownPlotsAction } from "../client-town-ring-garrison/client-tow
 import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 import { townGrowthUpgradeQuote } from "../client-town-growth/client-town-growth-quote.js";
 import type { Tile, TileActionDef } from "../client-types.js";
-import { nextTierBiotaShortfall, nextTierUnrulyWarning } from "../client-town-biota/client-town-biota-forecast.js";
+import { nextTierUnrulyWarning } from "../client-town-biota/client-town-biota-forecast.js";
+import { townNextTierBiotaShortfall } from "../client-town-biota/client-town-next-tier-biota.js";
 import { freeSlotsOf, resourceSlotReasonText } from "./client-resource-slot-reason.js";
 import { tileActionAvailability } from "./client-tile-action-logic.js";
 
@@ -32,7 +33,7 @@ const townGrowthUpgradeBonusDetail = (targetTier: "CITY" | "GREAT_CITY" | "METRO
 export const townGrowthActionForUpgrade = (
   state: ClientState,
   upgrade: TownGrowthUpgradeView | undefined,
-  tileKey?: string
+  town?: Tile
 ): TileActionDef | undefined => {
   if (!upgrade?.available) return undefined;
   // §5.4/user decision: gold + 1 free FOOD slot (the upgrade permanently
@@ -57,9 +58,8 @@ export const townGrowthActionForUpgrade = (
       ? "Unlocks town-tier growth and upkeep."
       : townGrowthUpgradeBonusDetail(upgrade.targetTier);
   // Shown before paying, enabled or not: a City upgraded without the biota for its next tier turned Unruly (Playtest Run 6).
-  const warning = tileKey
-    ? nextTierUnrulyWarning(nextTierBiotaShortfall(tileKey, upgrade.targetTier, state.manpowerBreakdown.biotaTowns, state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0))
-    : undefined;
+  // A Town becoming a City is forecast too, though the biota list doesn't hold it yet (Playtest Run 7 review).
+  const warning = town ? nextTierUnrulyWarning(townNextTierBiotaShortfall(state, town, upgrade.targetTier)) : undefined;
   const missingReason = !hasGold ? `Need ${upgrade.goldCost} coin` : resourceSlotReasonText("FOOD", 1, freeFood);
   return {
     id,
@@ -72,7 +72,7 @@ export const townGrowthActionForUpgrade = (
 
 /** A town tile's growth upgrade (when available) and its "Garrison N plots" (when any plot is left to garrison). */
 export const townGrowthAndPlotActions = (state: ClientState, tile: Tile): TileActionDef[] => {
-  const growth = townGrowthActionForUpgrade(state, townGrowthUpgradeQuote(state.tiles, tile, state.me), `${tile.x},${tile.y}`);
+  const growth = townGrowthActionForUpgrade(state, townGrowthUpgradeQuote(state.tiles, tile, state.me), tile);
   const plots = garrisonTownPlotsAction(state, tile);
   return [...(plots ? [plots] : []), ...(growth ? [growth] : [])];
 };

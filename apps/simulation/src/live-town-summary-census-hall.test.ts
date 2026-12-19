@@ -40,4 +40,13 @@ describe("buildTownSummary — Census Hall tier-upgrade quote", () => {
     const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true);
     expect(summary?.nextPopulationTierUpgrade?.goldCost).toBe(40);
   });
+
+  // Review of PR 3356: the economy snapshot drops the quote, so it must not pay the ring scan for it.
+  it("leaves the quote out when the caller drops it", () => {
+    const town = townTile("p1");
+    const tilesByKey = new Map([town, censusHall("p1")].map((t) => [keyFor(t.x, t.y), t as never]));
+    const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true, undefined, undefined, undefined, new Set(), false);
+    expect(summary?.nextPopulationTierUpgrade).toBeUndefined();
+  });
 });
+

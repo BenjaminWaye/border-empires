@@ -13,6 +13,7 @@ import {
 import { applyTechGrantSideEffects } from "./tech-grant-side-effects/tech-grant-side-effects.js";
 import { hasSupportedStructure } from "./economy-network/economy-network.js";
 import { parseTilePayload } from "./runtime-command-parsers.js";
+import { isAiControlledActor } from "./runtime-player-factory.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { ownedTownDeltasAfterDomainChange } from "./domain-town-resync/domain-town-resync.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
@@ -197,7 +198,8 @@ export function handleUpgradeTownTierCommand(context: RuntimeProgressionCommandC
     playerId: command.playerId,
     tileDeltas: [context.tileDeltaFromState(updatedTile)]
   });
-  context.recordPersonalImpact?.({
+  // The Chronicle is a player's screen: AI and barbarian actors have none, so their upgrades stay out of the log.
+  if (!isAiControlledActor(actor.id, actor.isAi)) context.recordPersonalImpact?.({
     id: `town-upgraded:${command.commandId}`,
     kind: "TOWN_UPGRADED",
     playerId: actor.id,

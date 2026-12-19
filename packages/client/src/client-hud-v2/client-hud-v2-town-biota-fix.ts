@@ -43,7 +43,7 @@ const effectOf = (now: number, after: number): Effect => (after < now - 1e-6 ? "
  * them): whether the upgraded town would give less than now, the same, or only part of its new tier's gain, for
  * manpower (the tier table's base cap) and Coin (the tier's coin multiplier) each, as biota-town-output.ts blends them.
  */
-export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationTier, currentSupply: Need | undefined, shortfall: Need): string => {
+export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationTier, currentSupply: Need | undefined, shortfall: Need & { possible?: true }): string => {
   const blend = (value: (tier: PopulationTier) => number, tier: PopulationTier, share: number): number => value("TOWN") + (value(tier) - value("TOWN")) * share;
   const cap = (tier: PopulationTier): number => terrainAdjustedTownManpower(tier, undefined, false).cap;
   const effect = (value: (tier: PopulationTier) => number): Effect =>
@@ -53,7 +53,7 @@ export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationT
   const manpower = effect(cap);
   const coin = effect(townPopulationMultiplier);
   const text = manpower === coin ? words(manpower, "manpower and Coin").replace("no more manpower and Coin", "no more manpower or Coin") : `${words(coin, "Coin")} and ${words(manpower, "manpower")}`;
-  return `Will be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} sedative biota): ${text} until supplied`;
+  return `${shortfall.possible ? "May" : "Will"} be Unruly as a ${label} (${shortfall.received} of ${shortfall.needed} sedative biota): ${text} until supplied`;
 };
 
 export type BiotaFix = { label: string; attrs: string };

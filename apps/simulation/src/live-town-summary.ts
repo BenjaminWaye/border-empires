@@ -299,7 +299,9 @@ export const buildTownSummary = (
   // §5.4: dormant economicStructure tile keys ("x,y") for this player — a
   // dormant Manufactory/Bank/Trade Nexus/Clearing House/Incubation Engine stops granting
   // its bonus.
-  dormantEconomicStructureKeys: ReadonlySet<string> = new Set()
+  dormantEconomicStructureKeys: ReadonlySet<string> = new Set(),
+  // The next-tier quote costs a Census Hall ring scan; paths that drop it (economy totals, the shared snapshot) skip it.
+  includeTierUpgradeQuote = true
 ): Tile["town"] | undefined => {
   const partial = parseTown(tile);
   const townType = partial?.type ?? tile.townType;
@@ -421,7 +423,7 @@ export const buildTownSummary = (
             deltaPerMinute: Number((baseGrowth * (1 - 1 / LONG_PEACE_GROWTH_MULT)).toFixed(4))
           }]
         : [];
-  const nextPopulationTierUpgrade = tile.ownerId && tile.ownershipState === "SETTLED"
+  const nextPopulationTierUpgrade = includeTierUpgradeQuote && tile.ownerId && tile.ownershipState === "SETTLED"
     ? nextTownGrowthUpgrade(populationTier, population, hasSupportedStructure(tileKey, tile.ownerId, "CENSUS_HALL", tilesByKey))
     : undefined;
   const townModifierTotals =

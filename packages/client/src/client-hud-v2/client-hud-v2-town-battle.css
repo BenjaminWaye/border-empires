@@ -40,6 +40,8 @@
 .v2t-grow-cost, .v2t-grow-why { font-size: 13px; color: var(--v2-muted); text-align: center; }
 .v2t-grow-why, .v2t-grow-warn { color: var(--v2-amber); }
 .v2t-grow-warn { font-size: 13px; text-align: center; }
+/* The result of an upgrade that just landed, shown on the town screen the player upgraded from. */
+.v2t-grow-done { display: block; font-size: 13px; text-align: center; color: var(--v2-gold); }
 .v2t-right { position: fixed; right: 16px; top: 74px; bottom: 212px; width: 420px; display: flex; flex-direction: column; }
 .v2t-build-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px 10px; }
 .v2t-build-head .v2t-focus { margin-left: auto; }

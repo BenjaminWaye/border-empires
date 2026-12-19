@@ -292,4 +292,30 @@ describe("handleUpgradeTownTierCommand feedback", () => {
       { id: "town-upgraded:cmd-upgrade-3", kind: "TOWN_UPGRADED", playerId: "player-1", occurredAt: 5_000, x: 10, y: 10, townName: "Aelwatch", townTier: "CITY", goldCost: 30 }
     ]);
   });
+
+  // Review of PR 3356: the Chronicle is a player's screen; AI upgrades stay out of the log.
+  it("records nothing for an AI player's upgrade", () => {
+    const player = buildPlayer("ai-1", { points: 1000, isAi: true });
+    const tiles = new Map<string, DomainTileState>([
+      [
+        simulationTileKey(10, 10),
+        { x: 10, y: 10, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", town: { name: "Aelwatch", type: "MARKET", populationTier: "TOWN", population: 150_000 } } as DomainTileState
+      ]
+    ]);
+    const impacts: unknown[] = [];
+    const context = buildContext(new Map([["ai-1", player]]), tiles, () => {}, {
+      now: () => 5_000,
+      resourceSlotSupplyForPlayer: () => ({ FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }),
+      recordPersonalImpact: (event) => { impacts.push(event); }
+    });
+    handleUpgradeTownTierCommand(context, {
+      commandId: "cmd-upgrade-ai",
+      playerId: "ai-1",
+      commandType: "UPGRADE_TOWN_TIER",
+      payloadJson: JSON.stringify({ x: 10, y: 10 })
+    } as CommandEnvelope);
+    expect(player.points).toBe(960);
+    expect(impacts).toEqual([]);
+  });
 });
+

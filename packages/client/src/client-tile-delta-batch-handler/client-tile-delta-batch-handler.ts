@@ -197,7 +197,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
     }
     const lostAnAfc = [...myAfcKeysBefore].some((key) => state.tiles.get(key)?.afc?.ownerId !== state.me || state.tiles.get(key)?.ownerId !== state.me);
     if (lostAnAfc) notifyIfLastAfcLost(state, deps.pushFeed);
-    emitTownTierUpgrades({ state, tileUpdates, previousTileByKey, keyFor, nowMs, pushFeed: deps.pushFeed, celebrate: celebrateTownTierUpgrades, announce: (upgrade) => announceTownTierUpgrade(state, upgrade) });
+    emitTownTierUpgrades({ state, tileUpdates, previousTileByKey, keyFor, nowMs, pushFeed: deps.pushFeed, celebrate: celebrateTownTierUpgrades, announce: (upgrade) => announceTownTierUpgrade(state, upgrade, nowMs) });
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).
     const tileLosses = detectOwnTileLosses(state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
     if (tileLosses.length > 0) recordOwnTileLosses(battleWarnings, state, tileLosses, nowMs);

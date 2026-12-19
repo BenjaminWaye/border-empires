@@ -182,6 +182,9 @@ body.hud-v2-compact .v2t-grow-cost, body.hud-v2-compact .v2t-grow-why, body.hud-
    hiding the cost left phones with only "Need 160 coin", never the FOOD slot (Playtest Run 7). */
 body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-why) { flex-wrap: wrap; }
 body.hud-v2-compact .v2t-grow-wrap .v2t-grow-why { flex-basis: 100%; text-align: left; }
+/* An upgrade's result line (Aelwatch is now a City) sits above the next upgrade's row. */
+body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-done) { flex-wrap: wrap; }
+body.hud-v2-compact .v2t-grow-wrap .v2t-grow-done { flex-basis: 100%; text-align: left; font-size: 12px; }
 /* An upgrade's warning (e.g. Will be Unruly) takes its own line under the button, never squeezed beside it. */
 body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-warn) { flex-wrap: wrap; }
 body.hud-v2-compact .v2t-grow-wrap .v2t-grow-warn { flex-basis: 100%; text-align: left; }

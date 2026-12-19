@@ -11,6 +11,7 @@ import {
   type ModifierStructureType
 } from "@border-empires/game-domain";
 import { isInnerSupportRing, supportRingCandidates, supportRingRadiusForTier, type TownSupportCounts } from "@border-empires/shared";
+import { snapshotSupportTileBelongsToTown } from "./tile-detail-support-assignment.js";
 
 type SnapshotTile = PlayerSubscriptionSnapshot["tiles"][number];
 
@@ -108,7 +109,8 @@ export const derivedTownSupportStructures = (
     if (structure.type === "MANUFACTORY") manufactoryCount += 1;
     if (structure.type === "INCUBATION_ENGINE") hasIncubationEngine = true;
     if (structure.type === "CLEARING_HOUSE") clearingHouseActive = true;
-    if (structure.type === "CENSUS_HALL") hasCensusHall = true;
+    // The sim discounts only the town the Census Hall's tile is assigned to; a neighbour sharing the tile gets nothing.
+    if (structure.type === "CENSUS_HALL" && snapshotSupportTileBelongsToTown(candidate, x, y, ownerId, tilesByKey)) hasCensusHall = true;
     if (CONVERTER_TOWN_MODIFIER_TYPE_SET.has(structure.type)) {
       const amountPerMinute = converterExchangeGoldPerMinute(structure.type, structure.converterMode);
       if (amountPerMinute <= 0) continue;

@@ -106,4 +106,41 @@ describe("buildSnapshotTileDetail nextPopulationTierUpgrade", () => {
 
     expect(town?.nextPopulationTierUpgrade?.goldCost).toBe(30);
   });
+
+  // Review of PR 3356: a Census Hall between two towns serves only one of them
+  // (the nearer, ties to the smaller x then y), so only that town is discounted.
+  it("discounts only the town the shared Census Hall tile is assigned to", () => {
+    const town = (x: number) => ({
+      x,
+      y: 402,
+      terrain: "LAND" as const,
+      ownerId: "player-1",
+      ownershipState: "SETTLED" as const,
+      townJson: JSON.stringify({ type: "MARKET", populationTier: "TOWN", population: 150_000 }),
+      townType: "MARKET" as const,
+      townPopulationTier: "TOWN" as const
+    });
+    const snapshot: PlayerSubscriptionSnapshot = {
+      playerId: "player-1",
+      tiles: [
+        town(402),
+        town(404),
+        {
+          x: 403,
+          y: 402,
+          terrain: "LAND",
+          ownerId: "player-1",
+          ownershipState: "SETTLED",
+          economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId: "player-1" })
+        }
+      ]
+    };
+    const costAt = (x: number): number | undefined => {
+      const detail = buildSnapshotTileDetail(snapshot, "player-1", x, 402);
+      const parsed = detail?.townJson ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } }) : undefined;
+      return parsed?.nextPopulationTierUpgrade?.goldCost;
+    };
+    expect(costAt(402)).toBe(30);
+    expect(costAt(404)).toBe(40);
+  });
 });

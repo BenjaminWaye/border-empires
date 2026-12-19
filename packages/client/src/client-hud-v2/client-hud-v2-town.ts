@@ -84,6 +84,8 @@ export type TownScreenInput = {
   biotaSteps?: readonly BiotaStep[];
   /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
+  /** "Aelwatch is now a City" for a short while after an upgrade lands (client-town-tier-upgrade-result.ts). */
+  upgradeNote?: string;
   /** The local player, for the Town focus card's refill countdown; the card is left out when absent. */
   me?: string;
   /** Empire counts, empire manpower and the pick flash for the Town focus card. */
@@ -184,7 +186,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     </div>
     <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     ${biota.alertHtml ?? ""}
-    <div class="v2t-grow-wrap">${growHtml}</div>
+    <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
     ${townDormantHtml(input.dormantHere ?? [])}

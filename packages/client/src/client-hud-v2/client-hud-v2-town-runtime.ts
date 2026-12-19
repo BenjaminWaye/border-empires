@@ -5,7 +5,8 @@ import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { RESOURCE_NETWORKS, structureRequiresTownOrSupportTile } from "@border-empires/shared";
 import { townGrowthUpgradeQuote } from "../client-town-growth/client-town-growth-quote.js";
-import { nextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
+import { townNextTierBiotaShortfall } from "../client-town-biota/client-town-next-tier-biota.js";
+import { townTierUpgradeNote } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-result.js";
 import { townDormantRows } from "./client-hud-v2-town-dormant.js";
 import { dormantResourcesForTile, structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
@@ -125,9 +126,10 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const biota = deps.state.manpowerBreakdown.biotaTowns?.find((entry) => entry.tileKey === townKey);
   const upgrade = townGrowthUpgradeQuote(deps.state.tiles, town, deps.state.me);
   const upgradeShortfall = upgrade?.available
-    ? nextTierBiotaShortfall(townKey, upgrade.targetTier, deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0)
+    ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier)
     : undefined;
   const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall !== undefined;
+  const upgradeNote = townTierUpgradeNote(townKey, Date.now());
   const regions = townScreenRegions({
     // At its shown focus: Coin/day, growth per minute and the next-tier time move as soon as a focus is confirmed.
     town: townTileAtFocus(town),
@@ -156,6 +158,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
     ...(biotaShort ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
     ...(upgrade && upgradeShortfall ? { upgradeBiota: { target: upgrade.targetTier, shortfall: upgradeShortfall } } : {}),
+    ...(upgradeNote ? { upgradeNote } : {}),
     ...placeButtonState(placeFlash, screen.townBuildSelection, Date.now())
   });
   writeHtml("v2t-left", regions.left);

@@ -13,6 +13,11 @@ import { garrisonTownPlotsAction, handleTownPlotAction, plotsGainedByGrowth } fr
 import { TOWN_RING_AFTER_SETTLE_WINDOW_MS, processTownRingGarrisons } from "./client-town-ring-garrison.js";
 
 const key = (x: number, y: number): string => `${x},${y}`;
+/** A confirm sheet the player accepts at once. */
+const confirmNow = (input: { town: Tile; send: (town: Tile, shortfall: undefined) => void }): boolean => {
+  input.send(input.town, undefined);
+  return true;
+};
 const land = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...extra }) as Tile;
 
 /** A garrisoned TOWN at (10,10): ring 1 all garrisoned except (11,10) frontier; ring 2 neutral land. */
@@ -44,7 +49,7 @@ describe("garrisoning a town's plots", () => {
     expect(plotsGainedByGrowth(state, town)).toHaveLength(16);
     const sendGameMessage = vi.fn();
     const requestSettlement = vi.fn((_x: number, _y: number) => true);
-    expect(handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement, now: 1_000 })).toBe(false);
+    expect(handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement, now: () => 1_000, confirmUpgrade: confirmNow })).toBe(false);
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 10, y: 10 });
 
     // The upgrade lands: the town is a City and the server claimed ring 2 as FRONTIER.
@@ -60,7 +65,7 @@ describe("garrisoning a town's plots", () => {
     const { state, town } = setup();
     state.tiles.set(key(12, 10), land(12, 10, { ownerId: "me", ownershipState: "FRONTIER" }));
     const requestSettlement = vi.fn((_x: number, _y: number) => true);
-    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement, now: 1_000 });
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement, now: () => 1_000, confirmUpgrade: confirmNow });
     // Rejected (no coin / FOOD slot): the town stays a Town.
     processTownRingGarrisons(state, { now: 2_000, reach, isSettling: () => false, requestSettlement });
     expect(requestSettlement).not.toHaveBeenCalled();
@@ -73,14 +78,14 @@ describe("garrisoning a town's plots", () => {
     const { state, town } = setup();
     state.tiles.set(key(12, 10), land(12, 10, { resource: "FARM" }));
     state.autoSettle = loadedAutoSettleState({ ...NEW_PLAYER_AUTO_SETTLE_PREFS, answered: true, towns: true, FARM: false });
-    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement: vi.fn((_x: number, _y: number) => true), now: 1_000 });
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement: vi.fn((_x: number, _y: number) => true), now: () => 1_000, confirmUpgrade: confirmNow });
     expect(state.townRingGarrisons.get(key(10, 10))?.ringKeys).toEqual([key(12, 10)]);
   });
 
   it("keeps ring tiles a pending town Garrison is still waiting on", () => {
     const { state, town } = setup();
     state.townRingGarrisons.set(key(10, 10), { ringKeys: [key(9, 9)], startedAt: 0, townSettledAt: 500 });
-    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement: vi.fn((_x: number, _y: number) => true), now: 1_000 });
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement: vi.fn((_x: number, _y: number) => true), now: () => 1_000, confirmUpgrade: confirmNow });
     expect(state.townRingGarrisons.get(key(10, 10))?.ringKeys).toContain(key(9, 9));
   });
 
@@ -101,7 +106,7 @@ describe("garrisoning a town's plots", () => {
     expect(action).toMatchObject({ id: "garrison_town_plots", label: "Garrison 2 plots" });
     expect(action?.disabled).toBeFalsy();
     const requestSettlement = vi.fn((_x: number, _y: number) => true);
-    expect(handleTownPlotAction("garrison_town_plots", town, { state, sendGameMessage: vi.fn(), requestSettlement, now: 0 })).toBe(true);
+    expect(handleTownPlotAction("garrison_town_plots", town, { state, sendGameMessage: vi.fn(), requestSettlement, now: () => 0 })).toBe(true);
     expect(requestSettlement.mock.calls.map(([x, y]) => key(x, y)).sort()).toEqual(["11,10", "12,12"]);
   });
 
@@ -120,12 +125,22 @@ describe("upgrading a town asks first", () => {
     const { state, town } = setup();
     const sendGameMessage = vi.fn();
     let confirm: (() => void) | undefined;
-    const confirmUpgrade = vi.fn((input: { send: () => void }) => { confirm = input.send; return true; });
-    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement: vi.fn(() => true), now: 1_000, confirmUpgrade });
+    const confirmUpgrade = vi.fn((input: { town: Tile; send: (town: Tile, shortfall: undefined) => void }) => { confirm = () => input.send(input.town, undefined); return true; });
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement: vi.fn(() => true), now: () => 1_000, confirmUpgrade });
     expect(confirmUpgrade).toHaveBeenCalledTimes(1);
     expect(sendGameMessage).not.toHaveBeenCalled();
     expect(state.townRingGarrisons.size).toBe(0);
     confirm?.();
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 10, y: 10 });
+  });
+});
+
+describe("upgrading a town with no confirm sheet", () => {
+  it("sends nothing when the sheet can't be shown", () => {
+    const { state, town } = setup();
+    const sendGameMessage = vi.fn();
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement: vi.fn(() => true), now: () => 1_000, confirmUpgrade: () => false });
+    expect(sendGameMessage).not.toHaveBeenCalled();
+    expect(state.townRingGarrisons.size).toBe(0);
   });
 });
