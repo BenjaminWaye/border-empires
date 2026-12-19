@@ -24,13 +24,18 @@ export const lostAfcTiles = (state: Pick<ClientState, "tiles" | "me">, keysBefor
   return lost;
 };
 
-/** After a tile update: "Lost your AFC at (x, y)" on the card, and the free-rebuild note if it was the last. */
+/**
+ * After a tile update: "Lost your AFC at (x, y)" on the card. A last AFC lost while the player still holds land adds
+ * the free-rebuild note (holdsTerritoryWithoutAfc: with no land left there is nothing to rebuild on); any other loss
+ * gets a feed line of its own, so it stays on record after the card expires.
+ */
 export const announceLostAfcs = (state: AfcLostState, keysBefore: Iterable<string>, pushFeed: PushFeed): void => {
   const lost = lostAfcTiles(state, keysBefore);
   const first = lost[0];
   if (!first) return;
-  notifyIfLastAfcLost(state, pushFeed);
   const title = lost.length === 1 ? `Lost your AFC at (${first.x}, ${first.y})` : `Lost ${lost.length} AFCs`;
-  const detail = holdsTerritoryWithoutAfc(state) ? AFC_FREE_REBUILD_MESSAGE : "An AFC is not a town. Your towns are held separately.";
-  showCaptureAlert(state, title, detail, "error", undefined, first);
+  const canRebuild = holdsTerritoryWithoutAfc(state);
+  if (canRebuild) notifyIfLastAfcLost(state, pushFeed);
+  else pushFeed(`${title}.`, "combat", "warn");
+  showCaptureAlert(state, title, canRebuild ? AFC_FREE_REBUILD_MESSAGE : "", "error", undefined, first);
 };

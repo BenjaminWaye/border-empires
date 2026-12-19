@@ -3,7 +3,9 @@
 // in the tracker with no word of what it took or cost. The client tallies each march's strikes per flag and,
 // when the flag leaves MARCH (target taken, stopped short, cancelled or lost), announces the totals once.
 // Good news follows the owner's call of 2026-11-27 (never the alert card): a marker on the target and a feed
-// line. A march that stopped short or lost ground is bad news and takes the warn card.
+// line. A march that stopped short, lost ground or lost its flag is bad news and takes the warn card. A tally that
+// saw no strikes (a reload, a missed connection) reports no numbers.
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin, pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
@@ -32,6 +34,8 @@ export type MarchingFlag = {
   /** The flag's end stamps before the update: the server keeps old ones (endMarch spreads the muster), so only a new stamp ends this march. */
   stoppedAt: number | undefined;
   reachedAt: number | undefined;
+  /** Who held the flag's tile: a flag may stand on an ally's land, so a change of hands, not "not mine", loses it. */
+  tileOwnerBefore: string | undefined;
 };
 
 type TallyState = Pick<ClientState, "me" | "tiles">;
@@ -51,26 +55,57 @@ const point = (value: unknown): { x: number; y: number } | undefined => {
 export const isMarchStrikeCommandId = (commandId: unknown): commandId is string =>
   typeof commandId === "string" && commandId.startsWith(MARCH_STRIKE_PREFIX);
 
-/** Tiles a won strike took: the target plus any breakthrough tiles the result hands this player. */
+/**
+ * Tiles a won strike took: the tiles the result hands this player, the launch tile aside (breakthrough tiles
+ * included). Only a result with no changes list at all is credited its target.
+ */
 const tilesWon = (msg: Record<string, unknown>, me: string): number => {
+  if (!Array.isArray(msg.changes)) return 1;
   const origin = point(msg.origin);
-  const changes = Array.isArray(msg.changes) ? (msg.changes as unknown[]) : [];
-  const taken = changes.filter((change) => {
+  return (msg.changes as unknown[]).filter((change) => {
     const at = point(change);
     if (!at || (origin && at.x === origin.x && at.y === origin.y)) return false;
     return typeof change === "object" && change !== null && "ownerId" in change && change.ownerId === me;
   }).length;
-  return Math.max(1, taken);
+};
+
+const wrappedGap = (a: number, b: number, size: number): number => {
+  const gap = Math.abs(a - b) % size;
+  return Math.min(gap, size - gap);
+};
+
+/**
+ * The flag a MARCH strike belongs to. The server's commandId names the target tile, not the flag
+ * (territory-automation-command-id.ts), and only an ATTACK gets a COMBAT_START naming its flag; an EXPAND step
+ * launches from the march's own frontier, not the flag tile. So a strike with no marching flag of its own goes to
+ * this player's marching flag whose target is nearest the struck tile.
+ */
+export const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, msg: Record<string, unknown>): string | undefined => {
+  const known = knownFlagKey ? state.tiles.get(knownFlagKey)?.muster : undefined;
+  if (knownFlagKey && known?.ownerId === state.me && known.mode === "MARCH") return knownFlagKey;
+  const struck = point(msg.target);
+  let best: { key: string; gap: number } | undefined;
+  for (const [key, tile] of state.tiles) {
+    const muster = tile.muster;
+    if (muster?.ownerId !== state.me || muster.mode !== "MARCH") continue;
+    const gap = struck && muster.targetX !== undefined && muster.targetY !== undefined
+      ? Math.max(wrappedGap(struck.x, muster.targetX, WORLD_WIDTH), wrappedGap(struck.y, muster.targetY, WORLD_HEIGHT))
+      : Number.POSITIVE_INFINITY;
+    if (!best || gap < best.gap) best = { key, gap };
+  }
+  return best?.key;
 };
 
 /** Adds one MARCH strike's result to its flag's tally. Each commandId counts once (a reconnect may resend it). */
 export const recordMarchStrike = (
   state: TallyState,
-  flagKey: string,
+  knownFlagKey: string | undefined,
   msg: Record<string, unknown>,
   targetTileBefore: Tile | undefined
 ): void => {
   if (!isMarchStrikeCommandId(msg.commandId)) return;
+  const flagKey = marchFlagForStrike(state, knownFlagKey, msg);
+  if (!flagKey) return;
   const muster = state.tiles.get(flagKey)?.muster;
   const tallies = talliesFor(state);
   let tally = tallies.get(flagKey);
@@ -100,13 +135,14 @@ export const marchingFlagsAmong = (state: TallyState, tileKeys: Iterable<string>
     if (!tile || muster?.ownerId !== state.me || muster.mode !== "MARCH") continue;
     marching.set(key, {
       x: tile.x, y: tile.y, targetX: muster.targetX, targetY: muster.targetY,
-      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at
+      stoppedAt: muster.marchStopped?.at, reachedAt: muster.awaitingOrders?.at, tileOwnerBefore: tile.ownerId
     });
   }
   return marching;
 };
 
-export type MarchEnd = "reached" | "stopped" | "ended";
+/** reached/stopped: the server ended it (endMarch); flagLost: the flag's tile was taken; ended: cancelled or disbanded. */
+export type MarchEnd = "reached" | "stopped" | "flagLost" | "ended";
 
 export type MarchSummary = {
   title: string;
@@ -120,31 +156,41 @@ export type MarchSummary = {
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
+/** Totals of a tally that saw strikes; undefined when it saw none (a reload or a missed connection). */
+const tallyParts = (tally: MarchTally | undefined): string[] | undefined => {
+  if (!tally?.strikeIds.size) return undefined;
+  const parts = [`+${plural(tally.won, "tile")}`];
+  if (tally.towns) parts.push(`${plural(tally.towns, "town")} taken`);
+  if (tally.afcs) parts.push(`${plural(tally.afcs, "AFC")} taken`);
+  if (tally.lost > 0) parts.push(`${plural(tally.lost, "tile")} lost`);
+  parts.push(`−${Math.round(tally.manpowerSpent)} manpower`);
+  return parts;
+};
+
 /** The text for a finished march. Pure, for tests and copy review. */
 export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd): MarchSummary => {
-  const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : undefined;
-  const won = tally?.won ?? 0;
-  const lost = tally?.lost ?? 0;
-  const spent = Math.round(tally?.manpowerSpent ?? 0);
-  const parts = [`+${plural(won, "tile")}`];
-  if (tally?.towns) parts.push(`${plural(tally.towns, "town")} taken`);
-  if (tally?.afcs) parts.push(`${plural(tally.afcs, "AFC")} taken`);
-  if (lost > 0) parts.push(`${plural(lost, "tile")} lost`);
-  parts.push(`−${spent} manpower`);
-  const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : "March ended";
-  const lead = end === "reached" && target ? `Took ${target}. ` : end === "stopped" && target ? `Couldn't reach ${target}. ` : "";
+  const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : "its target";
+  const parts = tallyParts(tally);
+  const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;
+  const flagAt = `(${flag.x}, ${flag.y})`;
+  const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : end === "flagLost" ? `Lost your flag at ${flagAt}` : "March ended";
+  const lead = end === "reached" ? `Took ${target}.` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.` : "";
+  const totals = parts ? parts.join(" · ") : "";
+  const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };
   return {
     title,
-    detail: `${lead}${parts.join(" · ")}`,
-    label: `March: +${plural(won, "tile")}, −${spent} MP`,
-    tone: end === "stopped" || lost > 0 ? "warn" : "success",
+    detail: [lead, totals].filter(Boolean).join(" "),
+    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP` : plainLabel,
+    tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus
   };
 };
 
 const marchEndFor = (tile: Tile | undefined, me: string, flag: MarchingFlag): MarchEnd | "marching" => {
+  // The tile changed hands: the flag went with it, whether or not this update says so.
+  if (tile && tile.ownerId !== flag.tileOwnerBefore) return "flagLost";
   const muster = tile?.muster;
   if (muster?.ownerId !== me) return "ended";
   if (muster.mode === "MARCH") return "marching";
@@ -160,8 +206,8 @@ const marchEndFor = (tile: Tile | undefined, me: string, flag: MarchingFlag): Ma
 type AnnounceState = TallyState & FeedMutableState & Pick<ClientState, "captureAlert"> & Partial<Pick<ClientState, "offCardAlert">>;
 
 /**
- * After a tile update: one result for each flag in `before` that is no longer marching. A march cancelled or lost
- * before it struck anything says nothing; one that reached or stopped always reports.
+ * After a tile update: one result for each flag in `before` that is no longer marching. A march the player cancelled
+ * before it struck anything says nothing; one that reached, stopped or lost its flag always reports.
  */
 export const announceEndedMarches = (state: AnnounceState, before: ReadonlyMap<string, MarchingFlag>, nowMs = Date.now()): void => {
   const tallies = talliesFor(state);
@@ -182,7 +228,7 @@ export const announceEndedMarches = (state: AnnounceState, before: ReadonlyMap<s
       title: summary.title, text: summary.detail, type: "combat", severity: summary.tone, at: nowMs,
       focusX: summary.focus.x, focusY: summary.focus.y, actionLabel: "Center", ...(card ? { feedOnly: true } : {})
     });
-    if (card) showCaptureAlert(state, summary.title, summary.detail, "warn", summary.manpowerSpent, summary.focus);
+    if (card) showCaptureAlert(state, summary.title, summary.detail, "warn", summary.manpowerSpent > 0 ? summary.manpowerSpent : undefined, summary.focus);
     showActionMarker(summary.focus.x, summary.focus.y, summary.label, nowMs);
   }
 };

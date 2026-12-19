@@ -14,8 +14,11 @@ describe("lost AFC alert", () => {
     state.me = "p1";
     state.tiles.set("1,2", afcTile(1, "enemy"));
     state.tiles.set("3,2", afcTile(3, "p1"));
-    announceLostAfcs(state, ["1,2", "3,2"], vi.fn());
+    const pushFeed = vi.fn();
+    announceLostAfcs(state, ["1,2", "3,2"], pushFeed);
     expect(state.captureAlert).toMatchObject({ title: "Lost your AFC at (1, 2)", tone: "error", focusX: 1, focusY: 2 });
+    // Stays on record after the card expires.
+    expect(pushFeed).toHaveBeenCalledWith("Lost your AFC at (1, 2).", "combat", "warn");
   });
 
   it("tells the player a last AFC can be rebuilt", () => {
@@ -27,6 +30,14 @@ describe("lost AFC alert", () => {
     announceLostAfcs(state, ["1,2"], pushFeed);
     expect(state.captureAlert).toMatchObject({ detail: AFC_FREE_REBUILD_MESSAGE });
     expect(pushFeed).toHaveBeenCalledWith(AFC_FREE_REBUILD_MESSAGE, "combat", "warn");
+  });
+
+  it("promises no rebuild when no land is left to build on", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("1,2", afcTile(1, "enemy"));
+    announceLostAfcs(state, ["1,2"], vi.fn());
+    expect(state.captureAlert).toMatchObject({ title: "Lost your AFC at (1, 2)", detail: "" });
   });
 
   it("says nothing while every AFC is still held", () => {

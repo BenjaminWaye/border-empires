@@ -8,6 +8,7 @@ export const MARCH_RESULTS_ENTRY: ClientChangelogEntry = {
   changes: [
     "When a march ends, the map shows tiles won and manpower spent",
     "A march that stops short or loses ground says so on the alert card, with the target it missed",
+    "Losing a marching flag says so: \"Lost your flag at (x, y)\"",
     "Losing an AFC gets its own alert: \"Lost your AFC at (x, y)\""
   ]
 };

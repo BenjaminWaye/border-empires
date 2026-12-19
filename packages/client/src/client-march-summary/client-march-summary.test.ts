@@ -69,12 +69,40 @@ describe("a march's result", () => {
     expect(state.captureAlert).toMatchObject({ title: "March stopped short", detail: "Couldn't reach (7, 5). +1 tile · −300 manpower", tone: "warn" });
   });
 
-  it("ignores stale end stamps an earlier march left on the flag", () => {
+  it("ignores stale end stamps an earlier march left on the flag, and gives no numbers it never saw", () => {
     const state = createInitialState();
     state.me = "p1";
     state.tiles.set("4,5", flagTile({ ...marching, marchStopped: { x: 1, y: 1, at: 5 } }));
     handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", marchStopped: { x: 1, y: 1, at: 5 }, awaitingOrders: { at: 99, x: 7, y: 5 } }), batchDeps(state));
-    expect(state.feed[0]).toMatchObject({ title: "March complete" });
+    // No strikes seen (a reload or a missed connection): no "+0 tiles · −0 manpower".
+    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (7, 5)." });
+    expect(labels()).toEqual(["March reached@7,5"]);
+  });
+
+  it("reports a flag lost to the enemy as bad news", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile(marching));
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "enemy", ownershipState: "FRONTIER", musterJson: "" }] }, batchDeps(state));
+    expect(state.captureAlert).toMatchObject({ title: "Lost your flag at (4, 5)", detail: "Its march on (7, 5) is over.", tone: "warn" });
+  });
+
+  it("reports the flag lost when the capture's update leaves the flag field out", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile(marching));
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [{ x: 4, y: 5, ownerId: "enemy", ownershipState: "FRONTIER" }] }, batchDeps(state));
+    expect(state.captureAlert).toMatchObject({ title: "Lost your flag at (4, 5)" });
+  });
+
+  it("credits no tile for a won result whose changes hand this player none", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile(marching));
+    notifyCombatResult(state, strike(1, 5, { changes: [{ x: 5, y: 5, ownerId: "enemy" }] }), noContext, "4,5", notifyDeps());
+    notifyCombatResult(state, strike(2, 6, { changes: undefined }), noContext, "4,5", notifyDeps());
+    handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", awaitingOrders: { at: 99, x: 7, y: 5 } }), batchDeps(state));
+    expect(state.feed[0]).toMatchObject({ text: "Took (7, 5). +1 tile · −600 manpower" });
   });
 
   it("says nothing for a march cancelled before it struck", () => {
@@ -97,7 +125,7 @@ describe("a march's result", () => {
 
   it("counts towns and AFCs taken and tiles lost", () => {
     const summary = marchSummaryFor(
-      { x: 4, y: 5, targetX: 7, targetY: 5, stoppedAt: undefined, reachedAt: undefined },
+      { x: 4, y: 5, targetX: 7, targetY: 5, stoppedAt: undefined, reachedAt: undefined, tileOwnerBefore: "p1" },
       { targetX: 7, targetY: 5, won: 3, lost: 1, manpowerSpent: 613.4, towns: 1, afcs: 1, strikeIds: new Set(["a"]) },
       "reached"
     );
