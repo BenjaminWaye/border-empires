@@ -42,3 +42,17 @@ export const afcLandingWarningText = (state: Pick<ClientState, "me" | "playerNam
   for (const [ownerId, count] of seizedBy) parts.push(`takes ${count} tile${count === 1 ? "" : "s"} from ${state.playerNames.get(ownerId) ?? "a rival"}`);
   return parts.join(" · ");
 };
+
+/**
+ * Tiles whose buildings a Build AFC placement at (x, y) would blow up, one entry per tile, for the
+ * red tint in both renderers (client-placement-preview-2d.ts, client-map-3d-placement-overlay.ts).
+ * Empty outside an active AFC placement or when the site is blocked. At most 9 tiles.
+ */
+export const afcPlacementDoomedTiles = (state: PlanState & Pick<ClientState, "buildingPlacement">, nowMs: number = Date.now()): Array<{ x: number; y: number }> => {
+  const placement = state.buildingPlacement;
+  if (!placement.active || placement.structureType !== "AFC") return [];
+  const plan = clientAfcLandingPlan(state, state.tiles.get(`${placement.x},${placement.y}`), nowMs);
+  if (!plan || plan.blocker) return [];
+  const seen = new Set<string>();
+  return plan.demolish.flatMap(({ x, y }) => (seen.has(`${x},${y}`) ? [] : (seen.add(`${x},${y}`), [{ x, y }])));
+};

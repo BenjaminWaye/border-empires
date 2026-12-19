@@ -1,5 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { afcPlacementMarkerValid } from "../client-afc-call-down/client-afc-call-down.js";
+import { afcPlacementDoomedTiles } from "../client-afc-landing-plan/client-afc-landing-plan.js";
 import type { Tile, TileVisibilityState } from "../client-types.js";
 import {
   placementPreviewForStructure,
@@ -37,6 +38,8 @@ export type PlacementPreview2DDeps = {
   isPlacementValidForTile: (tile: Tile | undefined) => boolean;
 };
 
+const DOOMED_FILL_STYLE = "rgba(230, 60, 50, 0.45)";
+const DOOMED_STROKE_STYLE = "rgba(255, 90, 70, 0.95)";
 const BENEFICIARY_FILL_STYLE = "rgba(80, 220, 110, 0.35)";
 const BENEFICIARY_STROKE_STYLE = "rgba(80, 220, 110, 0.85)";
 
@@ -152,7 +155,17 @@ export const renderBuildingPlacementPreview2D = (
     const center = deps.worldToScreen(x, y, size, halfW, halfH);
     const valid = afcPlacementMarkerValid(state.buildingPlacement.active, Boolean(pending), deps.isPlacementValidForTile(placementTile));
     deps.ctx.save();
+    // Buildings the landing would blow up get a red tile (3D parity: client-map-3d-placement-overlay.ts).
+    deps.ctx.fillStyle = DOOMED_FILL_STYLE;
+    deps.ctx.strokeStyle = DOOMED_STROKE_STYLE;
+    deps.ctx.lineWidth = 2;
+    for (const doomed of afcPlacementDoomedTiles(state)) {
+      const at = deps.worldToScreen(doomed.x, doomed.y, size, halfW, halfH);
+      deps.ctx.fillRect(at.sx - size / 2 + 1, at.sy - size / 2 + 1, size - 2, size - 2);
+      deps.ctx.strokeRect(at.sx - size / 2 + 1, at.sy - size / 2 + 1, size - 2, size - 2);
+    }
     deps.ctx.strokeStyle = valid ? "rgba(102, 220, 255, 0.95)" : "rgba(220, 80, 80, 0.9)";
+    deps.ctx.lineWidth = 3;
     deps.ctx.lineWidth = 3;
     deps.ctx.strokeRect(center.sx - size * 1.5 + 2, center.sy - size * 1.5 + 2, size * 3 - 4, size * 3 - 4);
     deps.ctx.restore();
