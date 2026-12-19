@@ -32,6 +32,7 @@ import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
 import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.js";
 import { GREAT_PROJECT_PART_PER_CITY_ENTRY } from "./client-changelog-great-project-part-per-city.js";
 import { AFC_OVER_OWN_FORTS_ENTRY } from "./client-changelog-afc-over-own-forts.js";
+import { AFC_CAPTURES_FORTS_ENTRY } from "./client-changelog-afc-captures-forts.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
@@ -70,6 +71,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   WORLDBREAKER_FOG_REVEAL_ENTRY,
   WORLDBREAKER_TARGETING_ENTRY,
   AFC_OVER_OWN_FORTS_ENTRY,
+  AFC_CAPTURES_FORTS_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
 ];

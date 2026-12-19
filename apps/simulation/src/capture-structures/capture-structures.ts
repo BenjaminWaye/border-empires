@@ -8,7 +8,7 @@ type CapturableStructureFields = Pick<DomainTileState, "fort" | "observatory" | 
 // the previous owner) — the dormancy tie-break rule
 // is "newest built OR captured loses power first," so a
 // freshly-captured structure needs to read as freshly-activated too.
-const capturedFort = (tile: DomainTileState | undefined, nextOwnerId: string, now: number): DomainTileState["fort"] => {
+export const capturedFort = (tile: DomainTileState | undefined, nextOwnerId: string, now: number): DomainTileState["fort"] => {
   if (!tile?.fort) return undefined;
   // An in-flight upgrade is lost, but the tier it was upgrading from was
   // still standing and is captured like any active fort.

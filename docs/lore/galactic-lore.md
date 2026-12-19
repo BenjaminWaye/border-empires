@@ -494,8 +494,9 @@ House buys the means to use a capability on this world, not knowledge it lacks.
 
 The AFC is the House's imported industrial seed. Its site stays clear of other
 buildings. A commissioned AFC clears that site itself: it comes down on whatever
-stands on its pad and wrecks it, sparing only the House's own wall on the pad's centre, and any
-rival ground under the pad becomes the House's. It will not come down on a
+stands on its pad and wrecks it, except walls: the House's own walls stand,
+and a rival's walls are taken over with the rival ground under the pad, which
+becomes the House's. It will not come down on a
 town, a dock, a deposit, a Great Project, a relic or an ally's land (changed
 2026-12-19). A module is a substantial machine for a whole category of
 capability. The **Industrial Tooling Module** makes machine tools and parts for
