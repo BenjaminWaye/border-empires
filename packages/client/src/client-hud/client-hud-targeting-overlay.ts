@@ -6,6 +6,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { renderScoutDroneHud } from "../client-scout-drone/client-scout-drone-hud.js";
 import { focusCameraOnTile } from "../client-activity-dashboard/client-activity-dashboard-center.js";
+import { bindWorldbreakerCard, worldbreakerCardHtml } from "../client-worldbreaker-targets/client-worldbreaker-target-card.js";
 
 export type TargetingOverlayDeps = {
   crystalTargetingTone: (ability: ClientState["crystalTargeting"]["ability"]) => string;
@@ -18,6 +19,8 @@ export type TargetingOverlayDeps = {
   send?: (payload: unknown) => boolean;
   /** Frames a tile: the scout flight pill and report card (client-scout-drone-hud.ts). */
   camera?: { wrapX: (x: number) => number; wrapY: (y: number) => number; requestViewRefresh: () => void };
+  /** Casts the armed ability on the selected tile (the Worldbreaker Shot's Fire button). */
+  fire?: () => boolean;
 };
 
 export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElement, deps: TargetingOverlayDeps): void => {
@@ -60,8 +63,14 @@ export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElemen
         : ability === "siphon"
           ? "Pick an enemy town or resource tile. One of your Aether Towers drains the 3x3 around it (resource slots move to you) until you cancel it from that tower. Land glowing red inside a red outline is shielded by an enemy Aether Tower and can't be siphoned."
           : ability === "sovereign_siege_engine_strike"
-            ? "Tap an enemy tile to fire (fogged land works too). The shot tears a 3x3 crater around it: every building there is destroyed and every town loses 5 million people, destroyed if that empties it. Your own and allied land is spared."
+            ? "Step through the best targets or tap any enemy tile (fogged land works too), then Fire. The 3x3 crater destroys every building and takes 5 million people from every town, destroying any it empties. Your own and allied land is spared."
             : "Pick a highlighted target tile.";
+    const worldbreaker = ability === "sovereign_siege_engine_strike";
+    if (worldbreaker && state.crystalTargeting.focusPending && camera && state.selected) {
+      // A ranked pick (armed, or Prev/Next): frame it so the player sees what they are about to hit.
+      state.crystalTargeting.focusPending = false;
+      focusCameraOnTile(state, state.selected.x, state.selected.y, camera);
+    }
     const status = selectedOrigin
       ? `Origin ${selectedOrigin.x}, ${selectedOrigin.y} → Target ${state.selected?.x}, ${state.selected?.y}`
       : `Valid targets in view: ${validCount}`;
@@ -70,11 +79,12 @@ export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElemen
         <div class="targeting-kicker">Crystal Action Armed</div>
         <div class="targeting-title">${crystalTargetingTitle(ability)}</div>
         <div class="targeting-detail">${detail}</div>
-        <div class="targeting-status">${status}</div>
+        ${worldbreaker ? worldbreakerCardHtml(state, keyFor) : `<div class="targeting-status">${status}</div>`}
         <button id="targeting-cancel" class="targeting-cancel-btn" type="button">Cancel</button>
       </div>
     `;
     overlayEl.style.display = "block";
+    if (worldbreaker) bindWorldbreakerCard(overlayEl, state, { keyFor, rerender: deps.rerender, fire: deps.fire });
     const cancelBtn = overlayEl.querySelector("#targeting-cancel") as HTMLButtonElement | null;
     if (cancelBtn) {
       cancelBtn.onclick = () => {

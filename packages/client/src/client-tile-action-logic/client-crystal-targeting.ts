@@ -11,6 +11,7 @@ import { hasAdjacentSeaEightWay, knownTerrainAt } from "../client-tile-action-su
 import type { ClientState } from "../client-state/client-state.js";
 import type { CrystalTargetingAbility, Tile } from "../client-types.js";
 import { pacedSocketSend } from "../client-command-pacer/client-command-pacer.js";
+import { armWorldbreakerRanking, pickWorldbreakerTarget } from "../client-worldbreaker-targets/client-worldbreaker-targeting.js";
 
 export const crystalTargetingTitle = (ability: CrystalTargetingAbility): string =>
   ability === "aether_bridge"
@@ -43,6 +44,10 @@ export const clearCrystalTargeting = (state: ClientState): void => {
   state.crystalTargeting.active = false;
   state.crystalTargeting.validTargets.clear();
   state.crystalTargeting.originByTarget.clear();
+  state.crystalTargeting.ranked = [];
+  state.crystalTargeting.rankIndex = 0;
+  state.crystalTargeting.focusPending = false;
+  state.crystalTargeting.tapPickedKey = undefined;
   state.aetherWallTargeting.active = false;
   state.aetherWallTargeting.validOrigins.clear();
 };
@@ -259,7 +264,9 @@ export const beginCrystalTargeting = (
   state.crystalTargeting.originByTarget = originByTarget;
   deps.hideTileActionMenu();
   const current = deps.selectedTile();
-  if (!current || !validTargets.has(deps.keyFor(current.x, current.y))) {
+  if (ability === "sovereign_siege_engine_strike" && armWorldbreakerRanking(state, deps)) {
+    // The best crater is picked and framed; the card steps through the rest.
+  } else if (!current || !validTargets.has(deps.keyFor(current.x, current.y))) {
     const first = [...validTargets][0];
     if (first) state.selected = deps.parseKey(first);
   }
@@ -278,6 +285,10 @@ export const handleCrystalTargetingClick = (
 ): void => {
   if (vis === "unexplored" || !clicked) return;
   state.selected = { x: wx, y: wy };
+  // The Worldbreaker Shot spends a 24h cooldown: the first tap on a target picks it (the card shows its
+  // crater and a Fire button), a second tap on the same tile fires.
+  const tappedKey = `${wx},${wy}`;
+  if (state.crystalTargeting.ability === "sovereign_siege_engine_strike" && state.crystalTargeting.validTargets.has(tappedKey) && pickWorldbreakerTarget(state, tappedKey)) return;
   if (execute(clicked)) return;
   if (vis === "visible") pushFeed(`${crystalTargetingTitle(state.crystalTargeting.ability)} can only target highlighted tiles.`, "combat", "warn");
 };

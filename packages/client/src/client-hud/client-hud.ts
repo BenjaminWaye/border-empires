@@ -69,7 +69,7 @@ type HudDeps = {
   parseKey: (key: string) => { x: number; y: number };
   selectedTile: () => Tile | undefined;
   requestTileDetailIfNeeded: (tile: Tile | undefined) => void;
-  actionFlow: Pick<ReturnType<typeof createClientActionFlow>, "renderTileActionMenu" | "tileMenuViewForTile" | "openSingleTileActionMenu">;
+  actionFlow: Pick<ReturnType<typeof createClientActionFlow>, "renderTileActionMenu" | "tileMenuViewForTile" | "openSingleTileActionMenu"> & Partial<Pick<ReturnType<typeof createClientActionFlow>, "executeCrystalTargeting">>;
   renderCaptureProgress: () => void;
   renderVictoryHoldAlert: () => void;
   renderTechChoiceGrid: () => string;
@@ -184,7 +184,7 @@ export const renderClientHud = (deps: HudDeps): void => {
 
   const replayPanelHtml = (): string => "";
 
-  renderTargetingOverlay(state, dom.targetingOverlayEl, { crystalTargetingTone, crystalTargetingTitle, clearCrystalTargeting, keyFor, parseKey, rerender: () => renderClientHud(deps), send: sendGameMessage, camera: { wrapX, wrapY, requestViewRefresh: () => requestViewRefresh(2, true) } });
+  renderTargetingOverlay(state, dom.targetingOverlayEl, { crystalTargetingTone, crystalTargetingTitle, clearCrystalTargeting, keyFor, parseKey, rerender: () => renderClientHud(deps), send: sendGameMessage, camera: { wrapX, wrapY, requestViewRefresh: () => requestViewRefresh(2, true) }, fire: () => { const target = selectedTile(); return Boolean(target && actionFlow.executeCrystalTargeting?.(target)); } });
 
   const selected = selectedTile();
   if (selected) requestTileDetailIfNeeded(selected);
