@@ -50,6 +50,16 @@ describe("Your empire fell: who took the land", () => {
     expect(landlessCauseText(undefined, nameOf)).toBeUndefined();
   });
 
+  // Playtest Run 7: the card said who, never when.
+  it("says when the empire fell", () => {
+    const state: Partial<AfcClientState> = {};
+    const now = 50 * 3_600_000;
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-4", fellAt: now - 3 * 3_600_000 } });
+    expect(landlessCauseText(state.houseLandlessCause, nameOf, now)).toBe("Your empire fell to House Vell 3h ago.");
+    expect(landlessCauseText({ fellAt: now - 3 * 3_600_000 }, nameOf, now)).toBe("Fell 3h ago.");
+    expect(landlessCauseText({ fellToPlayerId: "ai-4" }, nameOf, now)).toBe("Your empire fell to House Vell.");
+  });
+
   it("drops an earlier captor when a landless update carries no cause", () => {
     const state: Partial<AfcClientState> = {};
     applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-4" } });

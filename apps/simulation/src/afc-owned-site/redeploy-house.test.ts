@@ -109,7 +109,8 @@ describe("REDEPLOY_HOUSE", () => {
     const seen = collectEvents(runtime);
     setTopCaptor(runtime, "ai-4");
     knockOut(runtime, "player-1");
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4" });
+    // Playtest Run 7: the card says when, too.
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4", fellAt: expect.any(Number) });
 
     submitRedeployHouse(runtime, "player-1", "redeploy-1");
     await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
@@ -120,7 +121,7 @@ describe("REDEPLOY_HOUSE", () => {
     knockOut(runtime, "player-1");
 
     expect(owns(runtime, "player-1")).toBe(false);
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2" });
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2", fellAt: expect.any(Number) });
     expect(runtime.peekRespawnNoticeForPlayer("player-1")?.fellToPlayerId).toBe("ai-4");
   });
 
@@ -146,11 +147,11 @@ describe("REDEPLOY_HOUSE", () => {
     expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4" });
   });
 
-  it("sends an empty cause when nobody is known to have taken the land", () => {
+  it("sends only when the land fell when nobody is known to have taken it", () => {
     const runtime = buildRuntime(openGround());
     const seen = collectEvents(runtime);
     knockOut(runtime, "player-1");
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({});
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellAt: expect.any(Number) });
   });
 
   it("sends a landless House's Withdraw and redeploy through Redeploy, so it counts", async () => {

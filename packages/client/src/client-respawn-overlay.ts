@@ -36,7 +36,7 @@ const diagnosticsListHtml = (notice: PlayerRespawnNotice): string =>
 /** Elimination: one plain sentence and Show on map, not the recovery diagnostics. */
 const renderEmpireFellOverlay = (deps: RespawnOverlayDeps, notice: PlayerRespawnNotice): void => {
   const { state, overlayEl, renderHud, centerOnOwnedTile } = deps;
-  const message = empireFellMessage(notice, (playerId) => playerDisplayNameForOwnerFromState(state, playerId));
+  const message = empireFellMessage(notice, (playerId) => playerDisplayNameForOwnerFromState(state, playerId), Date.now());
   overlayEl.innerHTML = `
     <div class="respawn-backdrop" id="respawn-backdrop"></div>
     <div class="respawn-modal card" role="dialog" aria-modal="true" aria-labelledby="respawn-title">

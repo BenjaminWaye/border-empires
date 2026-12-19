@@ -28,7 +28,7 @@ export type RuntimePlayerStateUpdateContext = {
   mapHintsForPlayer?: (id: string) => import("./guide-town-lead/player-map-hints.js").PlayerMapHints;
   hasActiveOwnedAfc?: (playerId: string) => boolean;
   /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
-  pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "reasonCode" | "fellToPlayerId" | "withdrawn"> | undefined;
+  pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "at" | "reasonCode" | "fellToPlayerId" | "withdrawn"> | undefined;
   /** Who took the most of this player's land in the last 24h (elimination-captor.ts; the flip log survives a restart). */
   topCaptorOf: (playerId: string) => string | undefined;
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
@@ -63,18 +63,24 @@ const mapHintFields = (context: RuntimePlayerStateUpdateContext, playerId: strin
   return hints ? { relicMapHints: hints.relicMapHints, guideTownLead: hints.guideTownLead ?? null, guideCampLead: hints.guideCampLead ?? null } : {};
 };
 
+/** Why a landless House has no land: who took it and when, or its own withdrawal. */
+export type LandlessCause = { fellToPlayerId?: string; fellAt?: number; withdrawn?: true };
+
 /**
  * Who took a landless House's land, from its pending knock-out notice: `lastRespawnNoticeByPlayerId` only fills once
  * a Redeploy lands, so it would name the previous knock-out's captor. The notice is in memory only, and a House can
  * hold an `auth_recovery` one instead, so without an `eliminated` notice the persisted 24h flip log answers.
  * Sent on every landless update (empty when unknown) so the client never keeps an older one.
  */
-export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pendingRespawnNoticeFor" | "topCaptorOf">, playerId: string): { fellToPlayerId?: string; withdrawn?: true } => {
+export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pendingRespawnNoticeFor" | "topCaptorOf">, playerId: string): LandlessCause => {
   const pending = context.pendingRespawnNoticeFor(playerId);
   const knockOut = pending?.reasonCode === "eliminated" ? pending : undefined;
   if (knockOut?.withdrawn) return { withdrawn: true };
   const fellToPlayerId = knockOut?.fellToPlayerId ?? context.topCaptorOf(playerId);
-  return fellToPlayerId ? { fellToPlayerId } : {};
+  // When the knock-out happened, for the card's "5h ago" (Playtest Run 7: the card said who, never when). Only the
+  // in-memory notice knows it, so after a restart the card names the captor alone.
+  const fellAt = knockOut && Number.isFinite(knockOut.at) ? { fellAt: knockOut.at } : {};
+  return fellToPlayerId ? { fellToPlayerId, ...fellAt } : fellAt;
 };
 
 /**

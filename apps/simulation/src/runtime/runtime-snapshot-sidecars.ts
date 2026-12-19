@@ -30,7 +30,7 @@ export type FogMemory = {
   rememberedTiles: RememberedTileWire[];
   landless: boolean;
   /** Empty unless landless; always sent so it overwrites a cause the subscribe cache merged earlier. */
-  landlessCause: { fellToPlayerId?: string; withdrawn?: true };
+  landlessCause: { fellToPlayerId?: string; fellAt?: number; withdrawn?: true };
 };
 /** Built per reply in runtime-subscribe-stamp.ts; re-exported for runtime.ts, which is over the file-line cap. */
 export { fogMemoryForPlayer } from "./runtime-subscribe-stamp.js";

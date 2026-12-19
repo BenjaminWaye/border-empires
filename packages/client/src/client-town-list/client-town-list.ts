@@ -9,6 +9,7 @@ import { displayTownPopulationTierLabel, isOwnTownUngarrisoned, townPopulationTa
 import type { Tile } from "../client-types.js";
 import { openBuildSlotsForTown } from "./client-town-list-slots.js";
 import { townManpowerPerRefill } from "./client-town-list-manpower.js";
+import { emptyTownsHtml, type EmptyTownsStep } from "./client-town-empty-step.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 
 export type TownListSortKey = "gold" | "manpower" | "population" | "growth" | "slots";
@@ -149,8 +150,10 @@ const formatGrowth = (value: number): string => {
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}`;
 };
 
+/** `empty`: the next step shown with no town (client-town-empty-step.ts), worked out only then; its tap jumps like a row. */
 export const townListCardHtml = (
-  tiles: ReadonlyMap<string, Tile>, me: string, sort: TownListSort = currentSort, garrisoning?: { has(key: string): boolean }
+  tiles: ReadonlyMap<string, Tile>, me: string, sort: TownListSort = currentSort, garrisoning?: { has(key: string): boolean },
+  empty?: () => EmptyTownsStep | undefined
 ): string => {
   const rows = sortTownListRows(deriveTownListRows(tiles.values(), me, tiles, garrisoning), sort);
   const headers = SORT_COLUMNS.map(({ key, label }) => {
@@ -160,7 +163,7 @@ export const townListCardHtml = (
   }).join("");
   const body =
     rows.length === 0
-      ? '<div class="economy-line muted"><span>No towns yet</span></div>'
+      ? emptyTownsHtml(empty?.(), "data-town-list-jump", "economy-line muted")
       : rows
           .map(
             (row) => {

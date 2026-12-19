@@ -75,6 +75,14 @@ body.hud-v2-screen-open #side-panel { z-index: 47; }
 .v2s-biota { margin-left: 14px; cursor: help; }
 .v2s-meta-bad, .v2s-meta-bad b { color: var(--v2-red-hi); }
 .v2s-empty { padding: 18px; font-size: 14px; color: var(--v2-muted); text-align: center; }
+/* No towns: the town to take next (client-town-empty-step.ts). */
+.empty-towns-step {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 320px; margin: 12px auto 0; min-height: 44px;
+  padding: 10px 14px; border: 1px solid var(--v2-line, rgba(217, 173, 82, .4)); border-radius: 8px;
+  background: rgba(217, 173, 82, .12); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.empty-towns-step b { color: var(--v2-text, #f2e8d3); }
+.empty-towns-step small { color: var(--v2-muted); }
 
 /* ---- Frame: map darkened and blurred behind, header under the bubbles ---- */
 /* Near-solid behind the header (and the compact header under the bar): a town nameplate on the map read through the

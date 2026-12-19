@@ -5,6 +5,7 @@ import { focusCameraOnTile } from "../client-activity-dashboard/client-activity-
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonPlannedTileKeys } from "../client-town-growth/client-town-growth.js";
 import { bindTownListControls, townListCardHtml } from "../client-town-list/client-town-list.js";
+import { emptyTownsStep } from "../client-town-list/client-town-empty-step.js";
 
 export type HudTownsPanelDeps = {
   root: ParentNode;
@@ -24,7 +25,7 @@ export const renderHudTownsPanel = (state: ClientState, deps: HudTownsPanelDeps)
     return;
   }
   deps.panelEl.innerHTML = deps.safeHtml("townListCardHtml", deps.fallbackHtml, () =>
-    townListCardHtml(state.tiles, state.me, undefined, garrisonPlannedTileKeys(state))
+    townListCardHtml(state.tiles, state.me, undefined, garrisonPlannedTileKeys(state), () => emptyTownsStep(state))
   );
   bindTownListControls(deps.root, {
     rerender: deps.rerender,

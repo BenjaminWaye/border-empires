@@ -63,7 +63,16 @@ export const withoutTowns = (terms: DiplomacyTerms): DiplomacyTerms => {
 };
 
 export const townReturnHtml = (side: TownSide = "give"): string =>
-  `<div class="diplomacy-trade-towns" data-trade-towns="${side}" hidden><h4 class="diplomacy-trade-subhead">${side === "give" ? "Return a town" : "Ask for a town back"}</h4><div class="diplomacy-trade-goods" data-trade-town-list="${side}"></div></div>`;
+  `<div class="diplomacy-trade-towns" data-trade-towns="${side}" hidden><h4 class="diplomacy-trade-subhead">${side === "give" ? "Return a town" : "Ask for a town back"}</h4><p class="diplomacy-trade-towns-reason" data-trade-town-reason="${side}" hidden></p><div class="diplomacy-trade-goods" data-trade-town-list="${side}"></div></div>`;
+
+/**
+ * Why this side's town rows are off, shown under the subhead (Playtest Run 7: "Ask for a town back" was greyed out
+ * with its reason only in a hover tooltip, which phones never show). Undefined when the rows can be pressed.
+ */
+export const townReturnDisabledReason = (kind: TradeKind, side: TownSide, full: boolean): string | undefined => {
+  if (!townsAllowedFor(kind, side)) return side === "give" ? "Only in a truce, or a gift to an AI" : "Only in a truce deal";
+  return full ? `Up to ${MAX_TOWNS_PER_DEAL} towns a deal` : undefined;
+};
 
 const townRowHtml = (town: ReturnableTown, side: TownSide, chosen: boolean, disabled: boolean): string =>
   `<button type="button" class="diplomacy-trade-good" data-trade-town="${townRefKey(town)}" data-trade-town-side="${side}" aria-pressed="${chosen}" data-chosen="${chosen}"${disabled ? " disabled" : ""}>
@@ -84,6 +93,12 @@ export const renderTownReturn = (overlay: HTMLElement, view: { towns: readonly R
   const full = chosen.size >= MAX_TOWNS_PER_DEAL;
   const allowed = townsAllowedFor(view.kind, side);
   section.title = allowed ? "" : side === "give" ? "Towns are returned only in a truce, or as a gift to an AI empire." : "Towns are asked back only in a truce.";
+  const reason = overlay.querySelector<HTMLElement>(`[data-trade-town-reason="${side}"]`);
+  if (reason) {
+    const text = townReturnDisabledReason(view.kind, side, full) ?? "";
+    reason.textContent = text;
+    reason.hidden = !text;
+  }
   list.innerHTML = view.towns.map((town) => {
     const isChosen = chosen.has(townRefKey(town));
     return townRowHtml(town, side, isChosen, !isChosen && (!allowed || full));

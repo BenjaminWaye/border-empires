@@ -16,6 +16,8 @@ import { isTownGrowthPaused } from "../client-town-growth/client-town-growth.js"
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { empireBiota } from "../client-town-biota/client-empire-biota.js";
+import { emptyTownsStep } from "../client-town-list/client-town-empty-step.js";
+import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 
 /** How long "Set every town" waits for its confirming second press. */
 const CONFIRM_ALL_MS = 4_000;
@@ -76,7 +78,7 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const rows = previousOrder ? [...sorted].sort((a, b) => (rank.get(`${a.x},${a.y}`) ?? Infinity) - (rank.get(`${b.x},${b.y}`) ?? Infinity)) : sorted;
   built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows };
   writeHtml("v2s-head-right", townsBannerHtml(rows, biota));
-  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows)));
+  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state) : undefined));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.
   for (const row of rows) {
@@ -124,6 +126,15 @@ export const townsClick = (deps: HudV2Deps, target: Element, closeList: () => vo
       }
     }
     renderTownsScreen(deps, { force: true, keepOrder: true });
+    return true;
+  }
+  // With no town: the town to take (or ground to explore) opens its own tile menu, which does the action.
+  const next = target.closest<HTMLElement>("[data-v2-towns-next]");
+  if (next) {
+    const [nx, ny] = (next.dataset.v2TownsNext ?? "").split(",").map(Number);
+    if (nx === undefined || ny === undefined || !Number.isFinite(nx) || !Number.isFinite(ny)) return true;
+    closeList();
+    focusTileAndOpenMenu(deps, nx, ny);
     return true;
   }
   const sortButton = target.closest<HTMLElement>("[data-v2-towns-sort]");

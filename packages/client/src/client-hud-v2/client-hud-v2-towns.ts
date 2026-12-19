@@ -7,6 +7,7 @@ import { formatOpenSlots, formatTownCoinPerDay, townRowWarning, type TownListRow
 import { townsFocusBarHtml, townsFocusCellHtml, type TownsFocusView } from "./client-hud-v2-towns-focus.js";
 import { hasUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { empireBiotaHint, empireBiotaStatusText, hasEmpireBiota, type EmpireBiota } from "../client-town-biota/client-empire-biota.js";
+import { emptyTownsHtml, type EmptyTownsStep } from "../client-town-list/client-town-empty-step.js";
 
 const COLUMNS: Array<{ key: TownListSortKey; label: string; title: string }> = [
   { key: "gold", label: "Coin/day", title: "Coin per day" },
@@ -33,9 +34,12 @@ export const townsBannerHtml = (rows: readonly TownListRow[], biota?: EmpireBiot
   return `${towns}<span class="v2s-meta v2s-biota${tone}" title="${esc(empireBiotaHint(biota))}">Biota <b>${esc(empireBiotaStatusText(biota))}</b></span>`;
 };
 
-/** `focus`, when given, adds the Focus column and the "Set every town" bar (client-hud-v2-towns-focus.ts). */
-export const townsBodyHtml = (rows: readonly TownListRow[], sort: TownListSort, focus?: TownsFocusView): string => {
-  if (rows.length === 0) return `<div class="v2s-empty">No towns yet</div>`;
+/**
+ * `focus`, when given, adds the Focus column and the "Set every town" bar (client-hud-v2-towns-focus.ts).
+ * `empty` is the next step shown with no town (client-town-empty-step.ts).
+ */
+export const townsBodyHtml = (rows: readonly TownListRow[], sort: TownListSort, focus?: TownsFocusView, empty?: EmptyTownsStep): string => {
+  if (rows.length === 0) return emptyTownsHtml(empty, "data-v2-towns-next", "v2s-empty");
   const head = COLUMNS.map(({ key, label, title }) => {
     const active = sort.key === key;
     const arrow = active ? (sort.descending ? " ▼" : " ▲") : "";
