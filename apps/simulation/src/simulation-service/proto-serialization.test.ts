@@ -198,6 +198,16 @@ describe("streamsWithoutSubscriber", () => {
     expect(streamsWithoutSubscriber(rejected)).toBe(true);
   });
 
+  // Regression: the Worldbreaker Shot announcement and its crater/scorch marks
+  // are "__broadcast__" player messages, which no one subscribes as, so they
+  // were dropped and the shot played no animation for anyone.
+  it("streams __broadcast__ player messages", () => {
+    const announcement = { eventType: "PLAYER_MESSAGE", commandId: "cmd-1:bc", playerId: "__broadcast__", messageType: "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT", payloadJson: "{}" } as SimulationEvent;
+    const scorch = { eventType: "PLAYER_MESSAGE", commandId: "cmd-1:crater", playerId: "__broadcast__", messageType: "SCORCH_MARKS", payloadJson: "{}" } as SimulationEvent;
+    expect(streamsWithoutSubscriber(announcement)).toBe(true);
+    expect(streamsWithoutSubscriber(scorch)).toBe(true);
+  });
+
   it("keeps other events subscriber-only", () => {
     const resolved = { eventType: "COMMAND_RESOLVED", commandId: "cmd-1", playerId: "ai-1" } as SimulationEvent;
     const message = { eventType: "PLAYER_MESSAGE", commandId: "diplomacy-settle:abc", playerId: "ai-1", messageType: "PLAYER_UPDATE", payloadJson: "{}" } as SimulationEvent;
