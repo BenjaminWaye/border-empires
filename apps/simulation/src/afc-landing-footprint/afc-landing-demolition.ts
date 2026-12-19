@@ -1,4 +1,4 @@
-import type { AfcLandingPlan } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY, type AfcLandingPlan } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { capturedFort } from "../capture-structures/capture-structures.js";
 import { withSuperTileOwnership } from "../landmark-super-tile/landmark-super-tile.js";
@@ -39,14 +39,15 @@ export const demolishForAfcLanding = (
 };
 
 /**
- * Hands every hostile fort in the landing zone to the AFC's builder with its tile, as a capture does
- * (capturedFort); a landing never destroys a fort (owner decision 2026-12-19). A fort tile doesn't
- * follow the AFC's ownership through the super-tile sync, so it takes the centre's owner here, after
- * the AFC is written. Returns the keys it changed and the Houses that lost a fort.
+ * Brings every fort tile of the landing zone onto the AFC: a landing never destroys a fort (owner
+ * decision 2026-12-19). A fort tile doesn't follow the AFC's ownership through the super-tile sync,
+ * so after the AFC is written each one takes the centre's owner and ownership state here. A hostile
+ * fort changes hands as on capture (capturedFort); the builder's own fort is kept as it is, and its
+ * tile is settled with the AFC even if it was frontier, unclaimed or held by a rival. Returns the
+ * keys it changed and the Houses that lost a fort or its tile.
  */
 export const captureFortsForAfcLanding = (
   context: AfcLandingDemolitionContext,
-  plan: Pick<AfcLandingPlan, "captureForts">,
   centreKey: string,
   builderId: string,
   now: number,
@@ -56,15 +57,19 @@ export const captureFortsForAfcLanding = (
   const tileKeys: string[] = [];
   const ownerIds = new Set<string>();
   if (!centre || centre.ownerId !== builderId) return { tileKeys, ownerIds };
-  for (const entry of plan.captureForts) {
-    const key = simulationTileKey(entry.x, entry.y);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const key = simulationTileKey(wrapX(centre.x + dx, WORLD_WIDTH), wrapY(centre.y + dy, WORLD_HEIGHT));
     const tile = context.tiles.get(key);
-    if (!tile?.fort || tile.fort.ownerId === builderId) continue;
-    context.replaceTileState(key, { ...withSuperTileOwnership(tile, centre), fort: capturedFort(tile, builderId, now), sabotage: undefined }, commandId);
+    if (!tile?.fort || tile.terrain !== "LAND") continue;
+    const ownFort = tile.fort.ownerId === builderId;
+    const inStep = tile.ownerId === builderId && tile.ownershipState === centre.ownershipState;
+    if (ownFort && inStep) continue;
+    const owned = key === centreKey ? tile : withSuperTileOwnership(tile, centre);
+    context.replaceTileState(key, { ...owned, ...(ownFort ? {} : { fort: capturedFort(tile, builderId, now), sabotage: undefined }) }, commandId);
     tileKeys.push(key);
-    if (entry.ownerId) ownerIds.add(entry.ownerId);
+    if (!ownFort) ownerIds.add(tile.fort.ownerId);
     if (tile.ownerId && tile.ownerId !== builderId) ownerIds.add(tile.ownerId);
   }
-  if (tileKeys.length > 0) runtimeLogInfo({ event: "afc_landing_captured_forts", commandId, tileKeys }, "AFC landing captured forts");
+  if (tileKeys.length > 0) runtimeLogInfo({ event: "afc_landing_fort_tiles", commandId, tileKeys }, "AFC landing brought fort tiles onto the AFC");
   return { tileKeys, ownerIds };
 };

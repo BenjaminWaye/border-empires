@@ -96,4 +96,29 @@ describe("AFC landing strike", () => {
     expect(JSON.stringify(town.rejection())).toContain("A town is inside the 3×3 landing zone");
     expect(town.at(16, 16)?.economicStructureJson).toContain("RELAY_BEACON");
   });
+
+  // Review of #3350: every fort tile in the landing zone joins the AFC; a half-built rival fort goes.
+  it("settles your own frontier fort tile, claims your fort on a rival's tile, and destroys an unfinished rival fort", async () => {
+    const f = fixture([
+      { x: 14, y: 14, ownershipState: "FRONTIER", fort: { ownerId: "p", status: "active", variant: "PALISADE" } },
+      { x: 16, y: 16, ownerId: "r", ownershipState: "SETTLED", fort: { ownerId: "p", status: "active", variant: "FORT" } },
+      { x: 14, y: 16, ownerId: "r", ownershipState: "SETTLED", fort: { ownerId: "r", status: "under_construction", variant: "PALISADE" } }
+    ]);
+    await f.build();
+    expect(f.rejected()).toBe(false);
+    expect(f.at(14, 14)).toMatchObject({ ownerId: "p", ownershipState: "SETTLED" });
+    expect(f.at(14, 14)?.fortJson).toContain('"variant":"PALISADE"');
+    expect(f.at(16, 16)).toMatchObject({ ownerId: "p", ownershipState: "SETTLED" });
+    expect(f.at(16, 16)?.fortJson).toContain('"variant":"FORT"');
+    expect(f.at(14, 16)?.fortJson).toBeUndefined();
+    expect(f.at(14, 16)).toMatchObject({ ownerId: "p" });
+  });
+
+  it("refreshes the House whose fort stood on the builder's own land", async () => {
+    const f = fixture([{ x: 14, y: 14, fort: { ownerId: "r", status: "active", variant: "PALISADE" } }]);
+    await f.build();
+    expect(f.rejected()).toBe(false);
+    expect(JSON.parse(f.at(14, 14)?.fortJson ?? "{}")).toMatchObject({ ownerId: "p" });
+    expect(f.playerUpdateFor("r")).toBe(true);
+  });
 });

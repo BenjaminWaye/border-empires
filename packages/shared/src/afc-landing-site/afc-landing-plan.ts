@@ -12,7 +12,7 @@ import type { AfcFootprintTile } from "./afc-landing-site.js";
  * Spawn, respawn and Orbital Drop Clearance sites keep the plain isAfcFootprintClear rule.
  */
 
-type PlanStructure = { ownerId?: string | undefined; type?: string | undefined } | undefined;
+type PlanStructure = { ownerId?: string | undefined; type?: string | undefined; status?: string | undefined; variant?: string | undefined; upgradingFrom?: string | undefined } | undefined;
 
 export interface AfcLandingPlanTile extends AfcFootprintTile {
   x: number;
@@ -41,8 +41,8 @@ export interface AfcLandingPlan {
   blocker?: AfcLandingBlocker;
   /** Buildings the landing destroys, the builder's own included. Never a fort. */
   demolish: AfcLandingDemolition[];
-  /** Hostile forts in the footprint that become the builder's, as on capture. */
-  captureForts: Array<{ x: number; y: number; ownerId: string | undefined }>;
+  /** Hostile forts in the footprint that become the builder's with their tiles; `variant` is the tier that stands. */
+  captureForts: Array<{ x: number; y: number; ownerId: string | undefined; variant: string | undefined }>;
   /** Footprint tiles held by another House that become the builder's. */
   seize: Array<{ x: number; y: number; ownerId: string }>;
 }
@@ -106,7 +106,13 @@ export function planAfcLanding(
       if (kind === "fort") {
         if (structureOwner !== builderId) {
           touchesRival = true;
-          plan.captureForts.push({ x: tile.x, y: tile.y, ownerId: structureOwner });
+          // A first build still under way has nothing standing to capture, so it goes like any
+          // unfinished building; an upgrade under way leaves its previous tier standing.
+          if (structure.status === "under_construction" && !structure.upgradingFrom) {
+            plan.demolish.push({ x: tile.x, y: tile.y, kind, ownerId: structureOwner, type: undefined });
+          } else {
+            plan.captureForts.push({ x: tile.x, y: tile.y, ownerId: structureOwner, variant: structure.upgradingFrom ?? structure.variant });
+          }
         }
         continue;
       }

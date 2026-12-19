@@ -20,7 +20,7 @@ describe("planAfcLanding", () => {
     ]), 10, 10, "me", hostile);
     expect(plan.blocker).toBeUndefined();
     expect(plan.demolish.map(({ x, y, kind }) => `${x},${y}:${kind}`).sort()).toEqual(["11,10:economicStructure", "9,10:observatory"]);
-    expect(plan.captureForts).toEqual([{ x: 11, y: 11, ownerId: "r" }]);
+    expect(plan.captureForts).toEqual([{ x: 11, y: 11, ownerId: "r", variant: undefined }]);
     expect(plan.seize.map(({ x, y }) => `${x},${y}`).sort()).toEqual(["11,10", "11,11"]);
   });
 
@@ -42,6 +42,18 @@ describe("planAfcLanding", () => {
   it("never destroys a fort: yours stay anywhere in the footprint", () => {
     const plan = planAfcLanding(world([{ x: 10, y: 10, fort: { ownerId: "me" } }, { x: 11, y: 11, fort: { ownerId: "me" } }]), 10, 10, "me", hostile);
     expect(plan).toMatchObject({ demolish: [], captureForts: [], seize: [] });
+  });
+
+  // Review of #3350: a first build still under way has nothing standing to capture.
+  it("lists an unfinished rival fort as destroyed and an upgrading one as captured at its standing tier", () => {
+    const building = planAfcLanding(world([{ x: 11, y: 10, ownerId: "r", fort: { ownerId: "r", status: "under_construction", variant: "PALISADE" } }]), 10, 10, "me", hostile);
+    expect(building).toMatchObject({ captureForts: [], demolish: [{ x: 11, y: 10, kind: "fort" }] });
+    const upgrading = planAfcLanding(world([{ x: 11, y: 10, ownerId: "r", fort: { ownerId: "r", status: "under_construction", variant: "FORT", upgradingFrom: "PALISADE" } }]), 10, 10, "me", hostile);
+    expect(upgrading).toMatchObject({ demolish: [], captureForts: [{ x: 11, y: 10, variant: "PALISADE" }] });
+  });
+
+  it("won't capture an ally's fort, even standing on your own land", () => {
+    expect(planAfcLanding(world([{ x: 11, y: 10, ownerId: "me", fort: { ownerId: "ally" } }]), 10, 10, "me", (id) => id === "ally").blocker).toBe("treaty");
   });
 
   it("won't capture an ally's fort or a shielded rival fort", () => {

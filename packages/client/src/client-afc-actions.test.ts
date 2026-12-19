@@ -126,7 +126,7 @@ describe("Build AFC on empty land", () => {
     expect(buildAfcActionForTile(richState([withModules(6), fortified, neighbour]), fortified, availability)).toMatchObject({ id: "build_afc", disabled: false, detail: expect.not.stringContaining("⚠") });
     const rival = { ...plain(11), ownerId: "rival", fort: { ownerId: "rival", status: "active", variant: "THUNDER_BASTION" } } as Tile;
     const action = buildAfcActionForTile(richState([withModules(6), fortified, rival]), fortified, availability);
-    expect(action?.detail).toContain("captures Rival's Fort");
+    expect(action?.detail).toContain("⚠ Captures Rival's Thunder Bastion");
     expect(action?.detail).not.toContain("Destroys");
   });
 

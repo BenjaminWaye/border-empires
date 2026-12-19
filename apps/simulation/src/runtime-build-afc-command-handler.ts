@@ -51,7 +51,7 @@ export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: Dom
   const { frontierDecayAt: _decayAt, frontierDecayKind: _decayKind, captureHoldUntil: _hold, ...siteTile } = context.tiles.get(tileKey) ?? tile;
   const afcTile: DomainTileState = { ...siteTile, ownershipState: "SETTLED", afc: { ownerId: actor.id, status: "active", activatedAt: context.now() } };
   context.replaceTileState(tileKey, afcTile, commandId);
-  const captured = plan ? captureFortsForAfcLanding(context, plan, tileKey, actor.id, context.now(), commandId) : { tileKeys: [], ownerIds: new Set<string>() };
+  const captured = plan ? captureFortsForAfcLanding(context, tileKey, actor.id, context.now(), commandId) : { tileKeys: [], ownerIds: new Set<string>() };
   if (replacement) {
     // Restoring the lost capacity must not refill it as a newly acquired source.
     actor.manpowerCapSnapshot = context.playerManpowerCap(actor);
@@ -65,7 +65,7 @@ export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: Dom
   // Every House that lost a building or land here gets a fresh player state (tile count, income, slots).
   const losers = new Set([...demolished.ownerIds, ...captured.ownerIds, ...(plan?.seize ?? []).map((entry) => entry.ownerId)]);
   for (const ownerId of losers) if (ownerId !== actor.id && context.players.has(ownerId)) context.emitPlayerStateUpdate({ playerId: ownerId, commandId });
-  if (plan && (plan.demolish.length > 0 || plan.seize.length > 0 || plan.captureForts.length > 0)) context.flushReachUpdates(`reach-update:${commandId}`);
+  if (plan && (plan.demolish.length > 0 || plan.seize.length > 0 || captured.tileKeys.length > 0)) context.flushReachUpdates(`reach-update:${commandId}`);
   // A new AFC opens 8 slots: call down any module copies that were waiting for one.
   const delivery = afcModuleDeliveryContextFor(context);
   rebalanceOverfullAfcs(context, delivery, actor.id, commandId);
