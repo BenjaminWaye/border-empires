@@ -3,7 +3,7 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { describe, expect, it, vi } from "vitest";
 
-import { alignLandmarkSuperTiles, createLandmarkSuperTileSync, footprintHeldByRival, superTileActionTarget, withSuperTileOwnership } from "./landmark-super-tile.js";
+import { alignLandmarkSuperTiles, createLandmarkSuperTileSync, superTileActionTarget, withSuperTileOwnership } from "./landmark-super-tile.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
 
@@ -110,8 +110,6 @@ describe("AFC/relic super tile", () => {
   it("aligns the footprint when an AFC is built on an already-owned tile and drops a stale muster", () => {
     const tiles = footprintWorld(land(10, 10, { ownerId: "p1", ownershipState: "SETTLED" }));
     tiles.set("9,10", land(9, 10, { ownerId: "p2", ownershipState: "SETTLED", muster: { ownerId: "p2", amount: 5 } as DomainTileState["muster"] }));
-    expect(footprintHeldByRival(tiles, 10, 10, "p1")).toBe(true);
-    expect(footprintHeldByRival(tiles, 20, 20, "p1")).toBe(false);
     const { write } = syncedWorld(tiles);
     write("10,10", { ...tiles.get("10,10")!, afc: { ownerId: "p1", status: "active" } as DomainTileState["afc"] }, "afc-build");
     expect(ownerGrid(tiles, 10, 10, 1)).toEqual(Array(9).fill("p1"));

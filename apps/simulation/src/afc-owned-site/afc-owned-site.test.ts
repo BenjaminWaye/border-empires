@@ -13,7 +13,7 @@ it("never substitutes neighbouring neutral land when the AI has no owned landing
     ["11,10", { x: 11, y: 10, terrain: "LAND" }]
   ]);
   const actor = buildPlayer("p", { isAi: true, points: 100 });
-  const context = { tiles, summaryForPlayer: () => summary, now: () => 1000, locksByTile: new CombatLockIndex(), afcGlobalLosses: () => 1 };
+  const context = { tiles, players: new Map([["p", actor]]), summaryForPlayer: () => summary, now: () => 1000, locksByTile: new CombatLockIndex(), afcGlobalLosses: () => 1 };
   expect(planAiAfcReplacement(context, actor)).toBeUndefined();
   expect(tiles.get("11,10")?.ownerId).toBeUndefined();
   expect(actor.points).toBe(100);

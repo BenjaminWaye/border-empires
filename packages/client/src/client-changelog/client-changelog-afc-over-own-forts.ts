@@ -3,10 +3,12 @@ import type { ClientChangelogEntry } from "./client-changelog-data.js";
 export const AFC_OVER_OWN_FORTS_ENTRY: ClientChangelogEntry = {
   createdAt: 1797670949098,
   introducedIn: "2026.12.19",
-  title: "Build AFC over your own Palisades",
-  why: "A Palisade or Fort can stand on an AFC, but a tile holding one, or with one next to it, couldn't take a new AFC, so Build AFC simply never showed up there.",
+  title: "AFC landings clear their own ground",
+  why: "A Palisade, Relay Beacon or any other building on or next to the tile you picked stopped Build AFC, and the button just didn't show up.",
   changes: [
-    "Build AFC and replacement AFCs now land on a tile holding your own Palisade or Fort, and next to your own forts. The forts stay where they are.",
-    "Another player's fort, and any other building or resource, still blocks the landing spot and the 8 tiles around it."
+    "Build AFC and replacement AFCs now blow up every building in their 3×3 landing zone, yours and hostile Houses' alike. Your own Palisades and Forts stay.",
+    "Hostile land in the landing zone becomes yours, so a new AFC can take out a rival's Relay Beacon on your border.",
+    "Towns, docks, resources, Great Projects, relics, other AFCs and any ally's or truce partner's land still block the landing. Build AFC now shows which one instead of disappearing.",
+    "Before you confirm, the button and the placement bar list what the landing destroys and whose land it takes."
   ]
 };

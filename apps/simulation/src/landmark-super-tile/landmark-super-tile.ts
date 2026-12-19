@@ -1,4 +1,4 @@
-import { followsLandmarkOwnership, landmarkFootprintCentre, landmarkSuperTileAt, landmarkSuperTileMembers, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { landmarkFootprintCentre, landmarkSuperTileAt, landmarkSuperTileMembers } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 
@@ -37,15 +37,6 @@ export const withSuperTileOwnership = (member: DomainTileState, source: DomainTi
  */
 export const superTileActionTarget = (tiles: TileLookup, tile: DomainTileState): DomainTileState =>
   landmarkSuperTileAt(tiles, tile.x, tile.y)?.centre ?? tile;
-
-/** Whether a 3×3 AFC footprint at (x, y) holds plain land another player owns (an AFC must not seize it). */
-export const footprintHeldByRival = (tiles: TileLookup, x: number, y: number, playerId: string): boolean => {
-  for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-    const tile = tiles.get(simulationTileKey(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT)));
-    if (tile?.ownerId && tile.ownerId !== playerId && followsLandmarkOwnership(tile)) return true;
-  }
-  return false;
-};
 
 export type LandmarkSuperTileSyncContext = {
   tiles: TileLookup;

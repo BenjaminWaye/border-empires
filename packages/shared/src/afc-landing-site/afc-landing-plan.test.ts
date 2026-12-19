@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { WORLD_WIDTH } from "../config.js";
+import { isGreatProjectStructureType, planAfcLanding, type AfcLandingPlanTile } from "./afc-landing-plan.js";
+
+const world = (extra: Array<Partial<AfcLandingPlanTile> & { x: number; y: number }>) => {
+  const tiles = new Map(extra.map((tile) => [`${tile.x},${tile.y}`, { terrain: "LAND", ...tile } as AfcLandingPlanTile]));
+  return (x: number, y: number): AfcLandingPlanTile => tiles.get(`${x},${y}`) ?? { x, y, terrain: "LAND", ownerId: "me" };
+};
+const hostile = () => false;
+
+// Owner decision 2026-12-19: Build AFC blows up buildings in its footprint and takes hostile land there.
+describe("planAfcLanding", () => {
+  it("blows up hostile and own buildings, keeps own forts, takes hostile land, and flattens mountains", () => {
+    const plan = planAfcLanding(world([
+      { x: 11, y: 10, ownerId: "r", economicStructure: { ownerId: "r", type: "RELAY_BEACON" } },
+      { x: 9, y: 10, ownerId: "me", observatory: { ownerId: "me" } },
+      { x: 10, y: 10, ownerId: "me", fort: { ownerId: "me" } },
+      { x: 11, y: 11, ownerId: "r", fort: { ownerId: "r" } },
+      { x: 9, y: 9, terrain: "MOUNTAIN" }
+    ]), 10, 10, "me", hostile);
+    expect(plan.blocker).toBeUndefined();
+    expect(plan.demolish.map(({ x, y, kind }) => `${x},${y}:${kind}`).sort()).toEqual(["11,10:economicStructure", "11,11:fort", "9,10:observatory"]);
+    expect(plan.seize.map(({ x, y }) => `${x},${y}`).sort()).toEqual(["11,10", "11,11"]);
+  });
+
+  it("is blocked by towns, docks, resources, Great Projects, water, relics, AFCs and friendly Houses", () => {
+    const cases: Array<[Partial<AfcLandingPlanTile>, string]> = [
+      [{ town: {} }, "town"], [{ dockId: "d" }, "dock"], [{ resource: "FARM" }, "resource"],
+      [{ economicStructure: { ownerId: "me", type: "AEGIS_DOME" } }, "monument"],
+      [{ economicStructure: { ownerId: "me", type: "ASTRAL_DOCK_PART_2" } }, "monument"],
+      [{ terrain: "SEA" }, "water"], [{ ownerId: "ally" }, "treaty"]
+    ];
+    for (const [patch, blocker] of cases) {
+      expect(planAfcLanding(world([{ x: 11, y: 10, ...patch }]), 10, 10, "me", (id) => id === "ally").blocker).toBe(blocker);
+    }
+    expect(planAfcLanding(world([{ x: 12, y: 12, naturalWonder: {} }]), 10, 10, "me", hostile).blocker).toBe("relic");
+    expect(planAfcLanding(world([{ x: WORLD_WIDTH - 1, y: 10, afc: {} }]), 1, 10, "me", hostile).blocker).toBe("afc");
+  });
+
+  it("never touches an ally's building, even on the builder's own land", () => {
+    expect(planAfcLanding(world([{ x: 11, y: 10, ownerId: "me", siegeBattery: { ownerId: "ally" } }]), 10, 10, "me", (id) => id === "ally").blocker).toBe("treaty");
+  });
+
+  it("names Great Project parts and monuments", () => {
+    expect(isGreatProjectStructureType("IMPERIAL_EXCHANGE_PART_3")).toBe(true);
+    expect(isGreatProjectStructureType("RELAY_BEACON")).toBe(false);
+  });
+});

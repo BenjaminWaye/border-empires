@@ -3,6 +3,7 @@ import { canBuildPlacementStructure } from "../client-structure-effects/client-s
 import type { ClientState } from "../client-state/client-state.js";
 import type { OptimisticStructureKind, Tile } from "../client-types.js";
 import { isValidAfcLandingTile } from "../client-afc-actions.js";
+import { afcLandingBlockerText, afcLandingWarningText, clientAfcLandingPlan } from "../client-afc-landing-plan/client-afc-landing-plan.js";
 import { afcCallDownChargesForState, afcCallDownPlacementCopy, afcCallDownProblemForTile } from "../client-afc-call-down/client-afc-call-down.js";
 import type { TapConfirmButton } from "../client-tap-confirm-button/client-tap-confirm-button.js";
 import { isRelayBeaconPlacementTarget, relayBeaconPlacementCostLabel } from "../client-relay-beacon-placement/client-relay-beacon-placement.js";
@@ -61,7 +62,8 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     if (structureType === "AFC") {
       const tile = state.tiles.get(deps.keyFor(x, y));
       if (!isPlacementValidForTile(tile)) {
-        deps.pushFeed("Your new AFC needs empty land you control.", "combat", "warn");
+        const plan = clientAfcLandingPlan(state, tile);
+        deps.pushFeed(plan?.blocker ? `Can't land an AFC here: ${afcLandingBlockerText(plan)}.` : "Your new AFC needs land you control, outside a capture hold.", "combat", "warn");
         cancelBuildingPlacement();
         return;
       }
@@ -129,7 +131,10 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     const reach = valid ? beaconNewReachLabel(beaconReachExpansionCached(state, state.buildingPlacement.x, state.buildingPlacement.y).tiles.length) : "";
     // "reach" and "m.p." are explained on first sight for a newcomer (client-hud-explain-first-sight.ts).
     setFirstSight(deps.placementLabelEl, firstSightCostKey(reach) ?? firstSightCostKey(cost));
-    deps.placementLabelEl.textContent = `Placing ${name}${cost ? ` (${cost})` : ""}${reach ? ` · ${reach}` : ""} — click a tile to move, then confirm`;
+    // An AFC landing blows up what's in its footprint: say so before the player confirms (owner decision 2026-12-19).
+    const afcPlan = st === "AFC" ? clientAfcLandingPlan(state, placementTile) : undefined;
+    const afcWarning = afcPlan && !afcPlan.blocker ? afcLandingWarningText(state, afcPlan) : "";
+    deps.placementLabelEl.textContent = `Placing ${name}${cost ? ` (${cost})` : ""}${reach ? ` · ${reach}` : ""}${afcWarning ? ` · ⚠ ${afcWarning}` : ""} — click a tile to move, then confirm`;
     deps.placementOverlayEl.style.display = "flex";
     if (st !== "RELAY_BEACON") return;
     if (anchor) deps.confirmPrompt?.notePoint?.(anchor.x, anchor.y);

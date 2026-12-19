@@ -1,0 +1,103 @@
+import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
+import { wrapX, wrapY } from "../math/math.js";
+import { MONUMENTAL_STRUCTURE_TYPES } from "../types.js";
+import type { AfcFootprintTile } from "./afc-landing-site.js";
+
+/**
+ * What a player-placed AFC (Build AFC or a paid replacement) does to its 3×3 footprint.
+ * Owner decision 2026-12-19: the landing blows up buildings in the way (yours and hostile Houses',
+ * never an ally's or truce partner's) and takes rival land in the footprint, like a strike; your own
+ * forts stay. Towns, docks, resources, Great Projects, relics and other AFCs still block.
+ * Spawn, respawn and Orbital Drop Clearance sites keep the plain isAfcFootprintClear rule.
+ */
+
+type PlanStructure = { ownerId?: string | undefined; type?: string | undefined } | undefined;
+
+export interface AfcLandingPlanTile extends AfcFootprintTile {
+  x: number;
+  y: number;
+  ownerId?: string | undefined;
+  fort?: PlanStructure;
+  observatory?: PlanStructure;
+  siegeBattery?: PlanStructure;
+  economicStructure?: PlanStructure;
+}
+
+export type AfcLandingStructureKind = "fort" | "observatory" | "siegeBattery" | "economicStructure";
+
+export interface AfcLandingDemolition {
+  x: number;
+  y: number;
+  kind: AfcLandingStructureKind;
+  ownerId: string | undefined;
+  /** economicStructure type; undefined for forts, Aether Towers and siege batteries. */
+  type: string | undefined;
+}
+
+export type AfcLandingBlocker = "afc" | "relic" | "water" | "town" | "dock" | "resource" | "monument" | "treaty";
+
+export interface AfcLandingPlan {
+  blocker?: AfcLandingBlocker;
+  /** Buildings the landing destroys, the builder's own included. */
+  demolish: AfcLandingDemolition[];
+  /** Footprint tiles held by another House that become the builder's. */
+  seize: Array<{ x: number; y: number; ownerId: string }>;
+}
+
+export const AFC_LANDING_BLOCKER_TEXT: Record<AfcLandingBlocker, string> = {
+  afc: "Too close to another AFC",
+  relic: "Too close to a relic",
+  water: "Water inside the 3×3 landing zone",
+  town: "A town is inside the 3×3 landing zone",
+  dock: "A dock is inside the 3×3 landing zone",
+  resource: "A resource is inside the 3×3 landing zone",
+  monument: "A Great Project is inside the 3×3 landing zone",
+  treaty: "An ally's or truce partner's land is inside the 3×3 landing zone"
+};
+
+const MONUMENT_TYPES: ReadonlySet<string> = new Set(MONUMENTAL_STRUCTURE_TYPES);
+
+export const isGreatProjectStructureType = (type: string | undefined): boolean =>
+  Boolean(type && (MONUMENT_TYPES.has(type) || /_PART_\d+$/.test(type)));
+
+const KINDS: readonly AfcLandingStructureKind[] = ["fort", "observatory", "siegeBattery", "economicStructure"];
+
+/**
+ * @param friendly true for an owner whose land and buildings the builder may not touch (ally or
+ *   truce partner). Never called for the builder or for an unowned tile.
+ */
+export function planAfcLanding(
+  getTile: (x: number, y: number) => AfcLandingPlanTile | undefined,
+  x: number,
+  y: number,
+  builderId: string,
+  friendly: (ownerId: string) => boolean
+): AfcLandingPlan {
+  const plan: AfcLandingPlan = { demolish: [], seize: [] };
+  const block = (blocker: AfcLandingBlocker): AfcLandingPlan => ({ blocker, demolish: [], seize: [] });
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const tile = getTile(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT));
+    if (!tile) continue; // Unknown client tiles are checked authoritatively by the simulation.
+    if (tile.afc) return block("afc");
+    if (tile.naturalWonder) return block("relic");
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) continue;
+    if (tile.terrain !== "LAND" && tile.terrain !== "MOUNTAIN") return block("water");
+    if (tile.town) return block("town");
+    if (tile.dockId) return block("dock");
+    if (tile.resource) return block("resource");
+    if (isGreatProjectStructureType(tile.economicStructure?.type)) return block("monument");
+    const rivalOwner = tile.ownerId && tile.ownerId !== builderId ? tile.ownerId : undefined;
+    if (rivalOwner && friendly(rivalOwner)) return block("treaty");
+    for (const kind of KINDS) {
+      const structure = tile[kind];
+      if (!structure) continue;
+      const structureOwner = structure.ownerId ?? tile.ownerId;
+      if (structureOwner && structureOwner !== builderId && friendly(structureOwner)) return block("treaty");
+      // Your own forts stay: a fort can stand on an AFC tile (owner decision 2026-12-06).
+      if (kind === "fort" && structureOwner === builderId) continue;
+      plan.demolish.push({ x: tile.x, y: tile.y, kind, ownerId: structureOwner, type: kind === "economicStructure" ? structure.type : undefined });
+    }
+    if (rivalOwner) plan.seize.push({ x: tile.x, y: tile.y, ownerId: rivalOwner });
+  }
+  return plan;
+}

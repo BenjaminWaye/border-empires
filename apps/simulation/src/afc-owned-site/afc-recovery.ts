@@ -1,24 +1,32 @@
-import { AFC_REPLACEMENT_DELIVERY_MS, afcReplacementCost, isCaptureHoldActive, isAfcFootprintClear } from "@border-empires/shared";
-import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import { AFC_REPLACEMENT_DELIVERY_MS, WORLD_HEIGHT, WORLD_WIDTH, afcReplacementCost, isCaptureHoldActive, planAfcLanding, wrapX, wrapY, type AfcLandingPlan } from "@border-empires/shared";
+import type { DomainPlayer } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { RuntimeStructureCommandContext } from "../runtime-structure-command-handlers.js";
-import { isEmptyAfcSite } from "./afc-owned-site.js";
 import { landBuiltAfc } from "../runtime-build-afc-command-handler.js";
-import { footprintHeldByRival } from "../landmark-super-tile/landmark-super-tile.js";
+import { isAlliedOrTruced } from "../runtime-player-factory.js";
 
-/** AFC sites (replacement or Build AFC) reserve a 3x3 footprint; neighbouring AFC centres must be >=3 tiles apart. */
-export function isClearAfcFootprint(tiles: ReadonlyMap<string, DomainTileState>, x: number, y: number, builderId?: string): boolean {
-  return isAfcFootprintClear((tx, ty) => tiles.get(`${tx},${ty}`), x, y, { fortOwnerId: builderId });
+export type AfcRecoverySiteContext = Pick<RuntimeStructureCommandContext, "tiles" | "now" | "locksByTile" | "players">;
+
+/**
+ * The landing plan for a player-placed AFC (Build AFC or a replacement) at (x, y), or undefined when
+ * the site can't take one: the centre must be your own LAND, SETTLED or FRONTIER, outside a capture
+ * hold, and no footprint tile may be in a fight. Buildings in the way are blown up and hostile land
+ * in the footprint is taken (owner decision 2026-12-19, planAfcLanding).
+ */
+export function afcLandingPlanFor(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): AfcLandingPlan | undefined {
+  const tile = context.tiles.get(`${x},${y}`);
+  if (!tile || tile.ownerId !== playerId || tile.terrain !== "LAND" ||
+    (tile.ownershipState !== "SETTLED" && tile.ownershipState !== "FRONTIER") || isCaptureHoldActive(tile, context.now())) return undefined;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (context.locksByTile.has(`${wrapX(x + dx, WORLD_WIDTH)},${wrapY(y + dy, WORLD_HEIGHT)}`)) return undefined;
+  }
+  const actor = context.players.get(playerId);
+  const plan = planAfcLanding((tx, ty) => context.tiles.get(`${tx},${ty}`), x, y, playerId, (ownerId) => Boolean(actor && isAlliedOrTruced(actor, ownerId)));
+  return plan.blocker ? undefined : plan;
 }
 
-export type AfcRecoverySiteContext = Pick<RuntimeStructureCommandContext, "tiles" | "now" | "locksByTile">;
-
 export function validReplacementSite(context: AfcRecoverySiteContext, playerId: string, x: number, y: number): boolean {
-  const tile = context.tiles.get(`${x},${y}`);
-  return Boolean(tile && tile.ownerId === playerId && tile.terrain === "LAND" &&
-    (tile.ownershipState === "SETTLED" || tile.ownershipState === "FRONTIER") &&
-    !isCaptureHoldActive(tile, context.now()) && !context.locksByTile.has(`${x},${y}`) &&
-    isEmptyAfcSite(tile, playerId) && isClearAfcFootprint(context.tiles, x, y, playerId) && !footprintHeldByRival(context.tiles, x, y, playerId));
+  return afcLandingPlanFor(context, playerId, x, y) !== undefined;
 }
 
 export function emitRecoveryState(context: Pick<RuntimeStructureCommandContext, "emitEvent" | "emitPlayerStateUpdate">, player: DomainPlayer, commandId: string, refreshPlayerState = true): void {

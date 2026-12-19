@@ -10,12 +10,6 @@ describe("AFC landing footprint", () => {
     }
     expect(isAfcFootprintClear((x, y) => x === 12 && y === 10 ? { terrain: "LAND", afc: {} } : { terrain: "LAND" }, 10, 10)).toBe(false);
   });
-  it("lets the builder's own forts stay in the footprint, never someone else's", () => {
-    const tileAt = (owner: string) => (x: number, y: number) => x === 11 && y === 10 ? { terrain: "LAND", fort: { ownerId: owner } } : { terrain: "LAND" };
-    expect(isAfcFootprintClear(tileAt("me"), 10, 10, { fortOwnerId: "me" })).toBe(true);
-    expect(isAfcFootprintClear(tileAt("rival"), 10, 10, { fortOwnerId: "me" })).toBe(false);
-    expect(isAfcFootprintClear(tileAt("me"), 10, 10)).toBe(false);
-  });
   it("rejects a relic that would overlap the corner of the footprint", () => {
     const tileAt = (x: number, y: number) => x === 12 && y === 12 ? { terrain: "LAND", naturalWonder: {} } : undefined;
     expect(isAfcFootprintClear(tileAt, 10, 10)).toBe(false);
