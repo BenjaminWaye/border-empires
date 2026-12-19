@@ -2789,10 +2789,6 @@ export class SimulationRuntime {
     );
   }
 
-  // Aegis Dome shields tiles within AEGIS_DOME_PROTECTION_RADIUS for its
-  // owner. Worldbreaker Shot is the first ability that respects this — if an
-  // enemy player has an active, powered Aegis Dome within range of the target
-  // tile, the strike is blocked.
   isTileShieldedByEnemyAegisDome(actorId: string, targetX: number, targetY: number): boolean {
     return isTileShieldedByEnemyAegisDomeImpl(
       this.state.tiles, (playerId, tileKey, field) => this.isStructureDormant(playerId, tileKey, field),
@@ -2919,6 +2915,7 @@ export class SimulationRuntime {
     return buildStructureCommandContext({
       summaryForPlayer: (id) => this.summaryForPlayer(id),
       afcGlobalLosses: () => this.state.afcGlobalLosses,
+      isTileShieldedByAegisLock: (actorId, x, y) => this.isTileShieldedByAegisLock(actorId, x, y),
       players: this.state.players,
       tiles: this.state.tiles,
       musterTilesByOwner: this.ownerIndexes.musterTilesByOwner,
