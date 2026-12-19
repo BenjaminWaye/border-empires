@@ -2,7 +2,7 @@ import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { regionAttackAction } from "./client-tile-action-region-attack.js";
 import { OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
 import { resourceBuildActions } from "./client-resource-build-actions.js";
-import { supportPlacementBlockedReason } from "./client-town-tile-support-gate.js";
+import { gateTownPlotBuilds, supportPlacementBlockedReason } from "./client-town-tile-support-gate.js";
 export { canPlaceAetherWallFromOrigin, validAetherWallDirectionsForTile, aetherWallDirectionTargetTiles } from "./client-aether-wall-placement.js";
 import { afcTowerSuppressionAction } from "../client-afc-upgrades/client-afc-tower-action.js";
 import { afcEffectMultiplier } from "../client-afc-upgrades/client-afc-effect.js";
@@ -184,9 +184,9 @@ export const chainedBuildAvailabilityFromModule = (
   ];
 };
 
-// Also appends structure commands, "Cancel March" and the Attack En Route gate (client-single-tile-action-extras.ts).
+// Also appends structure commands, "Cancel March", the Attack En Route gate (client-single-tile-action-extras.ts) and, on a town, gateTownPlotBuilds.
 export const menuActionsForSingleTile = (state: ClientState, tile: Tile, deps: TileActionLogicDeps): TileActionDef[] =>
-  finishSingleTileActions(menuActionsForSingleTileInner(state, tile, deps), state, tile);
+  gateTownPlotBuilds(state, tile, finishSingleTileActions(menuActionsForSingleTileInner(state, tile, deps), state, tile), (plot) => menuActionsForSingleTile(state, plot, deps));
 
 const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: TileActionLogicDeps): TileActionDef[] => {
   if (tile.fogged) return foggedTileActions(state, tile, deps);
@@ -865,7 +865,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
           )
         });
       }
-      out.push(...manpowerSupportBuildActions(state, tile, deps, chainedBuildAvailability, supportedTowns.length, supportedDocks.length));
+      out.push(...manpowerSupportBuildActions(state, tile, deps, chainedBuildAvailability, supportedTowns.length, supportedDocks.length, supportBlockedReason));
       // WEAPONS_WORKSHOP is retired (replaced by the two structures below) —
       // no build clause for it, so it stops appearing in any build menu.
       // Legacy copies a player already owns keep functioning; see

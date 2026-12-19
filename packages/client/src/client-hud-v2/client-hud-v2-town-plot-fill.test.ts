@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { WORLD_WIDTH } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import { townPlotPickSelection } from "../client-town-plot-placement/client-town-plot-placement.js";
-import { affordablePlotBuilds, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { affordablePlotBuilds, plotBuildLimit, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
+
+const foodSlots = (free: number) => ({ supply: { FOOD: free + 2, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 2, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } });
 
 describe("town plot fill", () => {
   // Review of #3340: fill-all on a refinery row opened its field picker and then reported "no open plot";
@@ -19,6 +22,7 @@ describe("town plot fill", () => {
     state.me = "me";
     state.gold = 0;
     state.manpower = 620; // Manufactory: 150 manpower each -> 4
+    state.resourceSlots = foodSlots(10) as typeof state.resourceSlots;
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(4);
     expect(affordablePlotBuilds(state, "MANUFACTORY", 3)).toBe(3);
     state.developmentQueue.push({ kind: "BUILD", x: 1, y: 1, tileKey: "1,1", label: "Manufactory", optimisticKind: "MANUFACTORY",
@@ -26,6 +30,30 @@ describe("town plot fill", () => {
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(3);
     state.manpower = 100;
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(0);
+  });
+
+  // Playtest Run 7 (optimiser, Day 14): "Build 6, every open plot" was offered with FOOD for one Manufactory,
+  // and the server refused the other five without a word.
+  it("offers only as many as the free FOOD slots cover, and says so", () => {
+    const state = createInitialState();
+    state.me = "me";
+    state.manpower = 10_000;
+    state.resourceSlots = foodSlots(1) as typeof state.resourceSlots;
+    expect(plotBuildLimit(state, "MANUFACTORY", 6)).toEqual({ count: 1, slot: "FOOD" });
+    expect(affordablePlotBuilds(state, "MANUFACTORY", 6)).toBe(1);
+    const pick = { townKey: "5,5", actionId: "build_manufactory", candidates: ["1,1", "2,2", "3,3", "4,4", "6,6", "7,7"], chosenKey: "1,1" };
+    expect(pickMaxCount(state, pick)).toBe(1);
+    expect(pickLimitNote(state, pick)).toBe("FOOD slots for 1 of 6");
+    expect(pickHintText(pick, 1, pickLimitNote(state, pick))).toContain("FOOD slots for 1 of 6");
+    // A queued build takes its slot when it runs, so nothing more fits.
+    state.developmentQueue.push({ kind: "BUILD", x: 1, y: 1, tileKey: "1,1", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 1, y: 1, structureType: "VIVARIUM" } });
+    expect(affordablePlotBuilds(state, "MANUFACTORY", 6)).toBe(0);
+    // With FOOD to spare, coin and manpower set the count and there is no note.
+    state.developmentQueue = [];
+    state.resourceSlots = foodSlots(20) as typeof state.resourceSlots;
+    expect(plotBuildLimit(state, "MANUFACTORY", 6)).toEqual({ count: 6 });
+    expect(pickLimitNote(state, pick)).toBe("");
   });
 
   it("totals what the next N cost", () => {

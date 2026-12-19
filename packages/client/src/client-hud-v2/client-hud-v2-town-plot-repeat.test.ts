@@ -40,6 +40,8 @@ const setup = (compact: boolean, opts: SetupOpts = {}) => {
   // Manufactory: 0 coin, 150 manpower each (structure-costs.ts).
   state.manpower = opts.manpower ?? 10_000;
   state.gold = 10_000;
+  // Each Manufactory needs a free FOOD slot: plenty, so coin and manpower set the counts here.
+  state.resourceSlots = { supply: { FOOD: 20, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
   for (const tile of [hub, ...PLOTS]) state.tiles.set(`${tile.x},${tile.y}`, tile);
   const building = opts.building ?? { id: "build_manufactory", label: "Build Manufactory", type: "MANUFACTORY" as const };
   const manufactory: TileActionDef = { id: building.id, label: building.label, cost: "150 manpower" };

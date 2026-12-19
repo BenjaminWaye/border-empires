@@ -1,5 +1,4 @@
-import { supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
-import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
+import { townPlotOpen, townPlotTakesAction, townRingTiles } from "../client-town-plot-targets/client-town-plot-targets.js";
 import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -21,22 +20,15 @@ export const tileBuildings = (deps: Pick<HudV2Deps, "state" | "actionFlow">, til
 
 /** Whether `tile`, one of the town's support-ring tiles, is an open plot that can take `action` now. */
 export const townPlotTakes = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, tile: Tile, action: TileActionDef["id"]): boolean =>
-  townPlotOpen(deps.state, town, tile) && tileBuildings(deps, tile).some((candidate) => candidate.id === action && !candidate.disabled);
+  townPlotTakesAction(deps.state, town, tile, action, (plot) => tileBuildings(deps, plot));
 
-/** The cheap half of townPlotTakes: the tile is still an empty, unqueued plot of yours in this town's ring. */
-export const townPlotOpen = (state: HudV2Deps["state"], town: Tile, tile: Tile): boolean => {
-  if (tile.ownerId !== state.me || tile.ownershipState !== "SETTLED" || tile.optimisticPending ||
-      tile.town || tile.afc || tile.observatory || tile.siegeBattery || tile.economicStructure) return false;
-  if (state.developmentQueue.some((entry) => entry.tileKey === `${tile.x},${tile.y}`)) return false;
-  const assigned = assignedTownForSupportTile(state.tiles, tile, state.me);
-  return Boolean(assigned && assigned.x === town.x && assigned.y === town.y);
-};
+/** The cheap half of townPlotTakes (client-town-plot-targets.ts). */
+export { townPlotOpen };
 
 /** The town's support-ring plot keys, in ring order, before any check. */
 export const townRingKeys = (deps: Pick<HudV2Deps, "state">, town: Tile): string[] => ringTiles(deps, town).map((tile) => `${tile.x},${tile.y}`);
 
-const ringTiles = (deps: Pick<HudV2Deps, "state">, town: Tile): Tile[] =>
-  supportRingCandidates(deps.state.tiles, town.x, town.y, supportRingRadiusForTier(town.town?.populationTier)).map(({ tile }) => tile);
+const ringTiles = (deps: Pick<HudV2Deps, "state">, town: Tile): Tile[] => townRingTiles(deps.state, town);
 
 /** Every open plot in the town's support ring that can take `action` now, in the ring's row order (no ranking). */
 export const townPlotCandidates = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, action: TileActionDef["id"]): Tile[] =>

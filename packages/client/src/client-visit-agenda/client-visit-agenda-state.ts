@@ -10,9 +10,10 @@ import { freshNextBatchAmount, nextManpowerRefillForPlayer } from "../client-man
 import type { ClientState } from "../client-state/client-state.js";
 import { displayTownPopulationTierLabel, garrisonPlannedTileKeys, isOwnTownUngarrisoned, shouldShowTownUnfedWarning, shouldShowTownUpgradeReadyBadge } from "../client-town-growth/client-town-growth.js";
 import type { Tile } from "../client-types.js";
+import { slotTargetForTowns, type SlotTargetState } from "./client-visit-agenda-slot-target.js";
 import type { AgendaInput, AgendaTown } from "./client-visit-agenda.js";
 
-type AgendaState = Omit<AfcUpgradeReadiness, "techCatalog" | "techIds" | "me" | "gold"> & Parameters<typeof garrisonPlannedTileKeys>[0] & Pick<
+type AgendaState = SlotTargetState & Omit<AfcUpgradeReadiness, "techCatalog" | "techIds" | "me" | "gold"> & Parameters<typeof garrisonPlannedTileKeys>[0] & Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "settleManpowerCost" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt"
@@ -36,9 +37,13 @@ export const agendaTown = (tile: Tile, me: string, garrisoning?: { has(key: stri
 /** `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile). */
 export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, nowMs: number): AgendaInput => {
   const busy = Math.max(state.activeDevelopmentProcessCount, busyDevelopmentProcessCount(state.tiles.values(), state.me, state.settleProgressByTile.size));
+  const queued = state.developmentQueue.length + state.autoSettleTargets.size;
+  const canStart = state.manpower >= state.settleManpowerCost;
+  const slotsIdle = Math.min(busy, state.developmentProcessLimit) < state.developmentProcessLimit && queued === 0 && canStart;
+  const townTiles = [...towns];
   const garrisoning = garrisonPlannedTileKeys(state);
   const rows: AgendaTown[] = [];
-  for (const tile of towns) {
+  for (const tile of townTiles) {
     const row = agendaTown(tile, state.me, garrisoning);
     if (row) rows.push(row);
   }
@@ -62,8 +67,10 @@ export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, n
     slots: {
       busy: Math.min(busy, state.developmentProcessLimit),
       limit: state.developmentProcessLimit,
-      queued: state.developmentQueue.length + state.autoSettleTargets.size,
-      canStart: state.manpower >= state.settleManpowerCost
+      queued,
+      canStart,
+      // Looked for only when the agenda would mention idle slots (it reads each town's ring).
+      target: slotsIdle ? slotTargetForTowns(state, townTiles) : undefined
     },
     freeFoodSlots: freeSlotsOf(state.resourceSlots, "FOOD"),
     towns: rows,

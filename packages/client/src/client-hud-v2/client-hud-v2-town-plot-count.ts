@@ -4,7 +4,7 @@
 import type { BuildableStructureType } from "@border-empires/shared";
 import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
-import { affordablePlotBuilds, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { affordablePlotBuilds, plotBuildLimit, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 
 const fmt = (value: number): string => Math.round(value).toLocaleString("en-US");
 
@@ -12,6 +12,17 @@ const fmt = (value: number): string => Math.round(value).toLocaleString("en-US")
 export const pickMaxCount = (state: HudV2Deps["state"], pick: TownPlotPlacement): number => {
   const type = repeatablePlotBuilding(pick.actionId);
   return type ? Math.max(1, affordablePlotBuilds(state, type, pick.candidates.length)) : 1;
+};
+
+/**
+ * "FOOD slots for 1 of 6" when free resource slots, not coin, hold the batch below the open plots it could fill,
+ * so a short "Build 1" never reads as the other plots being taken. "" otherwise.
+ */
+export const pickLimitNote = (state: HudV2Deps["state"], pick: TownPlotPlacement): string => {
+  const type = repeatablePlotBuilding(pick.actionId);
+  if (!type || pick.candidates.length < 2) return "";
+  const limit = plotBuildLimit(state, type, pick.candidates.length);
+  return limit.slot && limit.count < pick.candidates.length ? `${limit.slot} slots for ${limit.count} of ${pick.candidates.length}` : "";
 };
 
 /** The pick's count, kept within 1..max (spending or lost plots can shrink max under it). */
@@ -23,15 +34,16 @@ export const pickTotalText = (count: number, name: string, total: { gold: number
 
 export const pickConfirmLabel = (count: number): string => (count > 1 ? `Build ${count}` : "Build here");
 
-/** The bar's hint. Names plots by what the player sees (their frames), never by world coordinates. */
-export const pickHintText = (pick: TownPlotPlacement, count: number): string => {
+/** The bar's hint. Names plots by what the player sees (their frames), never by world coordinates. `note`: pickLimitNote. */
+export const pickHintText = (pick: TownPlotPlacement, count: number, note = ""): string => {
   if (pick.missed) return "Tap a glowing plot to build there";
   const placed = pick.placed ?? 0;
   const others = pick.candidates.length - 1;
   const where = count > 1
     ? `${count} framed plots · tap a glowing plot to start from there`
     : others > 0 ? `Builds on the framed plot · tap another glowing plot to move it (${others} more open)` : "Builds on the framed plot, the only open one";
-  return placed > 0 ? `✓ ${placed} queued · ${where}` : where;
+  const hint = note ? `${where} · ${note}` : where;
+  return placed > 0 ? `✓ ${placed} queued · ${hint}` : hint;
 };
 
 const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): { gold: number; manpower: number } => {
@@ -82,7 +94,7 @@ export const installTownPlotCountBinding = (deps: HudV2Deps): void => {
     if (confirm) confirm.textContent = pickConfirmLabel(count);
     const hint = bar?.querySelector(".v2t-pick-hint");
     if (hint) {
-      hint.textContent = pickHintText({ ...pick, missed: false }, count);
+      hint.textContent = pickHintText({ ...pick, missed: false }, count, pickLimitNote(latestDeps.state, pick));
       hint.classList.remove("v2t-warn");
     }
   });
