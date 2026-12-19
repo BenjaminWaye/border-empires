@@ -20,7 +20,7 @@ const createState = (): TriggerState => ({
   capture: undefined,
   outgoingMusterAttacksByTile: new Map(),
   incomingAttacksByTile: new Map(),
-  crystalTargeting: { active: false, ability: "aether_bridge", validTargets: new Set(), originByTarget: new Map() },
+  crystalTargeting: { active: false, ability: "aether_bridge", validTargets: new Set(), originByTarget: new Map(), ranked: [], rankIndex: 0, focusPending: false },
   serverReach: undefined,
   serverReachRevision: 0,
   selected: undefined,

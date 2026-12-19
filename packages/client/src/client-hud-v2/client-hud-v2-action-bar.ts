@@ -49,6 +49,19 @@ const PRIMARY_ORDER: ReadonlyArray<TileActionDef["id"]> = [
   "activate_waystation"
 ];
 
+/**
+ * A monument's own ability is why its tile gets tapped: it leads in gold, greyed with its reason
+ * (cooldown, no Ambaric power) when it can't fire, instead of sitting in the minor row next to
+ * Disable and Remove (playtest 2026-12-19: Worldbreaker Shot looked like a footnote).
+ */
+const MONUMENT_ABILITY_IDS: ReadonlyArray<TileActionDef["id"]> = [
+  "sovereign_siege_engine_strike",
+  "imperial_exchange_levy",
+  "aegis_lock",
+  "astral_dock_launch",
+  "sky_dock_bombard"
+];
+
 const RELAY_BEACON_IDS: ReadonlyArray<TileActionDef["id"]> = ["build_relay_beacon", "build_relay_beacon_frontier"];
 
 /** Raise flag comes first among the others; Garrison is never here (it lives in ⋯ unless it is the main action). */
@@ -86,6 +99,8 @@ const primaryAction = (view: BarView): TileActionDef | undefined => {
     const hit = view.actions.find((a) => a.id === id && !a.disabled && !a.breaksTruce);
     if (hit) return hit;
   }
+  const monumentAbility = view.actions.find((a) => MONUMENT_ABILITY_IDS.includes(a.id));
+  if (monumentAbility) return monumentAbility;
   // The active waypoint's target (incl. a plain Expand click, which queues one): Cancel is gold
   // unless an attack/march above applies, ahead of the fallback suggestions below.
   return view.actions.find((a) => a.id === "cancel_waypoint")

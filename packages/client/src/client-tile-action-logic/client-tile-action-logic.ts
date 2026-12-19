@@ -80,6 +80,7 @@ type AbilityCooldownId = keyof ClientState["abilityCooldowns"];
 
 export { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 import { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
+import { monumentAbilityActions } from "./client-monument-ability-actions.js";
 
 export {
   crystalTargetingTitle,
@@ -440,104 +441,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
         )
       });
     }
-    const economicStructure = tile.economicStructure;
-    if (economicStructure?.type === "IMPERIAL_EXCHANGE" && economicStructure.ownerId === state.me) {
-      // §15/§17: free, single chosen target via crystal-targeting (like Sovereign Siege Engine Strike), 24hr cooldown.
-      const cooldown = deps.abilityCooldownRemainingMs("imperial_exchange_levy");
-      const isPowered = economicStructure.powered !== false;
-      out.push({
-        id: "imperial_exchange_levy",
-        label: "Exchange Levy",
-        ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0,
-          economicStructure.status !== "active"
-            ? "Monument still offline"
-            : !isPowered
-              ? "Needs nearby Aether Tower"
-              : cooldown > 0
-                ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : "",
-          "Free • pick a rival, take 100% of their coin • 24h cooldown"
-        )
-      });
-    }
-    if (economicStructure?.type === "SOVEREIGN_SIEGE_ENGINE" && economicStructure.ownerId === state.me) {
-      const cooldown = Math.max(deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike"), (economicStructure.bombardCooldownUntil ?? 0) - Date.now()); // engine-saved 24h cooldown
-      const isPowered = economicStructure.powered !== false;
-      out.push({
-        id: "sovereign_siege_engine_strike",
-        label: "Worldbreaker Shot",
-        ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0,
-          economicStructure.status !== "active"
-            ? "Monument still offline"
-            : !isPowered
-              ? "Needs nearby Aether Tower"
-              : cooldown > 0
-                ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : "",
-          "Free • 3x3 crater: towns lose 5M pop (destroyed at 0), buildings destroyed • once every 24h"
-        )
-      });
-    }
-    if (economicStructure?.type === "AEGIS_DOME" && economicStructure.ownerId === state.me) {
-      const cooldown = deps.abilityCooldownRemainingMs("aegis_lock");
-      const isPowered = economicStructure.powered !== false;
-      out.push({
-        id: "aegis_lock",
-        label: "Aegis Lock",
-        ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0,
-          economicStructure.status !== "active"
-            ? "Monument still offline"
-            : !isPowered
-              ? "Needs nearby Aether Tower"
-              : cooldown > 0
-                ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : "",
-          "Free • 15m regional lockdown • 60m cooldown"
-        )
-      });
-    }
-    if (economicStructure?.type === "ASTRAL_DOCK" && economicStructure.ownerId === state.me) {
-      const cooldown = deps.abilityCooldownRemainingMs("astral_dock_launch");
-      const isPowered = economicStructure.powered !== false;
-      out.push({
-        id: "astral_dock_launch",
-        label: "Launch Satellite",
-        ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && cooldown <= 0,
-          economicStructure.status !== "active"
-            ? "Monument still offline"
-            : !isPowered
-              ? "Needs nearby Aether Tower"
-              : cooldown > 0
-                ? `Cooldown ${deps.formatCooldownShort(cooldown)}`
-                : "",
-          "full-map vision for 24h • wait for current satellite to come down before relaunching"
-        )
-      });
-    }
-    if (economicStructure?.type === "SKY_DOCK" && economicStructure.ownerId === state.me) {
-      const isPowered = economicStructure.powered !== false;
-      const bombardCooldownUntil = economicStructure.bombardCooldownUntil ?? 0;
-      const bombardOnCooldown = bombardCooldownUntil > Date.now();
-      out.push({
-        id: "sky_dock_bombard",
-        label: "Sky Dock Bombard",
-        ...tileActionAvailability(
-          economicStructure.status === "active" && isPowered && !bombardOnCooldown,
-          economicStructure.status !== "active"
-            ? "Sky Dock still building"
-            : !isPowered
-              ? "Needs nearby Aether Tower"
-              : bombardOnCooldown
-                ? `Cooldown ${deps.formatCooldownShort(Math.max(0, bombardCooldownUntil - Date.now()))}`
-                : "",
-          "Free • 20m cooldown • strip ownership from 3×3 (per-tile miss, +25% near forts)"
-        )
-      });
-    }
+    out.push(...monumentAbilityActions(state, tile, deps));
     // ── Own-tile feature actions: add new own-tile actions here ──
     out.push(...buildMusterActions(tile, state));
     // ─────────────────────────────────────────────────────────────
