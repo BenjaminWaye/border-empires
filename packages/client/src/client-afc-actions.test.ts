@@ -119,12 +119,15 @@ describe("Build AFC on empty land", () => {
   });
 
   // Owner request 2026-12-19: a Palisade can stand on an AFC, so your own fort must not block one landing.
-  it("is offered on your own fortified tile, keeping that Palisade but not a fort beside it", () => {
+  // Owner decision 2026-12-19: a landing never destroys a fort; a hostile one is captured.
+  it("keeps your own forts anywhere in the footprint and captures a rival's", () => {
     const fortified = { ...plain(10), fort: { ownerId: "me", status: "active", variant: "PALISADE" } } as Tile;
     const neighbour = { ...plain(11), fort: { ownerId: "me", status: "active", variant: "FORT" } } as Tile;
-    expect(buildAfcActionForTile(richState([withModules(6), fortified]), fortified, availability)).toMatchObject({ id: "build_afc", disabled: false, detail: expect.not.stringContaining("Destroys") });
-    const action = buildAfcActionForTile(richState([withModules(6), fortified, neighbour]), fortified, availability);
-    expect(action?.detail).toContain("Destroys your Fort");
+    expect(buildAfcActionForTile(richState([withModules(6), fortified, neighbour]), fortified, availability)).toMatchObject({ id: "build_afc", disabled: false, detail: expect.not.stringContaining("⚠") });
+    const rival = { ...plain(11), ownerId: "rival", fort: { ownerId: "rival", status: "active", variant: "THUNDER_BASTION" } } as Tile;
+    const action = buildAfcActionForTile(richState([withModules(6), fortified, rival]), fortified, availability);
+    expect(action?.detail).toContain("⚠ Captures Rival's Thunder Bastion");
+    expect(action?.detail).not.toContain("Destroys");
   });
 
   // Owner decision 2026-12-19: the landing blows up buildings in the way and takes hostile land.
