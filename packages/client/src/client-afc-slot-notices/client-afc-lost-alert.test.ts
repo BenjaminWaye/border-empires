@@ -1,0 +1,39 @@
+import { describe, expect, it, vi } from "vitest";
+import { createInitialState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+import { announceLostAfcs } from "./client-afc-lost-alert.js";
+import { AFC_FREE_REBUILD_MESSAGE } from "./client-afc-slot-notices.js";
+
+const afcTile = (x: number, ownerId: string): Tile =>
+  ({ x, y: 2, terrain: "LAND", ownerId, ownershipState: "SETTLED", afc: { ownerId, status: "active" } }) as Tile;
+
+describe("lost AFC alert", () => {
+  // Regression (Run 7): a captured AFC reached the player only as a feed line, read as ordinary lost ground.
+  it("puts \"Lost your AFC at (x, y)\" on the card", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("1,2", afcTile(1, "enemy"));
+    state.tiles.set("3,2", afcTile(3, "p1"));
+    announceLostAfcs(state, ["1,2", "3,2"], vi.fn());
+    expect(state.captureAlert).toMatchObject({ title: "Lost your AFC at (1, 2)", tone: "error", focusX: 1, focusY: 2 });
+  });
+
+  it("tells the player a last AFC can be rebuilt", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("1,2", afcTile(1, "enemy"));
+    state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "p1", ownershipState: "SETTLED" } as Tile);
+    const pushFeed = vi.fn();
+    announceLostAfcs(state, ["1,2"], pushFeed);
+    expect(state.captureAlert).toMatchObject({ detail: AFC_FREE_REBUILD_MESSAGE });
+    expect(pushFeed).toHaveBeenCalledWith(AFC_FREE_REBUILD_MESSAGE, "combat", "warn");
+  });
+
+  it("says nothing while every AFC is still held", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("3,2", afcTile(3, "p1"));
+    announceLostAfcs(state, ["3,2"], vi.fn());
+    expect(state.captureAlert).toBeUndefined();
+  });
+});
