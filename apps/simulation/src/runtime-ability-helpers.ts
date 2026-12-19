@@ -115,6 +115,10 @@ export function isStructurePowered(
   return false;
 }
 
+// Aegis Dome shields tiles within AEGIS_DOME_PROTECTION_RADIUS for its
+// owner. Worldbreaker Shot is the first ability that respects this — if an
+// enemy player has an active, powered Aegis Dome within range of the target
+// tile, the strike is blocked.
 export function isTileShieldedByEnemyAegisDome(
   tiles: ReadonlyMap<string, DomainTileState>,
   isStructureDormant: (playerId: string, tileKey: string, field: "economicStructure") => boolean,

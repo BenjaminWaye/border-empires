@@ -85,7 +85,8 @@ describe("paid AFC recovery after losing the last one", () => {
 describe("Build AFC on empty land", () => {
   const plain = (x: number): Tile => ({ x, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" }) as Tile;
   const withModules = (count: number): Tile => afcTile({ modules: ["a", "b", "c", "d", "e", "f", "g", "h"].slice(0, count) });
-  const richState = (tiles: Tile[]): ClientState => ({ me: "me", gold: 10_000, tiles: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])) }) as unknown as ClientState;
+  const richState = (tiles: Tile[], allies: string[] = []): ClientState =>
+    ({ me: "me", gold: 10_000, allies, activeTruces: [], playerNames: new Map([["rival", "Rival"], ["friend", "Friend"]]), tiles: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])) }) as unknown as ClientState;
 
   // Owner request 2026-11-14: Build AFC sat on the AFC itself, from the first module. It belongs on the
   // empty tile the new AFC lands on, once one of your AFCs has 6 modules docked.
@@ -115,5 +116,38 @@ describe("Build AFC on empty land", () => {
     expect(buildAfcActionForTile(richState([withModules(6), held]), held, availability)).toBeUndefined();
     const water = { ...plain(10), terrain: "SEA" } as Tile;
     expect(buildAfcActionForTile(richState([withModules(6), water]), water, availability)).toBeUndefined();
+  });
+
+  // Owner request 2026-12-19: a Palisade can stand on an AFC, so your own fort must not block one landing.
+  it("is offered on your own fortified tile, keeping that Palisade but not a fort beside it", () => {
+    const fortified = { ...plain(10), fort: { ownerId: "me", status: "active", variant: "PALISADE" } } as Tile;
+    const neighbour = { ...plain(11), fort: { ownerId: "me", status: "active", variant: "FORT" } } as Tile;
+    expect(buildAfcActionForTile(richState([withModules(6), fortified]), fortified, availability)).toMatchObject({ id: "build_afc", disabled: false, detail: expect.not.stringContaining("Destroys") });
+    const action = buildAfcActionForTile(richState([withModules(6), fortified, neighbour]), fortified, availability);
+    expect(action?.detail).toContain("Destroys your Fort");
+  });
+
+  // Owner decision 2026-12-19: the landing blows up buildings in the way and takes hostile land.
+  it("warns which buildings the landing destroys and whose land it takes", () => {
+    const site = plain(10);
+    const beacon = { ...plain(11), ownerId: "rival", economicStructure: { ownerId: "rival", type: "RELAY_BEACON", status: "active" } } as Tile;
+    const own = { x: 9, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", siegeBattery: { ownerId: "me", status: "active" } } as Tile;
+    const state = richState([withModules(6), site, beacon, own]);
+    const action = buildAfcActionForTile(state, site, availability);
+    expect(action).toMatchObject({ disabled: false });
+    expect(action?.detail).toContain("Rival's Relay Beacon");
+    expect(action?.detail).toContain("Destroys your Siege Battery");
+    expect(action?.detail).toContain("takes 1 tile from Rival");
+    expect(isValidAfcLandingTile(state, site)).toBe(true);
+  });
+
+  it("shows why it can't land next to a town or an ally's land instead of hiding", () => {
+    const site = plain(10);
+    const town = { ...plain(11), town: { type: "MARKET", populationTier: "TOWN" } } as Tile;
+    expect(buildAfcActionForTile(richState([withModules(6), site, town]), site, availability)).toMatchObject({ disabled: true, disabledReason: "A town is inside the 3×3 landing zone" });
+    const allied = { ...plain(11), ownerId: "friend" } as Tile;
+    const state = richState([withModules(6), site, allied], ["friend"]);
+    expect(buildAfcActionForTile(state, site, availability)).toMatchObject({ disabled: true, disabledReason: expect.stringContaining("ally") });
+    expect(isValidAfcLandingTile(state, site)).toBe(false);
   });
 });

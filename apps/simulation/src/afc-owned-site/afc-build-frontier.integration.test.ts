@@ -72,4 +72,13 @@ describe("Build AFC on FRONTIER land", () => {
     expect(f.events.some((e) => e.eventType === "COMMAND_REJECTED" && e.commandId === "build-afc")).toBe(true);
     expect(f.site()?.afcJson).toBeUndefined();
   });
+
+  // Owner request 2026-12-19: forts coexist with AFCs, so a Palisade on the site stays and the AFC lands.
+  it("lands on a tile holding your own Palisade and keeps the Palisade", async () => {
+    const f = fixture({ ownershipState: "SETTLED", fort: { ownerId: "p", status: "active", variant: "PALISADE" } });
+    await f.build();
+    expect(f.events.filter((e) => e.eventType === "COMMAND_REJECTED")).toEqual([]);
+    expect(f.site()?.afcJson).toContain('"status":"active"');
+    expect(f.site()?.fortJson).toContain('"variant":"PALISADE"');
+  });
 });

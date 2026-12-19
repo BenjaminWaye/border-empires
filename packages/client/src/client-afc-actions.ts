@@ -1,4 +1,5 @@
-import { AFC_BUILD_MIN_MODULES, AFC_MODULE_CALL_DOWN_MS, AFC_MODULE_SLOTS, afcBuildCost, afcReplacementCost, isAfcFootprintClear, isCaptureHoldActive } from "@border-empires/shared";
+import { AFC_BUILD_MIN_MODULES, AFC_MODULE_CALL_DOWN_MS, AFC_MODULE_SLOTS, afcBuildCost, afcReplacementCost } from "@border-empires/shared";
+import { afcLandingBlockerText, afcLandingWarningText, clientAfcLandingPlan } from "./client-afc-landing-plan/client-afc-landing-plan.js";
 import { afcIsFull } from "./client-afc-slot-notices/client-afc-slot-notices.js";
 import { formatCooldownShort } from "./client-app-runtime-utils.js";
 import { afcScoutDroneActions } from "./client-scout-drone/client-scout-drone-picking.js";
@@ -39,29 +40,21 @@ export const buildAfcActionForTile = (state: ClientState, tile: Tile, availabili
     const cost = afcReplacementCost();
     return { id: "build_afc", label: pending ? "AFC inbound" : "Call down replacement AFC", ...availability(!pending && state.gold >= cost, pending ? "AFC delivery in progress" : state.gold < cost ? `Need ${cost} gold` : "", `${cost} gold · 60-second landing`) };
   }
-  // Offered on the empty tile the new AFC would land on, never on an AFC, and only once one of
-  // your AFCs has AFC_BUILD_MIN_MODULES docked: a new AFC is for more module space.
-  if (!hasAfcReadyToExpand(state) || !isValidAfcLandingTile(state, tile)) return undefined;
+  // Offered on your own land, never on an AFC, town or dock, and only once one of your AFCs has
+  // AFC_BUILD_MIN_MODULES docked: a new AFC is for more module space. A blocked footprint shows
+  // why instead of hiding the row; buildings it would blow up are listed (owner decision 2026-12-19).
+  if (!hasAfcReadyToExpand(state) || tile.afc || tile.town || tile.dockId) return undefined;
+  const plan = clientAfcLandingPlan(state, tile);
+  if (!plan) return undefined;
   const cost = afcBuildCost(owned);
-  return { id: "build_afc", label: "Build AFC", ...availability(state.gold >= cost, state.gold >= cost ? "" : `Need ${cost} coin`, `${cost} Coin`) };
+  if (plan.blocker) return { id: "build_afc", label: "Build AFC", ...availability(false, afcLandingBlockerText(plan), `${cost} Coin`) };
+  const warning = afcLandingWarningText(state, plan);
+  return { id: "build_afc", label: "Build AFC", ...availability(state.gold >= cost, state.gold >= cost ? "" : `Need ${cost} coin`, `${cost} Coin${warning ? ` • ⚠ ${warning}` : ""}`) };
 };
 
-/** Empty land you own, SETTLED or FRONTIER (settled on landing), outside a capture hold. Owner request
- * 2026-12-15: Build AFC takes FRONTIER too, like a replacement, so it no longer waits on a garrison. */
-export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined, nowMs: number = Date.now()): boolean =>
-  Boolean(
-    tile &&
-      tile.terrain === "LAND" &&
-      tile.ownerId === state.me &&
-      (tile.ownershipState === "SETTLED" || tile.ownershipState === "FRONTIER") &&
-      !isCaptureHoldActive(tile, nowMs) &&
-      !tile.town &&
-      !tile.dockId &&
-      !tile.afc &&
-      !tile.fort &&
-      !tile.siegeBattery &&
-      !tile.observatory &&
-      !tile.economicStructure &&
-      !state.afcRecovery?.pending &&
-      isAfcFootprintClear((x, y) => state.tiles.get(`${x},${y}`), tile.x, tile.y)
-  );
+/** A site Build AFC or a replacement can land on now: your own land with a footprint that nothing blocks
+ * (owner requests 2026-12-15: FRONTIER allowed; 2026-12-19: buildings in the way are blown up). */
+export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined, nowMs: number = Date.now()): boolean => {
+  const plan = clientAfcLandingPlan(state, tile, nowMs);
+  return Boolean(plan && !plan.blocker);
+};

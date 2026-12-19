@@ -149,6 +149,11 @@ gameplay changes.
   raids; it changes hands only by capture. After capture a site is held for
   `CAPTURE_HOLD_MS` (60 s) and works again once garrisoned; towns also take
   a 10-minute capture shock (see capture hold in `docs/game-mechanics.md`).
+  One owner exception (2026-12-19): a House's own Build AFC or replacement
+  landing wrecks the buildings in its 3×3 footprint and takes hostile land
+  there, so it can knock out a rival's Relay Beacon on the border. Towns,
+  docks, resources, Great Projects and allies' land are never hit
+  (landing strike, `docs/game-mechanics.md`).
 - **Cost of content.** A new building type is cheap to add (models and art
   included). AI support for a new system is wanted but not required at launch.
 - **Pillar 1 replaced (2026-11-14).** "Territory is the unit, no unit pieces"
