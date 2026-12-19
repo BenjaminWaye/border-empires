@@ -1,5 +1,5 @@
 import { afcLandingPlanFor, afcLandingSite, orderAfcReplacement } from "./afc-owned-site/afc-recovery.js";
-import { demolishForAfcLanding } from "./afc-landing-footprint/afc-landing-demolition.js";
+import { captureFortsForAfcLanding, demolishForAfcLanding } from "./afc-landing-footprint/afc-landing-demolition.js";
 import { afcBuildCost } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
@@ -42,28 +42,30 @@ export const handleBuildAfcCommand = (context: RuntimeStructureCommandContext, c
 
 export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: DomainPlayer, tile: DomainTileState, commandId: string, replacement = false): void {
   const tileKey = simulationTileKey(tile.x, tile.y);
-  // Buildings in the way are blown up first; hostile land in the footprint then follows the
-  // centre's owner through the super-tile sync when the AFC is written (owner decision 2026-12-19).
+  // Buildings in the way (never forts) are blown up first; hostile land in the footprint then follows
+  // the centre's owner through the super-tile sync when the AFC is written, and hostile forts are
+  // captured with their tiles (owner decisions 2026-12-19).
   const plan = afcLandingPlanFor(context, actor.id, tile.x, tile.y);
   const demolished = plan ? demolishForAfcLanding(context, plan, commandId) : { tileKeys: [], ownerIds: new Set<string>() };
   const footprint = prepareAfcLandingFootprint(context, tile.x, tile.y, commandId);
   const { frontierDecayAt: _decayAt, frontierDecayKind: _decayKind, captureHoldUntil: _hold, ...siteTile } = context.tiles.get(tileKey) ?? tile;
   const afcTile: DomainTileState = { ...siteTile, ownershipState: "SETTLED", afc: { ownerId: actor.id, status: "active", activatedAt: context.now() } };
   context.replaceTileState(tileKey, afcTile, commandId);
+  const captured = plan ? captureFortsForAfcLanding(context, tileKey, actor.id, context.now(), commandId) : { tileKeys: [], ownerIds: new Set<string>() };
   if (replacement) {
     // Restoring the lost capacity must not refill it as a newly acquired source.
     actor.manpowerCapSnapshot = context.playerManpowerCap(actor);
     actor.landingReserveGranted = true;
   }
   // Read back the written tiles: the super-tile sync may have rewritten footprint members since.
-  const changedKeys = new Set([tileKey, ...footprint.map((entry) => simulationTileKey(entry.x, entry.y)), ...demolished.tileKeys]);
+  const changedKeys = new Set([tileKey, ...footprint.map((entry) => simulationTileKey(entry.x, entry.y)), ...demolished.tileKeys, ...captured.tileKeys]);
   const tileDeltas = [...changedKeys].flatMap((key) => { const latest = context.tiles.get(key); return latest ? [context.tileDeltaFromState(latest)] : []; });
   context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: actor.id, tileDeltas });
   context.emitPlayerStateUpdate({ playerId: actor.id, commandId });
   // Every House that lost a building or land here gets a fresh player state (tile count, income, slots).
-  const losers = new Set([...demolished.ownerIds, ...(plan?.seize ?? []).map((entry) => entry.ownerId)]);
+  const losers = new Set([...demolished.ownerIds, ...captured.ownerIds, ...(plan?.seize ?? []).map((entry) => entry.ownerId)]);
   for (const ownerId of losers) if (ownerId !== actor.id && context.players.has(ownerId)) context.emitPlayerStateUpdate({ playerId: ownerId, commandId });
-  if (plan && (plan.demolish.length > 0 || plan.seize.length > 0)) context.flushReachUpdates(`reach-update:${commandId}`);
+  if (plan && (plan.demolish.length > 0 || plan.seize.length > 0 || captured.tileKeys.length > 0)) context.flushReachUpdates(`reach-update:${commandId}`);
   // A new AFC opens 8 slots: call down any module copies that were waiting for one.
   const delivery = afcModuleDeliveryContextFor(context);
   rebalanceOverfullAfcs(context, delivery, actor.id, commandId);

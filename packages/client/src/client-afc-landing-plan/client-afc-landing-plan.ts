@@ -24,23 +24,29 @@ export const clientAfcLandingPlan = (state: PlanState, tile: Tile | undefined, n
 
 export const afcLandingBlockerText = (plan: AfcLandingPlan): string => (plan.blocker ? AFC_LANDING_BLOCKER_TEXT[plan.blocker] : "");
 
+/** "THUNDER_BASTION" -> "Thunder Bastion"; a fort with no recorded tier reads "Fort". */
+const fortTierName = (variant: string | undefined): string =>
+  variant ? variant.toLowerCase().split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ") : "Fort";
+
 const structureLabel = (entry: AfcLandingDemolition): string => {
-  if (entry.kind === "fort") return "Fort";
+  if (entry.kind === "fort") return "unfinished Fort";
   if (entry.kind === "observatory") return "Aether Tower";
   if (entry.kind === "siegeBattery") return "Siege Battery";
   return entry.type ? economicStructureName(entry.type as Parameters<typeof economicStructureName>[0]) : "Building";
 };
 
-/** "Destroys your Manufactory and Rival's Relay Beacon · takes 2 tiles from Rival", or "" for a quiet landing. */
+/** "Destroys your Manufactory, Rival's Relay Beacon · captures Rival's Fort · takes 2 tiles from Rival", or "" for a quiet landing. */
 export const afcLandingWarningText = (state: Pick<ClientState, "me" | "playerNames">, plan: AfcLandingPlan): string => {
   const ownerName = (ownerId: string | undefined): string =>
     ownerId === state.me ? "your" : `${state.playerNames.get(ownerId ?? "") ?? "a rival"}'s`;
   const parts: string[] = [];
   if (plan.demolish.length > 0) parts.push(`Destroys ${plan.demolish.map((entry) => `${ownerName(entry.ownerId)} ${structureLabel(entry)}`).join(", ")}`);
+  if (plan.captureForts.length > 0) parts.push(`captures ${plan.captureForts.map((entry) => `${ownerName(entry.ownerId)} ${fortTierName(entry.variant)}`).join(", ")}`);
   const seizedBy = new Map<string, number>();
   for (const entry of plan.seize) seizedBy.set(entry.ownerId, (seizedBy.get(entry.ownerId) ?? 0) + 1);
   for (const [ownerId, count] of seizedBy) parts.push(`takes ${count} tile${count === 1 ? "" : "s"} from ${state.playerNames.get(ownerId) ?? "a rival"}`);
-  return parts.join(" · ");
+  const text = parts.join(" · ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
 /**

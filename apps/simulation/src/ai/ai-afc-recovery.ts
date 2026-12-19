@@ -20,9 +20,9 @@ export function planAiAfcReplacement(context: AiAfcRecoveryContext, player: Doma
     const tile = context.tiles.get(key);
     // Cheap centre check first, so a scan over built-up territory stays within its read budget.
     if (!tile || tile.economicStructure || tile.observatory || tile.siegeBattery || tile.town || tile.dockId) continue;
-    // The AI only takes quiet sites: no buildings blown up and no rival land taken.
+    // The AI only takes quiet sites: no buildings blown up, no forts captured and no rival land taken.
     const plan = afcLandingPlanFor(context, player.id, tile.x, tile.y);
-    if (!plan || plan.demolish.length > 0 || plan.seize.length > 0) continue;
+    if (!plan || plan.demolish.length > 0 || plan.seize.length > 0 || plan.captureForts.length > 0) continue;
     let score = 0;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (context.tiles.get(`${tile.x + dx},${tile.y + dy}`)?.ownerId === player.id) score++;
     if (!best || score > best.score) best = { x: tile.x, y: tile.y, score };
