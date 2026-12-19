@@ -1,0 +1,27 @@
+/* Worldbreaker Shot targeting card: Prev/Next stepper and the Fire button (client-worldbreaker-target-card.ts). */
+.targeting-stepper {
+  display: flex;
+  gap: 8px;
+}
+
+.targeting-stepper .targeting-cancel-btn {
+  flex: 1;
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.targeting-fire-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 155, 155, 0.7);
+  background: linear-gradient(180deg, rgba(196, 58, 46, 0.95), rgba(128, 30, 24, 0.95));
+  color: #fff4ee;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.targeting-fire-btn:disabled {
+  opacity: 0.45;
+}
