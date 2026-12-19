@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyAfcStateMessage, type AfcClientState } from "../client-afc-upgrades/client-afc-state.js";
 import { landlessCauseText } from "../client-respawn-notice/client-empire-fell-message.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { LANDING_WAIT_DELAY_MS, resetLandingWaitForTests, syncLandingWaitNotice } from "./client-landing-wait.js";
 
 const names = new Map([["ai-4", "House Vell"], ["player-2", "House Orrin"]]);
@@ -58,6 +59,13 @@ describe("Your empire fell: who took the land", () => {
     expect(landlessCauseText(state.houseLandlessCause, nameOf, now)).toBe("Your empire fell to House Vell 3h ago.");
     expect(landlessCauseText({ fellAt: now - 3 * 3_600_000 }, nameOf, now)).toBe("Fell 3h ago.");
     expect(landlessCauseText({ fellToPlayerId: "ai-4" }, nameOf, now)).toBe("Your empire fell to House Vell.");
+  });
+
+  // Review of #3355: fellAt is a server stamp, so a device clock hours off must not shift "3h ago".
+  it("measures the time on the server's clock", () => {
+    const local = Date.now();
+    serverClock.observe(local + 3 * 3_600_000, local);
+    expect(landlessCauseText({ fellToPlayerId: "ai-4", fellAt: local }, nameOf)).toBe("Your empire fell to House Vell 3h ago.");
   });
 
   it("drops an earlier captor when a landless update carries no cause", () => {

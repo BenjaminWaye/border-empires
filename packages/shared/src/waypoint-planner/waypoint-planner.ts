@@ -329,7 +329,7 @@ export const planWaypoint = (
     }
   }
 
-  const maxExpanded = 200_000;
+  const maxExpanded = deps.maxExpanded ?? 200_000;
   let expanded = 0;
   let goalState: number | undefined;
 
@@ -377,7 +377,7 @@ export const planWaypoint = (
     }
   }
 
-  if (goalState === undefined) return blockedPlan("NO_PATH");
+  if (goalState === undefined) return expanded >= maxExpanded ? { ...blockedPlan("NO_PATH"), searchCapped: true } : blockedPlan("NO_PATH");
 
   // Reconstruct path from goal back to the source it entered through.
   // Track both the tile indices (for steps) and the states that produced

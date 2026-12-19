@@ -28,7 +28,7 @@ export type RuntimePlayerStateUpdateContext = {
   mapHintsForPlayer?: (id: string) => import("./guide-town-lead/player-map-hints.js").PlayerMapHints;
   hasActiveOwnedAfc?: (playerId: string) => boolean;
   /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
-  pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "at" | "reasonCode" | "fellToPlayerId" | "withdrawn"> | undefined;
+  pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "at" | "reasonCode" | "fellToPlayerId" | "withdrawn" | "fellAtUnknown"> | undefined;
   /** Who took the most of this player's land in the last 24h (elimination-captor.ts; the flip log survives a restart). */
   topCaptorOf: (playerId: string) => string | undefined;
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
@@ -79,7 +79,7 @@ export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pe
   const fellToPlayerId = knockOut?.fellToPlayerId ?? context.topCaptorOf(playerId);
   // When the knock-out happened, for the card's "5h ago" (Playtest Run 7: the card said who, never when). Only the
   // in-memory notice knows it, so after a restart the card names the captor alone.
-  const fellAt = knockOut && Number.isFinite(knockOut.at) ? { fellAt: knockOut.at } : {};
+  const fellAt = knockOut && !knockOut.fellAtUnknown && Number.isFinite(knockOut.at) ? { fellAt: knockOut.at } : {};
   return fellToPlayerId ? { fellToPlayerId, ...fellAt } : fellAt;
 };
 

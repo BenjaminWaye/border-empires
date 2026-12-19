@@ -7,7 +7,8 @@ import { formatOpenSlots, formatTownCoinPerDay, townRowWarning, type TownListRow
 import { townsFocusBarHtml, townsFocusCellHtml, type TownsFocusView } from "./client-hud-v2-towns-focus.js";
 import { hasUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
 import { empireBiotaHint, empireBiotaStatusText, hasEmpireBiota, type EmpireBiota } from "../client-town-biota/client-empire-biota.js";
-import { emptyTownsHtml, type EmptyTownsStep } from "../client-town-list/client-town-empty-step.js";
+import type { EmptyTownsStep } from "../client-town-list/client-town-empty-step.js";
+import { emptyTownsHtml } from "../client-town-list/client-town-empty-step-html.js";
 
 const COLUMNS: Array<{ key: TownListSortKey; label: string; title: string }> = [
   { key: "gold", label: "Coin/day", title: "Coin per day" },

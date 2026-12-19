@@ -1,7 +1,7 @@
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType, PlayerRespawnNotice } from "./client-types.js";
 import { playerDisplayNameForOwnerFromState } from "./client-owner-name/client-owner-name.js";
-import { empireFellMessage, isEmpireFellNotice } from "./client-respawn-notice/client-empire-fell-message.js";
+import { empireFellMessage, isEmpireFellNotice, serverNowMs } from "./client-respawn-notice/client-empire-fell-message.js";
 import { escapeHtml } from "./client-season-end-overlay/client-season-end-html.js";
 
 type RespawnOverlayDeps = {
@@ -36,7 +36,7 @@ const diagnosticsListHtml = (notice: PlayerRespawnNotice): string =>
 /** Elimination: one plain sentence and Show on map, not the recovery diagnostics. */
 const renderEmpireFellOverlay = (deps: RespawnOverlayDeps, notice: PlayerRespawnNotice): void => {
   const { state, overlayEl, renderHud, centerOnOwnedTile } = deps;
-  const message = empireFellMessage(notice, (playerId) => playerDisplayNameForOwnerFromState(state, playerId), Date.now());
+  const message = empireFellMessage(notice, (playerId) => playerDisplayNameForOwnerFromState(state, playerId), serverNowMs());
   overlayEl.innerHTML = `
     <div class="respawn-backdrop" id="respawn-backdrop"></div>
     <div class="respawn-modal card" role="dialog" aria-modal="true" aria-labelledby="respawn-title">

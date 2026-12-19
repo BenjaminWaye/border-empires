@@ -33,6 +33,12 @@ describe("empireFellMessage", () => {
     expect(empireFellMessage(notice({ at: now - 10_000 }), nameOf, now)).toBe("Your empire fell just now. You've been given a new start at (12, 34).");
   });
 
+  // Review of #3355: a notice rebuilt after a restart is stamped with the Redeploy press, not the knock-out.
+  it("says no time for a notice whose knock-out time is unknown", () => {
+    const now = 10 * 3_600_000;
+    expect(empireFellMessage(notice({ fellToPlayerId: "p2", at: now - 1_000, fellAtUnknown: true }), nameOf, now)).toBe("Your empire fell to Brightwater. You've been given a new start at (12, 34).");
+  });
+
   it("does not blame anyone for a withdrawal", () => {
     expect(empireFellMessage(notice({ withdrawn: true, fellToPlayerId: "p2" }), nameOf)).toBe("You withdrew your House. You've been given a new start at (12, 34).");
   });

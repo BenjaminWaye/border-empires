@@ -16,8 +16,18 @@ import { isTownGrowthPaused } from "../client-town-growth/client-town-growth.js"
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { empireBiota } from "../client-town-biota/client-empire-biota.js";
-import { emptyTownsStep } from "../client-town-list/client-town-empty-step.js";
+import { emptyTownsStep, type EmptyTownsDeps } from "../client-town-list/client-town-empty-step.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
+
+/** The no-town step's view of the tile menu: its enabled Launch Attack (same gate as the menu), and the preview request. */
+const emptyTownsDeps = (deps: HudV2Deps): EmptyTownsDeps => ({
+  attackAction: (tile) => {
+    const attack = deps.actionFlow.menuActionsForSingleTile?.(tile).find((action) => action.id === "launch_attack");
+    if (!attack || attack.disabled) return undefined;
+    return { ...(attack.detail ? { detail: attack.detail } : {}), ...(attack.cost ? { cost: attack.cost } : {}) };
+  },
+  requestAttackPreview: (tile) => deps.actionFlow.requestAttackPreviewForTarget?.(tile)
+});
 
 /** How long "Set every town" waits for its confirming second press. */
 const CONFIRM_ALL_MS = 4_000;
@@ -78,7 +88,7 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const rows = previousOrder ? [...sorted].sort((a, b) => (rank.get(`${a.x},${a.y}`) ?? Infinity) - (rank.get(`${b.x},${b.y}`) ?? Infinity)) : sorted;
   built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows };
   writeHtml("v2s-head-right", townsBannerHtml(rows, biota));
-  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state) : undefined));
+  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state, emptyTownsDeps(deps)) : undefined));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.
   for (const row of rows) {

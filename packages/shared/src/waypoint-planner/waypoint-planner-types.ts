@@ -60,6 +60,8 @@ export type WaypointPlan = {
   // tile that an earlier EXPAND step claimed (a new front).
   // Undefined when the plan contains no attacks.
   firstAttackFromExistingFrontier?: boolean;
+  // True on a NO_PATH plan whose search hit its node budget (deps.maxExpanded) before deciding: a route may exist.
+  searchCapped?: boolean;
 };
 
 // Structural subset of a tile shared by ClientState's Tile and
@@ -107,6 +109,8 @@ export type WaypointPlannerDeps = {
   // this -- ATTACK is not reach-gated, matching the fixed-borders-via-reach
   // plan and validateFrontierCommand's own EXPAND-only reach requirement.
   isInReach?: (x: number, y: number) => boolean;
+  // Search node budget; defaults to 200,000. Background scans (the empty Towns screen's next step) pass far less.
+  maxExpanded?: number;
 };
 
 // Must match ENCIRCLEMENT_DECAY_MS in apps/simulation/src/encirclement.ts.
