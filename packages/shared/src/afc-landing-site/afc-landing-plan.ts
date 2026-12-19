@@ -6,8 +6,9 @@ import type { AfcFootprintTile } from "./afc-landing-site.js";
 /**
  * What a player-placed AFC (Build AFC or a paid replacement) does to its 3×3 footprint.
  * Owner decision 2026-12-19: the landing blows up buildings in the way (yours and hostile Houses',
- * never an ally's or truce partner's) and takes rival land in the footprint, like a strike; your own
- * fort on the AFC tile itself stays. Towns, docks, resources, Great Projects, relics and other AFCs still block.
+ * never an ally's or truce partner's) and takes rival land in the footprint, like a strike. Forts are
+ * never destroyed: your own stay, and a hostile House's fort is captured with its tile. Towns, docks,
+ * resources, Great Projects, relics and other AFCs still block.
  * Spawn, respawn and Orbital Drop Clearance sites keep the plain isAfcFootprintClear rule.
  */
 
@@ -38,8 +39,10 @@ export type AfcLandingBlocker = "afc" | "relic" | "water" | "town" | "dock" | "r
 
 export interface AfcLandingPlan {
   blocker?: AfcLandingBlocker;
-  /** Buildings the landing destroys, the builder's own included. */
+  /** Buildings the landing destroys, the builder's own included. Never a fort. */
   demolish: AfcLandingDemolition[];
+  /** Hostile forts in the footprint that become the builder's, as on capture. */
+  captureForts: Array<{ x: number; y: number; ownerId: string | undefined }>;
   /** Footprint tiles held by another House that become the builder's. */
   seize: Array<{ x: number; y: number; ownerId: string }>;
 }
@@ -77,8 +80,8 @@ export function planAfcLanding(
   friendly: (ownerId: string) => boolean,
   shielded: (x: number, y: number) => boolean = () => false
 ): AfcLandingPlan {
-  const plan: AfcLandingPlan = { demolish: [], seize: [] };
-  const block = (blocker: AfcLandingBlocker): AfcLandingPlan => ({ blocker, demolish: [], seize: [] });
+  const plan: AfcLandingPlan = { demolish: [], seize: [], captureForts: [] };
+  const block = (blocker: AfcLandingBlocker): AfcLandingPlan => ({ blocker, demolish: [], seize: [], captureForts: [] });
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
     const tile = getTile(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT));
     if (!tile) continue; // Unknown client tiles are checked authoritatively by the simulation.
@@ -98,9 +101,15 @@ export function planAfcLanding(
       if (!structure) continue;
       const structureOwner = structure.ownerId ?? tile.ownerId;
       if (structureOwner && structureOwner !== builderId && friendly(structureOwner)) return block("treaty");
-      // Your own fort stays on the AFC tile itself, the one footprint tile a fort may stand on
-      // (owner decision 2026-12-06); on the other eight it would split the super tile, so it goes.
-      if (kind === "fort" && structureOwner === builderId && dx === 0 && dy === 0) continue;
+      // A landing never destroys a fort (owner decision 2026-12-19): your own stay wherever they
+      // stand in the footprint, and a hostile House's fort is captured with its tile.
+      if (kind === "fort") {
+        if (structureOwner !== builderId) {
+          touchesRival = true;
+          plan.captureForts.push({ x: tile.x, y: tile.y, ownerId: structureOwner });
+        }
+        continue;
+      }
       if (structureOwner !== builderId) touchesRival = true;
       plan.demolish.push({ x: tile.x, y: tile.y, kind, ownerId: structureOwner, type: kind === "economicStructure" ? structure.type : undefined });
     }

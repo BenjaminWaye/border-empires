@@ -52,18 +52,27 @@ describe("AFC landing strike", () => {
     expect(f.at(16, 16)).toMatchObject({ ownerId: "p", ownershipState: "SETTLED" });
   });
 
-  it("demolishes your own buildings in the footprint but keeps your own Palisade on the AFC tile", async () => {
+  // Owner decision 2026-12-19: a landing never destroys a fort anywhere in the 3×3.
+  it("demolishes your own buildings in the footprint but keeps every fort of yours", async () => {
     const f = fixture([
       { x: 14, y: 15, economicStructure: { ownerId: "p", type: "MANUFACTORY", status: "active" } },
       { x: 15, y: 15, fort: { ownerId: "p", status: "active", variant: "PALISADE" } },
-      // A fort on another footprint tile would split the AFC's super tile, so it goes (review of #3348).
       { x: 16, y: 14, fort: { ownerId: "p", status: "active", variant: "FORT" } }
     ]);
     await f.build();
     expect(f.rejected()).toBe(false);
     expect(f.at(14, 15)?.economicStructureJson).toBeUndefined();
     expect(f.at(15, 15)?.fortJson).toContain('"variant":"PALISADE"');
-    expect(f.at(16, 14)?.fortJson).toBeUndefined();
+    expect(f.at(16, 14)?.fortJson).toContain('"variant":"FORT"');
+  });
+
+  it("captures a hostile fort in the footprint with its tile instead of destroying it", async () => {
+    const f = fixture([{ x: 14, y: 14, ownerId: "r", ownershipState: "SETTLED", fort: { ownerId: "r", status: "active", variant: "THUNDER_BASTION" } }]);
+    await f.build();
+    expect(f.rejected()).toBe(false);
+    expect(f.at(14, 14)).toMatchObject({ ownerId: "p", ownershipState: "SETTLED" });
+    expect(JSON.parse(f.at(14, 14)?.fortJson ?? "{}")).toMatchObject({ ownerId: "p", variant: "THUNDER_BASTION" });
+    expect(f.playerUpdateFor("r")).toBe(true);
   });
 
   it("refreshes the player state of a House that only loses land", async () => {

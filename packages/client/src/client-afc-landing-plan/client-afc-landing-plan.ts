@@ -31,12 +31,13 @@ const structureLabel = (entry: AfcLandingDemolition): string => {
   return entry.type ? economicStructureName(entry.type as Parameters<typeof economicStructureName>[0]) : "Building";
 };
 
-/** "Destroys your Manufactory and Rival's Relay Beacon · takes 2 tiles from Rival", or "" for a quiet landing. */
+/** "Destroys your Manufactory, Rival's Relay Beacon · captures Rival's Fort · takes 2 tiles from Rival", or "" for a quiet landing. */
 export const afcLandingWarningText = (state: Pick<ClientState, "me" | "playerNames">, plan: AfcLandingPlan): string => {
   const ownerName = (ownerId: string | undefined): string =>
     ownerId === state.me ? "your" : `${state.playerNames.get(ownerId ?? "") ?? "a rival"}'s`;
   const parts: string[] = [];
   if (plan.demolish.length > 0) parts.push(`Destroys ${plan.demolish.map((entry) => `${ownerName(entry.ownerId)} ${structureLabel(entry)}`).join(", ")}`);
+  if (plan.captureForts.length > 0) parts.push(`captures ${plan.captureForts.map((entry) => `${ownerName(entry.ownerId)} Fort`).join(", ")}`);
   const seizedBy = new Map<string, number>();
   for (const entry of plan.seize) seizedBy.set(entry.ownerId, (seizedBy.get(entry.ownerId) ?? 0) + 1);
   for (const [ownerId, count] of seizedBy) parts.push(`takes ${count} tile${count === 1 ? "" : "s"} from ${state.playerNames.get(ownerId) ?? "a rival"}`);
