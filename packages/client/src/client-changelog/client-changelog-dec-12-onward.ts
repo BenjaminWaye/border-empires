@@ -4,6 +4,7 @@ import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
 import { WORLDBREAKER_CRATER_ENTRY } from "./client-changelog-worldbreaker-crater.js";
 import { WORLDBREAKER_FOG_REVEAL_ENTRY } from "./client-changelog-worldbreaker-fog-reveal.js";
+import { WORLDBREAKER_BROADCAST_FIX_ENTRY } from "./client-changelog-worldbreaker-broadcast-fix.js";
 import { WORLDBREAKER_TARGETING_ENTRY } from "./client-changelog-worldbreaker-targeting.js";
 import { SIEGE_INSTALLATIONS_ENTRY } from "./client-changelog-siege-installations.js";
 import { SIEGE_DETAIL_REVIEW_ENTRY } from "./client-changelog-siege-detail-review.js";
@@ -31,6 +32,8 @@ import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tie
 import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
 import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.js";
 import { GREAT_PROJECT_PART_PER_CITY_ENTRY } from "./client-changelog-great-project-part-per-city.js";
+import { AFC_OVER_OWN_FORTS_ENTRY } from "./client-changelog-afc-over-own-forts.js";
+import { AFC_CAPTURES_FORTS_ENTRY } from "./client-changelog-afc-captures-forts.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -66,4 +69,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   WORLDBREAKER_CRATER_ENTRY,
   WORLDBREAKER_FOG_REVEAL_ENTRY,
   WORLDBREAKER_TARGETING_ENTRY,
+  AFC_OVER_OWN_FORTS_ENTRY,
+  AFC_CAPTURES_FORTS_ENTRY,
+  WORLDBREAKER_BROADCAST_FIX_ENTRY,
 ];

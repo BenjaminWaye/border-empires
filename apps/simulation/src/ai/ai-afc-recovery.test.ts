@@ -21,7 +21,7 @@ it("bounds each recovery search and resumes beyond blocked earlier territory", (
   tiles.set("300,100", { x: 300, y: 100, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED" });
   summary.territoryTileKeys.add("300,100");
   const actor = buildPlayer("p", { isAi: true, points: 100 });
-  const context = { tiles, locksByTile: new CombatLockIndex(), now: () => 1000, afcGlobalLosses: () => 1, summaryForPlayer: () => summary };
+  const context = { tiles, players: new Map([["p", actor]]), locksByTile: new CombatLockIndex(), now: () => 1000, afcGlobalLosses: () => 1, summaryForPlayer: () => summary };
   for (let attempt = 0; attempt < 3; attempt++) {
     reads = 0;
     expect(planAiAfcReplacement(context, actor)).toBeUndefined();

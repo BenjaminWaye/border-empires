@@ -28,6 +28,7 @@ import {
 } from "../client-structure-effects/client-structure-effects.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { afcPlacementMarkerValid } from "../client-afc-call-down/client-afc-call-down.js";
+import { afcPlacementDoomedTiles } from "../client-afc-landing-plan/client-afc-landing-plan.js";
 import { createBeaconPlacementOverlay, tileCornerMeanY } from "../client-map-3d-beacon-placement-overlay/client-map-3d-beacon-placement-overlay.js";
 import { REACH_RADIUS_BY_KIND } from "../client-reach-overlay/client-reach-overlay-anchor-disk.js";
 import type { Tile, TileVisibilityState } from "../client-types.js";
@@ -101,7 +102,16 @@ export const createPlacementRangeOverlay = (scene: Scene): PlacementRangeOverlay
   benefitFill.count = 0;
   benefitFill.visible = false;
 
-  scene.add(marker, fill, benefitFill);
+  // Buildings a Build AFC landing would blow up: a red tile each, at most the 9 of its footprint
+  // (2D parity: client-placement-preview-2d.ts).
+  const doomedMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#e63c32", transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, side: DoubleSide });
+  const doomedFill = new InstancedMesh(benefitGeometry, doomedMaterial, 9);
+  doomedFill.frustumCulled = false;
+  doomedFill.renderOrder = 16;
+  doomedFill.count = 0;
+  doomedFill.visible = false;
+
+  scene.add(marker, fill, benefitFill, doomedFill);
   const beaconOverlay = createBeaconPlacementOverlay(scene);
   // The refinery pickers' reach / field highlight (2D parity: client-refineries/refinery-canvas-2d.ts).
   const refineryHighlight = createRefineryHighlight3D(scene);
@@ -141,11 +151,26 @@ export const createPlacementRangeOverlay = (scene: Scene): PlacementRangeOverlay
     }
   };
 
+  const syncDoomedHighlights = (deps: PlacementOverlaySyncDeps): void => {
+    const doomed = afcPlacementDoomedTiles(deps.state).slice(0, 9);
+    doomed.forEach(({ x, y }, index) => {
+      const localX = toroidDelta(deps.sceneOrigin.camX, x, WORLD_WIDTH) + 0.5;
+      const localZ = toroidDelta(deps.sceneOrigin.camY, y, WORLD_HEIGHT) + 0.5;
+      tempMatrix.makeTranslation(localX, tileCornerMeanY(deps.cornerYAt, x, y) + BENEFICIARY_RISE_ABOVE_HEIGHTFIELD, localZ);
+      doomedFill.setMatrixAt(index, tempMatrix);
+    });
+    doomedFill.count = doomed.length;
+    doomedFill.visible = doomed.length > 0;
+    if (doomed.length > 0) doomedFill.instanceMatrix.needsUpdate = true;
+  };
+
   const sync = (deps: PlacementOverlaySyncDeps): void => {
     marker.visible = false;
     fill.visible = false;
     benefitFill.visible = false;
     benefitFill.count = 0;
+    doomedFill.visible = false;
+    doomedFill.count = 0;
     beaconOverlay.sync(deps);
     refineryHighlight.sync(deps);
     const pending = deps.state.afcRecovery?.pending;
@@ -164,6 +189,7 @@ export const createPlacementRangeOverlay = (scene: Scene): PlacementRangeOverlay
       structureType === "AFC" || structureType === "AFC_CALL_DOWN" ? 1.5 : structureType === "RELAY_BEACON" ? REACH_RADIUS_BY_KIND.OUTPOST : placementRadius(structureType);
 
     if (structureType === "HYDROWORKS") syncBeneficiaryHighlights(deps, structureType, x, y, radius);
+    if (structureType === "AFC") syncDoomedHighlights(deps);
 
     marker.material = valid ? validMaterial : invalidMaterial;
     fill.material = valid ? validFillMaterial : invalidFillMaterial;

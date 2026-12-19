@@ -47,6 +47,8 @@ export { structureLabel } from "./runtime-structure-command-handlers-reject.js";
 
 export type RuntimeStructureCommandContext = {
   afcGlobalLosses?: () => number;
+  /** A rival's active Aegis Lock covers (x, y) against actorId; an AFC landing strike can't touch it. */
+  isTileShieldedByAegisLock?: (actorId: string, x: number, y: number) => boolean;
   players: Map<string, DomainPlayer>;
   tiles: Map<string, DomainTileState>;
   musterTilesByOwner: Map<string, Set<string>>;

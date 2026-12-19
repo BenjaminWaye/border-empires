@@ -1,6 +1,6 @@
 import { afcReplacementCost } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
-import { isValidAfcLandingTile } from "../client-afc-actions.js";
+import { pickAfcRecoverySite } from "../client-afc-landing-plan/client-afc-landing-plan.js";
 import "./client-afc-recovery.css";
 
 // A single page-owned timer, stopped as soon as the delivery UI closes.
@@ -123,7 +123,8 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
     state.afcRecoveryPopupOpen = false;
   };
   root.querySelector("[data-afc-choose]")?.addEventListener("click", () => {
-    const site = [...state.tiles.values()].find(tile => isValidAfcLandingTile(state, tile));
+    const picked = pickAfcRecoverySite(state);
+    const site = picked?.tile;
     if (!site) {
       if (cancellation) cancellation.textContent = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy.";
       return;
@@ -131,7 +132,7 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
     dismiss();
     state.buildingPlacement = { active: true, structureType: "AFC", x: site.x, y: site.y };
     deps.placementOverlayEl.style.display = "flex";
-    deps.placementLabelEl.textContent = `Call down AFC · ${cost} gold · choose a tile, then confirm`;
+    deps.placementLabelEl.textContent = `Call down AFC · ${cost} gold${picked.warning ? ` · ⚠ ${picked.warning}` : ""} · choose a tile, then confirm`;
     deps.rerender();
   });
   root.querySelector("[data-afc-fight]")?.addEventListener("click", () => { dismiss(); deps.rerender(); });
