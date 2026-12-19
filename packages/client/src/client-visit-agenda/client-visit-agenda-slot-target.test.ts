@@ -17,18 +17,26 @@ const setup = (ring: Partial<Tile>) => {
 };
 
 describe("idle slot target", () => {
-  it("is the town when it has an open build plot", () => {
+  it("is the town when it has an open build plot and a plot building it can start", () => {
     const { state, town } = setup({ ownerId: "me", ownershipState: "SETTLED" });
-    expect(slotTargetForTowns(state, [town])).toEqual({ kind: "build", town: "Alder", x: 5, y: 5 });
+    expect(slotTargetForTowns(state, [town], () => true)).toEqual({ kind: "build", town: "Alder", x: 5, y: 5 });
+  });
+
+  // Review of #3357: an empty plot is no target when nothing can be built on it now (no coin, no FOOD slot).
+  it("is not the town when none of its plot buildings can start, and falls back to a plot to garrison", () => {
+    const { state, town } = setup({ ownerId: "me", ownershipState: "SETTLED" });
+    expect(slotTargetForTowns(state, [town], () => false)).toBeUndefined();
+    state.tiles.set("4,4", { ...state.tiles.get("4,4")!, ownershipState: "FRONTIER" });
+    expect(slotTargetForTowns(state, [town], () => false)).toEqual({ kind: "garrison", town: "Alder", x: 4, y: 4 });
   });
 
   it("is nothing when every plot is built and none is left to garrison", () => {
     const { state, town } = setup({ ownerId: "me", ownershipState: "SETTLED", economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
-    expect(slotTargetForTowns(state, [town])).toBeUndefined();
+    expect(slotTargetForTowns(state, [town], () => true)).toBeUndefined();
   });
 
   it("is a plot to garrison when the ring is still frontier", () => {
     const { state, town } = setup({ ownerId: "me", ownershipState: "FRONTIER" });
-    expect(slotTargetForTowns(state, [town])).toMatchObject({ kind: "garrison", town: "Alder" });
+    expect(slotTargetForTowns(state, [town], () => true)).toMatchObject({ kind: "garrison", town: "Alder" });
   });
 });

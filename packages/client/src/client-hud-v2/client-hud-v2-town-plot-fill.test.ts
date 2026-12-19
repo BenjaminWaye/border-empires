@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WORLD_WIDTH } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
 import { townPlotPickSelection } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { affordablePlotBuilds, plotBuildLimit, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
@@ -54,6 +55,26 @@ describe("town plot fill", () => {
     state.resourceSlots = foodSlots(20) as typeof state.resourceSlots;
     expect(plotBuildLimit(state, "MANUFACTORY", 6)).toEqual({ count: 6 });
     expect(pickLimitNote(state, pick)).toBe("");
+  });
+
+  // Review of #3357: builds already sent but not yet in the server's slot figures still take their slots, so
+  // "Place another" right after a batch doesn't offer what the server will refuse.
+  it("counts builds sent but not yet confirmed against the free slots", () => {
+    const state = createInitialState();
+    state.me = "me";
+    state.manpower = 10_000;
+    state.resourceSlots = foodSlots(2) as typeof state.resourceSlots;
+    expect(affordablePlotBuilds(state, "MANUFACTORY", 6)).toBe(2);
+    const sent = { x: 3, y: 3, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", optimisticPending: "structure_build",
+      economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "under_construction" } } as Tile;
+    state.tiles.set("3,3", sent);
+    state.optimisticTileSnapshots.set("3,3", { ...sent, optimisticPending: undefined, economicStructure: undefined } as unknown as Tile);
+    state.tilesRevision += 1;
+    expect(plotBuildLimit(state, "MANUFACTORY", 6)).toEqual({ count: 1, slot: "FOOD" });
+    // Once the server confirms (the optimistic copy is cleared), its slot shows up in the server figures instead.
+    state.optimisticTileSnapshots.delete("3,3");
+    state.resourceSlots = foodSlots(1) as typeof state.resourceSlots;
+    expect(plotBuildLimit(state, "MANUFACTORY", 6)).toEqual({ count: 1, slot: "FOOD" });
   });
 
   it("totals what the next N cost", () => {

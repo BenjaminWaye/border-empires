@@ -1,4 +1,5 @@
-import { townPlotOpen, townPlotTakesAction, townRingTiles } from "../client-town-plot-targets/client-town-plot-targets.js";
+import { townPlotOpen, townPlotTakesType, townRingTiles } from "../client-town-plot-targets/client-town-plot-targets.js";
+import { structureTypeForTileAction } from "../client-tile-action-support/client-build-action-dispatch.js";
 import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -18,9 +19,15 @@ export const tileBuildings = (deps: Pick<HudV2Deps, "state" | "actionFlow">, til
   return flow.splitTileActionsIntoTabs(tileMenuGatedActions(tile, { menuActionsForSingleTile: flow.menuActionsForSingleTile, state })).buildings;
 };
 
-/** Whether `tile`, one of the town's support-ring tiles, is an open plot that can take `action` now. */
-export const townPlotTakes = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, tile: Tile, action: TileActionDef["id"]): boolean =>
-  townPlotTakesAction(deps.state, town, tile, action, (plot) => tileBuildings(deps, plot));
+/**
+ * Whether `tile`, one of the town's support-ring tiles, is an open plot that can take `action` now: the placement
+ * test the town tile's rows are gated on (gateTownPlotBuilds), so a live row always finds its plot. What the
+ * town or player must have (tech, coin, slots) is that row's own gate, not re-read from each plot's tile menu.
+ */
+export const townPlotTakes = (deps: Pick<HudV2Deps, "state" | "actionFlow">, town: Tile, tile: Tile, action: TileActionDef["id"]): boolean => {
+  const type = structureTypeForTileAction(action);
+  return Boolean(type && townPlotTakesType(deps.state, town, tile, type));
+};
 
 /** The cheap half of townPlotTakes (client-town-plot-targets.ts). */
 export { townPlotOpen };

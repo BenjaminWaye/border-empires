@@ -17,6 +17,7 @@ import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
 import { agendaInputForState } from "../client-visit-agenda/client-visit-agenda-state.js";
+import { plotPlacedBuildType } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
@@ -24,6 +25,7 @@ import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.j
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
+import type { Tile } from "../client-types.js";
 
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
 // it read 117 after the player had read Yours, because unseen release notes only cleared on the Updates tab
@@ -107,6 +109,10 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
   }
 };
 
+/** Whether the town's own build rows (gated on a plot that takes them, and on the free slots) offer one now. */
+const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean =>
+  (deps.actionFlow.menuActionsForSingleTile?.(town) ?? []).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);
+
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
 let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
@@ -114,7 +120,7 @@ let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | 
 const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[] } => {
   if (!aheadCache || nowMs - aheadCache.at >= AHEAD_MAX_AGE_MS || nowMs < aheadCache.at) {
     const towns = myTowns(deps, nowMs);
-    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs)) };
+    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))) };
   }
   return aheadCache;
 };

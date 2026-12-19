@@ -13,6 +13,14 @@ import { ownedActiveOrBuildingObservatoryCount } from "../client-tile-action-sup
 // synthesizer PROVIDES a slot, never consumes one, §6.4).
 const freeResourceSlotCount = (state: ClientState, resource: SlotResource): number => freeSlotsOf(state.resourceSlots, resource);
 
+const FORT_TYPES: ReadonlySet<string> = new Set(["FORT", "PALISADE", "TITANIUM_BASTION", "THUNDER_BASTION"]);
+
+const ownedFortCount = (state: ClientState): number => {
+  let forts = 0;
+  for (const tile of state.tiles.values()) if (tile.ownerId === state.me && tile.fort?.ownerId === state.me) forts += 1;
+  return forts;
+};
+
 export const additionalResourceSlotRequirements = (
   state: ClientState,
   type: SlotStructureType,
@@ -25,10 +33,17 @@ export const additionalResourceSlotRequirements = (
       ? [{ resource: "CRYSTAL" as const, count: observatoryCrystalSlotCostForOwnedCount(ownedActiveOrBuildingObservatoryCount(state)) }]
       : structureSlotRequirements(type);
   const effect = (key: string): number => Math.max(0, ...state.domainCatalog.filter(item => state.domainIds.includes(item.id)).map(item => typeof item.effects?.[key] === "number" ? item.effects[key] : 0));
-  const forts = [...state.tiles.values()].filter(tile => tile.ownerId === state.me && tile.fort?.ownerId === state.me).length;
+  // Fort waiver only: counting owned forts walks every known tile, so it runs only for a fort with a waiver to
+  // spend (it used to run on every slot check, including each building row of every tile menu).
+  const fortWaiver = (): boolean => {
+    const waiverCount = effect("fortTitaniumSlotWaiverCount");
+    if (waiverCount <= 0) return false;
+    if (!currentType && ownedFortCount(state) < waiverCount) return true;
+    return Boolean(target && fortIsWithinSlotWaiver(target, state.tiles.values(), state.me, waiverCount));
+  };
   const waived = newRequirements.filter(req => !(
     (req.resource === "CRYSTAL" && type === "OBSERVATORY" && ownedActiveOrBuildingObservatoryCount(state) < effect("observatoryCrystalSlotWaiverCount")) ||
-    (req.resource === "TITANIUM" && ["FORT", "PALISADE", "TITANIUM_BASTION", "THUNDER_BASTION"].includes(type) && ((!currentType && forts < effect("fortTitaniumSlotWaiverCount")) || (target && fortIsWithinSlotWaiver(target, state.tiles.values(), state.me, effect("fortTitaniumSlotWaiverCount")))))
+    (req.resource === "TITANIUM" && FORT_TYPES.has(type) && fortWaiver())
   ));
   if (!currentType) return waived;
   const currentByResource = new Map(structureSlotRequirements(currentType).map((r) => [r.resource, r.count]));

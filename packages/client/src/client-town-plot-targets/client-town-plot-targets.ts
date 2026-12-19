@@ -3,31 +3,55 @@
 // tile's own build rows (client-town-tile-support-gate.ts), which must not offer a building no plot can take
 // (playtest Run 7: rows stayed live and then failed with "No open build plot next to this town").
 //
-// Kept out of both so the tile-action logic and the HUD don't import each other. `plotActions` is how the
-// caller reads a plot's own build rows (the tile menu's rows for that plot).
-import { supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
+// Kept out of both so the tile-action logic and the HUD don't import each other. Everything that depends on
+// the town or the player (tech, coin, manpower, slots, one-per-town caps, refinery fields) is the town row's own
+// gate; a plot adds only where it is and what it holds, so this never builds a plot's whole tile menu.
+import {
+  landmarkConstructionBlocker,
+  structureShowsOnTile,
+  supportRingCandidates,
+  supportRingRadiusForTier,
+  type BuildableStructureType,
+  type ResourceType
+} from "@border-empires/shared";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { ClientState } from "../client-state/client-state.js";
-import type { Tile, TileActionDef } from "../client-types.js";
+import type { Tile } from "../client-types.js";
 
 export type TownPlotState = Pick<ClientState, "tiles" | "me" | "developmentQueue">;
 
-/** The plot's own build rows, as its tile menu would list them. */
-export type PlotActions = (plot: Tile) => readonly TileActionDef[];
+/** Whether `tile` is one of this town's plots: the support-ring assignment the sim and the Build plots card use. */
+export const plotBelongsToTown = (state: { tiles: ReadonlyMap<string, Tile>; me: string }, town: Tile, tile: Tile): boolean => {
+  const assigned = assignedTownForSupportTile(state.tiles, tile, state.me);
+  return Boolean(assigned && assigned.x === town.x && assigned.y === town.y);
+};
 
-/** The cheap half of townPlotTakesAction: the tile is still an empty, unqueued plot of yours in this town's ring. */
+/** The tile is still an empty, unqueued, garrisoned plot of yours that belongs to this town. */
 export const townPlotOpen = (state: TownPlotState, town: Tile, tile: Tile): boolean => {
   if (tile.ownerId !== state.me || tile.ownershipState !== "SETTLED" || tile.optimisticPending ||
       tile.town || tile.afc || tile.observatory || tile.siegeBattery || tile.economicStructure) return false;
   if (state.developmentQueue.some((entry) => entry.tileKey === `${tile.x},${tile.y}`)) return false;
-  const assigned = assignedTownForSupportTile(state.tiles, tile, state.me);
-  return Boolean(assigned && assigned.x === town.x && assigned.y === town.y);
+  return plotBelongsToTown(state, town, tile);
 };
 
 /** The town's support-ring tiles in ring order, before any check. */
 export const townRingTiles = (state: Pick<ClientState, "tiles">, town: Tile): Tile[] =>
   supportRingCandidates(state.tiles, town.x, town.y, supportRingRadiusForTier(town.town?.populationTier)).map(({ tile }) => tile);
 
-/** Whether `tile`, one of the town's support-ring tiles, is an open plot whose own rows offer `action` now. */
-export const townPlotTakesAction = (state: TownPlotState, town: Tile, tile: Tile, action: TileActionDef["id"], plotActions: PlotActions): boolean =>
-  townPlotOpen(state, town, tile) && plotActions(tile).some((candidate) => candidate.id === action && !candidate.disabled);
+/** Why an open plot of this town can't take `type` (an AFC or relic footprint, or a resource tile), or undefined when it can. */
+export type PlotRefusal = "landmark" | "resource_tile";
+
+export const plotRefusalFor = (state: Pick<ClientState, "tiles">, plot: Tile, type: BuildableStructureType): PlotRefusal | undefined => {
+  if (landmarkConstructionBlocker(state.tiles, plot.x, plot.y)) return "landmark";
+  // Placement metadata as the sim reads it: a plot is SETTLED ground in a town's support ring.
+  const shows = structureShowsOnTile(type, { ownershipState: "SETTLED", resource: plot.resource as ResourceType | undefined, dockId: plot.dockId, supportedTownCount: 1 });
+  return shows ? undefined : "resource_tile";
+};
+
+/** Whether `tile`, one of the town's support-ring tiles, is an open plot that can take `type` now. */
+export const townPlotTakesType = (state: TownPlotState, town: Tile, tile: Tile, type: BuildableStructureType): boolean =>
+  townPlotOpen(state, town, tile) && plotRefusalFor(state, tile, type) === undefined;
+
+/** The open plots of the town whose ring is `ring`. */
+export const openTownPlots = (state: TownPlotState, town: Tile, ring: readonly Tile[] = townRingTiles(state, town)): Tile[] =>
+  ring.filter((tile) => townPlotOpen(state, town, tile));

@@ -29,6 +29,8 @@ const setup = (compact: boolean) => {
   document.body.classList.toggle("hud-v2-compact", compact);
   const state = createInitialState();
   state.me = "me";
+  // A Manufactory needs a free FOOD slot; Build here refuses one no slot is left for.
+  state.resourceSlots = { supply: { FOOD: 10, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
   for (const tile of [hub, plot(6, 5), plot(6, 6), plot(4, 5)]) state.tiles.set(`${tile.x},${tile.y}`, tile);
   const manufactory: TileActionDef = { id: "build_manufactory", label: "Build Manufactory", cost: "300 coin" };
   const buildView: TileMenuView = { ...view, buildings: [manufactory] };
@@ -219,6 +221,19 @@ describe("phone town plot pick", () => {
     expect(refineryPickerHighlight()).toBeUndefined();
     expect(screenEscape(deps)).toBe(true);
     expect(screen.id).toBeNull();
+  });
+
+  // Review of #3357: with the last FOOD slot taken by a queued build, Build here said why instead of queueing a build
+  // the server refuses when its turn comes.
+  it("refuses Build here, with the slot, when queued builds already need the last free FOOD slot", () => {
+    const { state, sent, click } = setup(true);
+    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+    click(ROW);
+    state.developmentQueue.push({ kind: "BUILD", x: 9, y: 9, tileKey: "9,9", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 9, y: 9, structureType: "VIVARIUM" } });
+    click('[data-v2-plot-pick="confirm"]');
+    expect(sent).toEqual([]);
+    expect(JSON.stringify(state.feed)).toContain("Need a free FOOD slot");
   });
 
   it("moves Build here to another open plot when the chosen one was taken meanwhile", () => {

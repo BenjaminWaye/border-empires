@@ -7,18 +7,20 @@
 // and the server does the same (resolveTownSupportTarget in apps/simulation/src/
 // runtime-structure-town-support-target.ts). With no open plot that press used
 // to do nothing at all, so the row is disabled here with the reason instead.
-import { structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { structureRequiresTownOrSupportTile, type BuildableStructureType } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { townBuildPlots } from "../client-hud-v2/client-hud-v2-town-plots.js";
-import { gateTileConstructionActions } from "../client-afc-recovery/client-afc-recovery-actions.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-build-action-dispatch.js";
-import { townPlotTakesAction, townRingTiles, type PlotActions } from "../client-town-plot-targets/client-town-plot-targets.js";
+import { openTownPlots, plotRefusalFor, type PlotRefusal } from "../client-town-plot-targets/client-town-plot-targets.js";
+import { pendingSlotUse, slotFitAfterPending } from "./client-resource-slot-pending.js";
 
 export const TOWN_PLOT_NEEDS_GARRISON_REASON = "Garrison a tile next to this town first";
 export const TOWN_PLOTS_TAKEN_REASON = "No open build plot next to this town";
-/** Plots are open, but none of them can take this building (playtest Run 7: Vivarium, Ancillary Depot). */
-export const NO_FREE_PLOT_REASON = "No free plot";
+/** Plots are open, but none of them can take this building. */
+export const NO_PLOT_TAKES_THIS_REASON = "No open plot can take this";
+export const NO_PLOT_RESOURCE_TILES_REASON = "No open plot can take this: all are resource tiles";
+export const NO_PLOT_LANDMARK_REASON = "No open plot can take this: all are by an AFC or relic";
 
 type GateState = Pick<ClientState, "tiles" | "me" | "developmentQueue" | "settleProgressByTile" | "autoSettleTargets">;
 
@@ -43,45 +45,49 @@ export const supportPlacementBlockedReason = (
   return townTileOpenPlotReason(state, tile);
 };
 
-/** A build row on the town tile that the town screen places on a support plot (Place picks the plot). */
-const placedOnPlot = (action: TileActionDef): boolean => {
-  if (action.disabled || !action.id.startsWith("build_")) return false;
+/** The structure a town-tile build row puts on a support plot (the town screen's Place picks the plot), if it does. */
+export const plotPlacedBuildType = (action: TileActionDef): BuildableStructureType | undefined => {
+  if (!action.id.startsWith("build_")) return undefined;
   const type = structureTypeForTileAction(action.id);
-  return Boolean(type && structureRequiresTownOrSupportTile(type));
+  return type && structureRequiresTownOrSupportTile(type) ? type : undefined;
 };
 
+/** Why no open plot takes `type`: the one shared reason when there is one, else the general line. */
+const noPlotTakesReason = (refusals: ReadonlySet<PlotRefusal | "busy">): string =>
+  refusals.size === 1 && refusals.has("resource_tile") ? NO_PLOT_RESOURCE_TILES_REASON
+    : refusals.size === 1 && refusals.has("landmark") ? NO_PLOT_LANDMARK_REASON
+      : NO_PLOT_TAKES_THIS_REASON;
+
 /**
- * The town tile's plot-placed build rows, each disabled unless an open plot can take that very building now:
- * the same test the town screen's Place runs (townPlotTakesAction), so a live row never then fails with
- * "No open build plot". `plotActions` reads a plot's own rows; each plot is read once, and only as far as needed.
+ * The town tile's plot-placed build rows, each disabled unless an open plot can take that very building now (the
+ * same placement test the town screen's Place runs, townPlotTakesType) and the free resource slots still cover one
+ * after the builds already queued or sent (slotFitAfterPending, which the batch count uses too). Cheap: one walk of
+ * the ring, then a footprint and placement check per open plot; no plot's tile menu is built.
  */
-export const gateTownPlotBuilds = (
-  state: GateState & Pick<ClientState, "afcRecovery">,
-  tile: Tile,
-  actions: TileActionDef[],
-  plotActions: PlotActions
-): TileActionDef[] => {
+export const gateTownPlotBuilds = (state: GateState & ClientState, tile: Tile, actions: TileActionDef[]): TileActionDef[] => {
   if (!tile.town || tile.town.populationTier === "SETTLEMENT" || tile.ownershipState !== "SETTLED" || tile.ownerId !== state.me) return actions;
-  if (!actions.some(placedOnPlot)) return actions;
+  if (!actions.some((action) => !action.disabled && plotPlacedBuildType(action))) return actions;
   const inProgress = new Set([...state.developmentQueue.map((entry) => entry.tileKey), ...state.settleProgressByTile.keys(), ...state.autoSettleTargets]);
   const plots = townBuildPlots(state.tiles, tile, state.me, inProgress);
   // No known ground around the town (not loaded yet): leave it to the server rather than guess.
   if (!plots || plots.length === 0) return actions;
   const noOpenPlot = townTileOpenPlotReason(state, tile);
-  const ring = noOpenPlot ? [] : townRingTiles(state, tile);
-  const rowsByPlot = new Map<string, readonly TileActionDef[]>();
-  const rowsOf = (plot: Tile): readonly TileActionDef[] => {
-    const key = `${plot.x},${plot.y}`;
-    let rows = rowsByPlot.get(key);
-    if (!rows) {
-      rows = gateTileConstructionActions([...plotActions(plot)], state, plot);
-      rowsByPlot.set(key, rows);
-    }
-    return rows;
-  };
+  const open = noOpenPlot ? [] : openTownPlots(state, tile);
+  let pending: ReturnType<typeof pendingSlotUse> | undefined;
   return actions.map((action) => {
-    if (!placedOnPlot(action)) return action;
-    const reason = noOpenPlot ?? (ring.some((plot) => townPlotTakesAction(state, tile, plot, action.id, rowsOf)) ? undefined : NO_FREE_PLOT_REASON);
+    const type = action.disabled ? undefined : plotPlacedBuildType(action);
+    if (!type) return action;
+    let reason = noOpenPlot;
+    if (!reason) {
+      const refusals = new Set<PlotRefusal | "busy">();
+      const taken = open.some((plot) => {
+        const refusal = plotRefusalFor(state, plot, type);
+        if (refusal) refusals.add(refusal);
+        return !refusal;
+      });
+      if (!taken) reason = noPlotTakesReason(open.length > 0 ? refusals : new Set(["busy"]));
+    }
+    if (!reason) reason = slotFitAfterPending(state, type, (pending ??= pendingSlotUse(state))).reason;
     return reason ? { ...action, disabled: true, disabledReason: reason } : action;
   });
 };

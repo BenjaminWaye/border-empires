@@ -166,7 +166,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     { k: "MANPOWER CAP", v: `+${fmt(manpower.cap)}`, n: ungarrisoned ? "Starts once garrisoned" : `${biota.unrulyNote ?? "Base town"} · +${fmt(manpowerPerBatch(focusRegen))} per refill`, tone: input.garrison === "none" || biota.unrulyNote ? " v2t-warn" : " v2t-gold" },
     { k: "FOOD UPKEEP", v: `${foodDemand} slots`, n: foodDemand < foodBase ? `${foodBase} base · ${foodBase - foodDemand} waived by upgrades` : "", tone: "" }
   ];
-  const built = [...(town.townModifierTotals ?? []), ...(input.farmPlots ?? [])].map((g) => `<div class="v2t-built"><span class="v2t-built-ico" aria-hidden="true"></span><span><span class="v2t-built-name">${esc(g.heading)}</span><span class="v2t-built-mods">${g.modifiers.map((m) => `<span class="v2t-mod-${m.tone}">${esc(m.statLabel)} ${esc(m.valueText)}</span>`).join(" · ")}</span></span></div>`).join("");
+  const built = [...(town.townModifierTotals ?? []), ...(input.farmPlots ?? [])].map((g) => `<div class="v2t-built"><span class="v2t-built-ico" aria-hidden="true"></span><span><span class="v2t-built-name">${esc(g.heading)}</span><span class="v2t-built-mods">${g.modifiers.map((m) => `<span class="v2t-mod-${m.tone}">${esc(m.valueText ? `${m.statLabel} ${m.valueText}` : m.statLabel)}</span>`).join(" · ")}</span></span></div>`).join("");
   // Straight after the growth block, so reading and tab order meet Upgrade right after "City ready"; desktop CSS
   // still pins it at the panel's foot (order), phones show it as one row under the growth bar.
   const grow = [...input.townView.actions, ...input.townView.buildings].find((a) => GROW_IDS.has(a.id));

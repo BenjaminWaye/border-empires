@@ -186,7 +186,7 @@ export const chainedBuildAvailabilityFromModule = (
 
 // Also appends structure commands, "Cancel March", the Attack En Route gate (client-single-tile-action-extras.ts) and, on a town, gateTownPlotBuilds.
 export const menuActionsForSingleTile = (state: ClientState, tile: Tile, deps: TileActionLogicDeps): TileActionDef[] =>
-  gateTownPlotBuilds(state, tile, finishSingleTileActions(menuActionsForSingleTileInner(state, tile, deps), state, tile), (plot) => menuActionsForSingleTile(state, plot, deps));
+  gateTownPlotBuilds(state, tile, finishSingleTileActions(menuActionsForSingleTileInner(state, tile, deps), state, tile));
 
 const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: TileActionLogicDeps): TileActionDef[] => {
   if (tile.fogged) return foggedTileActions(state, tile, deps);

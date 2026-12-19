@@ -4,14 +4,26 @@
 import type { BuildableStructureType } from "@border-empires/shared";
 import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
-import { affordablePlotBuilds, plotBuildLimit, plotBuildsCost, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { plotBuildLimit, plotBuildsCost, repeatablePlotBuilding, type PlotBuildLimit } from "./client-hud-v2-town-plot-fill.js";
 
 const fmt = (value: number): string => Math.round(value).toLocaleString("en-US");
 
-/** The most the slider offers: open plots the player can pay for; 1 (no slider) for a one-per-town building. */
+// The limit reads every known tile (the owned count sets each copy's price), and the slider asks for it on every
+// input event, so the last answer is kept until something it reads changes.
+let limitMemo: { key: string; slots: unknown; limit: PlotBuildLimit } | undefined;
+
+const pickLimit = (state: HudV2Deps["state"], type: BuildableStructureType, plots: number): PlotBuildLimit => {
+  const key = [type, plots, state.gold, state.manpower, state.developmentQueue.length, state.optimisticTileSnapshots.size, state.tilesRevision, state.tiles.size, state.me].join("|");
+  if (limitMemo?.key === key && limitMemo.slots === state.resourceSlots) return limitMemo.limit;
+  const limit = plotBuildLimit(state, type, plots);
+  limitMemo = { key, slots: state.resourceSlots, limit };
+  return limit;
+};
+
+/** The most the slider offers: open plots the player can pay for and feed; 1 (no slider) for a one-per-town building. */
 export const pickMaxCount = (state: HudV2Deps["state"], pick: TownPlotPlacement): number => {
   const type = repeatablePlotBuilding(pick.actionId);
-  return type ? Math.max(1, affordablePlotBuilds(state, type, pick.candidates.length)) : 1;
+  return type ? Math.max(1, pickLimit(state, type, pick.candidates.length).count) : 1;
 };
 
 /**
@@ -21,7 +33,7 @@ export const pickMaxCount = (state: HudV2Deps["state"], pick: TownPlotPlacement)
 export const pickLimitNote = (state: HudV2Deps["state"], pick: TownPlotPlacement): string => {
   const type = repeatablePlotBuilding(pick.actionId);
   if (!type || pick.candidates.length < 2) return "";
-  const limit = plotBuildLimit(state, type, pick.candidates.length);
+  const limit = pickLimit(state, type, pick.candidates.length);
   return limit.slot && limit.count < pick.candidates.length ? `${limit.slot} slots for ${limit.count} of ${pick.candidates.length}` : "";
 };
 

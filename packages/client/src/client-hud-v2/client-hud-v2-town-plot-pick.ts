@@ -19,7 +19,7 @@ import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, to
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
-import { plotBuildLimit, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { plotBuildLimit, plotBuildSlotReason, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
@@ -155,6 +155,14 @@ const confirm = (deps: HudV2Deps): void => {
     return;
   }
   if (count > 1) return buildMany(deps, pick, town, count);
+  // The slider never offers fewer than one, so a build no free slot is left for is refused here, with the slot,
+  // rather than queued to fail when its turn comes (builds already queued or sent may have taken the last one).
+  const short = plotBuildSlotReason(deps.state, actionId);
+  if (short) {
+    pushFeed(deps.state, short, "error", "warn");
+    renderBar(deps);
+    return;
+  }
   // Only the chosen plot is checked; the whole ring is scanned again only when it can no longer take it.
   const chosen = deps.state.tiles.get(pick.chosenKey);
   if (!chosen || !townPlotTakes(deps, town, chosen, actionId)) {

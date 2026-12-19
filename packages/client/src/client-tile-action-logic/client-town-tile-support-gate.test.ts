@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createInitialState } from "../client-state/client-state.js";
 import { menuActionsForSingleTile } from "./client-tile-action-logic.js";
-import { NO_FREE_PLOT_REASON, TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
+import { NO_PLOT_RESOURCE_TILES_REASON, TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -48,9 +48,6 @@ const findAction = (actions: TileActionDef[], id: TileActionDef["id"]): TileActi
   actions.find((action) => action.id === id);
 
 const keyOf = (t: Pick<Tile, "x" | "y">): string => keyFor(t.x, t.y);
-
-// A ring tile supports the town, so its own menu offers the plot buildings (what the town screen's Place reads).
-const ringDeps = (town: Tile) => ({ ...baseDeps, supportedOwnedTownsForTile: (t: Tile) => (t === town || t.town ? [] : [town]) });
 
 const setup = (ringState: Tile["ownershipState"]) => {
   const state = createInitialState();
@@ -101,7 +98,7 @@ describe("support buildings ordered from the town tile", () => {
 
   it("stay available once a support plot is open", () => {
     const { state, town } = setup("SETTLED");
-    const manufactory = findAction(menuActionsForSingleTile(state, town, ringDeps(town) as never), "build_manufactory");
+    const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
     expect(manufactory?.disabled).not.toBe(true);
   });
 });
@@ -114,27 +111,46 @@ describe("town rows a support plot must take", () => {
     built.state.techIds = ["trade", "census-records", "organized-supply"];
     return built;
   };
+
   it("disables Vivarium and Ancillary Depot when every plot already has a building", () => {
     const { state, town } = withTech("SETTLED");
     for (const [key, tile] of state.tiles) {
       if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
     }
-    const actions = menuActionsForSingleTile(state, town, ringDeps(town) as never);
+    const actions = menuActionsForSingleTile(state, town, baseDeps as never);
     expect(findAction(actions, "build_vivarium")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
     expect(findAction(actions, "build_ancillary_depot")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
   });
 
-  it("disables Vivarium when plots are open but none of them can take it", () => {
+  // Review of #3357: a Farm Plot never goes on a resource tile. With every open plot of this town a resource tile,
+  // the Farm Plot row said nothing until Place failed; the Manufactory row, which can use those plots, stays live.
+  it("disables a Farm Plot, with why, when every open plot is a resource tile", () => {
     const { state, town } = withTech("SETTLED");
-    // No ring tile supports this town on its own menu (e.g. claimed for a neighbour), so no plot offers Vivarium.
-    const vivarium = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_vivarium");
-    expect(vivarium?.disabled).toBe(true);
-    expect(vivarium?.disabledReason).toBe(NO_FREE_PLOT_REASON);
+    for (const [key, tile] of state.tiles) if (key !== keyOf(town)) state.tiles.set(key, { ...tile, resource: "TITANIUM" } as Tile);
+    const actions = menuActionsForSingleTile(state, town, baseDeps as never);
+    expect(findAction(actions, "build_farm_plot")).toMatchObject({ disabled: true, disabledReason: NO_PLOT_RESOURCE_TILES_REASON });
+    expect(findAction(actions, "build_manufactory")?.disabled).not.toBe(true);
+    // One plain open plot is enough.
+    const { resource: _resource, ...plain } = state.tiles.get("4,4")!;
+    state.tiles.set("4,4", plain);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_farm_plot")?.disabled).not.toBe(true);
+  });
+
+  // Review of #3357: one free FOOD slot and a Vivarium already queued left the Manufactory row live; the build
+  // queued and then failed when its turn came.
+  it("disables a build when the free slots are already spoken for by queued builds", () => {
+    const { state, town } = withTech("SETTLED");
+    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabled).not.toBe(true);
+    state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "VIVARIUM" } });
+    const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
+    expect(manufactory).toMatchObject({ disabled: true });
+    expect(manufactory?.disabledReason).toMatch(/^Need a free FOOD slot/);
   });
 
   it("keeps Vivarium live when an open plot can take it", () => {
     const { state, town } = withTech("SETTLED");
-    const vivarium = findAction(menuActionsForSingleTile(state, town, ringDeps(town) as never), "build_vivarium");
-    expect(vivarium?.disabled).not.toBe(true);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_vivarium")?.disabled).not.toBe(true);
   });
 });

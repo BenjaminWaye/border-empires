@@ -94,8 +94,7 @@ describe("refinery tile actions", () => {
     const menuDeps = {
       keyFor: (x: number, y: number) => `${x},${y}`, wrapX: (x: number) => x, wrapY: (y: number) => y, terrainAt: () => "LAND" as const,
       buildDetailTextForAction: () => undefined, structureCostText: () => "80 manpower", structureGoldCost: () => 0,
-      // The town's plots support it, so a plot can take the refinery the town row places there (gateTownPlotBuilds).
-      supportedOwnedTownsForTile: (tile: Tile) => (tile.town ? [] : [state.tiles.get("100,100")!]), supportedOwnedDocksForTile: () => [], townHasSupportStructure: () => false,
+      supportedOwnedTownsForTile: () => [], supportedOwnedDocksForTile: () => [], townHasSupportStructure: () => false,
       developmentSlotSummary: () => ({ busy: 0, limit: 3, available: 3 }), developmentSlotReason: () => "", abilityCooldownRemainingMs: () => 0,
       formatCooldownShort: () => "", isTileOwnedByAlly: () => false, hostileObservatoryProtectingTile: () => undefined,
       activeTruceWithPlayer: () => undefined, pendingTruceWithPlayer: () => undefined, ownerSpawnShieldActive: () => false, connectedOwnedFrontierKeysFor: () => []

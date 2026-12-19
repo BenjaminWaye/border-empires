@@ -6,7 +6,7 @@
 // busy while a build is under construction, optimistic or queued on it, or
 // while the plot is being garrisoned.
 import { landmarkConstructionBlocker, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
-import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
+import { plotBelongsToTown } from "../client-town-plot-targets/client-town-plot-targets.js";
 import type { Tile } from "../client-types.js";
 
 export type TownPlotState = "built" | "building" | "open" | "locked";
@@ -38,8 +38,7 @@ export const townBuildPlots = (
     if (tile.town || tile.terrain !== "LAND") continue;
     if (tile.ownerId && tile.ownerId !== me) continue;
     if (landmarkConstructionBlocker(tiles, tile.x, tile.y)) continue;
-    const assigned = assignedTownForSupportTile(tiles, tile, me);
-    if (assigned?.x !== town.x || assigned.y !== town.y) continue;
+    if (!plotBelongsToTown({ tiles, me }, town, tile)) continue;
     const key = `${tile.x},${tile.y}`;
     const status = tile.ownerId === me ? structureStatus(tile) : undefined;
     const pending = inProgressTileKeys.has(key) || tile.optimisticPending === "structure_build" || tile.optimisticPending === "settle";

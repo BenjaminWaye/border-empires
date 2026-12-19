@@ -268,10 +268,11 @@ describe("building many plot buildings in a town", () => {
     expect(document.querySelector("[data-v2-place-many]")).toBeNull();
   });
 
-  it("Place stops looking at plots once it has found one", () => {
+  // Review of #3357: Place reads each plot's placement, not its whole tile menu (which scans every known tile).
+  it("Place finds its plot without building any plot's tile menu", () => {
     const { deps, menuActionsFor } = setup(false);
     menuActionsFor.length = 0;
     expect(townBuildTarget(deps, hub, "build_manufactory")).toBeDefined();
-    expect(menuActionsFor).toHaveLength(1);
+    expect(menuActionsFor).toHaveLength(0);
   });
 });

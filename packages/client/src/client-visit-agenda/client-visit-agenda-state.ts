@@ -34,8 +34,11 @@ export const agendaTown = (tile: Tile, me: string, garrisoning?: { has(key: stri
   };
 };
 
-/** `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile). */
-export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, nowMs: number): AgendaInput => {
+/**
+ * `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile).
+ * `canBuildOnPlot`: whether a town's build rows offer a plot building now; without it no town counts as a build target.
+ */
+export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, nowMs: number, canBuildOnPlot: (town: Tile) => boolean = () => false): AgendaInput => {
   const busy = Math.max(state.activeDevelopmentProcessCount, busyDevelopmentProcessCount(state.tiles.values(), state.me, state.settleProgressByTile.size));
   const queued = state.developmentQueue.length + state.autoSettleTargets.size;
   const canStart = state.manpower >= state.settleManpowerCost;
@@ -70,7 +73,7 @@ export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, n
       queued,
       canStart,
       // Looked for only when the agenda would mention idle slots (it reads each town's ring).
-      target: slotsIdle ? slotTargetForTowns(state, townTiles) : undefined
+      target: slotsIdle ? slotTargetForTowns(state, townTiles, canBuildOnPlot) : undefined
     },
     freeFoodSlots: freeSlotsOf(state.resourceSlots, "FOOD"),
     towns: rows,
