@@ -7,8 +7,8 @@ import { landBuiltAfc } from "../runtime-build-afc-command-handler.js";
 import { footprintHeldByRival } from "../landmark-super-tile/landmark-super-tile.js";
 
 /** AFC sites (replacement or Build AFC) reserve a 3x3 footprint; neighbouring AFC centres must be >=3 tiles apart. */
-export function isClearAfcFootprint(tiles: ReadonlyMap<string, DomainTileState>, x: number, y: number): boolean {
-  return isAfcFootprintClear((tx, ty) => tiles.get(`${tx},${ty}`), x, y);
+export function isClearAfcFootprint(tiles: ReadonlyMap<string, DomainTileState>, x: number, y: number, builderId?: string): boolean {
+  return isAfcFootprintClear((tx, ty) => tiles.get(`${tx},${ty}`), x, y, { fortOwnerId: builderId });
 }
 
 export type AfcRecoverySiteContext = Pick<RuntimeStructureCommandContext, "tiles" | "now" | "locksByTile">;
@@ -18,7 +18,7 @@ export function validReplacementSite(context: AfcRecoverySiteContext, playerId: 
   return Boolean(tile && tile.ownerId === playerId && tile.terrain === "LAND" &&
     (tile.ownershipState === "SETTLED" || tile.ownershipState === "FRONTIER") &&
     !isCaptureHoldActive(tile, context.now()) && !context.locksByTile.has(`${x},${y}`) &&
-    isEmptyAfcSite(tile) && isClearAfcFootprint(context.tiles, x, y) && !footprintHeldByRival(context.tiles, x, y, playerId));
+    isEmptyAfcSite(tile, playerId) && isClearAfcFootprint(context.tiles, x, y, playerId) && !footprintHeldByRival(context.tiles, x, y, playerId));
 }
 
 export function emitRecoveryState(context: Pick<RuntimeStructureCommandContext, "emitEvent" | "emitPlayerStateUpdate">, player: DomainPlayer, commandId: string, refreshPlayerState = true): void {

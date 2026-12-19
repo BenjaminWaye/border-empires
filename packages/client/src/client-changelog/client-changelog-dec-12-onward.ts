@@ -30,6 +30,7 @@ import { SIEGE_RANGE_BY_TIER_ENTRY } from "./client-changelog-siege-range-by-tie
 import { SIPHON_DRAIN_ENTRY } from "./client-changelog-siphon-drain.js";
 import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.js";
 import { GREAT_PROJECT_PART_PER_CITY_ENTRY } from "./client-changelog-great-project-part-per-city.js";
+import { AFC_OVER_OWN_FORTS_ENTRY } from "./client-changelog-afc-over-own-forts.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -64,4 +65,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   GREAT_PROJECT_PART_PER_CITY_ENTRY,
   WORLDBREAKER_CRATER_ENTRY,
   WORLDBREAKER_FOG_REVEAL_ENTRY,
+  AFC_OVER_OWN_FORTS_ENTRY,
 ];

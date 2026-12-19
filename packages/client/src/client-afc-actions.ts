@@ -47,7 +47,8 @@ export const buildAfcActionForTile = (state: ClientState, tile: Tile, availabili
 };
 
 /** Empty land you own, SETTLED or FRONTIER (settled on landing), outside a capture hold. Owner request
- * 2026-12-15: Build AFC takes FRONTIER too, like a replacement, so it no longer waits on a garrison. */
+ * 2026-12-15: Build AFC takes FRONTIER too, like a replacement, so it no longer waits on a garrison.
+ * Owner request 2026-12-19: your own forts (Palisade and up) don't block it; they stay on the AFC. */
 export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined, nowMs: number = Date.now()): boolean =>
   Boolean(
     tile &&
@@ -58,10 +59,10 @@ export const isValidAfcLandingTile = (state: ClientState, tile: Tile | undefined
       !tile.town &&
       !tile.dockId &&
       !tile.afc &&
-      !tile.fort &&
+      (!tile.fort || tile.fort.ownerId === state.me) &&
       !tile.siegeBattery &&
       !tile.observatory &&
       !tile.economicStructure &&
       !state.afcRecovery?.pending &&
-      isAfcFootprintClear((x, y) => state.tiles.get(`${x},${y}`), tile.x, tile.y)
+      isAfcFootprintClear((x, y) => state.tiles.get(`${x},${y}`), tile.x, tile.y, { fortOwnerId: state.me })
   );

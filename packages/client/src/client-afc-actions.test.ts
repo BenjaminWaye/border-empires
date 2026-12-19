@@ -116,4 +116,13 @@ describe("Build AFC on empty land", () => {
     const water = { ...plain(10), terrain: "SEA" } as Tile;
     expect(buildAfcActionForTile(richState([withModules(6), water]), water, availability)).toBeUndefined();
   });
+
+  // Owner request 2026-12-19: a Palisade can stand on an AFC, so your own fort must not block one landing.
+  it("is offered on your own fortified tile, with your forts in the footprint, but not a rival's fort", () => {
+    const fortified = { ...plain(10), fort: { ownerId: "me", status: "active", variant: "PALISADE" } } as Tile;
+    const neighbour = { ...plain(11), fort: { ownerId: "me", status: "active", variant: "FORT" } } as Tile;
+    expect(buildAfcActionForTile(richState([withModules(6), fortified, neighbour]), fortified, availability)).toMatchObject({ id: "build_afc", disabled: false });
+    const rival = { ...plain(11), fort: { ownerId: "rival", status: "active", variant: "PALISADE" } } as Tile;
+    expect(isValidAfcLandingTile(richState([withModules(6), fortified, rival]), fortified)).toBe(false);
+  });
 });
