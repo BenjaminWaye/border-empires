@@ -5,12 +5,13 @@ import type { SimulationTileWireDelta } from "./runtime-types.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "./visibility-coverage-cache.js";
 
 /**
- * A queued temporary reveal: a watchtower pulse, a waystation VISION look or an AI envoy's look (ai-envoy-reveal.ts).
+ * A queued temporary reveal: a watchtower pulse, a waystation VISION look, an AI envoy's look (ai-envoy-reveal.ts)
+ * or a Worldbreaker Shot's look at its target (sovereign-siege-engine-strike/worldbreaker-reveal.ts).
  * `cellKeys` are the exact cells covered when it was added; expiry removes
  * those, so a mountain created or removed in range meanwhile can't leave a
  * cell counted forever (permanent sight) or fog someone else's.
  */
-export type PendingWatchtowerReveal = { kind: "watchtower" | "waystation-vision" | "envoy-contact"; tileKey: string; playerId: string; expiresAt: number; cellKeys: readonly string[] };
+export type PendingWatchtowerReveal = { kind: "watchtower" | "waystation-vision" | "envoy-contact" | "worldbreaker-shot"; tileKey: string; playerId: string; expiresAt: number; cellKeys: readonly string[] };
 
 export type WatchtowerRevealRuntimeInput = {
   now: () => number;

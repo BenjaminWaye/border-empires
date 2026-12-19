@@ -23,6 +23,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { emitScorchMarks } from "./scorch-marks/scorch-marks-broadcast.js";
 import type { EconomicStructureType } from "@border-empires/shared";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
+import type { WorldbreakerRevealInput } from "./sovereign-siege-engine-strike/worldbreaker-reveal.js";
 
 export type RuntimeMapCommandContext = Pick<RuntimeDiplomacySettlementContext, "resourceSupply" | "settleEconomy" | "emitEconomyUpdate" | "personalImpactEntries" | "isTileLocked"> & {
   players: Map<string, DomainPlayer>;
@@ -33,6 +34,8 @@ export type RuntimeMapCommandContext = Pick<RuntimeDiplomacySettlementContext, "
   scheduleAfter?: (delayMs: number, task: () => void) => void;
   // Gives a House that just lost its only income town a Settlement again (runtime-economy.ts).
   ensureGrossIncomeSettlementForPlayer?: (playerId: string, commandId: string) => boolean;
+  // The temporary-reveal plumbing a Worldbreaker Shot's look at its target uses. Optional so fixtures stay valid.
+  worldbreakerRevealContext?: () => WorldbreakerRevealInput;
   emitEvent: (event: SimulationEvent) => void;
   ownedLandWithinRange: (playerId: string, x: number, y: number, range: number) => boolean;
   pickReadyOwnedObservatoryForTarget: (playerId: string, targetX: number, targetY: number, now: number) => string | undefined;
