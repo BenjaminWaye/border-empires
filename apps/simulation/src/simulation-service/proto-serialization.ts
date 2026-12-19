@@ -103,14 +103,23 @@ export const WIRE_INTERNAL_EVENT_TYPES: ReadonlySet<SimulationEvent["eventType"]
 export const isWireInternalEvent = (event: SimulationEvent): boolean =>
   WIRE_INTERNAL_EVENT_TYPES.has(event.eventType);
 
+/** The player id of an event meant for every connected player rather than one. */
+export const BROADCAST_PLAYER_ID = "__broadcast__";
+
 // Events normally reach the gateway only for subscribed (connected) players,
 // and most players, every AI included, are offline at any moment. A deal/gift
 // payment is filed under its target, yet the gateway awaits its verdict
 // whether or not that target is online: dropping it left every payment to an
 // offline empire hanging until the 30s settlement timeout.
+//
+// A "__broadcast__" player message (Worldbreaker Shot announcement, scorch
+// marks and craters) is for every connected player, and no one ever subscribes
+// as "__broadcast__": dropping it here meant nobody saw the shot charge, fire
+// or land, nor the crater it left. The gateway fans it out to every socket.
 export const streamsWithoutSubscriber = (event: SimulationEvent): boolean =>
-  (event.eventType === "COMMAND_RESOLVED" || event.eventType === "COMMAND_REJECTED") &&
-  event.commandId.startsWith(DIPLOMACY_SETTLEMENT_COMMAND_PREFIX);
+  (event.eventType === "PLAYER_MESSAGE" && event.playerId === BROADCAST_PLAYER_ID) ||
+  ((event.eventType === "COMMAND_RESOLVED" || event.eventType === "COMMAND_REJECTED") &&
+    event.commandId.startsWith(DIPLOMACY_SETTLEMENT_COMMAND_PREFIX));
 
 export const toProtoEvent = (value: SimulationEvent): ProtoSimulationEvent => ({
   event_type: value.eventType,
