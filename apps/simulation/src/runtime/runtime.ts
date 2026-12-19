@@ -2736,7 +2736,7 @@ export class SimulationRuntime {
       players: this.state.players,
       tiles: this.state.tiles,
       emitEvent: (event) => this.emitEvent(event),
-      emitPlayerStateUpdate: (command, playerId) => this.emitPlayerStateUpdate(command, playerId),
+      emitPlayerStateUpdate: (command, playerId) => this.emitPlayerStateUpdate(command, playerId), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event),
       tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
       replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), autoClaimFrontier: (tileKeys, ownerId, causeCommandId) => applyReachAutoClaim<DomainTileState, SimulationTileWireDelta>(tileKeys, ownerId, causeCommandId, { getTile: (k) => this.state.tiles.get(k), replaceTileState: (k, t, cid) => this.replaceTileState(k, t, cid), tileDeltaFromState: (t) => this.tileDeltaFromState(t), emitEvent: (e) => this.emitEvent(e), onTileClaimed: (k, o, cid) => this.activateReachClaimedTile(k, o, cid) }),
       snapshotTileCache: this.snapshotTileCache,

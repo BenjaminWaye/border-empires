@@ -1,15 +1,22 @@
 // Town growth upgrade tile-action split out of client-tile-action-logic.ts to
 // keep that file from growing past the repo's 500-line cap.
-import { manpowerPerBatch, nextTownGrowthUpgrade, supportRingRadiusForTier, TOWN_MANPOWER_BY_TIER, type TownGrowthUpgradeView } from "@border-empires/shared";
+import { manpowerPerBatch, supportRingRadiusForTier, TOWN_MANPOWER_BY_TIER, type TownGrowthUpgradeView } from "@border-empires/shared";
 import { townPopulationMultiplier } from "@border-empires/game-domain";
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonTownPlotsAction } from "../client-town-ring-garrison/client-town-plot-garrison.js";
+import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
+import { townGrowthUpgradeQuote } from "../client-town-growth/client-town-growth-quote.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { nextTierBiotaShortfall, nextTierUnrulyWarning } from "../client-town-biota/client-town-biota-forecast.js";
 import { freeSlotsOf, resourceSlotReasonText } from "./client-resource-slot-reason.js";
 import { tileActionAvailability } from "./client-tile-action-logic.js";
 
-const previousTierOf = (tier: "CITY" | "GREAT_CITY" | "METROPOLIS"): string => (tier === "CITY" ? "TOWN" : tier === "GREAT_CITY" ? "CITY" : "GREAT_CITY");
+const previousTierOf = (tier: TownGrowthUpgradeView["targetTier"]): "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" =>
+  tier === "TOWN" ? "SETTLEMENT" : tier === "CITY" ? "TOWN" : tier === "GREAT_CITY" ? "CITY" : "GREAT_CITY";
+
+/** "Upgrade Great City to Monumental City": both names from the one display label (Playtest Run 7 saw "Metropolis" here). */
+export const townGrowthUpgradeLabel = (targetTier: TownGrowthUpgradeView["targetTier"]): string =>
+  `Upgrade ${displayTownPopulationTierLabel(previousTierOf(targetTier))} to ${displayTownPopulationTierLabel(targetTier)}`;
 
 const townGrowthUpgradeBonusDetail = (targetTier: "CITY" | "GREAT_CITY" | "METROPOLIS"): string => {
   const incomeBonusPercent = Math.round((townPopulationMultiplier(targetTier) - 1) * 100);
@@ -44,14 +51,7 @@ export const townGrowthActionForUpgrade = (
         : upgrade.targetTier === "GREAT_CITY"
           ? "grow_city_to_great_city"
           : "grow_great_city_to_monumental_city";
-  const label =
-    upgrade.targetTier === "TOWN"
-      ? "Upgrade Settlement to Town"
-      : upgrade.targetTier === "CITY"
-        ? "Upgrade Town to City"
-        : upgrade.targetTier === "GREAT_CITY"
-          ? "Upgrade City to Great City"
-          : "Upgrade Great City to Metropolis";
+  const label = townGrowthUpgradeLabel(upgrade.targetTier);
   const detail =
     upgrade.targetTier === "TOWN"
       ? "Unlocks town-tier growth and upkeep."
@@ -72,9 +72,7 @@ export const townGrowthActionForUpgrade = (
 
 /** A town tile's growth upgrade (when available) and its "Garrison N plots" (when any plot is left to garrison). */
 export const townGrowthAndPlotActions = (state: ClientState, tile: Tile): TileActionDef[] => {
-  const growth = tile.town?.populationTier && typeof tile.town.population === "number"
-    ? townGrowthActionForUpgrade(state, nextTownGrowthUpgrade(tile.town.populationTier, tile.town.population), `${tile.x},${tile.y}`)
-    : undefined;
+  const growth = townGrowthActionForUpgrade(state, townGrowthUpgradeQuote(state.tiles, tile, state.me), `${tile.x},${tile.y}`);
   const plots = garrisonTownPlotsAction(state, tile);
   return [...(plots ? [plots] : []), ...(growth ? [growth] : [])];
 };

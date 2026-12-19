@@ -26,6 +26,8 @@ export const emitTownTierUpgrades = (input: {
   pushFeed: (msg: string, type?: string, severity?: string) => void;
   /** Celebrates the batch's tier steps once (client-town-tier-celebration.ts); absent in tests that only need the fx. */
   celebrate?: (tiers: readonly TownPopulationTier[]) => void;
+  /** The player-facing result on the town (client-town-tier-upgrade-result.ts); the feed is admin-only. */
+  announce?: (upgrade: { key: string; x: number; y: number; tier: TownPopulationTier; townName: string | undefined }) => void;
 }): void => {
   const { state, keyFor } = input;
   const tiers: TownPopulationTier[] = [];
@@ -36,6 +38,7 @@ export const emitTownTierUpgrades = (input: {
     if (!step || !resolved) continue;
     recordTownTierUpgrade(state, key, { x: update.x, y: update.y, ...step, startedAt: input.nowMs });
     input.pushFeed(townTierUpgradeFeedMessage(resolved.town?.name, displayTownPopulationTierLabel(step.tier)), "info", "success");
+    input.announce?.({ key, x: update.x, y: update.y, tier: step.tier, townName: resolved.town?.name });
     tiers.push(step.tier);
   }
   if (tiers.length > 0) input.celebrate?.(tiers);

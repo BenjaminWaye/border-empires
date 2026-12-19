@@ -12,6 +12,7 @@ import { nextTownGrowthUpgrade, type PopulationTier, type TownGrowthUpgradeView 
  */
 export const nextPopulationTierUpgradeForSnapshotTown = (
   populationTier: PopulationTier,
-  population: number | undefined
+  population: number | undefined,
+  hasCensusHall = false
 ): TownGrowthUpgradeView | undefined =>
-  typeof population === "number" ? nextTownGrowthUpgrade(populationTier, population) : undefined;
+  typeof population === "number" ? nextTownGrowthUpgrade(populationTier, population, hasCensusHall) : undefined;

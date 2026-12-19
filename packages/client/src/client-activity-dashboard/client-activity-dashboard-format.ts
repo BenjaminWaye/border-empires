@@ -8,6 +8,7 @@ import { diplomacyCardText } from "./client-activity-dashboard-diplomacy-text.js
 import { supplyEndedCardText } from "./client-activity-dashboard-supply-text.js";
 import { nameOf, roundedAmount, type PlayerNameLookup } from "./client-activity-dashboard-names.js";
 import { scoutFindingsText } from "../client-scout-drone/client-scout-drone-state.js";
+import { displayTownPopulationTierLabel } from "../client-town-growth/client-town-growth.js";
 
 export type { PlayerNameLookup };
 
@@ -95,6 +96,10 @@ const buildingCardText = (card: Extract<PersonalActivityCard, { kind: "BUILDING_
   return parts.join(" · ");
 };
 
+/** "Aelwatch upgraded to City · 30 coin" (Playtest Run 7: an upgrade left no line a player could see). */
+export const townUpgradedCardText = (card: Extract<PersonalActivityCard, { kind: "TOWN_UPGRADED" }>): string =>
+  `${card.townName ?? "Your town"} upgraded to ${displayTownPopulationTierLabel(card.townTier)} · ${roundedAmount(card.goldCost)} coin`;
+
 // A scout drone's flight (docs/explore-scout-plan.md): what it saw on the way.
 const scoutReportCardText = (card: Extract<PersonalActivityCard, { kind: "SCOUT_REPORT" }>, playerNames: PlayerNameLookup): string => {
   const found = scoutFindingsText(card, (id) => nameOf(id, playerNames));
@@ -113,6 +118,7 @@ export const activityCardText = (card: PersonalActivityCard, playerId: string, p
   if (card.kind === "DOCK_CAPTURED" || card.kind === "DOCK_LOST") return dockCardText(card, playerNames);
   if (card.kind === "MUSTER_CAPTURED" || card.kind === "MUSTER_LOST") return musterCardText(card, playerNames);
   if (card.kind === "BUILDING_COMPLETED") return buildingCardText(card);
+  if (card.kind === "TOWN_UPGRADED") return townUpgradedCardText(card);
   if (card.kind === "SCOUT_REPORT") return scoutReportCardText(card, playerNames);
   if (card.kind === "SCOUT_SIGHTED") return `Foreign scouts sighted over your land: ${nameOf(card.scoutPlayerId, playerNames)}`;
   if (card.kind === "DIPLOMACY") return diplomacyCardText(card, playerId, playerNames, nowMs);

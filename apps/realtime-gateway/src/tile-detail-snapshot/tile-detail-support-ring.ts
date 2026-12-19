@@ -68,6 +68,8 @@ export const derivedTownSupportStructures = (
   manufactoryCount: number;
   hasIncubationEngine: boolean;
   clearingHouseActive: boolean;
+  // Census Hall: discounts this town's tier upgrade (townTierUpgradeGoldCost).
+  hasCensusHall: boolean;
   // Manufactory-style attribution: gold/minute from active EXCHANGE-mode
   // converters (Aether Condenser/Titanium Works/Umbrite Works) in the
   // support ring — see fallbackTownGoldPerMinute's matching param.
@@ -89,6 +91,7 @@ export const derivedTownSupportStructures = (
   // existed on this fallback path — detected here the same support-ring way
   // Manufactory/Incubation Engine already are, rather than left permanently false.
   let clearingHouseActive = false;
+  let hasCensusHall = false;
   let converterGoldPerMinute = 0;
   const aggregateCounts: Partial<Record<ModifierStructureType, number>> = {};
   // Several TOWN_MODIFIER_AGGREGATE_TYPES members (Manufactory, Ancillary Depot,
@@ -105,6 +108,7 @@ export const derivedTownSupportStructures = (
     if (structure.type === "MANUFACTORY") manufactoryCount += 1;
     if (structure.type === "INCUBATION_ENGINE") hasIncubationEngine = true;
     if (structure.type === "CLEARING_HOUSE") clearingHouseActive = true;
+    if (structure.type === "CENSUS_HALL") hasCensusHall = true;
     if (CONVERTER_TOWN_MODIFIER_TYPE_SET.has(structure.type)) {
       const amountPerMinute = converterExchangeGoldPerMinute(structure.type, structure.converterMode);
       if (amountPerMinute <= 0) continue;
@@ -116,7 +120,7 @@ export const derivedTownSupportStructures = (
       aggregateCounts[type] = (aggregateCounts[type] ?? 0) + 1;
     }
   }
-  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, converterGoldPerMinute, aggregateCounts };
+  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, hasCensusHall, converterGoldPerMinute, aggregateCounts };
 };
 
 export const derivedTownIsFed = (

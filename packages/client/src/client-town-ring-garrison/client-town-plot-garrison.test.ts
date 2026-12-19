@@ -113,3 +113,19 @@ describe("garrisoning a town's plots", () => {
     expect(garrisonTownPlotsAction(state, { ...town, ownershipState: "FRONTIER" })).toBeUndefined();
   });
 });
+
+// Playtest Run 7: the upgrade went out on one tap, with no confirm step.
+describe("upgrading a town asks first", () => {
+  it("sends UPGRADE_TOWN_TIER only once the confirm sheet's Upgrade is pressed", () => {
+    const { state, town } = setup();
+    const sendGameMessage = vi.fn();
+    let confirm: (() => void) | undefined;
+    const confirmUpgrade = vi.fn((input: { send: () => void }) => { confirm = input.send; return true; });
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage, requestSettlement: vi.fn(() => true), now: 1_000, confirmUpgrade });
+    expect(confirmUpgrade).toHaveBeenCalledTimes(1);
+    expect(sendGameMessage).not.toHaveBeenCalled();
+    expect(state.townRingGarrisons.size).toBe(0);
+    confirm?.();
+    expect(sendGameMessage).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 10, y: 10 });
+  });
+});

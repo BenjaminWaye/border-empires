@@ -3,7 +3,8 @@ import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-to
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
-import { RESOURCE_NETWORKS, nextTownGrowthUpgrade, structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { RESOURCE_NETWORKS, structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { townGrowthUpgradeQuote } from "../client-town-growth/client-town-growth-quote.js";
 import { nextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import { townDormantRows } from "./client-hud-v2-town-dormant.js";
 import { dormantResourcesForTile, structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
@@ -122,7 +123,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const towns = myTowns(deps);
   const townKey = current.townKey;
   const biota = deps.state.manpowerBreakdown.biotaTowns?.find((entry) => entry.tileKey === townKey);
-  const upgrade = town.town ? nextTownGrowthUpgrade(town.town.populationTier, town.town.population) : undefined;
+  const upgrade = townGrowthUpgradeQuote(deps.state.tiles, town, deps.state.me);
   const upgradeShortfall = upgrade?.available
     ? nextTierBiotaShortfall(townKey, upgrade.targetTier, deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0)
     : undefined;

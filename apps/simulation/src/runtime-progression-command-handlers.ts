@@ -2,7 +2,7 @@ import { applyAfcInstallationGrant } from "./afc-specializations/afc-installatio
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { POPULATION_TOWN_MIN } from "@border-empires/game-domain";
-import { isChosenTrickleResource, TOWN_TIER_UPGRADE_GOLD_COST, CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
+import { isChosenTrickleResource, townTierUpgradeGoldCost, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
 import {
   buildDomainUpdatePayload,
   buildTechUpdatePayload,
@@ -17,6 +17,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { ownedTownDeltasAfterDomainChange } from "./domain-town-resync/domain-town-resync.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
+import type { PersonalImpactTownUpgraded } from "./personal-impact-log/personal-impact-log.js";
 
 type TownPopulationTier = NonNullable<DomainTileState["town"]>["populationTier"];
 type UpgradeTownTier = Exclude<TownPopulationTier, "SETTLEMENT">;
@@ -32,6 +33,8 @@ export type RuntimeProgressionCommandContext = {
   tiles: Map<string, DomainTileState>;
   emitEvent: (event: SimulationEvent) => void;
   emitPlayerStateUpdate: (command: Pick<CommandEnvelope, "commandId" | "playerId">, playerId?: string) => void;
+  // The Chronicle line for a town tier upgrade (personal-impact-log.ts).
+  recordPersonalImpact?: (event: PersonalImpactTownUpgraded) => void;
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
   replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => void;
   setTileState: (tileKey: string, tile: DomainTileState) => void;
@@ -140,7 +143,7 @@ export function handleUpgradeTownTierCommand(context: RuntimeProgressionCommandC
   // Census Hall (tech-tree redesign): 25% cheaper town-tier upgrade cost for
   // the town it supports.
   const hasCensusHall = hasSupportedStructure(actor.id, tile, "CENSUS_HALL", context.tiles, false);
-  const goldCost = Math.ceil(TOWN_TIER_UPGRADE_GOLD_COST[nextTier] * (hasCensusHall ? CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT : 1));
+  const goldCost = townTierUpgradeGoldCost(nextTier, hasCensusHall);
   if (actor.points < goldCost) {
     rejectCommand(context, command, "INSUFFICIENT_GOLD", `need ${goldCost} coin to upgrade to ${nextTier}`);
     return;
@@ -194,6 +197,19 @@ export function handleUpgradeTownTierCommand(context: RuntimeProgressionCommandC
     playerId: command.playerId,
     tileDeltas: [context.tileDeltaFromState(updatedTile)]
   });
+  context.recordPersonalImpact?.({
+    id: `town-upgraded:${command.commandId}`,
+    kind: "TOWN_UPGRADED",
+    playerId: actor.id,
+    occurredAt: (context.now ?? Date.now)(),
+    x: tile.x,
+    y: tile.y,
+    ...(town.name ? { townName: town.name } : {}),
+    townTier: nextTier,
+    goldCost
+  });
+  // Playtest Run 7: coin stayed stale for ~30 s after paying. Send the new gold now, as CHOOSE_DOMAIN does.
+  context.emitPlayerStateUpdate(command);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }
 

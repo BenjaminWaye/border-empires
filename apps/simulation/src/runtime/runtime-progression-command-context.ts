@@ -27,6 +27,7 @@ export interface ProgressionCommandContextDeps {
   readonly tiles: Map<string, DomainTileState>;
   readonly emitEvent: RuntimeProgressionCommandContext["emitEvent"];
   readonly emitPlayerStateUpdate: RuntimeProgressionCommandContext["emitPlayerStateUpdate"];
+  readonly recordPersonalImpact?: RuntimeProgressionCommandContext["recordPersonalImpact"];
   readonly tileDeltaFromState: RuntimeProgressionCommandContext["tileDeltaFromState"];
   readonly replaceTileState: RuntimeProgressionCommandContext["replaceTileState"];
   readonly autoClaimFrontier: RuntimeProgressionCommandContext["autoClaimFrontier"];
@@ -76,6 +77,7 @@ export function buildProgressionCommandContext(deps: ProgressionCommandContextDe
     tiles: deps.tiles,
     emitEvent: (event) => deps.emitEvent(event),
     emitPlayerStateUpdate: (command, playerId) => deps.emitPlayerStateUpdate(command, playerId),
+    ...(deps.recordPersonalImpact ? { recordPersonalImpact: deps.recordPersonalImpact } : {}),
     tileDeltaFromState: (tile) => deps.tileDeltaFromState(tile),
     replaceTileState: (tileKey, tile, commandId) => deps.replaceTileState(tileKey, tile, commandId),
     autoClaimFrontier: (tileKeys, ownerId, causeCommandId) => deps.autoClaimFrontier(tileKeys, ownerId, causeCommandId),

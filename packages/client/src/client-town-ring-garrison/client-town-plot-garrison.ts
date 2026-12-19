@@ -9,6 +9,7 @@ import { canAffordCost } from "../client-constants.js";
 import { queuedDevelopmentActionExists } from "../client-development-queue/client-development-queue.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonableTownPlotsFor } from "../client-town-plot-garrison/client-town-plot-garrison.js";
+import { confirmTownTierUpgrade } from "../client-town-tier-upgrade-confirm/client-town-tier-upgrade-confirm.js";
 import { tileActionAvailability } from "../client-tile-action-logic/client-tile-action-availability.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { TOWN_RING_GARRISON_MAX_ENTRIES } from "./client-town-ring-garrison.js";
@@ -72,6 +73,8 @@ type TownPlotActionDeps = {
   sendGameMessage: (message: { type: "UPGRADE_TOWN_TIER"; x: number; y: number }) => void;
   requestSettlement: (x: number, y: number, opts: { forceQueue: true; suppressWarnings: true }) => boolean;
   now: number;
+  /** Asks before upgrading (client-town-tier-upgrade-confirm.ts); false when no sheet could be shown, which sends at once. */
+  confirmUpgrade?: (input: { state: ClientState; town: Tile; currentTile: () => Tile | undefined; send: () => void }) => boolean;
 };
 
 /**
@@ -99,12 +102,16 @@ const registerGrowthPlots = (state: ClientState, town: Tile, now: number): void 
 
 /**
  * Town growth and "Garrison N plots". Returns true when `actionId` was the plots action (fully handled); a growth
- * action sends UPGRADE_TOWN_TIER and returns false, so the caller's later handlers still see it as before.
+ * action asks first, sends UPGRADE_TOWN_TIER on Upgrade and returns false, so the caller's later handlers still see it.
  */
 export const handleTownPlotAction = (actionId: string, town: Tile, deps: TownPlotActionDeps): boolean => {
   if (GROW_ACTION_IDS.has(actionId)) {
-    registerGrowthPlots(deps.state, town, deps.now);
-    deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: town.x, y: town.y });
+    const send = (): void => {
+      registerGrowthPlots(deps.state, town, deps.now);
+      deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: town.x, y: town.y });
+    };
+    const currentTile = (): Tile | undefined => deps.state.tiles.get(keyOf(town));
+    if (!(deps.confirmUpgrade ?? confirmTownTierUpgrade)({ state: deps.state, town, currentTile, send })) send();
     return false;
   }
   if (actionId !== "garrison_town_plots") return false;

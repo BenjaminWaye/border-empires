@@ -71,4 +71,39 @@ describe("buildSnapshotTileDetail nextPopulationTierUpgrade", () => {
 
     expect(town?.nextPopulationTierUpgrade?.available).toBe(false);
   });
+
+  // Playtest Run 7: the sim charged 25% less with a Census Hall, but this
+  // quote showed the full price.
+  it("quotes the Census Hall discount when the town has an active Census Hall", () => {
+    const snapshot: PlayerSubscriptionSnapshot = {
+      playerId: "player-1",
+      tiles: [
+        {
+          x: 402,
+          y: 402,
+          terrain: "LAND",
+          ownerId: "player-1",
+          ownershipState: "SETTLED",
+          townJson: JSON.stringify({ type: "MARKET", populationTier: "TOWN", population: 150_000 }),
+          townType: "MARKET",
+          townPopulationTier: "TOWN"
+        },
+        {
+          x: 403,
+          y: 402,
+          terrain: "LAND",
+          ownerId: "player-1",
+          ownershipState: "SETTLED",
+          economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId: "player-1" })
+        }
+      ]
+    };
+
+    const detail = buildSnapshotTileDetail(snapshot, "player-1", 402, 402);
+    const town = detail?.townJson
+      ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } })
+      : undefined;
+
+    expect(town?.nextPopulationTierUpgrade?.goldCost).toBe(30);
+  });
 });

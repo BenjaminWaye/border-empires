@@ -94,7 +94,9 @@ export const townHasSupportStructureType = (
   tiles: ReadonlyMap<string, Tile>,
   town: Tile | undefined,
   ownerId: string | undefined,
-  structureType: SupportTownStructureKey
+  structureType: SupportTownStructureKey,
+  // Only an active structure counts (the sim's bonus checks skip ones under construction).
+  activeOnly = false
 ): boolean => {
   if (!town || !ownerId) return false;
   const matchingTypes = SUPPORT_STRUCTURE_TYPES[structureType];
@@ -109,6 +111,7 @@ export const townHasSupportStructureType = (
     if (!assignedTown || assignedTown.x !== town.x || assignedTown.y !== town.y) continue;
     const structure = tile.economicStructure;
     if (!structure || structure.ownerId !== ownerId) continue;
+    if (activeOnly && structure.status !== "active") continue;
     if (matchingTypes.includes(structure.type)) return true;
   }
   return false;

@@ -422,7 +422,7 @@ export const buildTownSummary = (
           }]
         : [];
   const nextPopulationTierUpgrade = tile.ownerId && tile.ownershipState === "SETTLED"
-    ? nextTownGrowthUpgrade(populationTier, population)
+    ? nextTownGrowthUpgrade(populationTier, population, hasSupportedStructure(tileKey, tile.ownerId, "CENSUS_HALL", tilesByKey))
     : undefined;
   const townModifierTotals =
     tile.ownerId && tile.ownershipState === "SETTLED" && !isSettlement
