@@ -7,8 +7,9 @@ type ArrowGesture = { origin: TileCoord; target: TileCoord };
 export type InitialTargetingState = {
   buildingPlacement: { active: boolean; structureType: "HYDROWORKS" | "AFC" | "AFC_CALL_DOWN" | "RELAY_BEACON" | ""; x: number; y: number };
   // ranked/rankIndex: the Worldbreaker Shot's best targets, stepped through on the card; focusPending
-  // asks the card to frame the picked target (client-hud-targeting-overlay.ts).
-  crystalTargeting: { active: boolean; ability: CrystalTargetingAbility; validTargets: Set<string>; originByTarget: Map<string, string>; ranked: WorldbreakerTarget[]; rankIndex: number; focusPending: boolean };
+  // asks the card to frame the picked target (client-hud-targeting-overlay.ts); tapPickedKey is the tile the
+  // player's own last tap picked, which a second tap fires on.
+  crystalTargeting: { active: boolean; ability: CrystalTargetingAbility; validTargets: Set<string>; originByTarget: Map<string, string>; ranked: WorldbreakerTarget[]; rankIndex: number; focusPending: boolean; tapPickedKey?: string | undefined };
   aetherWallTargeting: { active: boolean; validOrigins: Set<string>; direction: "N" | "E" | "S" | "W"; length: 1 | 2 | 3 };
   skyDockTargeting: { active: boolean; originKey: string; validTargets: Set<string> };
   musterMarchTargeting: { active: boolean; originX: number; originY: number };

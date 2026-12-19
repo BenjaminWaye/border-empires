@@ -12,16 +12,18 @@ type ArmDeps = {
   wrapX: (x: number) => number;
   wrapY: (y: number) => number;
   isTileOwnedByAlly: (tile: Tile) => boolean;
+  activeTruceWithPlayer: (playerId?: string | null) => unknown;
 };
 
 /** Ranks the valid targets and picks the best. False when nothing scores (the first valid tile is picked instead). */
 export const armWorldbreakerRanking = (state: TargetingState, deps: ArmDeps): boolean => {
   const ranked = rankWorldbreakerTargets(state.crystalTargeting.validTargets, {
     tiles: state.tiles, me: state.me, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY,
-    isTileOwnedByAlly: deps.isTileOwnedByAlly, worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT
+    isFriendlyTile: (tile) => deps.isTileOwnedByAlly(tile) || Boolean(deps.activeTruceWithPlayer(tile.ownerId)), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT
   });
   state.crystalTargeting.ranked = ranked;
   state.crystalTargeting.rankIndex = 0;
+  state.crystalTargeting.tapPickedKey = undefined;
   const best = ranked[0];
   if (!best) return false;
   state.selected = { x: best.x, y: best.y };
@@ -37,17 +39,21 @@ export const stepWorldbreakerTarget = (state: Pick<ClientState, "selected" | "cr
   const target = ranked[index];
   if (!target) return;
   state.crystalTargeting.rankIndex = index;
+  state.crystalTargeting.tapPickedKey = undefined;
   state.selected = { x: target.x, y: target.y };
   state.crystalTargeting.focusPending = true;
 };
 
 /**
  * A map tap while the shot is armed (state.selected already moved to the tapped tile). Returns true when
- * the tap only picked the target; false when it was a second tap on the picked tile, which should fire.
+ * the tap only picked the target; false when it is a second tap on a tile an earlier tap picked, which
+ * fires. A target picked for you (arming, Prev/Next) needs a tap of its own first: tapping the framed
+ * target to look at it must never spend the 24h shot.
  */
-export const pickWorldbreakerTarget = (state: Pick<ClientState, "crystalTargeting">, previous: { x: number; y: number } | undefined, x: number, y: number): boolean => {
-  if (previous && previous.x === x && previous.y === y) return false;
-  const rankedIndex = state.crystalTargeting.ranked.findIndex((t) => t.x === x && t.y === y);
+export const pickWorldbreakerTarget = (state: Pick<ClientState, "crystalTargeting">, tappedKey: string): boolean => {
+  if (state.crystalTargeting.tapPickedKey === tappedKey) return false;
+  state.crystalTargeting.tapPickedKey = tappedKey;
+  const rankedIndex = state.crystalTargeting.ranked.findIndex((t) => t.key === tappedKey);
   if (rankedIndex >= 0) state.crystalTargeting.rankIndex = rankedIndex;
   return true;
 };

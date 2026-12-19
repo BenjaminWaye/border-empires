@@ -3,9 +3,12 @@
 // (playtest 2026-12-19). Each valid aim point is scored by what its 3x3 crater
 // would do, following apps/simulation/src/sovereign-siege-engine-strike/worldbreaker-blast.ts:
 // every building in it is destroyed and every town loses SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS
-// people (destroyed if that empties it). Your own and allied tiles are spared, as on the server.
-// Fogged tiles score on their last-known state.
-import { SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS } from "@border-empires/game-domain";
+// people (destroyed if that empties it). Like the server's `spared()`, your own, allied and truce
+// partners' tiles are left out, and so is land under a rival's Aegis Dome. The client can't see
+// whether a rival's dome is powered, so any active one it knows of counts: such tiles drop out of
+// the ranking but can still be tapped. Fogged tiles score on their last-known state.
+import { AEGIS_DOME_PROTECTION_RADIUS, SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS } from "@border-empires/game-domain";
+import { isMonumentStructureOrPart } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 
 export type WorldbreakerTarget = {
@@ -26,7 +29,8 @@ export type WorldbreakerRankDeps = {
   keyFor: (x: number, y: number) => string;
   wrapX: (x: number) => number;
   wrapY: (y: number) => number;
-  isTileOwnedByAlly: (tile: Tile) => boolean;
+  /** Allies and truce partners: never a target, always spared by the blast. */
+  isFriendlyTile: (tile: Tile) => boolean;
 };
 
 /** How many picks the card steps through. */
@@ -37,14 +41,15 @@ export const WORLDBREAKER_TARGET_LIMIT = 20;
 const BUILDING_WEIGHT = 1_000_000;
 const TOWN_DESTROYED_WEIGHT = 1_000_000;
 const MONUMENT_WEIGHT = 10_000_000;
-const MONUMENT_TYPES = new Set(["SOVEREIGN_SIEGE_ENGINE", "IMPERIAL_EXCHANGE", "AEGIS_DOME", "ASTRAL_DOCK", "TITANIUM_LEVY"]);
+/** Matches the server's count for a Settlement sent without a population (worldbreaker-blast.ts). */
+const SETTLEMENT_FALLBACK_POPULATION = 800;
 
 const tileBuildings = (tile: Tile): { count: number; monuments: number } => {
   let count = 0;
   let monuments = 0;
   if (tile.economicStructure) {
     count += 1;
-    if (MONUMENT_TYPES.has(tile.economicStructure.type)) monuments += 1;
+    if (isMonumentStructureOrPart(tile.economicStructure.type)) monuments += 1;
   }
   if (tile.fort) count += 1;
   if (tile.observatory) count += 1;
@@ -52,7 +57,9 @@ const tileBuildings = (tile: Tile): { count: number; monuments: number } => {
   return { count, monuments };
 };
 
-const scoreCrater = (cx: number, cy: number, deps: WorldbreakerRankDeps): Omit<WorldbreakerTarget, "key" | "x" | "y"> => {
+type Shield = (x: number, y: number) => boolean;
+
+const scoreCrater = (cx: number, cy: number, deps: WorldbreakerRankDeps, shielded: Shield): Omit<WorldbreakerTarget, "key" | "x" | "y"> => {
   let populationLost = 0;
   let townsDestroyed = 0;
   let buildingsDestroyed = 0;
@@ -61,12 +68,12 @@ const scoreCrater = (cx: number, cy: number, deps: WorldbreakerRankDeps): Omit<W
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
       const tile = deps.tiles.get(deps.keyFor(deps.wrapX(cx + dx), deps.wrapY(cy + dy)));
-      if (!tile?.ownerId || tile.ownerId === deps.me || deps.isTileOwnedByAlly(tile)) continue;
+      if (!tile?.ownerId || tile.ownerId === deps.me || deps.isFriendlyTile(tile) || shielded(tile.x, tile.y)) continue;
       const hit = tileBuildings(tile);
       buildingsDestroyed += hit.count;
       monuments += hit.monuments;
-      const population = Math.max(0, tile.town?.population ?? 0);
       if (!tile.town) continue;
+      const population = Math.max(0, tile.town.population ?? (tile.town.populationTier === "SETTLEMENT" ? SETTLEMENT_FALLBACK_POPULATION : 0));
       const lost = Math.min(population, SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS);
       populationLost += lost;
       if (population <= SOVEREIGN_SIEGE_ENGINE_STRIKE_POPULATION_LOSS) townsDestroyed += 1;
@@ -77,10 +84,16 @@ const scoreCrater = (cx: number, cy: number, deps: WorldbreakerRankDeps): Omit<W
   return { score, populationLost, townsDestroyed, buildingsDestroyed, headline: headline?.name };
 };
 
-const wrappedChebyshev = (a: WorldbreakerTarget, b: WorldbreakerTarget, width: number, height: number): number => {
+const wrappedChebyshev = (a: { x: number; y: number }, b: { x: number; y: number }, width: number, height: number): number => {
   const dx = Math.abs(a.x - b.x);
   const dy = Math.abs(a.y - b.y);
   return Math.max(Math.min(dx, width - dx), Math.min(dy, height - dy));
+};
+
+/** Land under any active Aegis Dome of a rival (not you, an ally or a truce partner) that you know of. */
+const aegisShield = (deps: WorldbreakerRankDeps & { worldWidth: number; worldHeight: number }): Shield => {
+  const domes = [...deps.tiles.values()].filter((t) => t.economicStructure?.type === "AEGIS_DOME" && t.economicStructure.status === "active" && t.ownerId && t.ownerId !== deps.me && !deps.isFriendlyTile(t));
+  return (x, y) => domes.some((d) => wrappedChebyshev(d, { x, y }, deps.worldWidth, deps.worldHeight) <= AEGIS_DOME_PROTECTION_RADIUS);
 };
 
 /**
@@ -92,10 +105,12 @@ export const rankWorldbreakerTargets = (
   deps: WorldbreakerRankDeps & { worldWidth: number; worldHeight: number }
 ): WorldbreakerTarget[] => {
   const scored: WorldbreakerTarget[] = [];
+  const shielded = aegisShield(deps);
   for (const key of validTargets) {
     const tile = deps.tiles.get(key);
-    if (!tile) continue;
-    const crater = scoreCrater(tile.x, tile.y, deps);
+    // The server refuses an aim point that is a friend's or under a rival's dome.
+    if (!tile || deps.isFriendlyTile(tile) || shielded(tile.x, tile.y)) continue;
+    const crater = scoreCrater(tile.x, tile.y, deps, shielded);
     if (crater.score <= 0) continue;
     scored.push({ key, x: tile.x, y: tile.y, ...crater });
   }

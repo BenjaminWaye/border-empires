@@ -47,6 +47,7 @@ export const clearCrystalTargeting = (state: ClientState): void => {
   state.crystalTargeting.ranked = [];
   state.crystalTargeting.rankIndex = 0;
   state.crystalTargeting.focusPending = false;
+  state.crystalTargeting.tapPickedKey = undefined;
   state.aetherWallTargeting.active = false;
   state.aetherWallTargeting.validOrigins.clear();
 };
@@ -283,11 +284,11 @@ export const handleCrystalTargetingClick = (
   pushFeed: (message: string, type?: string, severity?: string) => void
 ): void => {
   if (vis === "unexplored" || !clicked) return;
-  const previous = state.selected;
   state.selected = { x: wx, y: wy };
   // The Worldbreaker Shot spends a 24h cooldown: the first tap on a target picks it (the card shows its
   // crater and a Fire button), a second tap on the same tile fires.
-  if (state.crystalTargeting.ability === "sovereign_siege_engine_strike" && pickWorldbreakerTarget(state, previous, wx, wy)) return;
+  const tappedKey = `${wx},${wy}`;
+  if (state.crystalTargeting.ability === "sovereign_siege_engine_strike" && state.crystalTargeting.validTargets.has(tappedKey) && pickWorldbreakerTarget(state, tappedKey)) return;
   if (execute(clicked)) return;
   if (vis === "visible") pushFeed(`${crystalTargetingTitle(state.crystalTargeting.ability)} can only target highlighted tiles.`, "combat", "warn");
 };

@@ -1,6 +1,7 @@
 // Your own monument's ability row (Exchange Levy, Worldbreaker Shot, Aegis Lock, Launch Satellite,
 // Sky Dock Bombard). Each needs the monument active, Ambaric power (worked out on the client,
-// client-ambaric-power.ts) and its cooldown spent; the first that fails is the greyed reason,
+// client-ambaric-power.ts), a free resource slot (not dormant) and its cooldown spent, as the
+// server's handlers check; the first that fails is the greyed reason,
 // so "no Ambaric Transformer nearby" shows before the shot rather than as a server rejection.
 import type { Tile, TileActionDef } from "../client-types.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -30,6 +31,7 @@ export const monumentAbilityActions = (state: ClientState, tile: Tile, deps: Mon
   const active = structure.status === "active";
   const powered = active && isOwnStructureAmbaricPowered(state, tile, now);
   const cooldown = ability.cooldownMs(structure);
-  const reason = !active ? ability.offline : !powered ? AMBARIC_POWER_MISSING_REASON : cooldown > 0 ? `Cooldown ${deps.formatCooldownShort(cooldown)}` : "";
+  const dormant = state.dormantStructures.find((item) => item.key === `${tile.x},${tile.y}:economicStructure`);
+  const reason = !active ? ability.offline : !powered ? AMBARIC_POWER_MISSING_REASON : dormant ? `Dormant: needs a free ${dormant.resources.join(" + ")} slot` : cooldown > 0 ? `Cooldown ${deps.formatCooldownShort(cooldown)}` : "";
   return [{ id: ability.id, label: ability.label, ...tileActionAvailability(reason === "", reason, ability.cost) }];
 };

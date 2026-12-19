@@ -31,6 +31,11 @@ describe("monument ability Ambaric power gate", () => {
     expect(shot(stateWith([engine, transformer(110, 100, { ownerId: "rival" })]))?.disabled).toBe(true);
   });
 
+  it("greys out a dormant monument (the server refuses it), after power", () => {
+    expect(shot(stateWith([engine, transformer(110, 100)], ["100,100:economicStructure"]))).toMatchObject({ disabled: true, disabledReason: "Dormant: needs a free CRYSTAL slot" });
+    expect(shot(stateWith([engine], ["100,100:economicStructure"]))?.disabledReason).toBe("Needs an Ambaric Transformer within 30 tiles");
+  });
+
   it("puts the cooldown after power", () => {
     const cooling = { ...deps, abilityCooldownRemainingMs: () => 2 * 3_600_000 };
     expect(monumentAbilityActions(stateWith([engine, transformer(110, 100)]), engine, cooling, NOW)[0]).toMatchObject({ disabled: true, disabledReason: "Cooldown 2h" });
