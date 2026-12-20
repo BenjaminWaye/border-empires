@@ -40,7 +40,7 @@ export const townsBannerHtml = (rows: readonly TownListRow[], biota?: EmpireBiot
  * `empty` is the next step shown with no town (client-town-empty-step.ts).
  */
 export const townsBodyHtml = (rows: readonly TownListRow[], sort: TownListSort, focus?: TownsFocusView, empty?: EmptyTownsStep): string => {
-  if (rows.length === 0) return emptyTownsHtml(empty, "data-v2-towns-next", "v2s-empty");
+  if (rows.length === 0) return emptyTownsHtml(empty, "v2s-empty");
   const head = COLUMNS.map(({ key, label, title }) => {
     const active = sort.key === key;
     const arrow = active ? (sort.descending ? " ▼" : " ▲") : "";

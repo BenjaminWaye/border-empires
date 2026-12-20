@@ -129,9 +129,9 @@ describe("REDEPLOY_HOUSE", () => {
   // Review of #3355: after a restart the knock-out's notice is gone and Redeploy makes a fresh one stamped with the
   // press, which the landed card read as "Your empire fell just now".
   it("marks a notice rebuilt after a restart as having no knock-out time", async () => {
+    // A runtime booted with the House already landless is the restart: its knock-out notice was in memory only.
     const runtime = buildRuntime(openGround());
-    knockOut(runtime, "player-1");
-    (runtime as unknown as { pendingRespawnNoticeByPlayerId: Map<string, unknown> }).pendingRespawnNoticeByPlayerId.clear();
+    expect(owns(runtime, "player-1")).toBe(false);
 
     submitRedeployHouse(runtime, "player-1", "redeploy-1");
 
