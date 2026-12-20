@@ -178,7 +178,13 @@ body.hud-v2-compact .v2t-grow-wrap {
 body.hud-v2-compact .v2t-grow-wrap:empty { display: none; }
 body.hud-v2-compact .v2t-grow { flex: none; height: var(--v2c-touch, 44px); padding: 0 14px; font-size: 14px; }
 body.hud-v2-compact .v2t-grow-cost, body.hud-v2-compact .v2t-grow-why, body.hud-v2-compact .v2t-grow-warn { min-width: 0; text-align: right; font-size: 12px; }
-body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-why) .v2t-grow-cost { display: none; }
+/* A blocked upgrade keeps its cost (coin + 1 FOOD slot) beside the button and says why on the line below:
+   hiding the cost left phones with only "Need 160 coin", never the FOOD slot (Playtest Run 7). */
+body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-why) { flex-wrap: wrap; }
+body.hud-v2-compact .v2t-grow-wrap .v2t-grow-why { flex-basis: 100%; text-align: left; }
+/* An upgrade's result line (Aelwatch is now a City) sits above the next upgrade's row. */
+body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-done) { flex-wrap: wrap; }
+body.hud-v2-compact .v2t-grow-wrap .v2t-grow-done { flex-basis: 100%; text-align: left; font-size: 12px; }
 /* An upgrade's warning (e.g. Will be Unruly) takes its own line under the button, never squeezed beside it. */
 body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-warn) { flex-wrap: wrap; }
 body.hud-v2-compact .v2t-grow-wrap .v2t-grow-warn { flex-basis: 100%; text-align: left; }

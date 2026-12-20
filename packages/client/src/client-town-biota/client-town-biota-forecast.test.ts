@@ -14,7 +14,7 @@ const city = (key: string, received = 1, local?: number): BiotaTownStatus =>
 
 describe("nextTierBiotaShortfall", () => {
   it("is short when one site (2 slots) must cover a Great City's 3", () => {
-    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [city("1,1")], 1)).toEqual({ received: 2, needed: 3 });
+    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [city("1,1")], 1)).toEqual({ kind: "town", received: 2, needed: 3 });
   });
 
   it("is fully supplied with two sites", () => {
@@ -22,13 +22,13 @@ describe("nextTierBiotaShortfall", () => {
   });
 
   it("gets nothing when it is already unruly with no sites", () => {
-    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [city("1,1", 0)], 0)).toEqual({ received: 0, needed: 3 });
+    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [city("1,1", 0)], 0)).toEqual({ kind: "town", received: 0, needed: 3 });
   });
 
   it("counts the slots towns held longer take first", () => {
     const older: BiotaTownStatus = { tileKey: "9,9", received: 3, needed: 3, manpowerTier: "GREAT_CITY" };
     expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [older, city("1,1")], 3)).toBeUndefined();
-    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [older, city("1,1")], 2)).toEqual({ received: 1, needed: 3 });
+    expect(nextTierBiotaShortfall("1,1", "GREAT_CITY", [older, city("1,1")], 2)).toEqual({ kind: "town", received: 1, needed: 3 });
   });
 
   it("says nothing when the town's Vivaria cover its whole need (there may be more of them)", () => {
@@ -41,7 +41,8 @@ describe("nextTierBiotaShortfall", () => {
   });
 
   it("words the warning tersely", () => {
-    expect(nextTierUnrulyWarning({ received: 2, needed: 3 })).toBe("Will be Unruly: needs sedative biota (2 of 3)");
+    expect(nextTierUnrulyWarning({ kind: "town", received: 2, needed: 3 })).toBe("Will be Unruly: needs sedative biota (2 of 3)");
+    expect(nextTierUnrulyWarning({ kind: "shared", shortBy: 1 })).toBe("Biota short by 1: a town may go Unruly");
     expect(nextTierUnrulyWarning(undefined)).toBeUndefined();
   });
 });

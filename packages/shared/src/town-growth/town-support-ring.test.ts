@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
-import { supportRingCandidates, wideSupportRingScanRadiusFor } from "./town-support-ring.js";
+import { supportRingCandidates, townHasCensusHallDiscount, wideSupportRingScanRadiusFor } from "./town-support-ring.js";
 
 type WideRingTestTile = { x: number; y: number; ownerId?: string; town?: { populationTier: string } };
 const wideRingTownOwner = (tile: WideRingTestTile): string | undefined =>
@@ -179,5 +179,20 @@ describe("support ring radius by tier", () => {
     expect(["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"].map(supportRingRadiusForTier)).toEqual([1, 1, 2, 2, 2]);
     expect(hasWideSupportRing("CITY")).toBe(true);
     expect(hasWideSupportRing("TOWN")).toBe(false);
+  });
+});
+
+// Review of PR 3356: the sim's quote counted a Census Hall on the town tile, its charge didn't.
+describe("townHasCensusHallDiscount", () => {
+  type T = { x: number; y: number; hall?: boolean };
+  const tiles = (list: T[]): Map<string, T> => new Map(list.map((t) => [`${t.x},${t.y}`, t]));
+  it("counts a hall on a ring tile and never on the town tile", () => {
+    expect(townHasCensusHallDiscount(tiles([{ x: 5, y: 5, hall: true }]), 5, 5, "TOWN", (t) => Boolean(t.hall))).toBe(false);
+    expect(townHasCensusHallDiscount(tiles([{ x: 5, y: 5 }, { x: 6, y: 5, hall: true }]), 5, 5, "TOWN", (t) => Boolean(t.hall))).toBe(true);
+  });
+  it("reaches as far as the town's tier ring", () => {
+    const list = tiles([{ x: 5, y: 5 }, { x: 7, y: 5, hall: true }]);
+    expect(townHasCensusHallDiscount(list, 5, 5, "TOWN", (t) => Boolean(t.hall))).toBe(false);
+    expect(townHasCensusHallDiscount(list, 5, 5, "CITY", (t) => Boolean(t.hall))).toBe(true);
   });
 });
