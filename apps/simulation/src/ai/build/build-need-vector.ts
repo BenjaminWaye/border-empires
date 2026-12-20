@@ -59,8 +59,12 @@ export const economicVictoryProgressFor = (
 ): number | undefined =>
   input.previousVictoryPath === "ECONOMIC_HEGEMONY" ? input.worldVictoryProgress?.ECONOMIC_HEGEMONY : undefined;
 
-/** True while an AI pursues Economic Ascendancy and has not yet met it. */
-export const pursuingEconomicVictory = (progress: number | undefined): boolean => progress !== undefined && progress < 1;
+/**
+ * True while an AI pursues Economic Ascendancy, including once it meets the
+ * condition: the win still needs a 24h hold, and dropping focus at the line
+ * would let rivals' income pull its share back under it.
+ */
+export const pursuingEconomicVictory = (progress: number | undefined): boolean => progress !== undefined;
 
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 

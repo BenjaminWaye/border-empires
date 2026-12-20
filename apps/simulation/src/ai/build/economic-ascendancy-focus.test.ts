@@ -9,6 +9,8 @@ import { type DecisionInputs, scoreDecision } from "../utility/decisions.js";
 import { computeNeedVector, economicVictoryProgressFor, pursuingEconomicVictory, type NeedVector, type NeedVectorInput } from "./build-need-vector.js";
 import { synergyCandidatesForTown, type SynergyContext } from "./economic-synergy-scoring.js";
 import type { TownEconomyEntry } from "./town-economy-view.js";
+import type { AutomationPlannerInput, AutomationPlannerTile } from "../automation-command-planner-types.js";
+import { structurePlayerFromPlannerInput } from "../automation-structure-player.js";
 
 const NEED_INPUT: NeedVectorInput = {
   manpower: 100,
@@ -39,8 +41,20 @@ describe("Economic Ascendancy gold need", () => {
     expect(economicVictoryProgressFor({ previousVictoryPath: "TOWN_CONTROL", worldVictoryProgress: world })).toBeUndefined();
     expect(economicVictoryProgressFor({ previousVictoryPath: "ECONOMIC_HEGEMONY", worldVictoryProgress: undefined })).toBeUndefined();
     expect(pursuingEconomicVictory(0.3)).toBe(true);
-    expect(pursuingEconomicVictory(1)).toBe(false);
     expect(pursuingEconomicVictory(undefined)).toBe(false);
+  });
+
+  it("keeps the focus while holding the condition (24h hold)", () => {
+    expect(pursuingEconomicVictory(1)).toBe(true);
+  });
+
+  it("wires the focus into the structure player only from world progress on the path", () => {
+    const totals = { settledTileCount: 10, townCount: 1, incomePerMinute: 1 };
+    const base = { playerId: "ai-1", points: 0, manpower: 500, sessionPrefix: "ai-runtime" } as unknown as AutomationPlannerInput<AutomationPlannerTile>;
+    const world = { ECONOMIC_HEGEMONY: 0.3 };
+    expect(structurePlayerFromPlannerInput({ ...base, previousVictoryPath: "ECONOMIC_HEGEMONY", worldVictoryProgress: world }, totals).economicFocus).toBe(true);
+    expect(structurePlayerFromPlannerInput({ ...base, previousVictoryPath: "TOWN_CONTROL", worldVictoryProgress: world }, totals).economicFocus).toBeUndefined();
+    expect(structurePlayerFromPlannerInput({ ...base, previousVictoryPath: "ECONOMIC_HEGEMONY" }, totals).economicFocus).toBeUndefined();
   });
 });
 
@@ -83,14 +97,21 @@ const score = (candidates: ReturnType<typeof synergyCandidatesForTown>, type: st
 const SATURATED: NeedVector = { ...NEED, GOLD: 0 };
 
 describe("Economic Ascendancy coin chain", () => {
-  it("starts the chain: Manufactory beats the manpower buildings only when focused", () => {
+  it("starts the chain over a moderate manpower need only when focused", () => {
+    const halfNeed: NeedVector = { ...SATURATED, MANPOWER_THROUGHPUT: 0.7 };
     for (const baseGoldWeight of [0.2, 1]) {
       const town = { ...TOWN, baseGoldWeight };
-      const calm = synergyCandidatesForTown(town, { needVector: SATURATED, averageManufactoriesPerTown: 1 });
-      const focused = synergyCandidatesForTown(town, { needVector: SATURATED, averageManufactoriesPerTown: 1, economicFocus: true });
-      expect(score(calm, "MANUFACTORY")).toBeLessThan(score(calm, "ANCILLARY_DEPOT"));
-      expect(score(focused, "MANUFACTORY")).toBeGreaterThan(score(focused, "ANCILLARY_DEPOT"));
+      const calm = synergyCandidatesForTown(town, { needVector: halfNeed, averageManufactoriesPerTown: 1 });
+      const focused = synergyCandidatesForTown(town, { needVector: halfNeed, averageManufactoriesPerTown: 1, economicFocus: true });
+      expect(score(calm, "MANUFACTORY")).toBeLessThan(score(calm, "ANCILLARY_FACTORY"));
       expect(score(focused, "MANUFACTORY")).toBeGreaterThan(score(focused, "ANCILLARY_FACTORY"));
+    }
+  });
+
+  it("still lets an acute regen need (standalone Ancillary Factory) win", () => {
+    for (const baseGoldWeight of [0.2, 1]) {
+      const focused = synergyCandidatesForTown({ ...TOWN, baseGoldWeight }, { needVector: SATURATED, averageManufactoriesPerTown: 1, economicFocus: true });
+      expect(score(focused, "ANCILLARY_FACTORY")).toBeGreaterThan(score(focused, "MANUFACTORY"));
     }
   });
 

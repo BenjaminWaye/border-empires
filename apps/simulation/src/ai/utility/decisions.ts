@@ -92,7 +92,7 @@ export type DecisionInputs = {
   // Economy heuristics
   needsEconomy: boolean;
   needsFood: boolean;
-  /** On the Economic Ascendancy path and not yet meeting it. */
+  /** On the Economic Ascendancy path with a coin-chain build chosen. */
   pursuingEconomicVictory?: boolean;
   // Build candidates
   hasEconomicBuild: boolean;

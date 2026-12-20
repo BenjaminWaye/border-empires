@@ -75,11 +75,11 @@ describe("chooseBestEconomicBuild — per-town stacking", () => {
     expect(result?.structureType).toBe("MANUFACTORY");
   });
 
-  it("proposes a 2nd Ancillary Depot at a town that already has one when manpower is pinned at cap", () => {
-    const { town, all, tilesByKey } = townWithExisting("ANCILLARY_DEPOT");
+  it("never proposes an Ancillary Depot from the catalog, even pinned at cap", () => {
+    // The AI has no use for more manpower cap (economic-synergy-scoring.ts).
+    const { all, tilesByKey } = townWithExisting("ANCILLARY_DEPOT");
     const result = chooseBestEconomicBuild(PLAYER, all, tilesByKey, all, { ...ZERO_NEED_VECTOR, MANPOWER_CEILING: 1 });
-    expect(result?.tile).toBe(town);
-    expect(result?.structureType).toBe("ANCILLARY_DEPOT");
+    expect(result?.structureType).not.toBe("ANCILLARY_DEPOT");
   });
 
   it("proposes a 2nd Aether Condenser at a town that already has one when crystal slots are short", () => {
