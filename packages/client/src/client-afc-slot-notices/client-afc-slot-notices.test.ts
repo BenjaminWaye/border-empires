@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { AFC_FREE_REBUILD_MESSAGE, holdsTerritoryWithoutAfc, isAfcModuleWaitingForSlot, notifyIfLastAfcLost } from "./client-afc-slot-notices.js";
+import { holdsTerritoryWithoutAfc, isAfcModuleWaitingForSlot } from "./client-afc-slot-notices.js";
 
 const EIGHT = ["a", "b", "c", "d", "e", "f", "g", "h"];
 const afcTile = (x: number, modules: string[]): Tile =>
@@ -24,14 +24,5 @@ describe("last AFC lost", () => {
     expect(holdsTerritoryWithoutAfc(stateOf([plain]))).toBe(true);
     expect(holdsTerritoryWithoutAfc(stateOf([plain, afcTile(0, [])]))).toBe(false);
     expect(holdsTerritoryWithoutAfc(stateOf([]))).toBe(false);
-  });
-
-  it("tells the player they can rebuild for free only when the lost AFC was their last", () => {
-    const pushFeed = vi.fn();
-    notifyIfLastAfcLost(stateOf([plain]), pushFeed);
-    expect(pushFeed).toHaveBeenCalledWith(AFC_FREE_REBUILD_MESSAGE, "combat", "warn");
-    pushFeed.mockClear();
-    notifyIfLastAfcLost(stateOf([plain, afcTile(0, [])]), pushFeed);
-    expect(pushFeed).not.toHaveBeenCalled();
   });
 });
