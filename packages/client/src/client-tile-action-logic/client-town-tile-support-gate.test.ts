@@ -146,7 +146,33 @@ describe("town rows a support plot must take", () => {
       payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "VIVARIUM" } });
     const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
     expect(manufactory).toMatchObject({ disabled: true });
-    expect(manufactory?.disabledReason).toMatch(/^Need a free FOOD slot/);
+    expect(manufactory?.disabledReason).toBe("FOOD slot held by a queued build");
+  });
+
+  // Second review of #3357: the same row offered on the plot itself ignored the queued build, so the plot said
+  // yes where the town said no.
+  it("gives the plot's own row the same slot check as the town's", () => {
+    const { state, town } = withTech("SETTLED");
+    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+    const plot = state.tiles.get("6,6")!;
+    const deps = { ...baseDeps, supportedOwnedTownsForTile: () => [town] };
+    expect(findAction(menuActionsForSingleTile(state, plot, deps as never), "build_manufactory")?.disabled).not.toBe(true);
+    state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "VIVARIUM" } });
+    expect(findAction(menuActionsForSingleTile(state, plot, deps as never), "build_manufactory")).toMatchObject({
+      disabled: true, disabledReason: "FOOD slot held by a queued build"
+    });
+  });
+
+  // Second review of #3357: the Build plots card counted a plot with a cancel still awaiting the server as open,
+  // while Place would not use it, so the row read "No open plot can take this" instead of "plots taken".
+  it("treats a plot with any change awaiting the server as taken, as the Build plots card does", () => {
+    const { state, town } = withTech("SETTLED");
+    for (const [key, tile] of state.tiles) {
+      if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
+    }
+    state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", optimisticPending: "structure_cancel" } as Tile);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
   });
 
   it("keeps Vivarium live when an open plot can take it", () => {

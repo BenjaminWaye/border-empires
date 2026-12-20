@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { slotTargetForTowns } from "./client-visit-agenda-slot-target.js";
+import { MAX_BUILD_CHECKS, slotTargetForTowns } from "./client-visit-agenda-slot-target.js";
 
 const setup = (ring: Partial<Tile>) => {
   const state = createInitialState();
@@ -38,5 +38,14 @@ describe("idle slot target", () => {
   it("is a plot to garrison when the ring is still frontier", () => {
     const { state, town } = setup({ ownerId: "me", ownershipState: "FRONTIER" });
     expect(slotTargetForTowns(state, [town], () => true)).toMatchObject({ kind: "garrison", town: "Alder" });
+  });
+
+  // Second review of #3357: each check builds a town's whole gated menu, so a rebuild asks only a few towns.
+  it("asks at most a few towns whether they can build", () => {
+    const { state, town } = setup({ ownerId: "me", ownershipState: "SETTLED" });
+    const towns = Array.from({ length: MAX_BUILD_CHECKS + 3 }, () => town);
+    let asked = 0;
+    expect(slotTargetForTowns(state, towns, () => { asked += 1; return false; })).toBeUndefined();
+    expect(asked).toBe(MAX_BUILD_CHECKS);
   });
 });

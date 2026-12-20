@@ -27,7 +27,7 @@ export const repeatablePlotBuilding = (actionId: string): BuildableStructureType
 };
 
 type FillState = Pick<ClientState, "tiles" | "me" | "gold" | "manpower" | "developmentQueue">;
-/** The slot count reads the rest of the state (domain waivers, queued and unconfirmed builds). */
+/** The slot count reads the rest of the state (domain waivers, queued builds). */
 type SlotFillState = ClientState;
 
 /** The price of each further `type` after those already standing and queued, in build order. */
@@ -66,7 +66,7 @@ export type PlotBuildLimit = {
 
 /**
  * How many more of `type` can go up now, at most `max`: what coin and manpower cover, capped by the free
- * resource slots each one needs once the builds already queued or sent have taken theirs (slotFitAfterPending,
+ * resource slots each one needs once the builds already queued have taken theirs (slotFitAfterPending,
  * the same count the town's build rows use). Playtest Run 7: "Build 6" was offered with FOOD for one, and the
  * server refused the other five without a word.
  */
@@ -74,12 +74,6 @@ export const plotBuildLimit = (state: SlotFillState, type: BuildableStructureTyp
   const covered = coinCoveredPlotBuilds(state, type, max);
   const fit = slotFitAfterPending(state, type);
   return fit.slot && fit.count < covered ? { count: fit.count, slot: fit.slot } : { count: covered };
-};
-
-/** Why not even one more of the plot building `actionId` fits in the free slots after pending builds, or undefined. */
-export const plotBuildSlotReason = (state: SlotFillState, actionId: TileActionDef["id"]): string | undefined => {
-  const type = structureTypeForTileAction(actionId);
-  return type ? slotFitAfterPending(state, type).reason : undefined;
 };
 
 /** plotBuildLimit's count. */

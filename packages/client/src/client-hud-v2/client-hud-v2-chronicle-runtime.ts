@@ -18,6 +18,7 @@ import { visitForecast, type VisitForecast } from "../client-visit-forecast/clie
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
 import { agendaInputForState } from "../client-visit-agenda/client-visit-agenda-state.js";
 import { plotPlacedBuildType } from "../client-tile-action-logic/client-town-tile-support-gate.js";
+import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
@@ -109,9 +110,16 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
   }
 };
 
-/** Whether the town's own build rows (gated on a plot that takes them, and on the free slots) offer one now. */
-const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean =>
-  (deps.actionFlow.menuActionsForSingleTile?.(town) ?? []).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);
+/**
+ * Whether the town's own build rows offer a plot building now: the menu as the player sees it (tileMenuGatedActions,
+ * so AFC recovery and the other construction gates count), whose rows are gated on a plot that takes them and on
+ * the free slots after queued builds.
+ */
+const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
+  const menuActionsForSingleTile = deps.actionFlow.menuActionsForSingleTile;
+  if (!menuActionsForSingleTile) return false;
+  return tileMenuGatedActions(town, { menuActionsForSingleTile, state: deps.state }).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);
+};
 
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;

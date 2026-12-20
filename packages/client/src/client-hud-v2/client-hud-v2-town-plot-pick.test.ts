@@ -225,15 +225,18 @@ describe("phone town plot pick", () => {
 
   // Review of #3357: with the last FOOD slot taken by a queued build, Build here said why instead of queueing a build
   // the server refuses when its turn comes.
-  it("refuses Build here, with the slot, when queued builds already need the last free FOOD slot", () => {
-    const { state, sent, click } = setup(true);
-    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+  // Second review of #3357: Build here re-read only the plot and the slots, so a build the coin no longer covered
+  // (or a tech, a limit or a slot now held by a queued build) was still queued. It now re-reads the town's row.
+  it("refuses Build here, with the row's reason, when the town's row was disabled meanwhile", () => {
+    const { state, sent, click, manufactory } = setup(true);
     click(ROW);
-    state.developmentQueue.push({ kind: "BUILD", x: 9, y: 9, tileKey: "9,9", label: "Vivarium", optimisticKind: "VIVARIUM",
-      payload: { type: "BUILD_STRUCTURE", x: 9, y: 9, structureType: "VIVARIUM" } });
+    manufactory.disabled = true;
+    manufactory.disabledReason = "Need 300 coin";
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toEqual([]);
-    expect(JSON.stringify(state.feed)).toContain("Need a free FOOD slot");
+    expect(JSON.stringify(state.feed)).toContain("Need 300 coin");
+    // Back on the town screen, where the row shows the same reason.
+    expect(townPlotPlacement()).toBeUndefined();
   });
 
   it("moves Build here to another open plot when the chosen one was taken meanwhile", () => {

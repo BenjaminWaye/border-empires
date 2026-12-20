@@ -36,9 +36,9 @@ export const agendaTown = (tile: Tile, me: string, garrisoning?: { has(key: stri
 
 /**
  * `towns` is the player's town tiles (the HUD keeps that list; passing it avoids a scan of every tile).
- * `canBuildOnPlot`: whether a town's build rows offer a plot building now; without it no town counts as a build target.
+ * `canBuildOnPlot`: whether a town's gated build rows offer a plot building now (asked of a few towns at most).
  */
-export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, nowMs: number, canBuildOnPlot: (town: Tile) => boolean = () => false): AgendaInput => {
+export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, nowMs: number, canBuildOnPlot: (town: Tile) => boolean): AgendaInput => {
   const busy = Math.max(state.activeDevelopmentProcessCount, busyDevelopmentProcessCount(state.tiles.values(), state.me, state.settleProgressByTile.size));
   const queued = state.developmentQueue.length + state.autoSettleTargets.size;
   const canStart = state.manpower >= state.settleManpowerCost;

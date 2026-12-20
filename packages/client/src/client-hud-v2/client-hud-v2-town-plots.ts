@@ -41,7 +41,9 @@ export const townBuildPlots = (
     if (!plotBelongsToTown({ tiles, me }, town, tile)) continue;
     const key = `${tile.x},${tile.y}`;
     const status = tile.ownerId === me ? structureStatus(tile) : undefined;
-    const pending = inProgressTileKeys.has(key) || tile.optimisticPending === "structure_build" || tile.optimisticPending === "settle";
+    // Any optimistic change on a garrisoned plot of yours (build, cancel, removal) holds it, as in townPlotOpen.
+    const ownSettled = tile.ownerId === me && tile.ownershipState === "SETTLED";
+    const pending = inProgressTileKeys.has(key) || tile.optimisticPending === "structure_build" || tile.optimisticPending === "settle" || (ownSettled && tile.optimisticPending !== undefined);
     let state: TownPlotState;
     if (tile.ownerId === me && tile.afc) state = "built";
     else if (status) state = status === "under_construction" || tile.optimisticPending === "structure_build" ? "building" : "built";

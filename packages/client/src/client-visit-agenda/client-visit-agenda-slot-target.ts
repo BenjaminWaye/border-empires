@@ -11,20 +11,28 @@ import type { SlotTarget } from "./client-visit-agenda.js";
 
 export type SlotTargetState = Parameters<typeof garrisonableTownPlotsFor>[0] & Pick<ClientState, "developmentQueue" | "settleProgressByTile" | "autoSettleTargets">;
 
+/**
+ * canBuildOnPlot builds a town tile's whole gated menu (tens of ms in a large world), so Ahead asks at most this
+ * many towns with an open plot each time it is rebuilt (every 5 s at most); past them it falls back to a garrison.
+ */
+export const MAX_BUILD_CHECKS = 3;
+
 const townName = (tile: Tile): string => tile.town?.name ?? tile.townName ?? `Town ${tile.x}, ${tile.y}`;
 
 /**
  * `towns`: the player's town tiles. `canBuildOnPlot`: whether the town's own build rows offer a plot building now
- * (client-town-tile-support-gate.ts's gated rows); asked only of towns with an open plot, nearest first.
+ * (the town tile's gated menu); asked only of towns with an open plot, in list order, at most MAX_BUILD_CHECKS.
  */
 export const slotTargetForTowns = (state: SlotTargetState, towns: readonly Tile[], canBuildOnPlot: (town: Tile) => boolean): SlotTarget | undefined => {
   const own = towns.filter((tile) => tile.town && tile.ownerId === state.me && !tile.fogged);
   const inProgress = new Set([...state.developmentQueue.map((entry) => entry.tileKey), ...state.settleProgressByTile.keys(), ...state.autoSettleTargets]);
+  let asked = 0;
   for (const town of own) {
+    if (asked >= MAX_BUILD_CHECKS) break;
     if (town.ownershipState !== "SETTLED") continue;
-    if (townBuildPlots(state.tiles, town, state.me, inProgress)?.some((plot) => plot.state === "open") && canBuildOnPlot(town)) {
-      return { kind: "build", town: townName(town), x: town.x, y: town.y };
-    }
+    if (!townBuildPlots(state.tiles, town, state.me, inProgress)?.some((plot) => plot.state === "open")) continue;
+    asked += 1;
+    if (canBuildOnPlot(town)) return { kind: "build", town: townName(town), x: town.x, y: town.y };
   }
   for (const town of own) {
     const plot = garrisonableTownPlotsFor(state, town)[0];

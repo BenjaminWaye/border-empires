@@ -10,13 +10,18 @@ const fmt = (value: number): string => Math.round(value).toLocaleString("en-US")
 
 // The limit reads every known tile (the owned count sets each copy's price), and the slider asks for it on every
 // input event, so the last answer is kept until something it reads changes.
-let limitMemo: { key: string; slots: unknown; limit: PlotBuildLimit } | undefined;
+// Keyed on everything plotBuildLimit reads: tiles (revision), coin, manpower, the queue, slots, techs and domains
+// (the waivers).
+let limitMemo: { key: string; slots: unknown; catalog: unknown; limit: PlotBuildLimit } | undefined;
 
 const pickLimit = (state: HudV2Deps["state"], type: BuildableStructureType, plots: number): PlotBuildLimit => {
-  const key = [type, plots, state.gold, state.manpower, state.developmentQueue.length, state.optimisticTileSnapshots.size, state.tilesRevision, state.tiles.size, state.me].join("|");
-  if (limitMemo?.key === key && limitMemo.slots === state.resourceSlots) return limitMemo.limit;
+  const key = [
+    type, plots, state.gold, state.manpower, state.tilesRevision, state.tiles.size, state.me,
+    state.developmentQueue.map((entry) => `${entry.kind}:${entry.tileKey}`).join(","), state.techIds.join(","), state.domainIds.join(",")
+  ].join("|");
+  if (limitMemo?.key === key && limitMemo.slots === state.resourceSlots && limitMemo.catalog === state.domainCatalog) return limitMemo.limit;
   const limit = plotBuildLimit(state, type, plots);
-  limitMemo = { key, slots: state.resourceSlots, limit };
+  limitMemo = { key, slots: state.resourceSlots, catalog: state.domainCatalog, limit };
   return limit;
 };
 

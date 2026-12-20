@@ -19,7 +19,7 @@ import { clearTownPlotPlacement, setTownPlotPlacement, townPlotPickSelection, to
 import type { Tile, TileActionDef } from "../client-types.js";
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { tileBuildings, townPlotCandidates, townPlotOpen, townPlotTakes } from "./client-hud-v2-town-build-target.js";
-import { plotBuildLimit, plotBuildSlotReason, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
+import { plotBuildLimit, repeatablePlotBuilding } from "./client-hud-v2-town-plot-fill.js";
 import { installTownPlotCountBinding, pickConfirmLabel, pickCount, pickCountHtml, pickHintText, pickLimitNote, pickMaxCount } from "./client-hud-v2-town-plot-count.js";
 import { renderTownScreen, runTileActionOn, runTownPlotBuilds, townScreenKeys } from "./client-hud-v2-town-runtime.js";
 import { buildPlacedPresses } from "../client-queue-logic/client-build-placed-feedback.js";
@@ -140,7 +140,10 @@ export const startTownPlotPick = (deps: HudV2Deps, actionId: string, opts: { man
   return true;
 };
 
-/** Build here: re-checks the plot (it may have been taken since), then builds through the town screen's Place path. */
+/**
+ * Build here: re-checks the town's row in full and the chosen plot (it may have been taken since), then builds
+ * through the town screen's Place path.
+ */
 const confirm = (deps: HudV2Deps): void => {
   const pick = townPlotPlacement();
   const town = pick && deps.state.tiles.get(pick.townKey);
@@ -154,15 +157,24 @@ const confirm = (deps: HudV2Deps): void => {
     renderBar(deps);
     return;
   }
-  if (count > 1) return buildMany(deps, pick, town, count);
-  // The slider never offers fewer than one, so a build no free slot is left for is refused here, with the slot,
-  // rather than queued to fail when its turn comes (builds already queued or sent may have taken the last one).
-  const short = plotBuildSlotReason(deps.state, actionId);
-  if (short) {
-    pushFeed(deps.state, short, "error", "warn");
+  // The town's own row, re-read in full (coin, manpower, tech, one-per-town limits, construction gates, and the free
+  // slots after queued builds): anything may have changed since the pick opened, and a refused press says why here
+  // rather than queueing a build that fails when its turn comes.
+  const row = tileBuildings(deps, town).find((b) => b.id === actionId);
+  if (!row || row.disabled) {
+    if (townTileOpenPlotReason(deps.state, town)) {
+      // Every plot was taken meanwhile: close the pick, as when the chosen plot finds no other below.
+      stop();
+      reportNoPlot(deps, town);
+      renderTownScreen(deps);
+      return;
+    }
+    // The bar closes on a disabled row (renderBar), back to the town screen where the row shows the same reason.
+    pushFeed(deps.state, row?.disabledReason ?? "This can't be built here now.", "error", "warn");
     renderBar(deps);
     return;
   }
+  if (count > 1) return buildMany(deps, pick, town, count);
   // Only the chosen plot is checked; the whole ring is scanned again only when it can no longer take it.
   const chosen = deps.state.tiles.get(pick.chosenKey);
   if (!chosen || !townPlotTakes(deps, town, chosen, actionId)) {
@@ -185,8 +197,8 @@ const confirm = (deps: HudV2Deps): void => {
   runTileActionOn(deps, actionId, pick.chosenKey, undefined);
   if (buildPlacedPresses().count === before) return;
   // A building a town can hold many of: stay on the map with the next open plot framed, so the next one is a
-  // single tap. The rest are re-checked cheaply (taken, lost or queued meanwhile drop out); Build here still
-  // checks the framed one in full.
+  // single tap. The rest are re-checked cheaply (taken, lost or queued meanwhile drop out); the next Build here
+  // re-checks the row in full and the framed plot.
   if (!repeatablePlotBuilding(pick.actionId)) return;
   const rest = pick.candidates.filter((key) => {
     const tile = key !== pick.chosenKey ? deps.state.tiles.get(key) : undefined;
