@@ -1,0 +1,107 @@
+// Per-flag tallies of a MARCH's strikes, for the summary announced when the march ends (client-march-summary.ts).
+// A strike counts only toward the flag that sent it, matched exactly (client-march-strike-flags.ts): a guess could
+// credit one march with another's steps, or a MARCH flag with an ADVANCE flag's approach steps (which share the
+// commandId prefix). A strike whose flag is not marching (cancelled, re-aimed away, an ADVANCE flag) is dropped.
+import type { ClientState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+import { combatResultLostOrigin } from "../client-alerts/client-alerts.js";
+import { isMarchStrikeCommandId, takeMarchStrikeFlag } from "./client-march-strike-flags.js";
+
+export type MarchTally = {
+  targetX: number | undefined;
+  targetY: number | undefined;
+  won: number;
+  lost: number;
+  manpowerSpent: number;
+  towns: number;
+  afcs: number;
+  /** A failed strike launched from the flag tile itself handed the flag to the defender. */
+  flagLost: boolean;
+  strikeIds: Set<string>;
+};
+
+export type TallyState = Pick<ClientState, "me" | "tiles">;
+const talliesByState = new WeakMap<object, Map<string, MarchTally>>();
+
+export const talliesFor = (state: object): Map<string, MarchTally> => {
+  let tallies = talliesByState.get(state);
+  if (!tallies) talliesByState.set(state, (tallies = new Map()));
+  return tallies;
+};
+
+const point = (value: unknown): { x: number; y: number } | undefined => {
+  if (!value || typeof value !== "object" || !("x" in value) || !("y" in value)) return undefined;
+  return typeof value.x === "number" && typeof value.y === "number" ? { x: value.x, y: value.y } : undefined;
+};
+
+/**
+ * Tiles a won strike took: the tiles the result hands this player, the launch tile aside (breakthrough tiles
+ * included). Only a result with no changes list at all is credited its target.
+ */
+const tilesWon = (msg: Record<string, unknown>, me: string): number => {
+  if (!Array.isArray(msg.changes)) return 1;
+  const origin = point(msg.origin);
+  return (msg.changes as unknown[]).filter((change) => {
+    const at = point(change);
+    if (!at || (origin && at.x === origin.x && at.y === origin.y)) return false;
+    return typeof change === "object" && change !== null && "ownerId" in change && change.ownerId === me;
+  }).length;
+};
+
+const isMarchingFlag = (state: TallyState, key: string): boolean => {
+  const muster = state.tiles.get(key)?.muster;
+  return muster?.ownerId === state.me && muster.mode === "MARCH";
+};
+
+/**
+ * The flag a MARCH strike came from: the one its start message named, else `knownFlagKey` (a step with no travel
+ * time launches from the flag tile, which names it). With neither, only a player with exactly one marching flag
+ * can be sure; otherwise the strike is not counted.
+ */
+export const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, commandId: string): string | undefined => {
+  const named = takeMarchStrikeFlag(state, commandId) ?? knownFlagKey;
+  if (named !== undefined) return named;
+  let only: string | undefined;
+  for (const [key, tile] of state.tiles) {
+    if (tile.muster?.ownerId !== state.me || tile.muster.mode !== "MARCH") continue;
+    if (only !== undefined) return undefined;
+    only = key;
+  }
+  return only;
+};
+
+/** Adds one MARCH strike's result to its flag's tally. Each commandId counts once (a reconnect may resend it). */
+export const recordMarchStrike = (
+  state: TallyState,
+  knownFlagKey: string | undefined,
+  msg: Record<string, unknown>,
+  targetTileBefore: Tile | undefined
+): void => {
+  if (!isMarchStrikeCommandId(msg.commandId)) return;
+  const flagKey = marchFlagForStrike(state, knownFlagKey, msg.commandId);
+  // Its flag stopped marching (or never was): the result belongs to no march, and never to another flag's.
+  if (!flagKey || !isMarchingFlag(state, flagKey)) return;
+  const muster = state.tiles.get(flagKey)?.muster;
+  const tallies = talliesFor(state);
+  let tally = tallies.get(flagKey);
+  // A new order on the same flag starts a new march.
+  if (tally && (tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY)) tally = undefined;
+  if (!tally) {
+    tally = { targetX: muster?.targetX, targetY: muster?.targetY, won: 0, lost: 0, manpowerSpent: 0, towns: 0, afcs: 0, flagLost: false, strikeIds: new Set() };
+    tallies.set(flagKey, tally);
+  }
+  if (tally.strikeIds.has(msg.commandId)) return;
+  tally.strikeIds.add(msg.commandId);
+  if (msg.attackerWon === true) {
+    tally.won += tilesWon(msg, state.me);
+    if (targetTileBefore?.town && targetTileBefore.ownerId !== state.me) tally.towns += 1;
+    if (targetTileBefore?.afc && targetTileBefore.afc.ownerId !== state.me) tally.afcs += 1;
+  }
+  if (combatResultLostOrigin(msg)) {
+    tally.lost += 1;
+    // COMBAT_RESULT hands the launch tile over before any tile update, so the end cannot see the flag change hands.
+    const origin = point(msg.origin);
+    if (origin && `${origin.x},${origin.y}` === flagKey) tally.flagLost = true;
+  }
+  if (typeof msg.manpowerDelta === "number" && msg.manpowerDelta < 0) tally.manpowerSpent += -msg.manpowerDelta;
+};

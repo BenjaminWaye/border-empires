@@ -4,6 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
  * The map marker a fight's result raises on its tile: a win was recorded off the alert card, so after the
@@ -110,6 +111,8 @@ export const notifyCombatResult = (
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
+  // A march's strikes stay quiet below; its totals are announced once, when the march ends (client-march-summary.ts).
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
   // A flag fight that cost the tile it launched from interrupts like a manual one (2026-11-28 playtest): when it
   // was a defended fight, that is now its "Beaten back" marker (owner, 2026-12-04), else the card.
   // Only the flag's own auto-fire that kept its launch tile stays in the feed.
