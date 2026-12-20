@@ -8,8 +8,8 @@ export interface AfcHijackView { targetX: number; targetY: number; casterX: numb
 export interface AfcHijackOutcomeView { targetX: number; targetY: number; casterX?: number; casterY?: number; attackerId: string; victimId: string; status: "succeeded" | "failed"; at: number }
 /** Breakthrough Protocol surrender, kept briefly for the map effect. */
 export interface AfcBreakthroughView { attackerId: string; fromX: number; fromY: number; tiles: Array<{ x: number; y: number }>; at: number }
-/** Why a landless House fell: `topCaptorOf` (most land taken in the last 24h), or its own withdrawal. */
-export interface LandlessCause { fellToPlayerId?: string; withdrawn?: boolean }
+/** Why a landless House fell: `topCaptorOf` (most land taken in the last 24h) and when, or its own withdrawal. */
+export interface LandlessCause { fellToPlayerId?: string; fellAt?: number; withdrawn?: boolean }
 export interface AfcClientState {
   afcRecovery?: AfcRecoveryState | undefined;
   afcRecoveryPopupOpen?: boolean;
@@ -37,7 +37,8 @@ const object = (value: unknown): value is Record<string, unknown> => Boolean(val
 const parseLandlessCause = (value: unknown): LandlessCause => {
   if (!object(value)) return {};
   if (value.withdrawn === true) return { withdrawn: true };
-  return typeof value.fellToPlayerId === "string" && value.fellToPlayerId ? { fellToPlayerId: value.fellToPlayerId.slice(0, 200) } : {};
+  const fellAt = typeof value.fellAt === "number" && Number.isFinite(value.fellAt) ? { fellAt: value.fellAt } : {};
+  return typeof value.fellToPlayerId === "string" && value.fellToPlayerId ? { fellToPlayerId: value.fellToPlayerId.slice(0, 200), ...fellAt } : fellAt;
 };
 export function applyAfcStateMessage(state: Partial<AfcClientState>, payload: Record<string, unknown>): void {
   if (typeof payload.landless === "boolean") {
