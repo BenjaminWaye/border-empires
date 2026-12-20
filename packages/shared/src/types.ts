@@ -337,6 +337,8 @@ export interface PlayerRespawnNotice {
   fellToPlayerId?: PlayerId;
   /** Elimination by the player's own AFC withdrawal, not by conquest. */
   withdrawn?: boolean;
+  /** `at` is when this notice was made, not when the empire fell (rebuilt after a restart), so no "fell 3h ago". */
+  fellAtUnknown?: boolean;
 }
 
 export interface Player {

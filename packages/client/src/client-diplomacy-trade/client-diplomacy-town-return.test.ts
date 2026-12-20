@@ -124,6 +124,20 @@ describe("trade screen: return a town", () => {
     expect(pineButton().disabled).toBe(true);
   });
 
+  // Playtest Run 7: the greyed-out "Ask for a town back" row gave its reason only in a hover tooltip.
+  it("says inline why a disabled town row can't be pressed", () => {
+    const pine: ReturnableTown = { x: 7, y: 8, toPlayerId: "p-me", name: "Pinewatch", tier: "TOWN", capturedAt: 1 };
+    openDiplomacyTradeScreen({ targetName: "Milo", targetPlayerId: "ai-1", kind: "truce", durationHours: 12 }, { send: vi.fn().mockReturnValue(true), ownHoldings: () => ({ gold: 500 }) });
+    receiveDiplomacyStance({ ...reply, askableTowns: [pine] });
+    const reason = (side: string) => document.querySelector<HTMLElement>(`[data-trade-town-reason="${side}"]`)!;
+    expect(reason("ask").hidden).toBe(true);
+    document.querySelector<HTMLButtonElement>('[data-trade-kind^="alliance"]')!.click();
+    expect(document.querySelector<HTMLButtonElement>('[data-trade-town="7,8"][data-trade-town-side="ask"]')!.disabled).toBe(true);
+    expect(reason("ask").hidden).toBe(false);
+    expect(reason("ask").textContent).toBe("Only in a truce deal");
+    expect(reason("give").textContent).toBe("Only in a truce, or a gift to an AI");
+  });
+
   it("toggles a town in and out of what you give", () => {
     const withOak = withTownToggled({ give: { gold: 5 }, ask: { gold: 0 } }, oak);
     expect(withOak.give).toEqual({ gold: 5, towns: [{ x: 4, y: 4 }] });

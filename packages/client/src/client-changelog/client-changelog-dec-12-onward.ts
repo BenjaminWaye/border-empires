@@ -1,6 +1,7 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
+import { LOSS_RETURN_ENTRY } from "./client-changelog-loss-return.js";
 import { MARCH_RESULTS_ENTRY } from "./client-changelog-march-results.js";
 import { TOWN_UPGRADE_FEEDBACK_ENTRY } from "./client-changelog-town-upgrade-feedback.js";
 import { TAP_CLEARS_STALE_REACH_ENTRY } from "./client-changelog-tap-clears-stale-reach.js";
@@ -75,5 +76,6 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AFC_CAPTURES_FORTS_ENTRY,
   WORLDBREAKER_BROADCAST_FIX_ENTRY,
   MARCH_RESULTS_ENTRY,
+  LOSS_RETURN_ENTRY,
   TOWN_UPGRADE_FEEDBACK_ENTRY,
 ];
