@@ -129,8 +129,8 @@ export type PlayerSubscriptionSnapshot = {
     manifestGoldDiscount?: number;
     /** The House holds no land (knocked out, waiting for Redeploy). Same live rule as PLAYER_UPDATE `landless`, stamped on each subscribe reply so INIT says so before any update. */
     landless?: boolean;
-    /** With landless: who took the land, or the House's own withdrawal (runtime-player-state-update.ts landlessCause). */
-    landlessCause?: { fellToPlayerId?: string; withdrawn?: true };
+    /** With landless: who took the land and when, or the House's own withdrawal (runtime-player-state-update.ts landlessCause). */
+    landlessCause?: { fellToPlayerId?: string; fellAt?: number; withdrawn?: true };
     // Empire-wide Titanium/Umbrite Weapons Factory counts, sourced from the
     // runtime's authoritative ownedStructureCountByPlayerByType index (see
     // runtime-owned-structure-index.ts) — the same vision-independent count

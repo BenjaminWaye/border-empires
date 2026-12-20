@@ -70,6 +70,8 @@ export const diplomacyTradeStyles = `
   }
   .diplomacy-trade-subhead:first-of-type { margin-top: 0; }
   .diplomacy-trade-towns { margin-top: 12px; }
+  .diplomacy-trade-towns-reason { margin: 0 0 6px; font-size: 13px; color: var(--sp-parchment-muted, #bda880); }
+  .diplomacy-trade-towns-reason[hidden] { display: none; }
   .diplomacy-trade-kinds { display: grid; gap: 6px; }
   .diplomacy-trade-allied-note { margin: 0; font-size: 13px; color: var(--sp-parchment-muted, #bda880); }
   .diplomacy-trade-kinds button, .diplomacy-trade-actions button, .diplomacy-trade-suggest {

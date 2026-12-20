@@ -6,6 +6,7 @@ import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents, submitRedeployHouse } from "../runtime/runtime.test-helpers.js";
 import { REDEPLOY_NO_SITE_MESSAGE } from "./redeploy-house.js";
+import { landlessCause } from "../runtime-player-state-update.js";
 
 type TileSeed = { x: number; y: number; terrain: "LAND"; ownerId?: string; ownershipState?: "SETTLED" };
 
@@ -109,7 +110,8 @@ describe("REDEPLOY_HOUSE", () => {
     const seen = collectEvents(runtime);
     setTopCaptor(runtime, "ai-4");
     knockOut(runtime, "player-1");
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4" });
+    // Playtest Run 7: the card says when, too.
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4", fellAt: 1_000 });
 
     submitRedeployHouse(runtime, "player-1", "redeploy-1");
     await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
@@ -120,8 +122,36 @@ describe("REDEPLOY_HOUSE", () => {
     knockOut(runtime, "player-1");
 
     expect(owns(runtime, "player-1")).toBe(false);
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2" });
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "player-2", fellAt: 1_000 });
     expect(runtime.peekRespawnNoticeForPlayer("player-1")?.fellToPlayerId).toBe("ai-4");
+  });
+
+  // Review of #3355: after a restart the knock-out's notice is gone and Redeploy makes a fresh one stamped with the
+  // press, which the landed card read as "Your empire fell just now".
+  it("marks a notice rebuilt after a restart as having no knock-out time", async () => {
+    // A runtime booted with the House already landless is the restart: its knock-out notice was in memory only.
+    const runtime = buildRuntime(openGround());
+    expect(owns(runtime, "player-1")).toBe(false);
+
+    submitRedeployHouse(runtime, "player-1", "redeploy-1");
+
+    await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
+    expect(runtime.peekRespawnNoticeForPlayer("player-1")).toMatchObject({ reasonCode: "eliminated", fellAtUnknown: true });
+  });
+
+  it("sends no knock-out time for a rebuilt notice still waiting (a Redeploy that found no site)", () => {
+    const pending = { at: 5_000, reasonCode: "eliminated" as const, fellAtUnknown: true };
+    expect(landlessCause({ pendingRespawnNoticeFor: () => pending, topCaptorOf: () => "ai-4" }, "player-1")).toEqual({ fellToPlayerId: "ai-4" });
+  });
+
+  it("keeps the knock-out's own time on a Redeploy with its notice still pending", async () => {
+    const runtime = buildRuntime(openGround());
+    knockOut(runtime, "player-1");
+    submitRedeployHouse(runtime, "player-1", "redeploy-1");
+    await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
+    const notice = runtime.peekRespawnNoticeForPlayer("player-1");
+    expect(notice?.at).toBe(1_000);
+    expect(notice?.fellAtUnknown).toBeUndefined();
   });
 
   // Review of #3152: the pending notice is in memory only, so a deploy wiped the captor line for the rest of the wait.
@@ -146,11 +176,11 @@ describe("REDEPLOY_HOUSE", () => {
     expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellToPlayerId: "ai-4" });
   });
 
-  it("sends an empty cause when nobody is known to have taken the land", () => {
+  it("sends only when the land fell when nobody is known to have taken it", () => {
     const runtime = buildRuntime(openGround());
     const seen = collectEvents(runtime);
     knockOut(runtime, "player-1");
-    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({});
+    expect(landlessCauses(seen, "player-1").at(-1)).toEqual({ fellAt: 1_000 });
   });
 
   it("sends a landless House's Withdraw and redeploy through Redeploy, so it counts", async () => {

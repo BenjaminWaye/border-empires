@@ -61,7 +61,8 @@ export const normalizeRespawnNotice = (value: unknown): PlayerRespawnNotice | un
     ...(typeof input.previousHomeTileKey === "string" ? { previousHomeTileKey: input.previousHomeTileKey } : {}),
     ...(typeof input.spawnTileKey === "string" ? { spawnTileKey: input.spawnTileKey } : {}),
     ...(typeof input.fellToPlayerId === "string" ? { fellToPlayerId: input.fellToPlayerId } : {}),
-    ...(input.withdrawn === true ? { withdrawn: true } : {})
+    ...(input.withdrawn === true ? { withdrawn: true } : {}),
+    ...(input.fellAtUnknown === true ? { fellAtUnknown: true } : {})
   };
 };
 

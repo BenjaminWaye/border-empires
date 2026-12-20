@@ -33,8 +33,9 @@ export function redeployHouse(context: RuntimeRespawnContext, command: CommandEn
   if (!actor || actor.isAi) return reject("Only a House in the contest can redeploy");
   if (context.summaryForPlayer(actor.id).territoryTileKeys.size > 0) return reject("Your House still holds land");
   if (!siteMayBeFree(context, actor.id)) return reject(REDEPLOY_NO_SITE_MESSAGE);
-  // The knock-out's notice lives in memory only; after a restart this landing still reads as a redeploy.
-  if (!context.pendingRespawnNoticeByPlayerId.has(actor.id)) preparePlayerRespawnNotice(context, actor.id, "eliminated", command.commandId, { wasOnline: true });
+  // The knock-out's notice lives in memory only; after a restart this landing still reads as a redeploy. Its time is
+  // the press, not the knock-out, so it is marked: the card must not say "fell just now".
+  if (!context.pendingRespawnNoticeByPlayerId.has(actor.id)) preparePlayerRespawnNotice(context, actor.id, "eliminated", command.commandId, { wasOnline: true, fellAtUnknown: true });
   respawnIfEliminated(context, actor.id, `system-runtime:redeploy-house:${command.commandId}`, { requested: true });
   if (context.summaryForPlayer(actor.id).territoryTileKeys.size === 0) {
     noSiteSeenAt.set(context.tiles, context.now());
