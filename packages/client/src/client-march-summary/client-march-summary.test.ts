@@ -123,10 +123,28 @@ describe("a march's result", () => {
     expect(state.feed).toHaveLength(0);
   });
 
+  it("lets a lost AFC's card win over a march's, and shows one card for several bad marches", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    state.tiles.set("4,5", flagTile(marching));
+    state.tiles.set("4,9", { ...flagTile({ ...marching, targetY: 9 }), y: 9 } as Tile);
+    const stop = (y: number, targetY: number) => ({ x: 4, y, ownerId: "p1", ownershipState: "SETTLED", musterJson: JSON.stringify({ ...marching, targetY, mode: "HOLD", marchStopped: { x: 7, y: targetY, at: 99 } }) });
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [stop(5, 5), stop(9, 9)] }, batchDeps(state));
+    expect(state.captureAlert).toMatchObject({ title: "March stopped short (+1 more)", tone: "warn" });
+    expect(state.feed.filter((entry) => entry.title === "March stopped short")).toHaveLength(2);
+
+    const withAfc = createInitialState();
+    withAfc.me = "p1";
+    withAfc.tiles.set("4,5", flagTile(marching));
+    withAfc.tiles.set("1,1", { x: 1, y: 1, terrain: "LAND", ownerId: "p1", ownershipState: "SETTLED", afc: { ownerId: "p1", status: "active" } } as Tile);
+    handleTileDeltaBatchMessage({ type: "TILE_DELTA_BATCH", tiles: [stop(5, 5), { x: 1, y: 1, ownerId: "enemy", ownershipState: "FRONTIER", afcJson: "" }] }, batchDeps(withAfc));
+    expect(withAfc.captureAlert).toMatchObject({ title: "Lost your AFC at (1, 1)", tone: "error" });
+  });
+
   it("counts towns and AFCs taken and tiles lost", () => {
     const summary = marchSummaryFor(
       { x: 4, y: 5, targetX: 7, targetY: 5, stoppedAt: undefined, reachedAt: undefined, tileOwnerBefore: "p1" },
-      { targetX: 7, targetY: 5, won: 3, lost: 1, manpowerSpent: 613.4, towns: 1, afcs: 1, strikeIds: new Set(["a"]) },
+      { targetX: 7, targetY: 5, won: 3, lost: 1, manpowerSpent: 613.4, towns: 1, afcs: 1, flagLost: false, strikeIds: new Set(["a"]) },
       "reached"
     );
     expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower", tone: "warn" });

@@ -1,5 +1,6 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot } from "../client-types.js";
+import { trackMarchStrikeStart } from "../client-march-summary/client-march-strike-flags.js";
 
 type SiegeState = Pick<ClientState, "incomingAttacksByTile">;
 type IncomingAttack = NonNullable<ReturnType<ClientState["incomingAttacksByTile"]["get"]>>;
@@ -156,6 +157,7 @@ export const handleMusterAdvanceCombatStart = (
   msg: Record<string, unknown>
 ): boolean => {
   if (!isMusterAdvanceCommandId(msg.commandId)) return false;
+  trackMarchStrikeStart(state, msg);
   const target = msg.target as { x: number; y: number } | undefined;
   const origin = msg.origin as { x: number; y: number } | undefined;
   const resolvesAt = msg.resolvesAt;
@@ -194,6 +196,7 @@ export const handleMusterAdvanceExpandAccepted = (
   msg: Record<string, unknown>
 ): boolean => {
   if (msg.actionType !== "EXPAND" || !isMusterAdvanceCommandId(msg.commandId)) return false;
+  trackMarchStrikeStart(state, msg);
   const target = msg.target as { x: number; y: number } | undefined;
   const origin = msg.origin as { x: number; y: number } | undefined;
   const resolvesAt = msg.resolvesAt;
