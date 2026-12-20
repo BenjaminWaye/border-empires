@@ -135,7 +135,7 @@ export const preparePlayerRespawnNotice = (
   playerId: string,
   reasonCode: PlayerRespawnReasonCode,
   triggerEvent: string,
-  options?: { wasOnline?: boolean; withdrawn?: boolean }
+  options?: { wasOnline?: boolean; withdrawn?: boolean; fellAtUnknown?: boolean }
 ): void => {
   const player = ctx.players.get(playerId);
   const territoryTiles = ctx.summaryForPlayer(playerId).territoryTileKeys.size;
@@ -153,7 +153,8 @@ export const preparePlayerRespawnNotice = (
     respawnPending: territoryTiles === 0,
     ...(typeof options?.wasOnline === "boolean" ? { wasOnline: options.wasOnline } : {}),
     ...(fellToPlayerId ? { fellToPlayerId } : {}),
-    ...(options?.withdrawn ? { withdrawn: true } : {})
+    ...(options?.withdrawn ? { withdrawn: true } : {}),
+    ...(options?.fellAtUnknown ? { fellAtUnknown: true } : {})
   });
 };
 

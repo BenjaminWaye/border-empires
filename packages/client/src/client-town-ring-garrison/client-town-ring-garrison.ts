@@ -58,9 +58,12 @@ export const garrisonCostText = (
 ): string => {
   const ring = townRingGarrisonTiles(state, tile, isSettling).length;
   if (ring === 0) return `${SETTLE_COST} coin, ${state.settleManpowerCost} manpower`;
-  const range = (perTile: number): string => (perTile === 0 ? "0" : `${perTile}–${(1 + ring) * perTile}`);
-  return `${range(SETTLE_COST)} coin, ${range(state.settleManpowerCost)} manpower (town + up to ${ring} around)`;
+  return `${costRange(SETTLE_COST, ring)} coin, ${costRange(state.settleManpowerCost, ring)} manpower (town + up to ${ring} around)`;
 };
+
+/** "20" for the town alone, or "20–100" up to the town plus `ring` tiles around it, as the Garrison button says. */
+export const costRange = (perTile: number, ring: number): string =>
+  ring === 0 || perTile === 0 ? String(perTile) : `${perTile}–${(1 + ring) * perTile}`;
 
 /** Remember to garrison the ring once `town` lands SETTLED. Returns how many ring tiles were queued. */
 export const registerTownRingGarrison = (state: RingState, town: Tile, now: number): number => {

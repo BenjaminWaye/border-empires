@@ -13,6 +13,8 @@ export type PendingRespawnNoticeContext = {
   previousHomeTileKey?: TileKey;
   fellToPlayerId?: string;
   withdrawn?: boolean;
+  /** `at` is when the notice was made, not the knock-out (a Redeploy after a restart lost the in-memory one). */
+  fellAtUnknown?: boolean;
 };
 
 const reasonCopy = (
@@ -63,6 +65,7 @@ export const buildRewritePlayerRespawnNotice = (args: {
     ...(args.context.previousHomeTileKey ? { previousHomeTileKey: args.context.previousHomeTileKey } : {}),
     ...(args.context.fellToPlayerId ? { fellToPlayerId: args.context.fellToPlayerId } : {}),
     ...(args.context.withdrawn ? { withdrawn: true } : {}),
+    ...(args.context.fellAtUnknown ? { fellAtUnknown: true } : {}),
     spawnTileKey: args.spawnTileKey,
     ...copy
   };

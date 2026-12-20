@@ -297,6 +297,7 @@ export type PlayerRespawnNotice = {
   spawnTileKey?: string;
   fellToPlayerId?: string;
   withdrawn?: boolean;
+  fellAtUnknown?: boolean;
 };
 
 export type ActiveAetherBridgeView = {

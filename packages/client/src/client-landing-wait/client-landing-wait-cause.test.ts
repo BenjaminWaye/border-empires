@@ -2,9 +2,10 @@
 // The "Your empire fell" card names who took the House's land. Regression (review of #3140): the client read
 // respawnNotice.fellToPlayerId, which only updates once a Redeploy lands, so a second knock-out named the first
 // one's captor. It now reads PLAYER_UPDATE `landlessCause`, the knock-out still waiting for Redeploy.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyAfcStateMessage, type AfcClientState } from "../client-afc-upgrades/client-afc-state.js";
 import { landlessCauseText } from "../client-respawn-notice/client-empire-fell-message.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { LANDING_WAIT_DELAY_MS, resetLandingWaitForTests, syncLandingWaitNotice } from "./client-landing-wait.js";
 
 const names = new Map([["ai-4", "House Vell"], ["player-2", "House Orrin"]]);
@@ -48,6 +49,27 @@ describe("Your empire fell: who took the land", () => {
     expect(landlessCauseText({ fellToPlayerId: "stranger" }, nameOf)).toBeUndefined();
     expect(landlessCauseText({}, nameOf)).toBeUndefined();
     expect(landlessCauseText(undefined, nameOf)).toBeUndefined();
+  });
+
+  // Playtest Run 7: the card said who, never when.
+  it("says when the empire fell", () => {
+    const state: Partial<AfcClientState> = {};
+    const now = 50 * 3_600_000;
+    applyAfcStateMessage(state, { type: "PLAYER_UPDATE", landless: true, landlessCause: { fellToPlayerId: "ai-4", fellAt: now - 3 * 3_600_000 } });
+    expect(landlessCauseText(state.houseLandlessCause, nameOf, now)).toBe("Your empire fell to House Vell 3h ago.");
+    expect(landlessCauseText({ fellAt: now - 3 * 3_600_000 }, nameOf, now)).toBe("Fell 3h ago.");
+    expect(landlessCauseText({ fellToPlayerId: "ai-4" }, nameOf, now)).toBe("Your empire fell to House Vell.");
+  });
+
+  // Review of #3355: fellAt is a server stamp, so a device clock hours off must not shift "3h ago".
+  it("measures the time on the server's clock", () => {
+    // Spied, not observed: the shared clock keeps its samples, which would leak into later tests.
+    const offset = vi.spyOn(serverClock, "offsetMs").mockReturnValue(3 * 3_600_000);
+    try {
+      expect(landlessCauseText({ fellToPlayerId: "ai-4", fellAt: Date.now() }, nameOf)).toBe("Your empire fell to House Vell 3h ago.");
+    } finally {
+      offset.mockRestore();
+    }
   });
 
   it("drops an earlier captor when a landless update carries no cause", () => {
