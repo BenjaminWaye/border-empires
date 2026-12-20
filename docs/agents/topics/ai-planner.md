@@ -265,6 +265,27 @@ consolidation, planning cadence), not deletion.
   now attaches real progress (`ai-victory-standings.ts`); check a decision
   diagnostic's `victoryPath.source` is `"world"` before trusting its
   progress. The direct (non-worker) planner still uses the heuristic.
+- **Economic Ascendancy changes what an AI builds (2026-12-20).** While an
+  AI's last chosen path is `ECONOMIC_HEGEMONY` and it has world progress for
+  it, including while holding the met condition (`economicVictoryProgressFor`
+  / `pursuingEconomicVictory`, `ai/build/build-need-vector.ts`): GOLD need is
+  at least `1 - progress` (the per-tile gold target is met early, far short
+  of the 55% income share); coin-chain synergy scores (Manufactory, Clearing
+  House, Trade Nexus) get `ECONOMIC_FOCUS_COIN_BONUS` (+40) up to
+  `ECONOMIC_FOCUS_COIN_CEILING` (155). That beats a moderate manpower need
+  but not an acute standalone Ancillary Factory need (~117), nor the
+  food-crisis Incubation Engine (160). BUILD_ECONOMY's urgency term rises only
+  when this tick's path is `ECONOMIC_HEGEMONY` and the chosen build is a
+  coin-chain build (`COIN_CHAIN_TYPES`, `utility-dispatch.ts`), so the
+  decision and the build focus can't disagree. The heuristic fallback never
+  sets the build focus. EXPAND with a real prize still outranks BUILD_ECONOMY.
+- **The AI never builds Ancillary Depots (2026-12-20).** A Depot only raises
+  the manpower cap. MANPOWER_CEILING need is only > 0 with the pool at cap
+  (peace: muster flags drain it in war); a flag grows past its 150 floor only
+  above a 1500 cap and the AI never presses Expand Capacity; and the war
+  reserve, `max(120, 10% of cap)`, grows with the cap. Each Depot would still
+  take a FOOD slot. Reserve Lattice is still proposed to lift Depots it
+  already holds.
 - **AIs gang up on a season-victory threat (`ai-victory-focus.ts`).** From
   the same objectives, each leader holding a condition gets focus weight 1
   and one at >=70% progress up to 0.6; every other AI's planner view gets

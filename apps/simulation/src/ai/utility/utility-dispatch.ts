@@ -9,6 +9,7 @@
  * Entry point: runUtilityPolicy(). Everything else is internal.
  */
 
+import { COIN_CHAIN_TYPES } from "../build/economic-synergy-scoring.js";
 import type { AutomationPlannerResult, AutomationPlannerTile } from "../automation-command-planner.js";
 import type { AutomationPlannerDecisionContext } from "../automation-command-planner-helpers.js";
 import {
@@ -178,6 +179,9 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
     defenceThreatened: state.defenceThreatened === true,
     needsEconomy: context.needsEconomy,
     needsFood: context.needsFood,
+    // Only when the chosen build is a coin build: the build focus reads last
+    // tick's path and world progress, so this tick's path alone can disagree.
+    pursuingEconomicVictory: strategic.primaryVictoryPath === "ECONOMIC_HEGEMONY" && COIN_CHAIN_TYPES.has(state.economicBuild?.structureType ?? ""),
     hasEconomicBuild: Boolean(state.economicBuild),
     hasFortBuild: Boolean(state.fortBuild),
     hasSiegeBattery: Boolean(state.siegeBatteryBuild),
