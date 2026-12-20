@@ -84,6 +84,8 @@ export type TownScreenInput = {
   biotaSteps?: readonly BiotaStep[];
   /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
+  /** "Aelwatch is now a City" for a short while after an upgrade lands (client-town-tier-upgrade-result.ts). */
+  upgradeNote?: string;
   /** The local player, for the Town focus card's refill countdown; the card is left out when absent. */
   me?: string;
   /** Empire counts, empire manpower and the pick flash for the Town focus card. */
@@ -173,7 +175,8 @@ const leftPanelHtml = (input: TownScreenInput): string => {
   // The fix shows once: in the Unruly alert when the town is already short, else under the upgrade. An upgrade
   // into (or while) Unruly is never the gold button, whether or not there is a one-tap fix.
   const unrulyUpgrade = Boolean(input.upgradeBiota || biota.alertHtml);
-  const upgradeFix = input.upgradeBiota && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
+  // Fix steps only for a town that will be short; a "may" shortfall names no town to fix.
+  const upgradeFix = input.upgradeBiota?.shortfall.kind === "town" && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
   const growHtml = grow
     ? `<button type="button" class="v2s-btn${unrulyUpgrade ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
     : "";
@@ -184,7 +187,7 @@ const leftPanelHtml = (input: TownScreenInput): string => {
     </div>
     <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     ${biota.alertHtml ?? ""}
-    <div class="v2t-grow-wrap">${growHtml}</div>
+    <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
     ${townDormantHtml(input.dormantHere ?? [])}

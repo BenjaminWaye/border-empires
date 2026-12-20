@@ -6,6 +6,7 @@ import type {
   PersonalActivityScoutSightedCard,
   PersonalActivitySupplyEndedCard,
   PersonalActivityTownCard,
+  PersonalActivityTownUpgradedCard,
   PersonalActivityWaystationCard
 } from "@border-empires/game-domain";
 
@@ -14,6 +15,7 @@ import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact
 export type PersonalImpactCards = {
   waystations: PersonalActivityWaystationCard[];
   towns: PersonalActivityTownCard[];
+  townUpgrades: PersonalActivityTownUpgradedCard[];
   docks: PersonalActivityDockCard[];
   musters: PersonalActivityMusterCard[];
   buildings: PersonalActivityBuildingCard[];
@@ -22,7 +24,7 @@ export type PersonalImpactCards = {
 };
 
 export const personalImpactCardsForPlayer = (playerId: string, events: readonly PersonalImpactEvent[]): PersonalImpactCards => {
-  const cards: PersonalImpactCards = { waystations: [], towns: [], docks: [], musters: [], buildings: [], scouting: [], supplies: [] };
+  const cards: PersonalImpactCards = { waystations: [], towns: [], townUpgrades: [], docks: [], musters: [], buildings: [], scouting: [], supplies: [] };
   const supplyIds = new Set<string>();
   for (const event of events) {
     if (event.playerId !== playerId) continue;
@@ -30,6 +32,8 @@ export const personalImpactCardsForPlayer = (playerId: string, events: readonly 
       cards.waystations.push({ ...event });
     } else if (event.kind === "TOWN_CAPTURED" || event.kind === "TOWN_LOST") {
       cards.towns.push({ ...event });
+    } else if (event.kind === "TOWN_UPGRADED") {
+      cards.townUpgrades.push({ ...event });
     } else if (event.kind === "DOCK_CAPTURED" || event.kind === "DOCK_LOST") {
       cards.docks.push({ ...event });
     } else if (event.kind === "MUSTER_CAPTURED" || event.kind === "MUSTER_LOST") {

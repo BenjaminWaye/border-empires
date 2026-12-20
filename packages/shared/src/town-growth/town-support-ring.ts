@@ -20,7 +20,7 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "../config.js";
 import { wrapX, wrapY } from "../math/math.js";
 import { chebyshevWithWrap } from "../reach/reach-geometry.js";
-import { MAX_SUPPORT_RING_RADIUS } from "./town-growth.js";
+import { MAX_SUPPORT_RING_RADIUS, supportRingRadiusForTier } from "./town-growth.js";
 
 const tileKeyOf = (x: number, y: number): string => `${x},${y}`;
 
@@ -153,3 +153,18 @@ export const isPreferredSupportTown = (
   !current ||
   candidate.distance < current.distance ||
   (candidate.distance === current.distance && (candidate.x < current.x || (candidate.x === current.x && candidate.y < current.y)));
+
+/**
+ * Whether a town gets the Census Hall tier-upgrade discount: an active Census Hall on a support tile in the town's
+ * ring that is assigned to this town. The town's own tile never counts (Census Hall is placed "town_support").
+ * One rule for the price the sim charges and every quote of it (sim town summary, gateway tile detail, client), so a
+ * quote can't show 30 coin where the charge is 40. `isAssignedActiveCensusHall` checks owner, status, type and the
+ * support-tile assignment in the caller's tile shape.
+ */
+export const townHasCensusHallDiscount = <T>(
+  tiles: ReadonlyMap<string, T>,
+  townX: number,
+  townY: number,
+  townTier: string | undefined,
+  isAssignedActiveCensusHall: (tile: T) => boolean
+): boolean => supportRingCandidates(tiles, townX, townY, supportRingRadiusForTier(townTier)).some(({ tile }) => isAssignedActiveCensusHall(tile));

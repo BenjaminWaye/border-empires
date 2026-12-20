@@ -261,7 +261,7 @@ export const buildSnapshotTileDetail = (
   const townModifierTotals = townModifierTotalsFromCounts(supportStructures.aggregateCounts, {
     clearingHouseActive: supportStructures.clearingHouseActive
   });
-  const nextPopulationTierUpgrade = nextPopulationTierUpgradeForSnapshotTown(populationTier, parsedTown?.population);
+  const nextPopulationTierUpgrade = nextPopulationTierUpgradeForSnapshotTown(populationTier, parsedTown?.population, supportStructures.hasCensusHall);
   const town = hasTown
     ? {
         ...(parsedTown ?? {}),
