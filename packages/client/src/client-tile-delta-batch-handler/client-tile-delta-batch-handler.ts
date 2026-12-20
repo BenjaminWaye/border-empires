@@ -16,7 +16,8 @@ import { triggerSiegeBombardmentForNewBattle } from "../client-battle-overlay/cl
 import { siegeAlreadyFiredAtLaunch } from "../client-battle-overlay/client-siege-live-attacks.js";
 import { wrapTileX, wrapTileY } from "../client-app-runtime-utils.js";
 import { detectAfcModuleDeliveries, recordAfcModuleDeliveries, snapshotAfcModules } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
-import { notifyIfLastAfcLost } from "../client-afc-slot-notices/client-afc-slot-notices.js";
+import { announceLostAfcs } from "../client-afc-slot-notices/client-afc-lost-alert.js";
+import { announceEndedMarches, marchingFlagsAmong } from "../client-march-summary/client-march-summary.js";
 import { celebrateTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-celebration.js";
 import { emitTownTierUpgrades } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-detect.js";
 import { announceTownTierUpgrade } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-result.js";
@@ -99,6 +100,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       );
     }
   }
+  const marchingBefore = marchingFlagsAmong(state, Array.isArray(tileUpdates) ? tileUpdates.map((u) => keyFor(u.x, u.y)) : []);
   // Before the merge: it deletes the collected rig, which the opening animation replaces.
   const waystationOpenings = Array.isArray(tileUpdates) ? detectWaystationOpenings(state.tiles, tileUpdates, keyFor, state.me, Date.now() + serverClock.offsetMs()) : [];
   applyGatewayTileDeltaBatch(
@@ -195,8 +197,9 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
         state.unsettleFxQueue.push({ x: update.x, y: update.y, queuedAt: nowMs });
       }
     }
-    const lostAnAfc = [...myAfcKeysBefore].some((key) => state.tiles.get(key)?.afc?.ownerId !== state.me || state.tiles.get(key)?.ownerId !== state.me);
-    if (lostAnAfc) notifyIfLastAfcLost(state, deps.pushFeed);
+    // Marches first: a lost AFC's error card must be the one left showing.
+    announceEndedMarches(state, marchingBefore);
+    announceLostAfcs(state, myAfcKeysBefore, deps.pushFeed);
     emitTownTierUpgrades({ state, tileUpdates, previousTileByKey, keyFor, nowMs, pushFeed: deps.pushFeed, celebrate: celebrateTownTierUpgrades, announce: (upgrade) => announceTownTierUpgrade(state, upgrade, nowMs) });
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).
     const tileLosses = detectOwnTileLosses(state.me, tileUpdates, (x, y) => previousTileByKey.get(keyFor(x, y)), (x, y) => state.tiles.get(keyFor(x, y))?.ownerId);
