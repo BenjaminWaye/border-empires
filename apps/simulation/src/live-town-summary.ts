@@ -15,7 +15,7 @@ import {
   TOWN_MODIFIER_AGGREGATE_TYPES,
   townModifierTotalsFromCounts
 } from "@border-empires/game-domain";
-import { arsenalMultiplierForFactoryCount, townFocusMultipliers, biotaBlend, hasWideSupportRing, isInnerSupportRing, isPreferredSupportTown, townSupportCoinMultiplier, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, wideSupportRingScanRadiusFor, type Tile } from "@border-empires/shared";
+import { arsenalMultiplierForFactoryCount, townFocusMultipliers, biotaBlend, isInnerSupportRing, townSupportCoinMultiplier, type TownSupportCounts, biotaShareMet, nextTownGrowthUpgrade, resolvedTownCoastal, resolvedTownTerrainProfileId, supportRingCandidates, supportRingRadiusForTier, townTerrainModifiers, type Tile } from "@border-empires/shared";
 import {
   buildConnectedTownNetworkForPlayer,
   enrichTownWithConnectedNetwork,
@@ -36,6 +36,9 @@ import {
   townFoodUpkeepPerMinute,
   townPopulationMultiplier
 } from "./snapshot-economy-helpers.js";
+import { censusHallDiscountFor, supportTileBelongsToTown } from "./live-support-tile-assignment.js";
+
+export { supportTileBelongsToTown };
 
 export const supportSummaryForTown = (
   tileKey: string,
@@ -222,39 +225,6 @@ const clearingHouseSourceTownNames = (
       : []
   );
 
-export const supportTileBelongsToTown = (
-  supportTile: RuntimeState["tiles"][number],
-  townX: number,
-  townY: number,
-  ownerId: string,
-  tilesByKey: ReadonlyMap<string, RuntimeState["tiles"][number]>
-): boolean => {
-  let assignedTown: RuntimeState["tiles"][number] | undefined;
-  let assignedDistance = 0;
-  // See the matching comment in economy-network-support-ring.ts's
-  // supportTileBelongsToTown -- only scan the wider distance-2 shell when
-  // supportTile is actually within range of one of this player's real
-  // GREAT_CITY/METROPOLIS towns, not merely because they own one somewhere.
-  const scanRadius = wideSupportRingScanRadiusFor(
-    tilesByKey,
-    ownerId,
-    supportTile.x,
-    supportTile.y,
-    (t) => (t.ownershipState === "SETTLED" && Boolean(t.townType) && hasWideSupportRing(t.townPopulationTier) ? t.ownerId : undefined)
-  );
-  for (const { tile: candidate, dx, dy } of supportRingCandidates(tilesByKey, supportTile.x, supportTile.y, scanRadius)) {
-    if (candidate.ownerId !== ownerId || candidate.ownershipState !== "SETTLED") continue;
-    if (!candidate.townType || candidate.townPopulationTier === "SETTLEMENT") continue;
-    const distance = Math.max(Math.abs(dx), Math.abs(dy));
-    if (distance > supportRingRadiusForTier(candidate.townPopulationTier)) continue;
-    if (isPreferredSupportTown({ x: candidate.x, y: candidate.y, distance }, assignedTown && { x: assignedTown.x, y: assignedTown.y, distance: assignedDistance })) {
-      assignedTown = candidate;
-      assignedDistance = distance;
-    }
-  }
-  return assignedTown?.x === townX && assignedTown.y === townY;
-};
-
 // Unified building modifier display (stage 2, widened): the actual bucketing
 // math (which types aggregate, how per-copy counts turn into a stat total)
 // lives in game-domain's townModifierTotalsFromCounts — this function's only
@@ -424,7 +394,7 @@ export const buildTownSummary = (
           }]
         : [];
   const nextPopulationTierUpgrade = includeTierUpgradeQuote && tile.ownerId && tile.ownershipState === "SETTLED"
-    ? nextTownGrowthUpgrade(populationTier, population, hasSupportedStructure(tileKey, tile.ownerId, "CENSUS_HALL", tilesByKey))
+    ? nextTownGrowthUpgrade(populationTier, population, censusHallDiscountFor(tile, populationTier, tile.ownerId, tilesByKey))
     : undefined;
   const townModifierTotals =
     tile.ownerId && tile.ownershipState === "SETTLED" && !isSettlement

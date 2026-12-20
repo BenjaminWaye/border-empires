@@ -36,9 +36,9 @@ const bounded = <V>(map: Map<string, V>, key: string, value: V): void => {
 export const rememberTownTierUpgradeForecast = (key: string, shortfall: NextTierBiotaShortfall | undefined, nowMs: number): void =>
   bounded(forecasts, key, { shortfall, at: nowMs });
 
-/** "Aelwatch is now a City", plus "· Unruly: 0 of 1 biota" (or "· may be Unruly") when short of sedative biota. */
+/** "Aelwatch is now a City", plus "· Unruly: 0 of 1 biota" (or "· biota short by 1") when short of sedative biota. */
 export const townTierUpgradeResultLabel = (townName: string | undefined, tier: TownPopulationTier, shortfall: NextTierBiotaShortfall | undefined): string => {
-  const unruly = !shortfall ? "" : shortfall.possible ? " · may be Unruly" : ` · Unruly: ${shortfall.received} of ${shortfall.needed} biota`;
+  const unruly = !shortfall ? "" : shortfall.kind === "shared" ? ` · biota short by ${shortfall.shortBy}` : ` · Unruly: ${shortfall.received} of ${shortfall.needed} biota`;
   return `${townName ?? "Your town"} is now a ${displayTownPopulationTierLabel(tier)}${unruly}`;
 };
 

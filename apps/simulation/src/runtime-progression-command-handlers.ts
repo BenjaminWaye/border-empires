@@ -2,7 +2,7 @@ import { applyAfcInstallationGrant } from "./afc-specializations/afc-installatio
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { POPULATION_TOWN_MIN } from "@border-empires/game-domain";
-import { isChosenTrickleResource, townTierUpgradeGoldCost, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
+import { isChosenTrickleResource, townHasCensusHallDiscount, townTierUpgradeGoldCost, supportRingCandidates, supportRingRadiusForTier } from "@border-empires/shared";
 import {
   buildDomainUpdatePayload,
   buildTechUpdatePayload,
@@ -11,7 +11,7 @@ import {
   type ChosenTrickleResource
 } from "./tech-domain-bridge/tech-domain-bridge.js";
 import { applyTechGrantSideEffects } from "./tech-grant-side-effects/tech-grant-side-effects.js";
-import { hasSupportedStructure } from "./economy-network/economy-network.js";
+import { supportTileBelongsToTown } from "./economy-network/economy-network.js";
 import { parseTilePayload } from "./runtime-command-parsers.js";
 import { isAiControlledActor } from "./runtime-player-factory.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
@@ -143,7 +143,12 @@ export function handleUpgradeTownTierCommand(context: RuntimeProgressionCommandC
   // (TIER_UPGRADE_FOOD_COST) now that FOOD has no stockpile to spend from.
   // Census Hall (tech-tree redesign): 25% cheaper town-tier upgrade cost for
   // the town it supports.
-  const hasCensusHall = hasSupportedStructure(actor.id, tile, "CENSUS_HALL", context.tiles, false);
+  // The same rule every quote uses (townHasCensusHallDiscount): an active hall on a ring tile assigned to this town.
+  const hasCensusHall = townHasCensusHallDiscount(context.tiles, tile.x, tile.y, tile.town?.populationTier, (support) =>
+    support.ownerId === actor.id && support.ownershipState === "SETTLED" &&
+    support.economicStructure?.ownerId === actor.id && support.economicStructure.type === "CENSUS_HALL" && support.economicStructure.status === "active" &&
+    supportTileBelongsToTown(actor.id, support, tile, context.tiles)
+  );
   const goldCost = townTierUpgradeGoldCost(nextTier, hasCensusHall);
   if (actor.points < goldCost) {
     rejectCommand(context, command, "INSUFFICIENT_GOLD", `need ${goldCost} coin to upgrade to ${nextTier}`);

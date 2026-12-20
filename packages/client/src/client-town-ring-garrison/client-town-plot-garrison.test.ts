@@ -133,6 +133,18 @@ describe("upgrading a town asks first", () => {
     confirm?.();
     expect(sendGameMessage).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 10, y: 10 });
   });
+
+  // Review of PR 3356: the plots' clock started when the sheet opened, not when Upgrade was pressed.
+  it("starts the new plots' wait when Upgrade is pressed, not when the sheet opened", () => {
+    const { state, town } = setup();
+    let clock = 1_000;
+    let confirm: (() => void) | undefined;
+    const confirmUpgrade = (input: { town: Tile; send: (town: Tile, shortfall: undefined) => void }): boolean => { confirm = () => input.send(input.town, undefined); return true; };
+    handleTownPlotAction("grow_town_to_city", town, { state, sendGameMessage: vi.fn(), requestSettlement: vi.fn(() => true), now: () => clock, confirmUpgrade });
+    clock = 61_000;
+    confirm?.();
+    expect(state.townRingGarrisons.get("10,10")?.startedAt).toBe(61_000);
+  });
 });
 
 describe("upgrading a town with no confirm sheet", () => {

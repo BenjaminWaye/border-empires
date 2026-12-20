@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import type { BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
-import { confirmTownTierUpgrade, townTierUpgradeConfirmSheet } from "./client-town-tier-upgrade-confirm.js";
+import { confirmTownTierUpgrade, TOWN_CHANGED_TITLE, townTierUpgradeConfirmSheet } from "./client-town-tier-upgrade-confirm.js";
 
 const townAt = (tier: NonNullable<Tile["town"]>["populationTier"], population: number): Tile =>
   ({ x: 1, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Aelwatch", type: "MARKET", populationTier: tier, population } }) as Tile;
@@ -43,7 +43,7 @@ describe("town tier upgrade confirm sheet", () => {
     const { state, town } = setup(false, townAt("TOWN", 150_000));
     const sheet = townTierUpgradeConfirmSheet(state, town);
     expect(sheet?.consequences[2]).toMatch(/^Will be Unruly as a City \(0 of 1 sedative biota\)/);
-    expect(sheet?.shortfall).toEqual({ received: 0, needed: 1 });
+    expect(sheet?.shortfall).toEqual({ kind: "town", received: 0, needed: 1 });
   });
 
   it("sends only on Upgrade, with the town as it is then, and only while it is still at the asked tier", () => {
@@ -60,6 +60,36 @@ describe("town tier upgrade confirm sheet", () => {
     state.tiles.set("1,1", city("GREAT_CITY"));
     options?.onConfirm();
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  // Second review of PR 3356: the upgrade must never silently do nothing.
+  it("tells the player when the town changed before Upgrade was pressed", () => {
+    const { state, town } = setup();
+    const shown: BreakPactSheetOptions[] = [];
+    const send = vi.fn();
+    const show = (o: BreakPactSheetOptions): boolean => { shown.push(o); return true; };
+    confirmTownTierUpgrade({ state, town, currentTile: () => state.tiles.get("1,1"), send, show });
+    state.tiles.set("1,1", { ...city(), ownerId: "rival" } as Tile);
+    shown[0]?.onConfirm();
+    expect(send).not.toHaveBeenCalled();
+    expect(shown[1]?.title).toBe(TOWN_CHANGED_TITLE);
+  });
+
+  it("still asks, with the price, when the town's population isn't loaded", () => {
+    const partial = { ...city(), town: { name: "Aelwatch", type: "MARKET", populationTier: "CITY" } } as Tile;
+    const { state } = setup(true, partial);
+    const sheet = townTierUpgradeConfirmSheet(state, partial);
+    expect(sheet?.title).toBe("Upgrade Aelwatch to Great City?");
+    expect(sheet?.consequences).toContain("60 coin (Census Hall −25%)");
+    expect(sheet?.consequences).toContain("Population not loaded: the server checks it");
+  });
+
+  it("says the town changed rather than nothing when there is no upgrade to offer", () => {
+    const { state } = setup(false, city("METROPOLIS"));
+    const shown: BreakPactSheetOptions[] = [];
+    const show = (o: BreakPactSheetOptions): boolean => { shown.push(o); return true; };
+    expect(confirmTownTierUpgrade({ state, town: city("METROPOLIS"), currentTile: () => undefined, send: vi.fn(), show })).toBe(true);
+    expect(shown[0]?.title).toBe(TOWN_CHANGED_TITLE);
   });
 
   it("asks again with the new price when it changed while the sheet was open", () => {

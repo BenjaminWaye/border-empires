@@ -128,7 +128,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const upgradeShortfall = upgrade?.available
     ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier)
     : undefined;
-  const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall !== undefined;
+  const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall?.kind === "town";
   const upgradeNote = townTierUpgradeNote(townKey, Date.now());
   const regions = townScreenRegions({
     // At its shown focus: Coin/day, growth per minute and the next-tier time move as soon as a focus is confirmed.

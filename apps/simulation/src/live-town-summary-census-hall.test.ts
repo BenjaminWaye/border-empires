@@ -48,5 +48,13 @@ describe("buildTownSummary — Census Hall tier-upgrade quote", () => {
     const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true, undefined, undefined, undefined, new Set(), false);
     expect(summary?.nextPopulationTierUpgrade).toBeUndefined();
   });
+
+  // Review of PR 3356: the quote counted a hall on the town's own tile, the charge (townHasCensusHallDiscount) doesn't.
+  it("quotes the full price for a hall on the town tile itself, as the charge does", () => {
+    const town = { ...townTile("p1"), economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId: "p1" }) };
+    const tilesByKey = new Map([town].map((t) => [keyFor(t.x, t.y), t as never]));
+    const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true);
+    expect(summary?.nextPopulationTierUpgrade?.goldCost).toBe(40);
+  });
 });
 

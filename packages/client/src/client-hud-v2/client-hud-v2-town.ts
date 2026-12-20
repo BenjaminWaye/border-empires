@@ -175,7 +175,8 @@ const leftPanelHtml = (input: TownScreenInput): string => {
   // The fix shows once: in the Unruly alert when the town is already short, else under the upgrade. An upgrade
   // into (or while) Unruly is never the gold button, whether or not there is a one-tap fix.
   const unrulyUpgrade = Boolean(input.upgradeBiota || biota.alertHtml);
-  const upgradeFix = input.upgradeBiota && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
+  // Fix steps only for a town that will be short; a "may" shortfall names no town to fix.
+  const upgradeFix = input.upgradeBiota?.shortfall.kind === "town" && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
   const growHtml = grow
     ? `<button type="button" class="v2s-btn${unrulyUpgrade ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
     : "";

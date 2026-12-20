@@ -55,16 +55,22 @@ export type ConfirmSheetInstance = {
   hide: () => void;
 };
 
+// Every open sheet, from every instance, oldest first: Escape backs out of the top one only.
+const openSheets: Array<{ cancel: () => void }> = [];
+
 /**
  * A sheet slot of its own. The shared pact slot (showBreakPactSheet) closes whatever it showed before without its
  * onCancel; a flow that must never be dropped that way (the town tier upgrade confirm) takes its own instance.
+ * `closeOthersOnShow`: opening this sheet backs out of every other open sheet first (their onCancel runs), so it
+ * never stacks over a sheet the player can no longer see.
  */
-export const createConfirmSheet = (): ConfirmSheetInstance => {
+export const createConfirmSheet = (settings: { closeOthersOnShow?: boolean } = {}): ConfirmSheetInstance => {
   let activeSheet: { teardown: () => void } | undefined;
   const hide = (): void => activeSheet?.teardown();
   const show = (options: BreakPactSheetOptions): boolean => {
     if (typeof document === "undefined" || !document.body) return false;
     hide();
+    if (settings.closeOthersOnShow) for (const other of [...openSheets].reverse()) other.cancel();
     let closed = false;
     const overlay = document.createElement("div");
     overlay.className = "break-pact-overlay";
@@ -87,6 +93,8 @@ export const createConfirmSheet = (): ConfirmSheetInstance => {
     const teardown = (): void => {
       if (closed) return;
       closed = true;
+      const index = openSheets.indexOf(entry);
+      if (index >= 0) openSheets.splice(index, 1);
       document.removeEventListener("keydown", onKey);
       overlay.remove();
       activeSheet = undefined;
@@ -101,14 +109,19 @@ export const createConfirmSheet = (): ConfirmSheetInstance => {
       teardown();
       options.onCancel?.();
     };
+    const entry = { cancel: () => cancel() };
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") cancel();
+      // One Escape, one sheet: only the top sheet backs out (a lower sheet's listener sees the handled event).
+      if (event.key !== "Escape" || event.defaultPrevented || openSheets[openSheets.length - 1] !== entry) return;
+      event.preventDefault();
+      cancel();
     };
     card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.addEventListener("click", cancel);
     card.querySelector<HTMLButtonElement>("[data-pact-go]")?.addEventListener("click", confirm);
     document.addEventListener("keydown", onKey);
     document.body.appendChild(overlay);
     activeSheet = { teardown };
+    openSheets.push(entry);
     // Focus Cancel, not the destructive button, so a stray Enter backs out.
     card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.focus();
     return true;

@@ -11,7 +11,7 @@ import {
   type ModifierStructureType
 } from "@border-empires/game-domain";
 import { isInnerSupportRing, supportRingCandidates, supportRingRadiusForTier, type TownSupportCounts } from "@border-empires/shared";
-import { snapshotSupportTileBelongsToTown } from "./tile-detail-support-assignment.js";
+import { snapshotTownHasCensusHallDiscount } from "./tile-detail-support-assignment.js";
 
 type SnapshotTile = PlayerSubscriptionSnapshot["tiles"][number];
 
@@ -92,7 +92,6 @@ export const derivedTownSupportStructures = (
   // existed on this fallback path — detected here the same support-ring way
   // Manufactory/Incubation Engine already are, rather than left permanently false.
   let clearingHouseActive = false;
-  let hasCensusHall = false;
   let converterGoldPerMinute = 0;
   const aggregateCounts: Partial<Record<ModifierStructureType, number>> = {};
   // Several TOWN_MODIFIER_AGGREGATE_TYPES members (Manufactory, Ancillary Depot,
@@ -109,8 +108,6 @@ export const derivedTownSupportStructures = (
     if (structure.type === "MANUFACTORY") manufactoryCount += 1;
     if (structure.type === "INCUBATION_ENGINE") hasIncubationEngine = true;
     if (structure.type === "CLEARING_HOUSE") clearingHouseActive = true;
-    // The sim discounts only the town the Census Hall's tile is assigned to; a neighbour sharing the tile gets nothing.
-    if (structure.type === "CENSUS_HALL" && snapshotSupportTileBelongsToTown(candidate, x, y, ownerId, tilesByKey)) hasCensusHall = true;
     if (CONVERTER_TOWN_MODIFIER_TYPE_SET.has(structure.type)) {
       const amountPerMinute = converterExchangeGoldPerMinute(structure.type, structure.converterMode);
       if (amountPerMinute <= 0) continue;
@@ -122,6 +119,8 @@ export const derivedTownSupportStructures = (
       aggregateCounts[type] = (aggregateCounts[type] ?? 0) + 1;
     }
   }
+  // Ring tiles assigned to this town only, never the town tile: the rule the sim charges with.
+  const hasCensusHall = snapshotTownHasCensusHallDiscount(tilesByKey, ownerId, x, y);
   return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, hasCensusHall, converterGoldPerMinute, aggregateCounts };
 };
 

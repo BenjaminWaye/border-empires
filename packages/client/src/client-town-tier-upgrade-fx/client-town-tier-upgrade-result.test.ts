@@ -21,8 +21,8 @@ beforeEach(() => resetTownTierUpgradeResults());
 describe("town tier upgrade result", () => {
   it("names the town and its new tier, with the Unruly shortfall when short of biota", () => {
     expect(townTierUpgradeResultLabel("Aelwatch", "CITY", undefined)).toBe("Aelwatch is now a City");
-    expect(townTierUpgradeResultLabel("Aelwatch", "METROPOLIS", { received: 2, needed: 6 })).toBe("Aelwatch is now a Monumental City · Unruly: 2 of 6 biota");
-    expect(townTierUpgradeResultLabel("Aelwatch", "CITY", { received: 0, needed: 1, possible: true })).toBe("Aelwatch is now a City · may be Unruly");
+    expect(townTierUpgradeResultLabel("Aelwatch", "METROPOLIS", { kind: "town", received: 2, needed: 6 })).toBe("Aelwatch is now a Monumental City · Unruly: 2 of 6 biota");
+    expect(townTierUpgradeResultLabel("Aelwatch", "CITY", { kind: "shared", shortBy: 1 })).toBe("Aelwatch is now a City · biota short by 1");
   });
 
   it("marks the town when the server's update shows the new tier, and not for a rival's town", () => {
@@ -49,7 +49,7 @@ describe("town tier upgrade result", () => {
     const state = createInitialState();
     state.me = "me";
     state.tiles.set("3,4", town("CITY"));
-    rememberTownTierUpgradeForecast("3,4", { received: 0, needed: 1 }, 1_000);
+    rememberTownTierUpgradeForecast("3,4", { kind: "town", received: 0, needed: 1 }, 1_000);
     const show = vi.fn();
     announceTownTierUpgrade(state, { key: "3,4", x: 3, y: 4, tier: "CITY", townName: "Aelwatch" }, 2_000, show);
     expect(show).toHaveBeenCalledWith(3, 4, "Aelwatch is now a City · Unruly: 0 of 1 biota");

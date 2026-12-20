@@ -143,4 +143,51 @@ describe("buildSnapshotTileDetail nextPopulationTierUpgrade", () => {
     expect(costAt(402)).toBe(30);
     expect(costAt(404)).toBe(40);
   });
+
+  // Review of PR 3356: the charge never counts a hall on the town's own tile, so the quote mustn't either.
+  it("quotes the full price for a Census Hall on the town tile itself", () => {
+    const snapshot: PlayerSubscriptionSnapshot = {
+      playerId: "player-1",
+      tiles: [
+        {
+          x: 402,
+          y: 402,
+          terrain: "LAND",
+          ownerId: "player-1",
+          ownershipState: "SETTLED",
+          townJson: JSON.stringify({ type: "MARKET", populationTier: "TOWN", population: 150_000 }),
+          townType: "MARKET",
+          townPopulationTier: "TOWN",
+          economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId: "player-1" })
+        }
+      ]
+    };
+    const detail = buildSnapshotTileDetail(snapshot, "player-1", 402, 402);
+    const parsed = detail?.townJson ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } }) : undefined;
+    expect(parsed?.nextPopulationTierUpgrade?.goldCost).toBe(40);
+  });
+
+  // Review of PR 3356: a town known only from its townJson still takes its share of the ring.
+  it("reads a neighbour town's tier from its townJson when the flat field is missing", () => {
+    const townJson = JSON.stringify({ type: "MARKET", populationTier: "TOWN", population: 150_000 });
+    const snapshot: PlayerSubscriptionSnapshot = {
+      playerId: "player-1",
+      tiles: [
+        { x: 402, y: 402, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", townJson },
+        { x: 404, y: 402, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", townJson, townType: "MARKET", townPopulationTier: "TOWN" },
+        {
+          x: 403,
+          y: 402,
+          terrain: "LAND",
+          ownerId: "player-1",
+          ownershipState: "SETTLED",
+          economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId: "player-1" })
+        }
+      ]
+    };
+    const detail = buildSnapshotTileDetail(snapshot, "player-1", 404, 402);
+    const parsed = detail?.townJson ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } }) : undefined;
+    expect(parsed?.nextPopulationTierUpgrade?.goldCost).toBe(40);
+  });
 });
+

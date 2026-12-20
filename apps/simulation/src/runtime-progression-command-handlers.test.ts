@@ -318,4 +318,3 @@ describe("handleUpgradeTownTierCommand feedback", () => {
     expect(impacts).toEqual([]);
   });
 });
-
