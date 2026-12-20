@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createInitialState } from "../client-state/client-state.js";
 import { menuActionsForSingleTile } from "./client-tile-action-logic.js";
-import { TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
+import { NO_PLOT_RESOURCE_TILES_REASON, TOWN_PLOT_NEEDS_GARRISON_REASON, TOWN_PLOTS_TAKEN_REASON } from "./client-town-tile-support-gate.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -100,5 +100,83 @@ describe("support buildings ordered from the town tile", () => {
     const { state, town } = setup("SETTLED");
     const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
     expect(manufactory?.disabled).not.toBe(true);
+  });
+});
+
+// Playtest Run 7 (achiever, citybuilder, grandparent): Vivarium and Ancillary Depot rows on the town stayed live
+// with every plot taken, or with no plot that could take them, and Place then failed with "No open build plot".
+describe("town rows a support plot must take", () => {
+  const withTech = (ringState: Tile["ownershipState"]) => {
+    const built = setup(ringState);
+    built.state.techIds = ["trade", "census-records", "organized-supply"];
+    return built;
+  };
+
+  it("disables Vivarium and Ancillary Depot when every plot already has a building", () => {
+    const { state, town } = withTech("SETTLED");
+    for (const [key, tile] of state.tiles) {
+      if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
+    }
+    const actions = menuActionsForSingleTile(state, town, baseDeps as never);
+    expect(findAction(actions, "build_vivarium")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+    expect(findAction(actions, "build_ancillary_depot")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+  });
+
+  // Review of #3357: a Farm Plot never goes on a resource tile. With every open plot of this town a resource tile,
+  // the Farm Plot row said nothing until Place failed; the Manufactory row, which can use those plots, stays live.
+  it("disables a Farm Plot, with why, when every open plot is a resource tile", () => {
+    const { state, town } = withTech("SETTLED");
+    for (const [key, tile] of state.tiles) if (key !== keyOf(town)) state.tiles.set(key, { ...tile, resource: "TITANIUM" } as Tile);
+    const actions = menuActionsForSingleTile(state, town, baseDeps as never);
+    expect(findAction(actions, "build_farm_plot")).toMatchObject({ disabled: true, disabledReason: NO_PLOT_RESOURCE_TILES_REASON });
+    expect(findAction(actions, "build_manufactory")?.disabled).not.toBe(true);
+    // One plain open plot is enough.
+    const { resource: _resource, ...plain } = state.tiles.get("4,4")!;
+    state.tiles.set("4,4", plain);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_farm_plot")?.disabled).not.toBe(true);
+  });
+
+  // Review of #3357: one free FOOD slot and a Vivarium already queued left the Manufactory row live; the build
+  // queued and then failed when its turn came.
+  it("disables a build when the free slots are already spoken for by queued builds", () => {
+    const { state, town } = withTech("SETTLED");
+    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabled).not.toBe(true);
+    state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "VIVARIUM" } });
+    const manufactory = findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory");
+    expect(manufactory).toMatchObject({ disabled: true });
+    expect(manufactory?.disabledReason).toBe("FOOD slot held by a queued build");
+  });
+
+  // Second review of #3357: the same row offered on the plot itself ignored the queued build, so the plot said
+  // yes where the town said no.
+  it("gives the plot's own row the same slot check as the town's", () => {
+    const { state, town } = withTech("SETTLED");
+    state.resourceSlots = { supply: { FOOD: 1, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
+    const plot = state.tiles.get("6,6")!;
+    const deps = { ...baseDeps, supportedOwnedTownsForTile: () => [town] };
+    expect(findAction(menuActionsForSingleTile(state, plot, deps as never), "build_manufactory")?.disabled).not.toBe(true);
+    state.developmentQueue.push({ kind: "BUILD", x: 4, y: 4, tileKey: "4,4", label: "Vivarium", optimisticKind: "VIVARIUM",
+      payload: { type: "BUILD_STRUCTURE", x: 4, y: 4, structureType: "VIVARIUM" } });
+    expect(findAction(menuActionsForSingleTile(state, plot, deps as never), "build_manufactory")).toMatchObject({
+      disabled: true, disabledReason: "FOOD slot held by a queued build"
+    });
+  });
+
+  // Second review of #3357: the Build plots card counted a plot with a cancel still awaiting the server as open,
+  // while Place would not use it, so the row read "No open plot can take this" instead of "plots taken".
+  it("treats a plot with any change awaiting the server as taken, as the Build plots card does", () => {
+    const { state, town } = withTech("SETTLED");
+    for (const [key, tile] of state.tiles) {
+      if (key !== keyOf(town)) state.tiles.set(key, { ...tile, economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } as never });
+    }
+    state.tiles.set("4,4", { x: 4, y: 4, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", optimisticPending: "structure_cancel" } as Tile);
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_manufactory")?.disabledReason).toBe(TOWN_PLOTS_TAKEN_REASON);
+  });
+
+  it("keeps Vivarium live when an open plot can take it", () => {
+    const { state, town } = withTech("SETTLED");
+    expect(findAction(menuActionsForSingleTile(state, town, baseDeps as never), "build_vivarium")?.disabled).not.toBe(true);
   });
 });

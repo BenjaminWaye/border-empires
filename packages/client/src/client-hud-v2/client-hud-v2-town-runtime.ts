@@ -17,6 +17,7 @@ import { refineryStatusFor } from "../client-refineries/refinery-client-status.j
 import type { Terrain } from "@border-empires/shared";
 import { supportPlotAnchorTown } from "../client-town-support-plot-lookup.js";
 import { townPlotsCardHtml } from "./client-hud-v2-town-plots-card.js";
+import { townFarmPlotGroups } from "./client-hud-v2-town-farm-plots-built.js";
 import { townBuildPlots, townPlotCounts } from "./client-hud-v2-town-plots.js";
 import { BUILD_PLACED_FLASH_MS, buildPlacedPresses, nextPlaceFlash, placeButtonState, type PlaceFlash } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
@@ -149,6 +150,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     dormantHere: townDormantRows(deps.state, town),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
+    farmPlots: townFarmPlotGroups(deps.state, town),
     canPlaceMany: (actionId) => {
       const type = repeatablePlotBuilding(actionId);
       return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
