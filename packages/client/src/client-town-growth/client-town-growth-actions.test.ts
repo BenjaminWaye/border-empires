@@ -329,7 +329,7 @@ describe("town growth tile actions", () => {
 
     expect(action).toMatchObject({
       id: "grow_great_city_to_monumental_city",
-      label: "Upgrade Great City to Metropolis",
+      label: "Upgrade Great City to Monumental City",
       cost: "160 coin + 1 FOOD slot",
       detail: "+110% coin income, 1350 manpower cap, +450 manpower per batch."
     });

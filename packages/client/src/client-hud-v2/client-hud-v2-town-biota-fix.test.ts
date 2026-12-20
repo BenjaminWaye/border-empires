@@ -18,7 +18,7 @@ const left = (extra: Partial<TownScreenInput>): string => townScreenRegions({
   town: city, focus: city, townView: view, focusView: view, townIndex: 0, townCount: 1, buildSelection: undefined, category: undefined, ...extra
 }).left;
 const vivarium: BiotaStep = { kind: "vivarium", researched: true, lead: true, plots: "open" };
-const upgradeBiota = { target: "GREAT_CITY" as const, shortfall: { received: 0, needed: 3 } };
+const upgradeBiota = { target: "GREAT_CITY" as const, shortfall: { kind: "town" as const, received: 0, needed: 3 } };
 
 // Playtest 2026-12-11: a City ready to upgrade only said "Will be Unruly: needs sedative biota (0 of 3)", with the
 // upgrade as the screen's one gold button, nothing saying what to do, what biota is or where it is.
@@ -35,16 +35,16 @@ describe("HUD v2 town screen biota fix", () => {
   });
 
   it("says whether an upgrade into Unruly gives less than now, the same, or part of the gain", () => {
-    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 0, needed: 3 }))
+    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { kind: "town", received: 0, needed: 3 }))
       .toBe("Will be Unruly as a Great City (0 of 3 sedative biota): less manpower and Coin than now until supplied");
-    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 0, needed: 1 }, { received: 0, needed: 3 })).toContain("no more manpower or Coin than now");
-    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { received: 2, needed: 3 })).toContain("only part of a Great City's extra manpower and Coin");
+    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 0, needed: 1 }, { kind: "town", received: 0, needed: 3 })).toContain("no more manpower or Coin than now");
+    expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { kind: "town", received: 2, needed: 3 })).toContain("only part of a Great City's extra manpower and Coin");
   });
 
   // Review of #3265: manpower and Coin don't follow the same tier curve; Great City to Metropolis at 3 of 6 gains
   // manpower but loses Coin, and the warning said "only part of the gain" for both.
   it("judges manpower and Coin each on its own curve", () => {
-    expect(upgradeBiotaWarning("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { received: 3, needed: 6 }))
+    expect(upgradeBiotaWarning("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { kind: "town", received: 3, needed: 6 }))
       .toBe("Will be Unruly as a Monumental City (3 of 6 sedative biota): less Coin than now and only part of a Monumental City's extra manpower until supplied");
   });
 
@@ -97,4 +97,13 @@ describe("HUD v2 town screen biota fix", () => {
     expect(state.showResourceOverlay).toBe(true);
     expect(refreshed).toBeGreaterThan(0);
   });
+
+  // Second review of PR 3356: a shared-sites shortfall names no town, so it says "may" and offers no fix steps.
+  it("warns of a shared shortfall without fix steps", () => {
+    expect(upgradeBiotaWarning("TOWN", "CITY", undefined, { kind: "shared", shortBy: 1 })).toBe("Biota short by 1 after the upgrade: a town may go Unruly");
+    const html = left({ biotaSteps: [vivarium], upgradeBiota: { target: "GREAT_CITY", shortfall: { kind: "shared", shortBy: 1 } } });
+    expect(html).toContain("Biota short by 1 after the upgrade");
+    expect(html).not.toContain("Build Vivarium");
+  });
 });
+

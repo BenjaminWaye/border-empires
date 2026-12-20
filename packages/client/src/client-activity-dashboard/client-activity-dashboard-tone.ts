@@ -20,6 +20,7 @@ export const activityCardTone = (card: PersonalActivityCard, playerId: string): 
     case "SIEGE":
       return card.outcome === "FELL" ? "loss" : "hold";
     case "TOWN_CAPTURED":
+    case "TOWN_UPGRADED":
     case "DOCK_CAPTURED":
     case "MUSTER_CAPTURED":
       return "gain";

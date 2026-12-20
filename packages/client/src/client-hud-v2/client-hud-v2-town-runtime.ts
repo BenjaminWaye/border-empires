@@ -3,8 +3,10 @@ import { affordablePlotBuilds, repeatablePlotBuilding } from "./client-hud-v2-to
 import { clearTownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
 import { pushFeed } from "../client-alerts/client-alerts.js";
 import { TOWN_PLOTS_TAKEN_REASON, townTileOpenPlotReason } from "../client-tile-action-logic/client-town-tile-support-gate.js";
-import { RESOURCE_NETWORKS, nextTownGrowthUpgrade, structureRequiresTownOrSupportTile } from "@border-empires/shared";
-import { nextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
+import { RESOURCE_NETWORKS, structureRequiresTownOrSupportTile } from "@border-empires/shared";
+import { townGrowthUpgradeQuote } from "../client-town-growth/client-town-growth-quote.js";
+import { townNextTierBiotaShortfall } from "../client-town-biota/client-town-next-tier-biota.js";
+import { townTierUpgradeNote } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-result.js";
 import { townDormantRows } from "./client-hud-v2-town-dormant.js";
 import { dormantResourcesForTile, structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
@@ -15,6 +17,7 @@ import { refineryStatusFor } from "../client-refineries/refinery-client-status.j
 import type { Terrain } from "@border-empires/shared";
 import { supportPlotAnchorTown } from "../client-town-support-plot-lookup.js";
 import { townPlotsCardHtml } from "./client-hud-v2-town-plots-card.js";
+import { townFarmPlotGroups } from "./client-hud-v2-town-farm-plots-built.js";
 import { townBuildPlots, townPlotCounts } from "./client-hud-v2-town-plots.js";
 import { BUILD_PLACED_FLASH_MS, buildPlacedPresses, nextPlaceFlash, placeButtonState, type PlaceFlash } from "../client-queue-logic/client-build-placed-feedback.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
@@ -122,11 +125,12 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
   const towns = myTowns(deps);
   const townKey = current.townKey;
   const biota = deps.state.manpowerBreakdown.biotaTowns?.find((entry) => entry.tileKey === townKey);
-  const upgrade = town.town ? nextTownGrowthUpgrade(town.town.populationTier, town.town.population) : undefined;
+  const upgrade = townGrowthUpgradeQuote(deps.state.tiles, town, deps.state.me);
   const upgradeShortfall = upgrade?.available
-    ? nextTierBiotaShortfall(townKey, upgrade.targetTier, deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0)
+    ? townNextTierBiotaShortfall(deps.state, town, upgrade.targetTier)
     : undefined;
-  const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall !== undefined;
+  const biotaShort = (biota && biota.received < biota.needed) || upgradeShortfall?.kind === "town";
+  const upgradeNote = townTierUpgradeNote(townKey, Date.now());
   const regions = townScreenRegions({
     // At its shown focus: Coin/day, growth per minute and the next-tier time move as soon as a focus is confirmed.
     town: townTileAtFocus(town),
@@ -146,6 +150,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     dormantHere: townDormantRows(deps.state, town),
     refineryStatusOf: (tile) => refineryStatusFor(deps.state, tile),
     plotsHtml: townPlotsCardHtml(deps.state, town),
+    farmPlots: townFarmPlotGroups(deps.state, town),
     canPlaceMany: (actionId) => {
       const type = repeatablePlotBuilding(actionId);
       return Boolean(type && townOpenPlotCount(deps.state, town) > 1 && affordablePlotBuilds(deps.state, type, 2) > 1);
@@ -155,6 +160,7 @@ export const renderTownScreen = (deps: HudV2Deps): void => {
     ...(deps.state.me ? { me: deps.state.me, focusExtras: townFocusExtras(deps.state, towns, townKey) } : {}),
     ...(biotaShort ? { biotaSteps: townBiotaSteps(deps.state, town, townKey) } : {}),
     ...(upgrade && upgradeShortfall ? { upgradeBiota: { target: upgrade.targetTier, shortfall: upgradeShortfall } } : {}),
+    ...(upgradeNote ? { upgradeNote } : {}),
     ...placeButtonState(placeFlash, screen.townBuildSelection, Date.now())
   });
   writeHtml("v2t-left", regions.left);

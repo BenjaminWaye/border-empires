@@ -17,7 +17,9 @@ export type HudV2ActionFlow = Pick<
   /** The town screen's Garrison plots queues a Garrison per plot through these. */
   Partial<Pick<ReturnType<typeof createClientActionFlow>, "requestSettlement" | "processDevelopmentQueue">> &
   /** A tile's buildings without its whole menu view (the phone plot pick checks every plot of a ring). */
-  Partial<Pick<ReturnType<typeof createClientActionFlow>, "menuActionsForSingleTile" | "splitTileActionsIntoTabs">>;
+  Partial<Pick<ReturnType<typeof createClientActionFlow>, "menuActionsForSingleTile" | "splitTileActionsIntoTabs">> &
+  /** The Towns screen's no-town Explore taps unexplored ground exactly as a map tap does. */
+  Partial<Pick<ReturnType<typeof createClientActionFlow>, "handleTileSelection">>;
 
 export type HudV2Deps = {
   state: ClientState;

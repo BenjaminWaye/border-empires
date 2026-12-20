@@ -195,6 +195,20 @@ export type PersonalActivityTownCard = PersonalActivityTownCardBase & (
   | { kind: "TOWN_LOST" }
 );
 
+// A town the player upgraded a tier (UPGRADE_TOWN_TIER): Playtest Run 7 found
+// the upgrade left no line anywhere a player could see it.
+export type PersonalActivityTownUpgradedCard = {
+  kind: "TOWN_UPGRADED";
+  id: string;
+  occurredAt: number;
+  x: number;
+  y: number;
+  townName?: string;
+  townTier: "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
+  /** Coin paid, after any Census Hall discount. */
+  goldCost: number;
+};
+
 // A Dock changing hands. Docks also show as a feature on the tile-loss card,
 // but that card depends on the flip log; this note is the dock's own record,
 // like a town's.
@@ -346,6 +360,7 @@ export type PersonalActivityCard =
   | PersonalActivitySiegeCard
   | PersonalActivityWaystationCard
   | PersonalActivityTownCard
+  | PersonalActivityTownUpgradedCard
   | PersonalActivityDockCard
   | PersonalActivityMusterCard
   | PersonalActivityBuildingCard
