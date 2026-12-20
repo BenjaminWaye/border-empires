@@ -178,6 +178,7 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
     defenceThreatened: state.defenceThreatened === true,
     needsEconomy: context.needsEconomy,
     needsFood: context.needsFood,
+    pursuingEconomicVictory: strategic.primaryVictoryPath === "ECONOMIC_HEGEMONY" && strategic.primaryVictoryPathProgress < 1,
     hasEconomicBuild: Boolean(state.economicBuild),
     hasFortBuild: Boolean(state.fortBuild),
     hasSiegeBattery: Boolean(state.siegeBatteryBuild),

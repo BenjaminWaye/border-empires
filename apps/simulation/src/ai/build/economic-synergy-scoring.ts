@@ -51,6 +51,8 @@ export type SynergyContext = {
   averageManufactoriesPerTown: number;
   /** Amplifier types already under construction somewhere (see pendingAmplifierTypes). */
   pendingAmplifiers?: ReadonlySet<EconomicStructureType>;
+  /** The AI pursues Economic Ascendancy (build-need-vector.ts pursuingEconomicVictory). */
+  economicFocus?: boolean;
 };
 
 /**
@@ -101,8 +103,19 @@ export const averageManufactoriesPerTown = (view: readonly TownEconomyEntry[]): 
 const manufactoryPerCopy = (clearingHouseInReach: boolean): number =>
   clearingHouseInReach ? MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE : MANUFACTORY_GOLD_PRODUCTION_BONUS;
 
-const coinScore = (gain: number, needVector: NeedVector | undefined): number =>
-  COIN_SCORE_FLOOR + COIN_SCORE_RANGE * clamp01(gain / COIN_GAIN_REFERENCE) * (0.5 + 0.5 * (needVector?.GOLD ?? 0));
+// An AI pursuing Economic Ascendancy lifts every coin build by this much, up
+// to a ceiling. Without it a Manufactory (the chain's first link, ~55-70)
+// loses to an Ancillary Depot/Factory (~120) whenever the per-tile gold
+// target reads met, so the chain never starts. The ceiling stays under the
+// food-crisis Incubation Engine (160, town-support-candidates.ts) and
+// Hydrogarden (190), and under an acute Ancillary Factory need (160).
+export const ECONOMIC_FOCUS_COIN_BONUS = 70;
+export const ECONOMIC_FOCUS_COIN_CEILING = 155;
+
+const coinScore = (gain: number, ctx: SynergyContext): number => {
+  const score = COIN_SCORE_FLOOR + COIN_SCORE_RANGE * clamp01(gain / COIN_GAIN_REFERENCE) * (0.5 + 0.5 * (ctx.needVector?.GOLD ?? 0));
+  return ctx.economicFocus ? Math.max(score, Math.min(ECONOMIC_FOCUS_COIN_CEILING, score + ECONOMIC_FOCUS_COIN_BONUS)) : score;
+};
 
 const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCandidate[] => {
   const out: SynergyCandidate[] = [];
@@ -110,20 +123,20 @@ const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCan
   const manufactoryMult = 1 + manufactoryPerCopy(town.clearingHouseInReach) * town.manufactories;
 
   const manufactoryGain = manufactoryPerCopy(town.clearingHouseInReach) * connectedMult * town.baseGoldWeight;
-  out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx.needVector), gain: manufactoryGain });
+  out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx), gain: manufactoryGain });
 
   const manufactoriesInReach = town.manufactories + town.connectedTownCount * ctx.averageManufactoriesPerTown;
   if (!town.clearingHouseInReach && manufactoriesInReach >= AMPLIFIER_MIN_TARGETS) {
     const lift = MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE - MANUFACTORY_GOLD_PRODUCTION_BONUS;
     const gain = lift * manufactoriesInReach * connectedMult * town.baseGoldWeight;
-    out.push({ type: "CLEARING_HOUSE", score: coinScore(gain, ctx.needVector), gain });
+    out.push({ type: "CLEARING_HOUSE", score: coinScore(gain, ctx), gain });
   }
 
   // A Trade Nexus in an isolated town, or in a neighbourhood that already has
   // one, adds nothing — the old need-only catalog score built it anyway.
   if (!town.tradeNexusInReach && town.connectedTownCount >= 1) {
     const gain = connectedTownBonusFor(town.connectedTownCount) * manufactoryMult * town.baseGoldWeight * (1 + town.connectedTownCount);
-    out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx.needVector), gain });
+    out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx), gain });
   }
   return out;
 };

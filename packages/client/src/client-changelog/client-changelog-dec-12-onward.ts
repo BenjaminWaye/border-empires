@@ -34,6 +34,7 @@ import { APP_BROWSER_SIGNIN_ENTRY } from "./client-changelog-app-browser-signin.
 import { GREAT_PROJECT_PART_PER_CITY_ENTRY } from "./client-changelog-great-project-part-per-city.js";
 import { AFC_OVER_OWN_FORTS_ENTRY } from "./client-changelog-afc-over-own-forts.js";
 import { AFC_CAPTURES_FORTS_ENTRY } from "./client-changelog-afc-captures-forts.js";
+import { AI_ECONOMIC_ASCENDANCY_ENTRY } from "./client-changelog-ai-economic-ascendancy.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -72,4 +73,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AFC_OVER_OWN_FORTS_ENTRY,
   AFC_CAPTURES_FORTS_ENTRY,
   WORLDBREAKER_BROADCAST_FIX_ENTRY,
+  AI_ECONOMIC_ASCENDANCY_ENTRY,
 ];

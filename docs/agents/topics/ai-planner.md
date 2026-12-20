@@ -265,6 +265,19 @@ consolidation, planning cadence), not deletion.
   now attaches real progress (`ai-victory-standings.ts`); check a decision
   diagnostic's `victoryPath.source` is `"world"` before trusting its
   progress. The direct (non-worker) planner still uses the heuristic.
+- **Economic Ascendancy changes what an AI builds (2026-12-20).** While an
+  AI's last chosen path is `ECONOMIC_HEGEMONY` and its world progress is below
+  1 (`economicVictoryProgressFor` / `pursuingEconomicVictory`,
+  `ai/build/build-need-vector.ts`): GOLD need is at least `1 - progress`
+  (the per-tile gold target is met early, far short of the 55% income share);
+  coin-chain synergy scores (Manufactory, Clearing House, Trade Nexus) get
+  `ECONOMIC_FOCUS_COIN_BONUS` up to `ECONOMIC_FOCUS_COIN_CEILING` (155, under
+  the food-crisis Incubation Engine's 160); and BUILD_ECONOMY's urgency term
+  rises (`pursuingEconomicVictory` in `utility/decisions.ts`). The build
+  scorer reads last tick's path because builds are chosen before this tick's
+  strategic snapshot, and needs world progress (the heuristic fallback never
+  sets the build focus); the decision reads this tick's snapshot path and
+  progress. EXPAND with a real prize still outranks BUILD_ECONOMY.
 - **AIs gang up on a season-victory threat (`ai-victory-focus.ts`).** From
   the same objectives, each leader holding a condition gets focus weight 1
   and one at >=70% progress up to 0.6; every other AI's planner view gets

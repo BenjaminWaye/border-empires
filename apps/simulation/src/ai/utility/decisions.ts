@@ -92,6 +92,8 @@ export type DecisionInputs = {
   // Economy heuristics
   needsEconomy: boolean;
   needsFood: boolean;
+  /** On the Economic Ascendancy path and not yet meeting it. */
+  pursuingEconomicVictory?: boolean;
   // Build candidates
   hasEconomicBuild: boolean;
   hasFortBuild: boolean;
@@ -294,6 +296,10 @@ const scoreBuildDefense = (inp: DecisionInputs): number => {
 // same way BEACON_CADENCE_BOOST/WAR_POSTURE_COMBAT_BOOST already do it for
 // the opposite direction (boosting after, not folding into the product).
 const WAR_POSTURE_ECONOMY_SUPPRESSION = 0.05;
+// Economy urgency while pursuing Economic Ascendancy: the coin chain is the
+// path to the win. With no other pressure a healthy AI's BUILD_ECONOMY reads
+// ~0.76; this lifts it to ~0.91. An EXPAND with a real prize (1.0) still wins.
+const ECONOMIC_VICTORY_URGENCY = 0.8;
 
 const scoreBuildEconomy = (inp: DecisionInputs): number => {
   const base = scoreConsiderations([
@@ -314,7 +320,7 @@ const scoreBuildEconomy = (inp: DecisionInputs): number => {
     // real chance to interleave an economic build exist. See
     // docs/ai-structure-building-rewrite-plan.md's reach-consideration section.
     1 - linear(inp.frontierEnemyCount, 0, 1.5),
-    logistic(inp.needsEconomy ? 1 : inp.needsFood ? 0.6 : 0.2, 0.7, 6)
+    logistic(inp.needsEconomy ? 1 : inp.pursuingEconomicVictory ? ECONOMIC_VICTORY_URGENCY : inp.needsFood ? 0.6 : 0.2, 0.7, 6)
   ]);
   // WAR posture (docs/ai-war-peace-balance-plan.md, Phase 3): a genuine
   // economic emergency (needsEconomy/needsFood) bypasses this entirely,
