@@ -1,4 +1,4 @@
-import type { PersonalActivitySupplyEndedCard } from "@border-empires/game-domain";
+import type { PersonalActivitySupplyEndedCard, PersonalActivityTownUpgradedCard } from "@border-empires/game-domain";
 import type { ScoutReportFindings, WaystationGoldTier, WaystationGrantedEffect } from "@border-empires/shared";
 
 // Durable, bounded 24-hour source for the personal Activity dashboard's
@@ -50,6 +50,9 @@ export type PersonalImpactTown = PersonalImpactTownBase & (
   | { kind: "TOWN_LOST" }
 );
 
+// A town the player upgraded a tier (runtime-progression-command-handlers.ts).
+export type PersonalImpactTownUpgraded = PersonalImpactBase & Omit<PersonalActivityTownUpgradedCard, "id" | "occurredAt" | "x" | "y">;
+
 export type PersonalImpactDock = PersonalImpactBase & {
   kind: "DOCK_CAPTURED" | "DOCK_LOST";
   /** Captor on DOCK_LOST, previous owner on DOCK_CAPTURED. */
@@ -95,6 +98,7 @@ export type PersonalImpactEvent =
   | PersonalImpactSupplyEnded
   | PersonalImpactWaystationActivated
   | PersonalImpactTown
+  | PersonalImpactTownUpgraded
   | PersonalImpactDock
   | PersonalImpactBuildingCompleted
   | PersonalImpactScoutReport

@@ -8,6 +8,7 @@
 // (BiotaTownStatus.missingCap / missingGoldPerMinute), so a town's buildings
 // and focus count; the client has no estimate of its own.
 
+import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import { BIOTA_SLOTS_PER_SITE, RESOURCE_NETWORKS, TECH_REQUIREMENTS_BY_STRUCTURE, VIVARIUM_BIOTA_SLOTS, terrainAdjustedTownManpower, type PopulationTier } from "@border-empires/shared";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { townPopulationMultiplier } from "@border-empires/game-domain";
@@ -43,7 +44,10 @@ const effectOf = (now: number, after: number): Effect => (after < now - 1e-6 ? "
  * them): whether the upgraded town would give less than now, the same, or only part of its new tier's gain, for
  * manpower (the tier table's base cap) and Coin (the tier's coin multiplier) each, as biota-town-output.ts blends them.
  */
-export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationTier, currentSupply: Need | undefined, shortfall: Need): string => {
+export const upgradeBiotaWarning = (current: PopulationTier, target: PopulationTier, currentSupply: Need | undefined, outlook: NextTierBiotaShortfall): string => {
+  // Which town goes short depends on an order the client can't see (client-town-biota-forecast.ts): no "will".
+  if (outlook.kind === "shared") return `Biota short by ${outlook.shortBy} after the upgrade: a town may go Unruly`;
+  const shortfall: Need = outlook;
   const blend = (value: (tier: PopulationTier) => number, tier: PopulationTier, share: number): number => value("TOWN") + (value(tier) - value("TOWN")) * share;
   const cap = (tier: PopulationTier): number => terrainAdjustedTownManpower(tier, undefined, false).cap;
   const effect = (value: (tier: PopulationTier) => number): Effect =>

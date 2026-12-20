@@ -15,6 +15,8 @@ const impactOf = (card: PersonalActivityCard): number => {
   // Manpower changing hands, weighed like a combat card's manpower loss.
   if (card.kind === "MUSTER_CAPTURED" || card.kind === "MUSTER_LOST") return card.amount;
   if (card.kind === "BUILDING_COMPLETED") return 10;
+  // A tier step is rarer and costlier than a building: keep it over them.
+  if (card.kind === "TOWN_UPGRADED") return 50;
   if (card.kind === "SCOUT_REPORT") return 20 + 10 * (card.towns + card.docks + card.waystations);
   if (card.kind === "SCOUT_SIGHTED") return 50;
   // A supply that stopped can leave a town unfed: keep it like a lost Dock.

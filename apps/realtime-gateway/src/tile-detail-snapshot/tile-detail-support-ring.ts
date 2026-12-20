@@ -11,6 +11,7 @@ import {
   type ModifierStructureType
 } from "@border-empires/game-domain";
 import { isInnerSupportRing, supportRingCandidates, supportRingRadiusForTier, type TownSupportCounts } from "@border-empires/shared";
+import { snapshotTownHasCensusHallDiscount } from "./tile-detail-support-assignment.js";
 
 type SnapshotTile = PlayerSubscriptionSnapshot["tiles"][number];
 
@@ -68,6 +69,8 @@ export const derivedTownSupportStructures = (
   manufactoryCount: number;
   hasIncubationEngine: boolean;
   clearingHouseActive: boolean;
+  // Census Hall: discounts this town's tier upgrade (townTierUpgradeGoldCost).
+  hasCensusHall: boolean;
   // Manufactory-style attribution: gold/minute from active EXCHANGE-mode
   // converters (Aether Condenser/Titanium Works/Umbrite Works) in the
   // support ring — see fallbackTownGoldPerMinute's matching param.
@@ -116,7 +119,9 @@ export const derivedTownSupportStructures = (
       aggregateCounts[type] = (aggregateCounts[type] ?? 0) + 1;
     }
   }
-  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, converterGoldPerMinute, aggregateCounts };
+  // Ring tiles assigned to this town only, never the town tile: the rule the sim charges with.
+  const hasCensusHall = snapshotTownHasCensusHallDiscount(tilesByKey, ownerId, x, y);
+  return { hasManufactory: manufactoryCount > 0, manufactoryCount, hasIncubationEngine, clearingHouseActive, hasCensusHall, converterGoldPerMinute, aggregateCounts };
 };
 
 export const derivedTownIsFed = (

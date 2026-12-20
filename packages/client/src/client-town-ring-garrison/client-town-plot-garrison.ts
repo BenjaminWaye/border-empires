@@ -9,6 +9,9 @@ import { canAffordCost } from "../client-constants.js";
 import { queuedDevelopmentActionExists } from "../client-development-queue/client-development-queue.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { garrisonableTownPlotsFor } from "../client-town-plot-garrison/client-town-plot-garrison.js";
+import { confirmTownTierUpgrade, type TownTierUpgradeConfirmInput } from "../client-town-tier-upgrade-confirm/client-town-tier-upgrade-confirm.js";
+import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
+import { rememberTownTierUpgradeForecast } from "../client-town-tier-upgrade-fx/client-town-tier-upgrade-result.js";
 import { tileActionAvailability } from "../client-tile-action-logic/client-tile-action-availability.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { TOWN_RING_GARRISON_MAX_ENTRIES } from "./client-town-ring-garrison.js";
@@ -71,7 +74,10 @@ type TownPlotActionDeps = {
   state: ClientState;
   sendGameMessage: (message: { type: "UPGRADE_TOWN_TIER"; x: number; y: number }) => void;
   requestSettlement: (x: number, y: number, opts: { forceQueue: true; suppressWarnings: true }) => boolean;
-  now: number;
+  /** Read when the order is actually sent: the upgrade waits for its confirm sheet. */
+  now: () => number;
+  /** Asks before upgrading (client-town-tier-upgrade-confirm.ts); false when no sheet could be shown, and nothing is sent. */
+  confirmUpgrade?: (input: TownTierUpgradeConfirmInput) => boolean;
 };
 
 /**
@@ -99,12 +105,20 @@ const registerGrowthPlots = (state: ClientState, town: Tile, now: number): void 
 
 /**
  * Town growth and "Garrison N plots". Returns true when `actionId` was the plots action (fully handled); a growth
- * action sends UPGRADE_TOWN_TIER and returns false, so the caller's later handlers still see it as before.
+ * action asks first, sends UPGRADE_TOWN_TIER on Upgrade and returns false, so the caller's later handlers still see it.
  */
 export const handleTownPlotAction = (actionId: string, town: Tile, deps: TownPlotActionDeps): boolean => {
   if (GROW_ACTION_IDS.has(actionId)) {
-    registerGrowthPlots(deps.state, town, deps.now);
-    deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: town.x, y: town.y });
+    // The town and clock as they are when Upgrade is pressed, not when the sheet opened.
+    const send = (current: Tile, shortfall: NextTierBiotaShortfall | undefined): void => {
+      const nowMs = deps.now();
+      registerGrowthPlots(deps.state, current, nowMs);
+      rememberTownTierUpgradeForecast(keyOf(current), shortfall, nowMs);
+      deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: current.x, y: current.y });
+    };
+    const currentTile = (): Tile | undefined => deps.state.tiles.get(keyOf(town));
+    // No sheet, no upgrade: it is never sent unconfirmed.
+    (deps.confirmUpgrade ?? confirmTownTierUpgrade)({ state: deps.state, town, currentTile, send });
     return false;
   }
   if (actionId !== "garrison_town_plots") return false;
