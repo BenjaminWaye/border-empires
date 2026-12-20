@@ -4,7 +4,6 @@ import type { Tile } from "../client-types.js";
 
 type AfcState = NonNullable<Tile["afc"]>;
 type SlotState = Pick<ClientState, "tiles" | "me">;
-type PushFeed = (message: string, type: string, severity: string) => void;
 
 /** Slots an AFC has spoken for: docked modules plus copies in transit (mirrors afcSlotsUsed in the simulation). */
 const afcSlotsUsed = (afc: AfcState): number => (afc.modules?.length ?? 0) + (afc.incomingModules?.length ?? 0);
@@ -45,9 +44,4 @@ export const holdsTerritoryWithoutAfc = (state: SlotState): boolean => {
     ownsTile = true;
   }
   return ownsTile;
-};
-
-/** After the viewer loses an AFC: if it was their last, tell them they can rebuild it for free. */
-export const notifyIfLastAfcLost = (state: SlotState, pushFeed: PushFeed): void => {
-  if (holdsTerritoryWithoutAfc(state)) pushFeed(AFC_FREE_REBUILD_MESSAGE, "combat", "warn");
 };
