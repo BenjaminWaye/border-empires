@@ -90,12 +90,10 @@ describe("synergyCandidatesForTown — coin engine", () => {
 });
 
 describe("synergyCandidatesForTown — manpower engine", () => {
-  it("scores Ancillary Depots higher with a Reserve Lattice in reach", () => {
-    const plain = pick(synergyCandidatesForTown(town(), ctx()), "ANCILLARY_DEPOT")!;
-    const lattice = pick(synergyCandidatesForTown(town({ reserveLatticeInReach: true }), ctx()), "ANCILLARY_DEPOT")!;
-    expect(plain.gain).toBe(180);
-    expect(lattice.gain).toBe(255);
-    expect(lattice.score).toBeGreaterThan(plain.score);
+  it("never proposes an Ancillary Depot, even with manpower pinned at cap", () => {
+    // NEED has MANPOWER_CEILING 1 (pool at cap): the AI has no use for more cap.
+    expect(pick(synergyCandidatesForTown(town(), ctx()), "ANCILLARY_DEPOT")).toBeUndefined();
+    expect(pick(synergyCandidatesForTown(town({ reserveLatticeInReach: true }), ctx()), "ANCILLARY_DEPOT")).toBeUndefined();
   });
 
   it("proposes a Reserve Lattice only with two Depots in reach and none already", () => {

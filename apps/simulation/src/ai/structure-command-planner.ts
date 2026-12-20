@@ -57,6 +57,8 @@ export type StructurePlannerPlayer = {
   blockedActionKeys?: ReadonlyMap<string, string>;
   /** Per-town stacking/amplifier state — see build/town-economy-view.ts. */
   townEconomy?: readonly TownEconomyEntry[];
+  /** Pursuing Economic Ascendancy: coin builds outrank manpower builds. */
+  economicFocus?: boolean;
 };
 
 export type StructurePlannerTile = LandmarkTile & {
@@ -271,7 +273,8 @@ export const chooseBestEconomicBuild = (
   const synergy = {
     needVector,
     averageManufactoriesPerTown: averageManufactoriesPerTown(player.townEconomy ?? []),
-    pendingAmplifiers: pendingAmplifierTypes(player.townEconomy ?? [])
+    pendingAmplifiers: pendingAmplifierTypes(player.townEconomy ?? []),
+    economicFocus: player.economicFocus === true
   };
   // A town's best other support building (affordable, not a duplicate), for the refinery ring-scarcity rule.
   const competingTownSupportScore = (townKey: string, options: ReadonlyArray<{ type: EconomicStructureType; score: number }>): number => {

@@ -43,7 +43,28 @@ export type NeedVectorInput = {
   ownedSiegeBatteries: number;
   /** From AutomationStrategicSnapshot.primaryVictoryPathProgress (§7.2). */
   victoryPathProgress: number;
+  /** World Economic Ascendancy progress while the AI pursues that path (economicVictoryProgressFor). */
+  economicVictoryProgress?: number | undefined;
 };
+
+/**
+ * Economic Ascendancy progress for an AI whose last chosen path is that
+ * victory, from world standings only (the heuristic is self-relative, see
+ * docs/agents/topics/ai-planner.md). Undefined when the AI is on another
+ * path or has no world progress. Last tick's path is used because builds are
+ * chosen before this tick's strategic snapshot.
+ */
+export const economicVictoryProgressFor = (
+  input: Pick<AutomationPlannerInput<AutomationPlannerTile>, "previousVictoryPath" | "worldVictoryProgress">
+): number | undefined =>
+  input.previousVictoryPath === "ECONOMIC_HEGEMONY" ? input.worldVictoryProgress?.ECONOMIC_HEGEMONY : undefined;
+
+/**
+ * True while an AI pursues Economic Ascendancy, including once it meets the
+ * condition: the win still needs a 24h hold, and dropping focus at the line
+ * would let rivals' income pull its share back under it.
+ */
+export const pursuingEconomicVictory = (progress: number | undefined): boolean => progress !== undefined;
 
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
@@ -92,7 +113,12 @@ export const computeNeedVector = (inp: NeedVectorInput): NeedVector => {
     TITANIUM_SLOTS: slotDeficit("TITANIUM", inp.slotSupplyByResource, inp.slotDemandByResource),
     UMBRITE_SLOTS: slotDeficit("UMBRITE", inp.slotSupplyByResource, inp.slotDemandByResource),
     CRYSTAL_SLOTS: slotDeficit("CRYSTAL", inp.slotSupplyByResource, inp.slotDemandByResource),
-    GOLD: clamp01(1 - inp.incomePerMinute / goldTarget),
+    // The per-tile target is met early; Ascendancy needs a majority of the
+    // map's income, so an AI pursuing it keeps a gold need until it wins.
+    GOLD: Math.max(
+      clamp01(1 - inp.incomePerMinute / goldTarget),
+      pursuingEconomicVictory(inp.economicVictoryProgress) ? clamp01(1 - (inp.economicVictoryProgress ?? 0)) : 0
+    ),
     DEFENSE: clamp01(inp.frontierEnemyTargetCount / Math.max(1, inp.ownedForts * 2)),
     OFFENSE: clamp01(inp.stalematedTargetCount / Math.max(1, inp.ownedSiegeBatteries + 1)),
     VICTORY: clamp01(1 - inp.victoryPathProgress)
@@ -141,7 +167,8 @@ export const needVectorFromPlannerInput = <TTile extends AutomationPlannerTile>(
     stalematedTargetCount: input.attackStalemateTargetTileKeys?.size ?? 0,
     ownedForts: input.ownedStructureCounts?.FORT ?? 0,
     ownedSiegeBatteries: input.ownedStructureCounts?.SIEGE_BATTERY ?? 0,
-    victoryPathProgress: locals.victoryPathProgress
+    victoryPathProgress: locals.victoryPathProgress,
+    economicVictoryProgress: economicVictoryProgressFor(input)
   });
 };
 
