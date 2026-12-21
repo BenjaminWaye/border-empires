@@ -239,3 +239,12 @@ body.hud-v2-compact .muster-orders-card { max-height: calc(50dvh - var(--v2c-bot
 .effort-flag-orders .effort-seg-item {
   flex: 1 1 30%;
 }
+
+/* Go held (client-effort-go-gate-section.ts): the reason, an optional override, and a dimmed Go. */
+.effort-confirm-gate { margin: 0; font-family: var(--v2-mono, "Space Mono", monospace); font-size: 11px; color: #e8705a; }
+.effort-confirm-gate[hidden],
+.effort-confirm-override[hidden] { display: none; }
+.effort-confirm-override { align-self: flex-start; padding: 4px 8px; font-size: 11px; border: 1px solid var(--v2-line, #3a3125); background: var(--v2-well, #16130e); color: var(--v2-soft, #bda880); border-radius: 4px; cursor: pointer; }
+.effort-confirm-override.is-active { border-color: #e8705a; color: #e8705a; }
+.effort-confirm-card .effort-confirm-go:disabled,
+.effort-confirm-card .effort-confirm-go:disabled:hover { background: var(--v2-well, #16130e); border-color: var(--v2-line, #3a3125); color: var(--v2-soft, #bda880); cursor: not-allowed; }

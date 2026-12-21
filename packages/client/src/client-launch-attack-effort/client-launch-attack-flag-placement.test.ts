@@ -82,12 +82,12 @@ describe("Launch Attack flag placement step", () => {
     expect(takeMusterFlagPlan(state, 17, 10)).toEqual({ x: 16, y: 10 });
   });
 
-  it("shows the flag spots and the effort presets together for a garrisoned target", () => {
+  it("shows the flag spots and the effort presets and slider together for a garrisoned target", () => {
     const { state, launch } = setup({ ownershipState: "SETTLED" });
     launch();
     expect(spotLabels()).toHaveLength(3);
     expect(document.querySelectorAll("[data-effort-preset]")).toHaveLength(3);
-    expect(document.querySelector("[data-effort-slider]")).toBeNull();
+    expect(document.querySelector("[data-effort-slider]")).not.toBeNull();
     click('[data-effort-preset="double"]');
     click('[data-flag-spot="1"]');
     click("[data-effort-go]");

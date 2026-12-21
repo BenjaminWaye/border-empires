@@ -13,6 +13,7 @@ import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMar
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnLine, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
+import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -92,6 +93,7 @@ export const marchSheetNote = (
 export const showArrowGestureConfirmSheet = (
   state: Pick<ClientState, "tiles" | "manpowerCap" | "pendingArrowGestureConfirm" | "arrowGesture" | "me" | "winChancePaint" | "attackPreviewCacheByKey" | "captureAlert"> &
     Pick<ClientState, "expandPriceAnchors" | "expandDistanceCostMult"> & Partial<Pick<ClientState, "manpower">> &
+    Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges" | "defensibilityPct" | "ownedT" | "settledT" | "settledE">> &
     SupplyWarningState & Partial<Pick<ClientState, "domainIds">>,
   origin: ArrowGesturePoint,
   target: ArrowGesturePoint,
@@ -100,7 +102,18 @@ export const showArrowGestureConfirmSheet = (
 ): void => {
   const floor = floorForTarget(state, target, keyFor);
   // Each claim on the way priced at its own tile; with none in the way, a claim near the target is quoted.
-  const claimPrices = marchClaimTilesOnLine(state, origin, target, keyFor).map((tile) => expandManpowerCostForTarget(state, tile));
+  const claimTiles = marchClaimTilesOnLine(state, origin, target, keyFor);
+  const claimPrices = claimTiles.map((tile) => expandManpowerCostForTarget(state, tile));
+  // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
+  // "Win chance 100%" and the march stopped with "No land route" after Go.
+  const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const originMuster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
+  const heldInFlag = originMuster?.ownerId === state.me ? originMuster.amount : 0;
+  // The march's whole draw against the pool, and Integrity once the target and the claims on the way are owned.
+  const poolNeed = (commitManpower: number): number => marchPoolNeed(commitManpower, heldInFlag, claimPrices);
+  // Integrity counts every tile the march would own: claims, the enemy tiles it fights through, and the target.
+  const enemyOnLine = enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor);
+  const integrityLine = integrityAfterCaptureLine(state, [...claimTiles, ...enemyOnLine.map(({ x, y }) => ({ x, y })), target]);
   const noClaimPrice = expandManpowerCostForTarget(state, target);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
@@ -133,6 +146,7 @@ export const showArrowGestureConfirmSheet = (
     cap: Math.max(floor, state.manpowerCap),
     mode: "slider",
     describe: (commitManpower) => {
+      if (routeSteps === undefined) return "Odds unknown without a route";
       // Runs on open and every refresh tick: keep the server odds fresh and
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
@@ -142,8 +156,17 @@ export const showArrowGestureConfirmSheet = (
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
     note: (commitManpower) =>
-      marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor)),
-    onChange: paint,
+      routeSteps === undefined
+        ? ""
+        : sheetNoteLines(
+            marchPoolLine(poolNeed(commitManpower), state.manpower),
+            integrityLine,
+            marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))
+          ),
+    goGate: () => marchGoGate(routeSteps),
+    onChange: (commitManpower) => {
+      if (routeSteps !== undefined) paint(commitManpower);
+    },
     onConfirm: (commitManpower) => {
       const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));
       // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
