@@ -205,3 +205,48 @@ describe("GET /api/activity", () => {
     expect(body.territoryMomentum[0]).not.toHaveProperty("tilesOwned");
   });
 });
+
+describe("GET /api/activity Worldbreaker Shots", () => {
+  // 07:00:05 CET, just after the digest fires.
+  const NOW = Date.parse("2026-12-21T06:00:05Z");
+  const strike = {
+    occurredAt: Date.parse("2026-12-20T20:00:00Z"),
+    casterName: "Alice",
+    targetX: 12,
+    targetY: 34,
+    townName: "Ashford",
+    populationLost: 5_000_000,
+    targetOwnerName: "Bob",
+    townDestroyed: true,
+    townsDestroyed: 1,
+    structuresDestroyed: 4
+  };
+  const buildStrikeApp = (listWorldbreakerStrikesSince: (sinceMs: number) => Promise<(typeof strike)[]>) => {
+    const app = Fastify();
+    registerActivityApiRoute(app, {
+      getActivityDashboardSnapshot: async () => dashboard,
+      getSocialSnapshot: () => socialSnapshot,
+      getPowerScore: async () => powerScore,
+      growthBaselineStore: new InMemoryPlayerGrowthBaselineStore(),
+      listWorldbreakerStrikesSince,
+      now: () => NOW
+    });
+    return app;
+  };
+
+  it("reads the last digest day's strikes into the daily story", async () => {
+    const listSince = vi.fn(async () => [strike]);
+    const body = (await buildStrikeApp(listSince).inject({ method: "GET", url: "/api/activity" })).json();
+    expect(listSince).toHaveBeenCalledWith(Date.parse("2026-12-20T06:00:00Z"));
+    expect(body.dailyStory[0]).toMatchObject({ type: "WORLDBREAKER_SHOT", headline: "Worldbreaker Shot" });
+    expect(body.dailyStory[0].text).toContain("5,000,000 lives");
+  });
+
+  it("still serves the feed when the strike log cannot be read", async () => {
+    const response = await buildStrikeApp(async () => {
+      throw new Error("db locked");
+    }).inject({ method: "GET", url: "/api/activity" });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().dailyStory.map((event: { type: string }) => event.type)).not.toContain("WORLDBREAKER_SHOT");
+  });
+});

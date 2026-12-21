@@ -9,6 +9,8 @@ import type { SocialStoreSnapshot } from "../social-store/social-store.js";
 import type { PlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import { buildActivityApiResponse } from "./activity-api-response.js";
 import { createActivityApiCache } from "./activity-api-cache.js";
+import { lastDigestDay } from "./daily-story-digest-day.js";
+import type { WorldbreakerStrikeInput } from "./daily-story-worldbreaker.js";
 
 // Public + pollable, so a short cache absorbs repeated scraping without
 // hammering the sim RPC on every hit; short enough that "wars"/"momentum"
@@ -21,7 +23,20 @@ export type RegisterActivityApiRouteDeps = {
   getPowerScore: () => Promise<LeaderboardOverallEntry[]>;
   growthBaselineStore: PlayerGrowthBaselineStore;
   observeActivityApiPayloadBytes?: (bytes: number) => void;
+  /** Sovereign Siege Engine strikes logged since a time (the gateway's strike store); absent leaves them out of the story. */
+  listWorldbreakerStrikesSince?: (sinceMs: number) => Promise<readonly WorldbreakerStrikeInput[]>;
   now?: () => number;
+};
+
+// The strike log is a nice-to-have for the story: a failed read must not
+// take the whole activity feed (and the daily digest) down with it.
+const readStrikes = async (deps: RegisterActivityApiRouteDeps, now: number): Promise<readonly WorldbreakerStrikeInput[] | undefined> => {
+  if (!deps.listWorldbreakerStrikesSince) return undefined;
+  try {
+    return await deps.listWorldbreakerStrikesSince(lastDigestDay(now).start);
+  } catch {
+    return undefined;
+  }
 };
 
 export const registerActivityApiRoute = (app: FastifyInstance, deps: RegisterActivityApiRouteDeps): void => {
@@ -34,13 +49,19 @@ export const registerActivityApiRoute = (app: FastifyInstance, deps: RegisterAct
     const cached = cache.get();
     if (cached) return cached;
     try {
-      const [dashboard, powerScore] = await Promise.all([deps.getActivityDashboardSnapshot(), deps.getPowerScore()]);
+      const now = deps.now ? deps.now() : Date.now();
+      const [dashboard, powerScore, worldbreakerStrikes] = await Promise.all([
+        deps.getActivityDashboardSnapshot(),
+        deps.getPowerScore(),
+        readStrikes(deps, now)
+      ]);
       const response = await buildActivityApiResponse({
         dashboard,
         socialSnapshot: deps.getSocialSnapshot(),
         powerScore,
         growthBaselineStore: deps.growthBaselineStore,
-        ...(deps.now ? { now: deps.now() } : {})
+        ...(worldbreakerStrikes ? { worldbreakerStrikes } : {}),
+        now
       });
       cache.set(response);
       deps.observeActivityApiPayloadBytes?.(Buffer.byteLength(JSON.stringify(response), "utf8"));

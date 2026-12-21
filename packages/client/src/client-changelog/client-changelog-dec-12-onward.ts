@@ -40,6 +40,7 @@ import { AFC_OVER_OWN_FORTS_ENTRY } from "./client-changelog-afc-over-own-forts.
 import { AFC_CAPTURES_FORTS_ENTRY } from "./client-changelog-afc-captures-forts.js";
 import { AI_ECONOMIC_ASCENDANCY_ENTRY } from "./client-changelog-ai-economic-ascendancy.js";
 import { MONUMENTAL_CITY_NAME_ENTRY } from "./client-changelog-monumental-city-name.js";
+import { WORLDBREAKER_DAILY_HEADLINE_ENTRY } from "./client-changelog-worldbreaker-daily-headline.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 
@@ -86,6 +87,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   PLOT_DEAD_ENDS_ENTRY,
   AI_ECONOMIC_ASCENDANCY_ENTRY,
   MONUMENTAL_CITY_NAME_ENTRY,
+  WORLDBREAKER_DAILY_HEADLINE_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
 ];

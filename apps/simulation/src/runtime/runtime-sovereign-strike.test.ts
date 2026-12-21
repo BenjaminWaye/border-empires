@@ -145,7 +145,9 @@ describe("Worldbreaker Shot", () => {
     expect(broadcastPayload(events, "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT")).toEqual([
       expect.objectContaining({
         strikeId: "strike-broadcast:bc",
+        casterId: "player-1",
         casterName: "player-1",
+        targetOwnerId: "player-2",
         sourceX: 0,
         sourceY: 0,
         targetX: 50,
