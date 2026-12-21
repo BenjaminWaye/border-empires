@@ -59,6 +59,13 @@ export const FIXED_SIGNIFICANCE = {
   /** Rare and narratively large, but a routine tie/truce shouldn't always beat a huge tile/manpower swing. */
   allianceFormed: 70,
   allianceBroken: 80,
+  /**
+   * A Sovereign Siege Engine shot: at most one per engine per day, felt by
+   * every player, and its toll runs to millions of lives. Above a broken
+   * oath, so it makes the digest's top lines unless a war or defeat is
+   * genuinely enormous.
+   */
+  worldbreakerShot: 120,
   /** A standing, not news -- should rarely outrank an actual event of the day. */
   strongestEmpire: 5
 } as const;

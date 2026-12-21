@@ -4,6 +4,11 @@
 // live broadcast itself (gateway-app.ts's __broadcast__ PLAYER_MESSAGE fan-out)
 // is independent of this store — this only backs the history fetch.
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_HISTORY_WINDOW_MS = 12 * 60 * 60_000;
+// How long a strike is kept at all. Longer than the 12h history window: the
+// daily digest (activity-api/daily-story-worldbreaker.ts) reports every shot
+// of the last 24h, and a shot fired the evening before the 07:00 post must
+// still be in the store. The hour of slack covers a late or retried post.
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_RETENTION_MS = 25 * 60 * 60_000;
 
 export type SovereignSiegeEngineStrikeRecord = {
   strikeId: string;
@@ -15,6 +20,12 @@ export type SovereignSiegeEngineStrikeRecord = {
   populationTier: string;
   populationLost: number;
   targetOwnerName: string;
+  // What the blast did. Optional: strikes logged before these were recorded
+  // carry only populationLost.
+  townDestroyed?: boolean;
+  townsHit?: number;
+  townsDestroyed?: number;
+  structuresDestroyed?: number;
 };
 
 export type SovereignSiegeEngineStrikeStore = {
@@ -30,6 +41,19 @@ const readString = (payload: Record<string, unknown>, key: string): string | und
 const readNumber = (payload: Record<string, unknown>, key: string): number | undefined => {
   const value = payload[key];
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+};
+
+/** The optional blast-outcome fields, only those the payload actually carries. */
+const readBlastOutcome = (payload: Record<string, unknown>): Pick<SovereignSiegeEngineStrikeRecord, "townDestroyed" | "townsHit" | "townsDestroyed" | "structuresDestroyed"> => {
+  const townsHit = readNumber(payload, "townsHit");
+  const townsDestroyed = readNumber(payload, "townsDestroyed");
+  const structuresDestroyed = readNumber(payload, "structuresDestroyed");
+  return {
+    ...(typeof payload.townDestroyed === "boolean" ? { townDestroyed: payload.townDestroyed } : {}),
+    ...(townsHit === undefined ? {} : { townsHit }),
+    ...(townsDestroyed === undefined ? {} : { townsDestroyed }),
+    ...(structuresDestroyed === undefined ? {} : { structuresDestroyed })
+  };
 };
 
 // Parses the free-form PLAYER_MESSAGE payload the simulation emits for a
@@ -51,7 +75,8 @@ export const readSovereignSiegeEngineStrikeAnnouncement = (payload: Record<strin
     townName: readString(payload, "townName") ?? "",
     populationTier: readString(payload, "populationTier") ?? "TOWN",
     populationLost: readNumber(payload, "populationLost") ?? 0,
-    targetOwnerName: readString(payload, "targetOwnerName") ?? "Unknown Empire"
+    targetOwnerName: readString(payload, "targetOwnerName") ?? "Unknown Empire",
+    ...readBlastOutcome(payload)
   };
 };
 
@@ -66,7 +91,7 @@ export class InMemorySovereignSiegeEngineStrikeStore implements SovereignSiegeEn
     // Filter the whole array rather than shifting off the front — insert()
     // makes no ordering guarantee about occurredAt across calls, so the
     // oldest record isn't necessarily at index 0.
-    const cutoff = this.now() - SOVEREIGN_SIEGE_ENGINE_STRIKE_HISTORY_WINDOW_MS;
+    const cutoff = this.now() - SOVEREIGN_SIEGE_ENGINE_STRIKE_RETENTION_MS;
     this.records = this.records.filter((existing) => existing.occurredAt >= cutoff);
   }
 
