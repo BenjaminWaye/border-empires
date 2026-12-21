@@ -63,7 +63,10 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
   for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flagCount += 1;
   const reused = findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
   if (reused?.muster) {
-    const rate = reused.muster.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN / Math.max(1, flagCount);
+    // A paused flag (stopped short / awaiting orders) reports rate 0, but the attack resumes it
+    // (parkOrReuseMusterFlagForAttack sends it Stay), so quote its share of the base rate.
+    const paused = reused.muster.marchStopped !== undefined || reused.muster.awaitingOrders !== undefined;
+    const rate = (paused ? undefined : reused.muster.ratePerMin) ?? MUSTER_BASE_RATE_PER_MIN / Math.max(1, flagCount);
     return musterFillNote(commitManpower - musterAvailableAt(state, reused), rate, state.manpower);
   }
   return musterFillNote(commitManpower, MUSTER_BASE_RATE_PER_MIN / (flagCount + 1), state.manpower);

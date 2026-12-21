@@ -285,6 +285,13 @@ export const parkOrReuseMusterFlagForAttack = (
     return;
   }
   if (needsNewFlag) deps.sendSetMuster(placeAt.x, placeAt.y, "HOLD");
+  // A reused flag that stopped short or finished its orders has its refill paused (runtime-muster-tick.ts), so the
+  // queued attack would wait on it forever; the attack is its new order, so send it Stay, which resumes the fill
+  // (review of #3362).
+  const reusedMuster = nearbyOwned?.tile.muster;
+  if (nearbyOwned && reusedMuster && (reusedMuster.marchStopped !== undefined || reusedMuster.awaitingOrders !== undefined)) {
+    sendGameMessage?.({ type: "SET_MUSTER", x: nearbyOwned.tile.x, y: nearbyOwned.tile.y, mode: "HOLD", focus: "NONE" });
+  }
   // The launch sheet's "Then the flag" orders go to the flag this attack raises, once it is up and the attack sent.
   bindLaunchFlagOrders(state, to, placeKey, { raisingNew: needsNewFlag, joinsRaise: !nearbyOwned && pendingAtPlace !== undefined }, ordersDeps, now);
   const requestedAt = needsNewFlag ? now : nearbyOwned ? undefined : pendingAtPlace;
