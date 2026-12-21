@@ -9,6 +9,7 @@ import {
   houseThreadStatusHtml,
   houseThreadTabHtml
 } from "./client-house-thread-html.js";
+import { bindHouseMessageCount, syncHouseMessageCount } from "./client-house-thread-composer.js";
 import { houseThreadSafetyHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadState } from "./client-house-thread-state.js";
 
@@ -89,10 +90,12 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   writeHtml("v2h-list", listHtml);
   // Nothing in the list (a blocked House, nothing said): the panel shrinks to fit (client-house-threads.css).
   found.host.classList.toggle("v2h-thread-empty", listHtml === "");
-  // A new entry scrolls the thread to its end.
+  // A new entry scrolls the thread to its end, and a screen too short for the thread (a phone, with a truce or
+  // oath row above it) to its foot, where the composer is (client-house-threads.css).
   if (list && list.dataset.lastId !== lastId) {
     list.dataset.lastId = lastId;
     list.scrollTop = list.scrollHeight;
+    found.body.scrollTop = found.body.scrollHeight;
   }
   writeHtml("v2h-composer", houseThreadComposerHtml(view, safety));
   writeHtml("v2h-status", houseThreadStatusHtml(view));
@@ -100,9 +103,11 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   if (input && view?.refusedText && !input.value) {
     input.value = view.refusedText;
     view.refusedText = undefined;
+    syncHouseMessageCount(input);
   }
   if (input && !input.dataset.bound) {
     input.dataset.bound = "1";
+    bindHouseMessageCount(input);
     // Enter sends; Shift+Enter is a space (messages are one line).
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.shiftKey) return;
@@ -134,6 +139,7 @@ const sendHouseMessage = (deps: HudV2Deps, target: string): void => {
   deps.state.houseThreads.pendingText.set(target, text);
   view.refusal = undefined;
   input.value = "";
+  syncHouseMessageCount(input);
   writeHtml("v2h-status", "");
 };
 
@@ -186,6 +192,9 @@ export const houseThreadClick = (deps: HudV2Deps, target: Element, dealTarget: s
   if (target.closest("[data-v2-thread-toggle]")) {
     setOpen(deps, dealTarget, !isOpen());
     renderHouseThread(deps, dealTarget);
+    // Reopened on a short screen: down to the composer, as a new entry does.
+    const body = document.getElementById("v2s-body");
+    if (body && isOpen()) body.scrollTop = body.scrollHeight;
     return true;
   }
   if (target.closest("[data-v2-thread-send]")) {

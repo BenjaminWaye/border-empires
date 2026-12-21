@@ -1,5 +1,6 @@
 import { HOUSE_MESSAGE_MAX_LENGTH, HOUSE_MESSAGE_YOU_BLOCKED_REASON, type HouseActivity, type HouseThreadEntry, type HouseThreadOfferKind } from "@border-empires/shared";
 
+import { HOUSE_MESSAGE_CLIPPED_NOTE, houseMessageCountText } from "./client-house-thread-composer.js";
 import { HOUSE_THREAD_CONDUCT_HTML, houseMessageReportButtonHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadView } from "./client-house-thread-state.js";
 
@@ -114,9 +115,9 @@ export const houseThreadComposerHtml = (view: HouseThreadView | undefined, block
   if (!view.canMessage && view.blockedByMe && blockShownAbove && view.blockedReason === HOUSE_MESSAGE_YOU_BLOCKED_REASON) return HOUSE_THREAD_CONDUCT_HTML;
   if (!view.canMessage) return `<p class="v2h-blocked">${esc(view.blockedReason ?? "You can't message this House.")}</p>${HOUSE_THREAD_CONDUCT_HTML}`;
   return `<form class="v2h-composer" data-v2-thread-form>
-    <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message"></textarea>
-    <button type="submit" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-thread-send>Send</button>
-  </form>${HOUSE_THREAD_CONDUCT_HTML}`;
+    <textarea id="v2h-input" class="v2h-input" rows="2" maxlength="${HOUSE_MESSAGE_MAX_LENGTH}" placeholder="Message" aria-label="Message" aria-describedby="v2h-count"></textarea>
+    <span class="v2h-send-col"><span class="v2h-count" id="v2h-count" data-v2-thread-count>${houseMessageCountText(0)}</span><button type="submit" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-thread-send>Send</button></span>
+  </form><p class="v2h-clip" role="status" data-v2-thread-clip hidden>${HOUSE_MESSAGE_CLIPPED_NOTE}</p>${HOUSE_THREAD_CONDUCT_HTML}`;
 };
 
 /** Why the last message didn't go, or how the last report went, under the composer. */
