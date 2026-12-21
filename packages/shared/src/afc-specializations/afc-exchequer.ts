@@ -60,7 +60,7 @@ export const AFC_EXCHEQUER = [
     "tier": 5,
     "branch": "exchequer",
     "name": "Metropolitan Concession",
-    "description": "The same three core towns gain 100% more Coin, combining with Founding Concession for +200% total. On installation, those below Metropolis gain 50% of their current population, up to their caps. Economic Ascendancy needs 45% of world coin income instead of 55%. Court export privileges and a resettlement consignment supply the benefit.",
+    "description": "The same three core towns gain 100% more Coin, combining with Founding Concession for +200% total. On installation, those below Monumental City gain 50% of their current population, up to their caps. Economic Ascendancy needs 45% of world coin income instead of 55%. Court export privileges and a resettlement consignment supply the benefit.",
     "mechanicalSummary": "Core towns: +100% Coin | +50% population once | Ascendancy at 45% of world income.",
     "category": "installation",
     "requiresTechId": "",

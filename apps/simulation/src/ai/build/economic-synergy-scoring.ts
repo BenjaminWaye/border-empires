@@ -85,7 +85,7 @@ const FACTORY_STANDALONE_REGEN = 0.05;
 const NEURAL_WORKS_REGEN_PER_FACTORY = 0.1;
 const NEURAL_WORKS_GAIN_REFERENCE = 0.3;
 const RESERVE_LATTICE_DEPOT_LIFT = 0.25;
-// An unruly town gives a smaller tier's manpower (a Metropolis with no biota
+// An unruly town gives a smaller tier's manpower (a Monumental City with no biota
 // gives a Town's), so a Vivarium where it is short is a strong manpower move:
 // it ranks with the Depot, below the food-crisis Hydrogarden/Incubation Engine.
 const VIVARIUM_SCORE_FLOOR = 90;

@@ -22,7 +22,7 @@ describe("evaluateAchievements", () => {
     expect(small.newlyEarned).not.toContain("IRON_WALL");
   });
 
-  it("a City is not a Metropolis", () => {
+  it("a City is not a Monumental City", () => {
     expect(evaluateAchievements({ ...none, bestTownTierRank: 2 }, undefined).newlyEarned).not.toContain("METROPOLIS");
   });
 });

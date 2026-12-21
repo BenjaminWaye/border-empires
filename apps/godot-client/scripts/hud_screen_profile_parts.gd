@@ -298,7 +298,7 @@ static func card_rule(card: Dictionary) -> String:
 		"CORRECTION":
 			return "Pressed a grievance against %s, took an AFC it founded and held it to the end of the contest." % (first if first.to_lower().begins_with("house ") else "House " + first)
 		"METROPOLIS":
-			return "Raised three towns on %s to Metropolises and held them to the end of the contest." % first
+			return "Raised three towns on %s to Monumental Cities and held them to the end of the contest." % first
 	return ""
 
 

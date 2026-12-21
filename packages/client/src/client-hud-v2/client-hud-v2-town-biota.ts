@@ -1,4 +1,4 @@
-// Sedative biota on the town screen: a City, Great City or Metropolis needs
+// Sedative biota on the town screen: a City, Great City or Monumental City needs
 // biota slots, and a town short of them is unruly and gives less of its tier's
 // manpower and Coin, in proportion to the share of its need met
 // (ManpowerBreakdown.biotaTowns, biota-town-output.ts). The screen shows how

@@ -7,7 +7,7 @@ extends Node3D
 ##   the same pulsing ring, halo and chevrons a scout find gets;
 ## - per explored tile of a region or landmass: a dark diamond under a filled
 ##   green diamond (garrisoned) or a hollow gold diamond (own frontier), a faint
-##   dot on land the player does not hold; a gold wash on a Three Metropolises
+##   dot on land the player does not hold; a gold wash on a Three Monumental Cities
 ##   landmass; a gold outline band along the area's edge;
 ## - gold dots round the rough "where to look" circles and pale dots on a
 ##   Charter's link.

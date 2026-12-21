@@ -109,7 +109,7 @@ const townTierLabel = (tier: TownTier, count: number): string => {
     TOWN: { singular: "Town", plural: "Towns" },
     CITY: { singular: "City", plural: "Cities" },
     GREAT_CITY: { singular: "Great City", plural: "Great Cities" },
-    METROPOLIS: { singular: "Metropolis", plural: "Metropolises" }
+    METROPOLIS: { singular: "Monumental City", plural: "Monumental Cities" }
   };
   const label = labels[tier];
   if (count === 1) return label.singular;
