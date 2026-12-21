@@ -22,7 +22,7 @@ const EMBLEMS: Readonly<Record<HouseChargeKind, string>> = {
     `<g class="hc-art-cells"><rect x="8" y="5" width="8" height="10"/><rect x="8" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/><rect x="14" y="3" width="2" height="2"/><rect x="5" y="10" width="3" height="5"/><rect x="16" y="10" width="3" height="5"/></g>` +
       `<rect class="hc-art-gate" x="11" y="11" width="2" height="4"/><rect class="hc-art-gate" x="11.5" y="7" width="1" height="2"/>`
   ),
-  // Three towers of different heights: three Metropolises on one landmass.
+  // Three towers of different heights: three Monumental Cities on one landmass.
   METROPOLIS: svg(
     `<g class="hc-art-cells"><rect x="3" y="7" width="4" height="8"/><polygon points="3,7 5,4 7,7"/><rect x="10" y="3" width="4" height="12"/><polygon points="10,3 12,0.5 14,3"/><rect x="17" y="6" width="4" height="9"/><polygon points="17,6 19,3 21,6"/><rect x="1" y="14" width="22" height="1"/></g>` +
       `<rect class="hc-art-gate" x="4.5" y="11" width="1" height="2"/><rect class="hc-art-gate" x="11.5" y="7" width="1" height="2"/><rect class="hc-art-gate" x="11.5" y="11" width="1" height="2"/><rect class="hc-art-gate" x="18.5" y="10" width="1" height="2"/>`

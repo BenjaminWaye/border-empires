@@ -31,9 +31,9 @@ const TIER_LABEL: Readonly<Record<string, string>> = {
   TOWN: "Town",
   CITY: "City",
   GREAT_CITY: "Great City",
-  METROPOLIS: "Metropolis"
+  METROPOLIS: "Monumental City"
 };
-const TIER_BY_SIZE = ["", "Settlement", "Town", "City", "Great City", "Metropolis"];
+const TIER_BY_SIZE = ["", "Settlement", "Town", "City", "Great City", "Monumental City"];
 
 /** What the House must do, in one sentence. */
 export const houseChargeObjective = (charge: HouseChargeView): string => {
@@ -53,7 +53,7 @@ export const houseChargeObjective = (charge: HouseChargeView): string => {
     case "CORRECTION":
       return `Capture and garrison an AFC founded by ${houseStyledName(first?.name ?? "the rival")}, and hold it to the end of the contest.`;
     case "METROPOLIS":
-      return `Hold ${HOUSE_CHARGE_METROPOLIS_COUNT} towns on ${first?.name ?? "the landmass"} and grow each one to a Metropolis.`;
+      return `Hold ${HOUSE_CHARGE_METROPOLIS_COUNT} towns on ${first?.name ?? "the landmass"} and grow each one to a Monumental City.`;
   }
 };
 
@@ -83,7 +83,7 @@ export const houseChargeProgress = (charge: HouseChargeView): string | undefined
       return charge.held ? `${house}'s AFC garrisoned` : charge.lostAt !== undefined ? `${house}'s AFC lost` : `${house}'s AFC: not garrisoned`;
     }
     case "METROPOLIS":
-      return `${charge.size} of ${HOUSE_CHARGE_METROPOLIS_COUNT} Metropolises held`;
+      return `${charge.size} of ${HOUSE_CHARGE_METROPOLIS_COUNT} Monumental Cities held`;
   }
 };
 

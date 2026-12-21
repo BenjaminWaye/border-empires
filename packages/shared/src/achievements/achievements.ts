@@ -34,7 +34,7 @@ export const TOWN_TIER_RANK = { SETTLEMENT: 0, TOWN: 1, CITY: 2, GREAT_CITY: 3, 
 export const IRON_WALL_MIN_TILES = 1_000;
 
 export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
-  { id: "METROPOLIS", name: "Metropolis", goal: "Grow a town to Metropolis", target: TOWN_TIER_RANK.METROPOLIS, progress: (s) => s.bestTownTierRank },
+  { id: "METROPOLIS", name: "Monumental City", goal: "Grow a town to Monumental City", target: TOWN_TIER_RANK.METROPOLIS, progress: (s) => s.bestTownTierRank },
   { id: "PACIFIER", name: "Pacifier", goal: "Clear 50 Insurgent camps", target: 50, progress: (s) => s.campsCleared },
   { id: "WARLORD", name: "Warlord", goal: "Take 500 tiles from rival Houses in battle", target: 500, progress: (s) => s.tilesTakenInBattle },
   { id: "CARTOGRAPHER", name: "Cartographer", goal: "Explore 30,000 tiles", target: 30_000, progress: (s) => s.tilesExplored },

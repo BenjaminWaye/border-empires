@@ -18,7 +18,7 @@ describe("2D town plot selection", () => {
     });
     expect(canvas.plots(false).size).toBe(0);
     state.selected = fixture.town;
-    expect(canvas.plots(false).size).toBe(23); // 24 for Metropolis, minus its Manufactory
+    expect(canvas.plots(false).size).toBe(23); // 24 for Monumental City, minus its Manufactory
     expect(canvas.plots(true).size).toBe(0); // canvas never draws on top of the true-3D map
     state.hover = { x: 99, y: 99 };
     expect(canvas.plots(false).get("99,99")).toBe(true);

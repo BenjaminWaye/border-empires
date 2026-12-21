@@ -13,7 +13,7 @@ import { regionChargeTileKeys } from "./client-house-charges-garrison-many.js";
 
 export type ChargeMapPoint = { x: number; y: number };
 /**
- * `plain`: a Three Metropolises landmass, shaded only to show where it is (nothing there needs garrisoning).
+ * `plain`: a Three Monumental Cities landmass, shaded only to show where it is (nothing there needs garrisoning).
  * `owned`: the player's own tile that is not garrisoned yet (frontier), as against land someone else holds or nobody does.
  */
 export type ChargeTintTile = ChargeMapPoint & { garrisoned: boolean; plain?: true; owned?: true };
@@ -31,10 +31,10 @@ type ChargeMapState = Pick<ClientState, "houseCharges" | "houseChargeFocusId" | 
 
 /**
  * Upper bound on shaded tiles, shared with the true-3D overlay's instance buffers. A Survey landmass
- * is at most 600 LAND tiles plus mountains; the explored part of a Three Metropolises landmass can be larger.
+ * is at most 600 LAND tiles plus mountains; the explored part of a Three Monumental Cities landmass can be larger.
  */
 export const MAX_TINT_TILES = 4_000;
-/** Town rings for a Three Metropolises landmass, nearest its target first (the 3D ring overlay draws at most 32 markers in all). */
+/** Town rings for a Three Monumental Cities landmass, nearest its target first (the 3D ring overlay draws at most 32 markers in all). */
 const MAX_TOWN_MARKERS = 24;
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;
@@ -53,7 +53,7 @@ const explored = (state: ChargeMapState, x: number, y: number): boolean => state
 export const houseChargeMarkerTiles = (state: ChargeMapState): ChargeMapPoint[] => {
   const charge = focusedHouseCharge(state);
   if (!charge) return [];
-  // A Three Metropolises target is only the middle of the landmass's nearest towns, not a spot to mark:
+  // A Three Monumental Cities target is only the middle of the landmass's nearest towns, not a spot to mark:
   // ring the explored towns on the landmass instead, since any of them counts.
   if (charge.kind === "METROPOLIS") return metropolisHighlight(charge, state).towns.slice(0, MAX_TOWN_MARKERS);
   // A Correction's target is the centre of its search circle (the server never sends the rival's landing site):
@@ -95,7 +95,7 @@ export const houseChargeUnscoutedHint = (
 
 /**
  * Shaded tiles for a focused landmass, desert or tundra charge: explored tiles only, marked garrisoned when the
- * player holds them. A Three Metropolises charge shades the explored part of its landmass, plain.
+ * player holds them. A Three Monumental Cities charge shades the explored part of its landmass, plain.
  */
 export const houseChargeTintTiles = (state: ChargeMapState): ChargeTintTile[] => {
   const charge = focusedHouseCharge(state);

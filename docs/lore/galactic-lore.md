@@ -371,7 +371,7 @@ commissions its equipment again.
 
 Before landing, a House gives its leader a few sealed **charges**: the House's
 own goals for this world, separate from the Court's terms. A road between two
-market towns, three towns on one landmass grown into Metropolises, a landmass or waste charted under its
+market towns, three towns on one landmass grown into Monumental Cities, a landmass or waste charted under its
 name, a Concordance installation woken. Charges point near the landing, mark an
 area rather than an exact place, and count only if still held when the campaign
 is decided.

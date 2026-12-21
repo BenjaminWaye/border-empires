@@ -50,8 +50,8 @@ const LETTERS := {
 	],
 	"METROPOLIS": [
 		"The elders want three cadet lines seated on {a}, each in a city great enough to carry the House's name. Take the towns early, feed them, and keep the fighting away from their walls.",
-		"Three cadet lines are waiting for seats, and the elders want all three on {a}. Grow 3 of its towns into Metropolises and hold them.",
-		"The elders do not want a city on {a}. They want a province: three Metropolises, held together, carrying the House's name.",
+		"Three cadet lines are waiting for seats, and the elders want all three on {a}. Grow 3 of its towns into Monumental Cities and hold them.",
+		"The elders do not want a city on {a}. They want a province: three Monumental Cities, held together, carrying the House's name.",
 	],
 }
 

@@ -6,7 +6,7 @@ extends RefCounted
 ## reply names them. Towns change hands only in a truce, or as a gift to an AI
 ## empire; three at most per deal.
 
-const TIERS := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great city", "METROPOLIS": "Metropolis"}
+const TIERS := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great city", "METROPOLIS": "Monumental City"}
 const MAX_TOWNS := 3
 
 

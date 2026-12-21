@@ -1,7 +1,7 @@
 // Empire-wide sedative biota: how many slots your developed biota sites (trades
 // included) give, how many your Cities and larger towns need from them, and how
 // many are spare or missing. Spare slots are what an upgrade (City to Great
-// City, Great City to Metropolis) can draw on (playtest 2026-12-15).
+// City, Great City to Monumental City) can draw on (playtest 2026-12-15).
 //
 // Built from what the client already holds: ManpowerBreakdown.biotaTowns (each
 // town's received/needed, Vivaria slots as `local`) and the developed biota site
@@ -47,4 +47,4 @@ export const empireBiotaStatusText = (biota: EmpireBiota): string =>
 export const empireBiotaHint = (biota: EmpireBiota): string =>
   `Sedative biota: ${biota.used} of ${biota.slots} slots in use (${biota.needed} needed). ` +
   `Each developed biota site gives ${BIOTA_SLOTS_PER_SITE} slots. A City needs ${BIOTA_SLOTS_BY_TIER.CITY}, a Great City ${BIOTA_SLOTS_BY_TIER.GREAT_CITY} ` +
-  `and a Metropolis ${BIOTA_SLOTS_BY_TIER.METROPOLIS}; a town short of its need is Unruly and gives less manpower and Coin.`;
+  `and a Monumental City ${BIOTA_SLOTS_BY_TIER.METROPOLIS}; a town short of its need is Unruly and gives less manpower and Coin.`;

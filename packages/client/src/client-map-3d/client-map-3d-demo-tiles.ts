@@ -7,7 +7,7 @@ import type { TownTier } from "../client-map-3d-town-overlay.js";
 // the camera origin, or undefined when its demo flag is off.
 export const createDemoTileSpecs = () => {
   // Visual-only demo: ?towndemo=1 fakes a row of 5 tiers near (camX, camY)
-  // so you can compare Settlement → Town → City → Great City → Metropolis
+  // so you can compare Settlement → Town → City → Great City → Monumental City
   // side-by-side without playing through them.
   const townDemoEnabled =
     typeof window !== "undefined" &&

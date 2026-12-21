@@ -15,7 +15,7 @@ const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
 const TIER_LABEL: Record<ReturnableTown["tier"], string> = {
-  SETTLEMENT: "Settlement", TOWN: "Town", CITY: "City", GREAT_CITY: "Great city", METROPOLIS: "Metropolis"
+  SETTLEMENT: "Settlement", TOWN: "Town", CITY: "City", GREAT_CITY: "Great city", METROPOLIS: "Monumental City"
 };
 
 export type TownSide = "give" | "ask";
