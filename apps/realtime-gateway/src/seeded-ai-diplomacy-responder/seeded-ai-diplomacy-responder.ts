@@ -18,6 +18,7 @@ import type { AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-st
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
 import type { SocialAllianceRequest, SocialOfferOptions, SocialTruceRequest } from "../social-state/social-state-types.js";
 import { createKeyedSerialQueue } from "./keyed-serial-queue.js";
+import { addAiTruceAcceptFailureNotice } from "./ai-truce-accept-failure.js";
 
 const extractRequestFromPayloads = <T>(payloadsByPlayerId: Map<string, unknown[]>, playerId: string, payloadType: string): T | undefined => {
   for (const payload of payloadsByPlayerId.get(playerId) ?? []) {
@@ -235,12 +236,14 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
 
     let response: SocialActionResult;
     let outcome: string = decision.kind;
+    let acceptFailure: string | undefined;
     if (decision.kind === "accept") {
       const announcementByPlayerId = announce(true, decision.reason);
       response =
         offer.kind === "truce"
           ? await deps.acceptTruce(offer.toPlayerId, offer.id, announcementByPlayerId)
           : await deps.acceptAlliance(offer.toPlayerId, offer.id, announcementByPlayerId);
+      if (!response.ok) acceptFailure = response.message;
       // The AI said yes but the payment failed (e.g. the requester spent the
       // coin meanwhile): turn it into a decline that names why, no cooldown.
       if (!response.ok && response.code === "DIPLOMACY_SETTLEMENT_FAILED") {
@@ -251,15 +254,19 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
       response = decline(decision.reason, decision.kind === "decline" ? decision.startCooldown : true, decision.kind !== "counter");
     }
     if (!response.ok) {
+      const synced = deps.syncPlayers([offer.fromPlayerId, offer.toPlayerId]).payloadsByPlayerId;
+      // The AI said yes but the truce couldn't be recorded: tell the sender why, not just re-sync.
+      const notified = offer.kind === "truce" && acceptFailure !== undefined && addAiTruceAcceptFailureNotice(synced, offer, aiName, acceptFailure);
       deps.recordGatewayEvent("warn", "gateway_ai_diplomacy_response_failed", {
         aiPlayerId: offer.toPlayerId,
         fromPlayerId: offer.fromPlayerId,
         kind: offer.kind,
         outcome,
         code: response.code,
-        message: response.message
+        message: response.message,
+        notified
       });
-      deps.fanoutPlayerPayloads(deps.syncPlayers([offer.fromPlayerId, offer.toPlayerId]).payloadsByPlayerId);
+      deps.fanoutPlayerPayloads(synced);
       return;
     }
     if (outcome === "accept" && offer.kind === "truce") {

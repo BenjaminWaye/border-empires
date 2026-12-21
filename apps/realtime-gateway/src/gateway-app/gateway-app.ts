@@ -743,7 +743,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const persistedSocialSnapshot = socialStore.loadSnapshot();
   if (options.now) socialStore.pruneExpired(options.now());
   else socialStore.pruneExpired(Date.now());
-  const socialState = buildGatewaySocialState(socialStore, persistedSocialSnapshot, initialSocialPlayers, options.now);
+  const socialState = buildGatewaySocialState(socialStore, persistedSocialSnapshot, initialSocialPlayers, options.now, recordGatewayEvent);
   const fallbackTileDeltasByCommandId = new Map<
     string,
     Array<{ x: number; y: number; ownerId?: string; ownershipState?: string }>
