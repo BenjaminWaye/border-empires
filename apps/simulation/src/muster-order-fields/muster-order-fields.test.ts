@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MusterState } from "@border-empires/shared";
-import { musterOrderFields } from "./muster-order-fields.js";
+import { keptAwaitingOrders, musterOrderFields } from "./muster-order-fields.js";
 
 const flag = (extra: Partial<MusterState>): MusterState => ({ ownerId: "me", amount: 0, mode: "ADVANCE", updatedAt: 0, ...extra });
 
@@ -55,5 +55,18 @@ describe("SET_MUSTER standing-order fields", () => {
     const targetable = (id: string): boolean => id === "rival";
     expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "ally" }, undefined, "me", targetable).ok).toBe(false);
     expect(musterOrderFields({ x: 0, y: 0, mode: "ADVANCE", focus: "LOSSES", focusOwnerId: "rival" }, undefined, "me", targetable).ok).toBe(true);
+  });
+});
+
+// Review of #3362: an awaiting-orders flag's refill is paused, so the commit card's Save that raises the commitment
+// kept the mark and the flag never filled. Raising the commitment drops the mark; re-staging the same amount keeps it.
+describe("keptAwaitingOrders", () => {
+  const awaiting: MusterState = { ownerId: "p", mode: "HOLD", amount: 40, updatedAt: 0, commitManpower: 150, awaitingOrders: { at: 1 } } as MusterState;
+  it("keeps the mark through a Save that does not raise the commitment", () => {
+    expect(keptAwaitingOrders({ x: 0, y: 0, mode: "HOLD", commitManpower: 150 } as never, awaiting)).toEqual({ awaitingOrders: { at: 1 } });
+    expect(keptAwaitingOrders({ x: 0, y: 0, mode: "HOLD" } as never, awaiting)).toEqual({ awaitingOrders: { at: 1 } });
+  });
+  it("drops the mark when the Save raises the commitment, so the flag fills again", () => {
+    expect(keptAwaitingOrders({ x: 0, y: 0, mode: "HOLD", commitManpower: 400 } as never, awaiting)).toEqual({});
   });
 });

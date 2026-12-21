@@ -16,6 +16,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
 type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile">;
 
@@ -171,11 +172,13 @@ export const buildMusterActions = (
         ...avail()
       });
     }
+    // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
+    const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
     out.push({
       id: "muster_clear",
       label: "Disband Flag",
-      cost: `Returns ${staged} MP`,
-      detail: `Return ${staged} manpower to your pool and remove the flag.`,
+      cost: musterDisbandCostText(staged, refund),
+      detail: musterDisbandDetailText(staged, refund),
       flagMenu: true,
       ...siegeLock()
     });

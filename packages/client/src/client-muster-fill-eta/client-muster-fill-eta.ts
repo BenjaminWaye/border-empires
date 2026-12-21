@@ -10,9 +10,10 @@
 // splits that rate evenly across flags). Depot speed-ups on a flag that does
 // not exist yet are not known, so a new flag's time can run long; "~" says so.
 
-import { MUSTER_BASE_RATE_PER_MIN } from "@border-empires/shared";
+import { MUSTER_BASE_RATE_PER_MIN, musterCapLevelToFit, musterFlagCap } from "@border-empires/shared";
 import { findClosestOwnedMusterTile, findFundedMusterWithinRange } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
+import { musterFillCeiling } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -48,6 +49,7 @@ export const musterFillNote = (shortfall: number, ratePerMin: number, pool: numb
 };
 
 type FillState = Pick<ClientState, "tiles" | "me" | "manpower" | "musterTransitByCommand" | "dockPairs">;
+type HoldsState = FillState & Pick<ClientState, "manpowerCap">;
 
 /**
  * The fill line for attacking `target` from `origin` with `commitManpower`:
@@ -61,8 +63,28 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
   for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flagCount += 1;
   const reused = findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
   if (reused?.muster) {
-    const rate = reused.muster.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN / Math.max(1, flagCount);
+    // A paused flag (stopped short / awaiting orders) reports rate 0, but the attack resumes it
+    // (parkOrReuseMusterFlagForAttack sends it Stay), so quote its share of the base rate.
+    const paused = reused.muster.marchStopped !== undefined || reused.muster.awaitingOrders !== undefined;
+    const rate = (paused ? undefined : reused.muster.ratePerMin) ?? MUSTER_BASE_RATE_PER_MIN / Math.max(1, flagCount);
     return musterFillNote(commitManpower - musterAvailableAt(state, reused), rate, state.manpower);
   }
   return musterFillNote(commitManpower, MUSTER_BASE_RATE_PER_MIN / (flagCount + 1), state.manpower);
+};
+
+/**
+ * What the attack's flag keeps drawing from the pool: "Flag holds up to 150 MP from your pool". The spend line prices
+ * one strike, but the flag stays and refills to its cap afterwards (runtime-muster-tick.ts), so a frontier retake
+ * priced "Spends 10 MP" drained about 225 MP/min until disbanded (playtest Run 7). The flag is the one the attack
+ * uses: a ready one in range, else the nearest that could fund it, else a new one; a commitment above its cap grows
+ * it just far enough (musterCapLevelToFit), and a spending limit stops it lower (musterFillCeiling).
+ */
+export const attackFlagHoldsNote = (state: HoldsState, origin: Tile | undefined, target: Tile, commitManpower: number): string => {
+  if (!origin) return "";
+  const flag = findFundedMusterWithinRange(state, origin.x, origin.y, commitManpower)?.tile
+    ?? findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
+  const muster = flag?.muster ?? { mode: "HOLD" as const, amount: 0, capLevel: undefined, spendCap: undefined };
+  const cap = musterFlagCap(state.manpowerCap, musterCapLevelToFit(state.manpowerCap, muster.capLevel, commitManpower));
+  const holds = Math.floor(musterFillCeiling(muster, cap));
+  return holds > 0 ? `Flag holds up to ${holds} MP from your pool` : "";
 };

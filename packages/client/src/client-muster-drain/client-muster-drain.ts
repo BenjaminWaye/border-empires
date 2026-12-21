@@ -3,9 +3,10 @@
 // mostly into flags, and nothing showed it (owner request 2026-11-27).
 //
 // Flags draw at their server-reported `ratePerMin` (MUSTER_BASE_RATE_PER_MIN
-// split across the player's flags, runtime-muster-tick.ts) until full or the
-// pool is empty. The rules have no per-flag pause or auto-refill switch:
-// clearing a flag is the only way to stop one, and it returns what it holds.
+// split across the flags still filling, runtime-muster-tick.ts) until full or the
+// pool is empty. A stopped or awaiting-orders flag pauses (ratePerMin 0,
+// muster-fill-pause.ts) until it gets new orders; otherwise clearing a flag is
+// the only way to stop one, and it returns what it holds.
 
 import type { ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import { DRAW_WINDOW_MS } from "../client-muster-draw-log/client-muster-draw-log.js";

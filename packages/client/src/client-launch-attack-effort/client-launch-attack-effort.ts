@@ -29,7 +29,7 @@ import {
   setAttackCommit
 } from "../client-attack-commit/client-attack-commit.js";
 import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
-import { attackFlagFillNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
+import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
@@ -164,6 +164,7 @@ export const promptAttackEffortForTarget = (
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
         attackFlagFillNote(state, origin, tile, commitManpower),
+        attackFlagHoldsNote(state, origin, tile, commitManpower),
         integrityAfterCaptureLine(state, [tile])
       ),
     onConfirm: (commitManpower) => {
@@ -248,8 +249,11 @@ const promptBulkEffort = (
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
   const fillTile = focusTile ?? eligible[0];
   const fillOrigin = fillTile && focus ? focus.deps.pickOriginForTarget(fillTile.x, fillTile.y) : undefined;
-  const fillNote = (preset: MusterCommitPreset): string =>
-    fillTile ? attackFlagFillNote(state, fillOrigin, fillTile, musterCommitPresetAmount(preset, attackEffortFloorForTarget(fillTile, state))) : "";
+  const fillNote = (preset: MusterCommitPreset): string => {
+    if (!fillTile) return "";
+    const commit = musterCommitPresetAmount(preset, attackEffortFloorForTarget(fillTile, state));
+    return sheetNoteLines(attackFlagFillNote(state, fillOrigin, fillTile, commit), attackFlagHoldsNote(state, fillOrigin, fillTile, commit));
+  };
   const handle = showEffortConfirmSheet({
     title,
     ...warSubtitle(state, eligible.map((tile) => tile.ownerId)),
@@ -390,7 +394,8 @@ const promptPlainAttackConfirm = (
         attackSpendLine(targets.map((tile) => plainSpendTarget(state, tile, deps))),
         growthLine,
         launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
-        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : ""
+        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+        first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : ""
       );
     },
     onConfirm: () => {
