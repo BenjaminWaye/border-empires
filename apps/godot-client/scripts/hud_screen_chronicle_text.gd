@@ -9,6 +9,7 @@ const DEFENSES := {"PALISADE": "Palisade", "FORT": "Fort", "TITANIUM_BASTION": "
 const WEEKDAYS := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const SUPPLY := ["FOOD", "CRYSTAL", "TITANIUM", "UMBRITE", "LUXURY_BIOTA", "PRECURSOR_SALVAGE"]
+const TIER_NAMES := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great City", "METROPOLIS": "Monumental City"}
 
 var screen: HudScreenBase
 var me := ""
@@ -249,7 +250,7 @@ func _waystation(card: Dictionary) -> String:
 
 
 func _town(card: Dictionary, other: String) -> String:
-	var town := String(card.get("townName", String(card.get("townTier", "")).to_lower()))
+	var town := String(card.get("townName", "a %s" % String(TIER_NAMES.get(String(card.get("townTier", "")), "town"))))
 	var lost := String(card.get("kind", "")) == "TOWN_LOST"
 	var survived := bool(card.get("townSurvived", false))
 	if lost and bool(card.get("lostToStrike", false)) and other != "":

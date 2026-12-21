@@ -45,7 +45,7 @@ describe("biota next steps", () => {
     expect(steps([estate("inactive")], { charter: true })).toEqual([{ kind: "inactive", x: 20, y: 10 }]);
     expect(steps([estate("removing")], { charter: true })).toEqual([{ kind: "inactive", x: 20, y: 10 }]);
     expect(steps([estate("active")], { charter: true, otherTownsSlots: 2 })).toEqual([{ kind: "taken", slots: 2 }, { kind: "more" }]);
-    // Review of #2840: a Metropolis partly filled by your only Estate was told its slots went to older towns.
+    // Review of #2840: a Monumental City partly filled by your only Estate was told its slots went to older towns.
     expect(steps([estate("active")], { charter: true, otherTownsSlots: 0 })).toEqual([{ kind: "more" }]);
   });
 

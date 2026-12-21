@@ -41,7 +41,7 @@ describe("HUD v2 town screen biota fix", () => {
     expect(upgradeBiotaWarning("CITY", "GREAT_CITY", { received: 1, needed: 1 }, { kind: "town", received: 2, needed: 3 })).toContain("only part of a Great City's extra manpower and Coin");
   });
 
-  // Review of #3265: manpower and Coin don't follow the same tier curve; Great City to Metropolis at 3 of 6 gains
+  // Review of #3265: manpower and Coin don't follow the same tier curve; Great City to Monumental City at 3 of 6 gains
   // manpower but loses Coin, and the warning said "only part of the gain" for both.
   it("judges manpower and Coin each on its own curve", () => {
     expect(upgradeBiotaWarning("GREAT_CITY", "METROPOLIS", { received: 3, needed: 3 }, { kind: "town", received: 3, needed: 6 }))

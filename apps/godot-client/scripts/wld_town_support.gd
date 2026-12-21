@@ -17,7 +17,7 @@ const BRASS := Color("#c6a871")
 ## OVERLAY_RISE_ABOVE_HEIGHTFIELD on the web.
 const RISE := 0.012
 const MAX_RADIUS := 2
-## supportRingRadiusForTier: City, Great City and Metropolis reach two rings.
+## supportRingRadiusForTier: City, Great City and Monumental City reach two rings.
 const WIDE_TIERS := ["CITY", "GREAT_CITY", "METROPOLIS"]
 
 static var _vertices: PackedVector2Array

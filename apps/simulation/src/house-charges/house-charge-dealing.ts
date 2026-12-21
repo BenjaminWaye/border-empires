@@ -216,7 +216,7 @@ const correctionCandidate = (input: DealHouseChargesInput, random: () => number)
 };
 
 /**
- * Three Metropolises: a landmass with at least HOUSE_CHARGE_METROPOLIS_COUNT
+ * Three Monumental Cities: a landmass with at least HOUSE_CHARGE_METROPOLIS_COUNT
  * towns. Any of its towns count, rivals' landing towns included (they can be
  * taken, and on crowded island maps most towns are one), so many Houses may
  * share a large landmass: the holder cap is metropolisHolderCap. The target
@@ -235,7 +235,7 @@ const wrappedCentre = (world: Pick<HouseChargesWorld, "width" | "height">, point
   return { x: (((Math.round(first.x + dx)) % world.width) + world.width) % world.width, y: (((Math.round(first.y + dy)) % world.height) + world.height) % world.height };
 };
 
-/** Houses that may share one landmass's Three Metropolises charge: one per three of its towns. */
+/** Houses that may share one landmass's Three Monumental Cities charge: one per three of its towns. */
 export const metropolisHolderCap = (townCount: number): number => Math.max(1, Math.floor(townCount / HOUSE_CHARGE_METROPOLIS_COUNT));
 
 const metropolisCandidate = (input: DealHouseChargesInput, random: () => number): HouseCharge | undefined => {

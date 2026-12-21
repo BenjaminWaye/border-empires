@@ -45,7 +45,7 @@ or withdraw and redeploy. See [AFC recovery](docs/afc-recovery-plan.md).
 - **Developed deposits** — Sedative biota keeps Cities and larger towns giving their full manpower; precursor salvage adds attack and defense and can be shipped to the Court. See the [economy reference](docs/product/resource-and-manpower-economy.md#frontier-resource-networks).
 - **Crystal-costing player abilities** (Reveal Empire, Survey Sweep, Aether Purge/Bridge/Wall, Siphon, Aegis Lock, Astral Dock Launch, Sovereign Siege Engine Strike, Sky Dock Bombard, Create/Remove Mountain) are free of any Crystal cost — gated on cooldown only; a few still carry a coin cost.
 - **Synthesizers** (Umbrite/Titanium Works/Crystal) are the one exception that keeps a coin upkeep and a hard 1-slot cap with no upgrade path — the deliberate trade-off that keeps "tall" play (few tiles, deep development) viable against "wide" (raw tile count).
-- **Towns** are the economic backbone. Each town has a population tier (Town → Metropolis), a terrain identity, and a support system: if a town goes unfed, coin income pauses until support recovers. Coastal Town is a separate stackable modifier that improves coin and manpower while coastal geography constrains its support space.
+- **Towns** are the economic backbone. Each town has a population tier (Town → Monumental City), a terrain identity, and a support system: if a town goes unfed, coin income pauses until support recovers. Coastal Town is a separate stackable modifier that improves coin and manpower while coastal geography constrains its support space.
 
 ### Territory and Combat
 

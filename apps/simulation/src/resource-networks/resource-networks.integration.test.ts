@@ -53,17 +53,17 @@ describe("resource networks in the real runtime", () => {
     expect(status("TOWN").used).toMatchObject({ PRECURSOR_SALVAGE: 1, LUXURY_BIOTA: 0 });
     expect(status("CITY").used.LUXURY_BIOTA).toBe(1);
   });
-  it("an unruly Metropolis without biota gives Town manpower and shows the shortfall", () => {
+  it("an unruly Monumental City without biota gives Town manpower and shows the shortfall", () => {
     const unruly = player(fixture(false, () => boundary, 0, techIds, false, undefined, "METROPOLIS"));
     const town = player(fixture(false, () => boundary, 0, techIds, false, undefined, "TOWN"));
     expect(unruly.manpowerCap).toBe(town.manpowerCap);
     expect(unruly.manpowerRegenPerMinute).toBeCloseTo(town.manpowerRegenPerMinute!);
     expect(unruly.manpowerBreakdown?.cap.find(row => row.label === "Unruly town, short of biota (1)")?.amount).toBe(-(1350 - 300));
   });
-  it("one developed biota site (2 of a Metropolis's 6 slots) lifts it a third of the way from Town to Metropolis manpower", () => {
+  it("one developed biota site (2 of a Monumental City's 6 slots) lifts it a third of the way from Town to Monumental City manpower", () => {
     const supplied = player(fixture(true, () => boundary, 0, techIds, false, undefined, "METROPOLIS"));
     const unruly = player(fixture(false, () => boundary, 0, techIds, false, undefined, "METROPOLIS"));
-    // Town 300, Metropolis 1350: 2/6 of the 1050 gap, plus the Depot's capacity bonus, which scales with the town's working capacity.
+    // Town 300, Monumental City 1350: 2/6 of the 1050 gap, plus the Depot's capacity bonus, which scales with the town's working capacity.
     expect(supplied.manpowerCap! - unruly.manpowerCap!).toBeGreaterThanOrEqual(350);
     expect(supplied.manpowerBreakdown?.cap.find(row => row.label === "Unruly town, short of biota (1)")?.amount).toBe(-700);
   });

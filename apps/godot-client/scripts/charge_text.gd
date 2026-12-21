@@ -13,8 +13,8 @@ const KIND_LABEL := {
 }
 const RARITY_LABEL := {"COMMON": "Common", "RARE": "Rare", "MYTHIC": "Mythic"}
 const LEGACY_DOMAIN := {"COMMON": 1, "RARE": 2, "MYTHIC": 4}
-const TIER_LABEL := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great City", "METROPOLIS": "Metropolis"}
-const TIER_BY_SIZE := ["", "Settlement", "Town", "City", "Great City", "Metropolis"]
+const TIER_LABEL := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great City", "METROPOLIS": "Monumental City"}
+const TIER_BY_SIZE := ["", "Settlement", "Town", "City", "Great City", "Monumental City"]
 const GARRISON_SHARE := 0.75
 const METROPOLIS_COUNT := 3
 const KEPT := 2
@@ -52,7 +52,7 @@ static func title_for(kind: String, targets: Array) -> String:
 		"CHARTER": return "Road of %s and %s" % [first, second]
 		"SEAT": return "Seat of %s" % first
 		"CORRECTION": return "The Correction of %s" % styled(first)
-		"METROPOLIS": return "Three Metropolises of %s" % first
+		"METROPOLIS": return "Three Monumental Cities of %s" % first
 		"RELIC": return "A Concordance installation"
 	return first
 
@@ -71,7 +71,7 @@ static func objective(charge: Dictionary) -> String:
 		"DESERT", "TUNDRA": return "Garrison %d%% of %s." % [int(roundf(GARRISON_SHARE * 100.0)), first if first != "" else "the region"]
 		"RELIC": return "Garrison the Concordance installation." if first != "" else "Find the Concordance installation's beacon in the marked area, then garrison it."
 		"CORRECTION": return "Capture and garrison an AFC founded by %s, and hold it to the end of the contest." % styled(first if first != "" else "the rival")
-		"METROPOLIS": return "Hold %d towns on %s and grow each one to a Metropolis." % [METROPOLIS_COUNT, first if first != "" else "the landmass"]
+		"METROPOLIS": return "Hold %d towns on %s and grow each one to a Monumental City." % [METROPOLIS_COUNT, first if first != "" else "the landmass"]
 	return ""
 
 
@@ -107,7 +107,7 @@ static func progress(charge: Dictionary) -> String:
 				return "%s's AFC garrisoned" % house
 			return "%s's AFC lost" % house if charge.get("lostAt") != null else "%s's AFC: not garrisoned" % house
 		"METROPOLIS":
-			return "%d of %d Metropolises held" % [size, METROPOLIS_COUNT]
+			return "%d of %d Monumental Cities held" % [size, METROPOLIS_COUNT]
 	return ""
 
 

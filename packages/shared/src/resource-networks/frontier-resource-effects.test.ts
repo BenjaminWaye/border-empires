@@ -5,7 +5,7 @@ import {
 } from "./frontier-resource-effects.js";
 
 describe("sedative biota", () => {
-  it("needs more slots at each tier than the one before: City 1, Great City 3, Metropolis 6", () => {
+  it("needs more slots at each tier than the one before: City 1, Great City 3, Monumental City 6", () => {
     expect((["SETTLEMENT", "TOWN", "CITY", "GREAT_CITY", "METROPOLIS"] as const).map(biotaSlotsNeededForTier)).toEqual([0, 0, 1, 3, 6]);
   });
   it("works as the highest tier, up to its real one, whose biota need its slots meet", () => {

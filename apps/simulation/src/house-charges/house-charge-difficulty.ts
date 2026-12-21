@@ -14,7 +14,7 @@ export const HOUSE_CHARGE_FIXED_EFFORT: Readonly<Partial<Record<HouseChargeKind,
   RELIC: 9,
   /** Taking and garrisoning a fortified AFC from a rival House. */
   CORRECTION: 60,
-  /** Holding three towns on one landmass and growing each to Metropolis. */
+  /** Holding three towns on one landmass and growing each to Monumental City. */
   METROPOLIS: 120
 };
 /** Charter: both towns must reach Town tier, on top of the road itself. */

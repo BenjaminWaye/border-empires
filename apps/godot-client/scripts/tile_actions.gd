@@ -26,7 +26,7 @@ const PROJECT_POWERS := {
 	"AEGIS_DOME": ["Aegis Lock", "AEGIS_LOCK", "Free • 15m regional lockdown • 60m cooldown"],
 	"ASTRAL_DOCK": ["Launch Satellite", "ASTRAL_DOCK_LAUNCH", "full-map vision for 24h • wait for current satellite to come down before relaunching"],
 }
-const GROWTH_LABELS := {"TOWN": "Upgrade Settlement to Town", "CITY": "Upgrade Town to City", "GREAT_CITY": "Upgrade City to Great City", "METROPOLIS": "Upgrade Great City to Metropolis"}
+const GROWTH_LABELS := {"TOWN": "Upgrade Settlement to Town", "CITY": "Upgrade Town to City", "GREAT_CITY": "Upgrade City to Great City", "METROPOLIS": "Upgrade Great City to Monumental City"}
 ## Counterphase Emitter (AFC Oracle IV) and Resonance Hijack (Oracle V): id -> [domain, label, description].
 const TOWER_SUPPRESSION := {
 	"suppress_tower": ["afc-oracle-4", "Suppress Aether Tower", "Disable casting and shielding for 5 minutes, opening it to Resonance Hijack. Uses 1 of your tower's shots; Aegis Domes block it."],

@@ -24,7 +24,7 @@ type Town = NonNullable<Tile["town"]>;
 const TIER_LABELS: Record<string, string> = {
   CITY: "City tier",
   GREAT_CITY: "Great City tier",
-  METROPOLIS: "Metropolis tier"
+  METROPOLIS: "Monumental City tier"
 };
 
 const percent = (value: number): string => `${value >= 0 ? "+" : "−"}${Math.abs(Math.round(value))}%`;

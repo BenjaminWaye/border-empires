@@ -4,7 +4,7 @@ extends RefCounted
 ## layer and the panel (client-house-charges-map.ts, -landmass.ts): the
 ## explored tiles of a Survey, desert or tundra area (garrisoned, own frontier,
 ## or land the player does not hold), the explored landmass and towns of a Three
-## Metropolises charge, the area's outline, and the point markers. Only tiles
+## Monumental Cities charge, the area's outline, and the point markers. Only tiles
 ## the player has explored are ever returned (progressive reveal).
 
 const MAX_TINT_TILES := 4000
@@ -81,7 +81,7 @@ static func edges(tiles: Array, w: int, h: int) -> Array:
 	return out
 
 
-# ---- Three Metropolises: the explored landmass ----------------------------
+# ---- Three Monumental Cities: the explored landmass ----------------------------
 
 static func island_id(charge: Dictionary) -> String:
 	var targets: Array = charge["targets"]

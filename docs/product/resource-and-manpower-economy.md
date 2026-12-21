@@ -94,7 +94,7 @@ defines what these systems mean in the fiction; follow the
   flag's owner gets nothing back and barbarian captors gain nothing
   (`apps/simulation/src/muster-capture/`).
 - Town cap / regeneration by tier: Settlement 150 / 150÷720 per minute, Town
-  300 / 300÷720, City 450 / 450÷720, Great City 750 / 750÷720, Metropolis
+  300 / 300÷720, City 450 / 450÷720, Great City 750 / 750÷720, Monumental City
   1,350 / 1,350÷720. Terrain can adjust these values at runtime.
 - Town regeneration weights: first five towns 100%, next ten 50%, later towns
   20%. The global regeneration floor is 0.15/minute.
@@ -230,7 +230,7 @@ demand is across its consumers. Gold does not use this system.
 - A structure occupies its requirements from build start until removal
   completes, including while under construction or inactive. The full table is
   `STRUCTURE_SLOT_REQUIREMENTS`.
-- Town FOOD demand: Settlement 0, Town 4, City 5, Great City 6, Metropolis 7,
+- Town FOOD demand: Settlement 0, Town 4, City 5, Great City 6, Monumental City 7,
   before applicable waivers.
 - A synthesizer in `SYNTHESIZE` mode supplies its resource; in `EXCHANGE`
   mode it is a slot consumer. Check mode before treating converters alike.
@@ -301,12 +301,12 @@ buildings and no per-building slot caps. Formulas live in
 
 **Sedative biota (large towns' manpower).** Each developed biota site supplies 2
 biota slots. Each tier needs more than the one before (`BIOTA_SLOTS_BY_TIER`):
-a City needs 1 slot, a Great City 3, a Metropolis 6; Settlements and Towns need
+a City needs 1 slot, a Great City 3, a Monumental City 6; Settlements and Towns need
 none. A town above Town tier gives a Town's manpower cap, manpower regen and
 Coin with no biota, its own tier's with all of it, and in between in proportion
 to the share of its need met (`biotaShareMet`, `biotaAdjustedTownManpower` and
-`biotaBlend` in `biota-town-output.ts`): a Metropolis with 3 of 6 slots gives
-half-way from a Town's figures to a Metropolis's. Every slot counts, so a slot
+`biotaBlend` in `biota-town-output.ts`): a Monumental City with 3 of 6 slots gives
+half-way from a Town's figures to a Monumental City's. Every slot counts, so a slot
 is never wasted between tiers. Town Coin blends the tier's population
 multiplier (`townGoldPerMinuteForPlayer`'s `biotaShare`; the login snapshot
 reads the exported `manpowerBreakdown.biotaTowns`). A town's own

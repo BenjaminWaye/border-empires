@@ -3,7 +3,7 @@ import { terrainAdjustedTownManpower } from "@border-empires/shared";
 import { townBiotaLineHtml } from "./client-town-biota-line.js";
 
 describe("townBiotaLineHtml", () => {
-  it("reports a partly supplied Metropolis's share and the manpower it loses", () => {
+  it("reports a partly supplied Monumental City's share and the manpower it loses", () => {
     const line = townBiotaLineHtml("4,4", "METROPOLIS", [{ tileKey: "4,4", received: 3, needed: 6, manpowerTier: "GREAT_CITY" }], {})!;
     const gap = terrainAdjustedTownManpower("METROPOLIS", undefined).cap - terrainAdjustedTownManpower("TOWN", undefined).cap;
     expect(line).toContain("50% of need met");
