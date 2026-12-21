@@ -375,7 +375,9 @@ export const buildGatewayHttpRoutesDeps = (app: FastifyInstance, ctx: BuildGatew
               (await hydrateCurrentSeasonSummaryDisplayNames(await ctx.simulationClient.getCurrentSeasonSummary(), ctx.profileStore))
                 .overall,
             growthBaselineStore: ctx.growthBaselineStore,
-            observeActivityApiPayloadBytes: ctx.gatewayMetrics.observeActivityApiPayloadBytes
+            observeActivityApiPayloadBytes: ctx.gatewayMetrics.observeActivityApiPayloadBytes,
+            // The daily story's Worldbreaker Shot headline (daily-story-worldbreaker.ts).
+            listWorldbreakerStrikesSince: (sinceMs: number) => ctx.sovereignSiegeEngineStrikeStore.listSince(sinceMs)
           }
         }
       : {})

@@ -204,7 +204,8 @@ export type DailyStoryEventType =
   | "STRONGEST_EMPIRE"
   | "FIERCEST_ATTACKER"
   | "TOUGHEST_TARGET"
-  | "MILITARY_BUILDUP";
+  | "MILITARY_BUILDUP"
+  | "WORLDBREAKER_SHOT";
 
 export type DailyStoryEvent = {
   type: DailyStoryEventType;

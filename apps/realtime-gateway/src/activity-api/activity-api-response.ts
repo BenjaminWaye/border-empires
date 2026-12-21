@@ -11,6 +11,7 @@ import type { SocialStoreSnapshot } from "../social-store/social-store.js";
 import type { PlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import { buildPlayerNameResolver } from "./activity-api-player-names.js";
 import { buildDailyStory } from "./daily-story.js";
+import type { WorldbreakerStrikeInput } from "./daily-story-worldbreaker.js";
 import { computePlayerGrowth } from "./player-growth.js";
 import { activeAlliancesView, allianceBreaksView, truceWatchView } from "./social-activity-views.js";
 
@@ -19,6 +20,8 @@ export const buildActivityApiResponse = async (input: {
   socialSnapshot: SocialStoreSnapshot;
   powerScore: LeaderboardOverallEntry[];
   growthBaselineStore: PlayerGrowthBaselineStore;
+  /** The last day's Sovereign Siege Engine strikes; only the daily story reads them. */
+  worldbreakerStrikes?: readonly WorldbreakerStrikeInput[];
   now?: number;
 }): Promise<ActivityApiResponse> => {
   const now = input.now ?? Date.now();
@@ -95,6 +98,7 @@ export const buildActivityApiResponse = async (input: {
         toughestTarget24h,
         topMilitaryBuilder24h,
         growth,
+        ...(input.worldbreakerStrikes ? { worldbreakerStrikes: input.worldbreakerStrikes } : {}),
         now
       },
       nameFor
