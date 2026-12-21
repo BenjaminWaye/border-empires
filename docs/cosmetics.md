@@ -293,7 +293,9 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
   silhouette is stitched on muster flags through the same atlas (now 4×5
   cells).
 - **Gilded** (owner request 2026-12-16, "make the paid ones even more
-  premium"). `client-house-crest-gilded.ts`; every HUD emblem gets this
+  premium"). This covers the eight crests above; the six aether crests that
+  can also be found in waystations are drawn plainly (see
+  [Found in waystations](#found-in-waystations)). `client-house-crest-gilded.ts`; every HUD emblem gets this
   through `crestSvg`, so it shows wherever the House's emblem does:
   - **Cast as a gold relic** (`client-house-crest-relic.ts`, maths in
     `client-house-crest-relic-shade.ts`). Each part of the crest is
@@ -372,6 +374,45 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
   changed its crest this contest can buy one now and wear it from the next
   contest. The gallery says so.
 
+## Found in waystations
+
+Owner decisions, 2026-12-21. A cheap tier of looks from the aether age, at
+least one in every slot, each sold for USD 0.99 and also given out now and
+then by waystations (`packages/shared/src/cosmetics/waystation-cosmetics.ts`;
+catalogue entries carry `waystationDrop: true`).
+
+| Slot | Looks |
+| --- | --- |
+| Crest | World Engine, Aether lance, Starship, Comet, Reactor core, Nova |
+| Muster standard | Aether circuit standard, Warp chevron standard |
+| Ancillaries | Void plate, Chrome vanguard |
+
+- **Drawn plainly.** The six crests are drawn like the free crests, not gilded:
+  the gilded relics stay the richest crests. The standards and ancillary skins
+  are simpler than the High-noble standard and the Lancet guard, which stay the
+  Count's.
+- **The drop.** When a player opens a waystation, they keep the waystation's
+  own reward and may also be given one of these looks for good. The chance is
+  5% (`WAYSTATION_COSMETIC_DROP_CHANCE`); the first waystation an account opens
+  after this shipped always drops one, so every player learns these looks exist.
+  At most two drops per account per Sector Contest
+  (`WAYSTATION_COSMETIC_DROPS_PER_CONTEST`). Only a look the account does not
+  own drops; an account that owns them all gets nothing extra. AI Houses never
+  get a drop. A guest does: a guest's account keeps its id when the player
+  saves their empire, so the look is kept, and the guest is told to save their
+  empire to keep it. The player is told on the waystation's reward card
+  (`client-waystation-cosmetic-found.ts`), or by a "Found: <look>" marker on
+  the tile when no card shows.
+- **Server side only.** The gateway decides and grants
+  (`apps/realtime-gateway/src/waystation-cosmetic-drop/`): the roll and the
+  pick are a hash of the contest, the account, the waystation and the moment it
+  was opened, and the grant reference is `waystation:<contest>:<x>,<y>`, so a
+  repeated event can never grant twice. An activation the gateway first sees
+  more than 10 minutes after it happened is ignored. No client message can ask
+  for a drop; the client is only told `COSMETIC_FOUND` afterwards.
+- **Not a loot box.** Nothing random is ever sold: the random drop is free,
+  and a bought look is always the look you chose.
+
 ## Ownership and selection
 
 - The account key is the gateway player id, which is the same in every Sector
@@ -403,6 +444,8 @@ client message reaches either.
   bindings (409 `no_player` if the account has never played here), and the order
   id as `grantRef`. A grant is idempotent; a revoke takes back only cosmetics
   granted under that `grantRef`, never one the account owned before.
+- **Waystation drops:** the gateway grants a found look itself, with the
+  grant reference `waystation:<contest>:<x>,<y>` (see "Found in waystations").
 - **Testing and support:** `POST /admin/cosmetics/grant` and
   `POST /admin/cosmetics/revoke`, body `{"playerId", "cosmeticId", "grantRef"?}`,
   and `POST /admin/cosmetics/grant-product`, body

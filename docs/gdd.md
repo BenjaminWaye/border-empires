@@ -318,6 +318,13 @@ product, including paid Houses.
   a tile, a gilded crest rises over that ground in a burst of its stone's
   colour, seen by the rival who lost it (2026-12-16).
   Details: [`cosmetics.md`](cosmetics.md#paid-crests).
+- **Looks found in waystations** (owner decisions, 2026-12-21). A cheap tier
+  of aether-age looks in every slot (six crests, two muster standards, two
+  ancillary skins), each sold for USD 0.99 and not drop-only. Opening a
+  waystation keeps its normal reward and has a 5% chance to also give one of
+  these looks the account lacks, at most two per contest; an account's first
+  waystation after launch always gives one. AI Houses never get one.
+  Details: [`cosmetics.md`](cosmetics.md#found-in-waystations).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects
   the money but does not file sales tax or VAT for the owner; registration and
