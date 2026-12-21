@@ -3,6 +3,8 @@ import { displayNameForOwnershipChange } from "../runtime/runtime-ownership-chan
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import type { RuntimeStructureCommandContext } from "../runtime-structure-command-handlers.js";
 import { emitRecoveryState, cancelAfcReplacement } from "./afc-recovery.js";
+// The regain side of the AFC tile-change hooks: a regained AFC raises the manpower cap, not the pool.
+export { withAfcRegainManpowerHold } from "./afc-regain-manpower.js";
 
 type AfcLossState = Pick<RuntimeState, "afcGlobalLosses" | "players">;
 type AfcLossContext = Pick<RuntimeStructureCommandContext, "summaryForPlayer" | "now" | "playerManpowerCap" | "emitEvent" | "emitPlayerStateUpdate">;

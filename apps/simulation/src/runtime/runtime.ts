@@ -1,7 +1,7 @@
 import { withdrawAndRedeploy } from "../afc-owned-site/afc-withdraw.js";
 import { createAfcRecoveryTicker } from "../afc-owned-site/afc-recovery-ticker.js";
 import { createVisibleStateContext } from "./runtime-visible-state-context.js";
-import { createAfcTileObserver, preserveAfclessReserves } from "../afc-owned-site/afc-loss.js";
+import { createAfcTileObserver, preserveAfclessReserves, withAfcRegainManpowerHold } from "../afc-owned-site/afc-loss.js";
 import { defaultScheduleAfter } from "./runtime-default-schedule-after.js";
 import { createRuntimeResourceSupply, passiveIncomeSupply, tradedSupplyHooks } from "../resource-supply-trades/runtime-resource-supply-bridge.js";
 import { dormantContributorTiles, cachedResourceSlots, cachedResourceDemand, cachedResourceDormancy, type RuntimeResourceSlotsContext } from "../resource-supply-trades/runtime-resource-slots.js";
@@ -1700,7 +1700,7 @@ export class SimulationRuntime {
     this.state.tiles.set(tileKey, tile);
     this.relicMapHintIndex.refresh(tileKey, tile);
     this.snapshotTileCache.set(tileKey, mapTile(tile));
-    this.applyTileToPlayerSummaries(tileKey, tile);
+    withAfcRegainManpowerHold(() => (this.manpowerReady ? this.manpowerEconomyContext() : undefined), previous, tile, () => this.applyTileToPlayerSummaries(tileKey, tile));
     this.planetaryDefenseCamps.onTileWrite(tileKey, tile, previous?.ownerId !== tile.ownerId);
     this.resourceSupply?.sourceDidChange(previous, tile);
     if (!sameOwner) {
