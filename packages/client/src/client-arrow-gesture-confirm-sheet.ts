@@ -13,7 +13,7 @@ import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMar
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnLine, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
-import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, NO_LAND_ROUTE_REASON } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -111,7 +111,9 @@ export const showArrowGestureConfirmSheet = (
   const heldInFlag = originMuster?.ownerId === state.me ? originMuster.amount : 0;
   // The march's whole draw against the pool, and Integrity once the target and the claims on the way are owned.
   const poolNeed = (commitManpower: number): number => marchPoolNeed(commitManpower, heldInFlag, claimPrices);
-  const integrityLine = integrityAfterCaptureLine(state, [...claimTiles, target]);
+  // Integrity counts every tile the march would own: claims, the enemy tiles it fights through, and the target.
+  const enemyOnLine = enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor);
+  const integrityLine = integrityAfterCaptureLine(state, [...claimTiles, ...enemyOnLine.map(({ x, y }) => ({ x, y })), target]);
   const noClaimPrice = expandManpowerCostForTarget(state, target);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
@@ -144,7 +146,7 @@ export const showArrowGestureConfirmSheet = (
     cap: Math.max(floor, state.manpowerCap),
     mode: "slider",
     describe: (commitManpower) => {
-      if (routeSteps === undefined) return NO_LAND_ROUTE_REASON;
+      if (routeSteps === undefined) return "Odds unknown without a route";
       // Runs on open and every refresh tick: keep the server odds fresh and
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
@@ -161,7 +163,7 @@ export const showArrowGestureConfirmSheet = (
             integrityLine,
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))
           ),
-    goGate: (commitManpower) => marchGoGate(routeSteps, poolNeed(commitManpower), state.manpower),
+    goGate: () => marchGoGate(routeSteps),
     onChange: (commitManpower) => {
       if (routeSteps !== undefined) paint(commitManpower);
     },

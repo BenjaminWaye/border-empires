@@ -12,9 +12,12 @@
 // Counting every unknown tile as land let the flood slip round a strait
 // through unscouted ocean, so a beach across water was offered at 100% and
 // the march stopped with "No land route" after Go (Playtest Run 7, Day 15).
-// Before a world seed is set (unit tests) unknown tiles stay passable.
+// Only seeded sea blocks an unknown tile: mountains can be cleared at runtime
+// (REMOVE_MOUNTAIN, an AFC landing footprint), so a seeded mountain in fog may
+// be open ground on the server. Before a world seed is set (unit tests)
+// unknown tiles stay passable.
 
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, terrainAt, worldSeedWasSet } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 export type MarchRouteState = Pick<ClientState, "me" | "tiles" | "dockPairs" | "activeAetherBridges">;
@@ -69,8 +72,8 @@ export const marchRouteStepsFromTarget = (
   const visit = (x: number, y: number, nextSteps: number): void => {
     const key = keyOf(x, y);
     if (steps.has(key)) return;
-    const terrain = state.tiles.get(key)?.terrain ?? (seeded ? terrainAt(x, y) : undefined);
-    if (terrain !== undefined && terrain !== "LAND") return;
+    const known = state.tiles.get(key)?.terrain;
+    if (known !== undefined ? known !== "LAND" : seeded && isSeaTerrain(terrainAt(x, y))) return;
     steps.set(key, nextSteps);
     visitor?.reached(key, nextSteps);
     if (nextSteps < maxSteps) queue.push({ x, y, steps: nextSteps });

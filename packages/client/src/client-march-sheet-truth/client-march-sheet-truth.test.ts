@@ -3,7 +3,7 @@ import { createInitialState, type ClientState } from "../client-state/client-sta
 import type { Tile } from "../client-types.js";
 import {
   NO_LAND_ROUTE_REASON,
-  SPEND_ALL_LABEL,
+  SEND_ANYWAY_LABEL,
   integrityAfterCaptureLine,
   marchGoGate,
   marchPoolLine,
@@ -39,15 +39,15 @@ describe("marchRouteSteps", () => {
 });
 
 describe("marchGoGate", () => {
-  it("blocks Go outright with no land route", () => {
-    expect(marchGoGate(undefined, 60, 1_000)).toEqual({ reason: NO_LAND_ROUTE_REASON });
+  it("holds Go behind Send anyway with no land route, and not otherwise", () => {
+    expect(marchGoGate(undefined)).toEqual({ reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL });
+    expect(marchGoGate(6)).toBeUndefined();
   });
 
   // Playtest Run 7 (pt-achiever, Day 15): an order that needed more than the pool drained all 3,276 MP and never
-  // arrived. Above the pool, Go waits for an explicit "Spend all".
-  it("asks for an explicit Spend all above the pool, and nothing within it", () => {
-    expect(marchGoGate(6, 3_500, 3_276)).toEqual({ reason: "Over pool by 224 MP", overrideLabel: SPEND_ALL_LABEL });
-    expect(marchGoGate(6, 3_276, 3_276)).toBeUndefined();
+  // arrived. The line says so; Go stays live because the flag also fills as the pool refills (review of #3361).
+  it("says may stop short above the pool", () => {
+    expect(marchPoolLine(3_500, 3_276)).toBe("Needs ~3,500 MP · pool 3,276 · may stop short");
   });
 
   it("totals the flag top-up and the claims on the way", () => {
@@ -78,6 +78,13 @@ describe("integrityAfterCaptureLine", () => {
     const state = withCounts(stateWith(block()));
     const tail = Array.from({ length: 12 }, (_, i) => ({ x: 14 + i, y: 10 }));
     expect(integrityAfterCaptureLine(state, tail)).toMatch(/^Integrity 100% → \d+%$/);
+  });
+
+  // Review of #3361: before the first PLAYER_UPDATE ownedT is unknown; the garrisoned count is no stand-in.
+  it("says nothing until the owned tile count is known", () => {
+    const state = Object.assign(stateWith(block()), { ownedT: undefined, settledT: 1, settledE: 4, defensibilityPct: 100 });
+    const tail = Array.from({ length: 12 }, (_, i) => ({ x: 14 + i, y: 10 }));
+    expect(integrityAfterCaptureLine(state, tail)).toBe("");
   });
 
   it("says nothing for a small change", () => {

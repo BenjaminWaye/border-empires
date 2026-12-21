@@ -13,7 +13,8 @@ import type { ClientState } from "../client-state/client-state.js";
 type Point = { x: number; y: number };
 
 export const NO_LAND_ROUTE_REASON = "No land route (water)";
-export const SPEND_ALL_LABEL = "Spend all, may stop short";
+/** Unscouted ground is judged by seeded terrain, which can differ from the live map, so the player may still send. */
+export const SEND_ANYWAY_LABEL = "Send anyway";
 /** Integrity drop (percentage points) that earns a line on the sheet. */
 export const INTEGRITY_WARN_DROP_PCT = 5;
 
@@ -30,7 +31,9 @@ const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const marchRouteSteps = (state: MarchRouteState, origin: Point, target: Point, nowMs = Date.now()): number | undefined => {
   const originKey = keyOf(wrap(origin.x, WORLD_WIDTH), wrap(origin.y, WORLD_HEIGHT));
   let doneAt: number | undefined;
-  const steps = marchRouteStepsFromTarget(state, target, nowMs, MUSTER_MARCH_MAX_ROUTE_STEPS, {
+  // The server floods two steps past the cap (muster-march-route-plan.ts); match it so the client never refuses
+  // a march the sim would take.
+  const steps = marchRouteStepsFromTarget(state, target, nowMs, MUSTER_MARCH_MAX_ROUTE_STEPS + 2, {
     reached: (key, reachedSteps) => {
       if (key === originKey && doneAt === undefined) doneAt = reachedSteps;
     },
@@ -43,24 +46,25 @@ export const marchRouteSteps = (state: MarchRouteState, origin: Point, target: P
 export const marchPoolNeed = (commitManpower: number, heldInFlag: number, claimPrices: readonly number[]): number =>
   Math.max(0, Math.ceil(commitManpower - heldInFlag)) + claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0);
 
-/** "Needs ~1,910 MP · pool 3,276": the march's whole draw against the pool. Empty without a known pool. */
-export const marchPoolLine = (need: number, pool: number | undefined): string =>
-  pool === undefined || !Number.isFinite(pool) ? "" : `Needs ~${need.toLocaleString("en-US")} MP · pool ${Math.floor(pool).toLocaleString("en-US")}`;
+/**
+ * "Needs ~1,910 MP · pool 3,276": the march's whole draw against the pool, with "may stop short" when it is more
+ * than the pool holds now. Not a gate: the flag also fills as the pool refills. Empty without a known pool.
+ */
+export const marchPoolLine = (need: number, pool: number | undefined): string => {
+  if (pool === undefined || !Number.isFinite(pool)) return "";
+  const line = `Needs ~${need.toLocaleString("en-US")} MP · pool ${Math.floor(pool).toLocaleString("en-US")}`;
+  return need > pool ? `${line} · may stop short` : line;
+};
 
 export type GoGate = { reason: string; overrideLabel?: string };
 
 /**
- * Why Go is held, or undefined when it isn't: no land route blocks it outright;
- * a draw above the pool needs the player's explicit "Spend all" (the flag fills
- * as the pool refills, but the claims on the way may run it dry first).
+ * Why Go is held, or undefined when it isn't: no land route found. The player can still send ("Send anyway"):
+ * unscouted ground is judged by seeded terrain, and the sim validates the order. The pool is not a gate: a
+ * commitment above it fills as manpower comes in (marchPoolLine says "may stop short").
  */
-export const marchGoGate = (routeSteps: number | undefined, need: number, pool: number | undefined): GoGate | undefined => {
-  if (routeSteps === undefined) return { reason: NO_LAND_ROUTE_REASON };
-  if (pool !== undefined && Number.isFinite(pool) && need > pool) {
-    return { reason: `Over pool by ${Math.ceil(need - pool).toLocaleString("en-US")} MP`, overrideLabel: SPEND_ALL_LABEL };
-  }
-  return undefined;
-};
+export const marchGoGate = (routeSteps: number | undefined): GoGate | undefined =>
+  routeSteps === undefined ? { reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL } : undefined;
 
 type IntegrityState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "defensibilityPct" | "ownedT" | "settledT" | "settledE">>;
 
@@ -104,7 +108,8 @@ export const openSidesDelta = (state: Pick<ClientState, "tiles" | "me">, capture
  * server's current value, so the left number matches the HUD.
  */
 export const integrityAfterCaptureLine = (state: IntegrityState, captured: readonly Point[]): string => {
-  const owned = state.ownedT ?? state.settledT;
+  // ownedT arrives with the first PLAYER_UPDATE; until then there is no honest "before" to compare with.
+  const owned = state.ownedT;
   const open = state.settledE;
   const garrisoned = state.settledT;
   if (owned === undefined || open === undefined || garrisoned === undefined || captured.length === 0) return "";

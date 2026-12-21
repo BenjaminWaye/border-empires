@@ -1,7 +1,7 @@
 // Holds the effort sheet's Go when the order can't work as quoted (Playtest
-// Run 7, PR 5): "No land route (water)" disables it outright; a reason with an
-// override label ("Spend all, may stop short") disables it until the player
-// presses that override. Re-checked on every refresh of the sheet.
+// Run 7, PR 5): a reason with no override disables it outright; a reason with
+// an override label ("Send anyway") disables it until the player presses that
+// override. Re-checked on every refresh; a new reason needs a new press.
 
 export type EffortGoGate = { reason: string; overrideLabel?: string };
 
@@ -31,6 +31,7 @@ export const wireGoGateSection = (root: HTMLElement, goBtn: HTMLButtonElement | 
   return {
     allowsGo,
     update: (gate) => {
+      if (gate?.reason !== current?.reason) overridden = false;
       current = gate;
       if (reasonEl) {
         reasonEl.textContent = gate?.reason ?? "";

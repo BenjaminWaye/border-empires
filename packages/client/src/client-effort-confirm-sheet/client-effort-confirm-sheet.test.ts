@@ -60,7 +60,7 @@ describe("showEffortConfirmSheet Go gate", () => {
       floor: 60,
       cap: 660,
       mode: "slider",
-      goGate: () => ({ reason: "Over pool by 60 MP", overrideLabel: "Spend all, may stop short" }),
+      goGate: () => ({ reason: "No land route (water)", overrideLabel: "Send anyway" }),
       onConfirm
     });
     const override = document.querySelector<HTMLButtonElement>("[data-effort-override]")!;

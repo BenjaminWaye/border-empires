@@ -11,7 +11,7 @@ vi.mock("./client-effort-confirm-sheet/client-effort-confirm-sheet.js", () => ({
 
 import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
 import { createInitialState, type ClientState } from "./client-state/client-state.js";
-import { NO_LAND_ROUTE_REASON, SPEND_ALL_LABEL } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+import { NO_LAND_ROUTE_REASON, SEND_ANYWAY_LABEL } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 
@@ -39,8 +39,9 @@ describe("March sheet: target across water", () => {
       }
       state.tiles.set(keyFor(20, 20), { x: 20, y: 20, terrain: "LAND", ownerId: "rival" });
     }, { x: 14, y: 20 }, { x: 20, y: 20 });
-    expect(sheet.describe!(60, "normal")).toBe(NO_LAND_ROUTE_REASON);
-    expect(sheet.goGate!(60, "normal")).toEqual({ reason: NO_LAND_ROUTE_REASON });
+    expect(sheet.describe!(60, "normal")).toBe("Odds unknown without a route");
+    // Held until the player presses Send anyway (seeded terrain can differ from the live map; the sim decides).
+    expect(sheet.goGate!(60, "normal")).toEqual({ reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL });
     // No server odds asked for a march that can't happen.
     expect(sendGameMessage).not.toHaveBeenCalled();
   });
@@ -55,14 +56,15 @@ describe("March sheet: target across water", () => {
 });
 
 // Playtest Run 7 (pt-achiever, Day 15): an order needing more than the pool spent all of it and stopped short.
+// Review of #3361: a commitment above the pool is a normal "fill over time" order, so it warns rather than gates.
 describe("March sheet: total over the pool", () => {
-  it("holds Go behind an explicit Spend all once commit plus claims pass the pool", () => {
+  it("says it may stop short once commit plus claims pass the pool, without holding Go", () => {
     const { sheet } = open((state) => {
       state.manpower = 100;
     });
     // 4 claims on the way at 10 each, plus a 120 commit: 160 against a pool of 100.
-    expect(sheet.note!(120, undefined)).toContain("Needs ~160 MP · pool 100");
-    expect(sheet.goGate!(120, undefined)).toEqual({ reason: "Over pool by 60 MP", overrideLabel: SPEND_ALL_LABEL });
-    expect(sheet.goGate!(60, "normal")).toBeUndefined();
+    expect(sheet.note!(120, undefined)).toContain("Needs ~160 MP · pool 100 · may stop short");
+    expect(sheet.goGate!(120, undefined)).toBeUndefined();
+    expect(sheet.note!(60, "normal")).not.toContain("may stop short");
   });
 });

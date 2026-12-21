@@ -82,24 +82,28 @@ const flagModeText = (tile: Tile | undefined): string => {
 /** Why no march was offered because mustering is still locked. */
 export const MUSTER_LOCKED_REASON = "Muster flags unlock once you meet an enemy";
 
-/** True when some owned land tile is within the straight-line march cap of `target`, route or not. */
-const ownedLandInMarchRange = (state: MarchAttackState, target: { x: number; y: number }): boolean => {
+/**
+ * True when some owned land tile that could raise a flag (not under siege, as marchAttackOptions requires) is
+ * within the straight-line march cap of `target`, route or not.
+ */
+const ownedLandInMarchRange = (state: MarchAttackState, target: { x: number; y: number }, nowMs: number): boolean => {
   for (const tile of state.tiles.values()) {
     if (tile.ownerId !== state.me || tile.terrain !== "LAND") continue;
+    if (ownTileSiegeAt(state, tile.x, tile.y, nowMs)) continue;
     if (musterMarchDistanceTiles(tile.x, tile.y, target.x, target.y) <= MUSTER_MARCH_MAX_DISTANCE_TILES) return true;
   }
   return false;
 };
 
 /** Why `options` holds no way to march, or undefined when there is one. */
-const marchUnavailableReason = (options: MarchAttackOptions, state: MarchAttackState, target: { x: number; y: number }): string | undefined => {
+const marchUnavailableReason = (options: MarchAttackOptions, state: MarchAttackState, target: { x: number; y: number }, nowMs: number): string | undefined => {
   if (options.flags.length === 0 && !isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)) return MUSTER_LOCKED_REASON;
   if (options.flags.length > 0 || options.newFlag) return undefined;
   const flagCount = [...state.tiles.values()].filter((t) => t.muster?.ownerId === state.me).length;
   if (flagCount >= state.musterFlagLimit) return `Muster flags full (${flagCount}/${state.musterFlagLimit}) and none can march here`;
   // Land in range but no route to it: water (or mountains) in the way, so say that rather than offer an attack
   // whose march would stop with "No land route" after Go (Playtest Run 7, PR 5).
-  return ownedLandInMarchRange(state, target)
+  return ownedLandInMarchRange(state, target, nowMs)
     ? NO_LAND_ROUTE_REASON
     : `No muster flag or owned tile within march range (${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles)`;
 };
@@ -119,7 +123,7 @@ export const buildMarchAttackActions = (
   if (!tile.ownerId || tile.ownerId === state.me) return { rows: [] };
   if (state.activeTruces.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs)) return { rows: [] };
   const options = marchAttackOptions(state, tile, nowMs);
-  const unavailableReason = marchUnavailableReason(options, state, tile);
+  const unavailableReason = marchUnavailableReason(options, state, tile, nowMs);
   if (unavailableReason) return { rows: [], unavailableReason };
   // A march here already stopped for want of a land route (MusterState.marchStopped): the same Go would only stop
   // again, so say why instead of offering it (round 2, pt-oldphone: three Go presses, nothing ever marched).
@@ -162,7 +166,7 @@ export const buildMarchToAction = (
   nowMs = Date.now()
 ): { action: TileActionDef; locked: boolean } => {
   const options = marchAttackOptions(state, target, nowMs);
-  const reason = marchUnavailableReason(options, state, target);
+  const reason = marchUnavailableReason(options, state, target, nowMs);
   const detail =
     options.flags.length > 0
       ? "Pick one of your nearby muster flags, or a tile of your land to raise a new flag on, to march from."
