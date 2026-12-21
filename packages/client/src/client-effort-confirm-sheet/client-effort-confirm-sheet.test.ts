@@ -35,3 +35,40 @@ describe("showEffortConfirmSheet styling hooks", () => {
     expect(document.querySelector("[data-effort-value]")!.textContent).toBe("120");
   });
 });
+
+// Playtest Run 7, PR 5: Go had no disabled state, so a march with no land route or over the pool still went.
+describe("showEffortConfirmSheet Go gate", () => {
+  afterEach(() => hideEffortConfirmSheet());
+
+  const goBtn = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>("[data-effort-go]")!;
+
+  it("disables Go, with the reason, while the gate holds and has no override", () => {
+    const onConfirm = vi.fn();
+    showEffortConfirmSheet({ title: "Commit march", floor: 60, cap: 660, mode: "slider", goGate: () => ({ reason: "No land route (water)" }), onConfirm });
+    expect(goBtn().disabled).toBe(true);
+    expect(document.querySelector("[data-effort-gate]")?.textContent).toBe("No land route (water)");
+    expect(document.querySelector<HTMLElement>("[data-effort-override]")?.hidden).toBe(true);
+    goBtn().click();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("enables Go once the player presses the override", () => {
+    const onConfirm = vi.fn();
+    showEffortConfirmSheet({
+      title: "Commit march",
+      floor: 60,
+      cap: 660,
+      mode: "slider",
+      goGate: () => ({ reason: "Over pool by 60 MP", overrideLabel: "Spend all, may stop short" }),
+      onConfirm
+    });
+    const override = document.querySelector<HTMLButtonElement>("[data-effort-override]")!;
+    expect(override.hidden).toBe(false);
+    expect(goBtn().disabled).toBe(true);
+    override.click();
+    expect(goBtn().disabled).toBe(false);
+    goBtn().click();
+    expect(onConfirm).toHaveBeenCalledWith(60, "normal");
+  });
+});

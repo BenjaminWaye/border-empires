@@ -66,6 +66,18 @@ describe("Launch Attack effort sheet", () => {
     expect(attackCommitForTarget(state, 1, 0)).toBe(floorOf(tile) * 2);
   });
 
+  // Playtest Run 7 (pt-predator, Days 13-14): the town's Launch Attack stopped at Double (45%) with no slider,
+  // while the flag sheet had one. Both sheets now give the same effort control.
+  it("gives a single target the effort slider past Double, as the march sheet has", () => {
+    const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
+    state.manpowerCap = 5_000;
+    const tile = state.tiles.get("1,0")!;
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
+    const slider = document.querySelector<HTMLInputElement>("[data-effort-slider]");
+    expect(slider).not.toBeNull();
+    expect(Number(slider!.max)).toBeGreaterThan(floorOf(tile) * 2);
+  });
+
   // Playtest Run 6 (pt-warlord, pt-predator): players attacked without knowing what it cost.
   it("says what the attack spends, the nearby towns it may stall and the launch tile at risk, before Go", () => {
     const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);

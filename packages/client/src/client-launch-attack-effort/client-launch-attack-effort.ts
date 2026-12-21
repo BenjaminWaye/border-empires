@@ -34,6 +34,7 @@ import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, typ
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
@@ -146,9 +147,9 @@ export const promptAttackEffortForTarget = (
     ...warSubtitle(state, [tile.ownerId]),
     floor,
     cap: Math.max(floor, state.manpowerCap),
-    // Presets only: Normal / Extra / Double read at a glance; the cost and
-    // win chance on the line below say what each buys.
-    mode: "presets",
+    // The same slider the March sheet has (Playtest Run 7, PR 5): presets alone
+    // stopped at Double (45%) while the flag sheet's slider reached 88%.
+    mode: "slider",
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
@@ -162,7 +163,8 @@ export const promptAttackEffortForTarget = (
         attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
-        attackFlagFillNote(state, origin, tile, commitManpower)
+        attackFlagFillNote(state, origin, tile, commitManpower),
+        integrityAfterCaptureLine(state, [tile])
       ),
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;

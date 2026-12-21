@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from "vitest";
+import type { EffortConfirmSheetOptions } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
+
+const sheets: EffortConfirmSheetOptions[] = [];
+vi.mock("./client-effort-confirm-sheet/client-effort-confirm-sheet.js", () => ({
+  showEffortConfirmSheet: (options: EffortConfirmSheetOptions) => {
+    sheets.push(options);
+    return { close: vi.fn() };
+  }
+}));
+
+import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
+import { createInitialState, type ClientState } from "./client-state/client-state.js";
+import { NO_LAND_ROUTE_REASON, SPEND_ALL_LABEL } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+
+const keyFor = (x: number, y: number): string => `${x},${y}`;
+
+const open = (setup: (state: ClientState) => void, origin = { x: 1, y: 1 }, target = { x: 6, y: 1 }) => {
+  sheets.length = 0;
+  const state = createInitialState();
+  state.me = "me";
+  state.manpowerCap = 5_000;
+  state.tiles.set(keyFor(origin.x, origin.y), { x: origin.x, y: origin.y, terrain: "LAND", ownerId: "me" });
+  setup(state);
+  const sendGameMessage = vi.fn(() => true);
+  showArrowGestureConfirmSheet(state, origin, target, keyFor, { sendGameMessage, pushFeed: vi.fn(), renderHud: vi.fn() });
+  return { sheet: sheets[0]!, sendGameMessage };
+};
+
+// Playtest Run 7 (pt-oldphone, Day 15; pt-predator, Day 12): the march sheet quoted "Win chance 100%" and a cost for a
+// target across water, and Go was live; the march stopped with "No land route" once the flag had filled.
+describe("March sheet: target across water", () => {
+  it("says there is no land route, quotes no odds and holds Go", () => {
+    const { sheet, sendGameMessage } = open((state) => {
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) state.tiles.set(keyFor(20 + dx, 20 + dy), { x: 20 + dx, y: 20 + dy, terrain: "SEA" });
+        }
+      }
+      state.tiles.set(keyFor(20, 20), { x: 20, y: 20, terrain: "LAND", ownerId: "rival" });
+    }, { x: 14, y: 20 }, { x: 20, y: 20 });
+    expect(sheet.describe!(60, "normal")).toBe(NO_LAND_ROUTE_REASON);
+    expect(sheet.goGate!(60, "normal")).toEqual({ reason: NO_LAND_ROUTE_REASON });
+    // No server odds asked for a march that can't happen.
+    expect(sendGameMessage).not.toHaveBeenCalled();
+  });
+
+  it("lets Go through over land within the pool", () => {
+    const { sheet } = open((state) => {
+      state.manpower = 1_000;
+    });
+    expect(sheet.goGate!(60, "normal")).toBeUndefined();
+    expect(sheet.note!(60, "normal")).toContain("Needs ~");
+  });
+});
+
+// Playtest Run 7 (pt-achiever, Day 15): an order needing more than the pool spent all of it and stopped short.
+describe("March sheet: total over the pool", () => {
+  it("holds Go behind an explicit Spend all once commit plus claims pass the pool", () => {
+    const { sheet } = open((state) => {
+      state.manpower = 100;
+    });
+    // 4 claims on the way at 10 each, plus a 120 commit: 160 against a pool of 100.
+    expect(sheet.note!(120, undefined)).toContain("Needs ~160 MP · pool 100");
+    expect(sheet.goGate!(120, undefined)).toEqual({ reason: "Over pool by 60 MP", overrideLabel: SPEND_ALL_LABEL });
+    expect(sheet.goGate!(60, "normal")).toBeUndefined();
+  });
+});

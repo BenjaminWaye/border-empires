@@ -12,6 +12,7 @@ import { handleArrowGestureConfirm, type ArrowGestureConfirmDeps } from "../clie
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { marchStoppedFlagFor } from "./client-march-stopped.js";
+import { NO_LAND_ROUTE_REASON } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
 import { attackEnRouteRow, hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
@@ -81,13 +82,25 @@ const flagModeText = (tile: Tile | undefined): string => {
 /** Why no march was offered because mustering is still locked. */
 export const MUSTER_LOCKED_REASON = "Muster flags unlock once you meet an enemy";
 
+/** True when some owned land tile is within the straight-line march cap of `target`, route or not. */
+const ownedLandInMarchRange = (state: MarchAttackState, target: { x: number; y: number }): boolean => {
+  for (const tile of state.tiles.values()) {
+    if (tile.ownerId !== state.me || tile.terrain !== "LAND") continue;
+    if (musterMarchDistanceTiles(tile.x, tile.y, target.x, target.y) <= MUSTER_MARCH_MAX_DISTANCE_TILES) return true;
+  }
+  return false;
+};
+
 /** Why `options` holds no way to march, or undefined when there is one. */
-const marchUnavailableReason = (options: MarchAttackOptions, state: MarchAttackState): string | undefined => {
+const marchUnavailableReason = (options: MarchAttackOptions, state: MarchAttackState, target: { x: number; y: number }): string | undefined => {
   if (options.flags.length === 0 && !isMusterUnlocked(state.authEmail, state.bridgeDebugSeasonId)) return MUSTER_LOCKED_REASON;
   if (options.flags.length > 0 || options.newFlag) return undefined;
   const flagCount = [...state.tiles.values()].filter((t) => t.muster?.ownerId === state.me).length;
-  return flagCount >= state.musterFlagLimit
-    ? `Muster flags full (${flagCount}/${state.musterFlagLimit}) and none can march here`
+  if (flagCount >= state.musterFlagLimit) return `Muster flags full (${flagCount}/${state.musterFlagLimit}) and none can march here`;
+  // Land in range but no route to it: water (or mountains) in the way, so say that rather than offer an attack
+  // whose march would stop with "No land route" after Go (Playtest Run 7, PR 5).
+  return ownedLandInMarchRange(state, target)
+    ? NO_LAND_ROUTE_REASON
     : `No muster flag or owned tile within march range (${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles)`;
 };
 
@@ -106,7 +119,7 @@ export const buildMarchAttackActions = (
   if (!tile.ownerId || tile.ownerId === state.me) return { rows: [] };
   if (state.activeTruces.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs)) return { rows: [] };
   const options = marchAttackOptions(state, tile, nowMs);
-  const unavailableReason = marchUnavailableReason(options, state);
+  const unavailableReason = marchUnavailableReason(options, state, tile);
   if (unavailableReason) return { rows: [], unavailableReason };
   // A march here already stopped for want of a land route (MusterState.marchStopped): the same Go would only stop
   // again, so say why instead of offering it (round 2, pt-oldphone: three Go presses, nothing ever marched).
@@ -149,7 +162,7 @@ export const buildMarchToAction = (
   nowMs = Date.now()
 ): { action: TileActionDef; locked: boolean } => {
   const options = marchAttackOptions(state, target, nowMs);
-  const reason = marchUnavailableReason(options, state);
+  const reason = marchUnavailableReason(options, state, target);
   const detail =
     options.flags.length > 0
       ? "Pick one of your nearby muster flags, or a tile of your land to raise a new flag on, to march from."
@@ -202,7 +215,10 @@ export const injectMarchAttackActions = (
     view.actions = launch ? view.actions.map((action) => (action === launch ? explained : action)) : [explained, ...view.actions];
     return;
   }
-  view.actions = [...rows, ...view.actions.filter((action) => action !== launch)];
+  // The region row's "No bordering origin tile" read as a contradiction beside a live march Attack (Run 7, Day 13).
+  const unreachableRegion = (action: TileActionDef): boolean =>
+    action.id === "attack_connected_region" && action.disabled === true && action.disabledReason === NO_BORDERING_ORIGIN_REASON;
+  view.actions = [...rows, ...view.actions.filter((action) => action !== launch && !unreachableRegion(action))];
   view.tabs = ["actions", ...view.tabs.filter((tab) => tab !== "actions")];
 };
 

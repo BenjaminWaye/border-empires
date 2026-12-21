@@ -6,12 +6,15 @@
 // through the crossing -- or left out when nothing crosses -- instead of by
 // straight-line distance over the sea.
 //
-// A tile the client has no data for counts as passable: the server routes
-// unexplored ground too (a march may scout into the unknown), and blocking it
-// here would hide real routes. Only tiles known to be water, mountain or
-// other non-land terrain block the flood.
+// A tile the client has no data for is judged by the season's seeded terrain
+// (terrainAt, the same lookup the map draws unexplored ground with): the
+// server routes against the real map, where unexplored sea is still sea.
+// Counting every unknown tile as land let the flood slip round a strait
+// through unscouted ocean, so a beach across water was offered at 100% and
+// the march stopped with "No land route" after Go (Playtest Run 7, Day 15).
+// Before a world seed is set (unit tests) unknown tiles stay passable.
 
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, WORLD_HEIGHT, WORLD_WIDTH, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 export type MarchRouteState = Pick<ClientState, "me" | "tiles" | "dockPairs" | "activeAetherBridges">;
@@ -60,13 +63,14 @@ export const marchRouteStepsFromTarget = (
   visitor?: MarchRouteVisitor
 ): Map<string, number> => {
   const links = crossingLinks(state, nowMs);
+  const seeded = worldSeedWasSet();
   const steps = new Map<string, number>([[keyOf(target.x, target.y), 0]]);
   const queue: Array<{ x: number; y: number; steps: number }> = [{ x: target.x, y: target.y, steps: 0 }];
   const visit = (x: number, y: number, nextSteps: number): void => {
     const key = keyOf(x, y);
     if (steps.has(key)) return;
-    const tile = state.tiles.get(key);
-    if (tile && tile.terrain !== "LAND") return;
+    const terrain = state.tiles.get(key)?.terrain ?? (seeded ? terrainAt(x, y) : undefined);
+    if (terrain !== undefined && terrain !== "LAND") return;
     steps.set(key, nextSteps);
     visitor?.reached(key, nextSteps);
     if (nextSteps < maxSteps) queue.push({ x, y, steps: nextSteps });
