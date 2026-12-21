@@ -11,7 +11,7 @@ import { activateUnallocatedFoundries } from "../runtime-relics.js";
 import { prepareRelicTileWrite } from "../runtime-relic-tile-write.js";
 import { createLandmarkSuperTileSync, superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { superTileSettlementStart } from "../landmark-super-tile/landmark-super-tile-settle.js";
-import { settleResourceNetworkOwnersBeforeTileChange } from "./runtime-manpower-economy.js";
+import { applySummaryThenAfcRegain, settleManpowerBeforeTileWrite } from "../afc-owned-site/afc-regain-manpower.js";
 import { coinIncomeAdjustmentsInSnapshot } from "../coin-income-adjustments/coin-income-adjustments.js";
 import { settleBootstrapManpower } from "./runtime-bootstrap-manpower.js";
 import { afcCallDownSearchCount, afcCampaignGuardCounters, afcCampaignStateGauges, afcRecoverySearchCount } from "../afc-specializations/afc-diagnostics.js";
@@ -1688,7 +1688,7 @@ export class SimulationRuntime {
     const fulfilledSupplyBefore = this.resourceSupply?.sourceWillChange(previous, nextTile);
     let tile = withAfcFortFacts(withoutForeignTownFocus(previous, withoutStrayCampId(withoutClearedRazedWreck(withoutFadedWarScars(withoutStaleCaptureHold(previous, nextTile, this.now()), this.now()), this.now()))), this.state.players);
     tile = prepareRelicTileWrite(previous, tile, { players: this.state.players, now: this.now(), resourceSlotSupplyForPlayer: id => this.resourceSlotSupplyForPlayer(id), resourceSlotDemandForPlayer: id => this.resourceSlotDemandForPlayer(id), playerManpowerCap: player => this.playerManpowerCap(player), commandId, emitEvent: event => this.emitEvent(event) });
-    if (this.manpowerReady) settleResourceNetworkOwnersBeforeTileChange(this.manpowerEconomyContext(), previous, tile);
+    const afcRegain = this.manpowerReady ? settleManpowerBeforeTileWrite(this.manpowerEconomyContext(), previous, tile) : undefined;
     const sameOwner = Boolean(previous?.ownerId && previous.ownerId === tile.ownerId);
     // See refreshEconomyCachesForTileChange for why this is gated on SETTLED
     // ownership instead of invalidating unconditionally on every mutation.
@@ -1700,7 +1700,7 @@ export class SimulationRuntime {
     this.state.tiles.set(tileKey, tile);
     this.relicMapHintIndex.refresh(tileKey, tile);
     this.snapshotTileCache.set(tileKey, mapTile(tile));
-    this.applyTileToPlayerSummaries(tileKey, tile);
+    applySummaryThenAfcRegain(afcRegain, () => this.applyTileToPlayerSummaries(tileKey, tile));
     this.planetaryDefenseCamps.onTileWrite(tileKey, tile, previous?.ownerId !== tile.ownerId);
     this.resourceSupply?.sourceDidChange(previous, tile);
     if (!sameOwner) {

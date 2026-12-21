@@ -42,6 +42,7 @@ import { AI_ECONOMIC_ASCENDANCY_ENTRY } from "./client-changelog-ai-economic-asc
 import { MONUMENTAL_CITY_NAME_ENTRY } from "./client-changelog-monumental-city-name.js";
 import { WORLDBREAKER_DAILY_HEADLINE_ENTRY } from "./client-changelog-worldbreaker-daily-headline.js";
 import { MARCH_SHEET_TRUTH_ENTRY } from "./client-changelog-march-sheet-truth.js";
+import { AFC_REGAIN_MANPOWER_ENTRY } from "./client-changelog-afc-regain-manpower.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 import { WAYSTATION_LOOKS_ENTRY } from "./client-changelog-waystation-looks.js";
@@ -91,6 +92,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MONUMENTAL_CITY_NAME_ENTRY,
   WORLDBREAKER_DAILY_HEADLINE_ENTRY,
   MARCH_SHEET_TRUTH_ENTRY,
+  AFC_REGAIN_MANPOWER_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
   WAYSTATION_LOOKS_ENTRY,
