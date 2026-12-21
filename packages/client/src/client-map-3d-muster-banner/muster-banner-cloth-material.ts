@@ -251,8 +251,8 @@ ${BANNER_WAYSTATION_DESIGN_PATCH}  // Sampled outside any branch so the atlas's 
   float glint = noble * pow(max(0.0, sin((drop * 1.6 + u * 0.7) * 3.14159 - uBannerTime * 1.1)), 40.0);
   thread = mix(thread, vec3(1.0, 0.96, 0.78), glint * 0.75);
 ${BANNER_WAYSTATION_THREAD_PATCH}  diffuseColor.rgb = mix(diffuseColor.rgb, thread, max(max(trim, fringe), device * (1.0 - hasCrest)));
-  // A paid (gilded) crest is stitched in bright gold thread, shining as metal,
-  // with a glint sweeping across it; a free crest keeps the banner's thread.
+  // A gilded relic crest (atlas index from FIRST_GILDED_CREST_INDEX on; the plain waystation crests sit before it) is stitched in bright gold thread, shining as metal,
+  // with a glint sweeping across it; any other crest keeps the banner's thread.
   // Half-metal, so it stays bright gold away from the light instead of going olive.
   float gilded = hasCrest * step(${FIRST_GILDED_CREST_INDEX}.0 - 0.5, vBannerCrest);
   float crestGlint = gilded * pow(max(0.0, sin((deviceP.x * 0.8 - deviceP.y * 0.5) * 2.4 - uBannerTime * 1.7)), 24.0);
@@ -315,7 +315,7 @@ export const createMusterBannerClothMaterials = (): MusterBannerClothMaterials =
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FRAGMENT_DECLARATIONS}`)
       .replace("#include <color_fragment>", COLOR_PATCH)
-      // The High-noble standard's thread and a paid crest's gold: gBannerGold is 0 everywhere else, which leaves the rest as it was.
+      // The High-noble standard's thread and a gilded crest's gold: gBannerGold is 0 everywhere else, which leaves the rest as it was.
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.32, gBannerGold);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gBannerGold);")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gBannerGlow;");

@@ -410,6 +410,20 @@ catalogue entries carry `waystationDrop: true`).
   repeated event can never grant twice. An activation the gateway first sees
   more than 10 minutes after it happened is ignored. No client message can ask
   for a drop; the client is only told `COSMETIC_FOUND` afterwards.
+- **Where they are drawn.**
+
+  | | True-3D | 2D canvas |
+  |---|---|---|
+  | Crests | The HUD emblem and the muster flag atlas, stitched in plain thread before the gilded relics (`client-house-crest-aether-art.ts`) | The same emblem; drawn in white on your own besieged pennant |
+  | Standards | Cloth livery designs 2 (Aether circuit: narrower side bands and a glowing cyan circuit trace along the hem) and 3 (Warp chevron: a chrome chevron with a sweeping glint, silver trim), in `muster-banner-waystation-designs.ts`. No regalia, and no more of the owner colour hidden than the standard livery | A trace or chevron mark on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
+  | Ancillaries | New model keys `voidPlate`, `voidPlateTitan`, `chrome`, `chromeTitan`, baked from the existing standard and heavy models: only the dark kit is restyled, in `popup-marine-look.ts` (matte black with aether seams and visor, or polished chrome). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
+
+- **In the shop.** An "Aether-age looks" section (`client-cosmetic-shop-looks.ts`)
+  with one live picture of the two standards and one of the two soldiers, then
+  a tile per look, bought through the same confirm and checkout as crests.
+  Settings → Account lists every owned look in its slot.
+- **Known gaps.** On the heavy armour Void plate differs only a little from the
+  plain heavy kit. The two live pictures have no still fallback without WebGL.
 - **Not a loot box.** Nothing random is ever sold: the random drop is free,
   and a bought look is always the look you chose.
 
