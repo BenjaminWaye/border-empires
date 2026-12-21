@@ -1,10 +1,10 @@
 import type { CrestCosmeticId } from "@border-empires/shared";
 
-import { GILDED, type CrestPart } from "./client-house-crest-gilded-art.js";
+import { GILDED, hasGildedArt, type CrestPart } from "./client-house-crest-gilded-art.js";
 import { requestRelic } from "./client-house-crest-relic.js";
 import "./client-house-crest-gilded.css";
 
-// Gilded crests: the paid House crests (USD 0.99 each, docs/cosmetics.md
+// Gilded crests: the eight relic House crests (USD 0.99 each, docs/cosmetics.md
 // "Paid crests"). Each is cast as a gold relic: domed, chased with engraving,
 // set with gems, the light playing over it (client-house-crest-relic.ts), and
 // it has a motion of its own: the orrery's moons orbit, the storm cog turns
@@ -20,8 +20,8 @@ import "./client-house-crest-gilded.css";
 /** What a gilded crest does, in a sentence for the shop; undefined for a free crest. */
 export const gildedCrestMotion = (id: CrestCosmeticId): string | undefined => GILDED[id]?.motion;
 
-/** Whether a crest is drawn gilded (every paid crest is). */
-export const isGildedCrest = (id: CrestCosmeticId): boolean => GILDED[id] !== undefined;
+/** Whether a crest is drawn gilded: the eight relic crests. The waystation crests are paid but plain. */
+export const isGildedCrest = hasGildedArt;
 
 /** The plain one-colour silhouette of a gilded crest, for the map's crest atlas and pennant. */
 export const gildedCrestSilhouette = (id: CrestCosmeticId): string => (GILDED[id]?.parts ?? []).map((part) => part.gold).join("");

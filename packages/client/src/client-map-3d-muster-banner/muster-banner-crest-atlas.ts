@@ -1,30 +1,41 @@
-import { CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
+import { CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, type Texture } from "three";
 
 import { loadCrestImage } from "../client-house-crest/client-crest-image.js";
+import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-art.js";
 
 // House crests for the muster banner's cloth (muster-banner-cloth-material.ts).
 // Every crest is rasterised once into one atlas: red is the crest, green the
 // crest grown by a few pixels, so the shader can stitch a dark outline round
 // it like the standard cog's, and blue fills the whole cell once its crest has
 // been painted. `aBannerCrest` per instance picks the cell: 0 means no crest
-// (the cog), n is CREST_COSMETIC_IDS[n - 1]. The shader shows a crest only
+// (the cog), n is BANNER_CREST_ORDER[n - 1]. The shader shows a crest only
 // where its cell is blue, so until a crest has loaded -- or for good if its
 // image fails twice -- the flag keeps its cog or sun, never a blank patch.
 
+/**
+ * Every crest in atlas order: the plain ones (free and waystation) in
+ * catalogue order, then the gilded ones, so the shader can tell a gilded
+ * crest by its index alone (FIRST_GILDED_CREST_INDEX).
+ */
+export const BANNER_CREST_ORDER: readonly CrestCosmeticId[] = [
+  ...CREST_COSMETIC_IDS.filter((id) => !hasGildedArt(id)),
+  ...CREST_COSMETIC_IDS.filter((id) => hasGildedArt(id))
+];
+
 export const CREST_ATLAS_COLUMNS = 4;
-export const CREST_ATLAS_ROWS = Math.ceil(CREST_COSMETIC_IDS.length / CREST_ATLAS_COLUMNS);
+export const CREST_ATLAS_ROWS = Math.ceil(BANNER_CREST_ORDER.length / CREST_ATLAS_COLUMNS);
 const CELL = 128;
 /** Crest size inside its cell; the rest is room for the outline. */
 const GLYPH = 104;
 const OUTLINE_PX = 7;
 
-/** The first `aBannerCrest` value of a paid crest: the shader stitches those in gold. Paid crests follow the free ones in the catalogue. */
-export const FIRST_GILDED_CREST_INDEX = CREST_COSMETIC_IDS.length - PAID_CREST_COSMETIC_IDS.length + 1;
+/** The first `aBannerCrest` value of a gilded crest: the shader stitches those in gold. Gilded crests come last in BANNER_CREST_ORDER. */
+export const FIRST_GILDED_CREST_INDEX = BANNER_CREST_ORDER.findIndex((id) => hasGildedArt(id)) + 1;
 
 /** `aBannerCrest` value for an owner's crest: 0 for none. */
 export const bannerCrestIndex = (crest: CrestCosmeticId | undefined): number =>
-  crest ? CREST_COSMETIC_IDS.indexOf(crest) + 1 : 0;
+  crest ? BANNER_CREST_ORDER.indexOf(crest) + 1 : 0;
 
 /** Cell (column, row from the top) of a crest index from bannerCrestIndex. */
 export const crestAtlasCell = (index: number): { column: number; row: number } => ({
@@ -70,7 +81,7 @@ export const fillCrestAtlasCells = async <Image>(
   load: (id: CrestCosmeticId) => Promise<Image | undefined>,
   paint: (image: Image, cell: { column: number; row: number }) => void
 ): Promise<void> => {
-  await Promise.all(CREST_COSMETIC_IDS.map(async (id, i) => {
+  await Promise.all(BANNER_CREST_ORDER.map(async (id, i) => {
     const image = await load(id).catch(() => undefined);
     if (image) paint(image, crestAtlasCell(i + 1));
   }));
@@ -122,7 +133,7 @@ export const createBannerCrestAtlas = (): BannerCrestAtlas => {
 
 let shared: BannerCrestAtlas | undefined;
 
-/** One atlas for every banner cloth material in the session (a 512×384 texture), made on first use. */
+/** One atlas for every banner cloth material in the session (512 wide, 128 per row of four crests), made on first use. */
 export const sharedBannerCrestAtlas = (): BannerCrestAtlas => {
   shared ??= createBannerCrestAtlas();
   return shared;

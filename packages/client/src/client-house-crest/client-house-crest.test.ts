@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { CREST_COSMETIC_IDS, FREE_CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, type PlayerCosmeticSelection } from "@border-empires/shared";
+import { CREST_COSMETIC_IDS, FREE_CREST_COSMETIC_IDS, PAID_CREST_COSMETIC_IDS, isWaystationDropCosmetic, type CrestCosmeticId, type PlayerCosmeticSelection } from "@border-empires/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { CREST_GLYPHS, crestSvg } from "./client-house-crest-art.js";
@@ -8,6 +8,11 @@ import { GILDED } from "./client-house-crest-gilded-art.js";
 import { availableCrests, crestFor, crestLabel, emblemFaceHtml, emblemInitial } from "./client-house-crest.js";
 import { crestPickerHtml, pickedCrest } from "./client-crest-picker.js";
 
+// The eight relic crests (owner request 2026-12-15). The six waystation crests
+// (owner decision 2026-12-21) are also paid, but drawn plain.
+const GILDED_IDS: readonly CrestCosmeticId[] = ["crest-phoenix", "crest-dragon", "crest-wolf", "crest-sun-lion", "crest-eclipse", "crest-orrery", "crest-storm-cog", "crest-ouroboros"];
+const WAYSTATION_IDS: readonly CrestCosmeticId[] = ["crest-world-engine", "crest-aether-lance", "crest-starship", "crest-comet", "crest-reactor", "crest-nova"];
+
 const state = (entries: Array<[string, PlayerCosmeticSelection]> = []) => ({ playerCosmetics: new Map(entries) });
 
 describe("House crest art", () => {
@@ -15,8 +20,8 @@ describe("House crest art", () => {
     expect(Object.keys(CREST_GLYPHS).sort()).toEqual([...CREST_COSMETIC_IDS].sort());
   });
 
-  it("draws free crests as a single currentColor SVG, so the emblem's text colour paints it on the House colour", () => {
-    for (const id of FREE_CREST_COSMETIC_IDS) {
+  it("draws free and waystation crests as a single currentColor SVG, so the emblem's text colour paints it on the House colour", () => {
+    for (const id of [...FREE_CREST_COSMETIC_IDS, ...WAYSTATION_IDS]) {
       const host = document.createElement("span");
       host.innerHTML = crestSvg(id);
       const svg = host.querySelector("svg");
@@ -28,9 +33,27 @@ describe("House crest art", () => {
   });
 });
 
+describe("waystation crests", () => {
+  it("are the paid crests that are not gilded, each found in waystations", () => {
+    expect([...PAID_CREST_COSMETIC_IDS].sort()).toEqual([...GILDED_IDS, ...WAYSTATION_IDS].sort());
+    for (const id of WAYSTATION_IDS) {
+      expect(isWaystationDropCosmetic(id)).toBe(true);
+      expect(isGildedCrest(id)).toBe(false);
+      expect(gildedCrestMotion(id)).toBeUndefined();
+      expect(crestSvg(id)).not.toContain("is-gilded");
+    }
+  });
+
+  it("gives each its own device, unlike any other crest's", () => {
+    const glyphs = CREST_COSMETIC_IDS.map((id) => CREST_GLYPHS[id]);
+    expect(new Set(glyphs).size).toBe(glyphs.length);
+    for (const id of WAYSTATION_IDS) expect(CREST_GLYPHS[id].length).toBeGreaterThan(40);
+  });
+});
+
 describe("gilded (paid) crests", () => {
-  it("draws every paid crest gilded and moving, and no free one", () => {
-    for (const id of PAID_CREST_COSMETIC_IDS) {
+  it("draws every gilded crest gilded and moving, and no free one", () => {
+    for (const id of GILDED_IDS) {
       expect(isGildedCrest(id)).toBe(true);
       expect(gildedCrestMotion(id)).toBeTruthy();
       const host = document.createElement("span");
@@ -53,7 +76,7 @@ describe("gilded (paid) crests", () => {
   });
 
   it("carries one relic layer per part, each in its part's motion", () => {
-    for (const id of PAID_CREST_COSMETIC_IDS) {
+    for (const id of GILDED_IDS) {
       const parts = GILDED[id]!.parts;
       const host = document.createElement("span");
       host.innerHTML = crestSvg(id);
@@ -68,7 +91,7 @@ describe("gilded (paid) crests", () => {
   });
 
   it("sets a stone in every gilded crest", () => {
-    for (const id of PAID_CREST_COSMETIC_IDS) expect(GILDED[id]!.parts.some((part) => (part.gems ?? []).length > 0)).toBe(true);
+    for (const id of GILDED_IDS) expect(GILDED[id]!.parts.some((part) => (part.gems ?? []).length > 0)).toBe(true);
   });
 
   it("gives each drawing its own gradient ids, since one emblem can be on screen many times", () => {
@@ -137,6 +160,17 @@ describe("crest picker", () => {
     host.innerHTML = crestPickerHtml({ color: "#123456", initial: "H", selected: undefined, available, forSale: ["crest-dragon"], disabled: false, attr: "data-profile-edit-crest" });
     expect(host.querySelector('[data-profile-edit-crest="crest-phoenix"]')).not.toBeNull();
     expect(host.querySelector('[data-profile-edit-crest="crest-dragon"]')).toBeNull();
+  });
+
+  it("lets an account pick a waystation crest it found or bought, drawn plain", () => {
+    const available = availableCrests({ ownedCosmetics: ["crest-starship"] });
+    expect(available).toContain("crest-starship");
+    const host = document.createElement("div");
+    host.innerHTML = crestPickerHtml({ color: "#123456", initial: "H", selected: "crest-starship", available, disabled: false, attr: "data-profile-edit-crest" });
+    const pick = host.querySelector('[data-profile-edit-crest="crest-starship"]');
+    expect(pick?.getAttribute("aria-pressed")).toBe("true");
+    expect(pick?.querySelector("svg.house-crest-glyph")).not.toBeNull();
+    expect(pick?.querySelector(".is-gilded")).toBeNull();
   });
 
   it("shows paid crests for sale locked, priced, and opening the shop on that crest instead of picking it", () => {

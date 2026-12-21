@@ -137,6 +137,9 @@ export const GILDED: Partial<Record<CrestCosmeticId, GildedArt>> = {
   }
 };
 
+/** Whether a crest is drawn gilded: the eight relic crests, not the plain waystation crests (which are also paid). */
+export const hasGildedArt = (id: CrestCosmeticId): boolean => GILDED[id] !== undefined;
+
 const GOLD_STONE: RGB = [255, 219, 107];
 
 /** A gilded crest's stone colour (its first gem), 0..255 RGB; gold for a crest without one. */

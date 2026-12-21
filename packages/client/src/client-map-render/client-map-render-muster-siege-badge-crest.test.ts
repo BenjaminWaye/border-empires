@@ -48,6 +48,19 @@ describe("2D muster siege pennant with a House crest", () => {
     expect(crested.arcs.length).toBe(sun.arcs.length - 1);
   });
 
+  // The waystation crests are paid but plain: white on the pennant like a free
+  // crest, never the gilded crests' gold.
+  it("draws gilded crests in gold and every other crest, waystation ones included, in white", () => {
+    const colourOf = (crest: "crest-anchor" | "crest-phoenix" | "crest-starship"): unknown => {
+      vi.mocked(crestImage).mockClear();
+      drawMusterSiegeBadge(fakeCtx().ctx, 0, 0, 64, "#ff0000", 0, "default", crest);
+      return vi.mocked(crestImage).mock.calls[0]?.[1];
+    };
+    expect(colourOf("crest-anchor")).toBe("#ffffff");
+    expect(colourOf("crest-starship")).toBe("#ffffff");
+    expect(colourOf("crest-phoenix")).toBe("#f5c754");
+  });
+
   it("falls back to the plain pennant until the crest image has loaded", () => {
     vi.mocked(crestImage).mockReturnValueOnce(undefined);
     const { ctx, drawn, arcs } = fakeCtx();

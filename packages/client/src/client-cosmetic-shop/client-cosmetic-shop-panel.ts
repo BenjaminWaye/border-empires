@@ -14,7 +14,7 @@ import { isAllowedCheckoutUrl } from "../client-hosted-sectors/client-hosted-sec
 import "../client-hosted-sectors/client-hosted-sectors.css";
 import type { ShopApi, ShopOrder } from "./client-cosmetic-shop-api.js";
 import { productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
-import { crestGalleryHtml, isCrestProduct } from "./client-cosmetic-shop-crests.js";
+import { crestGalleryHtml, crestGallerySection, isCrestProduct } from "./client-cosmetic-shop-crests.js";
 import "./client-cosmetic-shop.css";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -205,7 +205,7 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     }
     await render(notice);
     // Not buyable (owned, or on its way): show where it sits in the gallery instead.
-    if (focus && !confirming) panel?.querySelector("[data-shop-crests]")?.scrollIntoView({ block: "start" });
+    if (focus && !confirming && panel) crestGallerySection(panel, focus)?.scrollIntoView({ block: "start" });
   };
 
   document.addEventListener("click", (event) => {
