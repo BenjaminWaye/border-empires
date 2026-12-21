@@ -12,7 +12,7 @@ import {
 } from "@border-empires/shared";
 
 import { withGatewaySqliteRetry } from "../sqlite-busy-retry.js";
-import type { AccountCosmeticsStore, CosmeticGrantResult, ShownLookKind } from "./account-cosmetics-store.js";
+import type { AccountCosmeticsStore, CosmeticGrantRecord, CosmeticGrantResult, ShownLookKind } from "./account-cosmetics-store.js";
 
 // SQL literal list of the free ids. They come from the shared catalogue, never
 // from a client, and are plain `[a-z-]` ids; quoted defensively all the same.
@@ -62,6 +62,15 @@ export class SqliteAccountCosmeticsStore implements AccountCosmeticsStore {
       .prepare("SELECT cosmetic_id FROM account_cosmetics_owned WHERE player_id = ? ORDER BY granted_at, cosmetic_id")
       .all(playerId) as Array<{ cosmetic_id: string }>);
     return rows.map((row) => row.cosmetic_id).filter(isCosmeticId);
+  }
+
+  async listGrants(playerId: string): Promise<CosmeticGrantRecord[]> {
+    const rows = await withGatewaySqliteRetry(() => this.db
+      .prepare("SELECT cosmetic_id, grant_ref FROM account_cosmetics_owned WHERE player_id = ? ORDER BY granted_at, cosmetic_id")
+      .all(playerId) as Array<{ cosmetic_id: string; grant_ref: string }>);
+    const grants: CosmeticGrantRecord[] = [];
+    for (const row of rows) if (isCosmeticId(row.cosmetic_id)) grants.push({ cosmeticId: row.cosmetic_id, grantRef: row.grant_ref });
+    return grants;
   }
 
   async grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult> {

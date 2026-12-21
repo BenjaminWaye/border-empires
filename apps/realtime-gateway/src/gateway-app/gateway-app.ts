@@ -1240,7 +1240,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
         // so every entry already belongs to this player; no need to re-filter.
         const playerSockets = sockets;
         playerSubscriptions.updateSnapshot(playerId, (snapshot) => applyTileDeltasToSnapshot(snapshot, tileDeltas));
-        syncGatewaySnapshotMetricsFromCache(playerId);
+        syncGatewaySnapshotMetricsFromCache(playerId); accountCosmetics.waystationDrops.onTileDeltas(playerId, tileDeltas); // a waystation this player opened may also drop a cosmetic (waystation-cosmetic-drop.ts)
         const tileDeltaBroadcast = preSerializeBroadcast({
           type: "TILE_DELTA_BATCH",
           commandId: event.commandId,

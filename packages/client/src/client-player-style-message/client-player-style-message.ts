@@ -3,11 +3,12 @@ import type { EmpireVisualStyle } from "../client-types.js";
 import { settleCrestSaveFromState } from "../client-profile-edit-crest/client-profile-edit-crest.js";
 import { applyCosmeticsStateMessage, applyInitPlayerCosmetics, applyPlayerStyleCosmetics } from "../client-cosmetics/client-cosmetics.js";
 import { applyProfileChangeAllowance } from "../client-profile-change-allowance/client-profile-change-allowance.js";
+import { handleCosmeticFoundMessage } from "../client-waystation-activation/client-waystation-cosmetic-found.js";
 
 export { applyPlayerProfileFields } from "../client-profile-change-allowance/client-profile-change-allowance.js";
 
 export type ApplyPlayerStyleMessageDeps = {
-  state: Pick<ClientState, "me" | "meName" | "playerNames" | "playerColors" | "playerVisualStyles" | "playerShieldUntil" | "playerCosmetics" | "ownedCosmetics" | "cosmeticsRequested">;
+  state: Pick<ClientState, "me" | "meName" | "playerNames" | "playerColors" | "playerVisualStyles" | "playerShieldUntil" | "playerCosmetics" | "ownedCosmetics" | "cosmeticsRequested"> & Partial<Pick<ClientState, "authIsGuest">>;
   authProfileNameEl: { value: string };
   authProfileColorEl: { value: string };
   syncAuthOverlay: () => void;
@@ -78,6 +79,11 @@ export const applyPlayerStyleMessage = (msg: Record<string, unknown>, deps: Appl
 export const applyPlayerAppearanceMessage = (msg: Record<string, unknown>, deps: ApplyPlayerStyleMessageDeps): boolean => {
   if (msg.type === "PLAYER_STYLE") {
     applyPlayerStyleMessage(msg, deps);
+    return true;
+  }
+  if (msg.type === "COSMETIC_FOUND") {
+    // A waystation also gave this account a cosmetic (COSMETICS_STATE with it arrives just before).
+    handleCosmeticFoundMessage(msg, { isGuest: deps.state.authIsGuest === true });
     return true;
   }
   if (msg.type !== "COSMETICS_STATE") return false;
