@@ -4,11 +4,14 @@ import { buildDailyStory } from "./daily-story.js";
 import { FIXED_SIGNIFICANCE } from "./daily-story-significance.js";
 import { buildWorldbreakerShot, type WorldbreakerStrikeInput } from "./daily-story-worldbreaker.js";
 
-const HOUR_MS = 60 * 60_000;
-const NOW = 100 * HOUR_MS;
+// 07:00:05 CET, just after the digest fires: the digest day is 20 Dec 07:00 to 21 Dec 07:00.
+const NOW = Date.parse("2026-12-21T06:00:05Z");
+const DAY_START = Date.parse("2026-12-20T06:00:00Z");
+const DAY_END = Date.parse("2026-12-21T06:00:00Z");
+const byId = (id: string): string => id;
 
 const strike = (overrides: Partial<WorldbreakerStrikeInput> = {}): WorldbreakerStrikeInput => ({
-  occurredAt: NOW - 3 * HOUR_MS,
+  occurredAt: Date.parse("2026-12-20T20:00:00Z"),
   casterName: "House Kettleford",
   targetX: 333,
   targetY: 202,
@@ -23,7 +26,7 @@ const strike = (overrides: Partial<WorldbreakerStrikeInput> = {}): WorldbreakerS
 
 describe("buildWorldbreakerShot", () => {
   it("tells who fired, at whom, and the toll in lives, towns and buildings", () => {
-    const event = buildWorldbreakerShot([strike()], NOW);
+    const event = buildWorldbreakerShot([strike()], NOW, byId);
     expect(event).toMatchObject({
       type: "WORLDBREAKER_SHOT",
       headline: "Worldbreaker Shot",
@@ -42,45 +45,53 @@ describe("buildWorldbreakerShot", () => {
     );
   });
 
+  it("shows current display names, not the name logged at the shot", () => {
+    const names: Record<string, string> = { p1: "House Brassmoor", p2: "House Galewright" };
+    const nameFor = (id: string): string => names[id] ?? id;
+    const event = buildWorldbreakerShot([strike({ casterId: "p1", casterName: "Empire 3F9A21", targetOwnerId: "p2", targetOwnerName: "Empire 77B0C4" })], NOW, nameFor);
+    expect(event?.players).toEqual(["House Brassmoor", "House Galewright"]);
+    // An id the leaderboard doesn't know keeps the logged name.
+    const unknown = buildWorldbreakerShot([strike({ casterId: "gone", casterName: "House Kettleford" })], NOW, nameFor);
+    expect(unknown?.players[0]).toBe("House Kettleford");
+  });
+
   it("names a town that survived the blast as the target", () => {
-    const event = buildWorldbreakerShot([strike({ townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 0 })], NOW);
+    const event = buildWorldbreakerShot([strike({ townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 0 })], NOW, byId);
     expect(event?.text).toBe(
       "House Kettleford fired the Worldbreaker Shot into House Waypoint's town of Ashford at (333, 202). The blast claimed 5,000,000 lives."
     );
   });
 
-  it("says the shell found nothing when it destroyed nothing", () => {
-    const event = buildWorldbreakerShot([strike({ townName: "", populationLost: 0, townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 0 })], NOW);
+  it("says the shell found nothing, and ranks it low, when it destroyed nothing", () => {
+    const event = buildWorldbreakerShot([strike({ townName: "", populationLost: 0, townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 0 })], NOW, byId);
     expect(event?.text).toBe("House Kettleford fired the Worldbreaker Shot into House Waypoint's land at (333, 202). The blast found nothing to destroy.");
+    expect(event?.significance).toBe(FIXED_SIGNIFICANCE.worldbreakerShotNoToll);
   });
 
   it("does not claim no buildings fell for a strike logged before the building count was kept", () => {
-    const { structuresDestroyed: _omitted, townsDestroyed: _t, ...old } = strike({ townDestroyed: false });
-    const event = buildWorldbreakerShot([{ ...old, townDestroyed: false }], NOW);
+    const { structuresDestroyed: _s, townsDestroyed: _t, ...old } = strike();
+    const event = buildWorldbreakerShot([{ ...old, townDestroyed: false }], NOW, byId);
     expect(event?.text).toBe(
       "House Kettleford fired the Worldbreaker Shot into House Waypoint's town of Ashford at (333, 202). The blast claimed 5,000,000 lives."
     );
   });
 
-  it("leads with the most devastating shot and totals the day's toll", () => {
-    const event = buildWorldbreakerShot(
-      [
-        strike({ casterName: "House Rivetstone", townName: "", populationLost: 0, townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 2 }),
-        strike(),
-        strike({ casterName: "House Galewright", townName: "Brine", populationLost: 2_000_000, townDestroyed: false, townsDestroyed: 0, structuresDestroyed: 1 })
-      ],
-      NOW
-    );
-    expect(event?.text).toBe(
-      "House Kettleford fired the Worldbreaker Shot into House Waypoint's land at (333, 202). " +
-        "The blast claimed 5,000,000 lives, wiped Ashford off the map and destroyed 4 buildings. " +
-        "In all, 3 Worldbreaker Shots fell today: 7,000,000 lives lost, 1 town erased and 7 buildings destroyed."
-    );
+  // One shot per 24h: two records in a day are a shot re-fired after a sim
+  // restart lost the first during its charge. Tell the one that landed, once.
+  it("tells a single shot, the latest, never a sum", () => {
+    const lost = strike({ occurredAt: Date.parse("2026-12-20T19:59:58Z"), structuresDestroyed: 9 });
+    const event = buildWorldbreakerShot([strike(), lost], NOW, byId);
+    expect(event?.text).toContain("destroyed 4 buildings.");
+    expect(event?.text).not.toContain("In all");
   });
 
-  it("ignores shots older than a day", () => {
-    expect(buildWorldbreakerShot([strike({ occurredAt: NOW - 25 * HOUR_MS })], NOW)).toBeUndefined();
-    expect(buildWorldbreakerShot(undefined, NOW)).toBeUndefined();
+  it("reports the shot of the last digest day only, so no shot is told twice or missed", () => {
+    expect(buildWorldbreakerShot([strike({ occurredAt: DAY_START })], NOW, byId)).toBeDefined();
+    expect(buildWorldbreakerShot([strike({ occurredAt: DAY_START - 1 })], NOW, byId)).toBeUndefined();
+    // Fired after 07:00: tomorrow's news.
+    expect(buildWorldbreakerShot([strike({ occurredAt: DAY_END })], NOW, byId)).toBeUndefined();
+    expect(buildWorldbreakerShot([strike({ occurredAt: DAY_END })], NOW + 24 * 60 * 60_000, byId)).toBeDefined();
+    expect(buildWorldbreakerShot(undefined, NOW, byId)).toBeUndefined();
   });
 });
 
@@ -102,7 +113,7 @@ describe("buildDailyStory with Worldbreaker Shots", () => {
   // Regression (owner, 2026-12-21): the digest said nothing about a World
   // Engine strike, its lives lost or its buildings destroyed.
   it("reports the day's Worldbreaker Shot", () => {
-    const events = buildDailyStory({ ...quietDay, worldbreakerStrikes: [strike()] }, (id) => id);
+    const events = buildDailyStory({ ...quietDay, worldbreakerStrikes: [strike()] }, byId);
     expect(events.map((event) => event.type)).toEqual(["WORLDBREAKER_SHOT"]);
   });
 
@@ -113,7 +124,7 @@ describe("buildDailyStory with Worldbreaker Shots", () => {
         wars: [{ playerA: "p1", playerB: "p2", playerAName: "A", playerBName: "B", tileFlips24h: 120, tilesContested24h: 120, lastFlipAt: 0 }],
         worldbreakerStrikes: [strike()]
       },
-      (id) => id
+      byId
     );
     expect(events.map((event) => event.type)).toEqual(["WORLDBREAKER_SHOT", "OPEN_WAR"]);
   });

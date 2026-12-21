@@ -52,9 +52,9 @@ describe("InMemorySovereignSiegeEngineStrikeStore", () => {
     expect((await store.listSince(500)).map((r) => r.strikeId)).toEqual(["new"]);
   });
 
-  // The daily digest reports the last 24h of shots, so the store must outlive
-  // the 12h history window (owner, 2026-12-21: the digest missed a strike).
-  it("keeps a strike past the 12h history window so the daily digest can still report it", async () => {
+  // The daily story reads the last complete 07:00-to-07:00 digest day, which
+  // can start well past the 12h history window, so the store outlives it.
+  it("keeps a strike past the 12h history window so the daily story can still read it", async () => {
     const now = SOVEREIGN_SIEGE_ENGINE_STRIKE_HISTORY_WINDOW_MS + 60 * 60_000;
     const store = new InMemorySovereignSiegeEngineStrikeStore(() => now);
     await store.insert(record({ strikeId: "last-evening", occurredAt: 0 }));
@@ -120,9 +120,11 @@ describe("readSovereignSiegeEngineStrikeAnnouncement", () => {
       townDestroyed: true,
       townsHit: 2,
       townsDestroyed: 1,
-      structuresDestroyed: 4
+      structuresDestroyed: 4,
+      casterId: "p1",
+      targetOwnerId: "p2"
     });
-    expect(parsed).toMatchObject({ townDestroyed: true, townsHit: 2, townsDestroyed: 1, structuresDestroyed: 4 });
+    expect(parsed).toMatchObject({ townDestroyed: true, townsHit: 2, townsDestroyed: 1, structuresDestroyed: 4, casterId: "p1", targetOwnerId: "p2" });
   });
 
   it("returns undefined when required numeric fields are missing", () => {
@@ -166,7 +168,7 @@ describe("SqliteSovereignSiegeEngineStrikeStore", () => {
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'world_engine_strikes'").get()).toBeUndefined();
   });
 
-  it("round-trips the blast outcome, adding its columns to a table created before them", async () => {
+  it("round-trips the blast outcome and player ids, adding their columns to a table created before them", async () => {
     const db = new DatabaseSync(":memory:");
     db.exec(`
       CREATE TABLE sovereign_siege_engine_strikes (
@@ -179,10 +181,10 @@ describe("SqliteSovereignSiegeEngineStrikeStore", () => {
     const store = new SqliteSovereignSiegeEngineStrikeStore(db, () => 1_000);
     await store.applySchema();
     await store.applySchema();
-    await store.insert(record({ strikeId: "new", townDestroyed: true, townsHit: 1, townsDestroyed: 1, structuresDestroyed: 4 }));
+    await store.insert(record({ strikeId: "new", townDestroyed: true, townsHit: 1, townsDestroyed: 1, structuresDestroyed: 4, casterId: "p1", targetOwnerId: "p2" }));
 
     expect(await store.listSince(0)).toEqual([
-      record({ strikeId: "new", townDestroyed: true, townsHit: 1, townsDestroyed: 1, structuresDestroyed: 4 }),
+      record({ strikeId: "new", townDestroyed: true, townsHit: 1, townsDestroyed: 1, structuresDestroyed: 4, casterId: "p1", targetOwnerId: "p2" }),
       record({ strikeId: "old", occurredAt: 900 })
     ]);
   });

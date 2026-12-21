@@ -9,9 +9,8 @@ import type { SocialStoreSnapshot } from "../social-store/social-store.js";
 import type { PlayerGrowthBaselineStore } from "../player-growth-baseline-store/player-growth-baseline-store.js";
 import { buildActivityApiResponse } from "./activity-api-response.js";
 import { createActivityApiCache } from "./activity-api-cache.js";
+import { lastDigestDay } from "./daily-story-digest-day.js";
 import type { WorldbreakerStrikeInput } from "./daily-story-worldbreaker.js";
-
-const DAY_MS = 24 * 60 * 60_000;
 
 // Public + pollable, so a short cache absorbs repeated scraping without
 // hammering the sim RPC on every hit; short enough that "wars"/"momentum"
@@ -34,7 +33,7 @@ export type RegisterActivityApiRouteDeps = {
 const readStrikes = async (deps: RegisterActivityApiRouteDeps, now: number): Promise<readonly WorldbreakerStrikeInput[] | undefined> => {
   if (!deps.listWorldbreakerStrikesSince) return undefined;
   try {
-    return await deps.listWorldbreakerStrikesSince(now - DAY_MS);
+    return await deps.listWorldbreakerStrikesSince(lastDigestDay(now).start);
   } catch {
     return undefined;
   }

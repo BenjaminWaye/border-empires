@@ -20,11 +20,20 @@ type Row = {
   towns_hit: number | null;
   towns_destroyed: number | null;
   structures_destroyed: number | null;
+  caster_id: string | null;
+  target_owner_id: string | null;
 };
 
-// Blast-outcome columns added after the table shipped: nullable, so strikes
+// Columns added after the table shipped (blast outcome, player ids): nullable, so strikes
 // logged before them read back without the fields.
-const OUTCOME_COLUMNS = ["town_destroyed", "towns_hit", "towns_destroyed", "structures_destroyed"] as const;
+const ADDED_COLUMNS: ReadonlyArray<readonly [name: string, type: "INTEGER" | "TEXT"]> = [
+  ["town_destroyed", "INTEGER"],
+  ["towns_hit", "INTEGER"],
+  ["towns_destroyed", "INTEGER"],
+  ["structures_destroyed", "INTEGER"],
+  ["caster_id", "TEXT"],
+  ["target_owner_id", "TEXT"]
+];
 
 const toRecord = (row: Row): SovereignSiegeEngineStrikeRecord => ({
   strikeId: row.strike_id,
@@ -39,11 +48,13 @@ const toRecord = (row: Row): SovereignSiegeEngineStrikeRecord => ({
   ...(row.town_destroyed === null ? {} : { townDestroyed: row.town_destroyed === 1 }),
   ...(row.towns_hit === null ? {} : { townsHit: row.towns_hit }),
   ...(row.towns_destroyed === null ? {} : { townsDestroyed: row.towns_destroyed }),
-  ...(row.structures_destroyed === null ? {} : { structuresDestroyed: row.structures_destroyed })
+  ...(row.structures_destroyed === null ? {} : { structuresDestroyed: row.structures_destroyed }),
+  ...(row.caster_id === null ? {} : { casterId: row.caster_id }),
+  ...(row.target_owner_id === null ? {} : { targetOwnerId: row.target_owner_id })
 });
 
 const SELECT_COLUMNS =
-  "strike_id, occurred_at, caster_name, target_x, target_y, town_name, population_tier, population_lost, target_owner_name, town_destroyed, towns_hit, towns_destroyed, structures_destroyed";
+  "strike_id, occurred_at, caster_name, target_x, target_y, town_name, population_tier, population_lost, target_owner_name, town_destroyed, towns_hit, towns_destroyed, structures_destroyed, caster_id, target_owner_id";
 
 export class SqliteSovereignSiegeEngineStrikeStore implements SovereignSiegeEngineStrikeStore {
   constructor(private readonly db: DatabaseSync, private readonly now: () => number = () => Date.now()) {}
@@ -71,8 +82,8 @@ export class SqliteSovereignSiegeEngineStrikeStore implements SovereignSiegeEngi
     const existing = new Set(
       (this.db.prepare("PRAGMA table_info(sovereign_siege_engine_strikes)").all() as Array<{ name: string }>).map((column) => column.name)
     );
-    for (const column of OUTCOME_COLUMNS) {
-      if (!existing.has(column)) this.db.exec(`ALTER TABLE sovereign_siege_engine_strikes ADD COLUMN ${column} INTEGER`);
+    for (const [column, type] of ADDED_COLUMNS) {
+      if (!existing.has(column)) this.db.exec(`ALTER TABLE sovereign_siege_engine_strikes ADD COLUMN ${column} ${type}`);
     }
   }
 
@@ -93,8 +104,8 @@ export class SqliteSovereignSiegeEngineStrikeStore implements SovereignSiegeEngi
       .prepare(
         `INSERT INTO sovereign_siege_engine_strikes
            (strike_id, occurred_at, caster_name, target_x, target_y, town_name, population_tier, population_lost, target_owner_name,
-            town_destroyed, towns_hit, towns_destroyed, structures_destroyed)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            town_destroyed, towns_hit, towns_destroyed, structures_destroyed, caster_id, target_owner_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(strike_id) DO NOTHING`
       )
       .run(
@@ -110,7 +121,9 @@ export class SqliteSovereignSiegeEngineStrikeStore implements SovereignSiegeEngi
         record.townDestroyed === undefined ? null : Number(record.townDestroyed),
         record.townsHit ?? null,
         record.townsDestroyed ?? null,
-        record.structuresDestroyed ?? null
+        record.structuresDestroyed ?? null,
+        record.casterId ?? null,
+        record.targetOwnerId ?? null
       );
     const cutoff = this.now() - SOVEREIGN_SIEGE_ENGINE_STRIKE_RETENTION_MS;
     this.db.prepare(`DELETE FROM sovereign_siege_engine_strikes WHERE occurred_at < ?`).run(cutoff);

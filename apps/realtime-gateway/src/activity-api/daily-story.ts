@@ -246,7 +246,7 @@ export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResol
   // and dedupeByPlayerSet keeps just the higher-ranked one.
   const siegeRepeatsDefeat = warAndDefeat.folded && toughestTarget?.headline === "Under Siege" && toughestTarget.participantIds[0] === heaviestLoserId;
   const events = [
-    buildWorldbreakerShot(input.worldbreakerStrikes, input.now),
+    buildWorldbreakerShot(input.worldbreakerStrikes, input.now, nameFor),
     ...warAndDefeat.events,
     buildFiercestFighting(input.frontlineHotspots),
     locateStory(buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum), hotspots),

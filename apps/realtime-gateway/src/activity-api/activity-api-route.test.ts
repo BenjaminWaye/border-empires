@@ -207,8 +207,10 @@ describe("GET /api/activity", () => {
 });
 
 describe("GET /api/activity Worldbreaker Shots", () => {
+  // 07:00:05 CET, just after the digest fires.
+  const NOW = Date.parse("2026-12-21T06:00:05Z");
   const strike = {
-    occurredAt: 900_000,
+    occurredAt: Date.parse("2026-12-20T20:00:00Z"),
     casterName: "Alice",
     targetX: 12,
     targetY: 34,
@@ -227,15 +229,15 @@ describe("GET /api/activity Worldbreaker Shots", () => {
       getPowerScore: async () => powerScore,
       growthBaselineStore: new InMemoryPlayerGrowthBaselineStore(),
       listWorldbreakerStrikesSince,
-      now: () => 1_000_000
+      now: () => NOW
     });
     return app;
   };
 
-  it("reads the last day of strikes into the daily story", async () => {
+  it("reads the last digest day's strikes into the daily story", async () => {
     const listSince = vi.fn(async () => [strike]);
     const body = (await buildStrikeApp(listSince).inject({ method: "GET", url: "/api/activity" })).json();
-    expect(listSince).toHaveBeenCalledWith(1_000_000 - 24 * 60 * 60_000);
+    expect(listSince).toHaveBeenCalledWith(Date.parse("2026-12-20T06:00:00Z"));
     expect(body.dailyStory[0]).toMatchObject({ type: "WORLDBREAKER_SHOT", headline: "Worldbreaker Shot" });
     expect(body.dailyStory[0].text).toContain("5,000,000 lives");
   });
