@@ -21,7 +21,7 @@ import { MARINE_SURFACE_MASK_ATTRIBUTE } from "./popup-marine-material.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const MODEL_DIR = resolve(__dirname, "../../public/models");
 // Every soldier model the overlay loads (popup-marine-asset.ts's
-// MODEL_URL_BY_KEY): each must pass the same rig checks.
+// MODEL_URL_BY_BAKE): each must pass the same rig checks.
 const MODELS = [
   "popup-marine-titan-24bone.glb",
   "popup-marine-heavy-24bone.glb",

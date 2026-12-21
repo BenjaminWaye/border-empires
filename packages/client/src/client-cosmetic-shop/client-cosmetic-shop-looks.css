@@ -1,0 +1,69 @@
+/* Aether-age looks (client-cosmetic-shop-looks.ts): a live picture of each
+   pair, then a buy tile per look. The tiles borrow the crest gallery's badges. */
+.cosmetic-shop-card .shop-look-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 200px;
+  background: radial-gradient(ellipse at 50% 80%, rgba(98, 228, 255, 0.14), rgba(0, 0, 0, 0.35) 70%);
+}
+
+.cosmetic-shop-card .shop-look-stage.is-live {
+  height: 220px;
+}
+
+.cosmetic-shop-card .shop-look-stage figcaption {
+  justify-content: space-around;
+}
+
+.shop-look-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.shop-look {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(98, 228, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #e6edf5;
+  font: inherit;
+  text-align: left;
+}
+
+button.shop-look {
+  min-height: 44px;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+button.shop-look:hover,
+button.shop-look:focus-visible {
+  border-color: #62e4ff;
+  box-shadow: 0 4px 14px rgba(98, 228, 255, 0.2);
+}
+
+.shop-look.is-owned {
+  border-color: rgba(140, 210, 140, 0.55);
+}
+
+.shop-look-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shop-look-text {
+  font-size: 12px;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.shop-look {
+    transition: none;
+  }
+}

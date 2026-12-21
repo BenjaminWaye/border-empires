@@ -12,6 +12,7 @@ import {
 
 import { titledNameHtml } from "../client-account-title/client-account-title.js";
 import { crestConfirmPictureHtml } from "./client-cosmetic-shop-crests.js";
+import { lookConfirmHtml } from "./client-cosmetic-shop-looks.js";
 import "../client-account-title/client-account-title.css";
 
 export type ProductStatus = "owned" | "delivering" | "confirming" | "awaiting_payment" | "buyable" | "shut";
@@ -22,8 +23,10 @@ export const priceLabel = (cents: number): string => `USD ${(cents / 100).toFixe
 
 const TERMS_LINK = `<a class="shop-terms-link" href="/purchase-terms.html" target="_blank" rel="noopener">Terms of Sale</a>`;
 
-/** Which live 3D picture replaces a still once it draws. */
-export type ShopLivePreview = "guard" | "flag";
+/** Which live 3D picture replaces a still once it draws: the Count's guard and flag, or the aether-age looks' two standards and two soldiers. */
+export const SHOP_LIVE_PREVIEWS = ["guard", "flag", "look-flags", "look-guards"] as const;
+export type ShopLivePreview = (typeof SHOP_LIVE_PREVIEWS)[number];
+export const isShopLivePreview = (kind: string | undefined): kind is ShopLivePreview => (SHOP_LIVE_PREVIEWS as readonly (string | undefined)[]).includes(kind);
 
 type Feature = { heading: string; body: string; picture?: { src: string; before: string; after: string; live?: ShopLivePreview } };
 type Pitch = {
@@ -149,7 +152,7 @@ export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff"):
     <form class="shop-confirm" data-shop-buy="${escapeHtml(product.id)}">
       <button type="button" class="shop-back" data-shop-back>‹ Back</button>
       <h3 class="shop-headline">${escapeHtml(PITCHES[product.id]?.headline ?? product.name)}</h3>
-      ${crestConfirmPictureHtml(product, color)}
+      ${crestConfirmPictureHtml(product, color)}${lookConfirmHtml(product)}
       <p class="shop-summary">${items.join(" · ")}</p>
       <p class="shop-confirm-price">${price}</p>
       <p class="shop-facts">${COSMETIC_PRICE_FACTS}</p>

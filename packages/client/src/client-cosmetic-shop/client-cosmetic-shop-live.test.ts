@@ -34,10 +34,10 @@ describe("the shop's live pictures", () => {
     document.body.innerHTML = "";
   });
 
-  it("draws the flag and the guard in the House colour on the pitch", async () => {
+  it("draws the flag and the guard, and the aether-age looks' two pairs, in the House colour on the pitch", async () => {
     const { shop, mounted } = mountShop();
     await shop.open();
-    expect(mounted.map((m) => m.kind).sort()).toEqual(["flag", "guard"]);
+    expect(mounted.map((m) => m.kind).sort()).toEqual(["flag", "guard", "look-flags", "look-guards"]);
     expect(mounted.every((m) => m.color === "#2e86c1" && !m.disposed)).toBe(true);
   });
 
@@ -45,11 +45,11 @@ describe("the shop's live pictures", () => {
     const { shop, mounted } = mountShop();
     await shop.open();
     document.querySelector<HTMLElement>("[data-shop-claim]")?.click();
-    // The confirm step has no pictures: both are stopped, none started.
-    expect(mounted).toHaveLength(2);
+    // The confirm step has no pictures: all are stopped, none started.
+    expect(mounted).toHaveLength(4);
     expect(mounted.every((m) => m.disposed)).toBe(true);
     document.querySelector<HTMLElement>("[data-shop-back]")?.click();
-    expect(mounted).toHaveLength(4);
+    expect(mounted).toHaveLength(8);
     document.querySelector<HTMLElement>("[data-shop-close]")?.click();
     expect(mounted.every((m) => m.disposed)).toBe(true);
   });

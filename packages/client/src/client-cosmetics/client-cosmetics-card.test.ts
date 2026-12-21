@@ -30,6 +30,16 @@ describe("cosmeticsCardHtml", () => {
   });
 });
 
+describe("cosmeticsCardHtml waystation looks", () => {
+  it("lets an owner pick each waystation look in its slot", () => {
+    const html = cosmeticsCardHtml(createState(["flag-aether-circuit", "flag-warp-chevron", "ancillaries-void-plate", "ancillaries-chrome"], { ancillaries: "ancillaries-chrome" }));
+    expect(html).toContain('data-cosmetic-slot="musterFlag" data-cosmetic-id="flag-aether-circuit"');
+    expect(html).toContain('data-cosmetic-slot="musterFlag" data-cosmetic-id="flag-warp-chevron"');
+    expect(html).toContain('data-cosmetic-slot="ancillaries" data-cosmetic-id="ancillaries-void-plate" aria-pressed="false"');
+    expect(html).toContain('data-cosmetic-slot="ancillaries" data-cosmetic-id="ancillaries-chrome" aria-pressed="true"');
+  });
+});
+
 describe("bindCosmeticsCard", () => {
   const mount = (state: ReturnType<typeof createState>) => {
     const hud = document.createElement("div");
