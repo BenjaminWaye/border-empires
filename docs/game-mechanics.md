@@ -441,7 +441,7 @@ Hard personal badges a House earns once per contest (`packages/shared/src/achiev
 
 | Badge | Goal |
 |---|---|
-| Monumental City | Grow a town to Monumental City |
+| Monumental City | Grow a town to a Monumental City |
 | Pacifier | Clear 50 Planetary Defense camps (won ATTACKs on garrisoned camp tiles, the camp-bounty rule) |
 | Warlord | Take 500 tiles from rival Houses in battle (won ATTACKs on another House's tile) |
 | Cartographer | Explore 30,000 tiles (the explored-tiles store) |

@@ -90,6 +90,10 @@ describe("activityCardText / activityCardCoordinates", () => {
     expect(activityCardText({ ...base, kind: "TOWN_CAPTURED", counterpartyPlayerId: "kara" } as any, "me", names)).toBe("Captured Aurienspire Ring from Kara · 25354 population remaining");
     // No captor: the town left the empire some other way (abandoned, cut off) and stands unclaimed.
     expect(activityCardText({ ...base, kind: "TOWN_LOST" } as any, "me", names)).toBe("Lost Aurienspire Ring · left unclaimed");
+    // An unnamed town reads by its tier name, not the raw tier code ("metropolis").
+    const unnamed = { ...base, townName: undefined, townTier: "METROPOLIS" };
+    expect(activityCardText({ ...unnamed, kind: "TOWN_CAPTURED", counterpartyPlayerId: "kara" } as any, "me", names)).toBe("Captured a Monumental City from Kara · 25354 population remaining");
+    expect(activityCardText({ ...unnamed, townTier: "GREAT_CITY", kind: "TOWN_LOST" } as any, "me", names)).toBe("Lost a Great City · left unclaimed");
     expect(activityCardText({ ...base, id: "strike", occurredAt: 1_000, kind: "TOWN_LOST", counterpartyPlayerId: "kara", lostToStrike: true, x: 1, y: 2 } as PersonalActivityCard, "me", names))
       .toBe("Lost Aurienspire Ring in a strike by Kara · left unclaimed");
     expect(activityCardText({ ...base, kind: "TOWN_LOST", townSurvived: false } as any, "me", names)).toBe("Lost Aurienspire Ring · settlement razed");

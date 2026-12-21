@@ -418,7 +418,7 @@ the House supplies what they depend on, they stay put; where supply runs short
 they hide, and a great city yields the bodies and trade of a much smaller one
 until supply returns. A House without the deposits can culture the strains in a
 **Vivarium**, a sealed dome among a town's districts that feeds only that town,
-one share of dependence per dome. A great city needs three shares, a metropolis
+one share of dependence per dome. A great city needs three shares, a monumental city
 six.
 
 **Salvage fields** hold Concordance machinery, mostly in hills and foothills.
