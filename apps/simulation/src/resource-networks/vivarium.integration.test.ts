@@ -77,8 +77,8 @@ describe("Vivarium in the real runtime", () => {
     expect(player(short).manpowerBreakdown?.biotaTowns?.[0]?.missingGoldPerMinute).toBeCloseTo(gain / 1.25, 4);
     expect(player(fixture({ tier: "GREAT_CITY", vivaria: 1, biotaSite: true })).manpowerBreakdown?.biotaTowns?.[0]).not.toHaveProperty("missingCap");
   });
-  it("raises a Metropolis's manpower by a sixth of the Town-to-Metropolis gap for every slot, Vivarium or site", () => {
-    // Metropolis 1350, Town 300: each of the 6 slots is worth 175 cap.
+  it("raises a Monumental City's manpower by a sixth of the Town-to-Monumental City gap for every slot, Vivarium or site", () => {
+    // Monumental City 1350, Town 300: each of the 6 slots is worth 175 cap.
     expect(unrulyRow(fixture({ tier: "METROPOLIS", vivaria: 0, biotaSite: true }))?.amount).toBe(-700);
     expect(unrulyRow(fixture({ tier: "METROPOLIS", vivaria: 1, biotaSite: true }))?.amount).toBe(-525);
     expect(unrulyRow(fixture({ tier: "METROPOLIS", vivaria: 1, biotaSite: false }))?.amount).toBe(-875);

@@ -8,7 +8,7 @@ import { runHouseChargesPass } from "./house-charges-ticker.js";
 import { houseChargesWorldFor } from "./house-charges-world.js";
 import { HARROWMERE, HOME, VELL, buildChargeWorld, garrisonKeys, makeChargePlayer } from "./house-charges.test-helpers.js";
 
-// The Writ of Correction and Three Metropolises charges that replace the
+// The Writ of Correction and Three Monumental Cities charges that replace the
 // one-town Seat (docs/house-charges-plan.md). The shared test world is
 // extended with a third town, Ostry (12,25), and a rival House "p2" landed at
 // (36,27), 28 tiles from p1's landing site.
@@ -42,7 +42,7 @@ const standing = (charge: HouseCharge, tiles: Map<string, DomainTileState>, play
   houseChargeStanding(charge, { world: houseChargesWorldFor(tiles), tiles, players: new Map(), playerId });
 
 describe("dealing the replacement charges", () => {
-  it("never deals a Seat, and can deal a Correction against a rival House and Three Metropolises on a landmass", () => {
+  it("never deals a Seat, and can deal a Correction against a rival House and Three Monumental Cities on a landmass", () => {
     const kinds = new Set<string>();
     for (const holdersOf of [() => 0, (key: string) => (key.startsWith("relic:") || key.startsWith("town:") ? 99 : 0)]) {
       for (const charge of dealFor(world(), holdersOf)?.offered ?? []) kinds.add(charge.kind);
@@ -60,7 +60,7 @@ describe("dealing the replacement charges", () => {
     expect(writ.rarity).toBe(houseChargeRarityForPips(writ.renown));
   });
 
-  it("deals no Correction once five Houses hold that rival, and no Metropolis charge on a landmass with fewer than three towns", () => {
+  it("deals no Correction once five Houses hold that rival, and no Monumental City charge on a landmass with fewer than three towns", () => {
     const capped = dealFor(world(), (key) => (key === "house:p2" ? 5 : 0));
     expect(capped?.offered.some((charge) => charge.kind === "CORRECTION")).toBe(false);
     const twoTowns = buildChargeWorld();
@@ -90,8 +90,8 @@ describe("Writ of Correction held state", () => {
   });
 });
 
-describe("Three Metropolises held state", () => {
-  it("needs three garrisoned Metropolises on the named landmass", () => {
+describe("Three Monumental Cities held state", () => {
+  it("needs three garrisoned Monumental Cities on the named landmass", () => {
     const tiles = world();
     const islandId = houseChargesWorldFor(tiles).islands.islandAt(VELL.split(",").map(Number)[0]!, 15)!.id;
     const charge = metropolis(islandId);

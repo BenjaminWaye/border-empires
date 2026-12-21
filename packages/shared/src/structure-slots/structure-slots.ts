@@ -283,7 +283,7 @@ export const townFoodSlotDemandForTier = (tier: PopulationTier | undefined): num
 
 // Ministry Hall (MINISTRY_HALL): reduces the town's FOOD slot demand by an
 // amount equal to the town's own tier step (Town=0, City=1, Great City=2,
-// Metropolis=3) — replaces the old fabricated "-20% settled-tile upkeep"
+// Monumental City=3) — replaces the old fabricated "-20% settled-tile upkeep"
 // claim, which corresponded to nothing real in the code.
 export const ministryHallFoodSlotWaiver = (tier: PopulationTier | undefined): number =>
   tier ? Math.max(0, TOWN_TIER_FOOD_SLOT_STEP[tier]) : 0;

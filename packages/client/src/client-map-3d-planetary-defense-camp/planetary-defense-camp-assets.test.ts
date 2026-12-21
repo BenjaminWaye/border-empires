@@ -73,12 +73,12 @@ describe("checked-in Planetary Defense camp models", () => {
     expect(bounds.max.x - bounds.min.x).toBeLessThan(0.6);
   });
 
-  // The outermost town geometry: the Metropolis tower ring (town-tier-large.ts,
+  // The outermost town geometry: the Monumental City tower ring (town-tier-large.ts,
   // radius 0.37, towers 0.066 wide) and the street grid's buildings (within
   // +/-0.335 of the centre on each axis).
   const TOWN_FOOTPRINT_RADIUS = 0.37 + 0.066 / 2;
   // Review: at (0.3, 0.3) the cloth went through the Great City and
-  // Metropolis tower rings.
+  // Monumental City tower rings.
   it("the banner's cloth stands clear of every town's towers", () => {
     const { bounds } = summarise(readGlb(PLANETARY_DEFENSE_BANNER_MODEL_URL).json);
     const nearestZ = PLANETARY_DEFENSE_BANNER_OFFSET.z + bounds.min.z * PLANETARY_DEFENSE_BANNER_HEIGHT;

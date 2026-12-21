@@ -348,7 +348,7 @@ describe("createClientOriginSelection", () => {
 
   // Regression: this drives client-tile-action-logic.ts's townBuildSource,
   // which gates whether the building menu offers MANUFACTORY/INCUBATION_ENGINE/etc. on a
-  // clicked tile -- a Great City/Metropolis's 2nd support ring (distance-2,
+  // clicked tile -- a Great City/Monumental City's 2nd support ring (distance-2,
   // see supportRingRadiusForTier) must resolve to its town here too, or the
   // overlay renders the ring but the menu shows nothing when it's clicked.
   it("finds the owning GREAT_CITY town for a distance-2 support tile (2nd ring)", () => {

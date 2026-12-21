@@ -1,4 +1,4 @@
-// "Show on map" for a Three Metropolises (Three Seats) charge: the explored
+// "Show on map" for a Three Monumental Cities (Three Seats) charge: the explored
 // part of the named landmass, and the explored towns on it (any of them
 // counts). The landmass is walked on the client: the charge's target key is
 // `metropolis:<islandId>`, and an island id is its first tile in row-major
@@ -85,7 +85,7 @@ const wrappedDistanceSq = (a: LandmassPoint, b: LandmassPoint): number => {
 };
 
 /**
- * The explored tiles and explored towns of a Three Metropolises charge's landmass, nearest the charge's
+ * The explored tiles and explored towns of a Three Monumental Cities charge's landmass, nearest the charge's
  * target point first (so a capped draw keeps the part around the towns the House was pointed at); empty for
  * any other charge. Explored land only grows, so the list is rebuilt when a tile is added, or every few seconds.
  */

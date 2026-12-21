@@ -9,7 +9,7 @@ const TIER_RANK = (tier: PopulationTier): number => TIER_ORDER.indexOf(tier);
 
 /**
  * Biota slots a town needs to give each tier's manpower. Each tier above Town
- * needs more than the one before: City 1, Great City 3, Metropolis 6.
+ * needs more than the one before: City 1, Great City 3, Monumental City 6.
  */
 export const BIOTA_SLOTS_BY_TIER: Readonly<Record<PopulationTier, number>> = { SETTLEMENT: 0, TOWN: 0, CITY: 1, GREAT_CITY: 3, METROPOLIS: 6 };
 

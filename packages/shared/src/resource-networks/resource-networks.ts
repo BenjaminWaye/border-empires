@@ -13,7 +13,7 @@ export const RESOURCE_NETWORKS = {
     // Sized from towns, not area: 3 biota slots per town ÷ 2 slots per site (fallback 540 on a town-less map).
     role: "BIOTA", sitesPerStandardMap: 540, sitesPerTown: 1.5,
     description: "House-supplied intoxicants keep the civilians of large towns dependent and in place.",
-    effect: "Supplies 2 biota slots. Each slot lets a City, Great City or Metropolis give one more tier of manpower."
+    effect: "Supplies 2 biota slots. Each slot lets a City, Great City or Monumental City give one more tier of manpower."
   },
   PRECURSOR_SALVAGE: {
     name: "Precursor salvage", building: "RECLAMATION_WORKS", buildingName: "Reclamation Works",

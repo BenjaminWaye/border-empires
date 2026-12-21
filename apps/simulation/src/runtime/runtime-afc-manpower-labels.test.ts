@@ -85,7 +85,7 @@ it("uses explicit plural labels for high-tier manpower breakdown groups", async 
     const player = runtime.exportState().players.find((entry) => entry.id === "player-1");
     const payload = { manpowerBreakdown: player!.manpowerBreakdown! };
     // No biota is developed, so all four large towns also show the shortfall line.
-    expect(payload.manpowerBreakdown.cap.map((line) => line.label)).toEqual(["2 Great Cities", "2 Metropolises", "Unruly towns, short of biota (4)"]);
-    expect(payload.manpowerBreakdown.regen.map((line) => line.label)).toEqual(["2 Great Cities", "2 Metropolises", "Unruly towns, short of biota (4)"]);
+    expect(payload.manpowerBreakdown.cap.map((line) => line.label)).toEqual(["2 Great Cities", "2 Monumental Cities", "Unruly towns, short of biota (4)"]);
+    expect(payload.manpowerBreakdown.regen.map((line) => line.label)).toEqual(["2 Great Cities", "2 Monumental Cities", "Unruly towns, short of biota (4)"]);
   });
 });

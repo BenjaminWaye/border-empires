@@ -13,7 +13,7 @@ import type { Tile } from "./client-types.js";
 // (supportRingRadiusForTier: 1 for every tier except GREAT_CITY/METROPOLIS,
 // which get a second ring at radius 2) -- NOT a hardcoded 8-neighbor square,
 // which this file used to be before 2026-09-10: the overlay/lookup never
-// consulted the town's tier at all, so a Great City or Metropolis town's
+// consulted the town's tier at all, so a Great City or Monumental City town's
 // second ring never rendered or was interactable client-side even while the
 // server-side economic bonus was (intermittently) live for it.
 

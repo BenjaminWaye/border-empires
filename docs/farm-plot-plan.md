@@ -68,7 +68,7 @@ alongside the Palisade and Relay Beacon that already need none.
 | Slot upkeep | None. A food source that consumed FOOD would be circular, the same reason the Hydrogarden has none (`structure-slots.ts:52`) |
 | Coin upkeep | None |
 | Cost | Manpower only; "expensive" (see §3, decision 2) |
-| Cap | Limited naturally by support plots: 8 for a Town, 24 for a Great City or Metropolis (`supportRingRadiusForTier`). Each plot used is one fewer for a Manufactory, Incubation Engine or Trade Nexus |
+| Cap | Limited naturally by support plots: 8 for a Town, 24 for a Great City or Monumental City (`supportRingRadiusForTier`). Each plot used is one fewer for a Manufactory, Incubation Engine or Trade Nexus |
 
 ### 2.2 Improving a Farm Plot
 

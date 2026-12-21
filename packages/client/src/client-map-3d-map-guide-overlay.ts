@@ -24,7 +24,7 @@ import type { ClientState } from "./client-state/client-state.js";
 // the onboarding guide's ring markers plus a focused House Charge's and a clicked scout find's markers
 // (one ring overlay, client-map-3d-onboarding-checklist-highlight.ts), the
 // charge's dotted rough circles and link (client-house-charges-search-guide.ts)
-// and its area: a gold outline plus one small marker per tile (a Three Metropolises
+// and its area: a gold outline plus one small marker per tile (a Three Monumental Cities
 // landmass keeps a flat gold wash), at each tile's real scene position
 // (client-house-charges/client-house-charges-map.ts decides what).
 
@@ -106,7 +106,7 @@ export const createMapGuideOverlay = (scene: Scene): MapGuideOverlay => {
   const garrisoned = createTintMesh(garrisonedGeometry, garrisonedMaterial, "house-charge-area-garrisoned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
   const open = createTintMesh(openGeometry, openMaterial, "house-charge-area-open", RENDER_ORDER.houseChargeAreaMarker + 0.01);
   const unowned = createTintMesh(unownedGeometry, unownedMaterial, "house-charge-area-unowned", RENDER_ORDER.houseChargeAreaMarker + 0.01);
-  // A Three Metropolises landmass: the 2D CHARGE_TINT_PLAIN gold wash, no hatching.
+  // A Three Monumental Cities landmass: the 2D CHARGE_TINT_PLAIN gold wash, no hatching.
   const plainMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f0cf82", transparent: true, opacity: 0.28, depthWrite: false });
   const plain = createTintMesh(geometry, plainMaterial, "house-charge-area-plain");
   // Gold outline around the area, the 2D overlay's CHARGE_OUTLINE: one flat band per outer tile side (WebGL lines are
