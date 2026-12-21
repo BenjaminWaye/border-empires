@@ -38,7 +38,7 @@ export type ManpowerPanelMusterFlag = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
-  /** HOLD after the flag finished its orders and is still staging manpower (MusterState.awaitingOrders). */
+  /** HOLD after the flag finished its orders; it keeps what it holds but stops refilling (MusterState.awaitingOrders). */
   awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
   clearing?: boolean | undefined;
   /** Standing orders (MusterState.focus): a Hold the border flag fights, and a flag on orders grows itself. */

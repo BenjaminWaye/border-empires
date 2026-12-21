@@ -62,11 +62,13 @@ export type MusterState = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
-  // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again.
+  // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again. A human
+  // flag with this mark stops refilling from the pool (apps/simulation/src/runtime-muster-tick/muster-fill-pause.ts).
   marchStopped?: { x: number; y: number; at: number } | undefined;
   // HOLD, set when the flag finished its orders on its own: a MARCH that took its target (x, y), or an ADVANCE
-  // order that cleared its area (no x, y). The flag keeps staging manpower, so the client says it is awaiting
-  // orders until the player gives it new ones or clears it. Cleared by the next SET_MUSTER.
+  // order that cleared its area (no x, y). The flag keeps what it holds but stops refilling from the pool
+  // (human flags, like marchStopped: muster-fill-pause.ts), and the client says it is awaiting orders until the
+  // player gives it new ones or clears it. Cleared by the next SET_MUSTER.
   awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
   // (MUSTER_BASE_RATE_PER_MIN / activeMusterCount * depotMult *
