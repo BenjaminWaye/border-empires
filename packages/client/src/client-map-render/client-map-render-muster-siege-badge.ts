@@ -18,6 +18,7 @@ import type { CrestCosmeticId } from "@border-empires/shared";
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { crestImage } from "../client-house-crest/client-crest-image.js";
 import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-art.js";
+import { drawWaystationPennantMark } from "./client-map-render-muster-pennant-marks.js";
 
 /** Below this tile size the crest on the pennant would be a smudge, so it is left off. */
 export const CREST_MIN_TILE_PX = 48;
@@ -94,6 +95,8 @@ export const drawMusterSiegeBadge = (
     ctx.beginPath();
     ctx.arc(poleX, top - radius * 0.06, Math.max(1, radius * 0.14), 0, Math.PI * 2);
     ctx.fill();
+  } else if (design !== "default") {
+    drawWaystationPennantMark(ctx, design, poleX, top, radius);
   }
   ctx.restore();
 };

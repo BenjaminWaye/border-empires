@@ -21,6 +21,7 @@
 // ADVANCE cues are the same for every design, and no design covers more of
 // the owner's colour than the standard one does. The High-noble standard's
 // gilded metalwork is separate geometry (muster-banner-regalia-geometry.ts).
+// The waystation standards (2, 3) are muster-banner-waystation-designs.ts.
 //
 // Per instance, `aBannerCrest` puts the owner's House crest (a free cosmetic)
 // in place of the device, the cog or the sun, stitched in the same thread
@@ -37,13 +38,24 @@ import {
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { BANNER_CLOTH } from "./muster-banner-geometry.js";
 import { bannerCrestGemGlsl } from "./muster-banner-crest-gems.js";
+import {
+  BANNER_WAYSTATION_DESIGN_FUNCTIONS,
+  BANNER_WAYSTATION_DESIGN_PATCH,
+  BANNER_WAYSTATION_PAINT_PATCH,
+  BANNER_WAYSTATION_THREAD_PATCH
+} from "./muster-banner-waystation-designs.js";
 import { CREST_ATLAS_COLUMNS, CREST_ATLAS_ROWS, FIRST_GILDED_CREST_INDEX, sharedBannerCrestAtlas } from "./muster-banner-crest-atlas.js";
 
 /**
  * `aBannerDesign` value per muster flag design. 0 is the standard livery and
  * is what a geometry without the attribute (the relic banner) reads.
  */
-export const BANNER_DESIGN_INDEX = { default: 0, "flag-high-noble": 1 } as const satisfies Record<MusterFlagDesign, number>;
+export const BANNER_DESIGN_INDEX = {
+  default: 0,
+  "flag-high-noble": 1,
+  "flag-aether-circuit": 2,
+  "flag-warp-chevron": 3
+} as const satisfies Record<MusterFlagDesign, number>;
 
 /** The shader clock wraps every this many seconds, so float precision never degrades. */
 const TIME_PERIOD = 3600;
@@ -131,7 +143,7 @@ float bannerFill(float d) {
   float aa = max(fwidth(d), 1e-4);
   return 1.0 - smoothstep(-aa, aa, d);
 }
-// Embroidered cog: a toothed ring round a hub. p is in half-widths.
+${BANNER_WAYSTATION_DESIGN_FUNCTIONS}// Embroidered cog: a toothed ring round a hub. p is in half-widths.
 float bannerCog(vec2 p) {
   float r = length(p);
   float teeth = smoothstep(-0.25, 0.25, sin(atan(p.y, p.x) * 8.0));
@@ -194,7 +206,9 @@ const COLOR_PATCH = /* glsl */ `
   float device = bannerCog(cogP / 0.8);
   float outline = clamp(bannerCog(cogP / 0.92) - device, 0.0, 1.0);
   float damask = 0.0;
-  if (vBannerDesign > 0.5) {
+  // 1 for the High-noble standard only (2 and 3 are the waystation standards).
+  float noble = 1.0 - step(0.5, abs(vBannerDesign - 1.0));
+  if (noble > 0.5) {
     // High-noble standard. The field stays the owner's colour, woven as a
     // damask of lozenges a shade lighter and darker, inside a doubled gold
     // border, under a gold sun in splendour. Hem and fringe are shared with
@@ -218,7 +232,7 @@ const COLOR_PATCH = /* glsl */ `
     device = bannerSun(sunP / 0.78);
     outline = clamp(bannerSun(sunP / 0.86) - device, 0.0, 1.0);
   }
-  // Sampled outside any branch so the atlas's mipmaps see smooth derivatives.
+${BANNER_WAYSTATION_DESIGN_PATCH}  // Sampled outside any branch so the atlas's mipmaps see smooth derivatives.
   vec3 crestTexel = bannerCrest(deviceP, vBannerCrest);
   // Only a crest whose atlas cell has loaded replaces the device.
   float hasCrest = step(0.5, vBannerCrest) * step(0.5, crestTexel.z);
@@ -234,9 +248,9 @@ const COLOR_PATCH = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45, outline);
   diffuseColor.rgb = mix(diffuseColor.rgb, thread * 0.7, seam);
   // High-noble standard: a glint runs down the gold thread every few seconds.
-  float glint = step(0.5, vBannerDesign) * pow(max(0.0, sin((drop * 1.6 + u * 0.7) * 3.14159 - uBannerTime * 1.1)), 40.0);
+  float glint = noble * pow(max(0.0, sin((drop * 1.6 + u * 0.7) * 3.14159 - uBannerTime * 1.1)), 40.0);
   thread = mix(thread, vec3(1.0, 0.96, 0.78), glint * 0.75);
-  diffuseColor.rgb = mix(diffuseColor.rgb, thread, max(max(trim, fringe), device * (1.0 - hasCrest)));
+${BANNER_WAYSTATION_THREAD_PATCH}  diffuseColor.rgb = mix(diffuseColor.rgb, thread, max(max(trim, fringe), device * (1.0 - hasCrest)));
   // A paid (gilded) crest is stitched in bright gold thread, shining as metal,
   // with a glint sweeping across it; a free crest keeps the banner's thread.
   // Half-metal, so it stays bright gold away from the light instead of going olive.
@@ -248,8 +262,8 @@ const COLOR_PATCH = /* glsl */ `
   vec3 crestThread = mix(thread, mix(vec3(1.0, 0.86, 0.42) * 1.15, mix(vec3(1.0, 0.98, 0.86) * 1.3, crestGem * 1.4, 0.5), crestGlint), gilded);
   gBannerGlow = gilded * crestGem * (outline * (0.22 + 0.38 * crestPulse) + device * crestGlint * 0.6);
   diffuseColor.rgb = mix(diffuseColor.rgb, crestThread, device * hasCrest);
-  gBannerGold = max(step(0.5, vBannerDesign) * max(max(trim, device), fringe), gilded * device * 0.55);
-  diffuseColor.rgb *= shade;
+  gBannerGold = max(noble * max(max(trim, device), fringe), gilded * device * 0.55);
+${BANNER_WAYSTATION_PAINT_PATCH}  diffuseColor.rgb *= shade;
 }
 `;
 

@@ -6,8 +6,8 @@ import {
   type PopupMarineTemplate
 } from "./client-map-3d-popup-marine/popup-marine-asset.js";
 import { MARINE_MODEL_SCALE } from "./client-map-3d-popup-marine/popup-marine-timeline.js";
-import { MARINE_MODEL_KEYS, marineModelFallbacks, marineModelFor, marineModelSurfaceMasked, perMarineModel, type MarineModelKey, type SquadGear } from "./client-map-3d-popup-marine/popup-marine-gear.js";
-import { createMarineMaterial } from "./client-map-3d-popup-marine/popup-marine-material.js";
+import { MARINE_MODEL_KEYS, marineModelFallbacks, marineModelFor, perMarineModel, type MarineModelKey, type SquadGear } from "./client-map-3d-popup-marine/popup-marine-gear.js";
+import { createMarineMaterialFor } from "./client-map-3d-popup-marine/popup-marine-material.js";
 import { createMusterBoatOverlay, type MusterBoatVoyage } from "./client-map-3d-muster-boat-overlay.js";
 
 // Muster transit overlay: a company marching hop-by-hop along the actual
@@ -146,7 +146,7 @@ export const createMusterTransitOverlay = (scene: Scene, envMap?: Texture): Must
 
   const makeSoldier = (template: PopupMarineTemplate, index: number, model: MarineModelKey): Soldier => {
     const root = cloneSkinned(template.root) as Object3D;
-    const material = createMarineMaterial(marineModelSurfaceMasked(model), envMap);
+    const material = createMarineMaterialFor(model, envMap);
     const mesh = firstSkinnedMesh(root);
     mesh.material = material;
     mesh.frustumCulled = false;

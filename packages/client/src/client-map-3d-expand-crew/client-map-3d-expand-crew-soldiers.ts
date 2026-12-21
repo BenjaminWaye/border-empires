@@ -7,8 +7,8 @@ import {
   type PopupMarineTemplate
 } from "../client-map-3d-popup-marine/popup-marine-asset.js";
 import { MARINE_MODEL_SCALE } from "../client-map-3d-popup-marine/popup-marine-timeline.js";
-import { createMarineMaterial } from "../client-map-3d-popup-marine/popup-marine-material.js";
-import { MARINE_MODEL_KEYS, marineModelFallbacks, marineModelSurfaceMasked, perMarineModel, type MarineModelKey } from "../client-map-3d-popup-marine/popup-marine-gear.js";
+import { createMarineMaterialFor } from "../client-map-3d-popup-marine/popup-marine-material.js";
+import { MARINE_MODEL_KEYS, marineModelFallbacks, perMarineModel, type MarineModelKey } from "../client-map-3d-popup-marine/popup-marine-gear.js";
 import { FRONTIER_CLAIM_PLATE_CAP } from "../client-map-3d-frontier-claim-plate/client-map-3d-frontier-claim-plate.js";
 import type { PlacedFrontierClaim } from "../client-map-3d-frontier-claim-plates.js";
 import { EXPAND_CREW_SIZE, expandCrewFigurePose, type ExpandCrewStance } from "../client-expand-crew/client-expand-crew.js";
@@ -77,7 +77,7 @@ export const createExpandCrewSoldiers = (scene: Scene, envMap?: Texture): Expand
 
   const makeSoldier = (template: PopupMarineTemplate, model: MarineModelKey): Soldier => {
     const root = cloneSkinned(template.root) as Object3D;
-    const material = createMarineMaterial(marineModelSurfaceMasked(model), envMap);
+    const material = createMarineMaterialFor(model, envMap);
     // Drawn in the transparent pass after the claim plate (renderOrder 7, no
     // depth test) so the plate doesn't wash over the soldiers standing on it.
     material.transparent = true;
