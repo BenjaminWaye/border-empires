@@ -43,6 +43,7 @@ import { MONUMENTAL_CITY_NAME_ENTRY } from "./client-changelog-monumental-city-n
 import { WORLDBREAKER_DAILY_HEADLINE_ENTRY } from "./client-changelog-worldbreaker-daily-headline.js";
 import { MARCH_SHEET_TRUTH_ENTRY } from "./client-changelog-march-sheet-truth.js";
 import { AFC_REGAIN_MANPOWER_ENTRY } from "./client-changelog-afc-regain-manpower.js";
+import { MUSTER_POOL_DRAIN_ENTRY } from "./client-changelog-muster-pool-drain.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -90,4 +91,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   WORLDBREAKER_DAILY_HEADLINE_ENTRY,
   MARCH_SHEET_TRUTH_ENTRY,
   AFC_REGAIN_MANPOWER_ENTRY,
+  MUSTER_POOL_DRAIN_ENTRY,
 ];

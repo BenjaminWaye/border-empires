@@ -360,7 +360,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     code: string,
     message: string,
     opts?: { cooldownRemainingMs?: number; formatCooldownShort?: (ms: number) => string }
-  ): string => explainActionFailureFromServer(code, message, { ...opts, combatLock: { state, wrap: (x, y) => ({ x: wrapX(x), y: wrapY(y) }) } });
+  ): string => explainActionFailureFromServer(code, message, { ...opts, combatLock: { state, wrap: (x, y) => ({ x: wrapX(x), y: wrapY(y) }) }, musterFill: state });
 
   const enqueueTarget = (x: number, y: number): boolean => enqueueTargetFromModule(state, x, y, keyFor);
 

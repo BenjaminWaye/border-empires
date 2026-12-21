@@ -8,8 +8,8 @@ import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { makePlayer } from "./muster-march-test-support.js";
 
-// Owner 2026-12-09: a flag that finishes its orders stays on Hold (it keeps staging manpower) but says it is
-// awaiting orders, until the player gives it new ones or clears it.
+// Owner 2026-12-09: a flag that finishes its orders stays on Hold (keeping what it holds; since Run 7 it stops
+// refilling, muster-fill-pause.test.ts) but says it is awaiting orders, until the player gives it new ones or clears it.
 const marchDoneRuntime = (isAi = false): SimulationRuntime =>
   new SimulationRuntime({
     now: () => 1_000,

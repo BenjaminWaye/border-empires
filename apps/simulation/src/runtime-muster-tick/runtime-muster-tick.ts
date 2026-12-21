@@ -15,6 +15,7 @@ import { aiFlagHasTargetInReach } from "./muster-ai-disband.js";
 import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
 import { isSimulationMusterGround } from "../muster-allied-ground/muster-allied-ground.js";
+import { incrementMusterFillPaused, isMusterFillPaused } from "./muster-fill-pause.js";
 
 export type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
 export type { Position } from "./muster-depot-speed.js";
@@ -221,13 +222,17 @@ export const tickMuster = (input: MusterTickInput): void => {
     const outpostKeys = outpostTileKeysForPlayer(input, playerId);
     const depotPositions = input.neuralWorksPositionsForPlayer(playerId);
 
-    // Count non-stale flags so throughput is split evenly across them.
+    // Count non-stale flags; throughput is split evenly across the ones still
+    // filling (a stopped / awaiting-orders flag is paused, muster-fill-pause.ts,
+    // and takes no share).
     let activeMusterCount = 0;
+    let fillingMusterCount = 0;
     for (const tileKey of musterKeys) {
       const tile = input.tiles.get(tileKey);
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
       if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
       activeMusterCount++;
+      if (!isMusterFillPaused(tile.muster, player)) fillingMusterCount++;
     }
     if (activeMusterCount === 0) continue;
 
@@ -272,7 +277,10 @@ export const tickMuster = (input: MusterTickInput): void => {
       const flagCap = musterFlagCap(input.playerManpowerCap(player), tile.muster.capLevel);
       // A spending limit on the flag's orders (MusterState.spendCap) stops the refill below its cap.
       const headroom = Math.max(0, (tile.muster.mode === "MARCH" ? flagCap : musterStageLimit(flagCap, tile.muster.spendCap)) - tile.muster.amount);
-      const rawRatePerMin = (MUSTER_BASE_RATE_PER_MIN / activeMusterCount) * depotMult * wonderMusterRateMult;
+      // A stopped / awaiting-orders flag doesn't refill until it gets new orders (muster-fill-pause.ts).
+      const fillPaused = isMusterFillPaused(tile.muster, player);
+      if (fillPaused) incrementMusterFillPaused();
+      const rawRatePerMin = fillPaused ? 0 : (MUSTER_BASE_RATE_PER_MIN / Math.max(1, fillingMusterCount)) * depotMult * wonderMusterRateMult;
       // AI flags may only draw pool manpower above the build floor (see
       // ai-build-manpower-floor.ts); ratePerMin above stays the nominal rate so
       // the client's interpolation is unaffected.
