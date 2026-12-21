@@ -33,6 +33,23 @@ describe.each(stores)("%s account cosmetics store", (_name, create) => {
     expect((await store.getSelection("p1")).musterFlag).toBe("flag-high-noble");
   });
 
+  it("lists each grant with the reference it was granted under, per account", async () => {
+    const store = create();
+    expect(await store.listGrants("p1")).toEqual([]);
+    await store.grant("p1", "flag-high-noble", "admin");
+    await store.grant("p1", "flag-aether-circuit", "waystation:s1:3,4");
+    await store.grant("p1", "flag-aether-circuit", "waystation:s1:9,9"); // already owned: keeps the first reference
+    await store.grant("p2", "ancillaries-chrome", "waystation:s1:5,5");
+    const grants = await store.listGrants("p1");
+    expect(grants).toHaveLength(2);
+    expect(grants).toEqual(expect.arrayContaining([
+      { cosmeticId: "flag-high-noble", grantRef: "admin" },
+      { cosmeticId: "flag-aether-circuit", grantRef: "waystation:s1:3,4" }
+    ]));
+    await store.revoke("p1", "flag-high-noble");
+    expect(await store.listGrants("p1")).toEqual([{ cosmeticId: "flag-aether-circuit", grantRef: "waystation:s1:3,4" }]);
+  });
+
   it("remembers the contest each slot last changed in, per account", async () => {
     const store = create();
     expect(await store.slotChangedSeasonId("p1", "crest")).toBeUndefined();

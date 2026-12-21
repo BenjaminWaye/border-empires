@@ -32,8 +32,13 @@ export const shownLookKind = (selection: PlayerCosmeticSelection): ShownLookKind
 
 export type CosmeticGrantResult = { newlyGranted: boolean };
 
+/** One stored grant: the cosmetic and the reference it was granted under. */
+export type CosmeticGrantRecord = { cosmeticId: CosmeticId; grantRef: string };
+
 export interface AccountCosmeticsStore {
   listOwned(playerId: string): Promise<CosmeticId[]>;
+  /** Every stored grant of the account with its reference (waystation drops count theirs by prefix). */
+  listGrants(playerId: string): Promise<CosmeticGrantRecord[]>;
   /**
    * Gives an account a cosmetic for good. `grantRef` records why (for example
    * "admin" or a payment id) and is never shown to players. Idempotent.
@@ -64,6 +69,10 @@ export class InMemoryAccountCosmeticsStore implements AccountCosmeticsStore {
 
   async listOwned(playerId: string): Promise<CosmeticId[]> {
     return [...(this.ownedByPlayerId.get(playerId)?.keys() ?? [])];
+  }
+
+  async listGrants(playerId: string): Promise<CosmeticGrantRecord[]> {
+    return [...(this.ownedByPlayerId.get(playerId)?.entries() ?? [])].map(([cosmeticId, grantRef]) => ({ cosmeticId, grantRef }));
   }
 
   async grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult> {
