@@ -19,7 +19,7 @@ import {
 describe("House crests", () => {
   it("offers a small set of crests in the crest slot", () => {
     expect(CREST_COSMETIC_IDS.length).toBeGreaterThanOrEqual(10);
-    expect(CREST_COSMETIC_IDS.length).toBeLessThanOrEqual(24);
+    expect(CREST_COSMETIC_IDS.length).toBeLessThanOrEqual(32);
     for (const id of CREST_COSMETIC_IDS) expect(cosmeticBelongsToSlot(id, "crest")).toBe(true);
   });
 

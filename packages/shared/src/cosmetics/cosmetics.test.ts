@@ -91,3 +91,16 @@ describe("accountTitleFor", () => {
     expect(isAccountTitle(undefined)).toBe(false);
   });
 });
+
+describe("waystation cosmetics", () => {
+  it("offers at least one look in every slot, each sold for USD 0.99", async () => {
+    const { WAYSTATION_DROP_COSMETIC_IDS, cosmeticDefinition: definition, COSMETIC_PRODUCTS: products, WAYSTATION_COSMETIC_PRICE_USD_CENTS } = await import("./cosmetics.js");
+    const slots = new Set(WAYSTATION_DROP_COSMETIC_IDS.map((id) => definition(id)?.slot));
+    expect([...slots].sort()).toEqual([...COSMETIC_SLOTS].sort());
+    for (const id of WAYSTATION_DROP_COSMETIC_IDS) {
+      const sold = products.filter((product) => (product.grants as readonly string[]).includes(id));
+      expect(sold.map((product) => product.priceUsdCents)).toEqual([WAYSTATION_COSMETIC_PRICE_USD_CENTS]);
+      expect(definition(id)?.free).toBeUndefined();
+    }
+  });
+});

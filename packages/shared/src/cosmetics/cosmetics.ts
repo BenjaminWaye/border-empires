@@ -1,6 +1,13 @@
 import { CREST_COSMETICS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
+import { WAYSTATION_LOOK_COSMETICS, WAYSTATION_LOOK_PRODUCTS } from "./waystation-cosmetics.js";
 
 export { PAID_CREST_PRICE_USD_CENTS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
+export {
+  WAYSTATION_COSMETIC_DROP_CHANCE,
+  WAYSTATION_COSMETIC_DROPS_PER_CONTEST,
+  WAYSTATION_COSMETIC_PRICE_USD_CENTS,
+  WAYSTATION_LOOK_PRODUCTS
+} from "./waystation-cosmetics.js";
 
 // Account cosmetics (docs/gdd.md §8, launch scope item 5).
 //
@@ -30,6 +37,8 @@ export type CosmeticDefinition = {
    * and is owned only once AccountCosmeticsService.grant gives it.
    */
   readonly free?: boolean;
+  /** Can turn up as a bonus when a player opens a waystation (waystation-cosmetics.ts). Also sold. */
+  readonly waystationDrop?: boolean;
 };
 
 export const COSMETIC_CATALOG = [
@@ -45,6 +54,7 @@ export const COSMETIC_CATALOG = [
     label: "Lancet guard",
     description: "House ancillaries in the long coat and hooded helm of a high-noble guard: black faceplate, white sight slit, slim lancet rifle."
   },
+  ...WAYSTATION_LOOK_COSMETICS,
   ...CREST_COSMETICS
 ] as const satisfies readonly CosmeticDefinition[];
 
@@ -75,6 +85,13 @@ export const FREE_COSMETIC_IDS: readonly CosmeticId[] = (COSMETIC_CATALOG as rea
   .map((entry) => entry.id as CosmeticId);
 
 export const isFreeCosmetic = (id: string): boolean => DEFINITION_BY_ID.get(id)?.free === true;
+
+/** Cosmetics a waystation can drop, in catalogue order (every slot). */
+export const WAYSTATION_DROP_COSMETIC_IDS: readonly CosmeticId[] = (COSMETIC_CATALOG as readonly CosmeticDefinition[])
+  .filter((entry) => entry.waystationDrop === true)
+  .map((entry) => entry.id as CosmeticId);
+
+export const isWaystationDropCosmetic = (id: string): boolean => DEFINITION_BY_ID.get(id)?.waystationDrop === true;
 
 /** What an account may show: what it was granted plus every free cosmetic. */
 export const ownedWithFreeCosmetics = (granted: readonly CosmeticId[]): CosmeticId[] => [
@@ -121,7 +138,9 @@ export const isEmptyCosmeticSelection = (selection: PlayerCosmeticSelection): bo
 // product, "Claim the title of Count", USD 4.99, granting the High-noble
 // standard and the Lancet guard together, and making the account a Count.
 // Owner request, 2026-12-15: each paid House crest is sold on its own for
-// USD 0.99 (PAID_CREST_PRODUCTS in crest-cosmetics.ts).
+// USD 0.99 (PAID_CREST_PRODUCTS in crest-cosmetics.ts). Owner decision,
+// 2026-12-21: each waystation cosmetic is also sold for USD 0.99
+// (waystation-cosmetics.ts).
 export type CosmeticProduct = {
   /** Stable id: sent by the payment provider's webhook. Never rename. */
   readonly id: string;
@@ -150,7 +169,8 @@ export const COSMETIC_PRODUCTS = [
     grants: ["flag-high-noble", "ancillaries-lancet-guard"],
     title: "Count"
   },
-  ...PAID_CREST_PRODUCTS
+  ...PAID_CREST_PRODUCTS,
+  ...WAYSTATION_LOOK_PRODUCTS
 ] as const satisfies readonly CosmeticProduct[];
 
 export type CosmeticProductId = (typeof COSMETIC_PRODUCTS)[number]["id"];

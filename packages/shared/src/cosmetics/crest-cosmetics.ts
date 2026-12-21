@@ -32,7 +32,16 @@ export const CREST_COSMETICS = [
   { id: "crest-eclipse", slot: "crest", label: "Eclipse", description: "A dark moon crossing a burning sun." },
   { id: "crest-orrery", slot: "crest", label: "Orrery", description: "A world and its moons on their brass rings." },
   { id: "crest-storm-cog", slot: "crest", label: "Storm cog", description: "A thunderbolt in a great cog." },
-  { id: "crest-ouroboros", slot: "crest", label: "Ouroboros", description: "A serpent devouring its own tail." }
+  { id: "crest-ouroboros", slot: "crest", label: "Ouroboros", description: "A serpent devouring its own tail." },
+  // Waystation crests (owner decision 2026-12-21): plain-drawn devices of the
+  // aether age. Found now and then in a waystation (waystation-cosmetics.ts)
+  // and also sold for USD 0.99 each.
+  { id: "crest-world-engine", slot: "crest", waystationDrop: true, label: "World Engine", description: "The lost World Engine: a ring around a burning point of aether." },
+  { id: "crest-aether-lance", slot: "crest", waystationDrop: true, label: "Aether lance", description: "An energy lance, its blade alight." },
+  { id: "crest-starship", slot: "crest", waystationDrop: true, label: "Starship", description: "A starship climbing, engines lit." },
+  { id: "crest-comet", slot: "crest", waystationDrop: true, label: "Comet", description: "A comet with a long tail." },
+  { id: "crest-reactor", slot: "crest", waystationDrop: true, label: "Reactor core", description: "A six-sided reactor core around a glowing heart." },
+  { id: "crest-nova", slot: "crest", waystationDrop: true, label: "Nova", description: "A star bursting into light." }
 ] as const;
 
 type CrestEntry = (typeof CREST_COSMETICS)[number];
@@ -57,5 +66,11 @@ export const PAID_CREST_PRODUCTS = [
   crestProduct("crest-eclipse", "Eclipse"),
   crestProduct("crest-orrery", "Orrery"),
   crestProduct("crest-storm-cog", "Storm cog"),
-  crestProduct("crest-ouroboros", "Ouroboros")
+  crestProduct("crest-ouroboros", "Ouroboros"),
+  crestProduct("crest-world-engine", "World Engine"),
+  crestProduct("crest-aether-lance", "Aether lance"),
+  crestProduct("crest-starship", "Starship"),
+  crestProduct("crest-comet", "Comet"),
+  crestProduct("crest-reactor", "Reactor core"),
+  crestProduct("crest-nova", "Nova")
 ] as const;
