@@ -132,7 +132,10 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 	var queued := _list(player.get("devQueue")).size() + _list(player.get("autoSettlementQueue")).size()
 	if limit - busy > 0 and queued == 0 and current >= float(player.get("settleManpowerCost", 20)):
 		var free := limit - busy
-		items.append({"kind": "slots_idle", "title": "Your development slots are idle" if busy == 0 else "%d of %d development slots %s free" % [free, limit, "is" if free == 1 else "are"], "sub": "No build or garrison waiting: start one", "open": "Towns"})
+		# Only with somewhere to use a slot, and the row goes there.
+		var target := BuildCatalogSlotTarget.find(session, rows)
+		if not target.is_empty():
+			items.append({"kind": "slots_idle", "title": "Your development slots are idle" if busy == 0 else "%d of %d development slots %s free" % [free, limit, "is" if free == 1 else "are"], "sub": target["sub"], "focus": target["focus"]})
 	if not waiting.is_empty():
 		var first: Dictionary = waiting[0]
 		var parts := PackedStringArray()

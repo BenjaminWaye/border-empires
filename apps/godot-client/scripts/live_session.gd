@@ -224,11 +224,12 @@ func advance(type: String, from: int, to: int, extra := {}) -> String:
 	return command(type, fields)
 
 
-func _note(text: String, kind := "info", index := -1) -> void:
+func _note(text: String, kind := "info", index := -1, quiet := false) -> void:
 	chronicle.push_front({"text": text, "kind": kind, "at": now_ms(), "tile": index})
 	if chronicle.size() > 200:
 		chronicle.resize(200)
-	notice.emit(text, kind, index)
+	if not quiet:
+		notice.emit(text, kind, index)
 
 
 func _spot(body: Dictionary, key := "target") -> int:
@@ -343,7 +344,9 @@ func _on_message(type: String, body: Dictionary) -> void:
 			actions.erase(String(body.get("commandId", "")))
 		"COMBAT_RESULT":
 			actions.erase(String(body.get("commandId", "")))
-			_note(OrdersBattle.result_line(self, body), "combat", _spot(body))
+			# A flag strikes every few seconds: Chronicle only, unless it lost the ground it struck from (OrdersMarchResults sums up the march).
+			var quiet := String(body.get("commandId", "")).begins_with("territory-auto:muster-") and not MarchTally.lost_origin(body)
+			_note(OrdersBattle.result_line(self, body), "combat", _spot(body), quiet)
 		"RAID_RESULT":
 			_note("%s raided us" % name_of(String(body.get("attackerId", ""))), "combat", _spot(body))
 		"COMBAT_CANCELLED":

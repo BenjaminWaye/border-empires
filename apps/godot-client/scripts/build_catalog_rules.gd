@@ -178,7 +178,7 @@ func rows() -> Array:
 			out.append(_hydroworks_row())
 		for entry: Array in MANPOWER_SUPPORT:
 			if shows(entry[1]):
-				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1])))
+				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), "", _no_plot()))
 		for entry: Array in FACTORIES:
 			if shows(entry[1]):
 				out.append(_plain_row(entry[0], entry[1], entry[2], effect(entry[1]), " (rises with each one you own)"))
@@ -200,12 +200,18 @@ func _slot_or(type: String) -> String:
 
 ## Sky Dock, Ambaric Transformer, Resonance Grid, Ministry Hall, the depots
 ## and the weapons factories: tech, a free tile, free slots.
-func _plain_row(id: String, type: String, label: String, effect_text: String, note := "") -> Dictionary:
+func _plain_row(id: String, type: String, label: String, effect_text: String, note := "", no_plot := "") -> Dictionary:
 	var tech := String(BuildCatalogState.action(id).get("tech", ""))
 	var researched := tech == "" or st.has_build_tech(tech)
-	var ok := researched and st.has_slots(type) and not occupied()
-	var why := "Requires %s" % st.tech_name(tech) if not researched else ("Tile already has structure" if occupied() else _slot_or(type))
+	var ok := researched and no_plot == "" and st.has_slots(type) and not occupied()
+	var why := "Requires %s" % st.tech_name(tech) if not researched else (no_plot if no_plot != "" else ("Tile already has structure" if occupied() else _slot_or(type)))
 	return row(id, label, detail(id) + suffix(), chained(type, ok, why, line(type, effect_text, note)))
+
+
+## On a grown town of ours: why none of its plots is open, "" when one is.
+func _no_plot() -> String:
+	var town := st.tier_of(tile) not in ["", "SETTLEMENT"] and String(tile.get("ownershipState", "")) == "SETTLED"
+	return BuildCatalogTown.open_plot_reason(st, index) if town else ""
 
 
 func _monument_row(id: String, type: String, name: String) -> Dictionary:

@@ -23,6 +23,8 @@ var _amounts := {}
 var _buttons := {}
 var _info: Label
 var _fill: Label
+var _slider: HSlider
+var _readout: Label
 var _clock := 0.0
 var _covered := false
 
@@ -40,7 +42,8 @@ func is_open() -> bool:
 	return visible
 
 
-## options: title, subtitle?, floor, cap, mode ("presets" | "none"),
+## options: title, subtitle?, floor, cap, mode ("slider": presets
+## and any amount up to the cap | "presets" | "none"),
 ## confirm_label, describe(commit, preset) -> String, note(commit, preset)
 ## -> String, on_confirm(commit, preset), on_cancel().
 func open(options: Dictionary) -> void:
@@ -75,6 +78,16 @@ func pick(key: String) -> void:
 	refresh()
 
 
+## The slider moved: any amount, lighting a preset only when it lands on one.
+func set_commit(amount: int) -> void:
+	_commit = amount
+	_preset = ""
+	for preset: Array in PRESETS:
+		if _preset == "" and int(_amounts[preset[0]]) == amount:
+			_preset = preset[0]
+	refresh()
+
+
 func commit() -> int:
 	return _commit
 
@@ -94,6 +107,8 @@ func cover(on: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 	for button: Button in find_children("*", "Button", true, false):
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+	if _slider != null:
+		_slider.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
 
 
 func confirm() -> void:
@@ -117,6 +132,9 @@ func cancel() -> void:
 func refresh() -> void:
 	for key: String in _buttons:
 		_style_preset(_buttons[key], key == _preset)
+	if _slider != null:
+		_slider.set_value_no_signal(_commit)
+		_readout.text = "%d MP" % _commit
 	if _options.get("describe") is Callable:
 		_info.text = String((_options["describe"] as Callable).call(_commit, _preset))
 	_info.visible = _info.text != ""
@@ -169,6 +187,8 @@ func _build() -> void:
 		remove_child(child)
 		child.queue_free()
 	_buttons.clear()
+	_slider = null
+	_readout = null
 	var column := HudKit.column(12)
 	add_child(column)
 	var title := HudKit.label(String(_options.get("title", "")), HudKit.title_font, 15, HudKit.GOLD_HI)
@@ -183,7 +203,16 @@ func _build() -> void:
 		var section := HudKit.column(6)
 		var head := HudKit.label("EFFORT", HudKit.title_font, 10, HudKit.GOLD)
 		HudKit.track(head, 1.5)
-		section.add_child(head)
+		var slides := String(_options.get("mode", "presets")) == "slider"
+		if slides:
+			var line_head := HudKit.row(8)
+			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line_head.add_child(head)
+			_readout = HudKit.mono("", HudKit.TAN, 11)
+			line_head.add_child(_readout)
+			section.add_child(line_head)
+		else:
+			section.add_child(head)
 		var seg := PanelContainer.new()
 		seg.add_theme_stylebox_override("panel", HudKit.box(HudKit.WELL, HudKit.LINE, 3))
 		var line := HudKit.row(3)
@@ -195,6 +224,9 @@ func _build() -> void:
 			_buttons[key] = button
 			line.add_child(button)
 		section.add_child(seg)
+		if slides:
+			_slider = _make_slider()
+			section.add_child(_slider)
 		column.add_child(section)
 	_info = HudKit.mono("", HudKit.TEXT, 12)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -216,6 +248,19 @@ func _build() -> void:
 	go.pressed.connect(confirm)
 	actions.add_child(go)
 	column.add_child(actions)
+
+
+func _make_slider() -> HSlider:
+	var slider := HSlider.new()
+	slider.min_value = maxi(1, int(_options.get("floor", 1)))
+	slider.max_value = maxf(slider.min_value, int(_options.get("cap", 1)))
+	slider.step = 1.0
+	slider.set_value_no_signal(_commit)
+	slider.custom_minimum_size.y = 28
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.tooltip_text = "Manpower to commit"
+	slider.value_changed.connect(func(value: float) -> void: set_commit(int(value)))
+	return slider
 
 
 ## .effort-seg-item: name in Cinzel 12, the amount in Space Mono 10.

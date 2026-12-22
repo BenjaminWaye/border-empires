@@ -13,6 +13,11 @@ static func attach(state: SocialState) -> void:
 		if line != "":
 			state.session._note(line, "combat" if type == "ATTACK_ALERT" else "alliance", _tile(state, type, body))
 		if type == "TRUCE_UPDATE" or type == "INIT":
+			# The session applies a message after announcing it, so its list is still the old one here.
+			# A break has its own line; a truce fealty replaced is no ending.
+			if type == "TRUCE_UPDATE" and body.get("activeTruces") is Array and not line.contains("broke"):
+				for ended: Dictionary in SocialTruceOffers.ended(HudScreenBase.as_array(state.session.social.get("activeTruces")), body["activeTruces"], state.allies()):
+					state.session._note("Truce with %s ended." % _name(state, ended.get("otherPlayerId"), ended.get("otherPlayerName")), "alliance", -1)
 			_endings(state, told))
 
 
@@ -38,18 +43,16 @@ static func text_for(state: SocialState, type: String, body: Dictionary) -> Stri
 			var terms := SocialTerms.describe(request.get("terms"), from, true)
 			if bool(request.get("extendsTruce", false)):
 				return "%s offered to extend your truce by %dh%s." % [from, int(request.get("durationHours", 12)), " · " + terms if terms != "" else ""]
-			var ends := float(request.get("createdAt", 0)) + float(request.get("durationHours", 12)) * 3600000.0
-			return "%s offered a truce · %s left%s." % [from, SocialTerms.remaining(ends, state.session.now_ms()), " · " + terms if terms != "" else ""]
+			return "%s offered a truce · %s left%s." % [from, SocialTruceOffers.left(request, state.session.now_ms()), " · " + terms if terms != "" else ""]
 		"ALLIANCE_REQUESTED":
 			var target := String(body.get("targetName", ""))
-			var standing := state.fealty_with(String(request.get("toPlayerId", "")))
-			if target == "":
-				return "Fealty offered." if standing == "SWEAR" else "Fealty demanded."
-			return "Fealty offered to %s." % target if standing == "SWEAR" else "Fealty demanded of %s." % target
+			var standing := SocialFealty.standing(request.get("fealty"), me, String(request.get("toPlayerId", "")))
+			var said := SocialFealty.sent_label(standing)
+			return "%s." % said if target == "" else "%s %s %s." % [said, "of" if standing == "DEMAND" else "to", target]
 		"ALLIANCE_REQUEST_INCOMING":
 			var from := _name(state, request.get("fromPlayerId"), body.get("fromName"))
 			var terms := SocialTerms.describe(request.get("terms"), from, true)
-			var what := "demands your fealty" if state.fealty_with(String(request.get("fromPlayerId", ""))) == "SWEAR" else "swears fealty"
+			var what := SocialFealty.incoming_headline(SocialFealty.standing(request.get("fealty"), me, String(request.get("fromPlayerId", ""))))
 			return "%s %s%s." % [from, what, " · " + terms if terms != "" else ""]
 		"ALLIANCE_BREAK_INCOMING":
 			return "%s started a 24h notice to break your oath of fealty." % String(body.get("fromName", "Empire"))

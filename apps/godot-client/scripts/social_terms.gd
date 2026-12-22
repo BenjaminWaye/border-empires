@@ -149,15 +149,6 @@ static func extension_fits(truce: Dictionary, hours: int, now_ms: float) -> bool
 	return maxf(float(truce.get("endsAt", 0)), now_ms) + hours * 3600000.0 <= float(truce.get("startedAt", 0)) + TRUCE_MAX_LIFETIME_MS
 
 
-## "Accept 22h truce" for a 24h offer sent 2h ago; "Accept" for an extension.
-static func accept_truce_label(request: Dictionary, now_ms: float) -> String:
-	if bool(request.get("extendsTruce", false)):
-		return "Accept"
-	var left := float(request.get("createdAt", 0)) + float(request.get("durationHours", 12)) * 3600000.0 - now_ms
-	var minutes := maxi(1, int(ceil(left / 60000.0)))
-	return "Accept %s truce" % ("%dm" % minutes if minutes < 60 else "%dh" % int(round(left / 3600000.0)))
-
-
 # ---- AI pricing ------------------------------------------------------------
 
 static func supply_value(goods: Variant, hours: float) -> float:
