@@ -49,6 +49,11 @@ describe("While you were away: lapsed diplomacy", () => {
     expect(yours(cards)).not.toContain(AWAY_DIPLOMACY_HEADING);
   });
 
+  it("doesn't call a truce that gave way to fealty an ending", () => {
+    expect(awayDiplomacyLines(input([diplomacy("f", 700, "ALLIANCE_FORMED", "maren", "maren"), diplomacy("t", 700, "TRUCE_ENDED", "maren"), diplomacy("k", 700, "TRUCE_ENDED", "konrad")])))
+      .toEqual(["Truce with Konrad ended."]);
+  });
+
   it("says each lapse once and folds a long list", () => {
     const cards = ["a", "b", "c", "d", "e", "f"].map((id, i) => diplomacy(id, 600 + i, "TRUCE_ENDED", id));
     cards.push(diplomacy("dup", 610, "TRUCE_ENDED", "a"));

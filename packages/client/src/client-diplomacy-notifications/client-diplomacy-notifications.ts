@@ -114,7 +114,7 @@ type TruceUpdateNotificationState = Pick<
 // extracted out of client-network.ts (already over the repo's 500-line
 // file-size gate and may not grow further).
 export const applyTruceUpdateMessage = (
-  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil" | "me">>,
+  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil" | "me" | "allies">>,
   msg: Record<string, unknown>,
   deps: DiplomacyNotificationDeps
 ): void => {
@@ -163,8 +163,12 @@ export const applyTruceUpdateMessage = (
   else if (tone === "success" && (answeredOutgoing || answeredIncoming)) showDealMarker(state, counterpart, "Truce agreed");
 };
 
-/** Marks an ended truce on their land, else on yours naming them. */
-const markTruceEnded = (state: TruceUpdateNotificationState & Partial<Pick<ClientState, "me">>, ended: ActiveTruceView): void => {
+/**
+ * Marks an ended truce on their land, else on yours naming them. A truce that gave way to fealty isn't an ending:
+ * the ALLIANCE_UPDATE before it already marked the oath there, and this would replace that marker.
+ */
+const markTruceEnded = (state: TruceUpdateNotificationState & Partial<Pick<ClientState, "me" | "allies">>, ended: ActiveTruceView): void => {
+  if (state.allies?.includes(ended.otherPlayerId)) return;
   if (!showDealMarker(state, ended.otherPlayerId, "Truce ended")) showDealMarker(state, state.me, `Truce with ${ended.otherPlayerName} ended`);
 };
 

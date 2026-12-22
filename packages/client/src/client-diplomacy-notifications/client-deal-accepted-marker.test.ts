@@ -83,6 +83,19 @@ describe("ended truce marker", () => {
     expect(markerText()).toBe("Truce ended@12,11");
   });
 
+  it("keeps the oath's marker when fealty replaces the truce", () => {
+    const state = {
+      ...endedState([land(12, 11)]), allies: [] as string[], activeAllianceBreaks: [], recentAllianceBreaks: [], incomingAllianceRequests: [],
+      outgoingAllianceRequests: [{ ...offer, fromPlayerId: "me", toPlayerId: "ai-2" }]
+    };
+    // The gateway's reply to an accepted fealty offer: the alliance first, then the truce it replaced.
+    applyAllianceUpdateMessage(state as never, { allies: ["ai-2"], outgoingAllianceRequests: [], announcement: "Tove accepted your fealty." }, deps());
+    const sworn = markerText();
+    expect(sworn).toContain("@12,11");
+    applyTruceUpdateMessage(state as never, { activeTruces: [] }, deps());
+    expect(markerText()).toBe(sworn);
+  });
+
   it("leaves a broken truce to its popup", () => {
     const d = deps();
     applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [], announcement: "Tove broke the truce." }, d);
