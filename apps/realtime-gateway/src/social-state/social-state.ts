@@ -144,6 +144,7 @@ export const createSocialState = (options: {
   const sweepExpired = createSocialSweep({
     now, sink, truceRequests, trucesByPair, completedAllianceBreaks, truceLockoutUntilByPlayerId, settlingRequestIds, staleOfferPlayerIds,
     startExpiredOfferCooldown: (fromPlayerId, toPlayerId, durationMs) => startOfferCooldown("truce", fromPlayerId, toPlayerId, durationMs),
+    onTruceOfferExpired: (request) => diplomacyHistory.recordPair(request.fromPlayerId, request.toPlayerId, "TRUCE_OFFER_EXPIRED", request.expiresAt, { durationHours: request.durationHours, byPlayerId: request.fromPlayerId }),
     onTruceEnded: (truce) => diplomacyHistory.recordPair(truce.playerAId, truce.playerBId, "TRUCE_ENDED", truce.endsAt),
     extraSweeps: [() => offerCooldowns.sweep(), () => dropBondedTrucesNow() > 0, () => dropStaleTruceOffers() > 0]
   });

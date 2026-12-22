@@ -32,6 +32,12 @@ describe("diplomacy timeline rows", () => {
     expect(activityCardText(card({ event: "TRUCE_DECLINED", byPlayerId: "me" }), "me", noNames)).toBe("You declined Tove's truce offer");
   });
 
+  // Run 7 PR 11: an offer that ran out unanswered read "Diplomacy with Tove changed".
+  it("reads an expired truce offer from either side", () => {
+    expect(activityCardText(card({ event: "TRUCE_OFFER_EXPIRED", byPlayerId: "me" }), "me", noNames)).toBe("Your truce offer to Tove expired");
+    expect(activityCardText(card({ event: "TRUCE_OFFER_EXPIRED", byPlayerId: "p2" }), "me", noNames)).toBe("Tove's truce offer expired");
+  });
+
   it("reads each truce and alliance change from the viewer's side", () => {
     expect(activityCardText(card({}), "me", noNames)).toBe("Truce with Tove ended");
     expect(activityCardText(card({ event: "TRUCE_STARTED", durationHours: 12 }), "me", noNames)).toBe("Truce with Tove began · 12h");

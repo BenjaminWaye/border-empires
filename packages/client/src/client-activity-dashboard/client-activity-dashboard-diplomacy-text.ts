@@ -61,6 +61,8 @@ const diplomacyEventText = (card: PersonalActivityDiplomacyCard, playerId: strin
     }
     case "TRUCE_DECLINED":
       return card.byPlayerId === playerId ? `You declined ${other}'s truce offer` : `${other} declined your truce offer`;
+    case "TRUCE_OFFER_EXPIRED":
+      return card.byPlayerId === playerId ? `Your truce offer to ${other} expired` : `${other}'s truce offer expired`;
     case "TRUCE_STARTED":
       if (card.court) return `Court armistice with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;
       return `Truce with ${other} began${card.durationHours ? ` · ${card.durationHours}h` : ""}${endsPart(card, nowMs)}`;

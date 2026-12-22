@@ -299,8 +299,10 @@ export type PersonalActivityTruncationNoteCard = {
 // these cards carry no coordinates.
 // TRUCE_EXTENDED is a running truce made longer; ALLIANCE_OFFERED / ALLIANCE_DECLINED
 // carry byPlayerId (who offered / who declined) so each side reads its own sentence.
+// TRUCE_OFFER_EXPIRED is a truce offer that ran out unanswered; byPlayerId is who offered.
 export type PersonalActivityDiplomacyEvent =
   | "TRUCE_OFFERED"
+  | "TRUCE_OFFER_EXPIRED"
   | "TRUCE_STARTED"
   | "TRUCE_EXTENDED"
   | "TRUCE_ENDED"
@@ -318,11 +320,11 @@ export type PersonalActivityDiplomacyCard = {
   event: PersonalActivityDiplomacyEvent;
   counterpartyPlayerId: string;
   counterpartyName: string;
-  /** TRUCE_STARTED: the truce length. TRUCE_EXTENDED: the hours added. */
+  /** TRUCE_STARTED: the truce length. TRUCE_EXTENDED: the hours added. TRUCE_OFFERED / TRUCE_OFFER_EXPIRED: the hours offered. */
   durationHours?: number;
   /** TRUCE_STARTED / TRUCE_EXTENDED: when the truce ends as of this row (an extension's new end). */
   endsAt?: number;
-  /** TRUCE_BROKEN: who broke it. TRUCE_OFFERED / ALLIANCE_OFFERED: who offered. TRUCE_DECLINED / ALLIANCE_DECLINED: who declined. */
+  /** TRUCE_BROKEN: who broke it. TRUCE_OFFERED / TRUCE_OFFER_EXPIRED / ALLIANCE_OFFERED: who offered. TRUCE_DECLINED / ALLIANCE_DECLINED: who declined. */
   byPlayerId?: string;
   /** TRUCE_STARTED: a Court armistice rather than a negotiated truce. */
   court?: boolean;

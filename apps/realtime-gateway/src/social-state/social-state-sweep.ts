@@ -13,6 +13,8 @@ type SocialSweepDependencies = {
   /** Players whose clients must refresh (flushed by the maintenance tick). */
   staleOfferPlayerIds: Set<string>;
   startExpiredOfferCooldown: (fromPlayerId: string, toPlayerId: string, durationMs: number) => void;
+  /** Chronicle row for a truce offer that ran out unanswered. */
+  onTruceOfferExpired: (request: SocialTruceRequest) => void;
   /** Chronicle row for a truce that ran out. */
   onTruceEnded: (truce: SocialActiveTruce) => void;
   /** Further sweeps (offer cooldowns, bonded truces); each returns true when it removed something. */
@@ -26,6 +28,7 @@ export const createSocialSweep = (deps: SocialSweepDependencies): (() => void) =
   for (const [requestId, request] of deps.truceRequests) {
     if (request.expiresAt <= current && !request.settlementPhase && !deps.settlingRequestIds.has(requestId)) {
       deps.truceRequests.delete(requestId);
+      deps.onTruceOfferExpired(request);
       deps.startExpiredOfferCooldown(request.fromPlayerId, request.toPlayerId, OFFER_EXPIRED_COOLDOWN_MS);
       deps.staleOfferPlayerIds.add(request.fromPlayerId).add(request.toPlayerId);
       pruned = true;
