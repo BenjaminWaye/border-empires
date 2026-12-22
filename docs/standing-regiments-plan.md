@@ -1,0 +1,370 @@
+# Standing Regiments
+
+Status: active proposal
+Owner: game owner
+Last verified: 2026-12-22
+Replaces: none
+
+Towns and AFCs raise **regiments**: standing formations of Ancillaries that
+keep manpower ready between wars. A regiment stays in its town and defends it.
+When assigned to a muster flag, it marches there by its own route and time.
+Phase 1 adds regiments with no unit types. Phase 2 adds three types that
+counter each other in a triangle.
+
+Nothing in this document is built. Sections 2 and 3 describe the current game
+and cite code; every other section is a proposal.
+
+## 1. Problem
+
+The owner's idea, 2026-12-22: "That would allow players to prepare for war
+instead of now where you can just improve your economy in your towns never
+prepare for a military encounter other than forts."
+
+The code agrees. Forts are the only lasting military investment. Everything
+else is spent at the moment you need it:
+
+- **Mustering is instant.** A flag fills at 180 manpower a minute
+  (`MUSTER_BASE_RATE_PER_MIN`, `packages/shared/src/config.ts`), so a House that
+  reacts is about as ready as one that prepared.
+- **Flags don't last.** A flag is cleared and refunded after 2 days
+  (`MUSTER_STALE_MS`), and since PR #3362 a human flag that is waiting for
+  orders stops refilling (`muster-fill-pause.ts`).
+- **Flags must stand at the front.** A flag only funds attacks within 10 tiles,
+  so it can't be kept safe in the heartland and moved later.
+- **Manpower must be spent or it is wasted.** The pool refills every 4 hours
+  (`MANPOWER_REFILL_WINDOW_MS`) up to its cap, and anything above the cap is
+  lost. Peace-time manpower has nowhere to go except buildings and garrisons.
+
+## 2. What already exists to build on
+
+| Piece | Where | How regiments use it |
+|---|---|---|
+| Flags hold manpower outside the pool | `runtime-muster-tick.ts:298` (`player.manpower -= inflow`) | A regiment is the same idea, kept in a town and with no expiry |
+| Shield rule: a HOLD flag matches the attacker's commitment, both sides pay | `shieldDefenseMultiplier`, `frontier-combat.ts`; `SHIELD_RADIUS_TILES` = 3 | A stationed regiment defends by the same rule |
+| Commit rule: committing more scales the odds ratio | `commitOddsMultiplier`, `applyOddsScale` | The composition term in Phase 2 scales odds the same way |
+| Marches with real routes and travel time | `planMusterTransitRoute`, `musterTransitMs`, `MUSTER_TRANSIT_MS_PER_TILE` (2 s) | Regiments march with the same route code, at a slower strategic pace |
+| Planetary Defense camps: soldiers live in the camp, each attack starts with a company walking out | `apps/simulation/src/planetary-defense-camps/camp-march.ts` | The same model, given to Houses |
+| Visible marching columns in both renderers | 3D muster transit overlay; `client-insurgent-march-2d.ts`; `INSURGENT_MARCH` | Regiment columns are drawn the same way |
+| Captured flags pay their manpower to the captor | `apps/simulation/src/muster-capture/` | The model for regiments caught at a captured flag |
+| Flag capacity grows to fit a commitment | `musterCapLevelToFit`, `muster-auto-grow.ts` | Arriving regiments grow the flag to hold them |
+| Weapons Factories and strategic slots | `warIndustryEdge`; `STRUCTURE_SLOT_REQUIREMENTS` | The basis of the Phase 2 types |
+
+## 3. Constraints from the north star
+
+- **GDD §5, "No armies you steer by hand."** Regiments are never steered by
+  hand. You raise them, station them and assign them to a flag; they march
+  and fight on their own. Unit types still go against the spirit of §5, so if
+  Phase 2 is accepted the GDD needs a dated owner decision.
+- **Pillar 1, no babysitting.** Every order finishes between visits.
+- **Pillar 2, manpower is the real currency.** Regiments are bought with pool
+  manpower.
+- **Pillar 4, tall is viable.** How many regiments a House can keep depends on
+  town tier, not on town count alone.
+- **"Defending is cheaper than attacking"** has to keep coming from forts, not
+  from stacks of troops. The muster-fronts simulation
+  (`docs/muster-fronts-proposal.md` §5) found that a standing garrison which
+  isn't spent per battle defends 2.3× more efficiently than attack, which
+  encourages turtling. Regiments must defend one-for-one.
+- **AI Houses are rivals, not filler.** Regiments may ship before the AI can
+  use them, but AI support is wanted (§11).
+
+## 4. What regiments cost, and why not Coin
+
+A first draft gave regiments a Coin upkeep, as a brake on large empires. The
+lore rules that out. `docs/lore/galactic-lore.md`, "Coin and local
+production":
+
+> Coin is offworld purchasing credit backed by planetary output … It pays
+> offworld for fabricated machines, transported crews, Imperial market access
+> and project supply chains. It is not local wages.
+
+Ancillaries are bodies remade by a House's industry and moved by the
+Mothership's command stream (§10, §11 of the lore). Nobody pays them, so a
+Coin upkeep has no meaning in the fiction. A regiment instead costs what the
+fiction says it uses:
+
+| Cost | Fiction | Rule |
+|---|---|---|
+| **Manpower** | The bodies themselves | Raising takes regiment size from the pool (§5) |
+| **Command capacity** | Ancillaries act only on the command stream. The AFC coordinates them, and Assault Command Lattice already "coordinates another formation" | Each town tier and the AFC can hold a set number of regiments (§5) |
+| **FOOD slots** | "Food supports people." Kept in readiness, the bodies eat | Each regiment uses a share of a FOOD slot while it exists (§5) |
+
+The FOOD slot also matches an intent already in the code. The comment on
+"Expand Capacity" in `packages/shared/src/muster-config.ts` says the intended
+cost of flag capacity is "a FOOD resource-slot occupation", which was never
+designed. Regiments would be that design.
+
+**Coin keeps one use that fits the lore: rush training.** Paying Coin
+finishes a training at once: in the fiction, the Court delivers ready-made
+Ancillaries by orbital consignment, as it already does for salvage shipped by
+a Reclamation Works. It uses the rush-buy pattern that already exists.
+
+**The trade-off:** Coin upkeep that rose with each regiment was the strongest
+brake on a runaway leader. FOOD slots grow with land, so they brake less. The
+command capacity cap is the main brake instead. Section 13, question 3, asks
+whether the FOOD share should rise with count.
+
+## 5. Phase 1: regiments with no types
+
+### 5.1 Raising
+
+- The town screen (and the AFC panel) gets **Raise regiment**. It takes
+  `REGIMENT_SIZE` manpower (starting value 100) from the pool and trains for
+  `REGIMENT_TRAIN_MS` (starting value 45 minutes). Each town trains one at a
+  time. The training time is what makes preparation matter: you can't raise
+  an army in the minute before you need it.
+- **Command capacity** (starting values): Settlement 0, Town 1, City 2,
+  Great City 3, Metropolis 4, AFC 3. A town that loses a tier keeps the
+  regiments it has but can't raise more until it is back under its cap.
+- **FOOD:** each regiment uses half a FOOD slot, rounded up per House
+  (starting value). Without a free FOOD slot a regiment can't be raised. If a
+  FOOD slot is lost later, regiments don't die; like dormant structures, they
+  stop defending until supply returns.
+- **Regiments sit outside the manpower cap.** That is the whole point: banked
+  peace time. They don't go stale.
+- A regiment below full strength refills in its home town from the pool,
+  at the training rate.
+
+### 5.2 Stationed defence
+
+- A stationed regiment shields its town's tiles within `SHIELD_RADIUS_TILES`
+  (3), using the existing shield rule: it matches the attacker's commitment up
+  to its strength, and both sides pay. Shields don't stack. On any tile only
+  the largest source counts, whether a flag or a regiment.
+- It defends while its owner is offline, with no decay.
+- Defending costs it strength. A regiment that has bled defending refills
+  from the pool (§5.1).
+
+### 5.3 Attaching to a flag
+
+- The Flag menu gets **Call regiments**. The picker lists the House's
+  regiments with arrival time and strength, nearest first.
+- A called regiment marches from its town to the flag. The route uses
+  `planMusterTransitRoute`, over the House's own land and allied land inside
+  its reach. In the fiction, mindless Ancillaries can only move where the
+  command stream reaches them, so reach is the road.
+- **Strategic march speed:** `REGIMENT_MARCH_MS_PER_TILE`, starting value
+  60 s, so a 30-tile move takes 30 minutes. That's shorter than the gap
+  between visits, so orders finish while you're away, but long enough that
+  where you station troops matters. Today's 2 s a tile is for the last step
+  from flag to fight and stays as it is.
+- When a regiment arrives, its strength joins the flag's staged manpower and
+  the flag grows to fit (`musterCapLevelToFit`). The flag records how much of
+  what it holds belongs to each regiment.
+- Attacks spend the flag's manpower in proportion: pool levy and each
+  regiment pay their share of every commitment.
+- **Disband** or **Send home** returns the regiments to their towns on foot,
+  at strength. Pool levy is refunded as today. A flag that goes stale sends
+  its regiments home.
+- A marching column whose route is cut (land lost, reach lost) reroutes. With
+  no route left it stops on the nearest own tile and asks for orders.
+
+### 5.4 Visibility
+
+- Any House with vision of a tile on the route sees the column pass, as with
+  `INSURGENT_MARCH`. It sees the owner and strength; under Phase 2 it also
+  sees the types.
+- A regiment stationed in a town shows on the town to viewers who can see the
+  town tile.
+
+### 5.5 Loss and capture
+
+- **Town captured:** its stationed regiments fall back to the nearest own
+  town with free command capacity at half strength, or are lost if none has
+  room (starting rule, owner question 4).
+- **Flag captured:** attached regiments are handled like the flag's staged
+  manpower today: the captor is credited under the existing rule and the
+  regiments are destroyed.
+- **Column caught:** columns don't fight on the march. A column only moves
+  through land its House can route through, and stops if cut off (§5.3).
+
+## 6. How it feeds the core loop
+
+The core loop is **manpower → reach → garrisoned land → towns and slots →
+buildings → more manpower**, with war as the second way to get land
+(`docs/core-loop.md` §2).
+
+| Core piece | Feeds regiments | Regiments feed back |
+|---|---|---|
+| Manpower pool | Raising and refilling cost pool manpower | Manpower that would be lost at the cap is stored as readiness |
+| Towns and tiers | Command capacity grows with tier; towns train | A military reason to grow towns, and to use the Levy focus |
+| FOOD slots | Regiments use a share | Another use for food alongside town growth and buildings |
+| Muster flags → attack | Regiments march to flags and add to them | Captured towns raise manpower and command capacity |
+| Vision | Columns and stationed regiments are visible | Observatories and beacons matter before a war |
+| Coin | Rush training only | — |
+
+Each refill gets a third choice besides **build** and **garrison**:
+**train**. War preparation competes with development for the same manpower,
+which is the trade-off the loop is missing. By the test in
+`core-loop.md` §7.1, regiments are core: the conflict loop changes shape
+without them.
+
+Regiments don't change how neutral land is taken (reach, beacons, Expand,
+Garrison), and they don't address "expansion goes flat in mid-game"
+(`core-loop.md` §12, tension 1).
+
+## 7. Phase 2: composition
+
+Phase 2 only goes ahead if Phase 1 makes preparation more fun in playtests.
+
+| Type | Needs | Beats | Side role |
+|---|---|---|---|
+| **Levy** | nothing | — (neutral) | The Phase 1 regiment. The cheap starting type |
+| **Guard** | Titanium Weapons Factory; 1 TITANIUM slot | Raiders | Stationed shield radius +1 |
+| **Gunners** | Umbrite Weapons Factory; 1 UMBRITE slot | Guard | ×1.25 attack against forts, on top of siege |
+| **Raiders** | A powered Aether Tower; 1 CRYSTAL slot | Gunners | March at half the regiment march time |
+
+- The types follow the owner's slot uses (Titanium for Weapons Factories and
+  forts, Umbrite for Weapons Factories and siege, Crystal for Aether), and the
+  lore already dresses soldiers by industry: "heavy House-coloured plate" for
+  Titanium, "violet-cored rounds" for Umbrite.
+- **Combat term:** a counter multiplies the attacker's odds ratio by
+  `REGIMENT_COUNTER_MULT` (1.5). Mixed forces use the average of the
+  pairings, weighted by each side's share and averaged in log space. The term
+  applies only when regiments meet regiments, so only on tiles a regiment or
+  flag shields. It shows as a **Composition** row in the odds breakdown, in
+  the sim, the gateway preview and the client paint, like terrain rows.
+- **Retraining:** a stationed regiment can retrain to another type in its
+  town (the new type's slot, full training time).
+- **Weapons Factory edge:** today `warIndustryEdge` gives ×2 when a House owns
+  a factory type the other lacks. Stacked with composition, it would make
+  Titanium and Umbrite count twice. Choose one: fold the edge into
+  composition, or keep it only for fights with no regiments (owner
+  question 6).
+
+## 8. Example war
+
+1. Over a week of peace, Osmond trains two Guard in a Great City on his
+   eastern border. Each refill, part of his manpower goes to training instead
+   of buildings.
+2. Halric scouts the border with an Observatory and sees Guard. He trains
+   Gunners in his two Cities behind the line, then plants a HOLD flag and
+   calls them. Osmond's beacon sees the columns 25 minutes before they arrive.
+3. Osmond calls Raiders from his AFC, 20 tiles away and 10 minutes at Raider
+   speed, and attaches them to a HOLD flag that covers the threatened towns.
+4. Halric's flag goes to **Take towns**. Every tile is still its own battle
+   with today's animations. Into Guard alone his Gunners win 33% of Normal
+   attacks; where Osmond's Raiders cover the tile they win 18%.
+5. Halric stops after taking three tiles and changes target; his remaining
+   Gunners march home. Osmond refills his Guard from the pool over the next
+   refill.
+
+## 9. Simulation
+
+`docs/sims/regiments_sim.py` uses the live combat math: base 60 for a settled
+tile, a 40% win chance at Normal effort, the shield rule, and the composition
+term above. It is a line of plain settled tiles with no forts, terrain or
+tech, so it shows direction, not balance.
+
+**Tiles taken by a 600 manpower attacker, by defender stationed manpower:**
+
+| Matchup | 0 | 300 | 600 | 1,200 |
+|---|---|---|---|---|
+| Neutral | 4.0 | 3.3 | 2.5 | 2.5 |
+| Attacker counters (Gunners into Guard) | 4.0 | 3.7 | 3.3 | 3.3 |
+| Attacker is countered (Guard into Gunners) | 4.0 | 2.9 | 1.8 | 1.8 |
+| Balanced mix, either side | 4.0 | 3.3 | 2.5 | 2.5 |
+
+**One Normal attack into a full shield:** neutral 25%, counter 33%,
+countered 18%, no shield 40%.
+
+What this shows:
+
+- **Scouting pays.** A balanced mix is never countered and never counters,
+  so it is the safe default. Specialising only pays when you have seen the
+  enemy.
+- **Defence stops scaling once it matches the attacker.** 1,200 stationed does
+  no better than 600, so piling up troops doesn't make a House harder to
+  crack than a matched defence. Forts stay the way to make defending cheap.
+- **A counter is worth about a third more tiles, not a sure win.** At 1.5 the
+  counter matters without settling fights on its own.
+
+## 10. Implementation notes
+
+- **State.** Regiments are player-owned records (id, home town key, strength,
+  type, state: training, stationed, marching, attached, returning; route end
+  times), not tile fields. Read `docs/agents/state-and-persistence-discipline.md`
+  first. Records need snapshot persistence and event recovery. The flag
+  records its regiment shares on `MusterState`.
+- **Server cost.** The simulation runs on one worker thread. Training,
+  marches and returns run on one timer per regiment, never a scan every tick.
+  The march route is planned once per order. `MUSTER_MARCH_MAX_ROUTE_STEPS`
+  (60) is too short for moves across a whole empire: use straight-line timing
+  past the budget, as `musterTransitMs` already does when no route fits.
+- **Shields.** The shield resolver gains stationed regiments as a source,
+  keeping "the largest source wins, no stacking".
+- **Counters.** Every skip or refusal path gets a counter (march stopped,
+  refused for capacity, refused for FOOD, regiment lost on capture).
+- **Client.** Town screen row ("Regiments 1/2 · Raise"), the AFC panel, the
+  Flag menu's **Call regiments**, column overlays in the 2D canvas and true-3D
+  renderers (guarded by `isTrue3DRendererActive()`), and the Godot client,
+  which must match the web UI. Short HUD labels. Each user-visible step needs
+  a `CLIENT_CHANGELOG_ENTRIES` entry.
+- **Odds.** The sim, the gateway attack preview and the client's win-chance
+  paint must agree on the regiment shield (and Phase 2's composition row),
+  as they do for terrain.
+
+## 11. AI
+
+- Phase 1: an AI House raises regiments in towns whose manpower sits near its
+  cap, stations them in towns closest to hostile borders, and calls them to
+  its ADVANCE flags. Read `docs/agents/ai-guardrails.md` and
+  `docs/agents/topics/ai-planner.md` first.
+- AI regiments respect the AI build manpower floor
+  (`ai-build-manpower-floor.ts`), as AI flags do.
+- Phase 2: the AI trains a balanced mix, and counters when it sees an enemy
+  column's types.
+
+## 12. Lore
+
+Lore reviewed (§10 Relay Beacons and reach, Coin and local production,
+Frontier industry, Manpower and materials). If Phase 1 is accepted, these
+canon additions go into `docs/lore/galactic-lore.md` in the same branch:
+
+- A **regiment** is a formation of Ancillaries held ready on a command
+  channel. Towns and the AFC carry those channels.
+- Ancillaries move only where the command stream reaches, so regiments march
+  inside reach.
+- Bodies held ready eat: regiments draw on FOOD.
+- Coin buys ready-made Ancillaries from the Court by orbital consignment; it
+  never pays them.
+
+## 13. Owner questions
+
+1. Accept Phase 1 as scoped, and record the GDD §5 decision now or only
+   before Phase 2?
+2. Starting values: regiment size 100, training 45 minutes, march 60 s a tile,
+   capacity Town 1 to Metropolis 4 and AFC 3.
+3. Should the FOOD share rise with each regiment, so it brakes a leader the
+   way Coin upkeep would have?
+4. A captured town's regiments: fall back at half strength (proposed), or are
+   they lost?
+5. Should a regiment's march be visible to everyone who sees the route
+   (proposed), or only near the border?
+6. Phase 2: fold the Weapons Factory edge into composition, or keep it only
+   for fights without regiments?
+7. Raiders: Crystal and an Aether Tower (proposed), or no material at all,
+   leaving Levy as the only type with no needs?
+
+## Acceptance criteria (Phase 1)
+
+- A House can raise a regiment in a town, see it train, and keep it across
+  refills and days with no decay.
+- A stationed regiment shields its town by the shield rule while its owner is
+  offline, and its strength drops as it defends.
+- A called regiment arrives at its flag after its march time and is spent by
+  that flag's attacks in proportion; on Disband it walks home.
+- Another House with vision of the route sees the column.
+- Capacity, FOOD and capture rules behave as in §5, each with a counter.
+- Both web renderers and the Godot client show regiments; the odds shown match
+  the roll.
+
+## Verification
+
+- Unit tests for raising, capacity, FOOD, march timing, proportional spending,
+  shield matching and capture, beside their modules.
+- A run of `docs/sims/regiments_sim.py` with final values recorded here.
+- A local gameplay check (`docs/agents/topics/agent-gameplay-testing.md`) of a
+  prepared defence against a prepared attack.
+- When delivered, rules move to `docs/game-mechanics.md`, the loop table to
+  `docs/core-loop.md` §7, and lore to `docs/lore/galactic-lore.md`.

@@ -57,6 +57,7 @@ remain authoritative for runtime behavior.
 | Hosted sectors and cosmetics: tax setup for TIDN AB (proposal; AI-reviewed 2026-11-28 in place of an accountant) | [`hosted-sectors-tax.md`](hosted-sectors-tax.md) |
 | Hosted sectors and cosmetics: draft Terms of Sale and privacy policy for TIDN AB, with the AI legal review of 2026-11-28 (drafts, not published) | [`legal-drafts/README.md`](legal-drafts/README.md) |
 | Territory development: cut frontier materials, refineries in towns (proposed) | [`territory-development-plan.md`](territory-development-plan.md) |
+| Standing regiments: towns and AFCs raise Ancillary regiments that march to muster flags; unit-type triangle in phase 2 (proposal) | [`standing-regiments-plan.md`](standing-regiments-plan.md) |
 | Town focus: free per-town shift between growth, manpower and Coin, applied within a minute | [`town-focus-plan.md`](town-focus-plan.md) |
 | Connected town support buildings: complete remodel and both renderer implementations (planned) | [`town-support-district-plan.md`](town-support-district-plan.md) |
 | Connected town support buildings: renderer, model and anchor contract | [`town-support-districts.md`](town-support-districts.md) |
