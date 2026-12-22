@@ -33,6 +33,9 @@ export type DiplomacyListInput = {
   nameOf: (playerId: string) => string;
   /** Your recorded standing with each empire (client-fealty-recorded.ts): alliances and offers recorded as fealty read so. Absent: "Ally"/"Alliance". */
   fealtyWith?: FealtyLookup;
+  /** The warning on a demand that would add another liege (client-second-liege.ts), and the offer whose Accept waits for a second tap. */
+  liegeNoteFor?: (request: AllianceRequest) => string | undefined;
+  confirmingRequestId?: string | undefined;
   colorOf: (playerId: string) => string | undefined;
   /** A House's crest (cosmetic); its initial shows when unset. */
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
@@ -129,9 +132,10 @@ const requestRow = (kind: "alliance" | "truce", r: AllianceRequest | TruceReques
   const what = `${offerWhat(kind, r, input, true)}${truce ? ` · ${truceLengthLabel(truceOfferRemainingMs(truce, input.nowMs))} left` : ""}`;
   const terms = r.terms ? describeDiplomacyTermsForRecipient(r.terms, name) : "";
   // Accept says the truce you'd get now: "Accept 22h truce" for a 24h offer sent 2h ago.
-  const accept = kind === "truce" ? acceptTruceLabel(offeredTruceLength(r as TruceRequest, input.nowMs)) : "Accept";
+  const accept = kind === "truce" ? acceptTruceLabel(offeredTruceLength(r as TruceRequest, input.nowMs)) : r.id === input.confirmingRequestId ? "Confirm" : "Accept";
+  const liegeNote = kind === "alliance" ? input.liegeNoteFor?.(r) : undefined;
   return `<div class="v2d-req">${crest(name, r.fromPlayerId, input)}
-    <span class="v2d-req-text"><b>${esc(name)}</b><span>${what}${terms ? ` · ${esc(terms)}` : ""}</span></span>
+    <span class="v2d-req-text"><b>${esc(name)}</b><span>${what}${terms ? ` · ${esc(terms)}` : ""}</span>${liegeNote ? `<span class="v2d-req-warn" data-v2-dip-liege-note>${esc(liegeNote)}</span>` : ""}</span>
     <button type="button" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-dip-accept="${kind}" data-request-id="${esc(r.id)}">${esc(accept)}</button>
     <button type="button" class="v2s-btn v2s-btn-sm" data-v2-dip-counter="${kind}" data-request-id="${esc(r.id)}">Counter</button>
     <button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost" data-v2-dip-reject="${kind}" data-request-id="${esc(r.id)}">Decline</button>

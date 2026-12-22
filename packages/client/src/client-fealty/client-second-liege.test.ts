@@ -1,0 +1,112 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { installDiplomacyOfferDock } from "../client-diplomacy-offer-dock/client-diplomacy-offer-dock.js";
+import { createInitialState } from "../client-state/client-state.js";
+import { SCREEN_HOST_ID, type HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
+import { closeScreen, openScreen, screenClick } from "../client-hud-v2/client-hud-v2-screens.js";
+
+const NOTE = "Already sworn to Ada. Accepting adds another liege.";
+const ACCEPT = { type: "ALLIANCE_ACCEPT", requestId: "f1", confirmedResourceSupply: true };
+const CONFIRM_WINDOW_MS = 10_000;
+
+/** Bo's offer; `liege` is who it names. `sworn`: you already serve Ada. */
+const stateWith = ({ liege = "bo", sworn = true }: { liege?: string; sworn?: boolean } = {}) => {
+  const state = createInitialState();
+  state.me = "me";
+  state.playerNames.set("ada", "Ada");
+  state.playerNames.set("bo", "Bo");
+  state.allies = ["ada"];
+  state.allianceFealty = { ada: { liegePlayerId: sworn ? "ada" : "me" } } as typeof state.allianceFealty;
+  state.incomingAllianceRequests = [{ id: "f1", fromPlayerId: "bo", toPlayerId: "me", fromName: "Bo", createdAt: 0, fealty: { liegePlayerId: liege } }] as unknown as typeof state.incomingAllianceRequests;
+  return state;
+};
+
+const dock = (state: ReturnType<typeof stateWith>) => {
+  const send = vi.fn(() => true);
+  installDiplomacyOfferDock({ state, sendGameMessage: send });
+  const root = document.getElementById("diplomacy-offer-dock")!;
+  return { send, root, accept: () => root.querySelector<HTMLButtonElement>('[data-offer-action="accept"]')! };
+};
+
+const list = (state: ReturnType<typeof stateWith>) => {
+  document.body.innerHTML = `<div id="${SCREEN_HOST_ID}"></div>`;
+  const send = vi.fn(() => true);
+  const deps = {
+    state, sendGameMessage: send, renderHud: vi.fn(), requestViewRefresh: vi.fn(), wrapX: (x: number) => x, wrapY: (y: number) => y,
+    setActivePanel: vi.fn(), actionFlow: { hideTileActionMenu: vi.fn() }, ownerColor: () => "#888888"
+  } as unknown as HudV2Deps;
+  openScreen(deps, "diplomacy");
+  const accept = () => document.querySelector<HTMLElement>("[data-v2-dip-accept]")!;
+  return { send, root: document.getElementById(SCREEN_HOST_ID)!, accept, tap: () => screenClick(deps, accept()), close: () => closeScreen(deps) };
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(1_000_000);
+});
+afterEach(() => {
+  // Past any armed tap, so one test never confirms another's.
+  vi.setSystemTime(9_000_000);
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+  window.localStorage.clear();
+});
+
+describe("accepting a demand for fealty while already sworn", () => {
+  it("names your liege on the offer dock and needs a second tap", () => {
+    const { send, root, accept } = dock(stateWith());
+    expect(root.textContent).toContain(NOTE);
+    accept().click();
+    expect(send).not.toHaveBeenCalled();
+    expect(accept().textContent).toBe("Confirm");
+    expect(accept().title).toContain(NOTE);
+    accept().click();
+    expect(send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
+  });
+
+  it("names your liege in the Diplomacy list and needs a second tap", () => {
+    const { send, root, accept, tap, close } = list(stateWith());
+    expect(root.textContent).toContain(NOTE);
+    tap();
+    expect(send).not.toHaveBeenCalledWith(ACCEPT, expect.any(String));
+    expect(accept().textContent).toBe("Confirm");
+    tap();
+    expect(send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
+    close();
+  });
+
+  it("disarms the Diplomacy list's Accept when the second tap comes too late", () => {
+    const { send, tap, close } = list(stateWith());
+    tap();
+    vi.setSystemTime(1_000_000 + CONFIRM_WINDOW_MS + 1);
+    tap();
+    expect(send).not.toHaveBeenCalledWith(ACCEPT, expect.any(String));
+    close();
+  });
+
+  it("warns once the bond arrives while the offer is already on the dock", () => {
+    const state = stateWith({ sworn: false });
+    const { root } = dock(state);
+    expect(root.textContent).not.toContain("Already sworn");
+    state.allianceFealty = { ada: { liegePlayerId: "ada" } } as typeof state.allianceFealty;
+    vi.advanceTimersByTime(1_000);
+    expect(root.textContent).toContain(NOTE);
+  });
+
+  it.each([
+    ["a House swearing to you", { liege: "me" }],
+    ["a demand when you are only a liege yourself", { sworn: false }]
+  ])("accepts %s in one tap, with no warning", (_label, setup) => {
+    const onDock = dock(stateWith(setup));
+    expect(onDock.root.textContent).not.toContain("Already sworn");
+    onDock.accept().click();
+    expect(onDock.send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
+
+    const inList = list(stateWith(setup));
+    expect(inList.root.textContent).not.toContain("Already sworn");
+    inList.tap();
+    expect(inList.send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
+    inList.close();
+  });
+});

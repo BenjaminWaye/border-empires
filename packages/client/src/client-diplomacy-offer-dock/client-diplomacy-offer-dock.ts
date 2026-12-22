@@ -9,6 +9,7 @@ import { ownGoodsShortfall } from "../client-diplomacy-trade/client-diplomacy-tr
 import { ownSupplyAgreementCount, ownSupplyLimitReason } from "../client-diplomacy-trade/client-supply-agreement-limit.js";
 import { incomingAllianceHeadline } from "../client-fealty/client-fealty.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
+import { secondLiegeNote } from "../client-fealty/client-second-liege.js";
 import { acceptTruceLabel, serverClockRemaining, truceLengthLabel, truceOfferRemainingMs, type ServerRemaining } from "../client-truce-offer-length/client-truce-offer-length.js";
 import "./client-diplomacy-offer-dock.css";
 
@@ -18,6 +19,10 @@ import "./client-diplomacy-offer-dock.css";
 // declined or expired; outcomes go to the Activity feed and the Chronicle.
 
 type OfferDockState = Pick<ClientState, "me" | "incomingTruceRequests" | "incomingAllianceRequests"> & {
+  /** Your bonds, read to warn before an accept that adds another liege (client-second-liege.ts). */
+  allies?: ClientState["allies"];
+  allianceFealty?: ClientState["allianceFealty"];
+  playerNames?: ReadonlyMap<string, string>;
   /** The Chronicle's 24h timeline, read to flag offers from empires that just attacked you. */
   activityDashboard?: { timeline?: PersonalActivityTimeline | undefined };
   /** Your coin and spare supply slots; unknown (undefined) never blocks an accept. */
@@ -48,6 +53,8 @@ export type OfferDockEntry = {
   costsYou: boolean;
   /** Set when the sender attacked you in the last day: what they did, said on the offer itself. */
   attackerNote?: string;
+  /** Set when accepting would add another liege: names who you already serve. Accept then asks for a second tap. */
+  liegeNote?: string;
   /** Why you can't pay what this offer asks of you right now; Accept stays disabled while set. */
   blockedReason?: string;
   /** The sender's note, plain text (diplomacy-offer-notes.ts in shared). */
@@ -130,6 +137,10 @@ export const offerDockEntries = (
     const message = cleanOfferNote(request.note);
     return message ? { ...entry, message } : entry;
   };
+  const withLiege = (entry: OfferDockEntry, request: AllianceRequest): OfferDockEntry => {
+    const liegeNote = secondLiegeNote(state, request, (id) => state.playerNames?.get(id));
+    return liegeNote ? { ...entry, liegeNote } : entry;
+  };
   const truces = state.incomingTruceRequests.map((request: TruceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
     kind: "truce",
     id: request.id,
@@ -144,7 +155,7 @@ export const offerDockEntries = (
     costsYou: costsRecipient(request),
     ...(request.extendsTruce ? {} : { truceRunsOut: true })
   }, acceptBlockedReason(request, state)), request.fromPlayerId), request));
-  const alliances = state.incomingAllianceRequests.map((request: AllianceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
+  const alliances = state.incomingAllianceRequests.map((request: AllianceRequest): OfferDockEntry => withLiege(withMessage(withNote(withBlocked({
     kind: "alliance",
     id: request.id,
     fromName: senderName(request),
@@ -154,7 +165,7 @@ export const offerDockEntries = (
     remainingMs: remainingFor(request, firstSeenAtById, nowMs, serverRemaining),
     pending: pendingIds.has(request.id),
     costsYou: costsRecipient(request)
-  }, acceptBlockedReason(request, state)), request.fromPlayerId), request));
+  }, acceptBlockedReason(request, state)), request.fromPlayerId), request), request));
   const liveIds = new Set([...truces, ...alliances].map((entry) => entry.id));
   for (const id of firstSeenAtById.keys()) if (!liveIds.has(id)) firstSeenAtById.delete(id);
   // An offer about to run out comes first; offers without an expiry keep their order after them.
@@ -213,11 +224,12 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
       <div class="offer-dock-headline"><strong>${esc(entry.fromName)}</strong> ${esc(entry.headline)}${countdown}</div>
       ${entry.message ? `<div class="offer-dock-message">“${esc(entry.message)}”</div>` : ""}
       ${entry.attackerNote ? `<div class="offer-dock-attacker">${esc(entry.attackerNote)}</div>` : ""}
+      ${entry.liegeNote ? `<div class="offer-dock-attacker" data-offer-liege-note>${esc(entry.liegeNote)}</div>` : ""}
       ${entry.terms ? `<div class="offer-dock-terms">${esc(entry.terms)}</div>` : ""}
       ${entry.blockedReason ? `<div class="offer-dock-blocked" data-offer-blocked="${esc(entry.id)}">${esc(blockedText(entry.blockedReason, canCounter))}</div>` : ""}
     </div>
     <div class="offer-dock-actions">
-      ${blockedAccept ?? `<button type="button" class="offer-dock-btn offer-dock-accept${confirming ? " offer-dock-confirming" : ""}" data-offer-action="accept" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${confirming ? ` title="Tap again to accept: ${esc(entry.terms)}"` : ""}${disabled}>${esc(offerDockAcceptText(entry, confirming))}</button>`}
+      ${blockedAccept ?? `<button type="button" class="offer-dock-btn offer-dock-accept${confirming ? " offer-dock-confirming" : ""}" data-offer-action="accept" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${confirming ? ` title="Tap again to accept: ${esc([entry.liegeNote, entry.terms].filter(Boolean).join(" "))}"` : ""}${disabled}>${esc(offerDockAcceptText(entry, confirming))}</button>`}
       ${counter}
       <button type="button" class="offer-dock-btn offer-dock-decline" data-offer-action="decline" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${disabled}>Decline</button>
     </div>
@@ -289,7 +301,7 @@ export const installDiplomacyOfferDock = (deps: {
     for (const [id, at] of pendingSince) if (!liveIds.has(id) || nowMs - at > OFFER_DOCK_PENDING_MS) pendingSince.delete(id);
     if (confirming && (!liveIds.has(confirming.id) || nowMs > confirming.until)) confirming = undefined;
     const entries = offerDockEntries(deps.state, firstSeenAtById, new Set(pendingSince.keys()), nowMs).filter((entry) => !hidden.has(deps.state.me, entry.id, nowMs));
-    const key = deps.state.me && !deps.isHeld?.() ? `${confirming?.id ?? ""}#${entries.map((entry) => `${entry.id}:${entry.pending ? 1 : 0}:${entry.attackerNote ?? ""}:${entry.blockedReason ? 1 : 0}`).join("|")}` : "";
+    const key = deps.state.me && !deps.isHeld?.() ? `${confirming?.id ?? ""}#${entries.map((entry) => `${entry.id}:${entry.pending ? 1 : 0}:${entry.attackerNote ?? ""}:${entry.liegeNote ?? ""}:${entry.blockedReason ? 1 : 0}`).join("|")}` : "";
     if (key !== renderedKey) {
       renderedKey = key;
       dockEl.innerHTML = entries.length > 0 && key ? offerDockHtml(entries, confirming?.id, deps.openCounter !== undefined) : "";
@@ -328,9 +340,9 @@ export const installDiplomacyOfferDock = (deps: {
     }
     const message = offerDockMessage(button.dataset.offerAction, button.dataset.offerKind, id);
     if (!message) return;
-    // The dock sits over the map, so a stray tap must not spend your coin.
+    // The dock sits over the map, so a stray tap must not spend your coin or swear you to a second liege.
     const entry = button.dataset.offerAction === "accept" ? offerDockEntries(deps.state, firstSeenAtById, new Set(), Date.now()).find((candidate) => candidate.id === id) : undefined;
-    if (entry?.costsYou && confirming?.id !== entry.id) {
+    if ((entry?.costsYou || entry?.liegeNote) && confirming?.id !== entry.id) {
       confirming = { id: entry.id, until: Date.now() + OFFER_DOCK_CONFIRM_MS };
       render();
       return;
