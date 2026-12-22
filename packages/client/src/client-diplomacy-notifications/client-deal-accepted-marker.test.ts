@@ -77,6 +77,19 @@ describe("ended truce marker", () => {
     expect(d.showCaptureAlert).not.toHaveBeenCalled();
   });
 
+  it("marks an ending that arrives with an announcement (the withdrawn extension offer's line)", () => {
+    const announcement = "Your truce with Tove ended; your extension offer was withdrawn.";
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [], announcement }, deps());
+    expect(markerText()).toBe("Truce ended@12,11");
+  });
+
+  it("leaves a broken truce to its popup", () => {
+    const d = deps();
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [], announcement: "Tove broke the truce." }, d);
+    expect(markerText()).toBeUndefined();
+    expect(d.showCaptureAlert).toHaveBeenCalledWith("Truce broken", "Tove broke the truce.", "warn");
+  });
+
   it("falls back to your own land, naming the House, when none of theirs is known", () => {
     applyTruceUpdateMessage(endedState([land(10, 12, { ownerId: "me" })]) as never, { activeTruces: [] }, deps());
     expect(markerText()).toBe("Truce with Tove ended@10,12");

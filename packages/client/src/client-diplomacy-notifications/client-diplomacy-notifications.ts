@@ -137,7 +137,7 @@ export const applyTruceUpdateMessage = (
     if (!msg.activeTruces) return;
     for (const ended of endedTruces(previousTruces, state.activeTruces)) {
       deps.pushFeed(`Your truce with ${ended.otherPlayerName} has ended.`, "alliance", "info");
-      if (!showDealMarker(state, ended.otherPlayerId, "Truce ended")) showDealMarker(state, state.me, `Truce with ${ended.otherPlayerName} ended`);
+      markTruceEnded(state, ended);
     }
     return;
   }
@@ -148,6 +148,8 @@ export const applyTruceUpdateMessage = (
   const withdrawn = normalizedAnnouncement.includes("withdr");
   const tone = declined || broken || withdrawn ? "warn" : "success";
   deps.pushFeed(announcement, "alliance", tone);
+  // An announcement can arrive with an ending (the withdrawn extension offer's line, #3364); a break has its popup.
+  if (!broken && msg.activeTruces) for (const ended of endedTruces(previousTruces, state.activeTruces)) markTruceEnded(state, ended);
   // Only the victim's copy interrupts. The breaker's own update adds to their
   // truceBreaksThisSeason; the text alone can't tell them apart, since it
   // carries player-chosen names (an empire called "Locked Out", say).
@@ -159,6 +161,11 @@ export const applyTruceUpdateMessage = (
   // The server agreed a deal one side offered: mark it on the other House's land, not only in the (admin-only)
   // feed. With none of their land known it stays in Diplomacy and the feed (client-deal-marker.ts).
   else if (tone === "success" && (answeredOutgoing || answeredIncoming)) showDealMarker(state, counterpart, "Truce agreed");
+};
+
+/** Marks an ended truce on their land, else on yours naming them. */
+const markTruceEnded = (state: TruceUpdateNotificationState & Partial<Pick<ClientState, "me">>, ended: ActiveTruceView): void => {
+  if (!showDealMarker(state, ended.otherPlayerId, "Truce ended")) showDealMarker(state, state.me, `Truce with ${ended.otherPlayerName} ended`);
 };
 
 /**
