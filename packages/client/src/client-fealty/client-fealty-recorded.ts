@@ -50,3 +50,13 @@ export const allianceFealtyFromMessage = (value: unknown): Record<string, Allian
   }
   return byAlly;
 };
+
+/**
+ * Houses you are already sworn to (their record names them liege), but `except`. The rules allow more than one
+ * liege, so this only steers the deal screen: Run 7 Day 15, a diplomat swore to a second liege with no warning.
+ */
+export const swornLiegeIds = (state: Pick<RecordedFealtyState, "me" | "allies" | "allianceFealty">, except?: string): string[] => {
+  const me = state.me ?? "";
+  if (!me) return [];
+  return state.allies.filter((id) => id !== except && recordedFealtyStanding(state.allianceFealty?.[id], me, id) === "SWEAR");
+};

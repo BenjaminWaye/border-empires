@@ -143,6 +143,17 @@ describe("answers to your own offers", () => {
     expect(deps.showCaptureAlert).toHaveBeenCalledWith("Truce declined", "Tom declined your 24h truce offer.", "warn");
   });
 
+  it.each([
+    ["withdrawn", [], "Milo couldn't complete the truce: the truce changed since this offer was made. Offer withdrawn."],
+    ["still refunding", [sentTruce], "Milo couldn't complete the truce: the payment failed."]
+  ])("pops up a yes that fell through (%s): the feed is admin-only", (_label, outgoingTruceRequests, announcement) => {
+    const state = { ...truceState(), outgoingTruceRequests: [sentTruce] };
+    const deps = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };
+    applyTruceUpdateMessage(state, { outgoingTruceRequests, announcement }, deps);
+    expect(deps.pushFeed).toHaveBeenCalledWith(announcement, "alliance", "warn");
+    expect(deps.showCaptureAlert).toHaveBeenCalledWith("Truce not agreed", announcement, "warn");
+  });
+
   it("stays quiet when you withdraw your own offer (no announcement)", () => {
     const state = { ...allianceState(), outgoingAllianceRequests: [sentAlliance] };
     const deps = { pushFeed: vi.fn(), showCaptureAlert: vi.fn() };

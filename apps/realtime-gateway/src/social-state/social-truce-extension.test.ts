@@ -93,11 +93,14 @@ describe("extending a running truce", () => {
     expect(truceEndsAt()).toBeUndefined();
   });
 
-  it("refuses a new-truce offer once a Court armistice has started for the pair", () => {
+  // Run 7 (PR 9): the stale offer is withdrawn as soon as the armistice starts, not left to fail at accept.
+  it("withdraws a new-truce offer once a Court armistice has started for the pair", () => {
     const { social, incomingId } = setup();
     expect(social.requestTruce("player-1", "Valka", 24).ok).toBe(true);
+    const offerId = incomingId("player-2");
     expect(social.forceTruce("player-2", "player-1").ok).toBe(true);
-    expect(social.acceptTruce("player-2", incomingId("player-2"))).toMatchObject({ ok: false, code: "TRUCE_REQUEST_INVALID" });
+    expect(social.snapshotForPlayer("player-2").incomingTruceRequests).toEqual([]);
+    expect(social.acceptTruce("player-2", offerId)).toMatchObject({ ok: false, code: "TRUCE_REQUEST_INVALID" });
   });
 
   it("turns an extended Court armistice into an ordinary, breakable truce", () => {

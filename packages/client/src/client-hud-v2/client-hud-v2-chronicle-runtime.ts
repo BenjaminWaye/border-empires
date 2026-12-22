@@ -10,6 +10,7 @@ import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientCh
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
+import { createChronicleSession } from "./client-hud-v2-chronicle-session.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
@@ -31,8 +32,8 @@ import type { Tile } from "../client-types.js";
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
 // it read 117 after the player had read Yours, because unseen release notes only cleared on the Updates tab
 // (playtest 2026-11-18). The Updates tab keeps its own count until it is opened.
-/** When this page load began: Chronicle losses after it happened while the player was playing, not away. */
-const CHRONICLE_SESSION_STARTED_AT = Date.now();
+/** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
+const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
 
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
@@ -88,7 +89,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       nowMs: Date.now(),
       openTruceOffers: [...state.incomingTruceRequests, ...state.outgoingTruceRequests],
       awaySince: screen.chronicleAwaySince,
-      awayUntil: CHRONICLE_SESSION_STARTED_AT,
+      awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
       progress: chronicleProgressForState(state),
