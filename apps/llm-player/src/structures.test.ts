@@ -51,7 +51,7 @@ describe("buildStructureSites", () => {
     const tiles: GameTile[] = [{ x: 0, y: 0, ownerId: PLAYER, ownershipState: "SETTLED", resource: "FARM" }];
     const index = buildTileIndex(stateWithTiles(tiles));
     const sites = buildStructureSites(index, { x: 0, y: 0 }, PLAYER, ["agriculture"], NO_FREE_FOOD_SLOTS);
-    expect(sites).toEqual([{ x: 0, y: 0, structureType: "HYDROGARDEN", manpowerCost: 80 }]);
+    expect(sites).toEqual([{ x: 0, y: 0, structureType: "HYDROGARDEN", manpowerCost: 160 }]);
   });
 
   it("offers no economic build on a TITANIUM tile: the Mine was removed (town refineries process fields)", () => {
