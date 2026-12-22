@@ -44,6 +44,9 @@ import { WORLDBREAKER_DAILY_HEADLINE_ENTRY } from "./client-changelog-worldbreak
 import { MARCH_SHEET_TRUTH_ENTRY } from "./client-changelog-march-sheet-truth.js";
 import { AFC_REGAIN_MANPOWER_ENTRY } from "./client-changelog-afc-regain-manpower.js";
 import { MUSTER_POOL_DRAIN_ENTRY } from "./client-changelog-muster-pool-drain.js";
+import { TRUCE_ONE_CLOCK_ENTRY } from "./client-changelog-truce-one-clock.js";
+import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.js";
+import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.js";
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
@@ -93,5 +96,8 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MARCH_SHEET_TRUTH_ENTRY,
   AFC_REGAIN_MANPOWER_ENTRY,
   MUSTER_POOL_DRAIN_ENTRY,
+  TRUCE_ONE_CLOCK_ENTRY,
+  STALE_TRUCE_OFFERS_ENTRY,
+  HOUSE_THREAD_PHONE_ENTRY,
   AWAY_DIPLOMACY_ALERT_ENTRY,
 ];

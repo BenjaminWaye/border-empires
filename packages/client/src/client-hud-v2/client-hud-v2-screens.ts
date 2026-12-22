@@ -50,7 +50,7 @@ import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
 import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
-import { houseThreadClick, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
+import { houseThreadClick, leaveHouseThread, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
 const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
 
@@ -202,6 +202,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
   if (!target) {
     const fromDeal = bodyMode.startsWith("deal:");
     bodyMode = "list";
+    leaveHouseThread();
     writeHtml("v2s-body", diplomacyListHtml({
       me: state.me,
       resourceOffers: state.resourceTradeOffers,

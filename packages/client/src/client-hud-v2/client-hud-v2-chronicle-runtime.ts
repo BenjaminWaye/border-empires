@@ -87,6 +87,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       crestOf: (id) => crestFor(state, id),
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,
       nowMs: Date.now(),
+      openTruceOffers: [...state.incomingTruceRequests, ...state.outgoingTruceRequests],
       awaySince: screen.chronicleAwaySince,
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,

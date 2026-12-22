@@ -67,6 +67,27 @@ describe("counter-offers", () => {
     expect(state.incomingAllianceRequests).toEqual([]);
   });
 
+  // Run 7 Day 15 (diplomat): Counter pre-selected "Swear fealty" from a House already sworn to another liege, and
+  // the diplomat ended up sworn to two with no warning. A second liege is allowed, so Swear stays, with a note.
+  it("starts a House already sworn elsewhere on Demand, and says it is sworn", () => {
+    const demanding: AllianceRequest = { ...alliance, fealty: { liegePlayerId: "ai-10" } };
+    const sworn = { ...state, me: "me", incomingAllianceRequests: [demanding], allies: ["liege-1"], allianceFealty: { "liege-1": { liegePlayerId: "liege-1" } } };
+    openCounterOfferScreen("alliance", "alliance-1", { playerNameForOwner, sendGameMessage: vi.fn(() => true), state: sworn });
+
+    expect(overlay().querySelector("[data-trade-kind][aria-pressed='true']")?.getAttribute("data-trade-kind")).toBe("alliance:DEMAND");
+    expect(overlay().querySelector("[data-trade-sworn-note]")?.textContent).toBe("Already sworn to a liege, so this starts on Demand.");
+    expect(overlay().querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")?.disabled).toBe(false);
+  });
+
+  it("keeps a counter on the offer's side when you are sworn to nobody", () => {
+    const demanding: AllianceRequest = { ...alliance, fealty: { liegePlayerId: "ai-10" } };
+    const free = { ...state, me: "me", incomingAllianceRequests: [demanding], allies: [], allianceFealty: {} };
+    openCounterOfferScreen("alliance", "alliance-1", { playerNameForOwner, sendGameMessage: vi.fn(() => true), state: free });
+
+    expect(overlay().querySelector("[data-trade-kind][aria-pressed='true']")?.getAttribute("data-trade-kind")).toBe("alliance:SWEAR");
+    expect(overlay().querySelector("[data-trade-sworn-note]")).toBeNull();
+  });
+
   it("does nothing for an offer that has already gone", () => {
     expect(counterOfferScreenInput("truce", "missing", { playerNameForOwner, state })).toBeUndefined();
     expect(counterOfferScreenInput("alliance", "alliance-1", { playerNameForOwner, state })).toEqual({

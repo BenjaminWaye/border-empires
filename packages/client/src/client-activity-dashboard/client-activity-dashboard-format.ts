@@ -2,6 +2,7 @@ import type { PersonalActivityCard } from "@border-empires/game-domain";
 import { PLANETARY_DEFENSE_DISPLAY_NAME, structureDisplayName } from "@border-empires/shared";
 import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import type { ClientState } from "../client-state/client-state.js";
+import type { TruceRequest } from "../client-types.js";
 import { combatCardText, combatGroupCardText, siegeCardText } from "./client-activity-dashboard-combat-text.js";
 import { featuresPart } from "./client-activity-dashboard-features.js";
 import { diplomacyCardText } from "./client-activity-dashboard-diplomacy-text.js";
@@ -108,7 +109,14 @@ const scoutReportCardText = (card: Extract<PersonalActivityCard, { kind: "SCOUT_
 };
 
 /** One timeline row's display text, given the viewing player's id and a way to resolve names. */
-export const activityCardText = (card: PersonalActivityCard, playerId: string, playerNames: PlayerNameLookup, techName: TechNameLookup = () => undefined, nowMs: number = Date.now()): string => {
+export const activityCardText = (
+  card: PersonalActivityCard,
+  playerId: string,
+  playerNames: PlayerNameLookup,
+  techName: TechNameLookup = () => undefined,
+  nowMs: number = Date.now(),
+  openTruceOffers: readonly TruceRequest[] = []
+): string => {
   if (card.kind === "COMBAT") return combatCardText(card, playerId, playerNames);
   if (card.kind === "COMBAT_GROUP") return combatGroupCardText(card, playerNames);
   if (card.kind === "SIEGE") return siegeCardText(card, playerNames);
@@ -121,7 +129,7 @@ export const activityCardText = (card: PersonalActivityCard, playerId: string, p
   if (card.kind === "TOWN_UPGRADED") return townUpgradedCardText(card);
   if (card.kind === "SCOUT_REPORT") return scoutReportCardText(card, playerNames);
   if (card.kind === "SCOUT_SIGHTED") return `Foreign scouts sighted over your land: ${nameOf(card.scoutPlayerId, playerNames)}`;
-  if (card.kind === "DIPLOMACY") return diplomacyCardText(card, playerId, playerNames, nowMs);
+  if (card.kind === "DIPLOMACY") return diplomacyCardText(card, playerId, playerNames, nowMs, openTruceOffers);
   if (card.kind === "SUPPLY_ENDED") return supplyEndedCardText(card, playerId, playerNames);
   if (card.kind === "TRUNCATION_NOTE") return `${card.hiddenCount} smaller event${card.hiddenCount === 1 ? "" : "s"} not shown`;
   // A card kind from a newer server than this client: say something true
