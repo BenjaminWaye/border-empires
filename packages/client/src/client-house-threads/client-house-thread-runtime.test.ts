@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HudV2Deps } from "../client-hud-v2/client-hud-v2-context.js";
 import { dealSkeletonHtml } from "../client-hud-v2/client-hud-v2-diplomacy.js";
-import { HOUSE_THREADS_SYNC_EVERY_MS, houseNameFor, houseThreadClick, renderHouseThread, requestHouseThreadOpen, syncHouseThreads } from "./client-house-thread-runtime.js";
+import { HOUSE_THREADS_SYNC_EVERY_MS, houseNameFor, houseThreadClick, leaveHouseThread, renderHouseThread, requestHouseThreadOpen, syncHouseThreads } from "./client-house-thread-runtime.js";
 import { applyHouseThreadMessage, createInitialHouseThreadState } from "./client-house-thread-state.js";
 
 vi.mock("./client-house-threads.css", () => ({}));
@@ -27,6 +27,36 @@ describe("house thread in a House's deal", () => {
     renderHouseThread(deps, "p2");
     expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(true);
     expect(sent).toEqual([{ type: "HOUSE_THREAD_OPEN", targetPlayerId: "p2" }]);
+  });
+
+  it("scrolls to the foot only once the composer is in place, so a first open reaches it", () => {
+    const { deps, state } = setup(1);
+    renderHouseThread(deps, "p2");
+    // The body is 400 tall without the composer and 460 with it.
+    const body = document.getElementById("v2s-body")!;
+    Object.defineProperty(body, "scrollHeight", { configurable: true, get: () => (document.getElementById("v2h-input") ? 460 : 400) });
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: true, entries: [{ id: 1, fromPlayerId: "p2", at: 1, kind: "message", text: "Hold the ford" }] });
+    renderHouseThread(deps, "p2");
+    expect(body.scrollTop).toBe(460);
+  });
+
+  it("doesn't send a message over the limit, and keeps it in the box", () => {
+    const { deps, sent, state } = setup(1);
+    renderHouseThread(deps, "p2");
+    applyHouseThreadMessage(state, { type: "HOUSE_THREAD", otherPlayerId: "p2", canMessage: true, entries: [] });
+    renderHouseThread(deps, "p2");
+    const input = document.getElementById("v2h-input") as HTMLTextAreaElement;
+    input.value = "x".repeat(281);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(sent).toHaveLength(1);
+    expect(input.value).toHaveLength(281);
+  });
+
+  it("drops the thread's scrolling when you go back to the list", () => {
+    const { deps } = setup(1);
+    renderHouseThread(deps, "p2");
+    leaveHouseThread();
+    expect(document.getElementById("v2s-body")?.classList.contains("v2d-thread-open")).toBe(false);
   });
 
   it("opens on Messages once when a first-contact card's Write to them asked for it", () => {

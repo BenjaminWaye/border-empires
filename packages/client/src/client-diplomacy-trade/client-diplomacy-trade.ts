@@ -322,7 +322,7 @@ export const openDiplomacyTradeScreen = (
         <h3>Yours</h3>
         <h4 class="diplomacy-trade-subhead">Treaties</h4>
         <div class="diplomacy-trade-kinds" role="group" aria-label="Treaty">
-          ${treatyButtonsHtml({ allied, inTruce, fits, capTitle })}
+          ${treatyButtonsHtml({ allied, inTruce, fits, capTitle, swornElsewhere: deps.swornElsewhere?.(input.targetPlayerId) === true })}
         </div>
         <h4 class="diplomacy-trade-subhead">Goods</h4>
         ${tradeGoodsHtml("give", withSupply)}
