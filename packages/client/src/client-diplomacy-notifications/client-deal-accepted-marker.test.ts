@@ -64,3 +64,47 @@ describe("agreed deal marker", () => {
     expect(markerText()).toBe("Oath sworn@14,10");
   });
 });
+
+// Run 7 PR 11: a truce that ran out mid-session only reached the admin-only feed, so the player never saw it end.
+describe("ended truce marker", () => {
+  const tove = { otherPlayerId: "ai-2", otherPlayerName: "Tove", startedAt: 0, endsAt: 1, createdByPlayerId: "ai-2" };
+  const endedState = (tiles: Array<[string, Tile]>) => ({ ...truceState(tiles), activeTruces: [tove], outgoingTruceRequests: [], me: "me" });
+
+  it("marks a truce that ran out on the other House's land, without a popup", () => {
+    const d = deps();
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [] }, d);
+    expect(markerText()).toBe("Truce ended@12,11");
+    expect(d.showCaptureAlert).not.toHaveBeenCalled();
+  });
+
+  it("marks an ending that arrives with an announcement (the withdrawn extension offer's line)", () => {
+    const announcement = "Your truce with Tove ended; your extension offer was withdrawn.";
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [], announcement }, deps());
+    expect(markerText()).toBe("Truce ended@12,11");
+  });
+
+  it("keeps the oath's marker when fealty replaces the truce", () => {
+    const state = {
+      ...endedState([land(12, 11)]), allies: [] as string[], activeAllianceBreaks: [], recentAllianceBreaks: [], incomingAllianceRequests: [],
+      outgoingAllianceRequests: [{ ...offer, fromPlayerId: "me", toPlayerId: "ai-2" }]
+    };
+    // The gateway's reply to an accepted fealty offer: the alliance first, then the truce it replaced.
+    applyAllianceUpdateMessage(state as never, { allies: ["ai-2"], outgoingAllianceRequests: [], announcement: "Tove accepted your fealty." }, deps());
+    const sworn = markerText();
+    expect(sworn).toContain("@12,11");
+    applyTruceUpdateMessage(state as never, { activeTruces: [] }, deps());
+    expect(markerText()).toBe(sworn);
+  });
+
+  it("leaves a broken truce to its popup", () => {
+    const d = deps();
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [], announcement: "Tove broke the truce." }, d);
+    expect(markerText()).toBeUndefined();
+    expect(d.showCaptureAlert).toHaveBeenCalledWith("Truce broken", "Tove broke the truce.", "warn");
+  });
+
+  it("falls back to your own land, naming the House, when none of theirs is known", () => {
+    applyTruceUpdateMessage(endedState([land(10, 12, { ownerId: "me" })]) as never, { activeTruces: [] }, deps());
+    expect(markerText()).toBe("Truce with Tove ended@10,12");
+  });
+});

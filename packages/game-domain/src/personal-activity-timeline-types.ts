@@ -195,6 +195,20 @@ export type PersonalActivityTownCard = PersonalActivityTownCardBase & (
   | { kind: "TOWN_LOST" }
 );
 
+// A town the player upgraded a tier (UPGRADE_TOWN_TIER): Playtest Run 7 found
+// the upgrade left no line anywhere a player could see it.
+export type PersonalActivityTownUpgradedCard = {
+  kind: "TOWN_UPGRADED";
+  id: string;
+  occurredAt: number;
+  x: number;
+  y: number;
+  townName?: string;
+  townTier: "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
+  /** Coin paid, after any Census Hall discount. */
+  goldCost: number;
+};
+
 // A Dock changing hands. Docks also show as a feature on the tile-loss card,
 // but that card depends on the flip log; this note is the dock's own record,
 // like a town's.
@@ -285,8 +299,10 @@ export type PersonalActivityTruncationNoteCard = {
 // these cards carry no coordinates.
 // TRUCE_EXTENDED is a running truce made longer; ALLIANCE_OFFERED / ALLIANCE_DECLINED
 // carry byPlayerId (who offered / who declined) so each side reads its own sentence.
+// TRUCE_OFFER_EXPIRED is a truce offer that ran out unanswered; byPlayerId is who offered.
 export type PersonalActivityDiplomacyEvent =
   | "TRUCE_OFFERED"
+  | "TRUCE_OFFER_EXPIRED"
   | "TRUCE_STARTED"
   | "TRUCE_EXTENDED"
   | "TRUCE_ENDED"
@@ -304,11 +320,11 @@ export type PersonalActivityDiplomacyCard = {
   event: PersonalActivityDiplomacyEvent;
   counterpartyPlayerId: string;
   counterpartyName: string;
-  /** TRUCE_STARTED: the truce length. TRUCE_EXTENDED: the hours added. */
+  /** TRUCE_STARTED: the truce length. TRUCE_EXTENDED: the hours added. TRUCE_OFFERED / TRUCE_OFFER_EXPIRED: the hours offered. */
   durationHours?: number;
   /** TRUCE_STARTED / TRUCE_EXTENDED: when the truce ends as of this row (an extension's new end). */
   endsAt?: number;
-  /** TRUCE_BROKEN: who broke it. TRUCE_OFFERED / ALLIANCE_OFFERED: who offered. TRUCE_DECLINED / ALLIANCE_DECLINED: who declined. */
+  /** TRUCE_BROKEN: who broke it. TRUCE_OFFERED / TRUCE_OFFER_EXPIRED / ALLIANCE_OFFERED: who offered. TRUCE_DECLINED / ALLIANCE_DECLINED: who declined. */
   byPlayerId?: string;
   /** TRUCE_STARTED: a Court armistice rather than a negotiated truce. */
   court?: boolean;
@@ -346,6 +362,7 @@ export type PersonalActivityCard =
   | PersonalActivitySiegeCard
   | PersonalActivityWaystationCard
   | PersonalActivityTownCard
+  | PersonalActivityTownUpgradedCard
   | PersonalActivityDockCard
   | PersonalActivityMusterCard
   | PersonalActivityBuildingCard

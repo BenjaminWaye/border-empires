@@ -52,11 +52,9 @@ export function landBuiltAfc(context: RuntimeStructureCommandContext, actor: Dom
   const afcTile: DomainTileState = { ...siteTile, ownershipState: "SETTLED", afc: { ownerId: actor.id, status: "active", activatedAt: context.now() } };
   context.replaceTileState(tileKey, afcTile, commandId);
   const captured = plan ? captureFortsForAfcLanding(context, tileKey, actor.id, context.now(), commandId) : { tileKeys: [], ownerIds: new Set<string>() };
-  if (replacement) {
-    // Restoring the lost capacity must not refill it as a newly acquired source.
-    actor.manpowerCapSnapshot = context.playerManpowerCap(actor);
-    actor.landingReserveGranted = true;
-  }
+  // Restoring the lost capacity must not refill it as a newly acquired source: the tile write
+  // above moved the cap snapshot with the cap (settleManpowerBeforeTileWrite, afc-regain-manpower.ts).
+  if (replacement) actor.landingReserveGranted = true;
   // Read back the written tiles: the super-tile sync may have rewritten footprint members since.
   const changedKeys = new Set([tileKey, ...footprint.map((entry) => simulationTileKey(entry.x, entry.y)), ...demolished.tileKeys, ...captured.tileKeys]);
   const tileDeltas = [...changedKeys].flatMap((key) => { const latest = context.tiles.get(key); return latest ? [context.tileDeltaFromState(latest)] : []; });

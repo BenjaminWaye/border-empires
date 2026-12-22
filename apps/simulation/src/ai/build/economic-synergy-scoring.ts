@@ -27,7 +27,7 @@ import {
   MANUFACTORY_GOLD_PRODUCTION_BONUS,
   MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE
 } from "@border-empires/game-domain";
-import { ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, VIVARIUM_BIOTA_SLOTS, type EconomicStructureType } from "@border-empires/shared";
+import { VIVARIUM_BIOTA_SLOTS, type EconomicStructureType } from "@border-empires/shared";
 import type { NeedVector } from "./build-need-vector.js";
 import type { TownEconomyEntry } from "./town-economy-view.js";
 
@@ -43,6 +43,9 @@ export const SYNERGY_SCORED_TYPES: ReadonlySet<EconomicStructureType> = new Set<
   "VIVARIUM"
 ]);
 
+/** Coin-chain builds an AI pursuing Economic Ascendancy prioritises. */
+export const COIN_CHAIN_TYPES: ReadonlySet<string> = new Set(["MANUFACTORY", "CLEARING_HOUSE", "TRADE_NEXUS"]);
+
 export type SynergyCandidate = { type: EconomicStructureType; score: number; gain: number };
 
 export type SynergyContext = {
@@ -51,6 +54,8 @@ export type SynergyContext = {
   averageManufactoriesPerTown: number;
   /** Amplifier types already under construction somewhere (see pendingAmplifierTypes). */
   pendingAmplifiers?: ReadonlySet<EconomicStructureType>;
+  /** The AI pursues Economic Ascendancy (build-need-vector.ts pursuingEconomicVictory). */
+  economicFocus?: boolean;
 };
 
 /**
@@ -64,9 +69,10 @@ export const pendingAmplifierTypes = (view: readonly TownEconomyEntry[]): Readon
   new Set(view.flatMap((town) => town.amplifiersUnderConstruction));
 
 // Coin: the floor matches the old flat Manufactory score (54) so a first
-// Manufactory competes exactly as before; the ceiling (150) stays under the
-// food-crisis Incubation Engine (160) and Hydrogarden (190) so a starving
-// town (which earns no coin at all) still feeds itself first.
+// Manufactory competes exactly as before; the ceiling (150, or
+// ECONOMIC_FOCUS_COIN_CEILING's 155 under focus) stays under the food-crisis
+// Incubation Engine (160) and Hydrogarden (190) so a starving town (which
+// earns no coin at all) still feeds itself first.
 const COIN_SCORE_FLOOR = 54;
 const COIN_SCORE_RANGE = 96;
 // A gain of 1.0 = one extra base-town's worth of coin; anything above that is
@@ -79,9 +85,7 @@ const FACTORY_STANDALONE_REGEN = 0.05;
 const NEURAL_WORKS_REGEN_PER_FACTORY = 0.1;
 const NEURAL_WORKS_GAIN_REFERENCE = 0.3;
 const RESERVE_LATTICE_DEPOT_LIFT = 0.25;
-const DEPOT_BASE_CAP_SHARE = 0.1;
-const DEPOT_BASE_CAP_SHARE_WITH_LATTICE = 0.35;
-// An unruly town gives a smaller tier's manpower (a Metropolis with no biota
+// An unruly town gives a smaller tier's manpower (a Monumental City with no biota
 // gives a Town's), so a Vivarium where it is short is a strong manpower move:
 // it ranks with the Depot, below the food-crisis Hydrogarden/Incubation Engine.
 const VIVARIUM_SCORE_FLOOR = 90;
@@ -101,8 +105,20 @@ export const averageManufactoriesPerTown = (view: readonly TownEconomyEntry[]): 
 const manufactoryPerCopy = (clearingHouseInReach: boolean): number =>
   clearingHouseInReach ? MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE : MANUFACTORY_GOLD_PRODUCTION_BONUS;
 
-const coinScore = (gain: number, needVector: NeedVector | undefined): number =>
-  COIN_SCORE_FLOOR + COIN_SCORE_RANGE * clamp01(gain / COIN_GAIN_REFERENCE) * (0.5 + 0.5 * (needVector?.GOLD ?? 0));
+// An AI pursuing (or holding) Economic Ascendancy lifts every coin build by
+// this much, up to a ceiling. A Manufactory (the chain's first link, ~55-70)
+// then reaches ~95-110: above a moderate manpower need (an Ancillary Factory
+// at half throughput need scores ~58), still under an acute one (a standalone
+// Factory at full need scores ~117), so a focused AI does not starve its
+// regen. The ceiling stays under the food-crisis Incubation Engine (160,
+// town-support-candidates.ts) and Hydrogarden (190).
+export const ECONOMIC_FOCUS_COIN_BONUS = 40;
+export const ECONOMIC_FOCUS_COIN_CEILING = 155;
+
+const coinScore = (gain: number, ctx: SynergyContext): number => {
+  const score = COIN_SCORE_FLOOR + COIN_SCORE_RANGE * clamp01(gain / COIN_GAIN_REFERENCE) * (0.5 + 0.5 * (ctx.needVector?.GOLD ?? 0));
+  return ctx.economicFocus ? Math.max(score, Math.min(ECONOMIC_FOCUS_COIN_CEILING, score + ECONOMIC_FOCUS_COIN_BONUS)) : score;
+};
 
 const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCandidate[] => {
   const out: SynergyCandidate[] = [];
@@ -110,20 +126,20 @@ const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCan
   const manufactoryMult = 1 + manufactoryPerCopy(town.clearingHouseInReach) * town.manufactories;
 
   const manufactoryGain = manufactoryPerCopy(town.clearingHouseInReach) * connectedMult * town.baseGoldWeight;
-  out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx.needVector), gain: manufactoryGain });
+  out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx), gain: manufactoryGain });
 
   const manufactoriesInReach = town.manufactories + town.connectedTownCount * ctx.averageManufactoriesPerTown;
   if (!town.clearingHouseInReach && manufactoriesInReach >= AMPLIFIER_MIN_TARGETS) {
     const lift = MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE - MANUFACTORY_GOLD_PRODUCTION_BONUS;
     const gain = lift * manufactoriesInReach * connectedMult * town.baseGoldWeight;
-    out.push({ type: "CLEARING_HOUSE", score: coinScore(gain, ctx.needVector), gain });
+    out.push({ type: "CLEARING_HOUSE", score: coinScore(gain, ctx), gain });
   }
 
   // A Trade Nexus in an isolated town, or in a neighbourhood that already has
   // one, adds nothing — the old need-only catalog score built it anyway.
   if (!town.tradeNexusInReach && town.connectedTownCount >= 1) {
     const gain = connectedTownBonusFor(town.connectedTownCount) * manufactoryMult * town.baseGoldWeight * (1 + town.connectedTownCount);
-    out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx.needVector), gain });
+    out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx), gain });
   }
   return out;
 };
@@ -133,11 +149,15 @@ const manpowerCandidates = (town: TownEconomyEntry, needVector: NeedVector): Syn
   const ceiling = needVector.MANPOWER_CEILING;
   const throughput = needVector.MANPOWER_THROUGHPUT;
 
+  // No Ancillary Depot: it only raises the manpower cap, and the AI has no use
+  // for more cap. MANPOWER_CEILING is only > 0 when the pool sits at its cap,
+  // i.e. in peace when manpower is not the constraint (muster flags drain it in
+  // war); a flag only grows past its 150 floor above a 1500 cap and the AI
+  // never presses Expand Capacity; and the war reserve, max(120, 10% of cap),
+  // grows with the cap. Each Depot would still take a FOOD slot from the coin
+  // chain (owner review 2026-12-20). Reserve Lattice still lifts Depots the AI
+  // already holds (built before, or captured).
   if (ceiling > 0) {
-    const share = town.reserveLatticeInReach ? DEPOT_BASE_CAP_SHARE_WITH_LATTICE : DEPOT_BASE_CAP_SHARE;
-    const depotGain = ANCILLARY_DEPOT_MANPOWER_CAP_BONUS + town.baseManpowerCap * share;
-    out.push({ type: "ANCILLARY_DEPOT", score: DEPOT_SCORE_MAX * ceiling * (0.5 + 0.5 * clamp01(depotGain / DEPOT_GAIN_REFERENCE)), gain: depotGain });
-
     const depotsInReach = town.ancillaryDepots + Math.max(0, town.depotTownsInReach - (town.ancillaryDepots > 0 ? 1 : 0));
     if (!town.reserveLatticeInReach && depotsInReach >= AMPLIFIER_MIN_TARGETS) {
       const gain = RESERVE_LATTICE_DEPOT_LIFT * town.baseManpowerCap * depotsInReach;

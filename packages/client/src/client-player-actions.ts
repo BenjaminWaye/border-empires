@@ -10,6 +10,7 @@ import { showCaptureAlert } from "./client-alerts/client-alerts.js";
 import { recordClientDebugEvent } from "./client-debug/client-debug.js";
 import { markTechCommissionPending, pendingTechCommissionId } from "./client-tech-commission/client-tech-commission.js";
 import { pacedSocketSend } from "./client-command-pacer/client-command-pacer.js";
+import { blockedAttackFillNote, type BlockedFillState } from "./client-muster-blocked-fill/client-muster-blocked-fill.js";
 
 /** State the LOCKED / MUSTER_UNDER_SIEGE explanation reads to name the blocked tile and its countdown. */
 export type CombatLockExplainContext = {
@@ -207,7 +208,7 @@ export const chooseDomainFromUi = (domainIdRaw: string | undefined, deps: Player
 export const explainActionFailureFromServer = (
   code: string,
   message: string,
-  opts?: { cooldownRemainingMs?: number; formatCooldownShort?: (ms: number) => string; combatLock?: CombatLockExplainContext }
+  opts?: { cooldownRemainingMs?: number; formatCooldownShort?: (ms: number) => string; combatLock?: CombatLockExplainContext; musterFill?: BlockedFillState }
 ): string => {
   if (opts?.combatLock) {
     const { state, wrap } = opts.combatLock;
@@ -270,7 +271,9 @@ export const explainActionFailureFromServer = (
   // (the floor, or the chosen Extra/Double effort).
   if (code === "INSUFFICIENT_MUSTER") {
     const needed = /need (\d+)/.exec(message)?.[1];
-    return `Attack blocked: ${needed ? `needs ${needed}` : "not enough"} manpower mustered on a flag within 10 tiles.`;
+    // Playtest Run 7: say when the flag will have it, not just that it doesn't (client-muster-blocked-fill.ts).
+    const fill = needed && opts?.musterFill ? blockedAttackFillNote(opts.musterFill, Number(needed)) : "";
+    return `Attack blocked: ${needed ? `needs ${needed}` : "not enough"} manpower mustered on a flag within 10 tiles.${fill ? ` ${fill}.` : ""}`;
   }
   if (code === "MUSTER_DISABLED") return "Mustering is not enabled on this server.";
   if (code === "MUSTER_MARCH_TOO_FAR") return message;

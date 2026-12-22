@@ -6,6 +6,9 @@ const HOUR = 3_600_000;
 
 const town = (name: string, extra: Partial<AgendaTown> = {}): AgendaTown => ({ name, x: 1, y: 2, ungarrisoned: false, unfed: false, ...extra });
 
+// An idle slot's somewhere to go: a town with an open build plot.
+const target = { kind: "build" as const, town: "Alder", x: 7, y: 8 };
+
 const input = (extra: Partial<AgendaInput> = {}): AgendaInput => ({
   manpower: { current: 300, cap: 750, nextBatchInMs: 80 * 60_000, nextBatchAmount: 240, fullBatch: 240 },
   // Busy slots with work queued: nothing to say about them.
@@ -32,7 +35,7 @@ describe("visit agenda", () => {
 
   // First-15 playtest round 2: Ahead said "Nothing is queued" right above "3 queued expansions keep claiming".
   it("never says nothing is queued: queued expansions don't take a slot", () => {
-    const [idle] = visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true } }));
+    const [idle] = visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true, target } }));
     expect(idle?.kind).toBe("slots_idle");
     expect(idle?.sub).not.toMatch(/nothing is queued/i);
   });
@@ -87,14 +90,23 @@ describe("visit agenda", () => {
   });
 
   it("mentions free slots only when nothing is queued behind them", () => {
-    expect(visitAgenda(input({ slots: { busy: 1, limit: 3, queued: 0, canStart: true } }))).toEqual([
-      { kind: "slots_idle", title: "2 of 3 development slots are free", sub: "No build or garrison waiting: start one", open: "towns" }
+    expect(visitAgenda(input({ slots: { busy: 1, limit: 3, queued: 0, canStart: true, target } }))).toEqual([
+      { kind: "slots_idle", title: "2 of 3 development slots are free", sub: "Alder has an open build plot", focus: { x: 7, y: 8 } }
     ]);
-    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true } }))[0]?.title).toBe("Your development slots are idle");
-    expect(visitAgenda(input({ slots: { busy: 2, limit: 3, queued: 0, canStart: true } }))[0]?.title).toBe("1 of 3 development slots is free");
-    expect(visitAgenda(input({ slots: { busy: 1, limit: 3, queued: 4, canStart: true } }))).toEqual([]);
+    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true, target } }))[0]?.title).toBe("Your development slots are idle");
+    expect(visitAgenda(input({ slots: { busy: 2, limit: 3, queued: 0, canStart: true, target } }))[0]?.title).toBe("1 of 3 development slots is free");
+    expect(visitAgenda(input({ slots: { busy: 1, limit: 3, queued: 4, canStart: true, target } }))).toEqual([]);
     // Review of #2945: with no manpower for even a garrison there is nothing to start.
-    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: false } }))).toEqual([]);
+    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: false, target } }))).toEqual([]);
+  });
+
+  // Playtest Run 7: "Development slots idle → Towns" with every plot built and nothing to garrison led nowhere.
+  it("leaves idle slots out when there is no open plot or plot to garrison, and links to the one there is", () => {
+    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true } }))).toEqual([]);
+    const garrison = { kind: "garrison" as const, town: "Alder", x: 6, y: 8 };
+    expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true, target: garrison } }))).toEqual([
+      { kind: "slots_idle", title: "Your development slots are idle", sub: "Garrison a plot by Alder", focus: { x: 6, y: 8 } }
+    ]);
   });
 
   it("offers a Manifest only when it is affordable, and AFC upgrades when ready", () => {
@@ -108,7 +120,7 @@ describe("visit agenda", () => {
   it("ranks waste and stalled towns above purchases, caps the list, and never says turn", () => {
     const agenda = visitAgenda(input({
       manpower: { current: 750, cap: 750, nextBatchInMs: HOUR, nextBatchAmount: 0, fullBatch: 240 },
-      slots: { busy: 0, limit: 3, queued: 0, canStart: true },
+      slots: { busy: 0, limit: 3, queued: 0, canStart: true, target },
       towns: [town("Dead", { ungarrisoned: true }), town("Hungry", { unfed: true }), town("Big", { upgrade: { tier: "City", goldCost: 100 } }), town("Bigger", { upgrade: { tier: "Great City", goldCost: 9_000 } })],
       manifestCost: 300, afcUpgradesReady: 1
     }));

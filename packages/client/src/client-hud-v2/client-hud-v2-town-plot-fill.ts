@@ -1,14 +1,16 @@
 // Which town plot buildings can be built many times in one go (the plot pick's "how many" slider, the town
 // screen's "Place several…", and the pick staying open after Build here), how many of them the player can pay
-// for now, and what that many cost together.
+// for and has free resource slots for now, and what that many cost together.
 import {
   isRefineryType,
   isTownSupportPlacementStructure,
   structureBuildGoldCost,
   structureBuildManpowerCostScaled,
   structureRequiresTownOrSupportTile,
-  type BuildableStructureType
+  type BuildableStructureType,
+  type SlotResource
 } from "@border-empires/shared";
+import { slotFitAfterPending } from "../client-tile-action-logic/client-resource-slot-pending.js";
 import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { TileActionDef } from "../client-types.js";
@@ -25,6 +27,8 @@ export const repeatablePlotBuilding = (actionId: string): BuildableStructureType
 };
 
 type FillState = Pick<ClientState, "tiles" | "me" | "gold" | "manpower" | "developmentQueue">;
+/** The slot count reads the rest of the state (domain waivers, queued builds). */
+type SlotFillState = ClientState;
 
 /** The price of each further `type` after those already standing and queued, in build order. */
 const nextCosts = function* (state: FillState, type: BuildableStructureType): Generator<{ gold: number; manpower: number; queued: boolean }> {
@@ -41,7 +45,7 @@ const nextCosts = function* (state: FillState, type: BuildableStructureType): Ge
  * the client, so the ones of this type already waiting in the queue are paid for first; a batch past this
  * count would only queue builds the server refuses when their turn comes.
  */
-export const affordablePlotBuilds = (state: FillState, type: BuildableStructureType, max: number): number => {
+const coinCoveredPlotBuilds = (state: FillState, type: BuildableStructureType, max: number): number => {
   let gold = state.gold;
   let manpower = state.manpower;
   let count = 0;
@@ -53,6 +57,28 @@ export const affordablePlotBuilds = (state: FillState, type: BuildableStructureT
   }
   return count;
 };
+
+export type PlotBuildLimit = {
+  count: number;
+  /** Set when free resource slots, not coin or manpower, hold the count down: the slot that runs out. */
+  slot?: SlotResource;
+};
+
+/**
+ * How many more of `type` can go up now, at most `max`: what coin and manpower cover, capped by the free
+ * resource slots each one needs once the builds already queued have taken theirs (slotFitAfterPending,
+ * the same count the town's build rows use). Playtest Run 7: "Build 6" was offered with FOOD for one, and the
+ * server refused the other five without a word.
+ */
+export const plotBuildLimit = (state: SlotFillState, type: BuildableStructureType, max: number): PlotBuildLimit => {
+  const covered = coinCoveredPlotBuilds(state, type, max);
+  const fit = slotFitAfterPending(state, type);
+  return fit.slot && fit.count < covered ? { count: fit.count, slot: fit.slot } : { count: covered };
+};
+
+/** plotBuildLimit's count. */
+export const affordablePlotBuilds = (state: SlotFillState, type: BuildableStructureType, max: number): number =>
+  plotBuildLimit(state, type, max).count;
 
 /** What the next `count` of `type` cost together (after those already queued): the slider's running total. */
 export const plotBuildsCost = (state: FillState, type: BuildableStructureType, count: number): { gold: number; manpower: number } => {

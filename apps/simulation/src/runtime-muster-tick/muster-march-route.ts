@@ -40,7 +40,7 @@ export const endMarch = (
   // time with no word why). The client shows the reason and won't offer the same march from this flag again.
   const stopped = reason === "stopped-short" && targetX !== undefined && targetY !== undefined ? { marchStopped: { x: targetX, y: targetY, at: input.nowMs } } : {};
   if (reason === "stopped-short") incrementMusterMarchCounter("stoppedShort");
-  // A march that took its target holds where it is, still staging manpower: it awaits new orders or Clear
+  // A march that took its target holds where it is, keeping what it holds (its refill pauses, muster-fill-pause.ts): it awaits new orders or Clear
   // (owner 2026-12-09) instead of slipping back to a plain Hold with no word.
   // Human flags only, like the ADVANCE path: an AI planner gives its flags new orders on its own.
   const awaiting = reason === "complete" && isHumanFlagOwner(input, playerId) ? { awaitingOrders: { at: input.nowMs, ...(targetX !== undefined && targetY !== undefined ? { x: targetX, y: targetY } : {}) } } : {};

@@ -37,7 +37,7 @@ export const HOUSE_CHARGE_REGION_MAX_DISTANCE = 35;
 /** Writ of Correction: the named rival's landing site lies in this band. */
 export const HOUSE_CHARGE_CORRECTION_MIN_DISTANCE = 12;
 export const HOUSE_CHARGE_CORRECTION_MAX_DISTANCE = 45;
-/** Three Metropolises: how many Metropolises on the named landmass, and the landmass's nearest tile within this distance. */
+/** Three Monumental Cities: how many Monumental Cities on the named landmass, and the landmass's nearest tile within this distance. */
 export const HOUSE_CHARGE_METROPOLIS_COUNT = 3;
 export const HOUSE_CHARGE_METROPOLIS_MAX_DISTANCE = 35;
 export const HOUSE_CHARGE_RELIC_MAX_DISTANCE = 45;
@@ -111,7 +111,7 @@ export type HouseChargeResult = {
   held: boolean;
   /** Whole hours the charge had been continuously complete at the crowning; 0 when not held. */
   hoursHeld: number;
-  /** Kind-specific size: road length, town tier index, tiles garrisoned, 1 for a relic, the rival's AFCs held (Correction) or Metropolises held (Metropolis). */
+  /** Kind-specific size: road length, town tier index, tiles garrisoned, 1 for a relic, the rival's AFCs held (Correction) or Monumental Cities held (Monumental City). */
   size: number;
   /** Place names the charge pointed at (towns, region or landmass); absent for an unrevealed relic. */
   places?: string[];
@@ -145,7 +145,7 @@ export const houseChargeTitle = (charge: Pick<HouseCharge, "kind" | "targets">):
     case "CORRECTION":
       return `The Correction of ${houseStyledName(name)}`;
     case "METROPOLIS":
-      return `Three Metropolises of ${name}`;
+      return `Three Monumental Cities of ${name}`;
     case "RELIC":
       return "A Concordance installation";
     default:

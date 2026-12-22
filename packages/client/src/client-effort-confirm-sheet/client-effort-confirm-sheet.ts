@@ -1,5 +1,6 @@
 import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./client-effort-scope-section.js";
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
+import { renderGoGateSection, wireGoGateSection, type EffortGoGate } from "./client-effort-go-gate-section.js";
 import { renderFlagOrderSection, wireFlagOrderSection, type EffortSheetFlagOrders } from "./client-effort-flag-order-section.js";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
@@ -39,6 +40,11 @@ export type EffortConfirmSheetOptions = {
   describe?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
   /** Second live line, for how long the attack's muster flag takes to fill (client-muster-fill-eta.ts); hidden when empty. */
   note?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
+  /**
+   * Why Go is held for this choice, if it is (client-effort-go-gate-section.ts): no land route, or a draw above
+   * the pool that needs the player's explicit override. Re-run on every change and refresh.
+   */
+  goGate?: (commitManpower: number, preset: MusterCommitPreset | undefined) => EffortGoGate | undefined;
   onChange?: (commitManpower: number) => void;
   /** `preset` is undefined when the player dragged the slider off a preset. */
   onConfirm: (commitManpower: number, preset: MusterCommitPreset | undefined) => void;
@@ -124,6 +130,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     }
     <p class="effort-confirm-info" data-effort-info></p>
     ${options.note ? `<p class="effort-confirm-fill" data-effort-fill hidden></p>` : ""}
+    ${options.goGate ? renderGoGateSection() : ""}
     <div class="effort-confirm-actions">
       <button type="button" class="effort-confirm-cancel" data-effort-cancel>Cancel</button>
       <button type="button" class="effort-confirm-go" data-effort-go>${escapeHtml(options.confirmLabel ?? "Go")}</button>
@@ -136,6 +143,9 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   const infoEl = card.querySelector<HTMLElement>("[data-effort-info]");
   const fillEl = card.querySelector<HTMLElement>("[data-effort-fill]");
   const presetButtons = Array.from(card.querySelectorAll<HTMLButtonElement>("[data-effort-preset]"));
+  const goBtn = card.querySelector<HTMLButtonElement>("[data-effort-go]");
+  // refresh is a const arrow declared below; the toggle only runs on a later click.
+  const gate = options.goGate ? wireGoGateSection(card, goBtn, () => refresh()) : undefined;
 
   const refresh = (): void => {
     if (slider) {
@@ -155,6 +165,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
       fillEl.textContent = note;
       fillEl.hidden = note === "";
     }
+    gate?.update(options.goGate?.(commitManpower, preset));
   };
   const changed = (): void => {
     refresh();
@@ -175,7 +186,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     options.onCancel?.();
   };
   const confirm = (): void => {
-    if (closed) return;
+    if (closed || (gate && !gate.allowsGo())) return;
     teardown();
     options.onConfirm(commitManpower, preset);
   };
@@ -207,7 +218,6 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   if (options.flagOrders) wireFlagOrderSection(card, options.flagOrders, refresh);
   if (options.targetScope) wireScopeSection(card, options.targetScope);
   card.querySelector<HTMLButtonElement>("[data-effort-cancel]")?.addEventListener("click", cancel);
-  const goBtn = card.querySelector<HTMLButtonElement>("[data-effort-go]");
   goBtn?.addEventListener("click", confirm);
 
   document.addEventListener("keydown", onKey);
@@ -215,7 +225,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   activeSheet = { overlay, teardown: cancel };
   refresh();
   options.onChange?.(commitManpower);
-  if (options.describe || options.note) refreshTimer = setInterval(refresh, DESCRIBE_REFRESH_MS);
+  if (options.describe || options.note || options.goGate) refreshTimer = setInterval(refresh, DESCRIBE_REFRESH_MS);
   goBtn?.focus();
   return { close: cancel };
 };

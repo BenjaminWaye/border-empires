@@ -36,8 +36,6 @@ export type ChronicleHeadlineTally = {
   waystationsActivated: number;
   /** Set when the empire was wiped out and given a new start since; coordinates when known. */
   newStart?: { x: number; y: number } | "unknown";
-  /** Who each truce that ended was with, once each. */
-  trucesEnded: string[];
   coinRaided: number;
 };
 
@@ -106,14 +104,8 @@ export const chronicleHeadlineTally = (input: ChronicleHeadlineInput): Chronicle
   const townsTakenCards = recent.filter((card) => card.kind === "TOWN_CAPTURED").length;
   const builtCards = recent.filter((card) => card.kind === "BUILDING_COMPLETED").length;
   const waystationCards = recent.filter((card) => card.kind === "WAYSTATION_ACTIVATED").length;
-  const truces = new Set<string>();
-  for (const card of recent) {
-    if (card.kind !== "DIPLOMACY") continue;
-    // A truce the player broke themselves is not news to them.
-    if (card.event === "TRUCE_ENDED" || (card.event === "TRUCE_BROKEN" && card.byPlayerId !== me)) {
-      truces.add(input.nameOf(card.counterpartyPlayerId) ?? card.counterpartyName);
-    }
-  }
+  // Truces that ended and offers that ran out are listed one by one in the
+  // "While you were away" block under this one (client-hud-v2-chronicle-away-diplomacy.ts).
   const s = timeline.summary;
   const respawn = input.respawn;
   const wiped = respawn && respawn.reasonCode === "eliminated" && respawn.at > awaySince;
@@ -126,7 +118,6 @@ export const chronicleHeadlineTally = (input: ChronicleHeadlineInput): Chronicle
     buildingsCompleted: wholeWindow ? Math.max(s.buildingsCompleted, builtCards) : builtCards,
     waystationsActivated: wholeWindow ? Math.max(s.waystationsActivated, waystationCards) : waystationCards,
     ...(wiped ? { newStart: parseTileKey(respawn.spawnTileKey) ?? "unknown" } : {}),
-    trucesEnded: [...truces],
     coinRaided: roundedAmount(wholeWindow ? timeline.goldRaidedFromYou : recent.reduce((sum, card) => sum + cardCoinRaided(card, me), 0))
   };
 };
@@ -155,7 +146,6 @@ export const chronicleHeadlineLines = (tally: ChronicleHeadlineTally): string[] 
     lines.push(tally.newStart === "unknown" ? "Wiped out · new start given." : `Wiped out · new start at (${tally.newStart.x}, ${tally.newStart.y}).`);
   }
   const other: string[] = [];
-  if (tally.trucesEnded.length > 0) other.push(`${tally.trucesEnded.length === 1 ? "Truce" : "Truces"} with ${listNames(tally.trucesEnded)} ended`);
   if (tally.coinRaided > 0) other.push(`${count(tally.coinRaided)} coin raided`);
   if (other.length > 0) lines.push(`${other.join(" · ")}.`);
   return lines;

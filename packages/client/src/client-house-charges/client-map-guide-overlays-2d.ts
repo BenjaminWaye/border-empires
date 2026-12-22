@@ -22,7 +22,7 @@ import {
 } from "../client-muster-orders/client-muster-order-marks.js";
 
 /**
- * Charge-area tiles other than a Three Metropolises landmass get one small marker at the tile's centre instead of a
+ * Charge-area tiles other than a Three Monumental Cities landmass get one small marker at the tile's centre instead of a
  * shaded square (owner 2026-12-06: per-tile hatched and dotted squares looked broken, and in true-3D they sank into
  * hills). Shared by both renderers; radii are half-diagonals as a share of one tile.
  * Garrisoned: a filled green diamond. Own ungarrisoned frontier (the tiles to act on): a hollow gold diamond.
@@ -38,7 +38,7 @@ export const CHARGE_MARKER_OPEN_INNER_RADIUS = 0.11;
 export const CHARGE_MARKER_UNOWNED = "rgba(255, 232, 170, 0.6)";
 export const CHARGE_MARKER_UNOWNED_RADIUS = 0.07;
 
-/** A Three Metropolises landmass: a light gold wash, only to show where it is. */
+/** A Three Monumental Cities landmass: a light gold wash, only to show where it is. */
 export const CHARGE_TINT_PLAIN = "rgba(240, 207, 130, 0.28)";
 export const CHARGE_OUTLINE = "rgba(240, 207, 130, 0.95)";
 /** Rough search circles: gold dots, the area outline's colour. The link between two towns: smaller pale dots. */

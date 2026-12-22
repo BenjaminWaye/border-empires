@@ -104,7 +104,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "abandon_territory")
     return "Give this tile up. The land goes neutral; anything built on it (fort, Aether Tower, economic structure) stays standing and is picked up by whoever claims the tile next. Siege Batteries and Relay Beacons are razed, and any mustered manpower is returned to your pool.";
   if (actionId === "build_ancillary_depot") return "Manpower depot. Adds +150 manpower cap plus 10% of this town's terrain-adjusted base capacity, or 35% if a Reserve Lattice is in this town's connected network.";
-  if (actionId === "build_vivarium") return `Sealed biota dome. Covers ${VIVARIUM_BIOTA_SLOTS} of this town's sedative biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so a City, Great City or Metropolis needs that many fewer from your biota sites. Stacks: build one per slot the town needs.`;
+  if (actionId === "build_vivarium") return `Sealed biota dome. Covers ${VIVARIUM_BIOTA_SLOTS} of this town's sedative biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"}, so a City, Great City or Monumental City needs that many fewer from your biota sites. Stacks: build one per slot the town needs.`;
   if (actionId === "build_ancillary_factory") return `Raises manpower regeneration across your whole empire: +${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch, plus +${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} more if a Neural Works is in this town's connected network. One per town.`;
   if (actionId === "build_reserve_lattice") return "Network amplifier. Each Ancillary Depot in this town's connected network adds 35% of its town's terrain-adjusted base capacity to your manpower cap, instead of 10%. One per connected-town network.";
   const networkResource = networkResourceForAction(actionId);
@@ -148,7 +148,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "city_overclock") return "Overclock this city for 15 minutes to boost local growth, income, and manpower output.";
   if (actionId === "astral_dock_launch") return "Launch one satellite for 24 hours of full-map vision. You must wait for the current satellite to come down before launching another.";
   if (actionId === "aegis_lock") return "Seal the Aegis Dome region so hostile attacks cannot change ownership and hostile abilities fail for a short time.";
-  if (actionId === "build_ministry_hall") return "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Metropolis each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).";
+  if (actionId === "build_ministry_hall") return "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Monumental City each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).";
   if (actionId === "build_resonance_grid") return "Resonance grid. Blocks enemy sky bombardment within 30 tiles and reveals the attack origin.";
   if (actionId === "remove_structure") {
     const structureName = structureNameForTile(tile);

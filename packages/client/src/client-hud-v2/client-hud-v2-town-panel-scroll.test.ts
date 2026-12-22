@@ -73,4 +73,11 @@ describe("town panel scrolling", () => {
       .map(([, sel]) => sel!.trim());
     expect(shared.sort()).toEqual(["body.hud-v2-compact .v2t-grow-wrap", "body.hud-v2-compact .v2t-growth"]);
   });
+
+  // Playtest Run 7: phones hid the cost whenever a reason showed, so the FOOD slot an upgrade takes was never seen.
+  it("keeps a blocked upgrade's cost visible on phones, with the reason on its own line", () => {
+    expect(compact).not.toMatch(/\.v2t-grow-cost\s*\{\s*display:\s*none/);
+    expect(rule("body.hud-v2-compact .v2t-grow-wrap:has(.v2t-grow-why)", compact)).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule("body.hud-v2-compact .v2t-grow-wrap .v2t-grow-why", compact)).toMatch(/flex-basis:\s*100%/);
+  });
 });

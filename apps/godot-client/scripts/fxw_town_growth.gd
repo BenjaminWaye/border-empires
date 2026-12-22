@@ -20,7 +20,7 @@ const MAX_ACTIVE := 8
 const DUST_COLORS := [Color("c9b28f"), Color("b39c7a"), Color("d8c7a8")]
 const TIER_RANK := {"SETTLEMENT": 0, "TOWN": 1, "CITY": 2, "GREAT_CITY": 3, "METROPOLIS": 4}
 ## displayTownPopulationTierLabel.
-const TIER_LABEL := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great City", "METROPOLIS": "Metropolis"}
+const TIER_LABEL := {"SETTLEMENT": "Settlement", "TOWN": "Town", "CITY": "City", "GREAT_CITY": "Great City", "METROPOLIS": "Monumental City"}
 
 const SHADER := """
 shader_type spatial;

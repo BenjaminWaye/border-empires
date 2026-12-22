@@ -1,5 +1,6 @@
 import type { AutomationPlannerInput, AutomationPlannerTile } from "./automation-command-planner-types.js";
 import { spendableBuildManpowerForPlanner } from "./automation-command-planner-war-reserve.js";
+import { economicVictoryProgressFor, pursuingEconomicVictory } from "./build/build-need-vector.js";
 import type { StructurePlannerPlayer } from "./structure-command-planner.js";
 
 /** The player view every structure chooser (economic, fort, siege battery,
@@ -21,5 +22,6 @@ export const structurePlayerFromPlannerInput = <TTile extends AutomationPlannerT
   ...(input.slotSupplyByResource ? { slotSupplyByResource: input.slotSupplyByResource } : {}),
   ...(input.slotDemandByResource ? { slotDemandByResource: input.slotDemandByResource } : {}),
   ...(input.townEconomy ? { townEconomy: input.townEconomy } : {}),
+  ...(pursuingEconomicVictory(economicVictoryProgressFor(input)) ? { economicFocus: true } : {}),
   ...totals
 });

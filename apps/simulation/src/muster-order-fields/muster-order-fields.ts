@@ -47,9 +47,12 @@ export const musterOrderFields = (
 /**
  * A flag awaiting orders (MusterState.awaitingOrders) keeps the mark through a SET_MUSTER that gives it none: one
  * that stays on HOLD and names no focus (the commit card's Save, re-staging). Orders sheet's Stay sends focus NONE,
- * which counts as orders and drops it, as does any other mode or focus.
+ * which counts as orders and drops it, as does any other mode or focus. Raising the commitment above both the old
+ * commitment and what the flag holds drops it too: the mark pauses the flag's refill (runtime-muster-tick.ts), and
+ * "stage more" is a request to fill (review of #3362).
  */
-export const keptAwaitingOrders = (payload: SetMusterPayload, previous: MusterState | undefined): Pick<MusterState, "awaitingOrders"> =>
-  previous?.awaitingOrders && previous.mode === "HOLD" && payload.mode === "HOLD" && payload.focus === undefined
-    ? { awaitingOrders: previous.awaitingOrders }
-    : {};
+export const keptAwaitingOrders = (payload: SetMusterPayload, previous: MusterState | undefined): Pick<MusterState, "awaitingOrders"> => {
+  if (!previous?.awaitingOrders || previous.mode !== "HOLD" || payload.mode !== "HOLD" || payload.focus !== undefined) return {};
+  const raised = typeof payload.commitManpower === "number" && payload.commitManpower > Math.max(previous.commitManpower ?? 0, previous.amount);
+  return raised ? {} : { awaitingOrders: previous.awaitingOrders };
+};

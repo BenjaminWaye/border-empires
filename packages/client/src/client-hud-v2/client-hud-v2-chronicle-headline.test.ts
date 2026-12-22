@@ -34,11 +34,11 @@ const henrik = (): PersonalActivityTimeline => timeline([
 describe("Chronicle headline", () => {
   it("sums a multi-town loss, names the AFC and the new start", () => {
     const tally = chronicleHeadlineTally(input(henrik(), { respawn: { at: 800, reasonCode: "eliminated", spawnTileKey: "12,40" } }));
-    expect(tally).toMatchObject({ tilesLost: 129, townsLost: 4, afcsLost: 1, newStart: { x: 12, y: 40 }, trucesEnded: ["Maren"], coinRaided: 340 });
+    expect(tally).toMatchObject({ tilesLost: 129, townsLost: 4, afcsLost: 1, newStart: { x: 12, y: 40 }, coinRaided: 340 });
     expect(chronicleHeadlineLines(tally)).toEqual([
       "Lost 129 tiles, 4 towns and your AFC.",
       "Wiped out · new start at (12, 40).",
-      "Truce with Maren ended · 340 coin raided."
+      "340 coin raided."
     ]);
   });
 
@@ -87,12 +87,13 @@ describe("Chronicle headline", () => {
     expect(html).not.toContain("Since you left");
   });
 
-  it("says when a rival broke the truce, and gains alone", () => {
+  // Truce endings moved to the "While you were away" block (client-hud-v2-chronicle-away-diplomacy.ts).
+  it("leaves truce news to the away block, and says gains alone", () => {
     const t = timeline([
       { kind: "DIPLOMACY", id: "d", occurredAt: 600, event: "TRUCE_BROKEN", counterpartyPlayerId: "konrad", counterpartyName: "Konrad", byPlayerId: "konrad" },
       { kind: "TERRITORY_FLIP_GROUP", id: "t", occurredAt: 610, direction: "GAINED", counterpartyPlayerId: undefined, tileCount: 5, x: 1, y: 1 }
     ]);
-    expect(chronicleHeadlineLines(chronicleHeadlineTally(input(t)))).toEqual(["Gained 5 tiles.", "Truce with Konrad ended."]);
+    expect(chronicleHeadlineLines(chronicleHeadlineTally(input(t)))).toEqual(["Gained 5 tiles."]);
   });
 
   it("sits at the top of the Yours view only when the Chronicle opened on a return", () => {

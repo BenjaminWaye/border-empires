@@ -47,10 +47,11 @@ import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { allyStatusLabel } from "../client-fealty/client-fealty.js";
 import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
+import { fealtyAcceptSent, fealtyAcceptState, secondLiegeNote, secondLiegeTapArms } from "../client-fealty/client-second-liege.js";
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
 import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
-import { houseThreadClick, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
+import { houseThreadClick, leaveHouseThread, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
 const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
 
@@ -202,6 +203,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
   if (!target) {
     const fromDeal = bodyMode.startsWith("deal:");
     bodyMode = "list";
+    leaveHouseThread();
     writeHtml("v2s-body", diplomacyListHtml({
       me: state.me,
       resourceOffers: state.resourceTradeOffers,
@@ -217,6 +219,8 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
       warPlayerIds: warOpponentIds(state, Date.now()),
       nameOf: (id) => nameOf(deps, id),
       fealtyWith: recordedFealtyLookupFor(state),
+      liegeNoteFor: (r) => secondLiegeNote(state, r, (id) => nameOf(deps, id)),
+      fealtyAcceptStateOf: (id) => fealtyAcceptState(id, Date.now()),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
       activityOf: (id) => houseActivityOf(state, id),
@@ -366,7 +370,8 @@ export const renderScreen = (deps: HudV2Deps): void => {
 };
 
 const respondToRequest = (deps: HudV2Deps, kind: "alliance" | "truce", verb: "ACCEPT" | "REJECT" | "CANCEL", requestId: string): void => {
-  deps.sendGameMessage(diplomacyResponseMessage(kind, verb, requestId), kind === "alliance" ? "Finish sign-in before responding to alliance requests." : "Finish sign-in before responding to truces.");
+  const sent = deps.sendGameMessage(diplomacyResponseMessage(kind, verb, requestId), kind === "alliance" ? "Finish sign-in before responding to alliance requests." : "Finish sign-in before responding to truces.");
+  if (sent && kind === "alliance" && verb === "ACCEPT") { fealtyAcceptSent(requestId, Date.now()); renderScreen(deps); }
 };
 
 /** Clicks inside an open screen; true when handled. */
@@ -422,6 +427,7 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
   const respond = accept ?? reject ?? cancel;
   if (respond) {
     const kind = (respond.dataset.v2DipAccept ?? respond.dataset.v2DipReject ?? respond.dataset.v2DipCancel) === "alliance" ? "alliance" : "truce";
+    if (accept && kind === "alliance" && secondLiegeTapArms(deps.state, respond.dataset.requestId ?? "", Date.now())) { renderScreen(deps); return true; }
     respondToRequest(deps, kind, accept ? "ACCEPT" : reject ? "REJECT" : "CANCEL", respond.dataset.requestId ?? "");
     return true;
   }

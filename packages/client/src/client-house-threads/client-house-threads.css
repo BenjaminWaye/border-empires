@@ -3,11 +3,16 @@
 
 .v2h-thread { display: none; }
 .v2d-thread-open .v2d-deal { display: none; }
+/* Day 15 (Run 7): with a truce or oath row above it, a 120px-floor list pushed the composer under the tab bar on
+   560-667px phones, and the screen body didn't scroll. Now the list fills what is left but can shrink to a 96px
+   floor; past that the body scrolls (client-house-thread-runtime.ts scrolls it to the end) and the composer stays
+   pinned to its foot. The thread never shrinks below its content, so nothing spills out of the body unscrollable. */
+.v2s-body.v2d-thread-open { overflow-y: auto; overscroll-behavior-y: contain; }
 .v2d-thread-open .v2h-thread {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
+  flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
   background: rgba(15, 13, 10, 0.95); border: 1px solid var(--v2-edge);
 }
-.v2h-list { flex: 1; min-height: 120px; overflow-y: auto; overscroll-behavior-y: contain; }
+.v2h-list { flex: 1 0 96px; min-height: 96px; overflow-y: auto; overscroll-behavior-y: contain; }
 .v2h-entries { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .v2h-msg { display: grid; gap: 2px; max-width: min(78%, 520px); padding: 6px 10px; border: 1px solid var(--v2-line); background: var(--v2-well); }
 .v2h-mine { align-self: flex-end; border-color: var(--v2-gold); }
@@ -18,7 +23,15 @@
 .v2h-offer { align-self: center; display: grid; justify-items: center; gap: 2px; padding: 4px 10px; font-size: 12px; color: var(--v2-soft); text-align: center; }
 .v2h-offer-note { font-style: italic; color: var(--v2-text); overflow-wrap: anywhere; }
 .v2h-empty, .v2h-blocked { margin: 0; font-size: 13px; color: var(--v2-muted); }
-.v2h-composer { display: flex; gap: 8px; align-items: flex-end; }
+/* The composer's slot is no box of its own, so the pinned form's limit is the whole thread, not the slot. Opaque, so
+   the conduct line and the list scroll under it rather than through it. */
+#v2h-composer { display: contents; }
+.v2h-composer { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; background: var(--v2-ink-solid); box-shadow: 0 -6px 0 var(--v2-ink-solid); }
+/* "n/280" over Send, so the count costs no height; the note takes its own line, only when the text is too long. */
+.v2h-send-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.v2h-count { font-family: var(--v2-mono); font-size: 10px; color: var(--v2-muted); }
+.v2h-count-full { color: var(--v2-amber); }
+.v2h-too-long { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--v2-amber); }
 .v2h-input {
   flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--v2-text);
   background: var(--v2-well); border: 1px solid var(--v2-line);

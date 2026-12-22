@@ -75,6 +75,14 @@ body.hud-v2-screen-open #side-panel { z-index: 47; }
 .v2s-biota { margin-left: 14px; cursor: help; }
 .v2s-meta-bad, .v2s-meta-bad b { color: var(--v2-red-hi); }
 .v2s-empty { padding: 18px; font-size: 14px; color: var(--v2-muted); text-align: center; }
+/* No towns: the town to take next (client-town-empty-step.ts). */
+.empty-towns-step {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; max-width: 320px; margin: 12px auto 0; min-height: 44px;
+  padding: 10px 14px; border: 1px solid var(--v2-line, rgba(217, 173, 82, .4)); border-radius: 8px;
+  background: rgba(217, 173, 82, .12); color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.empty-towns-step b { color: var(--v2-text, #f2e8d3); }
+.empty-towns-step small { color: var(--v2-muted); }
 
 /* ---- Frame: map darkened and blurred behind, header under the bubbles ---- */
 /* Near-solid behind the header (and the compact header under the bar): a town nameplate on the map read through the
@@ -244,9 +252,12 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2d-pact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .v2d-pact-state { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-amber); text-transform: uppercase; letter-spacing: 0.08em; }
 .v2d-pact-note { font-size: 12px; color: var(--v2-muted); }
+/* The 48h cap and what follows, on its own line under the truce state (client-hud-v2-diplomacy-pact.ts). */
+.v2d-pact-cap { flex-basis: 100%; }
 .v2d-req { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
 .v2d-req-text { flex: 1; display: grid; font-size: 14px; }
 .v2d-req-text span { font-size: 12px; color: var(--v2-muted); }
+.v2d-req-text .v2d-req-warn { color: var(--v2-red-hi); }
 .v2d-crest {
   flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; border: 2px solid var(--v2-text);
   font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: #f6ecd4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);

@@ -5,7 +5,7 @@ import { CORRECTION_OFFENCES, HOUSE_CHARGE_KIND_LABEL, houseChargeLetter, houseC
 
 const base = { rarity: "RARE", renown: 2, kept: true, held: false, size: 0, searchCircle: { x: 0, y: 0, radius: 9 } } as const;
 const writ: HouseChargeView = { ...base, id: "CORRECTION:abc", kind: "CORRECTION", title: "The Correction of House Varn", targets: [{ key: "house:p2", name: "Varn", x: 36, y: 27 }] };
-const seats: HouseChargeView = { ...base, id: "METROPOLIS:def", kind: "METROPOLIS", title: "Three Metropolises of Aldmoor", targets: [{ key: "metropolis:i1", name: "Aldmoor", x: 16, y: 18 }], size: 2 };
+const seats: HouseChargeView = { ...base, id: "METROPOLIS:def", kind: "METROPOLIS", title: "Three Monumental Cities of Aldmoor", targets: [{ key: "metropolis:i1", name: "Aldmoor", x: 16, y: 18 }], size: 2 };
 
 describe("Writ of Correction text", () => {
   it("states the objective against any AFC the rival founded", () => {
@@ -28,12 +28,12 @@ describe("Writ of Correction text", () => {
   });
 });
 
-describe("Three Metropolises text", () => {
-  it("names the landmass, counts Metropolises held and has a letter", () => {
-    expect(houseChargeObjective(seats)).toBe("Hold 3 towns on Aldmoor and grow each one to a Metropolis.");
-    expect(houseChargeProgress(seats)).toBe("2 of 3 Metropolises held");
+describe("Three Monumental Cities text", () => {
+  it("names the landmass, counts Monumental Cities held and has a letter", () => {
+    expect(houseChargeObjective(seats)).toBe("Hold 3 towns on Aldmoor and grow each one to a Monumental City.");
+    expect(houseChargeProgress(seats)).toBe("2 of 3 Monumental Cities held");
     expect(houseChargeLetter(seats)).toContain("Aldmoor");
-    expect(houseChargeCardRule({ kind: "METROPOLIS", places: ["Aldmoor"] })).toBe("Raised three towns on Aldmoor to Metropolises and held them to the end of the contest.");
+    expect(houseChargeCardRule({ kind: "METROPOLIS", places: ["Aldmoor"] })).toBe("Raised three towns on Aldmoor to Monumental Cities and held them to the end of the contest.");
   });
 
   it("gives every charge kind the House's reason for entrusting it, naming its places", () => {

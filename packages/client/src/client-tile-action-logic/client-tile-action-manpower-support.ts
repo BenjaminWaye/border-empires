@@ -37,13 +37,16 @@ export const manpowerSupportBuildActions = (
   deps: TileActionLogicDeps,
   chained: ChainedBuildAvailability,
   supportedTownCount: number,
-  supportedDockCount: number
+  supportedDockCount: number,
+  // supportPlacementBlockedReason: on the town tile, why no support plot can take a building (like the other
+  // plot buildings); on a support tile, a structure already standing there.
+  supportBlockedReason: string | undefined
 ): TileActionDef[] => {
   const out: TileActionDef[] = [];
   for (const row of ROWS) {
     if (!buildShowsOnTile(row.type, tile, supportedTownCount, supportedDockCount)) continue;
     const researched = hasBuildTech(state, row.techId);
-    const occupied = Boolean(tile.siegeBattery || tile.observatory);
+    const blocked = supportBlockedReason ?? (tile.siegeBattery || tile.observatory ? "Tile already has structure" : undefined);
     out.push({
       id: row.id,
       label: row.label,
@@ -51,11 +54,11 @@ export const manpowerSupportBuildActions = (
       ...tileActionAvailability(
         ...chained(
           row.type,
-          researched && hasFreeResourceSlots(state, row.type) && !occupied,
-          !researched
-            ? `Requires ${row.techName}`
-            : occupied
-              ? "Tile already has structure"
+          !blocked && researched && hasFreeResourceSlots(state, row.type),
+          blocked
+            ? blocked
+            : !researched
+              ? `Requires ${row.techName}`
               : missingResourceSlotReason(state, row.type) ?? "Unavailable",
           `${deps.structureCostText(row.type)} • ${buildTimeLabel(economicBuildMsForState(state, row.type))} • ${row.effect}${upkeepSuffixFor(row.type)}`
         )

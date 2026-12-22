@@ -677,7 +677,7 @@
    "tech": "census-records",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Sealed biota dome. Covers 1 of this town's sedative biota slot, so a City, Great City or Metropolis needs that many fewer from your biota sites. Stacks: build one per slot the town needs.",
+   "detail": "Sealed biota dome. Covers 1 of this town's sedative biota slot, so a City, Great City or Monumental City needs that many fewer from your biota sites. Stacks: build one per slot the town needs.",
    "art": {
     "url": "/overlays/town-district/vivarium.svg",
     "crop": [
@@ -1136,7 +1136,7 @@
    "tech": "civil-service",
    "category": "infrastructure",
    "sortRank": 1,
-   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Metropolis each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
+   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Monumental City each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
    "art": {
     "url": "/overlays/town-district/ministry-hall.svg",
     "crop": [
@@ -3564,7 +3564,7 @@
    "building": "CULTIVATION_ESTATE",
    "buildingName": "Cultivation Estate",
    "tech": "frontier-concessions",
-   "effect": "Supplies 2 biota slots. Each slot lets a City, Great City or Metropolis give one more tier of manpower.",
+   "effect": "Supplies 2 biota slots. Each slot lets a City, Great City or Monumental City give one more tier of manpower.",
    "action": "build_cultivation_estate"
   },
   "PRECURSOR_SALVAGE": {
@@ -3600,7 +3600,7 @@
   "FARM_PLOT": "+1 FOOD slot",
   "HYDROGARDEN_PLOT": "+3 FOOD slots",
   "MONUMENT_FINAL": "build 3 parts first",
-  "CULTIVATION_ESTATE": "Supplies 2 biota slots. Each slot lets a City, Great City or Metropolis give one more tier of manpower.",
+  "CULTIVATION_ESTATE": "Supplies 2 biota slots. Each slot lets a City, Great City or Monumental City give one more tier of manpower.",
   "RECLAMATION_WORKS": "+1% attack and defense while it holds loads (up to +10%). Ship a load to the Court for an Imperial delivery."
  },
  "monumentParts": [

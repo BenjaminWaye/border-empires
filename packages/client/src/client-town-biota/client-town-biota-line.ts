@@ -5,7 +5,7 @@ const escapeHtml = (value: string): string => value.replaceAll("&", "&amp;").rep
 const pips = (received: number, needed: number): string => "●".repeat(received) + "○".repeat(Math.max(0, needed - received));
 
 /**
- * Town menu line for a City, Great City or Metropolis: how much biota it gets
+ * Town menu line for a City, Great City or Monumental City: how much biota it gets
  * and, when it is short, the share of its need met and the manpower lost
  * (manpower and Coin scale with that share; biota-town-output.ts).
  */

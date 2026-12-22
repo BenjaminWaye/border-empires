@@ -114,7 +114,7 @@ type TruceUpdateNotificationState = Pick<
 // extracted out of client-network.ts (already over the repo's 500-line
 // file-size gate and may not grow further).
 export const applyTruceUpdateMessage = (
-  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil">>,
+  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil" | "me" | "allies">>,
   msg: Record<string, unknown>,
   deps: DiplomacyNotificationDeps
 ): void => {
@@ -131,8 +131,14 @@ export const applyTruceUpdateMessage = (
   const announcement = msg.announcement as string | undefined;
   if (!announcement) {
     // The gateway's maintenance sweep drops an expired truce without an
-    // announcement; a break or a new truce always carries one.
-    if (msg.activeTruces) for (const ended of endedTruces(previousTruces, state.activeTruces)) deps.pushFeed(`Your truce with ${ended.otherPlayerName} has ended.`, "alliance", "info");
+    // announcement; a break or a new truce always carries one. The feed is
+    // admin-only, so the ending is also marked on the map like an agreed deal
+    // (Run 7 PR 11): on their land, else on yours naming them. No popup.
+    if (!msg.activeTruces) return;
+    for (const ended of endedTruces(previousTruces, state.activeTruces)) {
+      deps.pushFeed(`Your truce with ${ended.otherPlayerName} has ended.`, "alliance", "info");
+      markTruceEnded(state, ended);
+    }
     return;
   }
   const normalizedAnnouncement = announcement.toLocaleLowerCase();
@@ -140,8 +146,12 @@ export const applyTruceUpdateMessage = (
   const broken = normalizedAnnouncement.includes("broke the truce");
   // "Maren withdrew the truce offer." (the server took it back) is bad news, not a success.
   const withdrawn = normalizedAnnouncement.includes("withdr");
-  const tone = declined || broken || withdrawn ? "warn" : "success";
+  // "Milo couldn't complete the truce: …" (an AI's yes that failed): the offer may still be pending while it refunds.
+  const failed = normalizedAnnouncement.includes("couldn't complete the truce");
+  const tone = declined || broken || withdrawn || failed ? "warn" : "success";
   deps.pushFeed(announcement, "alliance", tone);
+  // An announcement can arrive with an ending (the withdrawn extension offer's line, #3364); a break has its popup.
+  if (!broken && msg.activeTruces) for (const ended of endedTruces(previousTruces, state.activeTruces)) markTruceEnded(state, ended);
   // Only the victim's copy interrupts. The breaker's own update adds to their
   // truceBreaksThisSeason; the text alone can't tell them apart, since it
   // carries player-chosen names (an empire called "Locked Out", say).
@@ -150,9 +160,20 @@ export const applyTruceUpdateMessage = (
   if (broken && !iBrokeIt) deps.showCaptureAlert("Truce broken", announcement, "warn");
   // An agreed truce shows in the Diplomacy list; only a refusal interrupts.
   else if (answeredOutgoing && declined) deps.showCaptureAlert("Truce declined", announcement, "warn");
+  // A yes that fell through is an answer too, and the feed is admin-only (Run 7 PR 9).
+  else if (failed) deps.showCaptureAlert("Truce not agreed", announcement, "warn");
   // The server agreed a deal one side offered: mark it on the other House's land, not only in the (admin-only)
   // feed. With none of their land known it stays in Diplomacy and the feed (client-deal-marker.ts).
   else if (tone === "success" && (answeredOutgoing || answeredIncoming)) showDealMarker(state, counterpart, "Truce agreed");
+};
+
+/**
+ * Marks an ended truce on their land, else on yours naming them. A truce that gave way to fealty isn't an ending:
+ * the ALLIANCE_UPDATE before it already marked the oath there, and this would replace that marker.
+ */
+const markTruceEnded = (state: TruceUpdateNotificationState & Partial<Pick<ClientState, "me" | "allies">>, ended: ActiveTruceView): void => {
+  if (state.allies?.includes(ended.otherPlayerId)) return;
+  if (!showDealMarker(state, ended.otherPlayerId, "Truce ended")) showDealMarker(state, state.me, `Truce with ${ended.otherPlayerName} ended`);
 };
 
 /**

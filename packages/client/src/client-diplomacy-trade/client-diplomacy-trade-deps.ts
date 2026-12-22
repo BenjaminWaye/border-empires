@@ -4,7 +4,7 @@ import type { DiplomacyGoods, ResourceSupplyAgreementStatus, ResourceSupplyOffer
 import type { ChronicleWarCounts } from "./client-diplomacy-trade-view.js";
 import type { AllianceFealty } from "@border-empires/shared";
 import { fealtyLookupFor, type FealtyLookup, type FealtyState } from "../client-fealty/client-fealty.js";
-import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
+import { recordedFealtyLookupFor, swornLiegeIds, type RecordedFealtyState } from "../client-fealty/client-fealty-recorded.js";
 import { dropCounteredOffer, type CounteredOfferState } from "./client-countered-offer-drop.js";
 
 export type DiplomacyTradeDeps = {
@@ -22,8 +22,11 @@ export type DiplomacyTradeDeps = {
    * The side a fealty offer to the target starts on: the recorded side of a
    * pending offer between you (a counter keeps it), else by size (swear to a
    * House your size or bigger, demand of a smaller one). The player can switch.
+   * A House already sworn to another liege starts on Demand, a counter too (Run 7 Day 15).
    */
   fealtyWith?: FealtyLookup;
+  /** True when you are already sworn to a liege other than this House: the deal says so beside Swear fealty. */
+  swornElsewhere?: (targetPlayerId: string | undefined) => boolean;
 };
 
 type TradeDepsState = CounteredOfferState & {
@@ -44,6 +47,12 @@ type RecordedRequest = { fromPlayerId: string; toPlayerId: string; fealty?: Alli
 const isRecordedRequest = (request: { id: string }): request is { id: string } & RecordedRequest =>
   typeof (request as Partial<RecordedRequest>).fromPlayerId === "string" && typeof (request as Partial<RecordedRequest>).toPlayerId === "string";
 
+const bondRecords = (state: TradeDepsState): Pick<RecordedFealtyState, "me" | "allies" | "allianceFealty"> => ({
+  me: state.me,
+  allies: state.allies ?? [],
+  ...(state.allianceFealty ? { allianceFealty: state.allianceFealty } : {})
+});
+
 /**
  * Trade-screen deps from the client's own state: every truce/alliance entry
  * point (tile menu, Diplomacy screen) opens the screen with these, so none of
@@ -56,14 +65,18 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
     if (sent) dropCounteredOffer(state, payload);
     return sent;
   },
-  fealtyWith: (otherPlayerId) =>
-    recordedFealtyLookupFor({
-      me: state.me,
-      allies: state.allies ?? [],
-      ...(state.allianceFealty ? { allianceFealty: state.allianceFealty } : {}),
+  fealtyWith: (otherPlayerId) => {
+    const recorded = bondRecords(state);
+    const side = recordedFealtyLookupFor({
+      ...recorded,
       incomingAllianceRequests: (state.incomingAllianceRequests ?? []).filter(isRecordedRequest),
       outgoingAllianceRequests: state.outgoingAllianceRequests ?? []
-    })(otherPlayerId) ?? fealtyLookupFor({ me: state.me ?? "", leaderboard: state.leaderboard })(otherPlayerId),
+    })(otherPlayerId) ?? fealtyLookupFor({ me: state.me ?? "", leaderboard: state.leaderboard })(otherPlayerId);
+    // A bond keeps its record; a new offer or a counter from a House already sworn elsewhere starts on Demand.
+    const bound = otherPlayerId !== undefined && recorded.allies.includes(otherPlayerId);
+    return side === "SWEAR" && !bound && swornLiegeIds(recorded, otherPlayerId).length > 0 ? "DEMAND" : side;
+  },
+  swornElsewhere: (targetPlayerId) => swornLiegeIds(bondRecords(state), targetPlayerId).length > 0,
   chronicleRival: (targetPlayerId) => state.activityDashboard?.timeline?.rivals?.find((rival) => rival.playerId === targetPlayerId),
   runningTruce: (targetPlayerId, targetName) =>
     state.activeTruces?.find((t) => (targetPlayerId ? t.otherPlayerId === targetPlayerId : t.otherPlayerName.toLocaleLowerCase() === targetName.toLocaleLowerCase())),
@@ -75,6 +88,9 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
   })
 });
 
+/** Swearing again is allowed (a House may have several lieges), so a note, not a disabled button. */
+export const SWORN_ELSEWHERE_NOTE = `<p class="diplomacy-trade-allied-note" data-trade-sworn-note>Already sworn to a liege, so this starts on Demand.</p>`;
+
 /**
  * The Truce / Swear fealty / Demand fealty buttons on the deal's left: every
  * bond has one liege, and the sender picks which side it takes (owner,
@@ -82,7 +98,7 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
  * 2026-11-13 (pt-diplomat) found an ally's screen still offering both and
  * pricing a bond that already existed.
  */
-export const treatyButtonsHtml = (input: { allied: boolean; inTruce: boolean; fits: (hours: 12 | 24) => boolean; capTitle: string }): string => {
+export const treatyButtonsHtml = (input: { allied: boolean; inTruce: boolean; fits: (hours: 12 | 24) => boolean; capTitle: string; swornElsewhere?: boolean }): string => {
   if (input.allied) return `<p class="diplomacy-trade-allied-note" data-trade-allied>Already bound by fealty. Trade goods below.</p>`;
   const truceButton = (hours: 12 | 24): string =>
     input.inTruce
@@ -94,5 +110,5 @@ export const treatyButtonsHtml = (input: { allied: boolean; inTruce: boolean; fi
     : `<p class="diplomacy-trade-allied-note" data-trade-cap-note>${input.fits(12) ? "Only 12h fits." : "Can't extend."} ${input.capTitle}</p>`;
   return `${truceButton(12)}${truceButton(24)}
           <button type="button" data-trade-kind="alliance:SWEAR" title="You become their sworn House">Swear fealty</button>
-          <button type="button" data-trade-kind="alliance:DEMAND" title="You become their liege">Demand fealty</button>${capNote}`;
+          <button type="button" data-trade-kind="alliance:DEMAND" title="You become their liege">Demand fealty</button>${capNote}${input.swornElsewhere ? SWORN_ELSEWHERE_NOTE : ""}`;
 };

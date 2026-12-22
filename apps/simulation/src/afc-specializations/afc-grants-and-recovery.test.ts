@@ -70,7 +70,7 @@ describe("AFC installation deliveries and durable recovery", () => {
     const landmarks = new Map([["3,0", { naturalWonder: true }]]);
     expect(previewScarcityDelivery(actor, [deposit], landmarks).fallback).toBe(true);
   });
-  it("limits population to the stable three-town core, skips Metropolises and clamps headroom", () => {
+  it("limits population to the stable three-town core, skips Monumental Cities and clamps headroom", () => {
     const actor = { ...player(), afcCoreTownKeys: ["1,0", "2,0", "3,0"] };
     const towns = [1, 2, 3, 4].map(x => ({ ...tile(x), town: { type: "MARKET" as const, populationTier: x === 3 ? "METROPOLIS" as const : "TOWN" as const, population: x === 2 ? 90 : 40, maxPopulation: 100 } }));
     const tiles = new Map(towns.map(t => [`${t.x},0`, t as DomainTileState]));

@@ -2,7 +2,6 @@ import type { PersonalActivityTimeline } from "@border-empires/game-domain";
 import { cleanOfferNote, describeDiplomacyTermsForRecipient, hasResourceSupplyOffer, type DiplomacyGoods, type ResourceSupplyAgreementStatus, type ResourceSupplyOffer } from "@border-empires/shared";
 
 import { createHiddenOfferStore } from "./client-offer-dock-hidden.js";
-import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { AllianceRequest, TruceRequest } from "../client-types.js";
 import { attackerNoteText, recentAttacksOnMe } from "./client-offer-dock-attacker-note.js";
@@ -10,7 +9,8 @@ import { ownGoodsShortfall } from "../client-diplomacy-trade/client-diplomacy-tr
 import { ownSupplyAgreementCount, ownSupplyLimitReason } from "../client-diplomacy-trade/client-supply-agreement-limit.js";
 import { incomingAllianceHeadline } from "../client-fealty/client-fealty.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
-import { acceptTruceLabel, truceLengthLabel } from "../client-truce-offer-length/client-truce-offer-length.js";
+import { fealtyAcceptSent, secondLiegeNote } from "../client-fealty/client-second-liege.js";
+import { acceptTruceLabel, serverClockRemaining, truceLengthLabel, truceOfferRemainingMs, type ServerRemaining } from "../client-truce-offer-length/client-truce-offer-length.js";
 import "./client-diplomacy-offer-dock.css";
 
 // Incoming truce/alliance offers as a small dock you answer in place, instead
@@ -19,6 +19,10 @@ import "./client-diplomacy-offer-dock.css";
 // declined or expired; outcomes go to the Activity feed and the Chronicle.
 
 type OfferDockState = Pick<ClientState, "me" | "incomingTruceRequests" | "incomingAllianceRequests"> & {
+  /** Your bonds, read to warn before an accept that adds another liege (client-second-liege.ts). */
+  allies?: ClientState["allies"];
+  allianceFealty?: ClientState["allianceFealty"];
+  playerNames?: ReadonlyMap<string, string>;
   /** The Chronicle's 24h timeline, read to flag offers from empires that just attacked you. */
   activityDashboard?: { timeline?: PersonalActivityTimeline | undefined };
   /** Your coin and spare supply slots; unknown (undefined) never blocks an accept. */
@@ -49,6 +53,8 @@ export type OfferDockEntry = {
   costsYou: boolean;
   /** Set when the sender attacked you in the last day: what they did, said on the offer itself. */
   attackerNote?: string;
+  /** Set when accepting would add another liege: names who you already serve. Accept then asks for a second tap. */
+  liegeNote?: string;
   /** Why you can't pay what this offer asks of you right now; Accept stays disabled while set. */
   blockedReason?: string;
   /** The sender's note, plain text (diplomacy-offer-notes.ts in shared). */
@@ -57,11 +63,6 @@ export type OfferDockEntry = {
   truceRunsOut?: boolean;
 };
 
-/** Time left on the server's clock, once the client has a server timestamp to align with. */
-export type ServerRemaining = (expiresAt: number, nowMs: number) => number | undefined;
-
-const serverClockRemaining: ServerRemaining = (expiresAt, nowMs) => (serverClock.synced() ? serverClock.toLocal(expiresAt) - nowMs : undefined);
-
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -69,7 +70,7 @@ const senderName = (request: { fromName?: string; fromPlayerId: string }): strin
   request.fromName?.trim() || request.fromPlayerId.slice(0, 8);
 
 /**
- * Remaining lifetime. Comparing expiresAt with the raw Date.now() would be off
+ * An alliance offer's remaining lifetime. Comparing expiresAt with the raw Date.now() would be off
  * on a device whose clock is wrong, so it is read on the server's clock when
  * the client has one, and otherwise counted from when this client first saw
  * the offer (client-truce-request-expiry.ts). The smaller wins: an offer first
@@ -136,6 +137,10 @@ export const offerDockEntries = (
     const message = cleanOfferNote(request.note);
     return message ? { ...entry, message } : entry;
   };
+  const withLiege = (entry: OfferDockEntry, request: AllianceRequest): OfferDockEntry => {
+    const liegeNote = secondLiegeNote(state, request, (id) => state.playerNames?.get(id), nowMs);
+    return liegeNote ? { ...entry, liegeNote } : entry;
+  };
   const truces = state.incomingTruceRequests.map((request: TruceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
     kind: "truce",
     id: request.id,
@@ -144,12 +149,13 @@ export const offerDockEntries = (
     // accepting when 2h were left (playtest 2026-11-26).
     headline: request.extendsTruce ? `offers to extend your truce by ${request.durationHours}h` : "offers a truce",
     terms: describeDiplomacyTermsForRecipient(request.terms, senderName(request)),
-    remainingMs: remainingFor(request, firstSeenAtById, nowMs, serverRemaining),
+    // The same clock as the Diplomacy list and the Chronicle (client-truce-offer-length.ts); a reload doesn't restart it.
+    remainingMs: truceOfferRemainingMs(request, nowMs, serverRemaining),
     pending: pendingIds.has(request.id),
     costsYou: costsRecipient(request),
     ...(request.extendsTruce ? {} : { truceRunsOut: true })
   }, acceptBlockedReason(request, state)), request.fromPlayerId), request));
-  const alliances = state.incomingAllianceRequests.map((request: AllianceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
+  const alliances = state.incomingAllianceRequests.map((request: AllianceRequest): OfferDockEntry => withLiege(withMessage(withNote(withBlocked({
     kind: "alliance",
     id: request.id,
     fromName: senderName(request),
@@ -159,7 +165,7 @@ export const offerDockEntries = (
     remainingMs: remainingFor(request, firstSeenAtById, nowMs, serverRemaining),
     pending: pendingIds.has(request.id),
     costsYou: costsRecipient(request)
-  }, acceptBlockedReason(request, state)), request.fromPlayerId), request));
+  }, acceptBlockedReason(request, state)), request.fromPlayerId), request), request));
   const liveIds = new Set([...truces, ...alliances].map((entry) => entry.id));
   for (const id of firstSeenAtById.keys()) if (!liveIds.has(id)) firstSeenAtById.delete(id);
   // An offer about to run out comes first; offers without an expiry keep their order after them.
@@ -186,6 +192,10 @@ const ICON = {
   alliance: '<img class="offer-dock-icon-img" src="/icons/simple/alliance.svg" alt="" draggable="false">'
 } as const;
 
+/** A new truce's countdown is the truce itself, so it reads as every other surface does ("3h 50m"); other offers count down to m:ss. */
+export const offerDockCountdownText = (entry: Pick<OfferDockEntry, "truceRunsOut">, remainingMs: number): string =>
+  entry.truceRunsOut ? truceLengthLabel(remainingMs) : formatOfferCountdown(remainingMs);
+
 /**
  * The Accept button's text. A new truce says the truce you'd actually get, which is the countdown,
  * not the hours first offered: "Accept 22h truce" (playtest 2026-11-27, "my 24h truce ran as an 11h one").
@@ -207,18 +217,19 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
   const confirming = entry.id === confirmingId;
   const countdown = entry.remainingMs === undefined
     ? ""
-    : `<span class="offer-dock-timer" data-offer-timer="${esc(entry.id)}" title="${entry.truceRunsOut ? "Truce time left" : "Time left to answer"}">${formatOfferCountdown(entry.remainingMs)}</span>`;
+    : `<span class="offer-dock-timer" data-offer-timer="${esc(entry.id)}" title="${entry.truceRunsOut ? "Truce time left" : "Time left to answer"}">${offerDockCountdownText(entry, entry.remainingMs)}</span>`;
   return `<div class="offer-dock-row" data-offer-kind="${entry.kind}">
     <span class="offer-dock-icon" aria-hidden="true">${ICON[entry.kind]}</span>
     <div class="offer-dock-text">
       <div class="offer-dock-headline"><strong>${esc(entry.fromName)}</strong> ${esc(entry.headline)}${countdown}</div>
       ${entry.message ? `<div class="offer-dock-message">“${esc(entry.message)}”</div>` : ""}
       ${entry.attackerNote ? `<div class="offer-dock-attacker">${esc(entry.attackerNote)}</div>` : ""}
+      ${entry.liegeNote ? `<div class="offer-dock-attacker" data-offer-liege-note>${esc(entry.liegeNote)}</div>` : ""}
       ${entry.terms ? `<div class="offer-dock-terms">${esc(entry.terms)}</div>` : ""}
       ${entry.blockedReason ? `<div class="offer-dock-blocked" data-offer-blocked="${esc(entry.id)}">${esc(blockedText(entry.blockedReason, canCounter))}</div>` : ""}
     </div>
     <div class="offer-dock-actions">
-      ${blockedAccept ?? `<button type="button" class="offer-dock-btn offer-dock-accept${confirming ? " offer-dock-confirming" : ""}" data-offer-action="accept" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${confirming ? ` title="Tap again to accept: ${esc(entry.terms)}"` : ""}${disabled}>${esc(offerDockAcceptText(entry, confirming))}</button>`}
+      ${blockedAccept ?? `<button type="button" class="offer-dock-btn offer-dock-accept${confirming ? " offer-dock-confirming" : ""}" data-offer-action="accept" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${confirming ? ` title="Tap again to accept: ${esc([entry.liegeNote, entry.terms].filter(Boolean).join(" "))}"` : ""}${disabled}>${esc(offerDockAcceptText(entry, confirming))}</button>`}
       ${counter}
       <button type="button" class="offer-dock-btn offer-dock-decline" data-offer-action="decline" data-offer-kind="${entry.kind}" data-offer-id="${esc(entry.id)}"${disabled}>Decline</button>
     </div>
@@ -290,7 +301,7 @@ export const installDiplomacyOfferDock = (deps: {
     for (const [id, at] of pendingSince) if (!liveIds.has(id) || nowMs - at > OFFER_DOCK_PENDING_MS) pendingSince.delete(id);
     if (confirming && (!liveIds.has(confirming.id) || nowMs > confirming.until)) confirming = undefined;
     const entries = offerDockEntries(deps.state, firstSeenAtById, new Set(pendingSince.keys()), nowMs).filter((entry) => !hidden.has(deps.state.me, entry.id, nowMs));
-    const key = deps.state.me && !deps.isHeld?.() ? `${confirming?.id ?? ""}#${entries.map((entry) => `${entry.id}:${entry.pending ? 1 : 0}:${entry.attackerNote ?? ""}:${entry.blockedReason ? 1 : 0}`).join("|")}` : "";
+    const key = deps.state.me && !deps.isHeld?.() ? `${confirming?.id ?? ""}#${entries.map((entry) => `${entry.id}:${entry.pending ? 1 : 0}:${entry.attackerNote ?? ""}:${entry.liegeNote ?? ""}:${entry.blockedReason ? 1 : 0}`).join("|")}` : "";
     if (key !== renderedKey) {
       renderedKey = key;
       dockEl.innerHTML = entries.length > 0 && key ? offerDockHtml(entries, confirming?.id, deps.openCounter !== undefined) : "";
@@ -310,7 +321,7 @@ export const installDiplomacyOfferDock = (deps: {
       const acceptText = offerDockAcceptText(entry, confirming?.id === entry.id);
       if (acceptEl && acceptEl.textContent !== acceptText) acceptEl.textContent = acceptText;
       const timerEl = dockEl.querySelector<HTMLElement>(`[data-offer-timer="${CSS.escape(entry.id)}"]`);
-      if (timerEl) timerEl.textContent = formatOfferCountdown(entry.remainingMs);
+      if (timerEl) timerEl.textContent = offerDockCountdownText(entry, entry.remainingMs);
     }
   };
 
@@ -329,16 +340,19 @@ export const installDiplomacyOfferDock = (deps: {
     }
     const message = offerDockMessage(button.dataset.offerAction, button.dataset.offerKind, id);
     if (!message) return;
-    // The dock sits over the map, so a stray tap must not spend your coin.
+    // The dock sits over the map, so a stray tap must not spend your coin or swear you to a second liege.
     const entry = button.dataset.offerAction === "accept" ? offerDockEntries(deps.state, firstSeenAtById, new Set(), Date.now()).find((candidate) => candidate.id === id) : undefined;
-    if (entry?.costsYou && confirming?.id !== entry.id) {
+    if ((entry?.costsYou || entry?.liegeNote) && confirming?.id !== entry.id) {
       confirming = { id: entry.id, until: Date.now() + OFFER_DOCK_CONFIRM_MS };
       render();
       return;
     }
     confirming = undefined;
     const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to fealty offers.";
-    if (deps.sendGameMessage(message, failure)) pendingSince.set(message.requestId, Date.now());
+    if (deps.sendGameMessage(message, failure)) {
+      pendingSince.set(message.requestId, Date.now());
+      if (message.type === "ALLIANCE_ACCEPT") fealtyAcceptSent(message.requestId, Date.now());
+    }
     render();
   });
 

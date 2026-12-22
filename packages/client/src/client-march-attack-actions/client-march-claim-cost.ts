@@ -5,8 +5,8 @@
 // - the flag fills to its capacity (a step of the manpower cap, musterFlagCap), not just to the commitment;
 //   what it holds above the commitment stays in the flag for the fights on the way.
 // The tile count is an estimate along the straight line, as the march walks it (runtime-muster-march.ts);
-// fog counts as land to claim, known water and owned ground do not.
-import { WORLD_HEIGHT, WORLD_WIDTH, musterCapLevelToFit, musterFlagCap } from "@border-empires/shared";
+// fog counts as land to claim unless the season's seeded terrain says it is sea; known water and owned ground do not.
+import { WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 
 type Point = { x: number; y: number };
@@ -24,11 +24,15 @@ export const marchClaimTilesOnLine = (state: Pick<ClientState, "tiles">, origin:
   const dy = delta(origin.y, target.y, WORLD_HEIGHT);
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
   const claims: Point[] = [];
+  const seeded = worldSeedWasSet();
   for (let i = 1; i < steps; i += 1) {
     const x = wrap(origin.x + Math.round((dx * i) / steps), WORLD_WIDTH);
     const y = wrap(origin.y + Math.round((dy * i) / steps), WORLD_HEIGHT);
     const tile = state.tiles.get(keyFor(x, y));
     if (tile && (tile.ownerId || tile.terrain !== "LAND")) continue;
+    // Unscouted sea on the line is not a claim (the march walks round it): pricing it raised the pool need and
+    // the Integrity estimate for a march with a route round a bay (review of #3361).
+    if (!tile && seeded && isSeaTerrain(terrainAt(x, y))) continue;
     claims.push({ x, y });
   }
   return claims;

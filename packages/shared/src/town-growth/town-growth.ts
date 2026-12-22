@@ -1,6 +1,6 @@
 import type { PopulationTier, TownGrowthUpgradeTier } from "../types.js";
 import { TOWN_TIER_UPGRADE_GOLD_COST } from "../structure-slots/structure-slots.js";
-import { SETTLEMENT_TO_TOWN_POPULATION_MIN } from "../config.js";
+import { CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT, SETTLEMENT_TO_TOWN_POPULATION_MIN } from "../config.js";
 
 export type TownGrowthUpgradeView = {
   targetTier: TownGrowthUpgradeTier;
@@ -88,15 +88,26 @@ export const capTownPopulationTier = (populationTier: PopulationTier, growthTier
   return POPULATION_TIER_RANK[populationTier] <= POPULATION_TIER_RANK[growthTierCap] ? populationTier : growthTierCap;
 };
 
+/**
+ * The coin a tier upgrade charges: the one place the Census Hall discount is
+ * applied, shared by the sim's UPGRADE_TOWN_TIER handler (what is charged)
+ * and every quote (client, sim town summary, gateway tile detail), so the
+ * quote can't drift from the charge again (Playtest Run 7).
+ */
+export const townTierUpgradeGoldCost = (targetTier: TownGrowthUpgradeTier, hasCensusHall: boolean): number =>
+  Math.ceil(TOWN_TIER_UPGRADE_GOLD_COST[targetTier] * (hasCensusHall ? CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT : 1));
+
 export const nextTownGrowthUpgrade = (
   currentTier: PopulationTier,
-  population: number
+  population: number,
+  // An active Census Hall in this town's support ring cuts the coin cost.
+  hasCensusHall = false
 ): TownGrowthUpgradeView | undefined => {
   if (currentTier === "SETTLEMENT") {
     return {
       targetTier: "TOWN",
       requiredPopulation: SETTLEMENT_TO_TOWN_POPULATION_MIN,
-      goldCost: TOWN_TIER_UPGRADE_GOLD_COST.TOWN,
+      goldCost: townTierUpgradeGoldCost("TOWN", hasCensusHall),
       available: population >= SETTLEMENT_TO_TOWN_POPULATION_MIN
     };
   }
@@ -104,7 +115,7 @@ export const nextTownGrowthUpgrade = (
     return {
       targetTier: "CITY",
       requiredPopulation: CITY_POPULATION_MIN,
-      goldCost: TOWN_TIER_UPGRADE_GOLD_COST.CITY,
+      goldCost: townTierUpgradeGoldCost("CITY", hasCensusHall),
       available: population >= CITY_POPULATION_MIN
     };
   }
@@ -112,7 +123,7 @@ export const nextTownGrowthUpgrade = (
     return {
       targetTier: "GREAT_CITY",
       requiredPopulation: GREAT_CITY_POPULATION_MIN,
-      goldCost: TOWN_TIER_UPGRADE_GOLD_COST.GREAT_CITY,
+      goldCost: townTierUpgradeGoldCost("GREAT_CITY", hasCensusHall),
       available: population >= GREAT_CITY_POPULATION_MIN
     };
   }
@@ -120,7 +131,7 @@ export const nextTownGrowthUpgrade = (
     return {
       targetTier: "METROPOLIS",
       requiredPopulation: METROPOLIS_POPULATION_MIN,
-      goldCost: TOWN_TIER_UPGRADE_GOLD_COST.METROPOLIS,
+      goldCost: townTierUpgradeGoldCost("METROPOLIS", hasCensusHall),
       available: population >= METROPOLIS_POPULATION_MIN
     };
   }

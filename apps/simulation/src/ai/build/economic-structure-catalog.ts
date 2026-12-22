@@ -62,7 +62,8 @@ export const ECONOMIC_STRUCTURE_CATALOG: readonly EconomicCatalogEntry[] = [
 
   // Town-support neighbor tile — same placement mechanism already used for
   // MANUFACTORY/INCUBATION_ENGINE (openTownSupportNeighborTiles).
-  { type: "ANCILLARY_DEPOT", needKey: "MANPOWER_CEILING", placement: "town_support", maxScore: 150 },
+  // No ANCILLARY_DEPOT: the AI has no use for more manpower cap (see
+  // economic-synergy-scoring.ts manpowerCandidates).
   { type: "ANCILLARY_FACTORY", needKey: "MANPOWER_THROUGHPUT", placement: "town_support", maxScore: 160 },
   { type: "TRADE_NEXUS", needKey: "GOLD", placement: "town_support", maxScore: 120 },
   { type: "UMBRITE_WORKS", needKey: "UMBRITE_SLOTS", placement: "town_support", maxScore: 150 },

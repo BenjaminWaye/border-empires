@@ -21,6 +21,7 @@ import { FIXED_SIGNIFICANCE, normalizeSignificance, SIGNIFICANCE_SCALE } from ".
 import { lossDetailSentence, netLossPhrase, netTilesLostOf } from "./daily-story-defeat.js";
 import { formatCount, pluralize, story } from "./daily-story-text.js";
 import { buildMilitaryBuildup } from "./daily-story-military.js";
+import { buildWorldbreakerShot, type WorldbreakerStrikeInput } from "./daily-story-worldbreaker.js";
 import { buildEconomyBoom, buildManpowerSurge } from "./player-growth.js";
 
 type DailyStoryInput = Pick<
@@ -38,6 +39,8 @@ type DailyStoryInput = Pick<
 > & {
   /** Optional: absent when the sim predates the military build log. */
   topMilitaryBuilder24h?: ActivityApiResponse["topMilitaryBuilder24h"];
+  /** Optional: the gateway's Sovereign Siege Engine strike log, absent where it isn't wired. */
+  worldbreakerStrikes?: readonly WorldbreakerStrikeInput[];
   /** The time "today" is measured back from, so a bond sworn last week isn't news. */
   now: number;
 };
@@ -243,6 +246,7 @@ export const buildDailyStory = (input: DailyStoryInput, nameFor: PlayerNameResol
   // and dedupeByPlayerSet keeps just the higher-ranked one.
   const siegeRepeatsDefeat = warAndDefeat.folded && toughestTarget?.headline === "Under Siege" && toughestTarget.participantIds[0] === heaviestLoserId;
   const events = [
+    buildWorldbreakerShot(input.worldbreakerStrikes, input.now, nameFor),
     ...warAndDefeat.events,
     buildFiercestFighting(input.frontlineHotspots),
     locateStory(buildFiercestAttacker(input.fiercestAttacker24h, input.territoryMomentum), hotspots),

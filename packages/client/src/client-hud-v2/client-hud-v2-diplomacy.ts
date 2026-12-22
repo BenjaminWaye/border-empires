@@ -10,10 +10,10 @@ import { emblemFaceHtml, emblemInitial } from "../client-house-crest/client-hous
 
 import type { ActiveTruceView, AllianceRequest, LeaderboardOverallEntry, TruceRequest } from "../client-types.js";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
-import { offeredTruceEndsAt } from "../client-diplomacy-trade/client-treaty-requests.js";
-import { acceptTruceLabel, offeredTruceLength } from "../client-truce-offer-length/client-truce-offer-length.js";
+import { acceptTruceLabel, offeredTruceLength, truceLengthLabel, truceOfferRemainingMs } from "../client-truce-offer-length/client-truce-offer-length.js";
 import { isTruceEndingSoon, truceCanExtend, truceTimeLeftLabel, trucesEndingSoon } from "../client-truce-ending/client-truce-ending.js";
 import { allyStatusLabel, incomingAllianceLabel, sentAllianceLabel, type FealtyLookup } from "../client-fealty/client-fealty.js";
+import type { FealtyAcceptState } from "../client-fealty/client-second-liege.js";
 import { houseCardMarksHtml } from "../client-house-threads/client-house-thread-html.js";
 import type { HouseActivity } from "@border-empires/shared";
 
@@ -34,6 +34,9 @@ export type DiplomacyListInput = {
   nameOf: (playerId: string) => string;
   /** Your recorded standing with each empire (client-fealty-recorded.ts): alliances and offers recorded as fealty read so. Absent: "Ally"/"Alliance". */
   fealtyWith?: FealtyLookup;
+  /** The warning on a demand that would add another liege (client-second-liege.ts), and where its Accept stands. */
+  liegeNoteFor?: (request: AllianceRequest) => string | undefined;
+  fealtyAcceptStateOf?: (requestId: string) => FealtyAcceptState;
   colorOf: (playerId: string) => string | undefined;
   /** A House's crest (cosmetic); its initial shows when unset. */
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
@@ -113,6 +116,7 @@ const crest = (name: string, id: string, input: Pick<DiplomacyListInput, "colorO
 
 // A new truce runs from its offer (offeredTruceEndsAt), so it shows the time it has left, not the hours
 // offered: "Truce 12h" ended 2h after it was accepted (playtest 2026-11-26). Extensions add their hours.
+// The time left is read on the server's clock, as the offer dock and the Chronicle read it (client-truce-offer-length.ts).
 // An alliance row says which way fealty runs, as recorded when the offer was sent (client-fealty-recorded.ts).
 const offerWhat = (kind: "alliance" | "truce", r: AllianceRequest | TruceRequest, input: DiplomacyListInput, incoming: boolean): string => {
   if (kind === "alliance") {
@@ -125,14 +129,16 @@ const offerWhat = (kind: "alliance" | "truce", r: AllianceRequest | TruceRequest
 // Decline is spelt out: an ✕ here read as "close" and declined the offer, which the Chronicle logs with no undo (playtest run 5).
 const requestRow = (kind: "alliance" | "truce", r: AllianceRequest | TruceRequest, input: DiplomacyListInput): string => {
   const name = input.nameOf(r.fromPlayerId) || r.fromName || "Empire";
-  const endsAt = kind === "truce" ? offeredTruceEndsAt(r as TruceRequest) : undefined;
-  const what = `${offerWhat(kind, r, input, true)}${endsAt === undefined ? "" : ` · ${socialRemainingLabel(endsAt, input.nowMs)} left`}`;
+  const truce = kind === "truce" && !(r as TruceRequest).extendsTruce ? (r as TruceRequest) : undefined;
+  const what = `${offerWhat(kind, r, input, true)}${truce ? ` · ${truceLengthLabel(truceOfferRemainingMs(truce, input.nowMs))} left` : ""}`;
   const terms = r.terms ? describeDiplomacyTermsForRecipient(r.terms, name) : "";
+  const acceptState = kind === "alliance" ? input.fealtyAcceptStateOf?.(r.id) : undefined;
   // Accept says the truce you'd get now: "Accept 22h truce" for a 24h offer sent 2h ago.
-  const accept = kind === "truce" ? acceptTruceLabel(offeredTruceLength(r as TruceRequest, input.nowMs)) : "Accept";
+  const accept = kind === "truce" ? acceptTruceLabel(offeredTruceLength(r as TruceRequest, input.nowMs)) : acceptState === "sending" ? "Sending…" : acceptState === "confirm" ? "Confirm" : "Accept";
+  const liegeNote = kind === "alliance" ? input.liegeNoteFor?.(r) : undefined;
   return `<div class="v2d-req">${crest(name, r.fromPlayerId, input)}
-    <span class="v2d-req-text"><b>${esc(name)}</b><span>${what}${terms ? ` · ${esc(terms)}` : ""}</span></span>
-    <button type="button" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-dip-accept="${kind}" data-request-id="${esc(r.id)}">${esc(accept)}</button>
+    <span class="v2d-req-text"><b>${esc(name)}</b><span>${what}${terms ? ` · ${esc(terms)}` : ""}</span>${liegeNote ? `<span class="v2d-req-warn" data-v2-dip-liege-note>${esc(liegeNote)}</span>` : ""}</span>
+    <button type="button" class="v2s-btn v2s-btn-primary v2s-btn-sm" data-v2-dip-accept="${kind}" data-request-id="${esc(r.id)}"${acceptState === "sending" ? " disabled" : ""}>${esc(accept)}</button>
     <button type="button" class="v2s-btn v2s-btn-sm" data-v2-dip-counter="${kind}" data-request-id="${esc(r.id)}">Counter</button>
     <button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost" data-v2-dip-reject="${kind}" data-request-id="${esc(r.id)}">Decline</button>
   </div>`;
@@ -143,7 +149,8 @@ const sentRow = (kind: "alliance" | "truce", r: AllianceRequest | TruceRequest, 
   const name = input.nameOf(r.toPlayerId) || r.toName || "Empire";
   const terms = r.terms ? describeDiplomacyTermsForProposer(r.terms, name) : "";
   const expiresAt = (r as TruceRequest).expiresAt;
-  const left = typeof expiresAt === "number" ? ` · ${socialRemainingLabel(expiresAt, input.nowMs)} left` : "";
+  const remaining = kind === "truce" ? truceLengthLabel(truceOfferRemainingMs(r as TruceRequest, input.nowMs)) : typeof expiresAt === "number" ? socialRemainingLabel(expiresAt, input.nowMs) : undefined;
+  const left = remaining === undefined ? "" : ` · ${remaining} left`;
   return `<div class="v2d-req v2d-sent">${crest(name, r.toPlayerId, input)}
     <span class="v2d-req-text"><b>${esc(name)}</b><span>${offerWhat(kind, r, input, false)}${terms ? ` · ${esc(terms)}` : ""} · waiting${left}</span></span>
     <button type="button" class="v2s-btn v2s-btn-sm v2s-btn-ghost" data-v2-dip-cancel="${kind}" data-request-id="${esc(r.id)}">Withdraw</button>

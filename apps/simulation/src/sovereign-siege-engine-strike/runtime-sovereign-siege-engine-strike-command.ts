@@ -151,6 +151,7 @@ function announce(context: RuntimeMapCommandContext, command: CommandEnvelope, p
       strikeId: `${command.commandId}:bc`,
       occurredAt: now,
       impactAt: now + SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS,
+      casterId: actor.id,
       casterName: actor.name ?? actor.id,
       sourceX: payload.fromX,
       sourceY: payload.fromY,
@@ -163,6 +164,8 @@ function announce(context: RuntimeMapCommandContext, command: CommandEnvelope, p
       townsHit: preview.towns.length,
       townsDestroyed: preview.towns.filter((town) => town.destroyed).length,
       structuresDestroyed: preview.structuresDestroyed,
+      // Ids let the daily story show the profile display names the rest of the digest uses.
+      ...(centerOwnerId ? { targetOwnerId: centerOwnerId } : {}),
       targetOwnerName: targetOwner?.name ?? centerOwnerId ?? ""
     }
   );

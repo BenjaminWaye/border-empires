@@ -25,6 +25,9 @@ export type AgendaTown = {
   upgrade?: { tier: string; goldCost: number };
 };
 
+/** Where an idle development slot has work: a town with an open build plot, else a plot by a town to garrison. */
+export type SlotTarget = { kind: "build" | "garrison"; town: string; x: number; y: number };
+
 export type AgendaInput = {
   manpower: {
     current: number;
@@ -39,7 +42,7 @@ export type AgendaInput = {
    * Development slots in use, the limit, how much is queued or planned behind them, and whether the player
    * has the manpower to start anything (a garrison is the cheapest thing a slot can run).
    */
-  slots: { busy: number; limit: number; queued: number; canStart: boolean };
+  slots: { busy: number; limit: number; queued: number; canStart: boolean; target?: SlotTarget | undefined };
   /** Free FOOD slots: a town tier upgrade needs one. */
   freeFoodSlots: number;
   towns: readonly AgendaTown[];
@@ -96,16 +99,19 @@ const manpowerItem = (manpower: AgendaInput["manpower"]): AgendaItem | undefined
   return { kind: "manpower_near_full", title: "Manpower is nearly full", sub: `The next batch${when} fills it: spend some first so none is lost`, open: "manpower" };
 };
 
+// Only with somewhere to use a slot, and it goes there: "→ Towns" with no open plot and nothing to garrison led
+// nowhere (playtest Run 7).
 const slotsItem = (slots: AgendaInput["slots"]): AgendaItem | undefined => {
   const free = slots.limit - slots.busy;
-  if (free <= 0 || slots.queued > 0 || !slots.canStart) return undefined;
+  const target = slots.target;
+  if (free <= 0 || slots.queued > 0 || !slots.canStart || !target) return undefined;
   const all = slots.busy === 0;
   return {
     kind: "slots_idle",
     title: all ? "Your development slots are idle" : `${free} of ${slots.limit} development slots ${free === 1 ? "is" : "are"} free`,
     // Only builds and garrisons take a slot: queued expansions may still be listed below, so not "Nothing is queued".
-    sub: "No build or garrison waiting: start one",
-    open: "towns"
+    sub: target.kind === "build" ? `${target.town} has an open build plot` : `Garrison a plot by ${target.town}`,
+    focus: { x: target.x, y: target.y }
   };
 };
 

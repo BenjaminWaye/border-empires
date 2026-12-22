@@ -45,64 +45,94 @@ export const breakAllianceConsequences = (targetName: string): string[] => [
   `If ${targetName} is an AI ruler, it thinks less of you: −${BROKEN_ALLIANCE_OPINION_PENALTY} opinion for ${BROKEN_PACT_OPINION_WINDOW_DAYS} days.`
 ];
 
-let activeSheet: { teardown: () => void } | undefined;
-
-/** Closes the open pact sheet without confirming. Safe to call when none is shown. */
-export const hideBreakPactSheet = (): void => activeSheet?.teardown();
-
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-/** Shows the sheet; returns false when there is no DOM to show it in. */
-export const showBreakPactSheet = (options: BreakPactSheetOptions): boolean => {
-  if (typeof document === "undefined" || !document.body) return false;
-  hideBreakPactSheet();
-  let closed = false;
-  const overlay = document.createElement("div");
-  overlay.className = "break-pact-overlay";
-  overlay.setAttribute("role", "presentation");
-  const card = document.createElement("div");
-  card.className = "effort-confirm-card break-pact-card";
-  card.setAttribute("role", "alertdialog");
-  card.setAttribute("aria-label", options.title);
-  if (options.sheetId) card.dataset.sheet = options.sheetId;
-  card.innerHTML = `
-    <h3 class="effort-confirm-title">${escapeHtml(options.title)}</h3>
-    <p class="effort-confirm-subtitle">${escapeHtml(options.subtitle)}</p>
-    <ul class="break-pact-consequences">${options.consequences.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
-    <div class="effort-confirm-actions">
-      <button type="button" class="effort-confirm-cancel" data-pact-cancel>Cancel</button>
-      <button type="button" class="effort-confirm-go" data-pact-go>${escapeHtml(options.confirmLabel)}</button>
-    </div>
-  `;
-  overlay.appendChild(card);
-  const teardown = (): void => {
-    if (closed) return;
-    closed = true;
-    document.removeEventListener("keydown", onKey);
-    overlay.remove();
-    activeSheet = undefined;
-  };
-  const confirm = (): void => {
-    if (closed) return;
-    teardown();
-    options.onConfirm();
-  };
-  const cancel = (): void => {
-    if (closed) return;
-    teardown();
-    options.onCancel?.();
-  };
-  const onKey = (event: KeyboardEvent): void => {
-    if (event.key === "Escape") cancel();
-  };
-  card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.addEventListener("click", cancel);
-  const goBtn = card.querySelector<HTMLButtonElement>("[data-pact-go]");
-  goBtn?.addEventListener("click", confirm);
-  document.addEventListener("keydown", onKey);
-  document.body.appendChild(overlay);
-  activeSheet = { teardown };
-  // Focus Cancel, not the destructive button, so a stray Enter backs out.
-  card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.focus();
-  return true;
+export type ConfirmSheetInstance = {
+  /** Shows the sheet, replacing this instance's open one; returns false when there is no DOM to show it in. */
+  show: (options: BreakPactSheetOptions) => boolean;
+  /** Closes this instance's open sheet without confirming. Safe to call when none is shown. */
+  hide: () => void;
 };
+
+// Every open sheet, from every instance, oldest first: Escape backs out of the top one only.
+const openSheets: Array<{ cancel: () => void }> = [];
+
+/**
+ * A sheet slot of its own. The shared pact slot (showBreakPactSheet) closes whatever it showed before without its
+ * onCancel; a flow that must never be dropped that way (the town tier upgrade confirm) takes its own instance.
+ * `closeOthersOnShow`: opening this sheet backs out of every other open sheet first (their onCancel runs), so it
+ * never stacks over a sheet the player can no longer see.
+ */
+export const createConfirmSheet = (settings: { closeOthersOnShow?: boolean } = {}): ConfirmSheetInstance => {
+  let activeSheet: { teardown: () => void } | undefined;
+  const hide = (): void => activeSheet?.teardown();
+  const show = (options: BreakPactSheetOptions): boolean => {
+    if (typeof document === "undefined" || !document.body) return false;
+    hide();
+    if (settings.closeOthersOnShow) for (const other of [...openSheets].reverse()) other.cancel();
+    let closed = false;
+    const overlay = document.createElement("div");
+    overlay.className = "break-pact-overlay";
+    overlay.setAttribute("role", "presentation");
+    const card = document.createElement("div");
+    card.className = "effort-confirm-card break-pact-card";
+    card.setAttribute("role", "alertdialog");
+    card.setAttribute("aria-label", options.title);
+    if (options.sheetId) card.dataset.sheet = options.sheetId;
+    card.innerHTML = `
+      <h3 class="effort-confirm-title">${escapeHtml(options.title)}</h3>
+      <p class="effort-confirm-subtitle">${escapeHtml(options.subtitle)}</p>
+      <ul class="break-pact-consequences">${options.consequences.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+      <div class="effort-confirm-actions">
+        <button type="button" class="effort-confirm-cancel" data-pact-cancel>Cancel</button>
+        <button type="button" class="effort-confirm-go" data-pact-go>${escapeHtml(options.confirmLabel)}</button>
+      </div>
+    `;
+    overlay.appendChild(card);
+    const teardown = (): void => {
+      if (closed) return;
+      closed = true;
+      const index = openSheets.indexOf(entry);
+      if (index >= 0) openSheets.splice(index, 1);
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+      activeSheet = undefined;
+    };
+    const confirm = (): void => {
+      if (closed) return;
+      teardown();
+      options.onConfirm();
+    };
+    const cancel = (): void => {
+      if (closed) return;
+      teardown();
+      options.onCancel?.();
+    };
+    const entry = { cancel: () => cancel() };
+    const onKey = (event: KeyboardEvent): void => {
+      // One Escape, one sheet: only the top sheet backs out (a lower sheet's listener sees the handled event).
+      if (event.key !== "Escape" || event.defaultPrevented || openSheets[openSheets.length - 1] !== entry) return;
+      event.preventDefault();
+      cancel();
+    };
+    card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.addEventListener("click", cancel);
+    card.querySelector<HTMLButtonElement>("[data-pact-go]")?.addEventListener("click", confirm);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(overlay);
+    activeSheet = { teardown };
+    openSheets.push(entry);
+    // Focus Cancel, not the destructive button, so a stray Enter backs out.
+    card.querySelector<HTMLButtonElement>("[data-pact-cancel]")?.focus();
+    return true;
+  };
+  return { show, hide };
+};
+
+const pactSheet = createConfirmSheet();
+
+/** Closes the open pact sheet without confirming. Safe to call when none is shown. */
+export const hideBreakPactSheet = (): void => pactSheet.hide();
+
+/** Shows the sheet; returns false when there is no DOM to show it in. */
+export const showBreakPactSheet = (options: BreakPactSheetOptions): boolean => pactSheet.show(options);

@@ -20,7 +20,7 @@ vi.mock("@border-empires/shared", async (importOriginal) => ({
 const seats: HouseChargeView = {
   id: "METROPOLIS:metropolis:10,20",
   kind: "METROPOLIS",
-  title: "Three Metropolises of Aldmoor",
+  title: "Three Monumental Cities of Aldmoor",
   rarity: "RARE",
   renown: 3,
   kept: true,
@@ -44,7 +44,7 @@ const stateWith = (tiles: Array<[string, Tile]>) => ({
 
 beforeEach(() => resetMetropolisHighlightCache());
 
-describe("Three Metropolises on the map", () => {
+describe("Three Monumental Cities on the map", () => {
   it("walks the whole landmass from its id, not the islet across the water", () => {
     const cells = walkLandmass("10,20", (x, y) => (LAND.has(`${x},${y}`) ? "LAND" : "SEA"));
     expect(cells).toHaveLength(18);

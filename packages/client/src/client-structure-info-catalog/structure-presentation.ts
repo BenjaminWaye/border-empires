@@ -100,7 +100,7 @@ export const STRUCTURE_PRESENTATION: Readonly<Record<StructureInfoKey, Structure
   },
   VIVARIUM: {
     glyph: "❀",
-    placement: "Build on an open garrisoned support tile for a town you own. Only a City, Great City or Metropolis needs biota. No per-town limit."
+    placement: "Build on an open garrisoned support tile for a town you own. Only a City, Great City or Monumental City needs biota. No per-town limit."
   },
   WEAPONS_WORKSHOP: {
     glyph: "†",

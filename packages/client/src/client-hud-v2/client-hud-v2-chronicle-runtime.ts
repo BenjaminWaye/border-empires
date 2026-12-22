@@ -10,6 +10,7 @@ import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientCh
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
+import { createChronicleSession } from "./client-hud-v2-chronicle-session.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
@@ -17,6 +18,8 @@ import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
 import { agendaInputForState } from "../client-visit-agenda/client-visit-agenda-state.js";
+import { plotPlacedBuildType } from "../client-tile-action-logic/client-town-tile-support-gate.js";
+import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
@@ -24,12 +27,13 @@ import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.j
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
+import type { Tile } from "../client-types.js";
 
 // The newest release note the Chronicle has been opened past. Opening the Chronicle answers the button's badge:
 // it read 117 after the player had read Yours, because unseen release notes only cleared on the Updates tab
 // (playtest 2026-11-18). The Updates tab keeps its own count until it is opened.
-/** When this page load began: Chronicle losses after it happened while the player was playing, not away. */
-const CHRONICLE_SESSION_STARTED_AT = Date.now();
+/** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
+const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
 
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
@@ -83,8 +87,9 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       crestOf: (id) => crestFor(state, id),
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,
       nowMs: Date.now(),
+      openTruceOffers: [...state.incomingTruceRequests, ...state.outgoingTruceRequests],
       awaySince: screen.chronicleAwaySince,
-      awayUntil: CHRONICLE_SESSION_STARTED_AT,
+      awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
       progress: chronicleProgressForState(state),
@@ -107,6 +112,17 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
   }
 };
 
+/**
+ * Whether the town's own build rows offer a plot building now: the menu as the player sees it (tileMenuGatedActions,
+ * so AFC recovery and the other construction gates count), whose rows are gated on a plot that takes them and on
+ * the free slots after queued builds.
+ */
+const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
+  const menuActionsForSingleTile = deps.actionFlow.menuActionsForSingleTile;
+  if (!menuActionsForSingleTile) return false;
+  return tileMenuGatedActions(town, { menuActionsForSingleTile, state: deps.state }).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);
+};
+
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
 let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
@@ -114,7 +130,7 @@ let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | 
 const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[] } => {
   if (!aheadCache || nowMs - aheadCache.at >= AHEAD_MAX_AGE_MS || nowMs < aheadCache.at) {
     const towns = myTowns(deps, nowMs);
-    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs)) };
+    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))) };
   }
   return aheadCache;
 };
