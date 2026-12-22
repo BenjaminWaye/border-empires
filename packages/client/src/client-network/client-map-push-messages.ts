@@ -9,6 +9,7 @@ import { celebrateNewlyHeldCharges } from "../client-unlock-celebration/client-u
 import { applyLongestRoadMessage } from "../client-achievements/client-achievements-state.js";
 import { applyWelcomeBackMessage } from "../client-welcome-back/client-welcome-back.js";
 import { applyHouseThreadMessage } from "../client-house-threads/client-house-thread-state.js";
+import { applyRegimentsMessage } from "../client-regiments/client-regiments-state.js";
 
 // The simulation's change-driven map pushes, each a full replacement of one
 // piece of map state (extracted from client-network.ts, 500-line budget).
@@ -40,6 +41,11 @@ export const applyMapPushMessage = (state: ClientState, msg: Record<string, unkn
       celebrateNewlyHeldCharges(prevCharges, live);
       renderHud();
     }
+    return true;
+  }
+  // This House's standing regiments (client-regiments/; staging only); the town screen's Regiments card reads it.
+  if (msg.type === "REGIMENTS") {
+    if (applyRegimentsMessage(msg)) renderHud();
     return true;
   }
   // Who holds Longest Road now (client-achievements/); shown on the Ranks screen.

@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
+import { REGIMENT_MARCH_MS_PER_TILE, REGIMENT_SIZE, REGIMENT_TRAIN_MS, musterFlagCap, type PopulationTier } from "@border-empires/shared";
+import { simulationTileKey } from "../seed-state/seed-state.js";
+import { createRegimentsRuntime, type RegimentsRuntimeDeps } from "./regiments-runtime.js";
+
+const MANPOWER_CAP = 1_000;
+
+const townTile = (x: number, y: number, ownerId: string, tier: PopulationTier): DomainTileState => ({
+  x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", town: { type: "MARKET", populationTier: tier }
+});
+
+const flagTile = (x: number, y: number, ownerId: string, amount: number): DomainTileState => ({
+  x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", muster: { ownerId, amount, mode: "HOLD", setAt: 0, updatedAt: 0 }
+});
+
+const setup = (options: { enabled?: boolean; manpower?: number; tier?: PopulationTier } = {}) => {
+  let now = 1_000_000;
+  const player: DomainPlayer = { id: "p1", isAi: false, points: 0, manpower: options.manpower ?? 500 } as DomainPlayer;
+  const players = new Map<string, DomainPlayer>([["p1", player]]);
+  const tiles = new Map<string, DomainTileState>();
+  tiles.set(simulationTileKey(10, 10), townTile(10, 10, "p1", options.tier ?? "CITY"));
+  tiles.set(simulationTileKey(15, 12), flagTile(15, 12, "p1", 40));
+  const events: SimulationEvent[] = [];
+  const pushes: Record<string, unknown>[] = [];
+  const reinforced: string[] = [];
+  const deps: RegimentsRuntimeDeps = {
+    enabled: options.enabled ?? true,
+    players: () => players,
+    tiles: () => tiles,
+    now: () => now,
+    applyManpowerRegen: () => undefined,
+    playerManpowerCap: () => MANPOWER_CAP,
+    replaceTileState: (key, tile) => void tiles.set(key, tile),
+    tileDeltaFromState: (tile) => ({ x: tile.x, y: tile.y }) as ReturnType<RegimentsRuntimeDeps["tileDeltaFromState"]>,
+    emitEvent: (event) => void events.push(event),
+    emitPlayerMessage: (_command, payload) => void pushes.push(payload),
+    emitPlayerStateUpdate: () => undefined,
+    isPlayerSubscribed: () => true,
+    afterFlagReinforced: (playerId) => void reinforced.push(playerId)
+  };
+  const runtime = createRegimentsRuntime(deps);
+  let seq = 0;
+  const command = (type: string, payload: Record<string, unknown>): CommandEnvelope =>
+    ({ commandId: `c${++seq}`, sessionId: "s", playerId: "p1", clientSeq: seq, issuedAt: now, type, payloadJson: JSON.stringify(payload) }) as CommandEnvelope;
+  const lastEvent = () => events[events.length - 1];
+  return { player, tiles, events, pushes, reinforced, runtime, command, lastEvent, advance: (ms: number) => { now += ms; return now; } };
+};
+
+describe("regiments runtime", () => {
+  it("rejects training while the feature is off", () => {
+    const t = setup({ enabled: false });
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENTS_DISABLED" });
+    expect(t.player.manpower).toBe(500);
+  });
+
+  it("trains a regiment at a town: spends manpower and becomes ready after the training time", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    expect(t.player.manpower).toBe(500 - REGIMENT_SIZE);
+    expect(t.player.regiments).toHaveLength(1);
+    expect(t.player.regiments?.[0]).toMatchObject({ status: "TRAINING", homeX: 10, homeY: 10, size: REGIMENT_SIZE });
+    expect(t.pushes.at(-1)).toMatchObject({ type: "REGIMENTS", enabled: true });
+
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS - 1));
+    expect(t.player.regiments?.[0]?.status).toBe("TRAINING");
+    t.runtime.tick(t.advance(1));
+    expect(t.player.regiments?.[0]?.status).toBe("STATIONED");
+    expect(t.player.regiments?.[0]?.readyAt).toBeUndefined();
+  });
+
+  it("refuses a Settlement, a second training at once, a full town and too little manpower", () => {
+    const settlement = setup({ tier: "SETTLEMENT" });
+    settlement.runtime.handleTrainCommand(settlement.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(settlement.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
+
+    const busy = setup();
+    busy.runtime.handleTrainCommand(busy.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    busy.runtime.handleTrainCommand(busy.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(busy.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
+
+    const full = setup({ tier: "TOWN" });
+    full.runtime.handleTrainCommand(full.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    full.runtime.tick(full.advance(REGIMENT_TRAIN_MS));
+    full.runtime.handleTrainCommand(full.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(full.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
+
+    const poor = setup({ manpower: REGIMENT_SIZE - 1 });
+    poor.runtime.handleTrainCommand(poor.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(poor.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "INSUFFICIENT_MANPOWER" });
+    expect(poor.player.regiments).toBeUndefined();
+  });
+
+  it("marches a stationed regiment to a flag and adds its manpower there, raising the flag's cap to hold it", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    const id = t.player.regiments![0]!.id;
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: id, x: 15, y: 12 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
+
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: id, x: 15, y: 12 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    const marching = t.player.regiments![0]!;
+    // Chebyshev distance from (10,10) to (15,12) is 5 tiles.
+    expect(marching.status).toBe("MARCHING");
+    expect(marching.arrivesAt! - marching.departedAt!).toBe(5 * REGIMENT_MARCH_MS_PER_TILE);
+
+    t.runtime.tick(t.advance(5 * REGIMENT_MARCH_MS_PER_TILE - 1));
+    expect(t.tiles.get(simulationTileKey(15, 12))?.muster?.amount).toBe(40);
+    t.runtime.tick(t.advance(1));
+    const muster = t.tiles.get(simulationTileKey(15, 12))?.muster;
+    expect(muster?.amount).toBe(40 + REGIMENT_SIZE);
+    expect(musterFlagCap(MANPOWER_CAP, muster?.capLevel)).toBeGreaterThanOrEqual(40 + REGIMENT_SIZE);
+    expect(t.player.regiments).toBeUndefined();
+    expect(t.reinforced).toEqual(["p1"]);
+    expect(t.events.some((e) => e.eventType === "TILE_DELTA_BATCH")).toBe(true);
+  });
+
+  it("refuses to send to a tile without one of the House's flags", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    t.tiles.set(simulationTileKey(20, 20), flagTile(20, 20, "p2", 10));
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: t.player.regiments![0]!.id, x: 20, y: 20 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
+    expect(t.player.regiments![0]!.status).toBe("STATIONED");
+  });
+
+  it("returns home when the flag is gone on arrival", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: t.player.regiments![0]!.id, x: 15, y: 12 }));
+    const { muster: _gone, ...noFlag } = t.tiles.get(simulationTileKey(15, 12))!;
+    t.tiles.set(simulationTileKey(15, 12), noFlag);
+    t.runtime.tick(t.advance(5 * REGIMENT_MARCH_MS_PER_TILE));
+    expect(t.player.regiments).toHaveLength(1);
+    expect(t.player.regiments![0]).toMatchObject({ status: "STATIONED", homeX: 10, homeY: 10 });
+    expect(t.player.regiments![0]!.arrivesAt).toBeUndefined();
+  });
+
+  it("loses regiments waiting in a captured town but not one already marching", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    const [first, second] = t.player.regiments!;
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: first!.id, x: 15, y: 12 }));
+    t.tiles.set(simulationTileKey(10, 10), townTile(10, 10, "p2", "CITY"));
+    t.runtime.tick(t.advance(1_000));
+    expect(t.player.regiments?.map((r) => r.id)).toEqual([first!.id]);
+    expect(t.player.regiments?.some((r) => r.id === second!.id)).toBe(false);
+    // The marching one still reinforces its flag.
+    t.runtime.tick(t.advance(5 * REGIMENT_MARCH_MS_PER_TILE));
+    expect(t.tiles.get(simulationTileKey(15, 12))?.muster?.amount).toBe(40 + REGIMENT_SIZE);
+    expect(t.player.regiments).toBeUndefined();
+  });
+
+  it("sends no REGIMENTS push while the feature is off", () => {
+    const t = setup({ enabled: false });
+    t.runtime.sendTo("p1");
+    t.runtime.tick(t.advance(1_000));
+    expect(t.pushes).toHaveLength(0);
+  });
+});

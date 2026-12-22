@@ -1,0 +1,48 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
+import type { Tile } from "../client-types.js";
+import { townRegimentsCardHtml } from "./client-hud-v2-town-regiments.js";
+
+const NOW = 5_000_000;
+const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
+const flag = { x: 14, y: 10, terrain: "LAND", ownerId: "me", muster: { ownerId: "me", amount: 60, mode: "HOLD" } } as unknown as Tile;
+const state = (manpower = 500) => ({ me: "me", manpower, tiles: new Map<string, Tile>([["10,10", town], ["14,10", flag]]) });
+
+const push = (regiments: RegimentState[], enabled = true) =>
+  applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled, serverNow: NOW, regiments }, NOW);
+
+afterEach(() => resetClientRegiments());
+
+describe("town Regiments card", () => {
+  it("is absent until the server says regiments are on", () => {
+    expect(townRegimentsCardHtml(state(), town, NOW)).toBe("");
+    push([], false);
+    expect(townRegimentsCardHtml(state(), town, NOW)).toBe("");
+  });
+
+  it("offers Train with the town's capacity, and blocks it without the manpower", () => {
+    push([]);
+    const html = townRegimentsCardHtml(state(), town, NOW);
+    expect(html).toContain("REGIMENTS");
+    expect(html).toContain("0 of 2");
+    expect(html).toMatch(/data-v2-regiment-train="10,10"(?![^>]*disabled)/);
+    expect(townRegimentsCardHtml(state(50), town, NOW)).toContain("Needs 100 manpower");
+    push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 }]);
+    expect(townRegimentsCardHtml(state(), town, NOW)).toContain("Already training one");
+  });
+
+  it("shows training time left, and a Send button per own flag for a ready regiment", () => {
+    push([
+      { id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 30 * 60_000 },
+      { id: "b", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }
+    ]);
+    const html = townRegimentsCardHtml(state(), town, NOW);
+    expect(html).toContain("ready in 30 min");
+    expect(html).toContain('data-v2-regiment-send="b" data-target-key="14,10"');
+    // 4 tiles at a minute a tile.
+    expect(html).toContain("4 min");
+    expect(html).toContain("2 of 2");
+    expect(html).toContain("Town is full");
+  });
+});

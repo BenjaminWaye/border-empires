@@ -1,6 +1,6 @@
 # Standing Regiments
 
-Status: active proposal
+Status: active proposal; MVP on staging (§0)
 Owner: game owner
 Last verified: 2026-12-22
 Replaces: none
@@ -11,8 +11,44 @@ When assigned to a muster flag, it marches there by its own route and time.
 Phase 1 adds regiments with no unit types. Phase 2 adds three types that
 counter each other in a triangle.
 
-Nothing in this document is built. Sections 2 and 3 describe the current game
-and cite code; every other section is a proposal.
+Sections 2 and 3 describe the current game and cite code. Section 0
+describes the MVP that is built, on staging only. Every other section is a
+proposal.
+
+## 0. MVP on staging (2026-12-22)
+
+The owner chose to try regiments in game first, with Levy only (no unit
+types). Built and switched on by `REGIMENTS_ENABLED=true` in
+`deploy/env/staging.env`; off in production.
+
+- **Train.** On a garrisoned town of yours (the town screen's Regiments card):
+  100 manpower from the pool, ready in 45 minutes, one in training per town.
+  Capacity per town: Settlement 0, Town 1, City 2, Great City 3, Monumental
+  City 4. Training ones count. Bounded at 40 per House.
+- **Wait.** A trained regiment stays in its town and never lapses.
+- **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance
+  from the town, no route). On arrival its 100 joins the flag's amount, and
+  the flag's cap is raised to hold it the way committing manpower raises it.
+  The regiment is then gone: losses come out of the flag as today, and nothing
+  regenerates.
+- **Loss.** A regiment waiting or training in a town you no longer hold is
+  lost. One already marching still arrives. If its flag is gone when it
+  arrives, it goes back to its town (at once), or is lost with it.
+
+Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
+as a resource (§4), AFC regiments, a march limited to reach, marching
+columns on the map (neither renderer draws regiments; the card shows times),
+the Godot client, and the AI (it never trains regiments).
+
+Code: `packages/shared/src/regiments/regiments.ts` (rules, payload),
+`apps/simulation/src/regiments/regiments-runtime.ts` (commands and ticker,
+driven from the 1 s side tick; state on `DomainPlayer.regiments`, snapshotted
+with the player), `packages/client/src/client-hud-v2/client-hud-v2-town-regiments.ts`
+(card). The `REGIMENTS` push is replayed to a reconnecting tab by the gateway.
+
+If a later version keeps regiments whole at the flag or lets them fight at
+home, a weakened regiment does not regenerate: it is refilled from the pool at
+its town for the missing manpower and a share of the training time.
 
 ## 1. Problem
 

@@ -142,6 +142,8 @@ export type DomainPlayer = {
   islandNames?: IslandNameClaim[];
   // House Charges dealt at landing (shared house-charges.ts); persisted with the player.
   houseCharges?: import("@border-empires/shared").HouseChargesState;
+  // Standing regiments (shared regiments/regiments.ts), snapshotted with the player like houseCharges.
+  regiments?: import("@border-empires/shared").RegimentState[];
   /** When each scout drone charge still refilling was spent (apps/simulation scout-drone-charge-ledger.ts). */
   scoutChargeSpends?: number[];
   /** The last scout drone landing report, until the player has seen it on some device (SCOUT_REPORT_SEEN); scout-drone-held-report.ts. */

@@ -45,7 +45,7 @@
  * gateway's gauge and eviction counter.
  */
 
-export type ReplayedPlayerMessageType = "REACH_UPDATE" | "AETHER_SHIELDS" | "AFC_HIJACKS" | "ISLAND_NAMES" | "HOUSE_CHARGES" | "SCOUT_DRONE" | "LONGEST_ROAD" | "WELCOME_BACK";
+export type ReplayedPlayerMessageType = "REACH_UPDATE" | "AETHER_SHIELDS" | "AFC_HIJACKS" | "ISLAND_NAMES" | "HOUSE_CHARGES" | "REGIMENTS" | "SCOUT_DRONE" | "LONGEST_ROAD" | "WELCOME_BACK";
 export type ReplayedPlayerMessage = Record<string, unknown> & { type: ReplayedPlayerMessageType };
 
 export type PlayerMessageReplayOptions = {
@@ -73,7 +73,8 @@ type ReplayEntry<TSocket extends object> = {
 export const isReplayedPlayerMessage = (payload: Record<string, unknown>): payload is ReplayedPlayerMessage =>
   (payload.type === "REACH_UPDATE" && Array.isArray(payload.tileKeys)) || (payload.type === "AETHER_SHIELDS" && Array.isArray(payload.towers)) ||
   (payload.type === "AFC_HIJACKS" && Array.isArray(payload.hijacks)) || (payload.type === "ISLAND_NAMES" && Array.isArray(payload.islands)) ||
-  (payload.type === "HOUSE_CHARGES" && Array.isArray(payload.charges)) || (payload.type === "LONGEST_ROAD" && "road" in payload) ||
+  (payload.type === "HOUSE_CHARGES" && Array.isArray(payload.charges)) || (payload.type === "REGIMENTS" && Array.isArray(payload.regiments)) ||
+  (payload.type === "LONGEST_ROAD" && "road" in payload) ||
   (payload.type === "SCOUT_DRONE" && (payload.flight === null || (typeof payload.flight === "object" && payload.flight !== undefined))) ||
   (payload.type === "WELCOME_BACK" && typeof payload.elapsedMs === "number");
 

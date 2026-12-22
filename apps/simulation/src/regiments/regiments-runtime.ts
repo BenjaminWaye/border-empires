@@ -1,0 +1,237 @@
+// Standing regiments, MVP (docs/standing-regiments-plan.md; shared regiments/regiments.ts).
+//   TRAIN_REGIMENT: a House spends REGIMENT_SIZE manpower at one of its towns;
+//     the regiment trains for REGIMENT_TRAIN_MS, then waits there and never goes stale.
+//   SEND_REGIMENT: a waiting regiment marches to one of the House's muster flags
+//     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival its manpower joins the flag.
+// Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
+// it like houseCharges. A regiment whose town has been lost is lost with it,
+// unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
+// The runtime drives `tick` from the 1s side ticker; it is a no-op while
+// REGIMENTS_ENABLED was off when the runtime was built, and the House is never sent a REGIMENTS push then.
+import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
+import {
+  REGIMENTS_MESSAGE_TYPE,
+  REGIMENT_PLAYER_MAX,
+  REGIMENT_SIZE,
+  REGIMENT_TRAIN_MS,
+  regimentCapacityForTier,
+  regimentMarchMs,
+  regimentsAtTown,
+  type PopulationTier,
+  type RegimentState,
+  type RegimentsPayload
+} from "@border-empires/shared";
+import { fittedCapLevelField } from "../runtime-muster-cap-upgrade-command.js";
+import type { SimulationTileWireDelta } from "../runtime-types.js";
+import { simulationTileKey } from "../seed-state/seed-state.js";
+
+export type RegimentsRuntimeDeps = {
+  readonly enabled: boolean;
+  readonly players: () => ReadonlyMap<string, DomainPlayer>;
+  readonly tiles: () => ReadonlyMap<string, DomainTileState>;
+  readonly now: () => number;
+  readonly applyManpowerRegen: (player: DomainPlayer) => void;
+  readonly playerManpowerCap: (player: DomainPlayer) => number;
+  readonly replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => void;
+  readonly tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
+  readonly emitEvent: (event: SimulationEvent) => void;
+  readonly emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
+  readonly emitPlayerStateUpdate: (command: Pick<CommandEnvelope, "commandId" | "playerId">) => void;
+  readonly isPlayerSubscribed: (playerId: string) => boolean;
+  /** Re-stamps the player's flags after a regiment's manpower joined one (musterTicker.tickMusterForPlayer). */
+  readonly afterFlagReinforced: (playerId: string) => void;
+};
+
+export type RegimentsRuntime = {
+  readonly handleTrainCommand: (command: CommandEnvelope) => void;
+  readonly handleSendCommand: (command: CommandEnvelope) => void;
+  readonly tick: (nowMs: number) => void;
+  /** Live-subscribe push of the House's regiments. */
+  readonly sendTo: (playerId: string) => void;
+};
+
+type TrainPayload = { x: number; y: number };
+type SendPayload = TrainPayload & { regimentId: string };
+
+const parseJson = (payloadJson: string): Record<string, unknown> | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(payloadJson);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const parseTrainPayload = (payloadJson: string): TrainPayload | undefined => {
+  const p = parseJson(payloadJson);
+  return p && Number.isInteger(p.x) && Number.isInteger(p.y) ? { x: p.x as number, y: p.y as number } : undefined;
+};
+
+const parseSendPayload = (payloadJson: string): SendPayload | undefined => {
+  const p = parseJson(payloadJson);
+  const at = parseTrainPayload(payloadJson);
+  return p && at && typeof p.regimentId === "string" ? { ...at, regimentId: p.regimentId } : undefined;
+};
+
+const townTier = (tile: DomainTileState): PopulationTier => tile.town?.populationTier ?? "SETTLEMENT";
+
+/** The House's settled town at (x, y), or undefined. */
+const ownTownAt = (tiles: ReadonlyMap<string, DomainTileState>, playerId: string, x: number, y: number): DomainTileState | undefined => {
+  const tile = tiles.get(simulationTileKey(x, y));
+  return tile && tile.ownerId === playerId && tile.ownershipState === "SETTLED" && tile.town ? tile : undefined;
+};
+
+export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRuntime => {
+  const reject = (command: CommandEnvelope, code: string, message: string): void =>
+    deps.emitEvent({ eventType: "COMMAND_REJECTED", commandId: command.commandId, playerId: command.playerId, code, message });
+  const resolve = (command: CommandEnvelope): void => deps.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
+
+  const push = (player: DomainPlayer, commandId: string): void => {
+    if (!deps.enabled || player.isAi) return;
+    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []) };
+    deps.emitPlayerMessage({ commandId, playerId: player.id }, payload);
+  };
+
+  const actorFor = (command: CommandEnvelope): DomainPlayer | undefined => {
+    if (!deps.enabled) {
+      reject(command, "REGIMENTS_DISABLED", "Regiments are not enabled on this server");
+      return undefined;
+    }
+    const actor = deps.players().get(command.playerId);
+    if (!actor) reject(command, "UNKNOWN_PLAYER", "player not found");
+    return actor;
+  };
+
+  const handleTrainCommand = (command: CommandEnvelope): void => {
+    const actor = actorFor(command);
+    if (!actor) return;
+    const payload = parseTrainPayload(command.payloadJson);
+    if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
+    const town = ownTownAt(deps.tiles(), actor.id, payload.x, payload.y);
+    if (!town) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns");
+    const capacity = regimentCapacityForTier(townTier(town));
+    if (capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
+    const here = regimentsAtTown(actor.regiments, payload.x, payload.y);
+    if (here.length >= capacity) return reject(command, "REGIMENT_INVALID", `This town holds ${capacity} regiment${capacity === 1 ? "" : "s"} at most`);
+    if (here.some((regiment) => regiment.status === "TRAINING")) return reject(command, "REGIMENT_INVALID", "This town is already training a regiment");
+    if ((actor.regiments?.length ?? 0) >= REGIMENT_PLAYER_MAX) return reject(command, "REGIMENT_INVALID", "Your House has too many regiments");
+    deps.applyManpowerRegen(actor);
+    if (actor.manpower < REGIMENT_SIZE) return reject(command, "INSUFFICIENT_MANPOWER", `A regiment needs ${REGIMENT_SIZE} manpower`);
+    const now = deps.now();
+    actor.manpower -= REGIMENT_SIZE;
+    const regiment: RegimentState = {
+      id: `rg-${now.toString(36)}-${actor.regiments?.length ?? 0}`,
+      homeX: payload.x,
+      homeY: payload.y,
+      size: REGIMENT_SIZE,
+      status: "TRAINING",
+      readyAt: now + REGIMENT_TRAIN_MS
+    };
+    actor.regiments = [...(actor.regiments ?? []), regiment];
+    deps.emitPlayerStateUpdate(command);
+    push(actor, command.commandId);
+    resolve(command);
+  };
+
+  const handleSendCommand = (command: CommandEnvelope): void => {
+    const actor = actorFor(command);
+    if (!actor) return;
+    const payload = parseSendPayload(command.payloadJson);
+    if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
+    const regiment = actor.regiments?.find((r) => r.id === payload.regimentId);
+    if (!regiment) return reject(command, "REGIMENT_INVALID", "That regiment no longer exists");
+    if (regiment.status !== "STATIONED") return reject(command, "REGIMENT_INVALID", regiment.status === "TRAINING" ? "That regiment is still training" : "That regiment is already marching");
+    const flag = deps.tiles().get(simulationTileKey(payload.x, payload.y));
+    if (flag?.muster?.ownerId !== actor.id) return reject(command, "REGIMENT_INVALID", "Send a regiment to one of your muster flags");
+    const now = deps.now();
+    regiment.status = "MARCHING";
+    regiment.targetX = payload.x;
+    regiment.targetY = payload.y;
+    regiment.departedAt = now;
+    regiment.arrivesAt = now + regimentMarchMs(regiment.homeX, regiment.homeY, payload.x, payload.y);
+    push(actor, command.commandId);
+    resolve(command);
+  };
+
+  /** The regiment's manpower joins its target flag; false when the flag is gone or no longer this House's. */
+  const reinforceFlag = (player: DomainPlayer, regiment: RegimentState): boolean => {
+    if (regiment.targetX === undefined || regiment.targetY === undefined) return false;
+    const key = simulationTileKey(regiment.targetX, regiment.targetY);
+    const tile = deps.tiles().get(key);
+    const muster = tile?.muster;
+    if (!tile || muster?.ownerId !== player.id) return false;
+    const amount = muster.amount + regiment.size;
+    // Raise the flag's cap to hold the regiment, as committing manpower to it does, so the client shows the full amount.
+    const { capLevel: _old, ...rest } = muster;
+    const updated: DomainTileState = { ...tile, muster: { ...rest, amount, updatedAt: deps.now(), ...fittedCapLevelField(deps.playerManpowerCap(player), muster.capLevel, amount) } };
+    const commandId = `regiment-arrive:${regiment.id}`;
+    deps.replaceTileState(key, updated, commandId);
+    deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: player.id, tileDeltas: [deps.tileDeltaFromState(updated)] });
+    deps.afterFlagReinforced(player.id);
+    return true;
+  };
+
+  const stationAtHome = (regiment: RegimentState): void => {
+    regiment.status = "STATIONED";
+    delete regiment.targetX;
+    delete regiment.targetY;
+    delete regiment.departedAt;
+    delete regiment.arrivesAt;
+  };
+
+  /** Advances one House's regiments; true when any changed. */
+  const tickPlayer = (player: DomainPlayer, nowMs: number): boolean => {
+    const regiments = player.regiments;
+    if (!regiments?.length) return false;
+    const tiles = deps.tiles();
+    let changed = false;
+    const kept: RegimentState[] = [];
+    for (const regiment of regiments) {
+      const homeHeld = ownTownAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
+      if (regiment.status === "MARCHING") {
+        if ((regiment.arrivesAt ?? 0) > nowMs) {
+          kept.push(regiment);
+          continue;
+        }
+        changed = true;
+        if (reinforceFlag(player, regiment)) continue;
+        // The flag was taken down or lost on the way: the regiment goes back to its town, or is lost with it.
+        if (homeHeld) {
+          stationAtHome(regiment);
+          kept.push(regiment);
+        }
+        continue;
+      }
+      if (!homeHeld) {
+        changed = true;
+        continue;
+      }
+      if (regiment.status === "TRAINING" && (regiment.readyAt ?? 0) <= nowMs) {
+        regiment.status = "STATIONED";
+        delete regiment.readyAt;
+        changed = true;
+      }
+      kept.push(regiment);
+    }
+    if (!changed) return false;
+    if (kept.length > 0) player.regiments = kept;
+    else delete player.regiments;
+    return true;
+  };
+
+  return {
+    handleTrainCommand,
+    handleSendCommand,
+    tick: (nowMs) => {
+      if (!deps.enabled) return;
+      for (const [playerId, player] of deps.players()) {
+        if (tickPlayer(player, nowMs) && deps.isPlayerSubscribed(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
+      }
+    },
+    sendTo: (playerId) => {
+      const player = deps.players().get(playerId);
+      if (player) push(player, `regiments:${playerId}`);
+    }
+  };
+};

@@ -1,0 +1,90 @@
+// Standing regiments, MVP (docs/standing-regiments-plan.md): a House trains a
+// Levy regiment at one of its towns, the regiment waits there without going
+// stale, and is later sent to one of the House's muster flags. On arrival its
+// manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
+import type { PopulationTier } from "../types.js";
+
+declare const process: { env: { REGIMENTS_ENABLED?: string } };
+
+/** Server switch, read when the simulation runtime is built; the client learns it from the REGIMENTS push's `enabled`. */
+export const regimentsEnabled = (): boolean => process.env["REGIMENTS_ENABLED"] === "true";
+
+export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
+/** Manpower one regiment takes from the pool and brings to a flag. */
+export const REGIMENT_SIZE = 100;
+export const REGIMENT_TRAIN_MS = 45 * 60_000;
+/** Marching time per tile (Chebyshev distance) from the home town to the flag. */
+export const REGIMENT_MARCH_MS_PER_TILE = 60_000;
+/** Hard bound on one House's regiments, above any capacity a real empire reaches. */
+export const REGIMENT_PLAYER_MAX = 40;
+
+/** How many regiments a town of each tier can hold (training ones included). */
+export const REGIMENT_CAPACITY_BY_TIER: Readonly<Record<PopulationTier, number>> = {
+  SETTLEMENT: 0,
+  TOWN: 1,
+  CITY: 2,
+  GREAT_CITY: 3,
+  METROPOLIS: 4
+};
+
+export type RegimentStatus = "TRAINING" | "STATIONED" | "MARCHING";
+
+export type RegimentState = {
+  id: string;
+  /** The town it was raised at and waits in. */
+  homeX: number;
+  homeY: number;
+  size: number;
+  status: RegimentStatus;
+  /** TRAINING: when it is ready. */
+  readyAt?: number;
+  /** MARCHING: the flag it is going to and when it gets there. */
+  targetX?: number;
+  targetY?: number;
+  departedAt?: number;
+  arrivesAt?: number;
+};
+
+export type RegimentsPayload = {
+  type: typeof REGIMENTS_MESSAGE_TYPE;
+  enabled: boolean;
+  serverNow: number;
+  regiments: RegimentState[];
+};
+
+export const regimentCapacityForTier = (tier: PopulationTier | undefined): number => (tier ? REGIMENT_CAPACITY_BY_TIER[tier] : 0);
+
+export const regimentMarchMs = (fromX: number, fromY: number, toX: number, toY: number): number =>
+  Math.max(1, Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))) * REGIMENT_MARCH_MS_PER_TILE;
+
+export const regimentsAtTown = (regiments: readonly RegimentState[] | undefined, x: number, y: number): RegimentState[] =>
+  (regiments ?? []).filter((regiment) => regiment.homeX === x && regiment.homeY === y);
+
+const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const STATUSES: readonly RegimentStatus[] = ["TRAINING", "STATIONED", "MARCHING"];
+
+const parseRegiment = (raw: unknown): RegimentState | undefined => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== "string" || !isFiniteNumber(r.homeX) || !isFiniteNumber(r.homeY) || !isFiniteNumber(r.size)) return undefined;
+  if (typeof r.status !== "string" || !STATUSES.includes(r.status as RegimentStatus)) return undefined;
+  return {
+    id: r.id,
+    homeX: r.homeX,
+    homeY: r.homeY,
+    size: r.size,
+    status: r.status as RegimentStatus,
+    ...(isFiniteNumber(r.readyAt) ? { readyAt: r.readyAt } : {}),
+    ...(isFiniteNumber(r.targetX) ? { targetX: r.targetX } : {}),
+    ...(isFiniteNumber(r.targetY) ? { targetY: r.targetY } : {}),
+    ...(isFiniteNumber(r.departedAt) ? { departedAt: r.departedAt } : {}),
+    ...(isFiniteNumber(r.arrivesAt) ? { arrivesAt: r.arrivesAt } : {})
+  };
+};
+
+/** Parses a REGIMENTS push; undefined for anything malformed. Bad entries are dropped. */
+export const parseRegimentsPayload = (msg: Record<string, unknown>): RegimentsPayload | undefined => {
+  if (msg.type !== REGIMENTS_MESSAGE_TYPE || typeof msg.enabled !== "boolean" || !isFiniteNumber(msg.serverNow) || !Array.isArray(msg.regiments)) return undefined;
+  const regiments = msg.regiments.map(parseRegiment).filter((r): r is RegimentState => r !== undefined);
+  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments };
+};
