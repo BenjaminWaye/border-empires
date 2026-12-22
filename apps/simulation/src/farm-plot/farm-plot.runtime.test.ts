@@ -62,12 +62,12 @@ beforeEach(() => vi.useFakeTimers({ now: 1_000 }));
 afterEach(() => vi.useRealTimers());
 
 describe("Farm Plot", () => {
-  it("builds on a plain support tile with no tech, costs 150 manpower and supplies 1 FOOD once complete", async () => {
+  it("builds on a plain support tile with no tech, costs 300 manpower and supplies 1 FOOD once complete", async () => {
     const runtime = boot([]);
     const before = foodSupply(runtime);
     build(runtime, PLAIN_SUPPORT, "FARM_PLOT");
     await Promise.resolve();
-    expect(manpower(runtime)).toBe(1_000 - 150);
+    expect(manpower(runtime)).toBe(1_000 - 300);
     expect(structureAt(runtime, PLAIN_SUPPORT)).toMatchObject({ type: "FARM_PLOT", status: "under_construction" });
     expect(foodSupply(runtime)).toBe(before);
 
@@ -107,7 +107,7 @@ describe("Farm Plot", () => {
     expect(structureAt(runtime, PLAIN_SUPPORT)).toBeUndefined();
   });
 
-  it("upgrades in place for the full 80 manpower, keeps the plot's FOOD while building, then supplies 3", async () => {
+  it("upgrades in place for the full 160 manpower, keeps the plot's FOOD while building, then supplies 3", async () => {
     const runtime = boot(["agriculture"]);
     const base = foodSupply(runtime);
     await buildCompletedPlot(runtime);
@@ -115,7 +115,7 @@ describe("Farm Plot", () => {
 
     build(runtime, PLAIN_SUPPORT, "HYDROGARDEN_PLOT");
     await Promise.resolve();
-    expect(manpower(runtime)).toBe(1_000 - 150 - 80);
+    expect(manpower(runtime)).toBe(1_000 - 300 - 160);
     expect(structureAt(runtime, PLAIN_SUPPORT)).toMatchObject({ type: "HYDROGARDEN_PLOT", status: "under_construction" });
     expect(foodSupply(runtime)).toBe(base + 1);
 

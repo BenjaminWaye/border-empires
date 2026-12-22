@@ -529,11 +529,11 @@ cost in Refine mode.
 
 | Current tech | Replacement Manifest | Type | Unlock / purpose |
 |---|---|---|---|
-| Supply Directorate | Reserve Custody Cadre | Crew | Ancillary Depot; +150 Manpower cap |
+| Supply Directorate | Reserve Custody Cadre | Crew | Ancillary Depot; +600 Manpower cap |
 | Kiln Craft | Incubation Corps | Crew | Incubation Engine; population burst and growth |
 | Census Bureau | Census Office | Office | Census Hall; population/city upgrade benefits |
-| The Remade Concordat | Ancillary Control Core | AFC Module | Ancillary Factory; +0.05 Manpower/min |
-| Conveyor Networks | Reserve Lattice Module | AFC Module | Reserve Lattice; +150 cap and +35% terrain-adjusted base capacity |
+| The Remade Concordat | Ancillary Control Core | AFC Module | Ancillary Factory; +300 Manpower/day |
+| Conveyor Networks | Reserve Lattice Module | AFC Module | Reserve Lattice; +600 cap and +35% terrain-adjusted base capacity |
 | Rail & Wire Networks | Neural Assembly Core | AFC Module | Neural Works; +0.1 Manpower/min per Ancillary Factory in its connected network |
 | Demographic Registry | Population Registry Dossier | Dossier | Census Directorate project |
 | Grand Levy Doctrine | Titanium Levy Dossier | Dossier | Titanium Levy project |

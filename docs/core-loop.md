@@ -367,7 +367,7 @@ away.
 
 - Manpower refills. Fill time varies by empire: each town adds cap and regen
   at a 12h ratio, but the starting capital (720 MP at 0.4/min, about 30h),
-  cap-only bonuses (Ancillary Depot +150, neural-works networks) and reduced
+  cap-only bonuses (Ancillary Depot +600, neural-works networks) and reduced
   regen from towns past the fifth all stretch it.
 - Town populations grow toward the next tier (10k → 100k → 1M → 5M). Garrisoning
   plain land does *not* grow towns. Growth depends on the town itself
@@ -596,7 +596,7 @@ town-engine loop at small scale.
 | Structure build | Economic 5 min, Fort/Observatory 10 min, Beacon/Siege 1 min | `*_BUILD_MS` |
 | MP cap by town tier | 150 / 300 / 450 / 750 / 1,350, each tier's regen = cap / 720 min | `TOWN_MANPOWER_BY_TIER` |
 | MP regen weight per town | ×1 for the first 5, ×0.5 up to 15, ×0.2 after | `manpowerRegenWeightForSettlementIndex` |
-| Cap-only MP bonuses | Ancillary Depot +150, neural-works network +300 per Ancillary Depot | `ANCILLARY_DEPOT_*`, `NEURAL_WORKS_NETWORK_*` |
+| Cap-only MP bonuses | Ancillary Depot +600 (+10% of the town's base cap, 35% with a Reserve Lattice) | `ANCILLARY_DEPOT_*`, `NEURAL_WORKS_NETWORK_*` |
 | Starting capital | 720 MP cap, 0.4/min | `STARTING_CAPITAL_*` |
 | Town tier population | 10k / 100k / 1M / 5M | `town-growth.ts` |
 | Town upgrade gold | 20 / 40 / 80 / 160 | `TOWN_TIER_UPGRADE_GOLD_COST` |

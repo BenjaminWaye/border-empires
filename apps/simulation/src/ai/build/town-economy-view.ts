@@ -36,7 +36,7 @@ export type TownEconomyEntry = {
   baseManpowerCap: number;
   manufactories: number;
   ancillaryDepots: number;
-  hasAncillaryFactory: boolean;
+  ancillaryFactories: number;
   connectedTownCount: number;
   /** Live connected-town coin bonus (0 when no Trade Nexus is in reach). */
   connectedTownBonus: number;
@@ -44,7 +44,7 @@ export type TownEconomyEntry = {
   clearingHouseInReach: boolean;
   neuralWorksInReach: boolean;
   reserveLatticeInReach: boolean;
-  /** Ancillary Factories at this town plus its connected towns. */
+  /** Ancillary Factories at this town plus its connected towns that have any. */
   ancillaryFactoriesInReach: number;
   /** Towns in reach (this one included) hosting at least one Ancillary Depot. */
   depotTownsInReach: number;
@@ -64,6 +64,7 @@ type RingTally = {
   vivariaUnderConstruction: number;
   manufactories: number;
   ancillaryDepots: number;
+  ancillaryFactories: number;
   ownTypes: Set<string>;
   amplifiersUnderConstruction: EconomicStructureType[];
 };
@@ -79,12 +80,13 @@ const tallyTownRing = (
   townTile: DomainTileState,
   tiles: ReadonlyMap<string, DomainTileState>
 ): RingTally => {
-  const tally: RingTally = { vivariaUnderConstruction: 0, manufactories: 0, ancillaryDepots: 0, ownTypes: new Set(), amplifiersUnderConstruction: [] };
+  const tally: RingTally = { vivariaUnderConstruction: 0, manufactories: 0, ancillaryDepots: 0, ancillaryFactories: 0, ownTypes: new Set(), amplifiersUnderConstruction: [] };
   const add = (structure: DomainTileState["economicStructure"]): void => {
     if (!structure || structure.ownerId !== playerId) return;
     if (structure.status !== "active" && structure.status !== "under_construction") return;
     if (structure.type === "MANUFACTORY") tally.manufactories += 1;
     if (structure.type === "ANCILLARY_DEPOT") tally.ancillaryDepots += 1;
+    if (structure.type === "ANCILLARY_FACTORY") tally.ancillaryFactories += 1;
     if (structure.type === "VIVARIUM" && structure.status === "under_construction") tally.vivariaUnderConstruction += 1;
     tally.ownTypes.add(structure.type);
     if (structure.status === "under_construction" && AMPLIFIER_TYPES.has(structure.type)) tally.amplifiersUnderConstruction.push(structure.type);
@@ -138,14 +140,14 @@ export const buildTownEconomyView = (
       baseManpowerCap: terrainAdjustedTownManpower(town.populationTier!, profile, coastal).cap,
       manufactories: ring.manufactories,
       ancillaryDepots: ring.ancillaryDepots,
-      hasAncillaryFactory: ring.ownTypes.has("ANCILLARY_FACTORY"),
+      ancillaryFactories: ring.ancillaryFactories,
       connectedTownCount,
       connectedTownBonus,
       tradeNexusInReach: ring.ownTypes.has("TRADE_NEXUS") || connectedTownBonus > 0,
       clearingHouseInReach: ring.ownTypes.has("CLEARING_HOUSE") || (network?.connectedClearingHouseKeys?.length ?? 0) > 0,
       neuralWorksInReach: ring.ownTypes.has("NEURAL_WORKS") || (network?.connectedNeuralWorksKeys?.length ?? 0) > 0,
       reserveLatticeInReach: ring.ownTypes.has("RESERVE_LATTICE") || (network?.connectedReserveLatticeKeys?.length ?? 0) > 0,
-      ancillaryFactoriesInReach: (ring.ownTypes.has("ANCILLARY_FACTORY") ? 1 : 0) + (network?.connectedAncillaryFactoryKeys?.length ?? 0),
+      ancillaryFactoriesInReach: ring.ancillaryFactories + (network?.connectedAncillaryFactoryKeys?.length ?? 0),
       depotTownsInReach: (ring.ancillaryDepots > 0 ? 1 : 0) + (network?.connectedAncillaryDepotKeys?.length ?? 0),
       amplifiersUnderConstruction: ring.amplifiersUnderConstruction,
       biotaShortSlots: biotaShortSlots(biotaTownSupply?.get(townKey), ring.vivariaUnderConstruction)

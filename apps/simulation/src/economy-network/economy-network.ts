@@ -7,6 +7,7 @@ export { dockBaseGoldPerMinuteForPlayer, dockSupportedByHarborExchange, HARBOR_E
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
 import { connectedTownBonusForPlayer } from "./economy-network-connected-town-bonus.js";
 export { connectedTownBonusForPlayer };
+export { neuralWorksNetworkAncillaryFactoryCountForPlayer } from "./economy-network-ancillary-factory-count.js";
 import {
   findConnectivityRoot,
   isCorridorTileForPlayer,
@@ -32,7 +33,7 @@ export type ConnectedTownNetworkEntry = {
   // Depot per connected-town network" at build time (§4.4).
   connectedNeuralWorksKeys?: string[];
   // Census Hall (tech-tree redesign): every connected town with an active
-  // Incubation Engine (Incubation Engine) — feeds Census Hall's +20,000 population
+  // Incubation Engine (Incubation Engine) — feeds Census Hall's +40,000 population
   // per connected Incubation Engine bonus.
   connectedIncubationEngineKeys?: string[];
   // Reserve Lattice (tech-tree redesign): mirrors connectedNeuralWorksKeys'
@@ -702,30 +703,6 @@ export const reserveLatticeAlreadyInNetwork = (
   if (tile && hasSupportedStructure(playerId, tile, "RESERVE_LATTICE", tiles, true)) return true;
   const entry = townNetwork.get(townKey);
   return Boolean(entry?.connectedReserveLatticeKeys?.length);
-};
-
-/**
- * Neural Works's narrowed job (tech-tree redesign): +0.1/min manpower regen per
- * connected Ancillary Factory, on top of each Guild's own standalone
- * +0.05/min. Ancillary Factory amplification moved to Reserve Lattice above.
- */
-export const neuralWorksNetworkAncillaryFactoryCountForPlayer = (
-  playerId: string,
-  tiles: ReadonlyMap<string, DomainTileState>,
-  townNetwork: ReadonlyMap<string, ConnectedTownNetworkEntry>,
-  ownedTownTileKeys: Iterable<string>,
-  dormantEconomicStructureKeys: ReadonlySet<string> = new Set()
-): number => {
-  let total = 0;
-  for (const townKey of ownedTownTileKeys) {
-    const tile = tiles.get(townKey);
-    if (!tile || !hasSupportedStructure(playerId, tile, "NEURAL_WORKS", tiles, false, dormantEconomicStructureKeys)) continue;
-    const entry = townNetwork.get(townKey);
-    total +=
-      (entry?.connectedAncillaryFactoryKeys?.length ?? 0) +
-      (hasSupportedStructure(playerId, tile, "ANCILLARY_FACTORY", tiles, false, dormantEconomicStructureKeys) ? 1 : 0);
-  }
-  return total;
 };
 
 /**

@@ -80,7 +80,7 @@ describe("the Farm Plot pointer on a build short of FOOD slots", () => {
     state.manpower = 100;
     setFarmPlotPointerState(state);
     expect(farmPlotPointerFor("Need a free FOOD slot")).toBeUndefined();
-    state.manpower = 150;
+    state.manpower = 300;
     expect(farmPlotPointerFor("Need a free FOOD slot")).toEqual({ x: 5, y: 5, name: "Alder" });
   });
 

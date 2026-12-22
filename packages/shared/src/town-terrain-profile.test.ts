@@ -36,7 +36,7 @@ describe("town terrain profiles", () => {
     expect([1, 2, 4, 6, 8, 10].map(arsenalMultiplierForFactoryCount)).toEqual([1, 1.15, 1.45, 1.75, 2.05, 2.25]);
   });
   it("adds Ancillary Factory capacity without changing regeneration", () => {
-    expect(ancillaryFactoryCapacityBonus(450, 1, false)).toBe(195);
-    expect(ancillaryFactoryCapacityBonus(450, 1, true)).toBe(307.5);
+    expect(ancillaryFactoryCapacityBonus(450, 1, false)).toBe(645);
+    expect(ancillaryFactoryCapacityBonus(450, 1, true)).toBe(757.5);
   });
 });

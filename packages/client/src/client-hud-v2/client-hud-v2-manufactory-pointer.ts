@@ -2,7 +2,7 @@
 // +MANUFACTORY_INSTANT_GOLD_BONUS Coin each when built (owner 2026-11-30). Same source as the tracker's Next
 // step "Build a Manufactory" (client-hud-v2-next-step.ts, client-hud-v2-next-step-sources.ts): a garrisoned
 // town of yours with an open plot, the Manufactory researched and a free FOOD slot. On top of that, the
-// manpower it costs (150 before modifiers): a build short of manpower is greyed ("Need 150 manpower"), so the
+// manpower it costs (600 before modifiers): a build short of manpower is greyed ("Need 600 manpower"), so the
 // pointer stays away then. Tapping it goes to the map and opens that town's menu, whose Build list has it.
 // The source is refreshed with the tracker's cached tile scan (client-hud-v2.ts renderTracker); gold and
 // manpower are read live.

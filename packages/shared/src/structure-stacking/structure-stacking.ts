@@ -34,8 +34,10 @@ export const STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES: ReadonlySet<BuildableSt
 // singleton gate: a town can host as many as it has open support tiles for.
 export const STACKING_TOWN_SUPPORT_STRUCTURE_TYPES: ReadonlySet<BuildableStructureType> = new Set<BuildableStructureType>([
   "AETHER_CONDENSER",
-  "HIGH_YIELD_AETHER_CONDENSER"
+  "HIGH_YIELD_AETHER_CONDENSER",
+  "ANCILLARY_FACTORY"
 ]);
+
 
 /** True when one town may host more than one copy of `structureType`. */
 export const structureStacksPerTown = (structureType: BuildableStructureType): boolean =>
