@@ -128,6 +128,7 @@ static func _says(node: Node, text: String) -> bool:
 static func run_live(tree: SceneTree, check: Callable) -> void:
 	var note := "Already sworn to another House. Accepting adds another liege."
 	await tree.process_frame  # the runner starts before the root is in the tree
+	await _alert_card(tree, check)
 	var session := _session()
 	tree.root.add_child(session)
 	var state := SocialState.of(session)
@@ -182,6 +183,17 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	check.call(told == ["Bo broke the truce with Me."], "a broken truce keeps its own line")
 	_strikes(session, told, check)
 	session.free()
+
+
+## The first long alert must fit its text, not open as a full-height panel.
+static func _alert_card(tree: SceneTree, check: Callable) -> void:
+	var toast := HudToast.new()
+	tree.root.add_child(toast)
+	toast.show_text(MarchTally.AFC_REPLACEMENT, "Lost your AFC at (3, 2)", "error")
+	toast.place(Vector2(390, 700), true, false, 0.0)
+	await _frames(tree)
+	check.call(toast.size.x == 366.0 and toast.size.y < 260.0, "a long alert fits its text: %s" % toast.size)
+	toast.free()
 
 
 ## A flag's strikes stay off the toast; losing the ground they came from doesn't.
