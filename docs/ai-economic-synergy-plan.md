@@ -17,7 +17,7 @@ Teach the AI the two stacking "engine" combos a strong human builds:
   Manufactory in the network) + Trade Nexus (switches on the connected-town
   bonus for the whole network).
 - **Manpower engine:** Ancillary Depot (stacks per town) + Reserve Lattice
-  (raises every Depot in the network), and Ancillary Factory (one per town,
+  (raises every Depot in the network), and Ancillary Factory (stacks since 2026-12-22,
   across many towns) + Neural Works (amplifies every Factory in the network).
 
 The AI should choose each building by its *marginal* value given what is
@@ -30,9 +30,9 @@ already in the town and network, instead of a flat score per type.
 | Manufactory | `same_tile`, **stacks per town** (`STACKING_SAME_TILE_SUPPORT_STRUCTURE_TYPES`, `packages/shared/src/structure-stacking/`) | +10% town coin per copy, +35% per copy with a Clearing House in the town or connected network; +1 coin/day flat each (`manufactoryGoldProductionMultiplier`, `server-game-constants.ts`) |
 | Clearing House | `town_support`, one per town; one per network is enough | Lifts every Manufactory in the town and connected towns from +10% to +35% (`player-update-economy.ts` `clearingHouseActive`) |
 | Trade Nexus | `town_support`, one per town; one per network is enough | Gates the connected-town bonus: +50% / +40% / +30% for the 1st–3rd connected town, multiplicative with Manufactory (`economy-network.ts` `networkHasTradeNexus`) |
-| Ancillary Depot | `same_tile`, **stacks per town** | Each copy: +150 cap + 10% of the town's terrain-adjusted base cap, or +35% with a Reserve Lattice in the network (`ancillaryFactoryCapacityBonus`, `town-terrain-profile.ts`) |
+| Ancillary Depot | `same_tile`, **stacks per town** | Each copy: +600 cap + 10% of the town's terrain-adjusted base cap, or +35% with a Reserve Lattice in the network (`ancillaryFactoryCapacityBonus`, `town-terrain-profile.ts`) |
 | Reserve Lattice | `town_support`, one per network (runtime-enforced) | The 10% → 35% Depot lift above |
-| Ancillary Factory | `town_support`, **one per town** (singleton gate); stacks across towns | +0.05 manpower/min each standalone; +0.10 more each inside a Neural Works network (`runtime-manpower.ts`) |
+| Ancillary Factory | `town_support`, **stacks per town**, no limit | 300 manpower/day each standalone; 144 more each inside a Neural Works network (`runtime-manpower.ts`) |
 | Neural Works | `town_support`, one per network (runtime-enforced) | The +0.10/Factory amplification above |
 
 Worked example: a CITY with 3 Manufactories, a Clearing House in its network,
@@ -138,9 +138,9 @@ entries; without one the old scoring is unchanged.
 | Manufactory | not food-low | `(CH ? 0.35 : 0.10) × (1 + connectedBonus) × baseGoldWeight` | coin |
 | Clearing House | none in reach; ≥ 2 Manufactories in reach (own + connected × empire average) | `0.25 × manufactoriesInReach × (1 + connectedBonus) × baseGoldWeight` | coin |
 | Trade Nexus | none in reach; ≥ 1 connected town | `ladder(connected) × manufactoryMult × baseGoldWeight × (1 + connected)` | coin |
-| Ancillary Depot | `MANPOWER_CEILING` > 0 | `150 + baseCap × (RL ? 0.35 : 0.10)` | `150 × ceiling × (0.5 + 0.5 × gain/300)` |
+| Ancillary Depot | `MANPOWER_CEILING` > 0 | `600 + baseCap × (RL ? 0.35 : 0.10)` | `150 × ceiling × (0.5 + 0.5 × gain/300)` |
 | Reserve Lattice | none in reach; ≥ 2 Depots in reach | `0.25 × baseCap × depotsInReach` | `150 × ceiling × min(1, gain/300)` |
-| Ancillary Factory | town has none; `MANPOWER_THROUGHPUT` > 0 | `0.05 + (NW ? 0.10 : 0)` | `160 × throughput × (0.6 + 0.4 × gain/0.15)` |
+| Ancillary Factory | `MANPOWER_THROUGHPUT` > 0 | `300/1440 + (NW ? 0.1 : 0)` | `160 × throughput × (NW ? 1 : 0.73)` |
 | Neural Works | none in reach; ≥ 2 Factories in reach | `0.10 × factoriesInReach` | `160 × throughput × min(1, gain/0.3)` |
 
 Coin score = `54 + 96 × min(1, gain) × (0.5 + 0.5 × GOLD need)`: the floor is

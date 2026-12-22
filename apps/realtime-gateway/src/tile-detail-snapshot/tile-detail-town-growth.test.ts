@@ -21,6 +21,11 @@ describe("snapshotTownGrowth", () => {
     expect(snapshotTownGrowth(input({ populationGrowthPerMinute: 3.21 })).populationGrowthPerMinute).toBe(3.21);
   });
 
+  it("recomputes growth at half rate from 100,000 people up", () => {
+    const rate = (population: number) => snapshotTownGrowth(input({ population, maxPopulation: 1_000_000_000 })).populationGrowthPerMinute ?? 0;
+    expect(rate(100_000) / rate(99_999)).toBeCloseTo(0.5, 3);
+  });
+
   it("recomputes when no rate has been stamped yet", () => {
     expect(snapshotTownGrowth(input({})).populationGrowthPerMinute).toBeGreaterThan(0);
   });

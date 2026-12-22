@@ -25,7 +25,7 @@ const SUPPORT := [
 ]
 const LATE := [
 	["build_reserve_lattice", "RESERVE_LATTICE", "Build Reserve Lattice", ["RESERVE_LATTICE"], true, "RESERVE_LATTICE"],
-	["build_ancillary_factory", "ANCILLARY_FACTORY", "Build Ancillary Factory", ["ANCILLARY_FACTORY"], true, "ANCILLARY_FACTORY"],
+	["build_ancillary_factory", "ANCILLARY_FACTORY", "Build Ancillary Factory", [], true, "ANCILLARY_FACTORY"],
 ]
 const REFINERIES := ["build_titanium_refinery", "build_umbrite_refinery", "build_crystal_refinery", "build_titanium_smelter", "build_umbrite_distillery", "build_crystal_cutter"]
 
@@ -266,7 +266,7 @@ func _support_row(town: int, blocked: String, entry: Array) -> Dictionary:
 	var ok := blocked == "" and not has_one and st.has_build_tech(tech) and slots_ok
 	var why := blocked
 	if why == "":
-		var one := "Town already has %s" if type == "ANCILLARY_FACTORY" else ("Nearby town already has an %s" if type == "INCUBATION_ENGINE" else "Nearby town already has %s")
+		var one := "Nearby town already has an %s" if type == "INCUBATION_ENGINE" else "Nearby town already has %s"
 		why = one % BuildCatalogState.structure(type).get("name", type) if has_one else ("Requires %s" % st.tech_name(tech) if not st.has_build_tech(tech) else (_slot_or(type) if entry[4] else "Unavailable"))
 	var effect_key: String = entry[5]
 	if type == "MANUFACTORY":

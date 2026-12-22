@@ -42,8 +42,8 @@ function rejectSecondMonumentPartInTown(
 // singleton check, so they keep "same_tile" and get a narrower redirect: only
 // when the target IS the town tile, skip straight to an open support tile,
 // with no uniqueness gate. The "town_support" stackers
-// (STACKING_TOWN_SUPPORT_STRUCTURE_TYPES, the Aether Condensers) skip the
-// singleton gate; the town's open support tiles remain their real cap. Both
+// (STACKING_TOWN_SUPPORT_STRUCTURE_TYPES, the Aether Condensers and the
+// Ancillary Factory) skip the singleton gate; the town's open support tiles remain their real cap. Both
 // lists live in packages/shared/src/structure-stacking/ so the AI planner
 // applies the identical rule.
 

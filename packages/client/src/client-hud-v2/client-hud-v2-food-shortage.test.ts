@@ -20,7 +20,7 @@ const ring = (overrides: Record<string, Record<string, unknown>> = {}): Tile[] =
   return tiles;
 };
 
-const state = (tiles: Tile[], food: { supply: number; demand: number }, manpower = 1000, techIds: string[] = []) => {
+const state = (tiles: Tile[], food: { supply: number; demand: number }, manpower = 2000, techIds: string[] = []) => {
   const s = createInitialState();
   s.me = "me";
   s.manpower = manpower;
@@ -58,7 +58,7 @@ describe("tracker FOOD shortage", () => {
     expect(steps[0]).toMatchObject({ sub: "+1 FOOD · 2 in reach", focus: { x: 13, y: 10 } });
     expect(steps[1]).toMatchObject({ sub: "+2 FOOD · 8 tiles out · outside reach", beacon: { x: 14, y: 14 } });
     expect(foodShortageHtml(food!, true)).toContain('data-hud-v2-beacon="RELAY_BEACON" data-hud-v2-beacon-x="14" data-hud-v2-beacon-y="14"');
-    expect(steps[2]).toMatchObject({ sub: "150 MP · +1 FOOD each · Bryn", plots: { x: 10, y: 10, count: 6 } });
+    expect(steps[2]).toMatchObject({ sub: "300 MP · +1 FOOD each · Bryn", plots: { x: 10, y: 10, count: 6 } });
   });
 
   // Owner call 2026-11-20: food in reach -> claim and garrison it; outside reach -> a Relay Beacon toward it.
@@ -100,13 +100,13 @@ describe("tracker FOOD shortage", () => {
       "10,9": { resource: "FARM" },
       "11,9": { ownershipState: "FRONTIER" }
     })];
-    expect(shortage(state(tiles, short, 1000))?.plotTown?.free).toBe(5);
-    expect(shortage(state(tiles, short, 1000))?.plotsToQueue).toBe(5);
-    expect(shortage(state(tiles, short, 320))?.plotsToQueue).toBe(2);
+    expect(shortage(state(tiles, short, 2000))?.plotTown?.free).toBe(5);
+    expect(shortage(state(tiles, short, 2000))?.plotsToQueue).toBe(5);
+    expect(shortage(state(tiles, short, 620))?.plotsToQueue).toBe(2);
     // Short of one plot's manpower: the build row is refused below its cost, so nothing to queue (review of #2881).
     const poor = shortage(state(tiles, short, 10))!;
     expect(poor.plotsToQueue).toBe(0);
-    expect(foodShortageSteps(poor).at(-1)).toEqual({ title: "Farm Plots (5 plots free)", sub: "Need 150 MP · +1 FOOD each" });
+    expect(foodShortageSteps(poor).at(-1)).toEqual({ title: "Farm Plots (5 plots free)", sub: "Need 300 MP · +1 FOOD each" });
     expect(foodShortageHtml(poor, true)).not.toContain("data-hud-v2-food-plots");
     // A queued build already holds its plot.
     const queued = state(tiles, short);
@@ -125,7 +125,7 @@ describe("tracker FOOD shortage", () => {
     expect(steps[0]?.sub).toBe("+1 FOOD · 3 with Hydrogarden");
     // Hyperfeed (agriculture) also adds +1 on every fish tile (review of #2881).
     expect(steps[1]?.sub).toBe("+3 FOOD · 4 tiles out · outside reach");
-    expect(steps.at(-1)?.sub).toBe("150 MP · +1 FOOD each, 3 upgraded · Bryn");
+    expect(steps.at(-1)?.sub).toBe("300 MP · +1 FOOD each, 3 upgraded · Bryn");
   });
 
   it("is one header in Next step, unfolding into the rows", () => {

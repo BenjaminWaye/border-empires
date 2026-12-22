@@ -1,7 +1,7 @@
 // Manpower-branch support-tile build rows (Ancillary Depot, Vivarium) --
 // extracted from client-tile-action-logic.ts (over the 500-line file-size
 // limit) so adding a row there does not grow that file.
-import { ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, VIVARIUM_BIOTA_SLOTS } from "@border-empires/shared";
+import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, VIVARIUM_BIOTA_SLOTS } from "@border-empires/shared";
 import { economicBuildMsForState } from "../client-build-speed/client-build-speed.js";
 import { buildTimeLabel } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structure-upkeep-text.js";
@@ -23,7 +23,7 @@ export type ChainedBuildAvailability = (structureType: ManpowerSupportType, elig
 const ROWS: readonly { type: ManpowerSupportType; id: "build_ancillary_depot" | "build_vivarium"; label: string; techId: string; techName: string; effect: string }[] = [
   {
     type: "ANCILLARY_DEPOT", id: "build_ancillary_depot", label: "Build Ancillary Depot", techId: "organized-supply", techName: "Reserve Custody Cadre",
-    effect: `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap plus +10% of this town's terrain-adjusted base capacity • +35% instead when covered by a Reserve Lattice network`
+    effect: `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap plus +10% of this town's terrain-adjusted base capacity • +${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% instead when covered by a Reserve Lattice network`
   },
   {
     type: "VIVARIUM", id: "build_vivarium", label: "Build Vivarium", techId: "census-records", techName: "Census Office",

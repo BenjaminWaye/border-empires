@@ -104,7 +104,7 @@ describe("buildSnapshotTileDetail nextPopulationTierUpgrade", () => {
       ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } })
       : undefined;
 
-    expect(town?.nextPopulationTierUpgrade?.goldCost).toBe(30);
+    expect(town?.nextPopulationTierUpgrade?.goldCost).toBe(20);
   });
 
   // Review of PR 3356: a Census Hall between two towns serves only one of them
@@ -140,7 +140,7 @@ describe("buildSnapshotTileDetail nextPopulationTierUpgrade", () => {
       const parsed = detail?.townJson ? (JSON.parse(detail.townJson as string) as { nextPopulationTierUpgrade?: { goldCost: number } }) : undefined;
       return parsed?.nextPopulationTierUpgrade?.goldCost;
     };
-    expect(costAt(402)).toBe(30);
+    expect(costAt(402)).toBe(20);
     expect(costAt(404)).toBe(40);
   });
 

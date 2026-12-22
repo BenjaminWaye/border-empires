@@ -44,7 +44,7 @@ describe("buildTownEconomyView", () => {
       townKey: "20,20",
       manufactories: 2,
       ancillaryDepots: 1,
-      hasAncillaryFactory: true,
+      ancillaryFactories: 1,
       clearingHouseInReach: true,
       tradeNexusInReach: false,
       ancillaryFactoriesInReach: 1,

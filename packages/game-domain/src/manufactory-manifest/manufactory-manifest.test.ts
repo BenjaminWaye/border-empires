@@ -11,7 +11,7 @@ describe("Manufactory Manifest compatibility", () => {
       effects: { unlockManufactory: true }
     });
     expect(TECH_REQUIREMENTS_BY_STRUCTURE.MANUFACTORY).toBe("trade");
-    expect(structureCostDefinition("MANUFACTORY")).toMatchObject({ baseGoldCost: 0, manpowerCost: 150 });
+    expect(structureCostDefinition("MANUFACTORY")).toMatchObject({ baseGoldCost: 0, manpowerCost: 600 });
     expect(structureSlotRequirements("MANUFACTORY")).toEqual([{ resource: "FOOD", count: 1 }]);
     expect(techTree.techs.find((tech) => tech.id === "urban-mintworks")?.name).toBe("Imperial Exchange Dossier");
   });

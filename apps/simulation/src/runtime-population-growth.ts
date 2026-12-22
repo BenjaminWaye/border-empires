@@ -9,7 +9,7 @@ import {
   NEARBY_WAR_RADIUS,
   POPULATION_GROWTH_BASE_RATE,
   incubationEngineGrowthMultiplier,
-  SETTLEMENT_GROWTH_RATE_MULT,
+  townSizeGrowthRateMult,
   type DomainTileState
 } from "@border-empires/game-domain";
 import { buildFedTownKeys, hasSupportedStructure } from "./player-update-economy/player-update-economy.js";
@@ -271,7 +271,7 @@ export function tickPopulationGrowth(input: {
       const firstThreeMult = firstThreeKeys.has(tileKey) ? firstThreePopMult : 1;
       const hasLongPeace = !town.nearbyWarLastAt || input.nowMs - town.nearbyWarLastAt >= LONG_PEACE_MS;
       const longPeaceMult = hasLongPeace ? LONG_PEACE_GROWTH_MULT : 1;
-      const settlementRateMult = town.populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : 1;
+      const sizeRateMult = townSizeGrowthRateMult(town.populationTier, town.population);
       const lastTick = input.townLastGrowthTickAtByKey.get(tileKey) ?? input.nowMs;
       const elapsedMinutes = (input.nowMs - lastTick) / 60_000;
       if (elapsedMinutes <= 0) {
@@ -282,7 +282,7 @@ export function tickPopulationGrowth(input: {
       const growthPerMinute =
         town.population *
         POPULATION_GROWTH_BASE_RATE *
-        settlementRateMult *
+        sizeRateMult *
         incubationEngineGrowthMult *
         firstThreeMult *
         longPeaceMult *

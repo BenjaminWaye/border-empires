@@ -101,7 +101,7 @@ describe("manpower structure bonuses (§4.4)", () => {
       await Promise.resolve();
 
       const after = capSnapshotFor(runtime, "player-1")!;
-      expect(after - before).toBe(180);
+      expect(after - before).toBe(630);
     } finally {
       vi.useRealTimers();
     }

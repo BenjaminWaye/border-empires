@@ -15,7 +15,7 @@ export type CensusHallBonusDeps = {
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
 };
 
-// Census Hall (tech-tree redesign): +20,000 population (and cap) per
+// Census Hall (tech-tree redesign): +40,000 population (and cap) per
 // connected city with an active Incubation Engine --
 // network-scoped, recomputed every tick rather than granted once, so
 // losing a connection or a neighbor's Incubation Engine shrinks the bonus back down.

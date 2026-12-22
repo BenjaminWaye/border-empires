@@ -137,7 +137,7 @@ export function reserveLatticeAlreadyInNetworkForPlayer(ctx: RuntimeTownNetworkC
 }
 
 // Census Hall (tech-tree redesign): connected-network Incubation Engine
-// (Incubation Engine) count, for the +20,000 population per connected city bonus.
+// (Incubation Engine) count, for the +40,000 population per connected city bonus.
 export function censusHallConnectedIncubationEngineBonusCountForPlayer(ctx: RuntimeTownNetworkContext, playerId: string, townKey: string): number {
   const player = ctx.players.get(playerId);
   if (!player) return 0;

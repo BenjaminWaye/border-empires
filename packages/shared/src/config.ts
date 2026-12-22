@@ -370,7 +370,7 @@ export const OUTPOST_DEPOT_RADIUS = 5;
 // NEURAL_WORKS_MANPOWER_REGEN_PER_MIN mechanic) — instead it's the enabler of a
 // network-wide bonus: one Neural Works per connected-town network amplifies
 // every Ancillary Depot already in that network, uncapped in count.
-export const ANCILLARY_DEPOT_MANPOWER_CAP_BONUS = 150;
+export const ANCILLARY_DEPOT_MANPOWER_CAP_BONUS = 600;
 export const NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_DEPOT = 0.1;
 export const NEURAL_WORKS_NETWORK_MANPOWER_CAP_PER_ANCILLARY_DEPOT = 300;
 // Chebyshev radius within which a Neural Works boosts outpost muster speed.
@@ -414,7 +414,7 @@ export const NO_WAR_INDUSTRY_ATTACK_VULNERABILITY_MULT = 2.0;
 // --- Tech-tree redesign: new Manpower-branch buildings ---
 // Neural Works's job narrows to Ancillary Factory amplification only (Ancillary
 // Factory/Ancillary Depot amplification moved to Reserve Lattice, below).
-export const ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE = 0.05;
+export const ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE = 300 / 1_440; // 300 manpower a day
 export const NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY = 0.1;
 // Census Directorate monument: +0.1/min manpower regen per Manpower-branch
 // building owned, empire-wide, simple linear count.
@@ -432,9 +432,9 @@ export const INCUBATION_ENGINE_ONGOING_GROWTH_MULT = 1.10;
 // Census Hall: population bonus per connected city with an active Incubation Engine
 // (Incubation Engine) — network-scoped, recomputed live (not a one-time
 // grant), so losing a connection or the neighbor's Incubation Engine shrinks it back.
-export const CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE = 20_000;
+export const CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE = 40_000;
 // Census Hall: cheaper town-tier upgrade cost for the Census Hall's own town.
-export const CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT = 0.75;
+export const CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT = 0.5;
 export const SETTLEMENT_TO_TOWN_POPULATION_MIN = 10_000;
 // The Titanium Levy monument: converts this fraction of currently-banked
 // manpower into an instant one-time army, then freezes empire-wide manpower

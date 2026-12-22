@@ -286,6 +286,7 @@ describe("town support tile actions", () => {
     const clientState = createInitialState();
     clientState.me = "me";
     clientState.gold = 500;
+    clientState.manpower = 600;
     clientState.techIds = ["trade"];
     // §5 (resource slots): MANUFACTORY needs a free FOOD slot at build time now
     // that the old FOOD stockpile check is retired (Step 5 item 4 Slice A).

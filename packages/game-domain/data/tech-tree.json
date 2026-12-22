@@ -72,7 +72,7 @@
       "tier": 1,
       "branch": "manpower",
       "name": "Reserve Custody Cadre",
-      "description": "Imported custody specialists who process subdued bodies into the House's manpower reserve. Unlocks the Ancillary Depot (+150 Manpower cap).",
+      "description": "Imported custody specialists who process subdued bodies into the House's manpower reserve. Unlocks the Ancillary Depot (+600 Manpower cap).",
       "cost": {
         "gold": 10
       },
@@ -417,7 +417,7 @@
       "tier": 2,
       "branch": "manpower",
       "name": "Reserve Lattice Module",
-      "description": "AFC module: the assembly machinery behind the House's largest manpower reserve. Unlocks Reserve Lattice (+150 cap and +35% terrain-adjusted base capacity).",
+      "description": "AFC module: the assembly machinery behind the House's largest manpower reserve. Unlocks Reserve Lattice (+600 cap per Ancillary Depot and +35% terrain-adjusted base capacity).",
       "prereqIds": [
         "organized-supply"
       ],
@@ -435,7 +435,7 @@
       "tier": 2,
       "branch": "manpower",
       "name": "Ancillary Control Core",
-      "description": "AFC module: the sealed neural-control and command apparatus that turns subdued bodies into AI-directed ancillaries. Unlocks Ancillary Factory (+0.05 Manpower/min).",
+      "description": "AFC module: the sealed neural-control and command apparatus that turns subdued bodies into AI-directed ancillaries. Unlocks Ancillary Factory (+300 Manpower/day each).",
       "prereqIds": [
         "organized-supply"
       ],
