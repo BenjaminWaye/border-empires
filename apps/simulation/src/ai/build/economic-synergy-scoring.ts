@@ -90,6 +90,9 @@ const DEPOT_SCORE_MAX = 150;
 const DEPOT_GAIN_REFERENCE = 300;
 const FACTORY_SCORE_MAX = 160;
 const FACTORY_STANDALONE_REGEN = ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE;
+// Tuned against the coin chain, so it does not follow the yields: a standalone
+// Factory at full need scores ~117, above a focused Manufactory.
+const FACTORY_STANDALONE_SHARE = 0.6 + 0.4 / 3;
 const NEURAL_WORKS_REGEN_PER_FACTORY = NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY;
 // Three factories in reach is a full-value Neural Works.
 const NEURAL_WORKS_GAIN_REFERENCE = 3 * NEURAL_WORKS_REGEN_PER_FACTORY;
@@ -181,8 +184,7 @@ const manpowerCandidates = (town: TownEconomyEntry, needVector: NeedVector): Syn
 
   if (throughput > 0) {
     const factoryGain = FACTORY_STANDALONE_REGEN + (town.neuralWorksInReach ? NEURAL_WORKS_REGEN_PER_FACTORY : 0);
-    const fullValue = FACTORY_STANDALONE_REGEN + NEURAL_WORKS_REGEN_PER_FACTORY;
-    out.push({ type: "ANCILLARY_FACTORY", score: FACTORY_SCORE_MAX * throughput * (0.6 + 0.4 * (factoryGain / fullValue)), gain: factoryGain });
+    out.push({ type: "ANCILLARY_FACTORY", score: FACTORY_SCORE_MAX * throughput * (town.neuralWorksInReach ? 1 : FACTORY_STANDALONE_SHARE), gain: factoryGain });
     if (!town.neuralWorksInReach && town.ancillaryFactoriesInReach >= AMPLIFIER_MIN_TARGETS) {
       const gain = NEURAL_WORKS_REGEN_PER_FACTORY * town.ancillaryFactoriesInReach;
       out.push({ type: "NEURAL_WORKS", score: FACTORY_SCORE_MAX * throughput * clamp01(gain / NEURAL_WORKS_GAIN_REFERENCE), gain });

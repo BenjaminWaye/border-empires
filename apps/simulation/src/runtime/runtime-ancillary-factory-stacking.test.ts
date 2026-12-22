@@ -51,6 +51,9 @@ const buildFactoryAt = async (runtime: SimulationRuntime, x: number, y: number, 
   await Promise.resolve();
 };
 
+const regenPerDay = (runtime: SimulationRuntime): number =>
+  (runtime.exportPlayerDebugSnapshot().find((player) => player.id === "player-1")?.manpowerRegenPerMinute ?? 0) * 1_440;
+
 const factories = (runtime: SimulationRuntime) =>
   runtime.exportState().tiles.filter((tile) => tile.economicStructureJson?.includes("ANCILLARY_FACTORY")).length;
 
@@ -63,9 +66,11 @@ describe("Ancillary Factory stacking", () => {
     try {
       const runtime = runtimeWithOneTown();
       const seen = collectEvents(runtime);
+      const before = regenPerDay(runtime);
       for (const [i, [x, y]] of targets.entries()) await buildFactoryAt(runtime, x, y, i + 1);
       expect(seen.filter((event) => event.eventType === "COMMAND_REJECTED")).toEqual([]);
       expect(factories(runtime)).toBe(3);
+      expect(regenPerDay(runtime) - before).toBeCloseTo(900, 0);
     } finally {
       vi.useRealTimers();
     }

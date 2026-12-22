@@ -1001,7 +1001,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "census-records")
                   ? "Requires Census Bureau"
                   : missingResourceSlotReason(state, "CENSUS_HALL") ?? "Unavailable",
-            `${deps.structureCostText("CENSUS_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "CENSUS_HALL"))} • +25% town growth${upkeepSuffixFor("CENSUS_HALL")}`
+            `${deps.structureCostText("CENSUS_HALL")} • ${buildTimeLabel(economicBuildMsForState(state, "CENSUS_HALL"))} • +40,000 population per connected Incubation Engine • −50% town upgrade cost${upkeepSuffixFor("CENSUS_HALL")}`
           )
         )
       });
@@ -1039,7 +1039,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "ledger-keeping")
                   ? "Requires Double-Entry Ledgers"
                   : missingResourceSlotReason(state, "TRADE_NEXUS") ?? "Unavailable",
-            `${deps.structureCostText("TRADE_NEXUS")} • ${buildTimeLabel(economicBuildMsForState(state, "TRADE_NEXUS"))} • +25% connected-town bonus${upkeepSuffixFor("TRADE_NEXUS")}`
+            `${deps.structureCostText("TRADE_NEXUS")} • ${buildTimeLabel(economicBuildMsForState(state, "TRADE_NEXUS"))} • +50/40/30% town coin for the first 3 connected towns${upkeepSuffixFor("TRADE_NEXUS")}`
           )
         )
       });

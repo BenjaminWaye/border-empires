@@ -85,6 +85,7 @@ const STRUCTURE_COST_DEFINITIONS: Record<BuildableStructureType, StructureCostDe
   // investment; see "Support building prices" in
   // docs/product/resource-and-manpower-economy.md.
   HYDROGARDEN: { baseGoldCost: 0, manpowerCost: 160, resourceCost: { resource: "FOOD", amount: 20 } },
+  // Hydroworks kept its price; only the buildings in that table changed.
   HYDROWORKS: { baseGoldCost: 0, manpowerCost: 80, resourceCost: { resource: "FOOD", amount: 20 } },
   // Farm Plot (docs/farm-plot-plan.md): manpower-only food on a town's support
   // ring. Its Hydrogarden Plot upgrade charges the

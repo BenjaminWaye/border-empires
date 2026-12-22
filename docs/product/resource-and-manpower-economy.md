@@ -127,8 +127,10 @@ player may pour everything into one city. Prices are manpower.
 | High-yield slot converters | 600 | unchanged |
 | Hydrogarden (tile or plot), refineries, Incubation Engine | 160 | unchanged |
 
-The network boosters kept their strength because they multiply buildings that
-already got stronger. Neural Works counts every factory copy in its network, not one per town.
+The four network boosters (Neural Works, Reserve Lattice, Clearing House, Trade
+Nexus) cost twice as much for the same strength; stronger versions were judged
+overboard. Hydroworks (80) and the other buildings not listed keep their price.
+Neural Works counts every factory copy in its network, not one per town.
 
 **Growth by size:** towns with 100,000 people or more grow at half rate
 (`townSizeGrowthRateMult`). It reads population, not tier, so putting off the

@@ -124,10 +124,10 @@ Current resource/casting rules follow the [gameplay reference](game-mechanics.md
 
 ## Manpower
 
-- **Reserve Custody Cadre** — imported custody specialists; unlocks Ancillary Depot (+150 Manpower cap).
+- **Reserve Custody Cadre** — imported custody specialists; unlocks Ancillary Depot (+600 Manpower cap).
 - **Incubation Corps** — imported biological/medical contingent; unlocks Incubation Engine.
 - **Census Office** — imported census administrators and systems; unlocks Census Hall.
-- **Ancillary Control Core** — AFC module; unlocks Ancillary Factory (+0.05 Manpower/min).
+- **Ancillary Control Core** — AFC module; unlocks Ancillary Factory (+300 Manpower/day).
 - **Reserve Lattice Module** — AFC module; unlocks Reserve Lattice (+600 cap and +35% terrain-adjusted base capacity; former Reserve Lattice stats).
 - **Neural Assembly Core** — AFC module; unlocks Neural Works (+0.1 Manpower/min per Ancillary Factory in its connected town network).
 - **Population Registry Dossier** — Census Directorate project.

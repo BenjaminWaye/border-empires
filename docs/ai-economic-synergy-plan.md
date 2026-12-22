@@ -140,7 +140,7 @@ entries; without one the old scoring is unchanged.
 | Trade Nexus | none in reach; ≥ 1 connected town | `ladder(connected) × manufactoryMult × baseGoldWeight × (1 + connected)` | coin |
 | Ancillary Depot | `MANPOWER_CEILING` > 0 | `600 + baseCap × (RL ? 0.35 : 0.10)` | `150 × ceiling × (0.5 + 0.5 × gain/300)` |
 | Reserve Lattice | none in reach; ≥ 2 Depots in reach | `0.25 × baseCap × depotsInReach` | `150 × ceiling × min(1, gain/300)` |
-| Ancillary Factory | `MANPOWER_THROUGHPUT` > 0 | `300/1440 + (NW ? 0.1 : 0)` | `160 × throughput × (0.6 + 0.4 × gain/full)`, full = 300/1440 + 0.1 |
+| Ancillary Factory | `MANPOWER_THROUGHPUT` > 0 | `300/1440 + (NW ? 0.1 : 0)` | `160 × throughput × (NW ? 1 : 0.73)` |
 | Neural Works | none in reach; ≥ 2 Factories in reach | `0.10 × factoriesInReach` | `160 × throughput × min(1, gain/0.3)` |
 
 Coin score = `54 + 96 × min(1, gain) × (0.5 + 0.5 × GOLD need)`: the floor is
