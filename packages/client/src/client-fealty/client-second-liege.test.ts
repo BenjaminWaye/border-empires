@@ -29,6 +29,7 @@ const dock = (state: ReturnType<typeof stateWith>) => {
   return { send, root, accept: () => root.querySelector<HTMLButtonElement>('[data-offer-action="accept"]')! };
 };
 
+let closeList: (() => void) | undefined;
 const list = (state: ReturnType<typeof stateWith>) => {
   document.body.innerHTML = `<div id="${SCREEN_HOST_ID}"></div>`;
   const send = vi.fn(() => true);
@@ -37,8 +38,9 @@ const list = (state: ReturnType<typeof stateWith>) => {
     setActivePanel: vi.fn(), actionFlow: { hideTileActionMenu: vi.fn() }, ownerColor: () => "#888888"
   } as unknown as HudV2Deps;
   openScreen(deps, "diplomacy");
+  closeList = () => closeScreen(deps);
   const accept = () => document.querySelector<HTMLElement>("[data-v2-dip-accept]")!;
-  return { send, root: document.getElementById(SCREEN_HOST_ID)!, accept, tap: () => screenClick(deps, accept()), close: () => closeScreen(deps) };
+  return { send, root: document.getElementById(SCREEN_HOST_ID)!, accept, tap: () => screenClick(deps, accept()) };
 };
 
 beforeEach(() => {
@@ -46,6 +48,8 @@ beforeEach(() => {
   vi.setSystemTime(1_000_000);
 });
 afterEach(() => {
+  closeList?.();
+  closeList = undefined;
   // Past any armed tap, so one test never confirms another's.
   vi.setSystemTime(9_000_000);
   vi.useRealTimers();
@@ -66,23 +70,21 @@ describe("accepting a demand for fealty while already sworn", () => {
   });
 
   it("names your liege in the Diplomacy list and needs a second tap", () => {
-    const { send, root, accept, tap, close } = list(stateWith());
+    const { send, root, accept, tap } = list(stateWith());
     expect(root.textContent).toContain(NOTE);
     tap();
     expect(send).not.toHaveBeenCalledWith(ACCEPT, expect.any(String));
     expect(accept().textContent).toBe("Confirm");
     tap();
     expect(send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
-    close();
   });
 
   it("disarms the Diplomacy list's Accept when the second tap comes too late", () => {
-    const { send, tap, close } = list(stateWith());
+    const { send, tap } = list(stateWith());
     tap();
     vi.setSystemTime(1_000_000 + CONFIRM_WINDOW_MS + 1);
     tap();
     expect(send).not.toHaveBeenCalledWith(ACCEPT, expect.any(String));
-    close();
   });
 
   it("warns once the bond arrives while the offer is already on the dock", () => {
@@ -107,6 +109,5 @@ describe("accepting a demand for fealty while already sworn", () => {
     expect(inList.root.textContent).not.toContain("Already sworn");
     inList.tap();
     expect(inList.send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
-    inList.close();
   });
 });
