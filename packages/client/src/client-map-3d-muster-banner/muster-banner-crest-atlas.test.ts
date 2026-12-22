@@ -1,13 +1,12 @@
-import { CREST_COSMETIC_IDS, WAYSTATION_DROP_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
+import { CREST_COSMETIC_IDS, WAYSTATION_DROP_COSMETIC_IDS } from "@border-empires/shared";
 import { DataTexture } from "three";
 import { describe, expect, it } from "vitest";
 
-import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-art.js";
-import { BANNER_CREST_ORDER, bannerCrestIndex, createBannerCrestAtlas, CREST_ATLAS_COLUMNS, FIRST_GILDED_CREST_INDEX, CREST_ATLAS_ROWS, crestAtlasCell, fillCrestAtlasCells } from "./muster-banner-crest-atlas.js";
+import { isPrismCrest } from "../client-house-crest/client-house-crest-art.js";
+import { BANNER_CREST_ORDER, bannerCrestIndex, createBannerCrestAtlas, CREST_ATLAS_COLUMNS, FIRST_PRISM_CREST_INDEX, CREST_ATLAS_ROWS, crestAtlasCell, fillCrestAtlasCells } from "./muster-banner-crest-atlas.js";
 import { createMusterBannerClothMaterials } from "./muster-banner-cloth-material.js";
-import { bannerCrestGemGlsl, crestGemColor } from "./muster-banner-crest-gems.js";
 
-const GILDED_IDS = CREST_COSMETIC_IDS.filter(hasGildedArt);
+const PRISM_IDS = CREST_COSMETIC_IDS.filter(isPrismCrest);
 const WAYSTATION_CRESTS = CREST_COSMETIC_IDS.filter((id) => (WAYSTATION_DROP_COSMETIC_IDS as readonly string[]).includes(id));
 
 describe("banner crest atlas", () => {
@@ -66,24 +65,26 @@ describe("banner crest atlas", () => {
     expect(fragment).not.toContain("float cell = max(crest - 1.0, 0.0);");
   });
 
-  it("stitches gilded crests, and only them, in gold thread with a glint", () => {
-    expect(FIRST_GILDED_CREST_INDEX).toBe(bannerCrestIndex(GILDED_IDS[0]));
-    for (const id of GILDED_IDS) expect(bannerCrestIndex(id)).toBeGreaterThanOrEqual(FIRST_GILDED_CREST_INDEX);
-    expect(bannerCrestIndex("crest-hammer")).toBeLessThan(FIRST_GILDED_CREST_INDEX);
+  it("stitches Prism crests, and only them, in shimmering prism thread", () => {
+    expect(FIRST_PRISM_CREST_INDEX).toBe(bannerCrestIndex(PRISM_IDS[0]));
+    for (const id of PRISM_IDS) expect(bannerCrestIndex(id)).toBeGreaterThanOrEqual(FIRST_PRISM_CREST_INDEX);
+    expect(bannerCrestIndex("crest-hammer")).toBeLessThan(FIRST_PRISM_CREST_INDEX);
     const fragment = compiledFragment();
-    expect(fragment).toContain(`float gilded = hasCrest * step(${FIRST_GILDED_CREST_INDEX}.0 - 0.5, vBannerCrest);`);
+    expect(fragment).toContain(`float prism = hasCrest * step(${FIRST_PRISM_CREST_INDEX}.0 - 0.5, vBannerCrest);`);
+    expect(fragment).toContain("vec3 crestThread = mix(BANNER_CREST_THREAD, prismThread, prism);");
     expect(fragment).toContain("diffuseColor.rgb = mix(diffuseColor.rgb, crestThread, device * hasCrest);");
+    expect(fragment).not.toMatch(/gilded|bannerCrestGem/);
   });
 
-  // The waystation crests are paid but plain: they follow the gilded ones in
-  // the catalogue, yet must stitch in the banner's own thread like a free crest.
-  it("stitches the waystation crests plainly, below the gilded range", () => {
+  // The waystation crests are paid but not Prism: they follow the Prism ones in
+  // the catalogue, yet must stitch in pale thread like a free crest.
+  it("stitches the waystation crests in pale thread, below the Prism range", () => {
     expect(WAYSTATION_CRESTS).toHaveLength(6);
     for (const id of WAYSTATION_CRESTS) {
       expect(bannerCrestIndex(id)).toBeGreaterThan(0);
-      expect(bannerCrestIndex(id)).toBeLessThan(FIRST_GILDED_CREST_INDEX);
+      expect(bannerCrestIndex(id)).toBeLessThan(FIRST_PRISM_CREST_INDEX);
     }
-    expect(BANNER_CREST_ORDER.slice(FIRST_GILDED_CREST_INDEX - 1)).toEqual(GILDED_IDS);
+    expect(BANNER_CREST_ORDER.slice(FIRST_PRISM_CREST_INDEX - 1)).toEqual(PRISM_IDS);
     expect([...BANNER_CREST_ORDER].sort()).toEqual([...CREST_COSMETIC_IDS].sort());
   });
 
@@ -106,16 +107,11 @@ describe("banner crest atlas", () => {
     expect(painted).toEqual([]);
   });
 
-  it("glows each gilded crest in its own stone's colour, and no free one", () => {
-    const colours = new Set(GILDED_IDS.map((id) => crestGemColor(id).join()));
-    expect(colours.size).toBeGreaterThanOrEqual(6);
-    const glsl = bannerCrestGemGlsl();
-    for (const id of GILDED_IDS) expect(glsl).toContain(`if (slot == ${bannerCrestIndex(id)}.0)`);
-    for (const id of ["crest-hammer", ...WAYSTATION_CRESTS] as CrestCosmeticId[]) expect(glsl).not.toContain(`if (slot == ${bannerCrestIndex(id)}.0)`);
+  it("lights only a Prism crest's thread, so it shimmers on a dark map", () => {
     const { cloth } = createMusterBannerClothMaterials();
     const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: "#include <common>\n#include <beginnormal_vertex>\n#include <begin_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>" };
     cloth.onBeforeCompile(shader as never, undefined as never);
-    expect(shader.fragmentShader).toContain("gBannerGlow = gilded * crestGem");
+    expect(shader.fragmentShader).toContain("gBannerGlow = prism * prismThread * device");
     expect(shader.fragmentShader).toContain("totalEmissiveRadiance += gBannerGlow;");
   });
 });

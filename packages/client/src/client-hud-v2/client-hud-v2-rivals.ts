@@ -82,7 +82,7 @@ const stanceLabelHtml = (label: string): string => {
 export const rivalsHtml = (input: RivalInput): string => {
   const { shown, hidden } = rivalTokens(input);
   const items = shown.map((t) => `<button type="button" class="hud-v2-rival hud-v2-rival-${t.stance}" data-hud-v2-diplomacy="${esc(t.id)}" aria-label="${esc(t.name)}, ${esc(t.label.toLowerCase())}" title="${esc(t.name)} · ${esc(stanceTitle(t.label))}">
-      <span class="hud-v2-rival-token" style="background:${esc(t.color)}">${emblemFaceHtml(t.initial, t.crest)}</span>
+      <span class="hud-v2-rival-token house-emblem">${emblemFaceHtml(t.initial, t.crest, t.color)}</span>
       <span class="hud-v2-rival-name">${esc(t.name)}</span><span class="hud-v2-rival-stance">${stanceLabelHtml(t.label)}</span>
     </button>`).join("");
   const more = hidden > 0 ? `<button type="button" class="hud-v2-rival-more" data-hud-v2-open="diplomacy" aria-label="All empires you've met">+${hidden}</button>` : "";

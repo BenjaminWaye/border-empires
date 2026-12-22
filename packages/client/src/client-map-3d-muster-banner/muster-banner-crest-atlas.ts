@@ -2,10 +2,11 @@ import { CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared
 import { CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, type Texture } from "three";
 
 import { loadCrestImage } from "../client-house-crest/client-crest-image.js";
-import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-art.js";
+import { isPrismCrest } from "../client-house-crest/client-house-crest-art.js";
 
 // House crests for the muster banner's cloth (muster-banner-cloth-material.ts).
-// Every crest is rasterised once into one atlas: red is the crest, green the
+// Every crest is rasterised once into one atlas as a patch: its device inside
+// the insignia's cut-corner outline (client-crest-image.ts). Red is the patch, green the
 // crest grown by a few pixels, so the shader can stitch a dark outline round
 // it like the standard cog's, and blue fills the whole cell once its crest has
 // been painted. `aBannerCrest` per instance picks the cell: 0 means no crest
@@ -14,13 +15,13 @@ import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-ar
 // image fails twice -- the flag keeps its cog or sun, never a blank patch.
 
 /**
- * Every crest in atlas order: the plain ones (free and waystation) in
- * catalogue order, then the gilded ones, so the shader can tell a gilded
- * crest by its index alone (FIRST_GILDED_CREST_INDEX).
+ * Every crest in atlas order: the free and waystation ones in catalogue
+ * order, then the Prism ones, so the shader can tell a Prism crest by its
+ * index alone (FIRST_PRISM_CREST_INDEX).
  */
 export const BANNER_CREST_ORDER: readonly CrestCosmeticId[] = [
-  ...CREST_COSMETIC_IDS.filter((id) => !hasGildedArt(id)),
-  ...CREST_COSMETIC_IDS.filter((id) => hasGildedArt(id))
+  ...CREST_COSMETIC_IDS.filter((id) => !isPrismCrest(id)),
+  ...CREST_COSMETIC_IDS.filter((id) => isPrismCrest(id))
 ];
 
 export const CREST_ATLAS_COLUMNS = 4;
@@ -30,8 +31,8 @@ const CELL = 128;
 const GLYPH = 104;
 const OUTLINE_PX = 7;
 
-/** The first `aBannerCrest` value of a gilded crest: the shader stitches those in gold. Gilded crests come last in BANNER_CREST_ORDER. */
-export const FIRST_GILDED_CREST_INDEX = BANNER_CREST_ORDER.findIndex((id) => hasGildedArt(id)) + 1;
+/** The first `aBannerCrest` value of a Prism crest: the shader stitches those in prism thread. Prism crests come last in BANNER_CREST_ORDER. */
+export const FIRST_PRISM_CREST_INDEX = BANNER_CREST_ORDER.findIndex((id) => isPrismCrest(id)) + 1;
 
 /** `aBannerCrest` value for an owner's crest: 0 for none. */
 export const bannerCrestIndex = (crest: CrestCosmeticId | undefined): number =>
@@ -115,7 +116,7 @@ export const createBannerCrestAtlas = (): BannerCrestAtlas => {
   texture.magFilter = LinearFilter;
   let disposed = false;
   if (ctx) {
-    void fillCrestAtlasCells((id) => loadCrestImage(id, "#ff0000"), (image, { column, row }) => {
+    void fillCrestAtlasCells((id) => loadCrestImage(id, "#ff0000", "patch"), (image, { column, row }) => {
       if (disposed) return;
       paintCell(ctx, image, column, row);
       ctx.globalCompositeOperation = "source-over";

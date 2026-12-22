@@ -8,7 +8,6 @@ import type { CrestCosmeticId } from "@border-empires/shared";
 
 import type { ClientState } from "../client-state/client-state.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
-import { esc } from "../client-house-crest/client-crest-escape.js";
 import { setProfileEditOpen } from "../client-hud/client-hud-profile-edit-overlay.js";
 
 export type ProfileCrestFields = { crest?: CrestCosmeticId | undefined; editable?: boolean };
@@ -20,7 +19,7 @@ export const profileCrestFields = (state: Pick<ClientState, "playerCosmetics">, 
 });
 
 export const profileCrestHtml = (input: { name: string; color: string } & ProfileCrestFields): string => {
-  const emblem = `<span class="v2p-crest" style="background:${esc(input.color)}" aria-hidden="true">${emblemFaceHtml(emblemInitial(input.name), input.crest)}</span>`;
+  const emblem = `<span class="v2p-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(input.name), input.crest, input.color)}</span>`;
   if (!input.editable) return emblem;
   return `<button type="button" class="v2p-crest-edit" data-v2-edit-profile title="Change your name, colour and crest">${emblem}<span class="v2p-crest-change">Edit crest</span></button>`;
 };

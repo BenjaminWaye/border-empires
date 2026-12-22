@@ -62,14 +62,14 @@ describe("crest moment layer", () => {
     return { host, layer, projection };
   };
 
-  it("raises a gilded crest over the tile its House took, in its emblem, with a burst of its stone", () => {
+  it("raises a Prism crest over the tile its House took, in its insignia, with a burst of its accent", () => {
     const { host, layer, projection } = setup("crest-phoenix");
     noteCaptureForCrestMoment(5, 5, "p1", freshHold(Date.now()));
     layer.render(projection);
     const moment = host.querySelector(".crest-moment");
     expect(moment).not.toBeNull();
-    expect(moment?.querySelector(".crest-moment-emblem .is-gilded")).not.toBeNull();
-    expect(moment?.querySelector(".crest-moment-burst")?.getAttribute("style")).toContain("--moment-stone:rgb(228,34,58)");
+    expect(moment?.querySelector(".crest-moment-emblem svg.house-insignia.is-prism")).not.toBeNull();
+    expect(moment?.querySelector(".crest-moment-burst")?.getAttribute("style")).toContain("--moment-stone:rgb(255,106,120)");
   });
 
   it("shows nothing for a free crest", () => {

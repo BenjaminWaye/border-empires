@@ -1,7 +1,7 @@
 import { CAPTURE_HOLD_MS } from "@border-empires/shared";
 
-// Crest moments: when a House takes a tile, its gilded (paid) crest rises
-// over the tile and blazes in its stone's colour, seen by everyone watching
+// Crest moments: when a House takes a tile, its Prism (paid) crest rises
+// over the tile and blazes in its accent colour, seen by everyone watching
 // that ground -- the attacker, and the rival who just lost it
 // (client-crest-moment-layer.ts draws them). Cosmetic only: it says nothing
 // the map does not already show.

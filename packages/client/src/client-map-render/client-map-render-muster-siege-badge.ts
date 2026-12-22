@@ -17,16 +17,17 @@ import type { CrestCosmeticId } from "@border-empires/shared";
 
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { crestImage } from "../client-house-crest/client-crest-image.js";
-import { hasGildedArt } from "../client-house-crest/client-house-crest-gilded-art.js";
+import { isPrismCrest } from "../client-house-crest/client-house-crest-art.js";
+import { AETHER_CYAN } from "../client-house-crest/client-house-crest-prism.js";
 import { drawWaystationPennantMark } from "./client-map-render-muster-pennant-marks.js";
 
 /** Below this tile size the crest on the pennant would be a smudge, so it is left off. */
 export const CREST_MIN_TILE_PX = 48;
 
 const drawPennantCrest = (ctx: CanvasRenderingContext2D, crest: CrestCosmeticId, poleX: number, top: number, radius: number): boolean => {
-  // A gilded crest is drawn in gold on the 2D pennant too, as it is in the HUD and stitched in gold thread in 3D.
-  // Every other crest (free or waystation) is plain white, like the 3D banner's thread.
-  const image = crestImage(crest, hasGildedArt(crest) ? "#f5c754" : "#ffffff");
+  // The crest's device in a bold line (client-crest-image.ts): a Prism crest in aether cyan, the
+  // colour of its foil and its shimmering thread in 3D; every other crest (free or waystation) in white.
+  const image = crestImage(crest, isPrismCrest(crest) ? AETHER_CYAN : "#ffffff");
   if (!image) return false;
   const side = radius * 0.5;
   ctx.save();
