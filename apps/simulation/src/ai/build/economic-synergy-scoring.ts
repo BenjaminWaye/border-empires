@@ -7,9 +7,9 @@
 // 1st–3rd connected town). These multiply, so the right order is what makes a
 // coin economy.
 //
-// Manpower engine: Ancillary Depot (stacks per town; +150 cap + 10% of the
+// Manpower engine: Ancillary Depot (stacks per town; +600 cap + 10% of the
 // town's base cap each, 35% with a Reserve Lattice in reach), Reserve Lattice,
-// Ancillary Factory (one per town; +0.05 manpower/min, +0.10 more inside a
+// Ancillary Factory (stacks per town; 300 manpower/day, 144 more inside a
 // Neural Works network) and Neural Works. Vivarium (stacks per town; each
 // covers one of the town's sedative biota slots) is proposed only where the
 // town is short of biota, i.e. unruly and giving a smaller tier's manpower.
@@ -27,7 +27,15 @@ import {
   MANUFACTORY_GOLD_PRODUCTION_BONUS,
   MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE
 } from "@border-empires/game-domain";
-import { VIVARIUM_BIOTA_SLOTS, type EconomicStructureType } from "@border-empires/shared";
+import {
+  ANCILLARY_DEPOT_BASE_CAP_SHARE,
+  ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE,
+  ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE,
+  NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY,
+  VIVARIUM_BIOTA_SLOTS,
+  type EconomicStructureType
+} from "@border-empires/shared";
+import { CONNECTED_TOWN_COIN_STEPS } from "../../economy-network/economy-network-connected-town-bonus.js";
 import type { NeedVector } from "./build-need-vector.js";
 import type { TownEconomyEntry } from "./town-economy-view.js";
 
@@ -81,10 +89,14 @@ const COIN_GAIN_REFERENCE = 1;
 const DEPOT_SCORE_MAX = 150;
 const DEPOT_GAIN_REFERENCE = 300;
 const FACTORY_SCORE_MAX = 160;
-const FACTORY_STANDALONE_REGEN = 0.05;
-const NEURAL_WORKS_REGEN_PER_FACTORY = 0.1;
-const NEURAL_WORKS_GAIN_REFERENCE = 0.3;
-const RESERVE_LATTICE_DEPOT_LIFT = 0.25;
+const FACTORY_STANDALONE_REGEN = ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE;
+// Tuned against the coin chain, so it does not follow the yields: a standalone
+// Factory at full need scores ~117, above a focused Manufactory.
+const FACTORY_STANDALONE_SHARE = 0.6 + 0.4 / 3;
+const NEURAL_WORKS_REGEN_PER_FACTORY = NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY;
+// Three factories in reach is a full-value Neural Works.
+const NEURAL_WORKS_GAIN_REFERENCE = 3 * NEURAL_WORKS_REGEN_PER_FACTORY;
+const RESERVE_LATTICE_DEPOT_LIFT = ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE - ANCILLARY_DEPOT_BASE_CAP_SHARE;
 // An unruly town gives a smaller tier's manpower (a Monumental City with no biota
 // gives a Town's), so a Vivarium where it is short is a strong manpower move:
 // it ranks with the Depot, below the food-crisis Hydrogarden/Incubation Engine.
@@ -97,7 +109,7 @@ const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
 /** connectedTownBonusForPlayer's base ladder, without tech step bonuses. */
 export const connectedTownBonusFor = (connectedTownCount: number): number =>
-  [0.5, 0.4, 0.3].slice(0, Math.max(0, Math.min(3, connectedTownCount))).reduce((sum, step) => sum + step, 0);
+  CONNECTED_TOWN_COIN_STEPS.slice(0, Math.max(0, Math.min(3, connectedTownCount))).reduce((sum, step) => sum + step, 0);
 
 export const averageManufactoriesPerTown = (view: readonly TownEconomyEntry[]): number =>
   view.length === 0 ? 0 : view.reduce((sum, entry) => sum + entry.manufactories, 0) / view.length;
@@ -171,11 +183,8 @@ const manpowerCandidates = (town: TownEconomyEntry, needVector: NeedVector): Syn
   }
 
   if (throughput > 0) {
-    if (!town.hasAncillaryFactory) {
-      const gain = FACTORY_STANDALONE_REGEN + (town.neuralWorksInReach ? NEURAL_WORKS_REGEN_PER_FACTORY : 0);
-      const fullValue = FACTORY_STANDALONE_REGEN + NEURAL_WORKS_REGEN_PER_FACTORY;
-      out.push({ type: "ANCILLARY_FACTORY", score: FACTORY_SCORE_MAX * throughput * (0.6 + 0.4 * (gain / fullValue)), gain });
-    }
+    const factoryGain = FACTORY_STANDALONE_REGEN + (town.neuralWorksInReach ? NEURAL_WORKS_REGEN_PER_FACTORY : 0);
+    out.push({ type: "ANCILLARY_FACTORY", score: FACTORY_SCORE_MAX * throughput * (town.neuralWorksInReach ? 1 : FACTORY_STANDALONE_SHARE), gain: factoryGain });
     if (!town.neuralWorksInReach && town.ancillaryFactoriesInReach >= AMPLIFIER_MIN_TARGETS) {
       const gain = NEURAL_WORKS_REGEN_PER_FACTORY * town.ancillaryFactoriesInReach;
       out.push({ type: "NEURAL_WORKS", score: FACTORY_SCORE_MAX * throughput * clamp01(gain / NEURAL_WORKS_GAIN_REFERENCE), gain });

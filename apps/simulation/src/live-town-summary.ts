@@ -10,7 +10,7 @@ import {
   POPULATION_GROWTH_BASE_RATE,
   incubationEngineGrowthMultiplier,
   SETTLEMENT_BASE_GOLD_PER_MIN,
-  SETTLEMENT_GROWTH_RATE_MULT,
+  townSizeGrowthRateMult,
   TOWN_BASE_GOLD_PER_MIN,
   TOWN_MODIFIER_AGGREGATE_TYPES,
   townModifierTotalsFromCounts
@@ -362,7 +362,7 @@ export const buildTownSummary = (
       ? 0
       : population *
         POPULATION_GROWTH_BASE_RATE *
-        (populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : 1) *
+        townSizeGrowthRateMult(populationTier, population) *
         incubationEngineGrowthMult *
         firstThreeTownPopGrowthMult *
         (hasLongPeace ? LONG_PEACE_GROWTH_MULT : 1) *

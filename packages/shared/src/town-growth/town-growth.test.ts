@@ -56,11 +56,11 @@ describe("town growth", () => {
   // Playtest Run 7: the server charged 25% less with a Census Hall but every
   // quote showed the raw price.
   it("quotes the Census Hall discount the server charges", () => {
-    expect(nextTownGrowthUpgrade("TOWN", 120_000, true)?.goldCost).toBe(30);
-    expect(nextTownGrowthUpgrade("CITY", 1_200_000, true)?.goldCost).toBe(60);
-    expect(nextTownGrowthUpgrade("GREAT_CITY", 6_000_000, true)?.goldCost).toBe(120);
+    expect(nextTownGrowthUpgrade("TOWN", 120_000, true)?.goldCost).toBe(20);
+    expect(nextTownGrowthUpgrade("CITY", 1_200_000, true)?.goldCost).toBe(40);
+    expect(nextTownGrowthUpgrade("GREAT_CITY", 6_000_000, true)?.goldCost).toBe(80);
     expect(nextTownGrowthUpgrade("SETTLEMENT", 10_000, true)?.goldCost).toBe(townTierUpgradeGoldCost("TOWN", true));
-    expect(townTierUpgradeGoldCost("TOWN", true)).toBe(15);
+    expect(townTierUpgradeGoldCost("TOWN", true)).toBe(10);
     expect(nextTownGrowthUpgrade("GREAT_CITY", 6_000_000, false)?.goldCost).toBe(160);
   });
 });

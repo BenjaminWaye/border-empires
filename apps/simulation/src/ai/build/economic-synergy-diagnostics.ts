@@ -32,7 +32,7 @@ export const summarizeTownEconomy = (view: readonly TownEconomyEntry[]): Economi
   for (const town of view) {
     summary.manufactories += town.manufactories;
     summary.ancillaryDepots += town.ancillaryDepots;
-    if (town.hasAncillaryFactory) summary.ancillaryFactories += 1;
+    summary.ancillaryFactories += town.ancillaryFactories;
     if (town.connectedTownCount > 0) summary.connectedTowns += 1;
     if (town.tradeNexusInReach) summary.townsWithTradeNexusInReach += 1;
     if (town.clearingHouseInReach) summary.townsWithClearingHouseInReach += 1;

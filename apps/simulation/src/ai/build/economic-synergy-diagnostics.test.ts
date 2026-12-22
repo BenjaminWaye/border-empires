@@ -9,7 +9,7 @@ const entry = (overrides: Partial<TownEconomyEntry>): TownEconomyEntry => ({
   baseManpowerCap: 300,
   manufactories: 0,
   ancillaryDepots: 0,
-  hasAncillaryFactory: false,
+  ancillaryFactories: 0,
   connectedTownCount: 0,
   connectedTownBonus: 0,
   tradeNexusInReach: false,
@@ -27,12 +27,12 @@ describe("economic synergy diagnostics", () => {
   it("summarises the view into fixed counts", () => {
     expect(summarizeTownEconomy([
       entry({ manufactories: 3, clearingHouseInReach: true, connectedTownCount: 1, tradeNexusInReach: true }),
-      entry({ townKey: "2,2", ancillaryDepots: 2, hasAncillaryFactory: true, neuralWorksInReach: true })
+      entry({ townKey: "2,2", ancillaryDepots: 2, ancillaryFactories: 4, neuralWorksInReach: true })
     ])).toEqual({
       towns: 2,
       manufactories: 3,
       ancillaryDepots: 2,
-      ancillaryFactories: 1,
+      ancillaryFactories: 4,
       connectedTowns: 1,
       townsWithTradeNexusInReach: 1,
       townsWithClearingHouseInReach: 1,

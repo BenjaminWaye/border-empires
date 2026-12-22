@@ -2351,7 +2351,7 @@ export class SimulationRuntime {
   }
 
   // Census Hall (tech-tree redesign): connected-network Incubation Engine
-  // (Incubation Engine) count, for the +20,000 population per connected city bonus.
+  // (Incubation Engine) count, for the +40,000 population per connected city bonus.
   private censusHallConnectedIncubationEngineBonusCountForPlayer(playerId: string, townKey: string): number {
     return censusHallConnectedIncubationEngineBonusCountForPlayerImpl(this.townNetworkContext(), playerId, townKey);
   }

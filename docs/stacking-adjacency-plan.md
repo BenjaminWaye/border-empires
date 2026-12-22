@@ -30,9 +30,9 @@ Stacking families are the uncapped repeatables in a town's support ring
 
 | Family | Types | Current stacking rule | Code |
 |---|---|---|---|
-| Manufactory | `MANUFACTORY` | +10% town coin per copy in the ring (+35% with Clearing House), plus a flat +1 coin/day and +10 on completion | `manufactoryGoldProductionMultiplier` (`packages/game-domain/src/server-game-constants/server-game-constants.ts`) |
+| Manufactory | `MANUFACTORY` | +10% town coin per copy in the ring (+35% with Clearing House), plus a flat +8 coin/day and +40 on completion | `manufactoryGoldProductionMultiplier` (`packages/game-domain/src/server-game-constants/server-game-constants.ts`) |
 | Arsenal | `TITANIUM_WEAPONS_FACTORY`, `UMBRITE_WEAPONS_FACTORY` | Per town: each copy counts `1 + 0.15 × (copies − 1)` (both types together), capped at 2.25 | `concentratedFactoryEquivalent` (`apps/simulation/src/runtime-weapons-factory-mults.ts`), `arsenalMultiplierForFactoryCount` (`packages/shared/src/town-terrain-profile.ts`) |
-| Depot | `ANCILLARY_DEPOT` | +150 manpower cap per copy, plus town capacity `count × (150 + base × rate)` | `runtime-manpower-structure-bonus.ts`, `ancillaryFactoryCapacityBonus` |
+| Depot | `ANCILLARY_DEPOT` | +600 manpower cap per copy, plus town capacity `count × (600 + base × rate)` | `runtime-manpower-structure-bonus.ts`, `ancillaryFactoryCapacityBonus` |
 | Condenser | `AETHER_CONDENSER`, `HIGH_YIELD_AETHER_CONDENSER` | EXCHANGE mode: flat coin per copy folded into town; REFINE: +1 slot | `supportedConverterGoldPerMinuteForTown` (`apps/simulation/src/economy-network/`) |
 
 Placement today: a stacking building must be on a tile in a town's support
@@ -98,7 +98,7 @@ calibrate for both ring sizes, or accept the big-town buff explicitly.
 | Arsenal | 0.35 | 1.0 equivalent | same as a lone factory today (1.0) | 3.8 equivalents (today's cap is 2.25) |
 | Depot | 0.25 | today ÷ 1.75 | 57% | 171% |
 
-Flat one-off/per-copy amounts (Manufactory's +10 instant and +1 coin/day) stay
+Flat one-off/per-copy amounts (Manufactory's +40 instant and +8 coin/day) stay
 per raw copy. Network-level counts (Neural Works and Reserve Lattice counting
 depots in a connected network, `economy-network.ts`) stay raw copy counts.
 Both are listed as open questions.

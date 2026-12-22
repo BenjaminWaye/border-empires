@@ -417,7 +417,7 @@ describe("completion handlers flush reach updates", () => {
     completeStructureBuild(context, simulationTileKey(5, 5), PLAYER_ID, "MANUFACTORY", "build-impact");
     completeStructureBuild(context, simulationTileKey(5, 5), PLAYER_ID, "MANUFACTORY", "build-impact");
 
-    expect(personalImpacts).toEqual([expect.objectContaining({ kind: "BUILDING_COMPLETED", playerId: PLAYER_ID, structureType: "MANUFACTORY", instantGold: 10 })]);
+    expect(personalImpacts).toEqual([expect.objectContaining({ kind: "BUILDING_COMPLETED", playerId: PLAYER_ID, structureType: "MANUFACTORY", instantGold: 40 })]);
   });
 
   // Regression (playtest run 6, 2026-12-02): a finished Manufactory never re-sent the town it supports, so

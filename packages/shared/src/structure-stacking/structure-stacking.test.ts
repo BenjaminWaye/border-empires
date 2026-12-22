@@ -14,8 +14,12 @@ describe("structureStacksPerTown", () => {
     }
   });
 
+  it("stacks Ancillary Factories, so a player can pour manpower into one city", () => {
+    expect(structureStacksPerTown("ANCILLARY_FACTORY")).toBe(true);
+  });
+
   it("keeps one-per-town support buildings as singletons", () => {
-    for (const type of ["ANCILLARY_FACTORY", "CLEARING_HOUSE", "TRADE_NEXUS", "INCUBATION_ENGINE", "NEURAL_WORKS", "RESERVE_LATTICE"] as const) {
+    for (const type of ["CLEARING_HOUSE", "TRADE_NEXUS", "INCUBATION_ENGINE", "NEURAL_WORKS", "RESERVE_LATTICE"] as const) {
       expect(structureStacksPerTown(type)).toBe(false);
     }
   });
