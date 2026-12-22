@@ -6,6 +6,7 @@
 // from an ally's tile. On a phone with no partner's land in view, neither
 // could be reached (pt-strategist, pt-diplomat).
 import { breakAllianceConsequences, breakTruceConsequences, showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
+import { TRUCE_MAX_LIFETIME_MS, truceExtensionFits } from "@border-empires/shared";
 import { socialRemainingLabel } from "../client-panel-html/client-panel-html.js";
 import { isTruceEndingSoon, truceTimeLeftLabel } from "../client-truce-ending/client-truce-ending.js";
 import type { ActiveAllianceBreakView, ActiveTruceView } from "../client-types.js";
@@ -22,6 +23,19 @@ export type DealPactInput = {
 };
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * The 48h cap and what follows, said up front: run 7 players found the cap only when Extend greyed out,
+ * and nothing said whether a new truce could follow. Extensions come in 12h or 24h and can
+ * follow one another, so this is the total in 12h steps that still fits. Once a truce ends the same pair can agree a new one straight away; there is
+ * no re-truce cooldown (docs/game-mechanics.md, Truces).
+ */
+export const truceCapNote = (truce: Pick<ActiveTruceView, "startedAt" | "endsAt">, nowMs: number): string => {
+  let addable = 0;
+  while (truceExtensionFits(truce.startedAt, truce.endsAt + addable * 3_600_000, 12, nowMs)) addable += 12;
+  const room = addable ? `${addable}h more can be added` : "can't be extended";
+  return `Max ${TRUCE_MAX_LIFETIME_MS / 3_600_000}h · ${room} · A new truce can be offered once this ends`;
+};
 
 /** Empty when there is no pact with the target. */
 export const dealPactHtml = (input: DealPactInput): string => {
@@ -41,7 +55,7 @@ export const dealPactHtml = (input: DealPactInput): string => {
   const control = truce.origin === "court"
     ? `<span class="v2d-pact-note">Court armistice · binding</span>`
     : `<button type="button" class="v2s-btn v2s-btn-sm" data-v2-dip-break="truce" data-player-id="${id}" title="Breaking a truce locks you out of new truces for 24h">Break Truce</button>`;
-  return `<div class="v2d-pact${ending ? " v2d-pact-ending" : ""}"><span class="v2d-pact-state">${left}</span>${control}</div>`;
+  return `<div class="v2d-pact${ending ? " v2d-pact-ending" : ""}"><span class="v2d-pact-state">${left}</span>${control}<span class="v2d-pact-note v2d-pact-cap" data-v2-truce-cap>${esc(truceCapNote(truce, input.nowMs))}</span></div>`;
 };
 
 /** The confirmation sheet for a Break button on the pact line. */
