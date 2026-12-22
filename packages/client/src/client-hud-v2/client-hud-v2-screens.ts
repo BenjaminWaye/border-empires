@@ -47,7 +47,7 @@ import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { allyStatusLabel } from "../client-fealty/client-fealty.js";
 import { recordedFealtyLookupFor } from "../client-fealty/client-fealty-recorded.js";
-import { armedSecondLiegeRequestId, secondLiegeNote, secondLiegeTapArms } from "../client-fealty/client-second-liege.js";
+import { fealtyAcceptSent, fealtyAcceptState, secondLiegeNote, secondLiegeTapArms } from "../client-fealty/client-second-liege.js";
 import { ownPublicProfileShareView } from "../client-public-house/client-public-house-share.js";
 import { getGuestSave } from "../client-guest-save/client-guest-save.js";
 import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
@@ -220,7 +220,7 @@ const renderDiplomacy = (deps: HudV2Deps): void => {
       nameOf: (id) => nameOf(deps, id),
       fealtyWith: recordedFealtyLookupFor(state),
       liegeNoteFor: (r) => secondLiegeNote(state, r, (id) => nameOf(deps, id)),
-      confirmingRequestId: armedSecondLiegeRequestId(Date.now()),
+      fealtyAcceptStateOf: (id) => fealtyAcceptState(id, Date.now()),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
       activityOf: (id) => houseActivityOf(state, id),
@@ -370,7 +370,8 @@ export const renderScreen = (deps: HudV2Deps): void => {
 };
 
 const respondToRequest = (deps: HudV2Deps, kind: "alliance" | "truce", verb: "ACCEPT" | "REJECT" | "CANCEL", requestId: string): void => {
-  deps.sendGameMessage(diplomacyResponseMessage(kind, verb, requestId), kind === "alliance" ? "Finish sign-in before responding to alliance requests." : "Finish sign-in before responding to truces.");
+  const sent = deps.sendGameMessage(diplomacyResponseMessage(kind, verb, requestId), kind === "alliance" ? "Finish sign-in before responding to alliance requests." : "Finish sign-in before responding to truces.");
+  if (sent && kind === "alliance" && verb === "ACCEPT") { fealtyAcceptSent(requestId, Date.now()); renderScreen(deps); }
 };
 
 /** Clicks inside an open screen; true when handled. */

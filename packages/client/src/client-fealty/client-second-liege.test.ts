@@ -9,6 +9,8 @@ import { closeScreen, openScreen, screenClick } from "../client-hud-v2/client-hu
 const NOTE = "Already sworn to Ada. Accepting adds another liege.";
 const ACCEPT = { type: "ALLIANCE_ACCEPT", requestId: "f1", confirmedResourceSupply: true };
 const CONFIRM_WINDOW_MS = 10_000;
+// Each test starts well past the last one, so its armed taps and sent accepts have run out.
+let clock = 1_000_000;
 
 /** Bo's offer; `liege` is who it names. `sworn`: you already serve Ada. */
 const stateWith = ({ liege = "bo", sworn = true }: { liege?: string; sworn?: boolean } = {}) => {
@@ -40,18 +42,17 @@ const list = (state: ReturnType<typeof stateWith>) => {
   openScreen(deps, "diplomacy");
   closeList = () => closeScreen(deps);
   const accept = () => document.querySelector<HTMLElement>("[data-v2-dip-accept]")!;
-  return { send, root: document.getElementById(SCREEN_HOST_ID)!, accept, tap: () => screenClick(deps, accept()) };
+  return { send, deps, root: document.getElementById(SCREEN_HOST_ID)!, accept, tap: () => screenClick(deps, accept()) };
 };
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(1_000_000);
+  clock += 1_000_000;
+  vi.setSystemTime(clock);
 });
 afterEach(() => {
   closeList?.();
   closeList = undefined;
-  // Past any armed tap, so one test never confirms another's.
-  vi.setSystemTime(9_000_000);
   vi.useRealTimers();
   document.body.innerHTML = "";
   window.localStorage.clear();
@@ -82,9 +83,39 @@ describe("accepting a demand for fealty while already sworn", () => {
   it("disarms the Diplomacy list's Accept when the second tap comes too late", () => {
     const { send, tap } = list(stateWith());
     tap();
-    vi.setSystemTime(1_000_000 + CONFIRM_WINDOW_MS + 1);
+    vi.setSystemTime(clock + CONFIRM_WINDOW_MS + 1);
     tap();
     expect(send).not.toHaveBeenCalledWith(ACCEPT, expect.any(String));
+  });
+
+  // Review of #3368: neither demand showed a warning until the first accept was answered.
+  const twoDemands = () => {
+    const state = stateWith({ sworn: false });
+    state.playerNames.set("cy", "Cy");
+    state.incomingAllianceRequests.push({ ...state.incomingAllianceRequests[0]!, id: "f2", fromPlayerId: "cy", fromName: "Cy", fealty: { liegePlayerId: "cy" } } as (typeof state.incomingAllianceRequests)[number]);
+    return state;
+  };
+  const SECOND = { ...ACCEPT, requestId: "f2" };
+
+  it("warns on the dock while another demand's accept is unanswered", () => {
+    const { send, root } = dock(twoDemands());
+    const accept = (id: string) => root.querySelector<HTMLButtonElement>(`[data-offer-action="accept"][data-offer-id="${id}"]`)!;
+    accept("f1").click();
+    expect(send).toHaveBeenCalledWith(ACCEPT, expect.any(String));
+    expect(root.textContent).toContain("Already swearing to Bo. Accepting adds another liege.");
+    accept("f2").click();
+    expect(send).not.toHaveBeenCalledWith(SECOND, expect.any(String));
+  });
+
+  it("shows Sending in the Diplomacy list, and warns on the next demand", () => {
+    const { send, root, deps } = list(twoDemands());
+    const accept = (id: string) => root.querySelector<HTMLButtonElement>(`[data-v2-dip-accept][data-request-id="${id}"]`)!;
+    screenClick(deps, accept("f1"));
+    expect(accept("f1").textContent).toBe("Sending…");
+    expect(accept("f1").disabled).toBe(true);
+    screenClick(deps, accept("f2"));
+    expect(send).not.toHaveBeenCalledWith(SECOND, expect.any(String));
+    expect(root.textContent).toContain("Already swearing to Bo.");
   });
 
   it("warns once the bond arrives while the offer is already on the dock", () => {

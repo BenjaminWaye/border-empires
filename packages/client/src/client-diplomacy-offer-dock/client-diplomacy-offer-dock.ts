@@ -9,7 +9,7 @@ import { ownGoodsShortfall } from "../client-diplomacy-trade/client-diplomacy-tr
 import { ownSupplyAgreementCount, ownSupplyLimitReason } from "../client-diplomacy-trade/client-supply-agreement-limit.js";
 import { incomingAllianceHeadline } from "../client-fealty/client-fealty.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
-import { secondLiegeNote } from "../client-fealty/client-second-liege.js";
+import { fealtyAcceptSent, secondLiegeNote } from "../client-fealty/client-second-liege.js";
 import { acceptTruceLabel, serverClockRemaining, truceLengthLabel, truceOfferRemainingMs, type ServerRemaining } from "../client-truce-offer-length/client-truce-offer-length.js";
 import "./client-diplomacy-offer-dock.css";
 
@@ -138,7 +138,7 @@ export const offerDockEntries = (
     return message ? { ...entry, message } : entry;
   };
   const withLiege = (entry: OfferDockEntry, request: AllianceRequest): OfferDockEntry => {
-    const liegeNote = secondLiegeNote(state, request, (id) => state.playerNames?.get(id));
+    const liegeNote = secondLiegeNote(state, request, (id) => state.playerNames?.get(id), nowMs);
     return liegeNote ? { ...entry, liegeNote } : entry;
   };
   const truces = state.incomingTruceRequests.map((request: TruceRequest): OfferDockEntry => withMessage(withNote(withBlocked({
@@ -349,7 +349,10 @@ export const installDiplomacyOfferDock = (deps: {
     }
     confirming = undefined;
     const failure = message.type.startsWith("TRUCE") ? "Finish sign-in before responding to truces." : "Finish sign-in before responding to fealty offers.";
-    if (deps.sendGameMessage(message, failure)) pendingSince.set(message.requestId, Date.now());
+    if (deps.sendGameMessage(message, failure)) {
+      pendingSince.set(message.requestId, Date.now());
+      if (message.type === "ALLIANCE_ACCEPT") fealtyAcceptSent(message.requestId, Date.now());
+    }
     render();
   });
 
