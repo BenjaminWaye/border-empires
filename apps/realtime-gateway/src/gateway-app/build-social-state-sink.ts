@@ -38,8 +38,11 @@ export const buildSocialStateSink = (socialStore: GatewaySocialStore): SocialSta
 });
 
 export const buildGatewaySocialState = (store: GatewaySocialStore, initial: import("../social-store/social-store.js").SocialStoreSnapshot,
-  players: Array<{id:string;name:string}>, now?:()=>number): ReturnType<typeof createSocialState> => createSocialState({
+  players: Array<{id:string;name:string}>, now?:()=>number,
+  recordGatewayEvent?: (level: "info", event: string, payload: Record<string, unknown>) => void): ReturnType<typeof createSocialState> => createSocialState({
   players, initial, sink: buildSocialStateSink(store), ...(now ? {now} : {}),
+  // Counter for the sweep withdrawing a truce offer whose truce changed (social-stale-truce-offers.ts).
+  ...(recordGatewayEvent ? { onStaleTruceOfferDropped: (drop) => recordGatewayEvent("info", "gateway_stale_truce_offer_dropped", drop) } : {}),
   ...(store.resourceTrades ? {resourceTradeOffers:store.resourceTrades} : {})
 });
 

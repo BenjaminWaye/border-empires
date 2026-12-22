@@ -140,7 +140,9 @@ export const applyTruceUpdateMessage = (
   const broken = normalizedAnnouncement.includes("broke the truce");
   // "Maren withdrew the truce offer." (the server took it back) is bad news, not a success.
   const withdrawn = normalizedAnnouncement.includes("withdr");
-  const tone = declined || broken || withdrawn ? "warn" : "success";
+  // "Milo couldn't complete the truce: …" (an AI's yes that failed): the offer may still be pending while it refunds.
+  const failed = normalizedAnnouncement.includes("couldn't complete the truce");
+  const tone = declined || broken || withdrawn || failed ? "warn" : "success";
   deps.pushFeed(announcement, "alliance", tone);
   // Only the victim's copy interrupts. The breaker's own update adds to their
   // truceBreaksThisSeason; the text alone can't tell them apart, since it
@@ -150,6 +152,8 @@ export const applyTruceUpdateMessage = (
   if (broken && !iBrokeIt) deps.showCaptureAlert("Truce broken", announcement, "warn");
   // An agreed truce shows in the Diplomacy list; only a refusal interrupts.
   else if (answeredOutgoing && declined) deps.showCaptureAlert("Truce declined", announcement, "warn");
+  // A yes that fell through is an answer too, and the feed is admin-only (Run 7 PR 9).
+  else if (failed) deps.showCaptureAlert("Truce not agreed", announcement, "warn");
   // The server agreed a deal one side offered: mark it on the other House's land, not only in the (admin-only)
   // feed. With none of their land known it stays in Diplomacy and the feed (client-deal-marker.ts).
   else if (tone === "success" && (answeredOutgoing || answeredIncoming)) showDealMarker(state, counterpart, "Truce agreed");

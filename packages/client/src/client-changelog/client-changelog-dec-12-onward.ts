@@ -45,6 +45,7 @@ import { MARCH_SHEET_TRUTH_ENTRY } from "./client-changelog-march-sheet-truth.js
 import { AFC_REGAIN_MANPOWER_ENTRY } from "./client-changelog-afc-regain-manpower.js";
 import { MUSTER_POOL_DRAIN_ENTRY } from "./client-changelog-muster-pool-drain.js";
 import { TRUCE_ONE_CLOCK_ENTRY } from "./client-changelog-truce-one-clock.js";
+import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -94,4 +95,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AFC_REGAIN_MANPOWER_ENTRY,
   MUSTER_POOL_DRAIN_ENTRY,
   TRUCE_ONE_CLOCK_ENTRY,
+  STALE_TRUCE_OFFERS_ENTRY,
 ];
