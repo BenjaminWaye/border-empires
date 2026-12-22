@@ -26,12 +26,13 @@ const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, 
 
 /**
  * The 48h cap and what follows, said up front: run 7 players found the cap only when Extend greyed out,
- * and nothing said whether a new truce could follow. Extensions come in 12h or 24h, so this names the
- * largest that still fits. Once a truce ends the same pair can agree a new one straight away; there is
+ * and nothing said whether a new truce could follow. Extensions come in 12h or 24h and can
+ * follow one another, so this is the total in 12h steps that still fits. Once a truce ends the same pair can agree a new one straight away; there is
  * no re-truce cooldown (docs/game-mechanics.md, Truces).
  */
 export const truceCapNote = (truce: Pick<ActiveTruceView, "startedAt" | "endsAt">, nowMs: number): string => {
-  const addable = ([24, 12] as const).find((hours) => truceExtensionFits(truce.startedAt, truce.endsAt, hours, nowMs));
+  let addable = 0;
+  while (truceExtensionFits(truce.startedAt, truce.endsAt + addable * 3_600_000, 12, nowMs)) addable += 12;
   const room = addable ? `${addable}h more can be added` : "can't be extended";
   return `Max ${TRUCE_MAX_LIFETIME_MS / 3_600_000}h · ${room} · A new truce can be offered once this ends`;
 };

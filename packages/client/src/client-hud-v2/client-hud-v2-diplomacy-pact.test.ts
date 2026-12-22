@@ -50,6 +50,8 @@ describe("Diplomacy deal pact line", () => {
   // Run 7 (PR 8): the 48h cap was found only when Extend greyed out, and nothing said what followed.
   it("shows the 48h cap, the hours that can still be added and what follows", () => {
     const cap = (endsAt: number): string => element(dealPactHtml(input({ activeTruces: [truce({ endsAt })] })), "[data-v2-truce-cap]").textContent ?? "";
+    // A fresh 12h truce can take 24h and then 12h: the line gives the total, not the largest single extension.
+    expect(cap(12 * HOUR)).toBe("Max 48h · 36h more can be added · A new truce can be offered once this ends");
     expect(cap(14 * HOUR)).toBe("Max 48h · 24h more can be added · A new truce can be offered once this ends");
     expect(cap(30 * HOUR)).toBe("Max 48h · 12h more can be added · A new truce can be offered once this ends");
     expect(cap(40 * HOUR)).toBe("Max 48h · can't be extended · A new truce can be offered once this ends");
