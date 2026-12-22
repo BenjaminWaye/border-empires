@@ -10,20 +10,25 @@
 // guests onto them by position).
 //
 // No crown: a crown would read as the earned Duke title.
+//
+// Since 2026-12-22 every crest is drawn as an aether-age insignia (owner
+// decision; docs/cosmetics.md), and the free crests carry aether-age names
+// (Cog became Drive cog, Kraken Void kraken, ...). Only labels changed: the
+// ids are what accounts own and wear.
 
 export const CREST_COSMETICS = [
-  { id: "crest-cog", slot: "crest", free: true, label: "Cog", description: "A House cog." },
-  { id: "crest-anchor", slot: "crest", free: true, label: "Anchor", description: "A ship's anchor." },
-  { id: "crest-tower", slot: "crest", free: true, label: "Tower", description: "A battlemented tower." },
-  { id: "crest-lighthouse", slot: "crest", free: true, label: "Lighthouse", description: "A lighthouse casting its beams." },
-  { id: "crest-airship", slot: "crest", free: true, label: "Airship", description: "An airship under way." },
-  { id: "crest-spanners", slot: "crest", free: true, label: "Spanners", description: "Two spanners crossed." },
-  { id: "crest-gear-wing", slot: "crest", free: true, label: "Gear-wing", description: "A cog with one wing." },
-  { id: "crest-key", slot: "crest", free: true, label: "Key", description: "A great key." },
-  { id: "crest-compass", slot: "crest", free: true, label: "Compass", description: "A compass star." },
-  { id: "crest-kraken", slot: "crest", free: true, label: "Kraken", description: "A kraken rising." },
+  { id: "crest-cog", slot: "crest", free: true, label: "Drive cog", description: "A starship's drive cog." },
+  { id: "crest-anchor", slot: "crest", free: true, label: "Grav anchor", description: "A grav anchor, flukes spread." },
+  { id: "crest-tower", slot: "crest", free: true, label: "Relay spire", description: "A relay spire sending its signal." },
+  { id: "crest-lighthouse", slot: "crest", free: true, label: "Beacon", description: "A beacon on its mast, casting its light." },
+  { id: "crest-airship", slot: "crest", free: true, label: "Corvette", description: "A corvette under way." },
+  { id: "crest-spanners", slot: "crest", free: true, label: "Crossed drivers", description: "Two drivers crossed." },
+  { id: "crest-gear-wing", slot: "crest", free: true, label: "Thrust wing", description: "A cog with one thrust wing." },
+  { id: "crest-key", slot: "crest", free: true, label: "Cipher key", description: "A cipher key." },
+  { id: "crest-compass", slot: "crest", free: true, label: "Nav star", description: "A navigation star in its ring." },
+  { id: "crest-kraken", slot: "crest", free: true, label: "Void kraken", description: "A void kraken rising." },
   { id: "crest-stag", slot: "crest", free: true, label: "Stag", description: "A stag's head." },
-  { id: "crest-hammer", slot: "crest", free: true, label: "Hammer", description: "A forge hammer." },
+  { id: "crest-hammer", slot: "crest", free: true, label: "Forge hammer", description: "A forge hammer." },
   // Paid crests (owner request 2026-12-15): USD 0.99 each.
   { id: "crest-phoenix", slot: "crest", label: "Phoenix", description: "A phoenix rising, wings spread, trailing flame." },
   { id: "crest-dragon", slot: "crest", label: "Dragon", description: "A horned dragon's head, jaws open." },
@@ -33,8 +38,8 @@ export const CREST_COSMETICS = [
   { id: "crest-orrery", slot: "crest", label: "Orrery", description: "A world and its moons on their brass rings." },
   { id: "crest-storm-cog", slot: "crest", label: "Storm cog", description: "A thunderbolt in a great cog." },
   { id: "crest-ouroboros", slot: "crest", label: "Ouroboros", description: "A serpent devouring its own tail." },
-  // Waystation crests (owner decision 2026-12-21): plain-drawn devices of the
-  // aether age. Found now and then in a waystation (waystation-cosmetics.ts)
+  // Waystation crests (owner decision 2026-12-21): devices of the aether age,
+  // marked as finds by a dashed keyline in the insignia. Found now and then in a waystation (waystation-cosmetics.ts)
   // and also sold for USD 0.99 each.
   { id: "crest-world-engine", slot: "crest", waystationDrop: true, label: "World Engine", description: "The lost World Engine: a ring around a burning point of aether." },
   { id: "crest-aether-lance", slot: "crest", waystationDrop: true, label: "Aether lance", description: "An energy lance, its blade alight." },

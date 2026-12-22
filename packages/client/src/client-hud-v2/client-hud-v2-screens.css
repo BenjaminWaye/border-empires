@@ -213,12 +213,13 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2r-line { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: var(--v2-gold); }
 .v2r-pin { position: absolute; top: 50%; transform: translate(-50%, calc(-50% + var(--v2r-lane, 0px))); padding: 0; border: 0; background: none; cursor: pointer; }
 .v2r-tick { position: absolute; top: 50%; width: 3px; height: 14px; transform: translate(-50%, -50%); border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+/* House emblems are cut-corner insignia (.house-emblem, client-house-crest.css); states edge the field. */
 .v2r-crest {
-  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; border: 2px solid var(--v2-text);
-  font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: #f6ecd4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  display: grid; place-items: center; width: 30px; height: 30px;
+  font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: #f6ecd4;
 }
-.v2r-you { border-color: var(--v2-gold-hi); box-shadow: 0 0 0 3px rgba(240, 207, 130, 0.35); }
-.v2r-rival { width: 24px; height: 24px; font-size: 11px; border-width: 1px; opacity: 0.85; }
+.v2r-you { --emblem-edge: var(--v2-gold-hi); }
+.v2r-rival { width: 24px; height: 24px; font-size: 11px; opacity: 0.85; --insignia-weight: 5; --insignia-foil-weight: 6.6; }
 .v2r-pin-rival:hover .v2r-rival { opacity: 1; }
 .v2r-holding { outline: 3px dashed var(--v2-red-hi); outline-offset: 3px; }
 .v2r-status { font-size: 13px; color: var(--v2-soft); }
@@ -234,7 +235,7 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2r-closest-pct { font-family: var(--v2-mono); font-size: 28px; font-weight: 700; }
 .v2r-stand { display: grid; grid-template-columns: 24px 30px minmax(0, 1fr) 70px 56px; gap: 8px; align-items: center; padding: 5px 4px; border: 0; background: none; text-align: left; }
 .v2r-stand:hover { background: #221c13; }
-.v2r-stand .v2r-crest { width: 24px; height: 24px; font-size: 11px; border-width: 1px; }
+.v2r-stand .v2r-crest { width: 24px; height: 24px; font-size: 11px; --insignia-weight: 5; --insignia-foil-weight: 6.6; }
 /* Two-letter crest when empires share an initial (client-hud-v2-crest-letters.ts). */
 .v2r-crest.v2r-crest-2 { font-size: 12px; letter-spacing: -0.02em; }
 .v2r-stand .v2r-crest-2, .v2r-rival.v2r-crest-2 { font-size: 9.5px; }
@@ -258,10 +259,10 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2d-req-text { flex: 1; display: grid; font-size: 14px; }
 .v2d-req-text span { font-size: 12px; color: var(--v2-muted); }
 .v2d-crest {
-  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; border: 2px solid var(--v2-text);
-  font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: #f6ecd4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px;
+  font-family: var(--v2-display); font-size: 14px; font-weight: 700; color: #f6ecd4;
 }
-.v2d-crest-lg { width: 52px; height: 52px; border-radius: 10px; font-size: 24px; }
+.v2d-crest-lg { width: 52px; height: 52px; font-size: 24px; }
 .v2d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .v2d-emp { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; background: var(--v2-well); border: 1px solid var(--v2-line); }
 .v2d-emp:hover { border-color: var(--v2-gold); }
@@ -277,7 +278,7 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2d-emp-ally .v2d-emp-stance { color: var(--v2-green); }
 .v2d-emp-truce .v2d-emp-stance { color: var(--v2-amber); }
 .v2d-emp-war .v2d-emp-stance { color: var(--v2-red); }
-.v2d-emp-truce .v2d-crest { border-style: dashed; }
+.v2d-emp-truce .v2d-crest { --emblem-edge: var(--v2-text); --emblem-edge-dash: 5 4; }
 /* A truce in its last two hours (client-truce-ending.ts). */
 .v2d-emp-ending { border-color: var(--v2-red); }
 .v2d-emp-ending .v2d-emp-stance, .v2d-ending .v2d-req-text span, .v2d-pact-ending .v2d-pact-state { color: var(--v2-red-hi); }
@@ -321,7 +322,7 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2c-neutral { color: var(--v2-text); }
 .v2c-rival { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--v2-soft); }
 .v2c-rival b { font-family: var(--v2-display); color: var(--v2-text); }
-.v2c-crest { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--v2-text); font-family: var(--v2-display); font-size: 9px; font-weight: 700; color: #f6ecd4; }
+.v2c-crest { display: grid; place-items: center; width: 18px; height: 18px; font-family: var(--v2-display); font-size: 9px; font-weight: 700; color: #f6ecd4; --insignia-weight: 5; --insignia-foil-weight: 6.6; }
 /* The headline, tallies and filters scroll inside .v2c-list (client-hud-v2-chronicle.ts); the filters stick to its top. */
 .v2c-list > .v2c-headline:first-child, .v2c-list > .v2c-summary:first-child { margin-top: 10px; }
 .v2c-filters { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; background: rgb(15, 13, 10); }

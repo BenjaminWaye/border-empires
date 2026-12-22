@@ -66,7 +66,7 @@ type CrestLetters = (name: string) => string;
 const crest = (name: string, color: string | undefined, extra: string, letters: CrestLetters, charge?: CrestCosmeticId): string => {
   const text = letters(name);
   const two = !charge && text.length > 1 ? " v2r-crest-2" : "";
-  return `<span class="v2r-crest ${extra}${two}" style="background:${esc(color ?? "#5a4828")}">${emblemFaceHtml(text, charge)}</span>`;
+  return `<span class="v2r-crest house-emblem ${extra}${two}">${emblemFaceHtml(text, charge, color ?? "#5a4828")}</span>`;
 };
 
 /** Every empire name a Ranks view can show, so shared crest letters get a second letter. */

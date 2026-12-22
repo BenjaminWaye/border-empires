@@ -191,11 +191,22 @@ Owner decision, 2026-11-27: build a crest picker now, free, so a House's
 emblem stops being only its initial in a coloured square. Paid crests
 followed on 2026-12-15.
 
+**2026-12-22 (owner decision): aether-age insignia.** Every crest was redrawn
+as a modern insignia: one line device of one weight on a 48-unit grid, set in
+a flat cut-corner field of the House colour with a thin inner keyline, and no
+gloss, bevel or drop shadow. The free crests took aether-age names; ids did
+not change, so nobody lost a crest. The gilded relic crests became the
+**Prism series** (below). The same insignia replaces the rounded coloured
+square everywhere the HUD draws a House emblem.
+
 - **Catalogue.** `packages/shared/src/cosmetics/crest-cosmetics.ts`, slot
-  `crest`, 20 crests. The first 12 are free (`free: true`): cog, anchor,
-  tower, lighthouse, airship, crossed spanners, gear-wing, key, compass,
-  kraken, stag and hammer. The other 8 are paid (below). There is no crown,
-  which would read as the earned Duke title.
+  `crest`, 26 crests. The first 12 are free (`free: true`): Drive cog, Grav
+  anchor, Relay spire, Beacon, Corvette, Crossed drivers, Thrust wing, Cipher
+  key, Nav star, Void kraken, Stag and Forge hammer (until 2026-12-22: Cog,
+  Anchor, Tower, Lighthouse, Airship, Spanners, Gear-wing, Key, Compass,
+  Kraken, Stag, Hammer; same ids). The other 14 are paid: the eight Prism
+  crests (below) and the six [found in waystations](#found-in-waystations).
+  There is no crown, which would read as the earned Duke title.
 - **Free cosmetics.** A `free` cosmetic is owned by every account without a
   grant: the gateway adds every free id to `COSMETICS_STATE.owned`
   (`ownedWithFreeCosmetics`) and accepts `SET_COSMETIC` for it without a
@@ -213,10 +224,20 @@ followed on 2026-12-15.
   `SET_PROFILE` and `SET_TILE_COLOR` both enforce the colour limit). The Edit
   dialog labels each field ("Name · 1 change left", "Crest · used"), disables
   a used one and lists every change, crest included, on the confirm.
-- **Art.** `packages/client/src/client-house-crest/client-house-crest-art.ts`:
-  one bold silhouette per crest on a 24-unit grid in `currentColor`, outlined
-  by a CSS drop shadow so it reads on light House colours. Built to the
-  steampunk icon rule: simple and legible at 16 to 24 px.
+- **Art** (2026-12-22). Devices: `CREST_DEVICES` in
+  `packages/client/src/client-house-crest/client-house-crest-art.ts` (waystation
+  ones in `client-house-crest-aether-art.ts`): path data on a 48-unit grid,
+  drawn as one unfilled line with mitred corners, so the set reads as one
+  family. The insignia round it is `client-house-crest-insignia.ts`: the
+  cut-corner field `M15 2H49L62 15V49L49 62H15L2 49V15Z` (64 grid) in the House
+  colour, an inner keyline, and the device in white (near-black on a very light
+  House colour). The keyline marks the tier: faint white (28%) for a free
+  crest, dashed aether cyan (`#7fe6ff`) for a waystation find, a foil edge for
+  a Prism crest. The element holding it takes the class `house-emblem`
+  (`client-house-crest.css`); `--insignia-weight` thickens the line on
+  emblems of 24 px and under, and `--emblem-edge` / `--emblem-edge-dash` edge
+  the field for a state (your own rank row, a truce). The Dragon, Sun lion and
+  Kraken were simplified for 20 px (the Kraken read as a jellyfish).
 - **Default crests** (owner decision, 2026-11-28, First-15 round 1). AI
   Houses and guest Houses showed only a letter. Now every AI House gets a
   crest at gateway boot and every guest at first login, from
@@ -265,8 +286,8 @@ followed on 2026-12-15.
 | Battle sides (`client-hud-v2-battle.ts`) | Yes |
 | Profile hero (`client-hud-v2-profile.ts`) | Yes |
 | Public House web page (`client-public-house-view.ts`) | No: `GET /public/house/:id` does not carry the crest yet |
-| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun), in the same thread with the same dark outline. Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. The cloth shader rounds the crest index before finding its cell (a varying arriving as 12.9999 used to put row-start crests, such as Airship, Compass, Phoenix and Eclipse, in the wrong cell and speckle the flag). A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
-| Muster flags, 2D canvas | Your own besieged flag's pennant (the only muster flag 2D draws, see the known gap above) carries your crest in place of the High-noble sun once tiles are drawn 48 px or larger (`client-map-render-muster-siege-badge.ts`); smaller, the pennant stays plain. Rivals' flags are not drawn on the 2D map for anyone |
+| Muster flags, true-3D | Every visible flag, yours and rivals': the crest is stitched on the cloth in place of the cog (or the High-noble sun) as a patch, its device inside the insignia's cut-corner outline (`crestSvgDocument(id, colour, "patch")`), in pale thread with a near-black outline on every House colour (`muster-banner-crest-thread.ts`; until 2026-12-22 a brass thread inside darkened cloth all but vanished on a yellow House). Crests are rasterised once into a 4×5 atlas (`muster-banner-crest-atlas.ts`); `aBannerCrest` per flag picks the cell. The cloth shader rounds the crest index before finding its cell (a varying arriving as 12.9999 used to put row-start crests, such as Airship, Compass, Phoenix and Eclipse, in the wrong cell and speckle the flag). A flag keeps its cog (or sun) until its crest's cell has loaded, and for good if the image fails twice. A flag with no crest keeps its cog. Relic banners keep the cog. A crest or flag change redraws the flags at once (`cosmeticsRevision` in `client-map-3d-rebuild-triggers.ts`) |
+| Muster flags, 2D canvas | Your own besieged flag's pennant (the only muster flag 2D draws, see the known gap above) carries your crest's device, in a bold line, in place of the High-noble sun once tiles are drawn 48 px or larger (`client-map-render-muster-siege-badge.ts`); smaller, the pennant stays plain. Rivals' flags are not drawn on the 2D map for anyone |
 
 Default crests for AI and guest Houses come only from the 12 free crests
 (`FREE_CREST_COSMETIC_IDS`), in the same order as before, so no House is
@@ -288,71 +309,45 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
 | `crest-ouroboros` | Ouroboros | A serpent devouring its own tail |
 
 - **Same footprint as the free crests.** A paid crest sits in the same
-  square, in place of the letter, on the House colour; it takes no more of
-  the emblem and hides the House colour no more than a free one. Its
-  silhouette is stitched on muster flags through the same atlas (now 4×5
-  cells).
-- **Gilded** (owner request 2026-12-16, "make the paid ones even more
-  premium"). This covers the eight crests above; the six aether crests that
-  can also be found in waystations are drawn plainly (see
-  [Found in waystations](#found-in-waystations)). `client-house-crest-gilded.ts`; every HUD emblem gets this
-  through `crestSvg`, so it shows wherever the House's emblem does:
-  - **Cast as a gold relic** (`client-house-crest-relic.ts`, maths in
-    `client-house-crest-relic-shade.ts`). Each part of the crest is
-    rasterised once a session and given relief: the gold is domed from its
-    edges over a distance field, engraved grooves (feathers, scales, fur)
-    are cut into it, and gems sit in it as cabochons. It is lit as polished
-    gold under a turning studio of soft lights, in two lightings that
-    cross-fade, so the light plays over the metal. A dark bronze rim keeps
-    it readable on a gold House colour. The art (parts, engraving, stones)
-    is in `client-house-crest-gilded-art.ts`.
-  - Until a crest's relic is ready, or for good where no canvas can be had,
-    a flat gold SVG of the same parts shows. A relic becoming ready injects
-    one style rule, so emblems already on screen switch over without a
-    redraw. Bounded: one relic per paid crest (8), 256 px a frame.
-  - A sweep of light crosses every gilded crest every 5 s.
-  - Each has a stone and a motion of its own, inside its own square:
-
-    | Crest | Stone | Motion |
-    |---|---|---|
-    | Phoenix | Ruby in its brow | Crown flame flickers; embers rise from the tail |
-    | Dragon | Amber eye | Eye smoulders; sparks spit from the jaws |
-    | Dire wolf | Sapphire eyes | Eyes burn ice-white and dim |
-    | Sun lion | Ruby eyes | Mane turns slowly |
-    | Eclipse | Obsidian moon | Corona turns; a diamond-ring flare at the moon's edge |
-    | Orrery | Lapis world | Two gold moons orbit, each at its own speed |
-    | Storm cog | Storm-crystal bolt | Cog turns; the bolt flashes white |
-    | Ouroboros | Emerald eye | Serpent turns, chasing its tail |
-
-  - Every motion starts `--crest-t` into its cycle, from the wall clock, so
-    the HUD redrawing an emblem does not restart it. `prefers-reduced-motion`
-    stops them all (the relic keeps one lighting) and hides the sweep,
-    embers and flashes.
-  - Each SVG has its own gradient and mask ids (an emblem can be on screen
-    many times). Cost after casting: CSS transform and opacity animations
-    only; nothing per frame in script.
+  insignia, in place of the letter, on the House colour; it takes no more of
+  the emblem and hides the House colour no more than a free one. It is
+  stitched on muster flags through the same atlas.
+- **Prism series** (owner decision 2026-12-22; from 2026-12-16 to 2026-12-22
+  these eight were cast as animated gold relics set with stones). This covers
+  the eight crests above; the six that can also be found in waystations carry
+  the dashed keyline of a find instead (see
+  [Found in waystations](#found-in-waystations)). `client-house-crest-prism.ts`,
+  drawn by `insigniaSvg`, so it shows wherever the House's emblem does:
+  - A foil edge round the field, a gradient of aether cyan, violet and gold
+    (`#7fe6ff` → `#b48cff` → `#ffd27a` → `#7fe6ff`) that turns once every
+    6 s. The field inside is still the House colour.
+  - The device is stroked in the same foil under a white core, with a soft glow.
+  - The turn starts from the wall clock, so the HUD redrawing an emblem does
+    not restart it. Under `prefers-reduced-motion` the foil holds still.
+  - Each SVG has its own gradient and filter ids (an emblem can be on screen
+    many times). Cost: one SVG gradient animation per Prism emblem; nothing
+    per frame in script.
   - **Crest moments** (owner go-ahead 2026-12-16, after research showed
     paid cosmetics sell best when a rival sees them at the moment of
-    contact). When a House with a gilded crest takes a tile, its crest rises
-    over the tile in its emblem, with a burst in its stone's colour, for
-    2.6 s, then fades. Everyone watching that ground sees it: the attacker,
-    and the rival who just lost it. A capture is spotted where tile updates
-    merge (`client-tile-merge.ts`): a new capture-hold deadline that began in
-    the last 8 s. A House's captures within 1.5 s share one moment, and at
-    most 6 play at once (`client-crest-moments/`). It is a DOM layer placed
-    through the frame's projection, so it serves both the 2D canvas and
-    true-3D. Free crests have no moment. Reduced motion: a still fade, no
+    contact). When a House with a Prism crest takes a tile, its insignia rises
+    over the tile with a burst in the crest's accent colour, for 2.6 s, then
+    fades. Everyone watching that ground sees it: the attacker, and the rival
+    who just lost it. A capture is spotted where tile updates merge
+    (`client-tile-merge.ts`): a new capture-hold deadline that began in the
+    last 8 s. A House's captures within 1.5 s share one moment, and at most 6
+    play at once (`client-crest-moments/`). It is a DOM layer placed through
+    the frame's projection, so it serves both the 2D canvas and true-3D. Free
+    and waystation crests have no moment. Reduced motion: a still fade, no
     burst. It shows only what the map already shows.
-  - True-3D muster flags: a paid crest (`aBannerCrest` at or past
-    `FIRST_GILDED_CREST_INDEX`) is stitched in bright gold thread, half
-    metal, with a glint sweeping across it. The glint flashes in the
-    crest's stone colour, and an aura of that colour breathes round the
-    stitching, emitted so it glows on a dark map
-    (`muster-banner-crest-gems.ts`). A free crest keeps the banner's thread.
-  - 2D pennant: drawn in gold (`crestImage(crest, "#f5c754")`).
-  - The Court sells them as **Gilded crests**, each tile live and animated
-    on the buyer's colour with a slow halo behind it; the Pay step names the
-    crest's stone and motion.
+  - True-3D muster flags: a Prism crest (`aBannerCrest` at or past
+    `FIRST_PRISM_CREST_INDEX`) is stitched in prism thread, cyan, violet and
+    gold running across it, faintly emitted and sheened so it shimmers on a
+    dark map, inside the same near-black outline as every crest
+    (`muster-banner-crest-thread.ts`).
+  - 2D pennant: drawn in aether cyan (`crestImage(crest, AETHER_CYAN)`).
+  - The Court sells them as the **Prism series**: tiles with 1px keylines,
+    cyan corner ticks, tracked-caps names and a monospace price pill; the Pay
+    step shows the insignia large with the crest's blazon.
 - **Products.** `PAID_CREST_PRODUCTS` (in `COSMETIC_PRODUCTS`): one product
   per crest, id equal to the crest id, `priceUsdCents: 99`, granting just
   that crest, no title. Bought, confirmed by email and granted exactly like
@@ -362,7 +357,7 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
 - **Where it is sold** (web builds with the shop only, signed-in non-guest
   accounts; never in the apps, which show no prices):
   - **The crest picker** in Edit Name, Colour & Crest lists unowned paid
-    crests after the others, dimmed with a gold edge and a "$0.99" tag. A
+    crests after the others, dimmed, with a cyan "$0.99" pill. A
     press closes the dialog and opens the Court on that crest's confirm step
     (`data-cosmetic-shop-open="<product id>"`). In the apps and for guests
     they are not listed at all.
@@ -387,8 +382,9 @@ catalogue entries carry `waystationDrop: true`).
 | Muster standard | Aether circuit standard, Warp chevron standard |
 | Ancillaries | Void plate, Chrome vanguard |
 
-- **Drawn plainly.** The six crests are drawn like the free crests, not gilded:
-  the gilded relics stay the richest crests. The standards and ancillary skins
+- **Marked as finds.** The six crests are drawn like the free crests, with a
+  dashed aether-cyan keyline in the insignia (2026-12-22), never the Prism
+  foil: the Prism series stays the richest crests. The standards and ancillary skins
   are simpler than the High-noble standard and the Lancet guard, which stay the
   Count's.
 - **The drop.** When a player opens a waystation, they keep the waystation's
@@ -414,7 +410,7 @@ catalogue entries carry `waystationDrop: true`).
 
   | | True-3D | 2D canvas |
   |---|---|---|
-  | Crests | The HUD emblem and the muster flag atlas, stitched in plain thread before the gilded relics (`client-house-crest-aether-art.ts`) | The same emblem; drawn in white on your own besieged pennant |
+  | Crests | The HUD emblem and the muster flag atlas, stitched in pale thread, before the Prism crests in the atlas (`client-house-crest-aether-art.ts`) | The same emblem; drawn in white on your own besieged pennant |
   | Standards | Cloth livery designs 2 (Aether circuit: narrower side bands and a glowing cyan circuit trace along the hem) and 3 (Warp chevron: a chrome chevron with a sweeping glint, silver trim), in `muster-banner-waystation-designs.ts`. No regalia, and no more of the owner colour hidden than the standard livery | A trace or chevron mark on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
   | Ancillaries | New model keys `voidPlate`, `voidPlateTitan`, `chrome`, `chromeTitan`, baked from the existing standard and heavy models: only the dark kit is restyled, in `popup-marine-look.ts` (matte black with aether seams and visor, or polished chrome). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
 

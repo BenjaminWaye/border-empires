@@ -318,6 +318,14 @@ product, including paid Houses.
   a tile, a gilded crest rises over that ground in a burst of its stone's
   colour, seen by the rival who lost it (2026-12-16).
   Details: [`cosmetics.md`](cosmetics.md#paid-crests).
+- **Crests redrawn as aether-age insignia** (owner decision, 2026-12-22).
+  Every crest is one line device on a flat cut-corner field of the House
+  colour, with no gloss or bevel, and the free crests took aether-age names
+  (Drive cog, Grav anchor, Void kraken, ...); ids did not change. The eight
+  gilded paid crests became the **Prism series**: a slowly turning foil edge
+  in aether cyan, violet and gold and a lit device in the HUD, and prism
+  thread on muster flags. Price and footprint are unchanged.
+  Details: [`cosmetics.md`](cosmetics.md#house-crests).
 - **Looks found in waystations** (owner decisions, 2026-12-21). A cheap tier
   of aether-age looks in every slot (six crests, two muster standards, two
   ancillary skins), each sold for USD 0.99 and not drop-only. Opening a

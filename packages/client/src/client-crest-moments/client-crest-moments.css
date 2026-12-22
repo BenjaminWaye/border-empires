@@ -1,5 +1,5 @@
-/* Crest moments (client-crest-moment-layer.ts): a House's gilded crest rises
-   over the tile it just took, a burst of its stone's colour behind it, and
+/* Crest moments (client-crest-moment-layer.ts): a House's Prism crest rises
+   over the tile it just took, a burst of its accent colour behind it, and
    fades. 2.6 s, matching CREST_MOMENT_MS. Under the sheets, with the other
    map overlays; never takes a tap. */
 .crest-moment-layer {
@@ -24,14 +24,11 @@
   height: 48px;
   display: grid;
   place-items: center;
-  border: 2px solid #f3d27a;
-  border-radius: 11px;
-  color: #fff;
-  font-size: 30px;
-  box-shadow: 0 0 0 1px #3a2408, 0 4px 14px #000b, 0 0 18px #ffd77a99;
+  /* The Prism insignia carries its own foil edge; a soft aether glow lifts it off the map. */
+  filter: drop-shadow(0 0 8px rgba(127, 230, 255, 0.55));
   animation: crest-moment-strike 2.6s ease-out both;
 }
-/* Rays of the crest's stone colour, turning, with a bright core. */
+/* Rays of the crest's accent colour, turning, with a bright core. */
 .crest-moment-burst {
   position: absolute;
   left: -70px;

@@ -1,6 +1,6 @@
 // Draws crest moments (client-crest-moments.ts) over the map: the winning
-// House's gilded crest rises above the captured tile in its emblem, with a
-// burst in its stone's colour, then fades. Like the tip pins
+// House's Prism crest rises above the captured tile in its insignia, with a
+// burst in its accent colour, then fades. Like the tip pins
 // (client-map-tip-pins.ts) it is DOM placed through the frame's projection,
 // so one layer serves the 2D canvas and the true-3D renderer;
 // isTrue3DRendererActive picks each renderer's anchor (pinAnchor), clear of
@@ -11,9 +11,9 @@ import type { CrestCosmeticId } from "@border-empires/shared";
 import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { pinAnchor } from "../client-map-tip-pins/client-map-tip-pins.js";
-import { crestSvg } from "../client-house-crest/client-house-crest-art.js";
-import { crestStoneColor } from "../client-house-crest/client-house-crest-gilded-art.js";
-import { isGildedCrest } from "../client-house-crest/client-house-crest-gilded.js";
+import { isPrismCrest } from "../client-house-crest/client-house-crest-art.js";
+import { insigniaSvg } from "../client-house-crest/client-house-crest-insignia.js";
+import { prismAccent } from "../client-house-crest/client-house-crest-prism.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { hasCrestMoments, liveCrestMoments, type CrestMoment } from "./client-crest-moments.js";
@@ -23,15 +23,15 @@ interface Projection { readonly size: number; readonly project: (x: number, y: n
 
 /** The markup of one moment: a burst and the House's emblem bearing its crest. */
 export const crestMomentHtml = (crest: CrestCosmeticId, color: string): string => {
-  const [r, g, b] = crestStoneColor(crest);
+  const [r, g, b] = prismAccent(crest);
   return `<span class="crest-moment-burst" style="--moment-stone:rgb(${r},${g},${b})"></span>` +
-    `<span class="crest-moment-emblem" style="background:${color.replace(/[^#a-zA-Z0-9(),.% -]/g, "")}">${crestSvg(crest)}</span>`;
+    `<span class="crest-moment-emblem house-emblem">${insigniaSvg(color, crest)}</span>`;
 };
 
-/** The House's gilded crest, if it shows one: only those have a moment. */
+/** The House's Prism crest, if it shows one: only those have a moment. */
 export const momentCrest = (state: Pick<ClientState, "playerCosmetics">, moment: CrestMoment): CrestCosmeticId | undefined => {
   const crest = crestFor(state, moment.ownerId);
-  return crest && isGildedCrest(crest) ? crest : undefined;
+  return crest && isPrismCrest(crest) ? crest : undefined;
 };
 
 /** The moment layer over the map canvas; `render` runs every frame with the frame's projection. */

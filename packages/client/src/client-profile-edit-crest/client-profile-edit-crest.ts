@@ -1,4 +1,4 @@
-import type { CrestCosmeticId } from "@border-empires/shared";
+import { isCrestCosmeticId, type CrestCosmeticId } from "@border-empires/shared";
 
 import type { ClientState } from "../client-state/client-state.js";
 import { availableCrests, crestFor, crestLabel, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
@@ -29,7 +29,7 @@ export const crestEditorHtml = (state: CrestState, shopEnabled?: boolean): strin
       <div class="auth-color-label">House crest</div>
       ${allowance ? `<div class="profile-edit-allowance" data-profile-allowance="crest">${esc(allowance)}</div>` : ""}
       <div class="profile-edit-preview-row">
-        <span class="profile-edit-preview" data-profile-edit-preview style="background:${esc(color)}" aria-label="Your emblem">${emblemFaceHtml(initial, crest)}</span>
+        <span class="profile-edit-preview house-emblem" data-profile-edit-preview aria-label="Your emblem">${emblemFaceHtml(initial, crest, color)}</span>
         <span class="profile-edit-preview-note">Shown to every House. Looks only.</span>
       </div>
       ${crestPickerHtml({ color, initial, selected: crest, available: availableCrests(state), forSale: crestsForSale({ ...state, authIsGuest: state.authIsGuest !== false }, shopEnabled), disabled: !state.authSessionReady || profileChangeUsed("crest") === true, attr: ATTR })}
@@ -54,17 +54,19 @@ export const bindCrestEditor = (overlayEl: HTMLElement, state: CrestState, onCha
   const draw = (): void => {
     const preview = overlayEl.querySelector<HTMLElement>("[data-profile-edit-preview]");
     if (preview) {
-      preview.style.background = color;
-      preview.innerHTML = emblemFaceHtml(initial, chosen ?? undefined);
+      preview.innerHTML = emblemFaceHtml(initial, chosen ?? undefined, color);
       preview.title = chosen ? crestLabel(chosen) : "Letter";
     }
     for (const button of buttons) {
       const active = (button.getAttribute(ATTR) ?? "") === (chosen ?? "");
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
+    }
+    // Every emblem in the picker, the locked ones for sale too, redrawn in this colour and initial.
+    for (const button of Array.from(overlayEl.querySelectorAll<HTMLElement>(".crest-pick"))) {
       const emblem = button.querySelector<HTMLElement>(".crest-pick-emblem");
-      if (emblem) emblem.style.background = color;
-      if (emblem && button.getAttribute(ATTR) === "") emblem.textContent = initial;
+      const crest = button.getAttribute(ATTR) ?? button.getAttribute("data-cosmetic-shop-open") ?? "";
+      if (emblem) emblem.innerHTML = emblemFaceHtml(initial, isCrestCosmeticId(crest) ? crest : undefined, color);
     }
   };
   for (const button of buttons) {

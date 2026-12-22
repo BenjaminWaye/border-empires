@@ -60,7 +60,9 @@ describe("crest in the Edit Name, Colour & Crest dialog", () => {
     const color = q<HTMLInputElement>("[data-profile-edit-color]");
     color.value = "#3b82f6";
     color.dispatchEvent(new Event("input"));
-    expect(preview.style.background).toContain("#3b82f6");
+    expect(preview.querySelector('path[fill="#3b82f6"]')).not.toBeNull();
+    // The picker's emblems follow the colour too.
+    expect(q('[data-profile-edit-crest="crest-stag"] path[fill="#3b82f6"]')).not.toBeNull();
   });
 
   // Owner rule 2026-11-27: the crest also changes once per Sector Contest, so it is confirmed like the name and colour.

@@ -119,7 +119,8 @@ body.hud-v2-compact .hud-v2-bubble {
   padding: 2px 1px;
   border-radius: 5px;
 }
-body.hud-v2-compact .hud-v2-crest { font-size: 22px; }
+body.hud-v2-compact .hud-v2-crest { font-size: 18px; }
+body.hud-v2-compact .hud-v2-crest-emblem { width: 38px; height: 38px; }
 body.hud-v2-compact .hud-v2-bubble .tab-icon-img { width: 22px; height: 22px; }
 body.hud-v2-compact .hud-v2-bubble-label { font-size: clamp(10px, 2.8vw, 11px); }
 body.hud-v2-compact .hud-v2-bubble-badge { top: -3px; right: 1px; }
