@@ -11,13 +11,13 @@ import {
   structureSlotRequirements,
   type SlotResource
 } from "@border-empires/shared";
+import { MINISTRY_HALL_RADIUS } from "@border-empires/game-domain";
 import { freeSlotsOf, resourceSlotReasonText } from "../client-tile-action-logic/client-resource-slot-reason.js";
 import { debugTileLog, tileMatchesDebugKey, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import type { TileOverviewModifier } from "../client-tile-overview-modifiers/client-tile-overview-modifiers.js";
 import type { DomainInfo, Tile } from "../client-types.js";
 
 export const HYDROWORKS_RADIUS = 10;
-const MINISTRY_HALL_RADIUS = 10;
 const SKY_DOCK_BOMBARD_RADIUS = 30;
 const RESONANCE_GRID_RADIUS = 30;
 

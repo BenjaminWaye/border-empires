@@ -17,7 +17,7 @@ const stateWith = (tiles = refineryFixtureGrid(), techIds = ["mining", "leatherw
 };
 
 const deps = (town?: Tile, blocked = false, has: (type: string) => boolean = () => false): RefineryActionDeps => ({
-  structureCostText: () => "80 manpower",
+  structureCostText: () => "160 manpower",
   availability: (_type, eligible, reason, cost) => [eligible, reason, cost],
   townBuildSource: town,
   supportPlacementBlockedReason: blocked ? "Tile already has structure" : undefined,
@@ -91,9 +91,10 @@ describe("refinery tile actions", () => {
 
   it("reaches the real tile menu on a deposit and on a town", () => {
     const state = stateWith();
+    state.manpower = 160;
     const menuDeps = {
       keyFor: (x: number, y: number) => `${x},${y}`, wrapX: (x: number) => x, wrapY: (y: number) => y, terrainAt: () => "LAND" as const,
-      buildDetailTextForAction: () => undefined, structureCostText: () => "80 manpower", structureGoldCost: () => 0,
+      buildDetailTextForAction: () => undefined, structureCostText: () => "160 manpower", structureGoldCost: () => 0,
       supportedOwnedTownsForTile: () => [], supportedOwnedDocksForTile: () => [], townHasSupportStructure: () => false,
       developmentSlotSummary: () => ({ busy: 0, limit: 3, available: 3 }), developmentSlotReason: () => "", abilityCooldownRemainingMs: () => 0,
       formatCooldownShort: () => "", isTileOwnedByAlly: () => false, hostileObservatoryProtectingTile: () => undefined,

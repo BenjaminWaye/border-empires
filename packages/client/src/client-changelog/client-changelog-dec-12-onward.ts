@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { BUILDING_INVESTMENT_ENTRY } from "./client-changelog-building-investment.js";
 import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { LOSS_RETURN_ENTRY } from "./client-changelog-loss-return.js";
@@ -48,6 +49,7 @@ import { TRUCE_ONE_CLOCK_ENTRY } from "./client-changelog-truce-one-clock.js";
 import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.js";
 import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.js";
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
+import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
 import { STANDING_REGIMENTS_ENTRY } from "./client-changelog-standing-regiments.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
@@ -101,5 +103,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   STALE_TRUCE_OFFERS_ENTRY,
   HOUSE_THREAD_PHONE_ENTRY,
   AWAY_DIPLOMACY_ALERT_ENTRY,
+  SECOND_LIEGE_WARNING_ENTRY,
+  BUILDING_INVESTMENT_ENTRY,
   STANDING_REGIMENTS_ENTRY,
 ];

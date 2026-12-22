@@ -711,9 +711,9 @@ describe("buildPlayerSubscriptionSnapshot", () => {
     // JSON, which in turn recomputes connectedTownCount/connectedTownBonus
     // from the real (single-town, no network) tile set instead of trusting
     // the fixture's inconsistent stored values. 1 active Manufactory with an
-    // active Clearing House: 0.006944 * 1.35 + flat bonus 1/1440 (see the
+    // active Clearing House: 0.006944 * 1.35 + flat bonus 8/1440 (see the
     // live-town-summary.ts duplicate-formula fix).
-    expect(town?.goldPerMinute).toBeCloseTo(0.010069, 4);
+    expect(town?.goldPerMinute).toBeCloseTo(0.01493, 4);
     expect(snapshot.player).toEqual(
       expect.objectContaining({
         economyBreakdown: expect.objectContaining({

@@ -108,13 +108,41 @@ defines what these systems mean in the fiction; follow the
   and Deep Strike/Naval Infiltration **120** manpower. Structure costs are
   data-driven; inspect the registry instead of assuming a common price.
 
+### Support building prices
+
+Owner decision 2026-12-22: town buildings are investments, not chores, and a
+player may pour everything into one city. Prices are manpower.
+
+| Building | Price | Yield |
+|---|---:|---|
+| Ancillary Factory (stacks, no per-town limit) | 600 | 300 manpower/day; +144 with a Neural Works in the network |
+| Manufactory (stacks) | 600 | +8 Coin/day, +10% town Coin, +40 Coin once |
+| Ancillary Depot (stacks) | 600 | +600 cap, +10% of the town's base cap |
+| Census Hall | 600 | see below |
+| Neural Works / Reserve Lattice | 600 | unchanged: factories +144/day each / Depot share 10% → 35% |
+| Clearing House / Trade Nexus | 300 | unchanged: Manufactory bonus 10% → 35% / connected towns +50/40/30% |
+| Ministry Hall | 300 | waives tier FOOD steps within 20 tiles |
+| Vivarium | 400 | 1 biota slot |
+| Farm Plot, refinery boosters, basic slot converters | 300 | unchanged |
+| High-yield slot converters | 600 | unchanged |
+| Hydrogarden (tile or plot), refineries, Incubation Engine | 160 | unchanged |
+
+The four network boosters (Neural Works, Reserve Lattice, Clearing House, Trade
+Nexus) cost twice as much for the same strength; stronger versions were judged
+overboard. Hydroworks (80) and the other buildings not listed keep their price.
+Neural Works counts every factory copy in its network, not one per town.
+
+**Growth by size:** towns with 100,000 people or more grow at half rate
+(`townSizeGrowthRateMult`). It reads population, not tier, so putting off the
+City upgrade does not dodge it.
+
 ### Incubation Engine and Census Hall
 
 Incubation Engine grants **+50,000 population once on completion** and **+10%
 ongoing population growth** to its supported town. It does not boost Hydrogarden
 output or reduce FOOD demand; it consumes a FOOD slot. Census Hall adds
-**20,000 population capacity per connected town with an active Incubation Engine**
-and reduces its own town's tier-upgrade Coin cost by **25%**.
+**40,000 population capacity per connected town with an active Incubation Engine**
+and reduces its own town's tier-upgrade Coin cost by **50%**.
 
 The burst is paid **once per owner per town** (`incubation-burst-guard.ts`):
 removing and rebuilding the engine, or a Colonial Charter grant after a
@@ -179,12 +207,12 @@ demand is across its consumers. Gold does not use this system.
 
 - Hydrogarden adds 2 FOOD slots to its FARM tile. Hydroworks adds 2 FOOD slots
   to Hydrogardens in range.
-- **Farm Plot** ([plan](../farm-plot-plan.md)): 150 manpower, no tech, no slot
+- **Farm Plot** ([plan](../farm-plot-plan.md)): 300 manpower, no tech, no slot
   or coin upkeep. Built on an owned, garrisoned support-ring tile of an owned
   town (never a resource tile, never around the AFC); stacks one per open plot.
   An active plot supplies 1 FOOD slot, the same as a FARM tile, without
   changing `tile.resource`. With Hyperfeed Seedstock (`agriculture`) a plot
-  upgrades in place to a **Hydrogarden Plot** for the full 80 manpower: 3 FOOD
+  upgrades in place to a **Hydrogarden Plot** for the full 160 manpower: 3 FOOD
   slots (a FARM tile with a Hydrogarden), plus Hydroworks' +2 in range. The
   plot keeps its 1 FOOD while the upgrade builds; cancelling the upgrade leaves
   the Farm Plot. Slot sources report both as `STRUCTURE` rows. Constants:
@@ -195,7 +223,7 @@ demand is across its consumers. Gold does not use this system.
 - Strategic deposits (Titanium, Umbrite, Gems) take no on-tile building; the
   Mine, Umbrite Rig and Ore Refinery were removed (recovery drops their saved
   records; the bare deposit keeps its base slot). Instead a **town refinery**
-  (Titanium Refinery, Umbrite Refinery, Crystal Refinery: 80 manpower, 1 FOOD
+  (Titanium Refinery, Umbrite Refinery, Crystal Refinery: 160 manpower, 1 FOOD
   slot, several per town) stands on a town's support ring and processes one
   **field**: the 8-connected group of same-resource deposit tiles containing
   its anchor tile. The field is linked when the owner's own land (FRONTIER or
@@ -204,7 +232,7 @@ demand is across its consumers. Gold does not use this system.
   steps (8-way). A working refinery adds `REFINERY_SLOTS_PER_TILE` = 2 slots
   to every garrisoned field tile its owner holds, plus
   `REFINERY_BOOSTER_SLOTS_PER_TILE` = 1 while an active booster of its resource
-  (Titanium Smelter, Umbrite Distillery, Crystal Cutter: 150 manpower, 1 FOOD
+  (Titanium Smelter, Umbrite Distillery, Crystal Cutter: 300 manpower, 1 FOOD
   slot, one per town) stands on the same town's ring. It works only while
   active, while its owner holds both its tile and its town, and while the field
   is linked. Each field feeds at most one of an owner's refineries (the oldest
@@ -253,8 +281,8 @@ slot until removal completes.
   Coin, manpower regen and population growth by 0.9 to 1.2. Balanced is ×1.
 
 - Manufactories are repeatable town-industry buildings, replacing Mintworks.
-  Each occupies 1 FOOD slot and retains the same income: +10 Coin on
-  completion, +1 Coin/day, and an additive +10% town income per copy
+  Each occupies 1 FOOD slot and yields +40 Coin on
+  completion, +8 Coin/day, and an additive +10% town income per copy
   (+35% with an active local or connected Clearing House). The Industrial
   Tooling Module occupies one AFC module slot; constructing Manufactories
   requires it installed on an active owned AFC. Existing trade unlocks receive

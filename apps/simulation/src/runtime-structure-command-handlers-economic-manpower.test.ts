@@ -62,12 +62,12 @@ describe("economic structure manpower cost (Step 4)", () => {
   it("deducts MANUFACTORY's manpower cost on build, matching structureBuildManpowerCost", async () => {
     vi.useFakeTimers();
     try {
-      expect(structureBuildManpowerCost("MANUFACTORY")).toBe(150);
+      expect(structureBuildManpowerCost("MANUFACTORY")).toBe(600);
       // Below the fixture's real manpower cap (well under the ~1,026 town+capital
       // total here) so the build's own deduction is the only thing that moves
       // this number — a starting value above cap would just clamp down to cap
       // on every read, per §4.3's regen/cap-clamp behavior.
-      const runtime = buildRuntimeWithManpower(500);
+      const runtime = buildRuntimeWithManpower(700);
 
       runtime.submitCommand({
         commandId: "manufactory-manpower-1",
@@ -81,7 +81,7 @@ describe("economic structure manpower cost (Step 4)", () => {
 
       await Promise.resolve();
       const player = runtime.exportState().players.find((entry) => entry.id === "player-1");
-      expect(player?.manpower).toBe(500 - 150);
+      expect(player?.manpower).toBe(700 - 600);
     } finally {
       vi.useRealTimers();
     }
@@ -107,10 +107,10 @@ describe("economic structure manpower cost (Step 4)", () => {
     expect(runtime.exportState().tiles.some((tile) => tile.x === 16 && tile.y === 17 && tile.economicStructureJson)).toBe(false);
   });
 
-  it("deducts HYDROGARDEN's manpower cost (Tier 1, 80) on build", async () => {
+  it("deducts HYDROGARDEN's manpower cost (160) on build", async () => {
     vi.useFakeTimers();
     try {
-      expect(structureBuildManpowerCost("HYDROGARDEN")).toBe(80);
+      expect(structureBuildManpowerCost("HYDROGARDEN")).toBe(160);
       const runtime = buildRuntimeWithManpower(500, [{ x: 20, y: 20, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", resource: "FARM" }]);
 
       runtime.submitCommand({
@@ -125,7 +125,7 @@ describe("economic structure manpower cost (Step 4)", () => {
 
       await Promise.resolve();
       const player = runtime.exportState().players.find((entry) => entry.id === "player-1");
-      expect(player?.manpower).toBe(500 - 80);
+      expect(player?.manpower).toBe(500 - 160);
 
       vi.advanceTimersByTime(structureBuildDurationMs("HYDROGARDEN"));
     } finally {

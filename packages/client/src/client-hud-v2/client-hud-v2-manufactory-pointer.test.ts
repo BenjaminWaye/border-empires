@@ -36,13 +36,13 @@ describe("the Manufactory pointer", () => {
     expect(manufactoryPointerSourceForState(state, {})).toBeUndefined();
     const source = manufactoryPointerSourceForState(state, { manufactoryTown: { x: 4, y: 5, name: "Ashford" } });
     expect(source?.town).toEqual({ x: 4, y: 5 });
-    expect(source?.manpowerCost).toBe(150);
+    expect(source?.manpowerCost).toBe(600);
   });
 
-  it("reads \"Short 30 · Manufactory +10 each\" under a build greyed for coin", () => {
+  it("reads \"Short 30 · Manufactory +40 each\" under a build greyed for coin", () => {
     useSource();
-    expect(buildCoinShortPointerText("Need 40 coin")).toBe("Short 30 · Manufactory +10 each");
-    expect(buildCoinShortPointerText("Need 1,240 coin.")).toBe("Short 1,230 · Manufactory +10 each");
+    expect(buildCoinShortPointerText("Need 40 coin")).toBe("Short 30 · Manufactory +40 each");
+    expect(buildCoinShortPointerText("Need 1,240 coin.")).toBe("Short 1,230 · Manufactory +40 each");
     expect(buildCoinShortPointerText("Need 150 manpower")).toBeUndefined();
     expect(buildCoinShortPointerText("Need 8 coin")).toBeUndefined();
     useSource({ manpower: 0 });
@@ -55,7 +55,7 @@ describe("the Manufactory pointer", () => {
     expect(buildListHtml(input)).not.toContain("Manufactory");
     useSource();
     const html = buildListHtml(input);
-    expect(html).toContain("Short 30 · Manufactory +10 each →");
+    expect(html).toContain("Short 30 · Manufactory +40 each →");
     expect(html).toContain('data-hud-v2-manufactory-x="10" data-hud-v2-manufactory-y="10"');
   });
 
@@ -64,7 +64,7 @@ describe("the Manufactory pointer", () => {
     const tooling = tech("tooling", 40);
     const input = { techs: [tech("seed", 10), tooling], owned: new Set(["seed"]), selectedId: tooling.id, closedLanes: new Set<string>(), gold: 10, choices: new Set([tooling.id]), afcTier: 0, netPerMinute: 1 };
     expect(manifestDetailHtml(input)).not.toContain("Manufactory");
-    expect(manifestDetailHtml({ ...input, manufactory: town })).toContain("Manufactory +10 each →");
+    expect(manifestDetailHtml({ ...input, manufactory: town })).toContain("Manufactory +40 each →");
     // Affordable: no shortfall line, no pointer.
     expect(manifestDetailHtml({ ...input, gold: 50, manufactory: town })).not.toContain("Manufactory");
   });

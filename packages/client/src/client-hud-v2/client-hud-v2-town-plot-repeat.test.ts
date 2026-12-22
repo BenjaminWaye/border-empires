@@ -37,14 +37,14 @@ const setup = (compact: boolean, opts: SetupOpts = {}) => {
   document.body.classList.toggle("hud-v2-compact", compact);
   const state = createInitialState();
   state.me = "me";
-  // Manufactory: 0 coin, 150 manpower each (structure-costs.ts).
+  // Manufactory: 0 coin, 600 manpower each (structure-costs.ts).
   state.manpower = opts.manpower ?? 10_000;
   state.gold = 10_000;
   // Each Manufactory needs a free FOOD slot: plenty, so coin and manpower set the counts here.
   state.resourceSlots = { supply: { FOOD: 20, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 }, demand: { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 } } as typeof state.resourceSlots;
   for (const tile of [hub, ...PLOTS]) state.tiles.set(`${tile.x},${tile.y}`, tile);
   const building = opts.building ?? { id: "build_manufactory", label: "Build Manufactory", type: "MANUFACTORY" as const };
-  const manufactory: TileActionDef = { id: building.id, label: building.label, cost: "150 manpower" };
+  const manufactory: TileActionDef = { id: building.id, label: building.label, cost: "600 manpower" };
   const buildView: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [manufactory], crystal: [] };
   const sent: string[] = [];
   const opened: string[] = [];
@@ -133,7 +133,7 @@ describe("building many plot buildings in a town", () => {
     // The chosen plot and its nearest open neighbours, in both renderers' shared highlight.
     expect(siteKeys()).toHaveLength(3);
     expect(siteKeys()).toContain(townPlotPlacement()!.chosenKey);
-    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 450 manpower");
+    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 1,800 manpower");
     expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 3");
     const framed = siteKeys();
     click('[data-v2-plot-pick="confirm"]');
@@ -200,7 +200,7 @@ describe("building many plot buildings in a town", () => {
     const { state, sent, click } = setup(true);
     click(ROW);
     drag(4);
-    state.manpower = 320;
+    state.manpower = 1_220;
     click('[data-v2-plot-pick="confirm"]');
     expect(sent).toEqual([]);
     expect(townPlotPlacement()?.count).toBe(2);
@@ -222,12 +222,12 @@ describe("building many plot buildings in a town", () => {
   it("keeps the slider handle on the count when spending lowered the most", () => {
     const { state, click } = setup(true);
     click(ROW);
-    state.manpower = 320;
+    state.manpower = 1_220;
     drag(4);
     const slider = document.querySelector<HTMLInputElement>("[data-v2-plot-count]")!;
     expect(slider.value).toBe("2");
     expect(slider.max).toBe("2");
-    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("2 × Manufactory · 300 manpower");
+    expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("2 × Manufactory · 1,200 manpower");
   });
 
   // Review of #3343: on desktop, ← / → stepped to another town mid-pick, leaving Build N aimed at the old one.
@@ -240,7 +240,7 @@ describe("building many plot buildings in a town", () => {
   });
 
   it("lets the slider go only as far as the player can pay for", () => {
-    const { sent, click } = setup(true, { manpower: 320 });
+    const { sent, click } = setup(true, { manpower: 1_220 });
     click(ROW);
     expect(document.querySelector<HTMLInputElement>("[data-v2-plot-count]")?.max).toBe("2");
     drag(4);

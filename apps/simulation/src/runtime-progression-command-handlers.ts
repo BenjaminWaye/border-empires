@@ -141,7 +141,7 @@ export function handleUpgradeTownTierCommand(context: RuntimeProgressionCommandC
   // SETTLEMENT->TOWN) now costs gold + 1 more permanent FOOD slot demand
   // (townFoodSlotDemandForTier), replacing the old FOOD-stockpile lump sum
   // (TIER_UPGRADE_FOOD_COST) now that FOOD has no stockpile to spend from.
-  // Census Hall (tech-tree redesign): 25% cheaper town-tier upgrade cost for
+  // Census Hall (tech-tree redesign): 50% cheaper town-tier upgrade cost for
   // the town it supports.
   // The same rule every quote uses (townHasCensusHallDiscount): an active hall on a ring tile assigned to this town.
   const hasCensusHall = townHasCensusHallDiscount(context.tiles, tile.x, tile.y, tile.town?.populationTier, (support) =>
