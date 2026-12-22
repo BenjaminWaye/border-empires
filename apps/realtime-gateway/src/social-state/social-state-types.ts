@@ -145,22 +145,6 @@ export const findAllianceRequestBetweenPlayers = (
   return undefined;
 };
 
-export const findTruceRequestBetweenPlayers = (
-  requests: Iterable<SocialTruceRequest>,
-  playerAId: string,
-  playerBId: string
-): SocialTruceRequest | undefined => {
-  for (const request of requests) {
-    if (
-      (request.fromPlayerId === playerAId && request.toPlayerId === playerBId) ||
-      (request.fromPlayerId === playerBId && request.toPlayerId === playerAId)
-    ) {
-      return request;
-    }
-  }
-  return undefined;
-};
-
 export const activeTruceBetween = (
   playerAId: string,
   playerBId: string,

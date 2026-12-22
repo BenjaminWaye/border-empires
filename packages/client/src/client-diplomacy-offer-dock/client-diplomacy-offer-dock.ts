@@ -2,7 +2,6 @@ import type { PersonalActivityTimeline } from "@border-empires/game-domain";
 import { cleanOfferNote, describeDiplomacyTermsForRecipient, hasResourceSupplyOffer, type DiplomacyGoods, type ResourceSupplyAgreementStatus, type ResourceSupplyOffer } from "@border-empires/shared";
 
 import { createHiddenOfferStore } from "./client-offer-dock-hidden.js";
-import { serverClock } from "../client-server-clock/client-server-clock.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { AllianceRequest, TruceRequest } from "../client-types.js";
 import { attackerNoteText, recentAttacksOnMe } from "./client-offer-dock-attacker-note.js";
@@ -10,7 +9,7 @@ import { ownGoodsShortfall } from "../client-diplomacy-trade/client-diplomacy-tr
 import { ownSupplyAgreementCount, ownSupplyLimitReason } from "../client-diplomacy-trade/client-supply-agreement-limit.js";
 import { incomingAllianceHeadline } from "../client-fealty/client-fealty.js";
 import { recordedFealtyStanding } from "../client-fealty/client-fealty-recorded.js";
-import { acceptTruceLabel, truceLengthLabel } from "../client-truce-offer-length/client-truce-offer-length.js";
+import { acceptTruceLabel, serverClockRemaining, truceLengthLabel, truceOfferRemainingMs, type ServerRemaining } from "../client-truce-offer-length/client-truce-offer-length.js";
 import "./client-diplomacy-offer-dock.css";
 
 // Incoming truce/alliance offers as a small dock you answer in place, instead
@@ -57,11 +56,6 @@ export type OfferDockEntry = {
   truceRunsOut?: boolean;
 };
 
-/** Time left on the server's clock, once the client has a server timestamp to align with. */
-export type ServerRemaining = (expiresAt: number, nowMs: number) => number | undefined;
-
-const serverClockRemaining: ServerRemaining = (expiresAt, nowMs) => (serverClock.synced() ? serverClock.toLocal(expiresAt) - nowMs : undefined);
-
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -69,7 +63,7 @@ const senderName = (request: { fromName?: string; fromPlayerId: string }): strin
   request.fromName?.trim() || request.fromPlayerId.slice(0, 8);
 
 /**
- * Remaining lifetime. Comparing expiresAt with the raw Date.now() would be off
+ * An alliance offer's remaining lifetime. Comparing expiresAt with the raw Date.now() would be off
  * on a device whose clock is wrong, so it is read on the server's clock when
  * the client has one, and otherwise counted from when this client first saw
  * the offer (client-truce-request-expiry.ts). The smaller wins: an offer first
@@ -144,7 +138,8 @@ export const offerDockEntries = (
     // accepting when 2h were left (playtest 2026-11-26).
     headline: request.extendsTruce ? `offers to extend your truce by ${request.durationHours}h` : "offers a truce",
     terms: describeDiplomacyTermsForRecipient(request.terms, senderName(request)),
-    remainingMs: remainingFor(request, firstSeenAtById, nowMs, serverRemaining),
+    // The same clock as the Diplomacy list and the Chronicle (client-truce-offer-length.ts); a reload doesn't restart it.
+    remainingMs: truceOfferRemainingMs(request, nowMs, serverRemaining),
     pending: pendingIds.has(request.id),
     costsYou: costsRecipient(request),
     ...(request.extendsTruce ? {} : { truceRunsOut: true })
@@ -186,6 +181,10 @@ const ICON = {
   alliance: '<img class="offer-dock-icon-img" src="/icons/simple/alliance.svg" alt="" draggable="false">'
 } as const;
 
+/** A new truce's countdown is the truce itself, so it reads as every other surface does ("3h 50m"); other offers count down to m:ss. */
+export const offerDockCountdownText = (entry: Pick<OfferDockEntry, "truceRunsOut">, remainingMs: number): string =>
+  entry.truceRunsOut ? truceLengthLabel(remainingMs) : formatOfferCountdown(remainingMs);
+
 /**
  * The Accept button's text. A new truce says the truce you'd actually get, which is the countdown,
  * not the hours first offered: "Accept 22h truce" (playtest 2026-11-27, "my 24h truce ran as an 11h one").
@@ -207,7 +206,7 @@ const rowHtml = (entry: OfferDockEntry, confirmingId: string | undefined, canCou
   const confirming = entry.id === confirmingId;
   const countdown = entry.remainingMs === undefined
     ? ""
-    : `<span class="offer-dock-timer" data-offer-timer="${esc(entry.id)}" title="${entry.truceRunsOut ? "Truce time left" : "Time left to answer"}">${formatOfferCountdown(entry.remainingMs)}</span>`;
+    : `<span class="offer-dock-timer" data-offer-timer="${esc(entry.id)}" title="${entry.truceRunsOut ? "Truce time left" : "Time left to answer"}">${offerDockCountdownText(entry, entry.remainingMs)}</span>`;
   return `<div class="offer-dock-row" data-offer-kind="${entry.kind}">
     <span class="offer-dock-icon" aria-hidden="true">${ICON[entry.kind]}</span>
     <div class="offer-dock-text">
@@ -310,7 +309,7 @@ export const installDiplomacyOfferDock = (deps: {
       const acceptText = offerDockAcceptText(entry, confirming?.id === entry.id);
       if (acceptEl && acceptEl.textContent !== acceptText) acceptEl.textContent = acceptText;
       const timerEl = dockEl.querySelector<HTMLElement>(`[data-offer-timer="${CSS.escape(entry.id)}"]`);
-      if (timerEl) timerEl.textContent = formatOfferCountdown(entry.remainingMs);
+      if (timerEl) timerEl.textContent = offerDockCountdownText(entry, entry.remainingMs);
     }
   };
 
