@@ -15,6 +15,7 @@ import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
 import type { OccupationSurveyReport } from "../client-occupation-survey.js";
+import type { TruceRequest } from "../client-types.js";
 
 export type ChronicleInput = {
   me: string;
@@ -29,6 +30,8 @@ export type ChronicleInput = {
   crestOf?: (playerId: string) => CrestCosmeticId | undefined;
   techName: (techId: string) => string | undefined;
   nowMs: number;
+  /** Your incoming and sent truce offers still open: a new-truce offer's row says the time it has left. */
+  openTruceOffers?: readonly TruceRequest[];
   /** The read watermark when the Chronicle opened: losses after it are pinned to the top. */
   awaySince?: number | undefined;
   /** When this play session began: a loss after it happened while the player was here, not away. */
@@ -138,7 +141,7 @@ export const chronicleRowTimeHtml = (at: number, nowMs: number, dated: boolean):
 const rowHtml = (card: PersonalActivityCard, input: ChronicleInput, dated = false): string => {
   const tone = activityCardTone(card, input.me);
   const where = activityCardCoordinatesLabel(card);
-  const whatHtml = scoutReportFindsHtml(card, input.nameOf) ?? esc(activityCardText(card, input.me, input.nameOf, input.techName, input.nowMs));
+  const whatHtml = scoutReportFindsHtml(card, input.nameOf) ?? esc(activityCardText(card, input.me, input.nameOf, input.techName, input.nowMs, input.openTruceOffers));
   const selected = card.id === input.selectedId ? " v2c-row-sel" : "";
   const coords = activityCardCoordinates(card);
   const show = coords

@@ -46,7 +46,11 @@ describe("offer dock affordability", () => {
 });
 
 describe("installed offer dock: unaffordable offers and Counter", () => {
-  beforeEach(() => vi.useFakeTimers());
+  // A truce offer's time left is read on the clock (client-truce-offer-length.ts), so the device clock starts at the offer.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+  });
   afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = "";

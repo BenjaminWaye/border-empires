@@ -18,10 +18,11 @@ const truce = (otherPlayerId: string, endsAt: number, extra: Partial<ActiveTruce
   ({ otherPlayerId, otherPlayerName: "Freja", startedAt: 0, endsAt, createdByPlayerId: otherPlayerId, ...extra });
 
 describe("truce length labels", () => {
-  it("rounds to whole hours and shows minutes under an hour", () => {
+  // One rounding on every surface (run 7, PR 8): hours and minutes, minutes rounded up.
+  it("shows hours and minutes, and minutes under an hour", () => {
     expect(truceLengthLabel(22 * HOUR)).toBe("22h");
-    expect(truceLengthLabel(21 * HOUR + 40 * 60_000)).toBe("22h");
-    expect(truceLengthLabel(21 * HOUR + 20 * 60_000)).toBe("21h");
+    expect(truceLengthLabel(21 * HOUR + 40 * 60_000)).toBe("21h 40m");
+    expect(truceLengthLabel(21 * HOUR + 20 * 60_000 - 1)).toBe("21h 20m");
     expect(truceLengthLabel(40 * 60_000 + 1)).toBe("41m");
     expect(truceLengthLabel(59 * 60_000 + 30_000)).toBe("1h");
   });
