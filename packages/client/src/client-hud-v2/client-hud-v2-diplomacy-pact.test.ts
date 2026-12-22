@@ -47,6 +47,15 @@ describe("Diplomacy deal pact line", () => {
     expect(dealPactHtml(input({ activeTruces: [truce()] }))).not.toContain("v2d-pact-ending");
   });
 
+  // Run 7 (PR 8): the 48h cap was found only when Extend greyed out, and nothing said what followed.
+  it("shows the 48h cap, the hours that can still be added and what follows", () => {
+    const cap = (endsAt: number): string => element(dealPactHtml(input({ activeTruces: [truce({ endsAt })] })), "[data-v2-truce-cap]").textContent ?? "";
+    expect(cap(14 * HOUR)).toBe("Max 48h · 24h more can be added · A new truce can be offered once this ends");
+    expect(cap(30 * HOUR)).toBe("Max 48h · 12h more can be added · A new truce can be offered once this ends");
+    expect(cap(40 * HOUR)).toBe("Max 48h · can't be extended · A new truce can be offered once this ends");
+    expect(dealPactHtml(input({ allies: ["ai-4"] }))).not.toContain("data-v2-truce-cap");
+  });
+
   it("says a Court armistice is binding instead of offering a break", () => {
     const html = dealPactHtml(input({ activeTruces: [truce({ origin: "court" })] }));
     expect(html).toContain("Court armistice · binding");

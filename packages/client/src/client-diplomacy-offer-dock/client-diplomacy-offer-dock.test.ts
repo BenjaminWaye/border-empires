@@ -13,7 +13,7 @@ const truce = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides
 });
 
-const state = (truces: ReturnType<typeof truce>[], alliances: Array<{ id: string; fromPlayerId: string; toPlayerId: string; createdAt: number; fromName?: string }> = []) => ({
+const state = (truces: ReturnType<typeof truce>[], alliances: Array<{ id: string; fromPlayerId: string; toPlayerId: string; createdAt: number; expiresAt?: number; fromName?: string }> = []) => ({
   me: "me",
   incomingTruceRequests: truces,
   incomingAllianceRequests: alliances
@@ -31,15 +31,25 @@ describe("diplomacy offer dock", () => {
     expect(none?.message).toBeUndefined();
   });
 
-  it("without a server clock, counts an offer's lifetime from when this client first saw it, not the device clock", () => {
+  // Run 7 (PR 8): counting a truce offer from when this client first saw it restarted the countdown on every
+  // reload, so the dock disagreed with Diplomacy and the Chronicle. Before a server timestamp it reads the device clock.
+  it("without a server clock, reads a truce offer on the device clock, so a reload doesn't restart it", () => {
+    const unsynced = (): undefined => undefined;
+    const [first] = offerDockEntries(state([truce("t1")]), new Map(), new Set(), 61_000, unsynced);
+    expect(first?.remainingMs).toBe(240_000);
+    const [afterReload] = offerDockEntries(state([truce("t1")]), new Map(), new Set(), 121_000, unsynced);
+    expect(afterReload?.remainingMs).toBe(180_000);
+    expect(offerDockEntries(state([truce("t1")]), new Map(), new Set(), 301_000, unsynced)).toEqual([]);
+  });
+
+  it("without a server clock, counts an alliance offer's lifetime from when this client first saw it", () => {
     const seen = new Map<string, number>();
     const unsynced = (): undefined => undefined;
-    // Device clock far ahead of the server's: comparing expiresAt with now would hide the offer at once.
-    const [first] = offerDockEntries(state([truce("t1")]), seen, new Set(), 9_000_000, unsynced);
+    const alliance = { id: "a1", fromPlayerId: "p9", toPlayerId: "me", createdAt: 1_000, expiresAt: 301_000 };
+    const [first] = offerDockEntries(state([], [alliance]), seen, new Set(), 9_000_000, unsynced);
     expect(first?.remainingMs).toBe(300_000);
-    const [later] = offerDockEntries(state([truce("t1")]), seen, new Set(), 9_060_000, unsynced);
+    const [later] = offerDockEntries(state([], [alliance]), seen, new Set(), 9_060_000, unsynced);
     expect(later?.remainingMs).toBe(240_000);
-    expect(offerDockEntries(state([truce("t1")]), seen, new Set(), 9_300_000, unsynced)).toEqual([]);
   });
 
   // Regression: an offer first seen after a reload showed its full 5:00 again
@@ -66,8 +76,9 @@ describe("diplomacy offer dock", () => {
 
   it("forgets offers that are gone, so its first-seen map stays bounded", () => {
     const seen = new Map<string, number>();
-    offerDockEntries(state([truce("t1"), truce("t2")]), seen, new Set(), 0);
-    offerDockEntries(state([truce("t2")]), seen, new Set(), 1);
+    const alliance = (id: string) => ({ id, fromPlayerId: "p9", toPlayerId: "me", createdAt: 0, expiresAt: 300_000 });
+    offerDockEntries(state([], [alliance("t1"), alliance("t2")]), seen, new Set(), 0);
+    offerDockEntries(state([], [alliance("t2")]), seen, new Set(), 1);
     expect([...seen.keys()]).toEqual(["t2"]);
   });
 
@@ -76,7 +87,7 @@ describe("diplomacy offer dock", () => {
       state([truce("t1", { terms: { give: { gold: 0 }, ask: { gold: 60 } } })], [{ id: "a1", fromPlayerId: "p9", toPlayerId: "me", createdAt: 0, fromName: "Milo" }]),
       new Map(),
       new Set(["a1"]),
-      0,
+      1_000,
       () => undefined
     );
     expect(entries.map((entry) => [entry.kind, entry.headline, entry.terms, entry.remainingMs, entry.pending])).toEqual([
@@ -88,7 +99,8 @@ describe("diplomacy offer dock", () => {
     expect(html).toContain("<strong>Tove</strong> offers a truce");
     expect(html).not.toContain("12h");
     expect(html).toContain('title="Truce time left"');
-    expect(html).toContain(">5:00<");
+    // A new truce's countdown reads as Diplomacy and the Chronicle read it.
+    expect(html).toContain(">5m<");
     expect(html).toMatch(/data-offer-id="a1" disabled/);
   });
 
