@@ -10,6 +10,17 @@ export const aiTruceAcceptFailureNotice = (aiName: string, reason: string, offer
   return `${aiName} couldn't complete the truce: ${trimmed || "unknown reason"}.${offerWithdrawn ? " Offer withdrawn." : ""}`;
 };
 
+/**
+ * Failures that aren't the sender's news. TRUCE_REQUEST_INVALID: the offer went while the AI weighed it, because
+ * the sender withdrew it, or a fight or the stale-offer sweep did, each with its own line. OFFER_SETTLING: another
+ * answer is still paying this offer out, and it may yet succeed.
+ */
+const SILENT_FAILURE_CODES: ReadonlySet<string> = new Set(["TRUCE_REQUEST_INVALID", "OFFER_SETTLING"]);
+
+/** Whether to tell the sender. An offer already being settled is a retry of an answer they have heard about. */
+export const aiTruceAcceptFailureIsNews = (offer: { settlementPhase?: unknown }, code: string): boolean =>
+  !offer.settlementPhase && !SILENT_FAILURE_CODES.has(code);
+
 type TruceUpdatePayload = { type?: unknown; outgoingTruceRequests?: unknown; announcement?: unknown };
 
 /** The TRUCE_UPDATE among one player's payloads. */

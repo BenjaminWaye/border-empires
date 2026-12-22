@@ -78,6 +78,25 @@ describe("stale truce offers", () => {
     expect(social.snapshotForPlayer("a").outgoingTruceRequests).toHaveLength(2);
   });
 
+  it("refuses a second offer while the first is still being paid, since it may yet succeed", () => {
+    const store = new InMemoryGatewaySocialStore();
+    store.saveTruceRequest({ id: "paying", fromPlayerId: "a", toPlayerId: "b", durationHours: 12, createdAt: 0, expiresAt: 7 * 24 * HOUR, terms: { give: { gold: 5 }, ask: { gold: 0 } }, settlementPhase: "paying" });
+    const { social } = setup(store);
+    expect(social.requestTruce("a", "Brisa", 12)).toMatchObject({ ok: false, code: "TRUCE_REQUEST_PENDING" });
+  });
+
+  it("tells a sender about every offer withdrawn since the last flush", () => {
+    const store = new InMemoryGatewaySocialStore();
+    const three = [...players, { id: "c", name: "Corin" }];
+    for (const [id, toPlayerId, toName] of [["x1", "b", "Brisa"], ["x2", "c", "Corin"]] as const) {
+      store.saveTruceRequest({ id, fromPlayerId: "a", toPlayerId, toName, durationHours: 12, createdAt: 0, expiresAt: 7 * 24 * HOUR, extendsTruce: true });
+    }
+    const social = buildGatewaySocialState(store, store.loadSnapshot(), three, () => 1_000);
+    const line = announcementFor(social.takeStaleOfferSync()?.payloadsByPlayerId, "a");
+    expect(line).toContain("Your truce with Brisa ended");
+    expect(line).toContain("Your truce with Corin ended");
+  });
+
   it("still refuses a second offer while a plain one is pending", () => {
     const { social } = setup();
     expect(social.requestTruce("a", "Brisa", 12).ok).toBe(true);

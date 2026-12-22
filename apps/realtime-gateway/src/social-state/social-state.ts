@@ -316,8 +316,8 @@ export const createSocialState = (options: {
       const runningTruce = activeTruceBetween(actor.id, target.id, trucesByPair, now());
       const extensionError = truceExtensionRequestError(runningTruce, durationHours, now());
       if (extensionError) return extensionError;
-      // A stale offer was withdrawn by the sweep above; one being settled doesn't block (social-stale-truce-offers.ts).
-      if (pendingTruceOfferBetween(truceRequests.values(), settlingRequestIds, actor.id, target.id)) {
+      // A stale offer was withdrawn by the sweep above; one being refunded doesn't block (social-stale-truce-offers.ts).
+      if (pendingTruceOfferBetween(truceRequests.values(), actor.id, target.id)) {
         return { ok: false, code: "TRUCE_REQUEST_PENDING", message: "a truce offer is already pending" };
       }
       const truceCooldownError = offerCooldownError("truce", actor.id, target);

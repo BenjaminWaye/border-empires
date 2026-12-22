@@ -18,7 +18,7 @@ import type { AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-st
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
 import type { SocialAllianceRequest, SocialOfferOptions, SocialTruceRequest } from "../social-state/social-state-types.js";
 import { createKeyedSerialQueue } from "./keyed-serial-queue.js";
-import { addAiTruceAcceptFailureNotice } from "./ai-truce-accept-failure.js";
+import { addAiTruceAcceptFailureNotice, aiTruceAcceptFailureIsNews } from "./ai-truce-accept-failure.js";
 
 const extractRequestFromPayloads = <T>(payloadsByPlayerId: Map<string, unknown[]>, playerId: string, payloadType: string): T | undefined => {
   for (const payload of payloadsByPlayerId.get(playerId) ?? []) {
@@ -153,6 +153,7 @@ type PendingOffer = {
   durationHours?: 12 | 24;
   terms?: DiplomacyTerms;
   extendsTruce?: true;
+  settlementPhase?: SocialTruceRequest["settlementPhase"];
   /** An alliance offer's liege on record: the AI prices the side it would take. */
   fealty?: AllianceFealty;
 };
@@ -193,6 +194,9 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
   };
 
   const allianceAnswers = createKeyedSerialQueue();
+  // Truce offers being answered right now: the send handler and the proactive tick can both pick up one offer.
+  // Bounded: an id leaves as soon as its answer settles.
+  const answeringTruceIds = new Set<string>();
   const respond = async (offer: PendingOffer): Promise<void> => {
     if (!deps.seededAiPlayerIds.has(offer.toPlayerId)) return;
     if (deps.hasLiveSocket(offer.toPlayerId)) return;
@@ -243,7 +247,7 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
         offer.kind === "truce"
           ? await deps.acceptTruce(offer.toPlayerId, offer.id, announcementByPlayerId)
           : await deps.acceptAlliance(offer.toPlayerId, offer.id, announcementByPlayerId);
-      if (!response.ok) acceptFailure = response.message;
+      if (!response.ok && aiTruceAcceptFailureIsNews(offer, response.code)) acceptFailure = response.message;
       // The AI said yes but the payment failed (e.g. the requester spent the
       // coin meanwhile): turn it into a decline that names why, no cooldown.
       if (!response.ok && response.code === "DIPLOMACY_SETTLEMENT_FAILED") {
@@ -312,7 +316,17 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
 
   return {
     maybeAutoRespondToSeededAiTruce: async (request) => {
-      if (request) await respond({ kind: "truce", ...request });
+      if (!request) return;
+      if (answeringTruceIds.has(request.id)) {
+        deps.recordGatewayEvent("info", "gateway_ai_truce_answer_already_running", { requestId: request.id, aiPlayerId: request.toPlayerId });
+        return;
+      }
+      answeringTruceIds.add(request.id);
+      try {
+        await respond({ kind: "truce", ...request });
+      } finally {
+        answeringTruceIds.delete(request.id);
+      }
     },
     // One at a time per requester, so the second answer sees the alliance the
     // first formed (an AI won't ally with a friend of its enemy, ai-enemy-allies.ts).

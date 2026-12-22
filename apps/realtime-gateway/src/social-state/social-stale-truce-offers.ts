@@ -18,7 +18,7 @@ export type StaleTruceOfferDropperDeps = {
   sink: Pick<SocialStateSink, "deleteTruceRequest"> | undefined;
   /** Players whose clients must refresh (flushed by takeStaleOfferSync). */
   stalePlayerIds: Set<string>;
-  /** One line per sender, sent with that flush; bounded by players and emptied on every flush. */
+  /** Each sender's lines, joined, sent with that flush; bounded by players and emptied on every flush. */
   noticeByPlayerId: Map<string, string>;
   /** Counter hook: one call per withdrawn offer. */
   onDropped?: ((drop: StaleTruceOfferDrop) => void) | undefined;
@@ -46,7 +46,8 @@ export const createStaleTruceOfferDropper = (deps: StaleTruceOfferDropperDeps): 
     deps.truceRequests.delete(requestId);
     deps.sink?.deleteTruceRequest(requestId);
     deps.stalePlayerIds.add(request.fromPlayerId).add(request.toPlayerId);
-    deps.noticeByPlayerId.set(request.fromPlayerId, staleTruceOfferNotice(request));
+    const earlier = deps.noticeByPlayerId.get(request.fromPlayerId);
+    deps.noticeByPlayerId.set(request.fromPlayerId, `${earlier ? `${earlier} ` : ""}${staleTruceOfferNotice(request)}`);
     deps.onDropped?.({ requestId, fromPlayerId: request.fromPlayerId, toPlayerId: request.toPlayerId, extendsTruce: Boolean(request.extendsTruce) });
     dropped += 1;
   }
@@ -54,18 +55,17 @@ export const createStaleTruceOfferDropper = (deps: StaleTruceOfferDropperDeps): 
 };
 
 /**
- * The offer that stops a new one between the pair, if any. One being settled
- * (paid out, or stuck refunding) doesn't: its settlement closes it, and if it
- * ends in a truce, a new-truce offer made meanwhile turns stale and is withdrawn.
+ * The offer that stops a new one between the pair, if any. One stuck refunding
+ * doesn't: it can no longer become a truce, and its refund closes it. One still
+ * being paid does: it may yet succeed, and a second offer could charge the pair twice.
  */
 export const pendingTruceOfferBetween = (
   requests: Iterable<SocialTruceRequest>,
-  settlingRequestIds: ReadonlySet<string>,
   playerAId: string,
   playerBId: string
 ): SocialTruceRequest | undefined => {
   for (const request of requests) {
-    if (truceOfferIsSettling(request, settlingRequestIds)) continue;
+    if (request.settlementPhase === "refunding") continue;
     const between = (request.fromPlayerId === playerAId && request.toPlayerId === playerBId)
       || (request.fromPlayerId === playerBId && request.toPlayerId === playerAId);
     if (between) return request;
