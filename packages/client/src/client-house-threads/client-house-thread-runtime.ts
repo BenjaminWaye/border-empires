@@ -9,7 +9,7 @@ import {
   houseThreadStatusHtml,
   houseThreadTabHtml
 } from "./client-house-thread-html.js";
-import { bindHouseMessageCount, syncHouseMessageCount } from "./client-house-thread-composer.js";
+import { bindHouseMessageCount, houseMessageTooLong, syncHouseMessageCount } from "./client-house-thread-composer.js";
 import { houseThreadSafetyHtml } from "./client-house-thread-safety-html.js";
 import type { HouseThreadState } from "./client-house-thread-state.js";
 
@@ -52,6 +52,9 @@ const setOpen = (deps: HudV2Deps, target: string, open: boolean): void => {
   deps.sendGameMessage({ type: "HOUSE_THREAD_OPEN", targetPlayerId: target }, "Finish sign-in before reading messages.");
 };
 
+/** Back to the Diplomacy list: the body element stays, so the thread's scrolling must not. */
+export const leaveHouseThread = (): void => document.getElementById("v2s-body")?.classList.remove("v2d-thread-open");
+
 /** A House whose deal should open on its Messages tab (a first-contact card's "Write to them"); taken once. */
 let openOnMessagesFor: string | undefined;
 
@@ -90,15 +93,16 @@ export const renderHouseThread = (deps: HudV2Deps, target: string): void => {
   writeHtml("v2h-list", listHtml);
   // Nothing in the list (a blocked House, nothing said): the panel shrinks to fit (client-house-threads.css).
   found.host.classList.toggle("v2h-thread-empty", listHtml === "");
+  writeHtml("v2h-composer", houseThreadComposerHtml(view, safety));
+  writeHtml("v2h-status", houseThreadStatusHtml(view));
   // A new entry scrolls the thread to its end, and a screen too short for the thread (a phone, with a truce or
-  // oath row above it) to its foot, where the composer is (client-house-threads.css).
+  // oath row above it) to its foot, where the composer is (client-house-threads.css). After the composer is written: measured before it, a first open
+  // stopped short of the foot and left the newest message behind the composer.
   if (list && list.dataset.lastId !== lastId) {
     list.dataset.lastId = lastId;
     list.scrollTop = list.scrollHeight;
     found.body.scrollTop = found.body.scrollHeight;
   }
-  writeHtml("v2h-composer", houseThreadComposerHtml(view, safety));
-  writeHtml("v2h-status", houseThreadStatusHtml(view));
   const input = document.getElementById("v2h-input") as HTMLTextAreaElement | null;
   if (input && view?.refusedText && !input.value) {
     input.value = view.refusedText;
@@ -127,7 +131,8 @@ const sendHouseMessage = (deps: HudV2Deps, target: string): void => {
   const view = deps.state.houseThreads.threads.get(target);
   if (!input || !view) return;
   const text = input.value;
-  if (!text.trim()) return;
+  // Too long: the composer's own note already says how much to cut (Enter gets here past the disabled Send).
+  if (!text.trim() || houseMessageTooLong(text.length)) return;
   // The gateway checks again; asking first keeps a refused message in the box without a round trip.
   const refusal = houseMessageRefusal(text);
   if (refusal) {

@@ -26,12 +26,12 @@
 /* The composer's slot is no box of its own, so the pinned form's limit is the whole thread, not the slot. Opaque, so
    the conduct line and the list scroll under it rather than through it. */
 #v2h-composer { display: contents; }
-.v2h-composer { position: sticky; bottom: 0; z-index: 1; display: flex; gap: 8px; align-items: flex-end; background: var(--v2-ink-solid); box-shadow: 0 -6px 0 var(--v2-ink-solid); }
-/* "n/280" over Send, so the count costs no height; the note shows only when a paste was cut. */
+.v2h-composer { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; background: var(--v2-ink-solid); box-shadow: 0 -6px 0 var(--v2-ink-solid); }
+/* "n/280" over Send, so the count costs no height; the note takes its own line, only when the text is too long. */
 .v2h-send-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .v2h-count { font-family: var(--v2-mono); font-size: 10px; color: var(--v2-muted); }
 .v2h-count-full { color: var(--v2-amber); }
-.v2h-clip { margin: 0; font-size: 12px; color: var(--v2-amber); }
+.v2h-too-long { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--v2-amber); }
 .v2h-input {
   flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; font-size: 14px; color: var(--v2-text);
   background: var(--v2-well); border: 1px solid var(--v2-line);

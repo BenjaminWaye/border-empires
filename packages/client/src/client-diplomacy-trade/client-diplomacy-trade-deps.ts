@@ -89,7 +89,7 @@ export const diplomacyTradeDepsFor = (state: TradeDepsState, send: DiplomacyTrad
 });
 
 /** Swearing again is allowed (a House may have several lieges), so a note, not a disabled button. */
-export const SWORN_ELSEWHERE_NOTE = `<p class="diplomacy-trade-allied-note" data-trade-sworn-note>Already sworn to a liege.</p>`;
+export const SWORN_ELSEWHERE_NOTE = `<p class="diplomacy-trade-allied-note" data-trade-sworn-note>Already sworn to a liege, so this starts on Demand.</p>`;
 
 /**
  * The Truce / Swear fealty / Demand fealty buttons on the deal's left: every

@@ -75,7 +75,7 @@ describe("counter-offers", () => {
     openCounterOfferScreen("alliance", "alliance-1", { playerNameForOwner, sendGameMessage: vi.fn(() => true), state: sworn });
 
     expect(overlay().querySelector("[data-trade-kind][aria-pressed='true']")?.getAttribute("data-trade-kind")).toBe("alliance:DEMAND");
-    expect(overlay().querySelector("[data-trade-sworn-note]")?.textContent).toBe("Already sworn to a liege.");
+    expect(overlay().querySelector("[data-trade-sworn-note]")?.textContent).toBe("Already sworn to a liege, so this starts on Demand.");
     expect(overlay().querySelector<HTMLButtonElement>("[data-trade-kind='alliance:SWEAR']")?.disabled).toBe(false);
   });
 
