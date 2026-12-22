@@ -81,26 +81,29 @@ const STRUCTURE_COST_DEFINITIONS: Record<BuildableStructureType, StructureCostDe
   // 20 (acquisition always a little cheaper than optimization, §4.2's ordering
   // rule). Resource costs are left as-is here — converting them to the slot
   // model is §5 (Step 5), out of scope for this pass.
-  HYDROGARDEN: { baseGoldCost: 0, manpowerCost: 80, resourceCost: { resource: "FOOD", amount: 20 } },
+  // 2026-12-22 (owner): support buildings cost 2-4x more so each is an
+  // investment; see "Support building prices" in
+  // docs/product/resource-and-manpower-economy.md.
+  HYDROGARDEN: { baseGoldCost: 0, manpowerCost: 160, resourceCost: { resource: "FOOD", amount: 20 } },
   HYDROWORKS: { baseGoldCost: 0, manpowerCost: 80, resourceCost: { resource: "FOOD", amount: 20 } },
   // Farm Plot (docs/farm-plot-plan.md): manpower-only food on a town's support
-  // ring, priced like a Manufactory. Its Hydrogarden Plot upgrade charges the
+  // ring. Its Hydrogarden Plot upgrade charges the
   // full Hydrogarden price, the way fort upgrades charge the new tier's price.
-  FARM_PLOT: { baseGoldCost: 0, manpowerCost: 150 },
-  HYDROGARDEN_PLOT: { baseGoldCost: 0, manpowerCost: 80 },
+  FARM_PLOT: { baseGoldCost: 0, manpowerCost: 300 },
+  HYDROGARDEN_PLOT: { baseGoldCost: 0, manpowerCost: 160 },
   // Refineries (territory-development-plan.md Phase 2) take a support-ring
   // tile and process one deposit field; boosters add +1 slot per processed
   // tile for their resource's refineries in the same town.
-  TITANIUM_REFINERY: { baseGoldCost: 0, manpowerCost: 80 },
-  UMBRITE_REFINERY: { baseGoldCost: 0, manpowerCost: 80 },
-  CRYSTAL_REFINERY: { baseGoldCost: 0, manpowerCost: 80 },
-  TITANIUM_SMELTER: { baseGoldCost: 0, manpowerCost: 150 },
-  UMBRITE_DISTILLERY: { baseGoldCost: 0, manpowerCost: 150 },
-  CRYSTAL_CUTTER: { baseGoldCost: 0, manpowerCost: 150 },
-  MANUFACTORY: { baseGoldCost: 0, manpowerCost: 150 },
-  INCUBATION_ENGINE: { baseGoldCost: 0, manpowerCost: 80, resourceCost: { resource: "FOOD", amount: 40 } },
-  CENSUS_HALL: { baseGoldCost: 0, manpowerCost: 80, resourceCost: { resource: "FOOD", amount: 30 } },
-  CLEARING_HOUSE: { baseGoldCost: 0, manpowerCost: 150, resourceCost: { resource: "CRYSTAL", amount: 80 } },
+  TITANIUM_REFINERY: { baseGoldCost: 0, manpowerCost: 160 },
+  UMBRITE_REFINERY: { baseGoldCost: 0, manpowerCost: 160 },
+  CRYSTAL_REFINERY: { baseGoldCost: 0, manpowerCost: 160 },
+  TITANIUM_SMELTER: { baseGoldCost: 0, manpowerCost: 300 },
+  UMBRITE_DISTILLERY: { baseGoldCost: 0, manpowerCost: 300 },
+  CRYSTAL_CUTTER: { baseGoldCost: 0, manpowerCost: 300 },
+  MANUFACTORY: { baseGoldCost: 0, manpowerCost: 600 },
+  INCUBATION_ENGINE: { baseGoldCost: 0, manpowerCost: 160, resourceCost: { resource: "FOOD", amount: 40 } },
+  CENSUS_HALL: { baseGoldCost: 0, manpowerCost: 600, resourceCost: { resource: "FOOD", amount: 30 } },
+  CLEARING_HOUSE: { baseGoldCost: 0, manpowerCost: 300, resourceCost: { resource: "CRYSTAL", amount: 80 } },
   SKY_DOCK: {
     baseGoldCost: 0,
     manpowerCost: 150,
@@ -127,21 +130,21 @@ const STRUCTURE_COST_DEFINITIONS: Record<BuildableStructureType, StructureCostDe
   // generically (client cost-display fallback, STRUCTURE_REGISTRY's econSpec)
   // show a sane number rather than 0.
   RELAY_BEACON: { baseGoldCost: 0, manpowerCost: RELAY_BEACON_MANPOWER },
-  UMBRITE_WORKS: { baseGoldCost: 0, manpowerCost: 150 },
-  HIGH_YIELD_UMBRITE_WORKS: { baseGoldCost: 0, manpowerCost: 300, resourceCost: { resource: "UMBRITE", amount: 40 } },
-  TITANIUM_WORKS: { baseGoldCost: 0, manpowerCost: 150 },
-  HIGH_YIELD_TITANIUM_WORKS: { baseGoldCost: 0, manpowerCost: 300, resourceCost: { resource: "TITANIUM", amount: 40 } },
-  AETHER_CONDENSER: { baseGoldCost: 0, manpowerCost: 150 },
-  HIGH_YIELD_AETHER_CONDENSER: { baseGoldCost: 0, manpowerCost: 300, resourceCost: { resource: "CRYSTAL", amount: 40 } },
-  TRADE_NEXUS: { baseGoldCost: 0, manpowerCost: 150 },
-  ANCILLARY_DEPOT: { baseGoldCost: 0, manpowerCost: 150 },
-  VIVARIUM: { baseGoldCost: 0, manpowerCost: 200 },
+  UMBRITE_WORKS: { baseGoldCost: 0, manpowerCost: 300 },
+  HIGH_YIELD_UMBRITE_WORKS: { baseGoldCost: 0, manpowerCost: 600, resourceCost: { resource: "UMBRITE", amount: 40 } },
+  TITANIUM_WORKS: { baseGoldCost: 0, manpowerCost: 300 },
+  HIGH_YIELD_TITANIUM_WORKS: { baseGoldCost: 0, manpowerCost: 600, resourceCost: { resource: "TITANIUM", amount: 40 } },
+  AETHER_CONDENSER: { baseGoldCost: 0, manpowerCost: 300 },
+  HIGH_YIELD_AETHER_CONDENSER: { baseGoldCost: 0, manpowerCost: 600, resourceCost: { resource: "CRYSTAL", amount: 40 } },
+  TRADE_NEXUS: { baseGoldCost: 0, manpowerCost: 300 },
+  ANCILLARY_DEPOT: { baseGoldCost: 0, manpowerCost: 600 },
+  VIVARIUM: { baseGoldCost: 0, manpowerCost: 400 },
   HARBOR_EXCHANGE: { baseGoldCost: 0, manpowerCost: 100 },
-  NEURAL_WORKS: { baseGoldCost: 0, manpowerCost: 300 },
-  MINISTRY_HALL: { baseGoldCost: 0, manpowerCost: 150 },
+  NEURAL_WORKS: { baseGoldCost: 0, manpowerCost: 600 },
+  MINISTRY_HALL: { baseGoldCost: 0, manpowerCost: 300 },
   RESONANCE_GRID: { baseGoldCost: 0, manpowerCost: 300 },
-  ANCILLARY_FACTORY: { baseGoldCost: 0, manpowerCost: 150 },
-  RESERVE_LATTICE: { baseGoldCost: 0, manpowerCost: 300 },
+  ANCILLARY_FACTORY: { baseGoldCost: 0, manpowerCost: 600 },
+  RESERVE_LATTICE: { baseGoldCost: 0, manpowerCost: 600 },
   // Retired (see structure-registry-economic.ts) — not in ECONOMIC_SPECS so
   // it can no longer be built, but the cost definition stays here since
   // STRUCTURE_COST_DEFINITIONS is a Record over the full BuildableStructureType

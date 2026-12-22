@@ -389,7 +389,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80,
+     "manpower": 160,
      "strategic": {
       "FOOD": 20
      }
@@ -411,7 +411,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80,
+    "manpowerCost": 160,
     "resourceCost": {
      "resource": "FOOD",
      "amount": 20
@@ -482,7 +482,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [],
@@ -499,7 +499,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -518,7 +518,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80
+     "manpower": 160
     },
     "buildMs": 300000,
     "techIds": [
@@ -540,7 +540,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80
+    "manpowerCost": 160
    },
    "placement": {
     "showOn": [
@@ -637,7 +637,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 600
     },
     "buildMs": 300000,
     "techIds": [
@@ -656,7 +656,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 600
    },
    "placement": {
     "showOn": [
@@ -674,7 +674,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80,
+     "manpower": 160,
      "strategic": {
       "FOOD": 40
      }
@@ -696,7 +696,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80,
+    "manpowerCost": 160,
     "resourceCost": {
      "resource": "FOOD",
      "amount": 40
@@ -718,7 +718,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80,
+     "manpower": 600,
      "strategic": {
       "FOOD": 30
      }
@@ -738,7 +738,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80,
+    "manpowerCost": 600,
     "resourceCost": {
      "resource": "FOOD",
      "amount": 30
@@ -760,7 +760,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150,
+     "manpower": 300,
      "strategic": {
       "CRYSTAL": 80
      }
@@ -782,7 +782,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150,
+    "manpowerCost": 300,
     "resourceCost": {
      "resource": "CRYSTAL",
      "amount": 80
@@ -804,7 +804,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80
+     "manpower": 160
     },
     "buildMs": 300000,
     "techIds": [
@@ -823,7 +823,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80
+    "manpowerCost": 160
    },
    "placement": {
     "showOn": [
@@ -841,7 +841,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80
+     "manpower": 160
     },
     "buildMs": 300000,
     "techIds": [
@@ -860,7 +860,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80
+    "manpowerCost": 160
    },
    "placement": {
     "showOn": [
@@ -878,7 +878,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 80
+     "manpower": 160
     },
     "buildMs": 300000,
     "techIds": [
@@ -897,7 +897,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 80
+    "manpowerCost": 160
    },
    "placement": {
     "showOn": [
@@ -915,7 +915,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -934,7 +934,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -952,7 +952,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -971,7 +971,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -989,7 +989,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1008,7 +1008,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1120,7 +1120,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1146,7 +1146,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1164,7 +1164,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 300,
+     "manpower": 600,
      "strategic": {
       "UMBRITE": 40
      }
@@ -1196,7 +1196,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 300,
+    "manpowerCost": 600,
     "resourceCost": {
      "resource": "UMBRITE",
      "amount": 40
@@ -1218,7 +1218,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1244,7 +1244,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1262,7 +1262,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 300,
+     "manpower": 600,
      "strategic": {
       "TITANIUM": 40
      }
@@ -1294,7 +1294,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 300,
+    "manpowerCost": 600,
     "resourceCost": {
      "resource": "TITANIUM",
      "amount": 40
@@ -1316,7 +1316,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1342,7 +1342,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1360,7 +1360,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 300,
+     "manpower": 600,
      "strategic": {
       "CRYSTAL": 40
      }
@@ -1392,7 +1392,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 300,
+    "manpowerCost": 600,
     "resourceCost": {
      "resource": "CRYSTAL",
      "amount": 40
@@ -1414,7 +1414,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1433,7 +1433,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1451,7 +1451,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 600
     },
     "buildMs": 300000,
     "techIds": [
@@ -1470,7 +1470,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 600
    },
    "placement": {
     "showOn": [
@@ -1488,7 +1488,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 200
+     "manpower": 400
     },
     "buildMs": 300000,
     "techIds": [
@@ -1507,7 +1507,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 200
+    "manpowerCost": 400
    },
    "placement": {
     "showOn": [
@@ -1561,7 +1561,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 300
+     "manpower": 600
     },
     "buildMs": 300000,
     "techIds": [],
@@ -1578,7 +1578,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 300
+    "manpowerCost": 600
    },
    "placement": {
     "showOn": [
@@ -1596,7 +1596,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 300
     },
     "buildMs": 300000,
     "techIds": [
@@ -1615,7 +1615,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 300
    },
    "placement": {
     "showOn": [
@@ -1676,7 +1676,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 150
+     "manpower": 600
     },
     "buildMs": 300000,
     "techIds": [
@@ -1695,7 +1695,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 150
+    "manpowerCost": 600
    },
    "placement": {
     "showOn": [
@@ -1713,7 +1713,7 @@
     "kind": "ECONOMIC",
     "cost": {
      "gold": 0,
-     "manpower": 300
+     "manpower": 600
     },
     "buildMs": 300000,
     "techIds": [
@@ -1732,7 +1732,7 @@
    },
    "cost": {
     "baseGoldCost": 0,
-    "manpowerCost": 300
+    "manpowerCost": 600
    },
    "placement": {
     "showOn": [

@@ -1,6 +1,6 @@
 import { tileActionAvailability } from "./client-tile-action-availability.js";
 import { regionAttackAction } from "./client-tile-action-region-attack.js";
-import { OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
+import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
 import { resourceBuildActions } from "./client-resource-build-actions.js";
 import { gateTownPlotBuilds, supportPlacementBlockedReason } from "./client-town-tile-support-gate.js";
 export { canPlaceAetherWallFromOrigin, validAetherWallDirectionsForTile, aetherWallDirectionTargetTiles } from "./client-aether-wall-placement.js";
@@ -949,7 +949,6 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       const townHasTitaniumWorks = deps.townHasSupportStructure(townBuildSource, "TITANIUM_WORKS");
       const townHasNeuralWorks = deps.townHasSupportStructure(townBuildSource, "NEURAL_WORKS");
       const townHasReserveLattice = deps.townHasSupportStructure(townBuildSource, "RESERVE_LATTICE");
-      const townHasAncillaryFactory = deps.townHasSupportStructure(townBuildSource, "ANCILLARY_FACTORY");
       const isGreatCity = townBuildSource.town?.populationTier === "GREAT_CITY" || townBuildSource.town?.populationTier === "METROPOLIS";
       out.push({
         id: "build_manufactory",
@@ -1172,7 +1171,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
                 : !hasBuildTech(state, "conveyor-networks")
                   ? "Requires Reserve Lattice Module"
                   : (missingResourceSlotReason(state, "RESERVE_LATTICE") ?? "Unavailable"),
-            `${deps.structureCostText("RESERVE_LATTICE")} • ${buildTimeLabel(economicBuildMsForState(state, "RESERVE_LATTICE"))} • changes connected Ancillary Depots to +150 cap and +35% of local terrain-adjusted base capacity • one per connected-town network${upkeepSuffixFor("RESERVE_LATTICE")}`
+            `${deps.structureCostText("RESERVE_LATTICE")} • ${buildTimeLabel(economicBuildMsForState(state, "RESERVE_LATTICE"))} • changes connected Ancillary Depots to +${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} cap and +${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% of local terrain-adjusted base capacity • one per connected-town network${upkeepSuffixFor("RESERVE_LATTICE")}`
           )
         )
       });
@@ -1184,14 +1183,11 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
           ...chainedBuildAvailability(
             "ANCILLARY_FACTORY",
             !supportBlockedReason &&
-              !townHasAncillaryFactory &&
               hasBuildTech(state, "remade-concordat") &&
               hasFreeResourceSlots(state, "ANCILLARY_FACTORY"),
             supportBlockedReason
               ? supportBlockedReason
-              : townHasAncillaryFactory
-                ? "Town already has Ancillary Factory"
-                : !state.techIds.includes("remade-concordat")
+              : !state.techIds.includes("remade-concordat")
                   ? "Requires Ancillary Control Core"
                   : (missingResourceSlotReason(state, "ANCILLARY_FACTORY") ?? "Unavailable"),
             `${deps.structureCostText("ANCILLARY_FACTORY")} • ${buildTimeLabel(economicBuildMsForState(state, "ANCILLARY_FACTORY"))} • +${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch empire-wide, +${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} per batch if a Neural Works is in this town's connected network${upkeepSuffixFor("ANCILLARY_FACTORY")}`

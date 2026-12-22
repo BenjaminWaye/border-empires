@@ -38,7 +38,7 @@ const entry = (townKey: string, overrides: Partial<TownEconomyEntry> = {}): Town
   baseManpowerCap: 300,
   manufactories: 0,
   ancillaryDepots: 0,
-  hasAncillaryFactory: false,
+  ancillaryFactories: 0,
   connectedTownCount: 0,
   connectedTownBonus: 0,
   tradeNexusInReach: false,
@@ -99,10 +99,10 @@ describe("chooseBestEconomicBuild — economic synergy", () => {
     expect(result?.structureType).toBe("TRADE_NEXUS");
   });
 
-  it("proposes Neural Works once two Ancillary Factories share a network", () => {
+  it("proposes Neural Works once three Ancillary Factories share a network", () => {
     const tiles = townSite(10, 10);
     const result = plan(
-      player([entry("10,10", { hasAncillaryFactory: true, ancillaryFactoriesInReach: 2 })]),
+      player([entry("10,10", { ancillaryFactories: 3, ancillaryFactoriesInReach: 3 })]),
       tiles,
       { ...NEED, GOLD: 0, MANPOWER_THROUGHPUT: 1 }
     );

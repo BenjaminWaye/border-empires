@@ -39,9 +39,9 @@ describe("buildDetailTextForAction — build_observatory", () => {
 describe("buildDetailTextForAction — build_manufactory", () => {
   it("describes the flat income, production bonus, and completion reward", () => {
     const text = buildDetailTextForAction("build_manufactory", baseTile);
-    expect(text).toContain("+1 coin/day");
+    expect(text).toContain("+8 coin/day");
     expect(text).toContain("+10% town coin production");
-    expect(text).toContain("+10 instant coin on completion");
+    expect(text).toContain("+40 instant coin on completion");
   });
 });
 
@@ -70,15 +70,15 @@ describe("buildDetailTextForAction — manpower structures", () => {
   });
 
   it("describes the Reserve Lattice and Ancillary Depot with the capacity shares the server pays", () => {
-    // ancillaryFactoryCapacityBonus: 150 + base × (0.35 with a Lattice, else 0.10) per depot.
+    // ancillaryFactoryCapacityBonus: 600 + base × (0.35 with a Lattice, else 0.10) per depot.
     // The server zeroes the old +300-per-depot argument whenever a depot is active.
     const lattice = buildDetailTextForAction("build_reserve_lattice", baseTile);
     const depot = buildDetailTextForAction("build_ancillary_depot", baseTile);
-    expect(ancillaryFactoryCapacityBonus(1000, 1, false)).toBe(250);
-    expect(ancillaryFactoryCapacityBonus(1000, 1, true)).toBe(500);
+    expect(ancillaryFactoryCapacityBonus(1000, 1, false)).toBe(700);
+    expect(ancillaryFactoryCapacityBonus(1000, 1, true)).toBe(950);
     expect(lattice).toContain("35%");
     expect(lattice).toContain("instead of 10%");
-    expect(depot).toContain("+150 manpower cap plus 10%");
+    expect(depot).toContain("+600 manpower cap plus 10%");
     expect(depot).toContain("35% if a Reserve Lattice");
     expect(`${lattice} ${depot}`).not.toContain("300");
   });

@@ -101,8 +101,8 @@ tile holds one structure.
 |---|---|
 | Player with no town | **Town first.** Farm Plots go only on a town's support ring, never around the AFC. Capturing the nearby town is the accepted first step. |
 | Yield | **1 FOOD slot per plot**, the same as a FARM tile. |
-| Price | **150 manpower**, the same as a Manufactory. |
-| Upgrade to Hydrogarden | **Full Hydrogarden price** (80 manpower), as fort upgrades charge the new tier's full price. An upgraded plot then gives 3, like a FARM tile with a Hydrogarden. |
+| Price | **300 manpower** (150 until 2026-12-22). |
+| Upgrade to Hydrogarden | **Full Hydrogarden price** (160 manpower), as fort upgrades charge the new tier's full price. An upgraded plot then gives 3, like a FARM tile with a Hydrogarden. |
 
 What these mean in practice (arithmetic, not a balance judgement):
 

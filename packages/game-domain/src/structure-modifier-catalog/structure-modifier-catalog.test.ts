@@ -40,7 +40,7 @@ describe("structureModifiersFor", () => {
 
   it("only carries rawValue on flat, additive-per-copy numbers", () => {
     const ancillaryDepot = structureModifiersFor("ANCILLARY_DEPOT");
-    expect(ancillaryDepot[0]?.rawValue).toBe(150);
+    expect(ancillaryDepot[0]?.rawValue).toBe(600);
     const manufactory = structureModifiersFor("MANUFACTORY");
     const stackedPercent = manufactory.find((m) => m.statLabel === "Coin production");
     expect(stackedPercent?.rawValue).toBeUndefined();
@@ -123,7 +123,7 @@ describe("structureModifiersFor", () => {
 // Display amounts use the full four-hour batch while economy rates remain per minute.
 describe("manpower batch display", () => {
   it.each([
-    ["ANCILLARY_FACTORY", "Manpower per batch empire-wide", "+12"],
+    ["ANCILLARY_FACTORY", "Manpower per batch empire-wide", "+50"],
     ["NEURAL_WORKS", "Manpower per batch per Ancillary Factory in network", "+24"],
     ["CENSUS_DIRECTORATE", "Manpower per batch per Manpower-branch building owned", "+24"]
   ] as const)("shows %s output per batch", (type, statLabel, valueText) => {

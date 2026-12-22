@@ -128,7 +128,7 @@ Current resource/casting rules follow the [gameplay reference](game-mechanics.md
 - **Incubation Corps** — imported biological/medical contingent; unlocks Incubation Engine.
 - **Census Office** — imported census administrators and systems; unlocks Census Hall.
 - **Ancillary Control Core** — AFC module; unlocks Ancillary Factory (+0.05 Manpower/min).
-- **Reserve Lattice Module** — AFC module; unlocks Reserve Lattice (+150 cap and +35% terrain-adjusted base capacity; former Reserve Lattice stats).
+- **Reserve Lattice Module** — AFC module; unlocks Reserve Lattice (+600 cap and +35% terrain-adjusted base capacity; former Reserve Lattice stats).
 - **Neural Assembly Core** — AFC module; unlocks Neural Works (+0.1 Manpower/min per Ancillary Factory in its connected town network).
 - **Population Registry Dossier** — Census Directorate project.
 - **Titanium Levy Dossier** — Titanium Levy project.

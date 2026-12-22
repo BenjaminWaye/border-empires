@@ -58,7 +58,7 @@ describe("buildSnapshotTileDetail — Manufactory flat gold bonus", () => {
     expect(town).toBeDefined();
     // TOWN_BASE_GOLD_PER_MIN(2/288) * supportRatio(1) * tierMult(1) *
     // (1+connectedBonus=1) * manufactoryGoldProductionMultiplier(1, false)=1.10
-    // + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN(1/1440) * 1 = 0.008333.
-    expect(town?.goldPerMinute).toBeCloseTo(0.008333, 5);
+    // + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN(8/1440) * 1 = 0.013194.
+    expect(town?.goldPerMinute).toBeCloseTo(0.013194, 5);
   });
 });

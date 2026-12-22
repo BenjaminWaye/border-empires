@@ -35,7 +35,7 @@ describe("town tier upgrade confirm sheet", () => {
     state.manpowerBreakdown.biotaTowns = [{ tileKey: "1,1", received: 1, needed: 1, manpowerTier: "CITY" }];
     state.resourceSlots.bonusSupply = { supply: { LUXURY_BIOTA: 2, PRECURSOR_SALVAGE: 0 }, used: { LUXURY_BIOTA: 1, PRECURSOR_SALVAGE: 0 } };
     const sheet = townTierUpgradeConfirmSheet(state, town);
-    expect(sheet?.consequences).toEqual(["60 coin (Census Hall −25%)", "1 more FOOD slot, for good"]);
+    expect(sheet?.consequences).toEqual(["40 coin (Census Hall −50%)", "1 more FOOD slot, for good"]);
   });
 
   // Review of PR 3356: a Town is never in the biota list (it needs none), so Town -> City had no warning.
@@ -80,7 +80,7 @@ describe("town tier upgrade confirm sheet", () => {
     const { state } = setup(true, partial);
     const sheet = townTierUpgradeConfirmSheet(state, partial);
     expect(sheet?.title).toBe("Upgrade Aelwatch to Great City?");
-    expect(sheet?.consequences).toContain("60 coin (Census Hall −25%)");
+    expect(sheet?.consequences).toContain("40 coin (Census Hall −50%)");
     expect(sheet?.consequences).toContain("Population not loaded: the server checks it");
   });
 
@@ -102,7 +102,7 @@ describe("town tier upgrade confirm sheet", () => {
     state.tiles.set("2,1", hallTile);
     shown[0]?.onConfirm();
     expect(send).not.toHaveBeenCalled();
-    expect(shown[1]?.consequences[0]).toBe("60 coin (Census Hall −25%)");
+    expect(shown[1]?.consequences[0]).toBe("40 coin (Census Hall −50%)");
     shown[1]?.onConfirm();
     expect(send).toHaveBeenCalledTimes(1);
   });

@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { BUILDING_INVESTMENT_ENTRY } from "./client-changelog-building-investment.js";
 import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { LOSS_RETURN_ENTRY } from "./client-changelog-loss-return.js";
@@ -100,4 +101,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   STALE_TRUCE_OFFERS_ENTRY,
   HOUSE_THREAD_PHONE_ENTRY,
   AWAY_DIPLOMACY_ALERT_ENTRY,
+  BUILDING_INVESTMENT_ENTRY,
 ];

@@ -29,7 +29,7 @@ const town = (overrides: Partial<TownEconomyEntry> = {}): TownEconomyEntry => ({
   baseManpowerCap: 300,
   manufactories: 0,
   ancillaryDepots: 0,
-  hasAncillaryFactory: false,
+  ancillaryFactories: 0,
   connectedTownCount: 0,
   connectedTownBonus: 0,
   tradeNexusInReach: false,
@@ -103,11 +103,11 @@ describe("synergyCandidatesForTown — manpower engine", () => {
     expect(pick(synergyCandidatesForTown(town({ ancillaryDepots: 3, depotTownsInReach: 1, reserveLatticeInReach: true }), ctx()), "RESERVE_LATTICE")).toBeUndefined();
   });
 
-  it("values an Ancillary Factory more inside a Neural Works network and never proposes a second at one town", () => {
+  it("values an Ancillary Factory more inside a Neural Works network and keeps proposing more at one town", () => {
     const plain = pick(synergyCandidatesForTown(town(), ctx()), "ANCILLARY_FACTORY")!;
     const networked = pick(synergyCandidatesForTown(town({ neuralWorksInReach: true }), ctx()), "ANCILLARY_FACTORY")!;
     expect(networked.score).toBeGreaterThan(plain.score);
-    expect(pick(synergyCandidatesForTown(town({ hasAncillaryFactory: true }), ctx()), "ANCILLARY_FACTORY")).toBeUndefined();
+    expect(pick(synergyCandidatesForTown(town({ ancillaryFactories: 4 }), ctx()), "ANCILLARY_FACTORY")).toBeDefined();
   });
 
   it("proposes Neural Works only with two Factories in reach and none already", () => {

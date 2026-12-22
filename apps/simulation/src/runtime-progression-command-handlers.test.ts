@@ -286,10 +286,10 @@ describe("handleUpgradeTownTierCommand feedback", () => {
       payloadJson: JSON.stringify({ x: 10, y: 10 })
     } as CommandEnvelope);
 
-    expect(player.points).toBe(970);
+    expect(player.points).toBe(980);
     expect(playerUpdates).toEqual(["cmd-upgrade-3"]);
     expect(impacts).toEqual([
-      { id: "town-upgraded:cmd-upgrade-3", kind: "TOWN_UPGRADED", playerId: "player-1", occurredAt: 5_000, x: 10, y: 10, townName: "Aelwatch", townTier: "CITY", goldCost: 30 }
+      { id: "town-upgraded:cmd-upgrade-3", kind: "TOWN_UPGRADED", playerId: "player-1", occurredAt: 5_000, x: 10, y: 10, townName: "Aelwatch", townTier: "CITY", goldCost: 20 }
     ]);
   });
 

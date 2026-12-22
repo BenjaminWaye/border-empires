@@ -35,7 +35,7 @@ describe("one-tap FOOD fix", () => {
     expect(fixFor(state([town, ...ring(), farm]))).toMatchObject({ kind: "garrison", x: 12, y: 10, label: "Garrison grain" });
     expect(fixFor(state([town, ...ring()]))).toMatchObject({ kind: "plots", x: 10, y: 10, count: 1, label: "Build 1 Farm Plot" });
     // Short 3, but only manpower for two plots.
-    expect(fixFor(state([town, ...ring()], { supply: 1, demand: 4 }, 320))).toMatchObject({ kind: "plots", count: 2, label: "Build 2 Farm Plots" });
+    expect(fixFor(state([town, ...ring()], { supply: 1, demand: 4 }, 620))).toMatchObject({ kind: "plots", count: 2, label: "Build 2 Farm Plots" });
   });
 
   // Playtest 2026-12-12: the fix garrisoned a captured Hydrogarden outside reach. Only towns, docks and AFCs
