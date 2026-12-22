@@ -17,6 +17,7 @@ import { fealtyFromJson } from "./social-store-sqlite-alliances.js";
 
 const DIPLOMACY_EVENTS: ReadonlySet<string> = new Set<PersonalActivityDiplomacyEvent>([
   "TRUCE_OFFERED",
+  "TRUCE_OFFER_EXPIRED",
   "TRUCE_STARTED",
   "TRUCE_EXTENDED",
   "TRUCE_ENDED",

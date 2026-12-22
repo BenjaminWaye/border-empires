@@ -60,6 +60,19 @@ describe.each(stores)("diplomacy history in the %s social store", (_name, makeSt
     expect(again.diplomacyActivityCards("player-2", 0, clock.now).map((card) => card.event)).toEqual(["TRUCE_ENDED", "TRUCE_OFFERED", "TRUCE_STARTED"]);
   });
 
+  // Run 7 PR 11: an offer that ran out while the gateway (or the player) was away is recorded, and the row survives restarts.
+  it("records a truce offer that ran out unanswered, and keeps it across restarts", () => {
+    const clock = { now: 1_000 };
+    const now = (): number => clock.now;
+    const store = makeStore(now);
+    expect(boot(store, now).requestTruce("player-1", "Tove", 12).ok).toBe(true);
+    clock.now += 13 * 60 * 60_000;
+    const expired = { event: "TRUCE_OFFER_EXPIRED", byPlayerId: "player-1", durationHours: 12, occurredAt: 1_000 + 12 * 60 * 60_000 };
+    expect(boot(store, now).diplomacyActivityCards("player-2", 0, clock.now)).toContainEqual(expect.objectContaining({ ...expired, counterpartyName: "Nauticus" }));
+    const again = boot(store, now).diplomacyActivityCards("player-1", 0, clock.now);
+    expect(again.filter((card) => card.event === "TRUCE_OFFER_EXPIRED")).toEqual([expect.objectContaining({ ...expired, counterpartyName: "Tove" })]);
+  });
+
   it("keeps an offer's note across a restart", () => {
     const clock = { now: 1_000 };
     const now = (): number => clock.now;

@@ -64,3 +64,21 @@ describe("agreed deal marker", () => {
     expect(markerText()).toBe("Oath sworn@14,10");
   });
 });
+
+// Run 7 PR 11: a truce that ran out mid-session only reached the admin-only feed, so the player never saw it end.
+describe("ended truce marker", () => {
+  const tove = { otherPlayerId: "ai-2", otherPlayerName: "Tove", startedAt: 0, endsAt: 1, createdByPlayerId: "ai-2" };
+  const endedState = (tiles: Array<[string, Tile]>) => ({ ...truceState(tiles), activeTruces: [tove], outgoingTruceRequests: [], me: "me" });
+
+  it("marks a truce that ran out on the other House's land, without a popup", () => {
+    const d = deps();
+    applyTruceUpdateMessage(endedState([land(12, 11)]) as never, { activeTruces: [] }, d);
+    expect(markerText()).toBe("Truce ended@12,11");
+    expect(d.showCaptureAlert).not.toHaveBeenCalled();
+  });
+
+  it("falls back to your own land, naming the House, when none of theirs is known", () => {
+    applyTruceUpdateMessage(endedState([land(10, 12, { ownerId: "me" })]) as never, { activeTruces: [] }, deps());
+    expect(markerText()).toBe("Truce with Tove ended@10,12");
+  });
+});

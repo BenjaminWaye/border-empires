@@ -114,7 +114,7 @@ type TruceUpdateNotificationState = Pick<
 // extracted out of client-network.ts (already over the repo's 500-line
 // file-size gate and may not grow further).
 export const applyTruceUpdateMessage = (
-  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil">>,
+  state: TruceUpdateNotificationState & Partial<Pick<ClientState, "forcedTruceCooldownUntil" | "me">>,
   msg: Record<string, unknown>,
   deps: DiplomacyNotificationDeps
 ): void => {
@@ -131,8 +131,14 @@ export const applyTruceUpdateMessage = (
   const announcement = msg.announcement as string | undefined;
   if (!announcement) {
     // The gateway's maintenance sweep drops an expired truce without an
-    // announcement; a break or a new truce always carries one.
-    if (msg.activeTruces) for (const ended of endedTruces(previousTruces, state.activeTruces)) deps.pushFeed(`Your truce with ${ended.otherPlayerName} has ended.`, "alliance", "info");
+    // announcement; a break or a new truce always carries one. The feed is
+    // admin-only, so the ending is also marked on the map like an agreed deal
+    // (Run 7 PR 11): on their land, else on yours naming them. No popup.
+    if (!msg.activeTruces) return;
+    for (const ended of endedTruces(previousTruces, state.activeTruces)) {
+      deps.pushFeed(`Your truce with ${ended.otherPlayerName} has ended.`, "alliance", "info");
+      if (!showDealMarker(state, ended.otherPlayerId, "Truce ended")) showDealMarker(state, state.me, `Truce with ${ended.otherPlayerName} ended`);
+    }
     return;
   }
   const normalizedAnnouncement = announcement.toLocaleLowerCase();

@@ -14,6 +14,7 @@ import type { WelcomeBackSummary } from "../client-welcome-back/client-welcome-b
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
+import { awayDiplomacyHtml } from "./client-hud-v2-chronicle-away-diplomacy.js";
 import type { OccupationSurveyReport } from "../client-occupation-survey.js";
 
 export type ChronicleInput = {
@@ -219,10 +220,11 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   const list = groups.length > 0 || progress
     ? `${groups.filter(isLifted).map(groupHtml).join("")}${progress}${days.map(groupHtml).join("")}`
     : `<div class="v2s-empty">No activity in the last 24 hours</div>`;
-  // A returning player gets a short "since you left" headline above everything else.
+  // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? ""
-    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack });
+    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack })
+      + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
   // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.
   return `${head}<div class="v2c-list" data-v2-scroll="chronicle">${headline}${summaryHtml(timeline, input)}${filtersHtml(timeline, input)}${chronicleSurveysHtml(openSurveys)}${list}</div>`;
