@@ -406,7 +406,15 @@ catalogue entries carry `waystationDrop: true`).
 | --- | --- |
 | Crest | World Engine, Aether lance, Starship, Comet, Reactor core, Nova |
 | Muster standard | Aether circuit standard, Warp chevron standard |
-| Ancillaries | Void plate, Chrome vanguard |
+| Ancillaries | Void plate |
+
+Owner decision, 2026-12-23: **Chrome vanguard withdrawn.** It was the
+standard soldiers with only their dark kit in polished chrome, not good
+enough to sell or to give out. Its id `ancillaries-chrome` is gone from the
+catalogue: a staging account that found or bought it no longer lists it,
+and one that wore it shows the default soldiers again
+(`sanitizeCosmeticSelection`). It never reached production. The material
+look it was built on (`popup-marine-look.ts`) went with it.
 
 - **Marked as finds.** The six crests are drawn like the free crests, with a
   dashed aether-cyan keyline in the insignia (2026-12-22), never the Prism
@@ -438,7 +446,7 @@ catalogue entries carry `waystationDrop: true`).
   |---|---|---|
   | Crests | The HUD emblem and the muster flag atlas, stitched in pale thread, before the Prism crests in the atlas (`client-house-crest-aether-art.ts`) | The same emblem; drawn in white on your own besieged pennant |
   | Standards | Cloth livery designs 2 (Aether circuit: narrower side bands and a glowing cyan circuit trace along the hem) and 3 (Warp chevron: a chrome chevron with a sweeping glint, silver trim), in `muster-banner-waystation-designs.ts`. No regalia, and no more of the owner colour hidden than the standard livery | A trace or chevron mark on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
-  | Ancillaries | Model keys `voidPlate`, `voidPlateTitan` (the Void Legion, models of their own, below) and `chrome`, `chromeTitan` (the standard and heavy bakes with only the dark kit restyled as polished chrome in `popup-marine-look.ts`). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
+  | Ancillaries | Model keys `voidPlate`, `voidPlateTitan` (the Void Legion, models of their own, below). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
 
 - **In the shop.** An "Aether-age looks" section (`client-cosmetic-shop-looks.ts`)
   with one live picture of the two standards and one of the two soldiers, then

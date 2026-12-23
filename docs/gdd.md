@@ -327,8 +327,8 @@ product, including paid Houses.
   thread on muster flags. Price and footprint are unchanged.
   Details: [`cosmetics.md`](cosmetics.md#house-crests).
 - **Looks found in waystations** (owner decisions, 2026-12-21). A cheap tier
-  of aether-age looks in every slot (six crests, two muster standards, two
-  ancillary skins), each sold for USD 0.99 and not drop-only. Opening a
+  of aether-age looks in every slot (six crests, two muster standards, one
+  ancillary skin; Chrome vanguard was withdrawn 2026-12-23), each sold for USD 0.99 and not drop-only. Opening a
   waystation keeps its normal reward and has a 5% chance to also give one of
   these looks the account lacks, at most two per contest; an account's first
   waystation after launch always gives one. AI Houses never get one.

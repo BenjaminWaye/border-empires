@@ -12,7 +12,7 @@ export const loadShopPreview = (kind: ShopLivePreview): Promise<ShopPreviewMount
     case "flag":
       return import("./client-cosmetic-shop-flag-preview.js").then((m) => (slot, color) => m.mountFlagPreview(slot, color));
     case "look-guards":
-      return import("./client-cosmetic-shop-guard-preview.js").then((m) => (slot, color) => m.mountGuardPreview(slot, color, ["voidPlate", "chrome"]));
+      return import("./client-cosmetic-shop-guard-preview.js").then((m) => (slot, color) => m.mountGuardPreview(slot, color, ["voidPlate"]));
     case "look-flags":
       return import("./client-cosmetic-shop-flag-preview.js").then(
         (m) => (slot, color) => m.mountFlagPreview(slot, color, ["flag-aether-circuit", "flag-warp-chevron"])

@@ -13,17 +13,17 @@ describe("aether-age looks in the shop", () => {
     expect(html).toContain("Sometimes found when you open a waystation. Or buy one now, $0.99 each.");
     expect(html).toContain(`data-shop-live="look-flags"`);
     expect(html).toContain(`data-shop-live="look-guards"`);
-    for (const id of ["flag-aether-circuit", "flag-warp-chevron", "ancillaries-void-plate", "ancillaries-chrome"]) {
+    for (const id of ["flag-aether-circuit", "flag-warp-chevron", "ancillaries-void-plate"]) {
       expect(html).toContain(`data-shop-claim="${id}"`);
     }
-    expect(html.match(/\$0\.99<\/span>/g)).toHaveLength(4);
+    expect(html.match(/\$0\.99<\/span>/g)).toHaveLength(3);
     // Never the attribute of the "Choose your looks" button, which closes the shop.
     expect(html).not.toMatch(/data-shop-looks[\s>]/);
   });
 
   it("shows an owned look as owned, with no buy button", () => {
-    const html = lookSectionHtml(looks.map((product) => ({ product, status: product.id === "ancillaries-chrome" ? "owned" as const : "buyable" as const })));
-    expect(html).not.toContain(`data-shop-claim="ancillaries-chrome"`);
+    const html = lookSectionHtml(looks.map((product) => ({ product, status: product.id === "ancillaries-void-plate" ? "owned" as const : "buyable" as const })));
+    expect(html).not.toContain(`data-shop-claim="ancillaries-void-plate"`);
     expect(html).toContain("Owned");
   });
 
