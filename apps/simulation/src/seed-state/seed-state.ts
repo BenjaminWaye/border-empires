@@ -312,7 +312,7 @@ export const createSeedWorld = (profile: SimulationSeedProfile = "default"): Sim
 /** A private copy of season-20ai with the regiments kit applied (never the cached world). */
 const regimentsTestSeedWorld = (): SimulationSeedWorld => {
   const world = seasonSeedWorldFrom(generatedSeasonSeedWorld(), structuredClone, "regiments-test");
-  applyRegimentsTestKit(world.players, world.tiles);
+  applyRegimentsTestKit(world.players, world.tiles, Date.now(), createPlayer("player-2", false));
   return world;
 };
 

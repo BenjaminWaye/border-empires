@@ -30,7 +30,8 @@ pnpm rewrite:restart:20ai:seed
 ```
 
 Regiments test world (fresh, regiments on; player-1 starts with a City, an
-active AFC, a muster flag and manpower; stops nothing, so free ports
+active AFC, a muster flag and manpower, and a rival human House, player-2, next
+door to fight from a second tab; stops nothing, so free ports
 5173/3101/50051 first):
 
 ```bash

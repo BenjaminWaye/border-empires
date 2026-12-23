@@ -87,8 +87,11 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 (seed profile `regiments-test`: season-20ai with player-1 already holding a
 City, an active AFC, a muster flag and 3,000 manpower; see
 `apps/simulation/src/seed-state/regiments-test-kit.ts`) with regiments on.
-Open `http://localhost:5173/?devPlayerId=player-1`. Plain season-20ai is no
-good for this: player-1 starts on one Settlement with no AFC.
+Open `http://localhost:5173/?devPlayerId=player-1`. A rival human House,
+player-2, holds a City on land bordering player-1's (`regiments-test-rival.ts`):
+open `?devPlayerId=player-2` in a second tab to fight battles from both sides.
+Plain season-20ai is no good for this: player-1 starts on one Settlement with
+no AFC.
 
 Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
 as a resource (§4), a march limited to reach, marching

@@ -7,11 +7,13 @@
 //   - an active AFC (6 regiments) on open ground a few tiles away, its 3x3
 //     footprint claimed;
 //   - a muster flag at the far side of that land, to send regiments to;
+//   - a rival House next door, player-2, to sign in as and fight (regiments-test-rival.ts);
 //   - plenty of manpower (gold is left as season-20ai sets it: upkeep takes a
 //     seeded windfall straight back, and regiments cost none).
 // Never used by a deployed server: managed runtimes name their seed profile
 // explicitly (staging and production use a ruleset, not a seed profile).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import { applyRegimentsTestRival } from "./regiments-test-rival.js";
 
 const PLAYER_ID = "player-1";
 /** Manpower to start with: enough to train many regiments at once. */
@@ -45,10 +47,11 @@ const findAfcSite = (tiles: ReadonlyMap<string, DomainTileState>, cx: number, cy
   });
 };
 
-export type RegimentsTestKitResult = { capital: { x: number; y: number }; afc?: { x: number; y: number }; flag?: { x: number; y: number } };
+export type RegimentsTestKitResult = { capital: { x: number; y: number }; afc?: { x: number; y: number }; flag?: { x: number; y: number }; rival?: { x: number; y: number } };
 
 /** Mutates `players` and `tiles` (a private copy of the season-20ai world). Undefined when player-1 has no capital. */
-export const applyRegimentsTestKit = (players: Map<string, DomainPlayer>, tiles: Map<string, DomainTileState>, now = Date.now()): RegimentsTestKitResult | undefined => {
+/** `rival` is player-2's starting record; without one there is no rival. */
+export const applyRegimentsTestKit = (players: Map<string, DomainPlayer>, tiles: Map<string, DomainTileState>, now = Date.now(), rival?: DomainPlayer): RegimentsTestKitResult | undefined => {
   const player = players.get(PLAYER_ID);
   const capital = [...tiles.values()].find((tile) => tile.ownerId === PLAYER_ID && tile.town);
   if (!player || !capital?.town) return undefined;
@@ -79,5 +82,6 @@ export const applyRegimentsTestKit = (players: Map<string, DomainPlayer>, tiles:
     const tile = tiles.get(key(flag.x, flag.y))!;
     tiles.set(key(flag.x, flag.y), { ...tile, muster: { ownerId: PLAYER_ID, amount: 0, mode: "HOLD", setAt: now, updatedAt: now } });
   }
-  return { capital: { x: capital.x, y: capital.y }, ...(site ? { afc: site } : {}), ...(flag ? { flag: { x: flag.x, y: flag.y } } : {}) };
+  const rivalTown = rival ? applyRegimentsTestRival(players, tiles, capital, CLAIM_RADIUS, rival, REGIMENTS_TEST_MANPOWER) : undefined;
+  return { capital: { x: capital.x, y: capital.y }, ...(site ? { afc: site } : {}), ...(flag ? { flag: { x: flag.x, y: flag.y } } : {}), ...(rivalTown ? { rival: rivalTown } : {}) };
 };

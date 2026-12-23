@@ -28,6 +28,21 @@ describe("regiments-test seed profile", () => {
     expect(world.players.get("player-1")).toMatchObject({ manpower: REGIMENTS_TEST_MANPOWER });
   }, 120_000);
 
+  it("puts a rival House, player-2, with a City on land bordering player-1's, to fight battles against", () => {
+    const world = createSeedWorld("season-20ai");
+    const rivalRecord = { ...world.players.get("player-1")!, id: "player-2", name: "player-2" };
+    const kit = applyRegimentsTestKit(world.players, world.tiles, 1_000, rivalRecord);
+    expect(kit?.rival).toBeDefined();
+    const town = world.tiles.get(simulationTileKey(kit!.rival!.x, kit!.rival!.y));
+    expect(town).toMatchObject({ ownerId: "player-2", ownershipState: "SETTLED", town: { populationTier: "CITY" } });
+    expect(world.players.get("player-2")).toMatchObject({ isAi: false, manpower: REGIMENTS_TEST_MANPOWER });
+    // Some tile of player-2's touches one of player-1's, so they can attack each other.
+    const owned = (id: string) => [...world.tiles.values()].filter((tile) => tile.ownerId === id);
+    const p1 = new Set(owned("player-1").map((tile) => `${tile.x},${tile.y}`));
+    const borders = owned("player-2").some((tile) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => p1.has(`${tile.x + dx},${tile.y + dy}`))));
+    expect(borders).toBe(true);
+  }, 120_000);
+
   it("leaves the season-20ai world itself untouched", () => {
     const kitWorld = createSeedWorld("regiments-test");
     const plain = createSeedWorld("season-20ai");
