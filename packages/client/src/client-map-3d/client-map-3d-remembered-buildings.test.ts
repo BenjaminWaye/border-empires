@@ -55,9 +55,23 @@ describe("remembered buildings on fogged 3D tiles", () => {
       waystation: { activated: false } as NonNullable<Tile["waystation"]>
     };
     addRememberedBuildingsForTile(tile, site, target, context(new Map([["5,5", tile]])));
-    expect(target.townOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, "CITY", 5, 5, true);
+    expect(target.townOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, "CITY", 5, 5, true, undefined, "default");
     expect(target.waystationOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, 5, 5, tile.waystation, true);
     expect(target.dockOverlay.addInstance).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a fogged town and fort in their owner's building skin, as last seen", () => {
+    const target = layers();
+    const tile: Tile = {
+      x: 5, y: 5, terrain: "LAND", ownerId: "rival",
+      town: { type: "MARKET", populationTier: "CITY" } as NonNullable<Tile["town"]>,
+      fort: { status: "active", ownerId: "rival" } as NonNullable<Tile["fort"]>
+    };
+    const ctx = context(new Map([["5,5", tile]]));
+    const looks = new Map([["rival", { buildings: "buildings-void-legion" as const }]]);
+    addRememberedBuildingsForTile(tile, site, target, { ...ctx, state: { ...ctx.state, playerCosmetics: looks } });
+    expect(target.townOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, "CITY", 5, 5, true, undefined, "void-legion");
+    expect(target.fortifications.fortOverlay.addInstance.mock.calls[0]?.[11]).toBe("void-legion");
   });
 
   it("freezes structures, shows no build in progress and no owner badge", () => {

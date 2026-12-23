@@ -39,9 +39,9 @@ noble **Houses**; a House that holds a world for the Court is led by a
 **Duke**. The Imperium is a **feudal autocracy**: Houses hold worlds as
 vassals, but all authority is the Court's, and it is not a republic.
 
-Every House goes by its family name, "House Brassmoor", and bears a
-**crest** on its emblem: one plain device such as a cog, an anchor, a
-lighthouse or a kraken, set on a field of the House's colour. Every rival
+Every House goes by its family name, "House Brassmoor", and wears its
+**crest** as an insignia: one device such as a drive cog, a grav anchor, a
+beacon or a void kraken, on a cut-corner field of the House's colour. Every rival
 landed on a Sector is such a House, whoever leads it.
 
 A House may also claim the title of **Count** at Court: a mark of

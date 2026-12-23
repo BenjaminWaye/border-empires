@@ -13,7 +13,9 @@ import {
 import { isAllowedCheckoutUrl } from "../client-hosted-sectors/client-hosted-sector-order.js";
 import "../client-hosted-sectors/client-hosted-sectors.css";
 import type { ShopApi, ShopOrder } from "./client-cosmetic-shop-api.js";
-import { productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
+import { isShopLivePreview, productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
+import { crestGalleryHtml, crestGallerySection, isCrestProduct } from "./client-cosmetic-shop-crests.js";
+import { isLookProduct, lookSectionHtml } from "./client-cosmetic-shop-looks.js";
 import "./client-cosmetic-shop.css";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -70,7 +72,7 @@ export type ShopPanelDeps = {
   whenAuthReady: () => Promise<void>;
 };
 
-export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: string) => Promise<void> } => {
+export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: string, focus?: string) => Promise<void> } => {
   let panel: HTMLElement | undefined;
   let refreshTimer: ReturnType<typeof setTimeout> | undefined;
   /** Opened on the return from a paid checkout: until the payment is confirmed, show it as received. */
@@ -94,7 +96,7 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     if (!mount) return;
     for (const slot of Array.from(body.querySelectorAll<HTMLElement>("[data-shop-live]"))) {
       const kind = slot.dataset.shopLive;
-      if (kind === "guard" || kind === "flag") previews.push(mount(kind, slot, deps.houseColor()));
+      if (isShopLivePreview(kind)) previews.push(mount(kind, slot, deps.houseColor()));
     }
   };
   const close = (): void => {
@@ -118,9 +120,13 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     const statuses = COSMETIC_PRODUCTS.map((product) => productStatus(product, orders, deps.ownedCosmetics(), salesOpen, justPaid));
     const confirmProduct = confirming ? cosmeticProduct(confirming) : undefined;
     if (!confirmProduct || statuses[COSMETIC_PRODUCTS.findIndex((product) => product.id === confirmProduct.id)] !== "buyable") confirming = undefined;
+    const inSection = (product: CosmeticProduct): boolean => isCrestProduct(product) || isLookProduct(product);
+    const cards = COSMETIC_PRODUCTS.map((product, i) => (inSection(product) ? "" : productCardHtml(product, statuses[i] ?? "shut", deps.houseName()))).join("");
+    const entries = (keep: (product: CosmeticProduct) => boolean) =>
+      COSMETIC_PRODUCTS.flatMap((product, i) => (keep(product) ? [{ product, status: statuses[i] ?? "shut" }] : []));
     const page = confirming && confirmProduct
-      ? productConfirmHtml(confirmProduct)
-      : COSMETIC_PRODUCTS.map((product, i) => productCardHtml(product, statuses[i] ?? "shut", deps.houseName())).join("");
+      ? productConfirmHtml(confirmProduct, deps.houseColor())
+      : `${cards}${lookSectionHtml(entries(isLookProduct))}${crestGalleryHtml(entries(isCrestProduct), deps.houseColor())}`;
     setBody(`${notice ? `<p class="shop-notice" role="status">${escapeHtml(notice)}</p>` : ""}${page}`);
     // A payment is confirmed, and a paid order handed over, within a minute or two: look again until it is.
     if (refreshTimer) clearTimeout(refreshTimer);
@@ -161,8 +167,9 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     pay(result.order.checkoutUrl);
   };
 
-  const open = async (notice?: string): Promise<void> => {
-    confirming = undefined;
+  /** `focus`: a product to open on. A buyable one opens on its confirm step; a crest that is not shows the crest gallery. */
+  const open = async (notice?: string, focus?: string): Promise<void> => {
+    confirming = focus && cosmeticProduct(focus) ? focus : undefined;
     if (!panel) {
       panel = document.createElement("section");
       panel.className = "hosted-sectors-panel cosmetic-shop-panel";
@@ -200,10 +207,18 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
       document.body.append(panel);
     }
     await render(notice);
+    // Not buyable (owned, or on its way): show where it sits in its section instead.
+    const focusProduct = focus ? cosmeticProduct(focus) : undefined;
+    if (focus && focusProduct && !confirming && panel) {
+      const section = isLookProduct(focusProduct) ? panel.querySelector("[data-shop-look-section]") : crestGallerySection(panel, focus);
+      section?.scrollIntoView({ block: "start" });
+    }
   };
 
   document.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest("[data-cosmetic-shop-open]")) void open();
+    const opener = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-cosmetic-shop-open]") : null;
+    // The attribute's value, when set, names a product to open on (a paid crest from the crest picker).
+    if (opener) void open(undefined, opener.dataset.cosmeticShopOpen || undefined);
   });
   // Back from Stripe Checkout.
   const notice = shopReturnNotice(window.location.search);

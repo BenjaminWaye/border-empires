@@ -11,6 +11,7 @@ import { createWaystationReadyToasts } from "../client-waystation-site/client-wa
 import { createRefineryFieldToasts } from "../client-refineries/refinery-field-toasts.js";
 import { createMapTipPins } from "../client-map-tip-pins/client-map-tip-pins.js";
 import { createActionMarkerLayer } from "../client-action-markers/client-action-marker-layer.js";
+import { createCrestMomentLayer } from "../client-crest-moments/client-crest-moment-layer.js";
 import { createRelicSitePlates, type RelicSiteActions } from "../client-relic-overlay/relic-site-plates.js";
 import { advanceWaystationOpenings } from "../client-waystation-holo-crates/holo-crate-open-fx.js";
 import { isMapCoveredByRewardCard } from "../client-waystation-holo-crates/holo-crate-map-covered.js";
@@ -19,7 +20,7 @@ type AfcMapOverlays = ReturnType<typeof createAfcMapOverlays>;
 type MapOverlayTiles = Parameters<AfcMapOverlays["render"]>[0];
 type MapOverlayProjection = Parameters<AfcMapOverlays["render"]>[1];
 
-/** Screen overlays for visible tiles: 2D battle markers, town plates, relic site plates, AFC signals, salvage and refinery toasts, tip pins, action markers. */
+/** Screen overlays for visible tiles: 2D battle markers, town plates, relic site plates, AFC signals, salvage and refinery toasts, tip pins, action markers, crest moments. */
 export function createMapScreenOverlays(canvas: HTMLCanvasElement, state: ClientState, openAfcUpgrades: () => void, relicActions: RelicSiteActions): {
   render: (tiles: MapOverlayTiles, projection: MapOverlayProjection) => void;
 } {
@@ -31,6 +32,7 @@ export function createMapScreenOverlays(canvas: HTMLCanvasElement, state: Client
   const tipPins = createMapTipPins(canvas);
   const relicPlates = createRelicSitePlates(canvas, state, relicActions);
   const actionMarkers = createActionMarkerLayer(canvas);
+  const crestMoments = createCrestMomentLayer(canvas, state);
   return {
     render(tiles, projection) {
       // Collected waystations: one clock for both renderers, on screen or not.
@@ -61,6 +63,8 @@ export function createMapScreenOverlays(canvas: HTMLCanvasElement, state: Client
       relicPlates.render(projection, tiles.length > 0);
       // Confirmed claims, builds and deals: a fading marker on the tile, or an edge arrow toward it (one layer, both renderers).
       actionMarkers.render(projection, tiles.length > 0);
+      // A House's gilded crest blazing over ground it just took (one layer, both renderers).
+      crestMoments.render(projection, tiles.length > 0);
     }
   };
 }

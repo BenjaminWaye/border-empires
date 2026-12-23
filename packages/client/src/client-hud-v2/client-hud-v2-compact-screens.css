@@ -227,7 +227,7 @@ body.hud-v2-compact .v2b-side {
 body.hud-v2-compact .v2b-side-you { left: 6px; }
 body.hud-v2-compact .v2b-side-them { right: 6px; }
 body.hud-v2-compact .v2b-side-head { gap: 6px; padding: 8px 6px 8px 8px; }
-body.hud-v2-compact .v2b-crest { width: 28px; height: 28px; font-size: 15px; border-radius: 6px; }
+body.hud-v2-compact .v2b-crest { width: 28px; height: 28px; font-size: 15px; }
 /* Names use the card's full width (a fixed 28vw cut "House Saltmarsh" to "House Salt…"); roles stay on one line so both cards line up. */
 body.hud-v2-compact .v2b-side-head > span:last-child { min-width: 0; }
 body.hud-v2-compact .v2b-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; letter-spacing: 0.02em; }

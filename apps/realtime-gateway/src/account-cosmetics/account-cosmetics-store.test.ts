@@ -33,6 +33,49 @@ describe.each(stores)("%s account cosmetics store", (_name, create) => {
     expect((await store.getSelection("p1")).musterFlag).toBe("flag-high-noble");
   });
 
+  // Regression (PR #3332 review): Void plate is sold alone and inside the Void
+  // Legion set. Refunding the solo order took it away although the paid set
+  // still covered it, because a second grant of an owned cosmetic was dropped.
+  it("keeps a cosmetic two orders granted when only one of them is refunded", async () => {
+    const store = create();
+    await store.grant("p1", "ancillaries-void-plate", "order-solo");
+    await store.setSelection("p1", "ancillaries", "ancillaries-void-plate");
+    expect(await store.grant("p1", "ancillaries-void-plate", "order-set")).toEqual({ newlyGranted: false });
+    expect(await store.revoke("p1", "ancillaries-void-plate", "order-solo")).toEqual({ revoked: false });
+    expect(await store.listOwned("p1")).toEqual(["ancillaries-void-plate"]);
+    expect((await store.getSelection("p1")).ancillaries).toBe("ancillaries-void-plate");
+    expect(await store.revoke("p1", "ancillaries-void-plate", "order-set")).toEqual({ revoked: true });
+    expect(await store.listOwned("p1")).toEqual([]);
+    expect((await store.getSelection("p1")).ancillaries).toBeUndefined();
+  });
+
+  it("forgets every grant when revoked without a reference", async () => {
+    const store = create();
+    await store.grant("p1", "ancillaries-void-plate", "order-solo");
+    await store.grant("p1", "ancillaries-void-plate", "order-set");
+    expect(await store.revoke("p1", "ancillaries-void-plate")).toEqual({ revoked: true });
+    expect(await store.listOwned("p1")).toEqual([]);
+    await store.grant("p1", "ancillaries-void-plate", "order-new");
+    expect(await store.revoke("p1", "ancillaries-void-plate", "order-new")).toEqual({ revoked: true });
+  });
+
+  it("lists each grant with the reference it was granted under, per account", async () => {
+    const store = create();
+    expect(await store.listGrants("p1")).toEqual([]);
+    await store.grant("p1", "flag-high-noble", "admin");
+    await store.grant("p1", "flag-aether-circuit", "waystation:s1:3,4");
+    await store.grant("p1", "flag-aether-circuit", "waystation:s1:9,9"); // already owned: keeps the first reference
+    await store.grant("p2", "ancillaries-chrome", "waystation:s1:5,5");
+    const grants = await store.listGrants("p1");
+    expect(grants).toHaveLength(2);
+    expect(grants).toEqual(expect.arrayContaining([
+      { cosmeticId: "flag-high-noble", grantRef: "admin" },
+      { cosmeticId: "flag-aether-circuit", grantRef: "waystation:s1:3,4" }
+    ]));
+    await store.revoke("p1", "flag-high-noble");
+    expect(await store.listGrants("p1")).toEqual([{ cosmeticId: "flag-aether-circuit", grantRef: "waystation:s1:3,4" }]);
+  });
+
   it("remembers the contest each slot last changed in, per account", async () => {
     const store = create();
     expect(await store.slotChangedSeasonId("p1", "crest")).toBeUndefined();

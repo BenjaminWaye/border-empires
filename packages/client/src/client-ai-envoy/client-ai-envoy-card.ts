@@ -48,7 +48,7 @@ type CardView = { color: string; crestHtml: string };
 
 const headHtml = (envoy: AiEnvoyPayload, view: CardView, subtitle: string): string => `<p class="ae-eyebrow">First contact</p>
     <div class="ae-head">
-      <span class="ae-crest" style="background:${esc(view.color)}" aria-hidden="true">${view.crestHtml}</span>
+      <span class="ae-crest house-emblem" aria-hidden="true">${view.crestHtml}</span>
       <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p></div>
     </div>`;
 
@@ -85,10 +85,8 @@ const SWALLOWED_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "t
 
 const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () => void): HTMLElement => {
   const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
-  const view = {
-    color: cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828",
-    crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId))
-  };
+  const color = cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828";
+  const view = { color, crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId), color) };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
   overlay.innerHTML = envoy.kind === "AI" && proposal ? aiEnvoyCardHtml(envoy, proposal, view) : envoy.kind === "HOUSE" ? houseCardHtml(envoy, view) : "";

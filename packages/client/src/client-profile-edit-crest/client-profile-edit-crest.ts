@@ -1,9 +1,10 @@
-import type { CrestCosmeticId } from "@border-empires/shared";
+import { isCrestCosmeticId, type CrestCosmeticId } from "@border-empires/shared";
 
 import type { ClientState } from "../client-state/client-state.js";
 import { availableCrests, crestFor, crestLabel, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import { crestPickerHtml, pickedCrest } from "../client-house-crest/client-crest-picker.js";
 import { esc } from "../client-house-crest/client-crest-escape.js";
+import { crestsForSale } from "../client-cosmetic-shop/client-cosmetic-shop-entry.js";
 import { markProfileChangeUsed, profileChangeAllowanceLabel, profileChangeUsed } from "../client-profile-change-allowance/client-profile-change-allowance.js";
 import "./client-profile-edit-crest.css";
 
@@ -12,11 +13,12 @@ import "./client-profile-edit-crest.css";
 // saved with the dialog's Save: SET_COSMETIC, then the dialog waits for the
 // gateway's answer (COSMETICS_STATE or a COSMETIC_* ERROR) before closing.
 
-type CrestState = Pick<ClientState, "me" | "meName" | "playerColors" | "playerCosmetics" | "ownedCosmetics" | "authSessionReady">;
+type CrestState = Pick<ClientState, "me" | "meName" | "playerColors" | "playerCosmetics" | "ownedCosmetics" | "authSessionReady"> & Partial<Pick<ClientState, "authIsGuest">>;
 
 const ATTR = "data-profile-edit-crest";
 
-export const crestEditorHtml = (state: CrestState): string => {
+/** `shopEnabled`: whether this build has the web shop (tests pass it; the app reads its build). */
+export const crestEditorHtml = (state: CrestState, shopEnabled?: boolean): string => {
   const color = state.playerColors.get(state.me) ?? "#38b000";
   const crest = crestFor(state, state.me);
   const initial = emblemInitial(state.meName || "?");
@@ -27,10 +29,10 @@ export const crestEditorHtml = (state: CrestState): string => {
       <div class="auth-color-label">House crest</div>
       ${allowance ? `<div class="profile-edit-allowance" data-profile-allowance="crest">${esc(allowance)}</div>` : ""}
       <div class="profile-edit-preview-row">
-        <span class="profile-edit-preview" data-profile-edit-preview style="background:${esc(color)}" aria-label="Your emblem">${emblemFaceHtml(initial, crest)}</span>
+        <span class="profile-edit-preview house-emblem" data-profile-edit-preview aria-label="Your emblem">${emblemFaceHtml(initial, crest, color)}</span>
         <span class="profile-edit-preview-note">Shown to every House. Looks only.</span>
       </div>
-      ${crestPickerHtml({ color, initial, selected: crest, available: availableCrests(state), disabled: !state.authSessionReady || profileChangeUsed("crest") === true, attr: ATTR })}
+      ${crestPickerHtml({ color, initial, selected: crest, available: availableCrests(state), forSale: crestsForSale({ ...state, authIsGuest: state.authIsGuest !== false }, shopEnabled), disabled: !state.authSessionReady || profileChangeUsed("crest") === true, attr: ATTR })}
     </div>`;
 };
 
@@ -52,17 +54,19 @@ export const bindCrestEditor = (overlayEl: HTMLElement, state: CrestState, onCha
   const draw = (): void => {
     const preview = overlayEl.querySelector<HTMLElement>("[data-profile-edit-preview]");
     if (preview) {
-      preview.style.background = color;
-      preview.innerHTML = emblemFaceHtml(initial, chosen ?? undefined);
+      preview.innerHTML = emblemFaceHtml(initial, chosen ?? undefined, color);
       preview.title = chosen ? crestLabel(chosen) : "Letter";
     }
     for (const button of buttons) {
       const active = (button.getAttribute(ATTR) ?? "") === (chosen ?? "");
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
+    }
+    // Every emblem in the picker, the locked ones for sale too, redrawn in this colour and initial.
+    for (const button of Array.from(overlayEl.querySelectorAll<HTMLElement>(".crest-pick"))) {
       const emblem = button.querySelector<HTMLElement>(".crest-pick-emblem");
-      if (emblem) emblem.style.background = color;
-      if (emblem && button.getAttribute(ATTR) === "") emblem.textContent = initial;
+      const crest = button.getAttribute(ATTR) ?? button.getAttribute("data-cosmetic-shop-open") ?? "";
+      if (emblem) emblem.innerHTML = emblemFaceHtml(initial, isCrestCosmeticId(crest) ? crest : undefined, color);
     }
   };
   for (const button of buttons) {

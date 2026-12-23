@@ -18,7 +18,7 @@ export const PERSONAL_TABLES = new Set([
   "galaxy_fleet_blueprints", "galaxy_fleet_orders", "galaxy_endorsements", "galaxy_senate_votes",
   "galaxy_court_contributions", "sector_waitlist", "public_profile_links",
   // Account cosmetics: what the account owns and shows. Deleted with the account.
-  "account_cosmetics_owned", "account_cosmetics_selected", "account_cosmetics_slot_changes",
+  "account_cosmetics_owned", "account_cosmetics_extra_grants", "account_cosmetics_selected", "account_cosmetics_slot_changes",
   // Per-House thread read markers (house-thread-store-sqlite.ts): the account's and the markers others hold on its threads.
   "social_house_thread_reads",
   // House-thread blocks and reports (house-safety-store-sqlite.ts): a block the account made or received, and a

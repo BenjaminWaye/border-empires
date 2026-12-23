@@ -11,7 +11,10 @@ import {
 } from "@border-empires/shared";
 
 import { titledNameHtml } from "../client-account-title/client-account-title.js";
+import { crestConfirmPictureHtml } from "./client-cosmetic-shop-crests.js";
+import { lookConfirmHtml } from "./client-cosmetic-shop-looks.js";
 import "../client-account-title/client-account-title.css";
+import "./client-cosmetic-shop-set.css";
 
 export type ProductStatus = "owned" | "delivering" | "confirming" | "awaiting_payment" | "buyable" | "shut";
 
@@ -21,10 +24,13 @@ export const priceLabel = (cents: number): string => `USD ${(cents / 100).toFixe
 
 const TERMS_LINK = `<a class="shop-terms-link" href="/purchase-terms.html" target="_blank" rel="noopener">Terms of Sale</a>`;
 
-/** Which live 3D picture replaces a still once it draws. */
-export type ShopLivePreview = "guard" | "flag";
+/** Which live 3D picture replaces a still once it draws: the Count's guard and flag, the aether-age looks' two standards and two soldiers, or the Void Legion set's diorama and standards. */
+export const SHOP_LIVE_PREVIEWS = ["guard", "flag", "look-flags", "look-guards", "set-diorama", "set-flags"] as const;
+export type ShopLivePreview = (typeof SHOP_LIVE_PREVIEWS)[number];
+export const isShopLivePreview = (kind: string | undefined): kind is ShopLivePreview => (SHOP_LIVE_PREVIEWS as readonly (string | undefined)[]).includes(kind);
 
-type Feature = { heading: string; body: string; picture?: { src: string; before: string; after: string; live?: ShopLivePreview } };
+/** `src` is the still shown until (or instead of) the live picture; a live-only picture shows its caption over a placeholder. */
+type Feature = { heading: string; body: string; picture?: { src?: string; before: string; after: string; live?: ShopLivePreview } };
 type Pitch = {
   headline: string;
   subhead: string;
@@ -64,6 +70,31 @@ const PITCHES: Readonly<Record<string, Pitch>> = {
     cta: "Become a Count",
     items: ["Gilded standard", "Lancet guard", "The title Count"],
     owned: { headline: "You are a Count", body: "Your House flies the gilded standard and fields the Lancet guard, in every contest." }
+  },
+  "set-void-legion": {
+    headline: "The Void Legion",
+    subhead: "One armour for everything your House fields.",
+    lede: "Matte black plate, dark gunmetal and aether-cyan light, across your towns, your forts, your muster standard and your ancillaries. Every rival who meets your borders sees it.",
+    features: [
+      {
+        heading: "Towns, forts and the standard",
+        body: "Your towns rise in black armour lit by cyan windows. Every fort, from Palisade to Thunder Bastion, is plated and seamed with light, and keeps its shape, so a fort still reads as a fort. Your ancillaries march in Void plate.",
+        picture: { before: "Your colours", after: "Void Legion set", live: "set-diorama" }
+      },
+      {
+        heading: "The Void Legion standard",
+        body: "Black side bands traced with aether circuitry, a dark gunmetal crossbar, and a plinth ringed in cyan light. Your House colour stays on the field, where everyone looks for it.",
+        picture: { before: "Plain banner", after: "Void Legion standard", live: "set-flags" }
+      },
+      {
+        heading: "Found in waystations",
+        body: "Each piece can also turn up when you open a waystation. Find all three and the set is yours."
+      }
+    ],
+    promise: "Yours for good, in every contest. Looks only: it changes nothing about how your House plays.",
+    cta: "Raise the Void Legion",
+    items: ["Void Legion standard", "Void plate ancillaries", "Void Legion buildings"],
+    owned: { headline: "The Void Legion is yours", body: "Choose which pieces your House shows in Settings, Account." }
   }
 };
 
@@ -75,12 +106,15 @@ const rosterPreviewHtml = (houseName: string, title: string | undefined): string
     </ol>`;
 
 const featureHtml = (feature: Feature, index: number, houseName: string, title: string | undefined): string => {
+  const still = feature.picture?.src
+    ? `<img src="${feature.picture.src}" alt="${escapeHtml(`${feature.picture.before}, then ${feature.picture.after}`)}" loading="lazy" />`
+    : "";
   const picture = feature.picture
-    ? `<figure class="shop-compare"${feature.picture.live ? ` data-shop-live="${feature.picture.live}"` : ""}><img src="${feature.picture.src}" alt="${escapeHtml(`${feature.picture.before}, then ${feature.picture.after}`)}" loading="lazy" />
+    ? `<figure class="shop-compare${still ? "" : " is-live-only"}"${feature.picture.live ? ` data-shop-live="${feature.picture.live}"` : ""}>${still}
         <figcaption><span>${escapeHtml(feature.picture.before)}</span><span class="is-paid">${escapeHtml(feature.picture.after)}</span></figcaption></figure>`
     // The title has no picture: show it on the player's own name in a contest roster, where rivals will see it.
-    : rosterPreviewHtml(houseName, title);
-  return `<section class="shop-feature${index % 2 === 1 ? " is-flipped" : ""}">
+    : title ? rosterPreviewHtml(houseName, title) : "";
+  return `<section class="shop-feature${index % 2 === 1 ? " is-flipped" : ""}${picture ? "" : " is-text-only"}">
       ${picture}
       <div class="shop-feature-text"><h4>${escapeHtml(feature.heading)}</h4><p>${escapeHtml(feature.body)}</p></div>
     </section>`;
@@ -104,7 +138,7 @@ const doneHtml = (product: CosmeticProduct, status: ProductStatus, pitch: Pitch 
   const headline = owned ? pitch?.owned.headline ?? "Owned" : "Payment received";
   const body = owned
     ? pitch?.owned.body ?? "It is on your account."
-    : status === "confirming" ? "Confirming your payment. Your title is added within a minute or two." : "Your title is on its way to your account.";
+    : status === "confirming" ? `Confirming your payment. Your ${product.title ? "title" : "item"} is added within a minute or two.` : `Your ${product.title ? "title" : "item"} is on its way to your account.`;
   return `
     <article class="shop-product shop-done" data-shop-state="${status}">
       <header class="shop-hero">
@@ -119,13 +153,14 @@ const doneHtml = (product: CosmeticProduct, status: ProductStatus, pitch: Pitch 
 /** The first step: the story, and one button that leads to the confirm step. */
 export const productCardHtml = (product: CosmeticProduct, status: ProductStatus, houseName = ""): string => {
   const pitch = PITCHES[product.id];
+  const set = product.id.startsWith("set-") ? " shop-set" : "";
   if (status === "owned" || status === "delivering" || status === "confirming") return doneHtml(product, status, pitch, houseName);
   if (!pitch) {
     const items = product.grants.map((id) => `<li>${escapeHtml(cosmeticDefinition(id)?.label ?? id)}</li>`).join("");
     return `<article class="shop-product"><h3 class="shop-headline">${escapeHtml(product.name)}</h3><ul>${items}</ul>${footerHtml(product, status, "Buy")}</article>`;
   }
   return `
-    <article class="shop-product">
+    <article class="shop-product${set}">
       <header class="shop-hero">
         <h3 class="shop-headline">${escapeHtml(pitch.headline)}</h3>
         <p class="shop-subhead">${escapeHtml(pitch.subhead)}</p>
@@ -137,8 +172,8 @@ export const productCardHtml = (product: CosmeticProduct, status: ProductStatus,
     </article>`;
 };
 
-/** The second step: what is being bought, both consent boxes unticked, and the payment button. */
-export const productConfirmHtml = (product: CosmeticProduct): string => {
+/** The second step: what is being bought, both consent boxes unticked, and the payment button. `color`: the House colour, for a crest's picture. */
+export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff"): string => {
   const price = priceLabel(product.priceUsdCents);
   const pitchItems = PITCHES[product.id]?.items;
   const items = pitchItems
@@ -148,6 +183,7 @@ export const productConfirmHtml = (product: CosmeticProduct): string => {
     <form class="shop-confirm" data-shop-buy="${escapeHtml(product.id)}">
       <button type="button" class="shop-back" data-shop-back>‹ Back</button>
       <h3 class="shop-headline">${escapeHtml(PITCHES[product.id]?.headline ?? product.name)}</h3>
+      ${crestConfirmPictureHtml(product, color)}${lookConfirmHtml(product)}
       <p class="shop-summary">${items.join(" · ")}</p>
       <p class="shop-confirm-price">${price}</p>
       <p class="shop-facts">${COSMETIC_PRICE_FACTS}</p>

@@ -334,7 +334,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     const tile = deps.state.tiles.get(deps.keyFor(wx, wy));
     return terrainWithAfcLandingHold(deps.state.afcJoinDrop, wx, wy, tile?.terrain ?? deps.terrainAt(wx, wy)); // footprint mountains stay until the join drop lands
   };
-  const harbourPieceDeps: HarbourPieceDeps = { dockOverlay, terrainAt: terrainForWorldTile, landYAt: (wx, wy) => heightfield.elevationAt(wx, wy), addShadow: (x, z, y, kind) => contactShadowOverlay.addShadow(x, z, y, kind === "quay" ? DEFAULT_CONTACT_SHADOW_RADIUS_TILES : SMALL_CONTACT_SHADOW_RADIUS_TILES) };
+  const harbourPieceDeps: HarbourPieceDeps = { dockOverlay, looks: deps.state.playerCosmetics, terrainAt: terrainForWorldTile, landYAt: (wx, wy) => heightfield.elevationAt(wx, wy), addShadow: (x, z, y, kind) => contactShadowOverlay.addShadow(x, z, y, kind === "quay" ? DEFAULT_CONTACT_SHADOW_RADIUS_TILES : SMALL_CONTACT_SHADOW_RADIUS_TILES) };
   // visualLandBiomeAt re-derives the same deterministic mechanical biome a
   // visible tile's tile.landBiome would carry, plus (from worldgenVersion 8)
   // the cosmetic-only PLAINS/JUNGLE/MARSH/SNOW promotions that field can
@@ -683,7 +683,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     const activeFrontierAttackClaimKeys = activeFrontierAttackClaimTargetKeys(deps.state, deps.keyFor, Date.now());
     const townPlacement = {
       townOverlay, villageEffects, captureAftermathFx, contactShadowOverlay,
-      upgrades: deps.state.townTierUpgradeFxByKey,
+      upgrades: deps.state.townTierUpgradeFxByKey, looks: deps.state.playerCosmetics,
       demoTierAt: (x: number, y: number) => isTownDemoTile(x, y, window.camX, window.camY),
       spawnCaptureText: (x: number, z: number, y: number, text: string) => {
         // The rebuild window becomes the scene origin after this pass.

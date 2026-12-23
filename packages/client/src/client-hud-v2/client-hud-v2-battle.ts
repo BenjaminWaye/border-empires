@@ -95,7 +95,7 @@ const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | und
        <div class="v2b-eff"><span>Effective</span><b>${Math.round(breakdown.effective)}</b></div>`
     : `<div class="v2s-empty">Reading the odds…</div>`;
   return `<section class="v2b-side v2b-side-${mine ? "you" : "them"}">
-    <div class="v2b-side-head"><span class="v2b-crest" style="background:${esc(side.color ?? "#5a4828")}" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest)}</span>
+    <div class="v2b-side-head"><span class="v2b-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest, side.color ?? "#5a4828")}</span>
       <span><span class="v2b-role">${esc(side.role)}</span><span class="v2b-name">${esc(side.name)}</span><span class="v2b-sub">${esc(side.sub)}</span></span></div>
     ${body}
   </section>`;

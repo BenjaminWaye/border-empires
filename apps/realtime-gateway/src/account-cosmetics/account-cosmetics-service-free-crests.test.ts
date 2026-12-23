@@ -63,4 +63,20 @@ describe("account cosmetics with free crests", () => {
     expect(await service.grant("p1", "crest-anchor", "admin")).toEqual({ ok: true, newlyGranted: false, owned: [] });
     expect(await store.listOwned("p1")).toEqual([]);
   });
+
+  it("refuses a paid crest the account has not bought, and shows it once granted", async () => {
+    const store = new InMemoryAccountCosmeticsStore();
+    const { service, send, broadcasts } = build(store);
+    expect(await send("p1", { type: "SET_COSMETIC", slot: "crest", cosmeticId: "crest-phoenix" })).toEqual([
+      { type: "ERROR", code: "COSMETIC_NOT_OWNED", message: "Your account does not own that cosmetic.", slot: "crest" }
+    ]);
+    expect(broadcasts).toEqual([]);
+    expect((await service.grant("p1", "crest-phoenix", "order-1")).ok).toBe(true);
+    await send("p1", { type: "SET_COSMETIC", slot: "crest", cosmeticId: "crest-phoenix" });
+    expect(service.shownSelectionFor("p1")).toEqual({ crest: "crest-phoenix" });
+    // A refund takes the paid crest back, unlike a free one.
+    await service.revoke("p1", "crest-phoenix", "order-1");
+    expect(service.shownSelectionFor("p1")?.crest).toBeUndefined();
+  });
 });
+

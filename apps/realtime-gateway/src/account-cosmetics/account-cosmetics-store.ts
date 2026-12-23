@@ -32,8 +32,13 @@ export const shownLookKind = (selection: PlayerCosmeticSelection): ShownLookKind
 
 export type CosmeticGrantResult = { newlyGranted: boolean };
 
+/** One stored grant: the cosmetic and the reference it was granted under. */
+export type CosmeticGrantRecord = { cosmeticId: CosmeticId; grantRef: string };
+
 export interface AccountCosmeticsStore {
   listOwned(playerId: string): Promise<CosmeticId[]>;
+  /** Every stored grant of the account with its reference (waystation drops count theirs by prefix). */
+  listGrants(playerId: string): Promise<CosmeticGrantRecord[]>;
   /**
    * Gives an account a cosmetic for good. `grantRef` records why (for example
    * "admin" or a payment id) and is never shown to players. Idempotent.
@@ -59,6 +64,8 @@ export interface AccountCosmeticsStore {
 export class InMemoryAccountCosmeticsStore implements AccountCosmeticsStore {
   /** player -> cosmetic -> grant reference. */
   private readonly ownedByPlayerId = new Map<string, Map<CosmeticId, string>>();
+  /** player -> cosmetic -> further grant references, oldest first (see grant). */
+  private readonly extraGrantsByPlayerId = new Map<string, Map<CosmeticId, string[]>>();
   private readonly selectionByPlayerId = new Map<string, PlayerCosmeticSelection>();
   private readonly slotChangeSeason = new Map<string, string>();
 
@@ -66,10 +73,21 @@ export class InMemoryAccountCosmeticsStore implements AccountCosmeticsStore {
     return [...(this.ownedByPlayerId.get(playerId)?.keys() ?? [])];
   }
 
+  async listGrants(playerId: string): Promise<CosmeticGrantRecord[]> {
+    return [...(this.ownedByPlayerId.get(playerId)?.entries() ?? [])].map(([cosmeticId, grantRef]) => ({ cosmeticId, grantRef }));
+  }
+
   async grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult> {
     const owned = this.ownedByPlayerId.get(playerId) ?? new Map<CosmeticId, string>();
     this.ownedByPlayerId.set(playerId, owned);
-    if (owned.has(cosmeticId)) return { newlyGranted: false };
+    const current = owned.get(cosmeticId);
+    if (current !== undefined) {
+      // Owned already (a set that includes a look bought alone): remember this grant too, so refunding one keeps it.
+      const extras = this.extraGrantsFor(playerId);
+      const refs = extras.get(cosmeticId) ?? [];
+      if (current !== grantRef && !refs.includes(grantRef)) extras.set(cosmeticId, [...refs, grantRef]);
+      return { newlyGranted: false };
+    }
     owned.set(cosmeticId, grantRef);
     return { newlyGranted: true };
   }
@@ -77,11 +95,29 @@ export class InMemoryAccountCosmeticsStore implements AccountCosmeticsStore {
   async revoke(playerId: string, cosmeticId: CosmeticId, grantRef?: string): Promise<{ revoked: boolean }> {
     if (isFreeCosmetic(cosmeticId)) return { revoked: false };
     const owned = this.ownedByPlayerId.get(playerId);
-    if (grantRef !== undefined && owned?.get(cosmeticId) !== grantRef) return { revoked: false };
+    const extras = this.extraGrantsFor(playerId);
+    const refs = extras.get(cosmeticId) ?? [];
+    if (grantRef === undefined) extras.delete(cosmeticId);
+    else {
+      if (refs.includes(grantRef)) extras.set(cosmeticId, refs.filter((ref) => ref !== grantRef));
+      if (owned?.get(cosmeticId) !== grantRef) return { revoked: false };
+      const [next, ...rest] = refs.filter((ref) => ref !== grantRef);
+      if (next !== undefined) {
+        owned.set(cosmeticId, next);
+        extras.set(cosmeticId, rest);
+        return { revoked: false };
+      }
+    }
     const revoked = owned?.delete(cosmeticId) ?? false;
     const slot = cosmeticDefinition(cosmeticId)?.slot;
     if (slot && this.selectionByPlayerId.get(playerId)?.[slot] === cosmeticId) await this.setSelection(playerId, slot, null);
     return { revoked };
+  }
+
+  private extraGrantsFor(playerId: string): Map<CosmeticId, string[]> {
+    const extras = this.extraGrantsByPlayerId.get(playerId) ?? new Map<CosmeticId, string[]>();
+    this.extraGrantsByPlayerId.set(playerId, extras);
+    return extras;
   }
 
   async getSelection(playerId: string): Promise<PlayerCosmeticSelection> {

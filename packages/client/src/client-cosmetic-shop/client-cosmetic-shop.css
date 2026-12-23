@@ -11,6 +11,10 @@
   --shop-gold-hi: #f3d27a;
   box-sizing: border-box;
   width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 22px 22px 18px;
   border: 1px solid var(--shop-gold);
   background:
@@ -342,3 +346,43 @@
     font-size: 26px;
   }
 }
+
+/* House crests (client-cosmetic-shop-crests.ts): a gallery of paid crests as
+   insignia in the House colour, on flat tiles with 1px keylines, aether-cyan
+   corner ticks, tracked-caps names and a monospace price pill. */
+.shop-crests { display: grid; gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #1f2b38; }
+.shop-crest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.shop-crest {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  border: 1px solid #223142;
+  border-radius: 0;
+  background: #0d141c;
+  color: #dce6f0;
+  font: inherit;
+}
+.shop-crest::before,
+.shop-crest::after { content: ""; position: absolute; width: 9px; height: 9px; border: solid #7fe6ff; pointer-events: none; }
+.shop-crest::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.shop-crest::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+button.shop-crest { cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
+button.shop-crest:hover, button.shop-crest:focus-visible { border-color: #7fe6ff; background: #111c27; }
+.shop-crest.is-owned { border-color: #7fe6ff; }
+.shop-crest-emblem { display: grid; place-items: center; width: 60px; height: 60px; }
+.shop-crest-emblem.is-large { width: 120px; height: 120px; }
+.shop-crest-name { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+.shop-crest-badge {
+  padding: 1px 8px;
+  border: 1px solid #7fe6ff;
+  color: #7fe6ff;
+  font: 500 11px/16px ui-monospace, "JetBrains Mono", Menlo, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.shop-crest-badge.is-price { background: #7fe6ff; color: #0b0f14; }
+.shop-crest-badge.is-owned { background: transparent; }
+.shop-crest-hero { display: grid; place-items: center; gap: 10px; padding: 8px 0 4px; }
+.shop-crest-motion { margin: 0; max-width: 32ch; text-align: center; color: #93a4b6; }

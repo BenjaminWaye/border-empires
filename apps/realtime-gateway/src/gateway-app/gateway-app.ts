@@ -1236,17 +1236,16 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
           });
         }
         const playerId = event.playerId;
-        // sockets === playerSubscriptions.socketsForPlayer(playerId) (assigned at line 899),
-        // so every entry already belongs to this player; no need to re-filter.
-        const playerSockets = sockets;
         playerSubscriptions.updateSnapshot(playerId, (snapshot) => applyTileDeltasToSnapshot(snapshot, tileDeltas));
         syncGatewaySnapshotMetricsFromCache(playerId);
+        // A waystation this player opened may also drop a cosmetic (waystation-cosmetic-drop.ts).
+        accountCosmetics.waystationDrops.onTileDeltas(playerId, tileDeltas);
         const tileDeltaBroadcast = preSerializeBroadcast({
           type: "TILE_DELTA_BATCH",
           commandId: event.commandId,
           tiles: jsonSafeTileDeltaBatch(tileDeltas)
         });
-        for (const targetSocket of selectSocketsForTileDeltaBatchByPlayer(playerSockets, (candidate) => sessionsBySocket.get(candidate))) {
+        for (const targetSocket of selectSocketsForTileDeltaBatchByPlayer(sockets, (candidate) => sessionsBySocket.get(candidate))) {
           if (sessionsBySocket.get(targetSocket)?.fogDisabled !== true) queueOrSendSessionPayload(targetSocket, tileDeltaBroadcast);
         }
         return;
