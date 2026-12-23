@@ -39,7 +39,11 @@ export const harness = (
     for (let dy = -radius; dy <= radius; dy += 1) for (let dx = -radius; dx <= radius; dx += 1) {
       const key = `${viewer}@${x + dx},${y + dy}`;
       revealed.set(key, (revealed.get(key) ?? 0) + by);
-      if (by > 0) explored.add(`${viewer}@${(x + dx + W) % W},${(y + dy + H) % H}`);
+      if (by <= 0) continue;
+      const cell = `${(x + dx + W) % W},${(y + dy + H) % H}`;
+      const first = !explored.has(`${viewer}@${cell}`);
+      explored.add(`${viewer}@${cell}`);
+      runtime.onTileSighted(viewer, cell, first);
     }
   };
   const runtime = createScoutDroneRuntime({

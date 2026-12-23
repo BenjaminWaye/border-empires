@@ -23,7 +23,7 @@ describe("scout drone explored count", () => {
     expect(report.tilesSeen).toBeGreaterThan(gained);
   });
 
-  it("does not count ground a slow tick skipped, which the drone never revealed", () => {
+  it("counts what the explored memory gained when one slow tick covers the whole flight", () => {
     const h = harness(homeRow(), undefined, undefined, { trackExplored: true });
     const before = h.explored.size;
     h.explore(9, 10, "me", "c1");

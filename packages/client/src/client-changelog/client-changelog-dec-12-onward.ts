@@ -52,6 +52,7 @@ import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-al
 import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
 import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
+import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
@@ -115,6 +116,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   BUILDING_INVESTMENT_ENTRY,
   LAST_AFC_PRICE_ENTRY,
   MARCH_LAST_STRIKE_ENTRY,
+  SCOUT_NEW_FINDS_ENTRY,
   WORLDBREAKER_AFTERMATH_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
