@@ -18,6 +18,8 @@ export function createPostBatch(scene: Scene, capacity: number) {
   for (const layer of layers) {
     layer.count = 0;
     layer.frustumCulled = false;
+    layer.castShadow = true;
+    layer.receiveShadow = true;
     scene.add(layer);
   }
   const matrix = new Matrix4();
