@@ -40,6 +40,15 @@ export class SqliteAccountCosmeticsStore implements AccountCosmeticsStore {
         grant_ref TEXT NOT NULL,
         PRIMARY KEY (player_id, cosmetic_id)
       );
+      -- Further grants of a cosmetic the account already owned (a set that
+      -- includes a look bought alone, say): a refund of one keeps the other.
+      CREATE TABLE IF NOT EXISTS account_cosmetics_extra_grants (
+        player_id TEXT NOT NULL,
+        cosmetic_id TEXT NOT NULL,
+        grant_ref TEXT NOT NULL,
+        granted_at INTEGER NOT NULL,
+        PRIMARY KEY (player_id, cosmetic_id, grant_ref)
+      );
       CREATE TABLE IF NOT EXISTS account_cosmetics_selected (
         player_id TEXT NOT NULL,
         slot TEXT NOT NULL,
@@ -74,10 +83,17 @@ export class SqliteAccountCosmeticsStore implements AccountCosmeticsStore {
   }
 
   async grant(playerId: string, cosmeticId: CosmeticId, grantRef: string): Promise<CosmeticGrantResult> {
-    const result = await withGatewaySqliteRetry(() => this.db
-      .prepare("INSERT OR IGNORE INTO account_cosmetics_owned(player_id, cosmetic_id, granted_at, grant_ref) VALUES (?, ?, ?, ?)")
-      .run(playerId, cosmeticId, this.now(), grantRef));
-    return { newlyGranted: Number(result.changes) > 0 };
+    return withGatewaySqliteRetry(() => {
+      const now = this.now();
+      const result = this.db
+        .prepare("INSERT OR IGNORE INTO account_cosmetics_owned(player_id, cosmetic_id, granted_at, grant_ref) VALUES (?, ?, ?, ?)")
+        .run(playerId, cosmeticId, now, grantRef);
+      if (Number(result.changes) > 0) return { newlyGranted: true };
+      this.db.prepare(`INSERT OR IGNORE INTO account_cosmetics_extra_grants(player_id, cosmetic_id, grant_ref, granted_at)
+        SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?)`)
+        .run(playerId, cosmeticId, grantRef, now, playerId, cosmeticId, grantRef);
+      return { newlyGranted: false };
+    });
   }
 
   async revoke(playerId: string, cosmeticId: CosmeticId, grantRef?: string): Promise<{ revoked: boolean }> {
@@ -86,20 +102,38 @@ export class SqliteAccountCosmeticsStore implements AccountCosmeticsStore {
     return withGatewaySqliteRetry(() => {
       this.db.exec("BEGIN IMMEDIATE;");
       try {
-        const result = grantRef === undefined
-          ? this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId)
-          : this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?").run(playerId, cosmeticId, grantRef);
+        const revoked = grantRef === undefined
+          ? this.revokeEveryGrant(playerId, cosmeticId)
+          : this.revokeOneGrant(playerId, cosmeticId, grantRef);
         // Still owned under another grant: it stays selected.
-        if (grantRef === undefined || Number(result.changes) > 0) {
+        if (grantRef === undefined || revoked) {
           this.db.prepare("DELETE FROM account_cosmetics_selected WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId);
         }
         this.db.exec("COMMIT;");
-        return { revoked: Number(result.changes) > 0 };
+        return { revoked };
       } catch (error) {
         this.db.exec("ROLLBACK;");
         throw error;
       }
     });
+  }
+
+  private revokeEveryGrant(playerId: string, cosmeticId: CosmeticId): boolean {
+    this.db.prepare("DELETE FROM account_cosmetics_extra_grants WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId);
+    return Number(this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ?").run(playerId, cosmeticId).changes) > 0;
+  }
+
+  /** True only when the account no longer owns the cosmetic under any grant. */
+  private revokeOneGrant(playerId: string, cosmeticId: CosmeticId, grantRef: string): boolean {
+    this.db.prepare("DELETE FROM account_cosmetics_extra_grants WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?").run(playerId, cosmeticId, grantRef);
+    const removed = this.db.prepare("DELETE FROM account_cosmetics_owned WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?").run(playerId, cosmeticId, grantRef);
+    if (Number(removed.changes) === 0) return false;
+    const next = this.db.prepare("SELECT grant_ref, granted_at FROM account_cosmetics_extra_grants WHERE player_id = ? AND cosmetic_id = ? ORDER BY granted_at, grant_ref LIMIT 1")
+      .get(playerId, cosmeticId) as { grant_ref: string; granted_at: number } | undefined;
+    if (!next) return true;
+    this.db.prepare("INSERT INTO account_cosmetics_owned(player_id, cosmetic_id, granted_at, grant_ref) VALUES (?, ?, ?, ?)").run(playerId, cosmeticId, next.granted_at, next.grant_ref);
+    this.db.prepare("DELETE FROM account_cosmetics_extra_grants WHERE player_id = ? AND cosmetic_id = ? AND grant_ref = ?").run(playerId, cosmeticId, next.grant_ref);
+    return false;
   }
 
   async getSelection(playerId: string): Promise<PlayerCosmeticSelection> {

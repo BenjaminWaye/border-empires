@@ -16,7 +16,7 @@ import { insigniaSvg } from "../client-house-crest/client-house-crest-insignia.j
 import { prismAccent } from "../client-house-crest/client-house-crest-prism.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { hasCrestMoments, liveCrestMoments, type CrestMoment } from "./client-crest-moments.js";
+import { hasCrestMoments, liveCrestMoments, setCrestMomentOwnerFilter, type CrestMoment } from "./client-crest-moments.js";
 import "./client-crest-moments.css";
 
 interface Projection { readonly size: number; readonly project: (x: number, y: number) => { sx: number; sy: number } }
@@ -39,6 +39,7 @@ export function createCrestMomentLayer(canvas: HTMLCanvasElement, state: Pick<Cl
   render: (projection: Projection, mapDrawn?: boolean) => void;
   dispose: () => void;
 } {
+  setCrestMomentOwnerFilter((ownerId) => momentCrest(state, { id: 0, x: 0, y: 0, ownerId, startedAt: 0 }) !== undefined);
   const doc = canvas.ownerDocument;
   const layer = doc.createElement("div");
   layer.className = "crest-moment-layer";
@@ -77,6 +78,10 @@ export function createCrestMomentLayer(canvas: HTMLCanvasElement, state: Pick<Cl
         elements.delete(id);
       }
     },
-    dispose() { elements.clear(); layer.remove(); }
+    dispose() {
+      setCrestMomentOwnerFilter(undefined);
+      elements.clear();
+      layer.remove();
+    }
   };
 }

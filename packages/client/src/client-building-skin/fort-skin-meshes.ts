@@ -3,9 +3,11 @@
 // tier and skin is on screen, so a skin no one in view shows costs nothing.
 //
 // Each tier keeps its own look inside the skin, so the fort ladder still
-// reads at a glance: the Palisade is warm carbon with a dim light, the stone
-// Fort matte black, the Titanium Bastion pale brushed gunmetal, and the
-// Thunder Bastion the blackest, with the brightest, near-white light.
+// reads at a glance (a rival must still see how strong a fort is: money never
+// buys power): the Palisade is warm bronze carbon with a dim light, the stone
+// Fort charcoal, the Titanium Bastion pale brushed gunmetal, and the Thunder
+// Bastion the blackest, with the brightest, near-white light. Each tier's plate
+// differs from every other in brightness (fort-skin-tiers.test.ts).
 import { InstancedMesh, MeshStandardMaterial, type BufferGeometry, type Material, type Texture } from "three";
 import type { FortificationOverlayKind } from "../client-fortification-overlays/client-fortification-overlays.js";
 import { applyBuildingEnvMap } from "../client-map-3d-building-envmap/client-map-3d-building-envmap.js";
@@ -21,18 +23,18 @@ type TierLook = { readonly wall: SkinBodyFinish; readonly tower: SkinBodyFinish;
 
 const VOID_LEGION_TIERS: Readonly<Record<FortTier, TierLook>> = {
   PALISADE: {
-    wall: { color: "#1c1a18", roughness: 0.7, metalness: 0.3 },
-    tower: { color: "#24211e", roughness: 0.66, metalness: 0.35 },
+    wall: { color: "#5a4632", roughness: 0.7, metalness: 0.3 },
+    tower: { color: "#6a543d", roughness: 0.66, metalness: 0.35 },
     light: VOID_LEGION_CYAN, strength: 1.1, halo: 0.35
   },
   FORT: {
-    wall: { color: "#15181d", roughness: 0.38, metalness: 0.8 },
-    tower: { color: "#1d2129", roughness: 0.28, metalness: 0.88 },
+    wall: { color: "#2c3138", roughness: 0.38, metalness: 0.8 },
+    tower: { color: "#363c45", roughness: 0.28, metalness: 0.88 },
     light: VOID_LEGION_CYAN, strength: 1.8, halo: 0.6
   },
   TITANIUM_BASTION: {
-    wall: { color: "#39424d", roughness: 0.3, metalness: 0.9 },
-    tower: { color: "#4a5561", roughness: 0.24, metalness: 0.92 },
+    wall: { color: "#7a8794", roughness: 0.3, metalness: 0.9 },
+    tower: { color: "#8c99a6", roughness: 0.24, metalness: 0.92 },
     light: VOID_LEGION_CYAN, strength: 2.0, halo: 0.6
   },
   THUNDER_BASTION: {
@@ -43,6 +45,9 @@ const VOID_LEGION_TIERS: Readonly<Record<FortTier, TierLook>> = {
 };
 
 const TIER_LOOKS: Readonly<Record<SkinnedBuildingSkin, Readonly<Record<FortTier, TierLook>>>> = { "void-legion": VOID_LEGION_TIERS };
+
+/** The wall finish a skinned fort tier is drawn with. */
+export const fortSkinWallColor = (skin: SkinnedBuildingSkin, tier: FortTier): string => TIER_LOOKS[skin][tier].wall.color;
 
 /** Same shape as the default fort's per-tier meshes, plus the halo meshes that follow them. */
 export type FortSkinTierMeshes = {

@@ -188,6 +188,21 @@ describe("createWaystationCosmeticDropper", () => {
     expect(await store.listGrants("p1")).toEqual([]);
   });
 
+  // Regression (PR #3332 review): a passing failure to learn the contest left
+  // the activation remembered as handled, so the guaranteed first drop was
+  // lost for good. The next copy of the same activation must still drop.
+  it("still drops on a later copy of an activation first seen while the contest was unknown", async () => {
+    const { store, found, dropper, setSeason } = setup({ seasonId: undefined });
+    const delta = waystationDelta(3, 4, "p1");
+    dropper.onTileDeltas("p1", [delta]);
+    await dropper.idle();
+    setSeason("s1");
+    dropper.onTileDeltas("p1", [delta]);
+    await dropper.idle();
+    expect((await store.listGrants("p1")).map((grant) => grant.grantRef)).toEqual(["waystation:s1:3,4"]);
+    expect(found).toHaveLength(1);
+  });
+
   it("keeps to the contest cap when lucky opens arrive together", async () => {
     const { store, found, dropper } = setup();
     // The first open is guaranteed; then three lucky ones at once.

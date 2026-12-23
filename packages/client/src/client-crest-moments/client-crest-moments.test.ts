@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyCommonTileFields } from "../client-tile-merge/client-tile-merge.js";
 import type { Tile } from "../client-types.js";
 import { createCrestMomentLayer, crestMomentHtml } from "./client-crest-moment-layer.js";
-import { CREST_MOMENT_MAX, CREST_MOMENT_MS, liveCrestMoments, noteCaptureForCrestMoment, resetCrestMoments } from "./client-crest-moments.js";
+import { CREST_MOMENT_MAX, CREST_MOMENT_MS, liveCrestMoments, noteCaptureForCrestMoment, resetCrestMoments, setCrestMomentOwnerFilter } from "./client-crest-moments.js";
 
 const NOW = 1_800_000_000_000;
 const freshHold = (now = NOW): number => now + CAPTURE_HOLD_MS;
@@ -34,6 +34,16 @@ describe("crest moments", () => {
   it("keeps at most a handful at once", () => {
     for (let i = 0; i < 20; i++) noteCaptureForCrestMoment(i, 0, `p${i}`, freshHold(), NOW);
     expect(liveCrestMoments(NOW)).toHaveLength(CREST_MOMENT_MAX);
+  });
+
+  // Regression (PR #3332 review): captures by Houses with a free crest, or by
+  // AI Houses, filled the bounded buffer and the per-House gap with moments
+  // that never play, so a paid House's moment was dropped in a busy war.
+  it("only keeps captures by Houses that show a moment", () => {
+    setCrestMomentOwnerFilter((ownerId) => ownerId === "paid");
+    for (let i = 0; i < 20; i++) noteCaptureForCrestMoment(i, 0, `free${i}`, freshHold(), NOW);
+    noteCaptureForCrestMoment(9, 9, "paid", freshHold(), NOW);
+    expect(liveCrestMoments(NOW).map((m) => m.ownerId)).toEqual(["paid"]);
   });
 
   it("is spotted where tile updates merge: a new hold deadline, not the same one sent again", () => {

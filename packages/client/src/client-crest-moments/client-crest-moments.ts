@@ -24,10 +24,17 @@ export type CrestMoment = { readonly id: number; readonly x: number; readonly y:
 
 let moments: CrestMoment[] = [];
 let nextId = 1;
+/** Whether a House would show a moment (it shows a Prism crest); set by the moment layer. */
+let ownerShowsMoment: (ownerId: string) => boolean = () => true;
+
+/** The moment layer registers which Houses show a moment, so the others never take a slot. */
+export const setCrestMomentOwnerFilter = (filter: ((ownerId: string) => boolean) | undefined): void => {
+  ownerShowsMoment = filter ?? (() => true);
+};
 
 /** Records a capture seen in a tile update; ignores a hold that is not fresh, or a House's capture right after its last. */
 export const noteCaptureForCrestMoment = (x: number, y: number, ownerId: string | undefined, holdUntil: number, nowMs: number = Date.now()): void => {
-  if (!ownerId) return;
+  if (!ownerId || !ownerShowsMoment(ownerId)) return;
   const startedAt = holdUntil - CAPTURE_HOLD_MS;
   if (startedAt < nowMs - CREST_MOMENT_FRESH_MS || startedAt > nowMs + CREST_MOMENT_FRESH_MS) return;
   if (moments.some((moment) => moment.ownerId === ownerId && nowMs - moment.startedAt < CREST_MOMENT_OWNER_GAP_MS)) return;
@@ -47,4 +54,5 @@ export const hasCrestMoments = (): boolean => moments.length > 0;
 /** Test-only: forget every moment. */
 export const resetCrestMoments = (): void => {
   moments = [];
+  ownerShowsMoment = () => true;
 };

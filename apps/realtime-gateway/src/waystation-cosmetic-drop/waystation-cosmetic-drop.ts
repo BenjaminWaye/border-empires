@@ -139,10 +139,14 @@ export const createWaystationCosmeticDropper = (deps: WaystationCosmeticDropDeps
 
   const evaluate = async (playerId: string, activation: WaystationActivation): Promise<WaystationDropDecision | undefined> => {
     const seasonId = await deps.getCurrentSeasonId();
-    if (!seasonId) return undefined; // no contest known: the cap cannot be counted, so nothing drops
+    // No contest known (a passing simulation RPC failure): the cap cannot be
+    // counted, so nothing drops now -- but throw, so this activation is not
+    // remembered as handled and the next copy of the event can drop.
+    if (!seasonId) throw new Error("current contest unknown");
     const decision = decideWaystationDrop({ seasonId, playerId, ...activation, grants: await deps.listGrants(playerId) });
     if (decision.kind !== "drop") return decision;
     const outcome = await deps.grant(playerId, decision.cosmeticId, decision.grantRef);
+    if (!outcome.ok) throw new Error("grant refused");
     if (outcome.ok && outcome.newlyGranted) deps.sendToPlayer(playerId, { type: "COSMETIC_FOUND", cosmeticId: decision.cosmeticId, x: activation.x, y: activation.y });
     return decision;
   };
