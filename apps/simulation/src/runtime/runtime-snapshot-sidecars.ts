@@ -58,6 +58,18 @@ export const rememberingCoverageEdge = (deps: {
   deps.next(viewerId, tileKey, entered);
 };
 
+/** Remembers a tile a human viewer can see right now (RememberedTilesStore.rememberInSight). AI Houses keep no fog memory. */
+export const rememberTileInSight = (
+  rememberedTiles: Pick<RememberedTilesStore, "rememberInSight">,
+  state: { tiles: ReadonlyMap<string, DomainTileState>; players: ReadonlyMap<string, { isAi?: boolean | undefined }> },
+  viewerId: string,
+  tileKey: string
+): void => {
+  const viewer = state.players.get(viewerId);
+  const tile = state.tiles.get(tileKey);
+  if (viewer && tile && !isAiControlledActor(viewerId, viewer.isAi)) rememberedTiles.rememberInSight(viewerId, tile);
+};
+
 export type RuntimeSnapshotSidecars = RuntimeFogMemoryStores & {
   spawnPlacementIndex: SpawnPlacementIndex;
   planetaryDefenseCamps: Pick<PlanetaryDefenseCamps, "restorePlannerState" | "exportPlannerState">;

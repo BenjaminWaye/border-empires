@@ -177,3 +177,24 @@ describe("remembered tiles in snapshots", () => {
     expect(recovered.rememberedTiles).toEqual(rememberedTiles);
   });
 });
+
+describe("remembered Sovereign Siege Engines", () => {
+  const engine = { x: 1, y: 1, terrain: "LAND", ownerId: "p2", economicStructure: { ownerId: "p2", type: "SOVEREIGN_SIEGE_ENGINE", status: "active" } } as DomainTileState;
+  const keys = (store: RememberedTilesStore): string[] => store.exportSnapshot().map((t) => `${t.x},${t.y}`);
+
+  it("outlast the per-player and total caps while anything else can go", () => {
+    for (const limits of [{ structuresPerPlayer: 2 }, { total: 2 }]) {
+      const store = new RememberedTilesStore(limits);
+      store.rememberInSight("p1", engine);
+      for (const x of [10, 11, 12]) store.onCoverageEdge("p1", `${x},5`, false, waystation(x, 5));
+      expect(keys(store)).toEqual(["1,1", "12,5"]);
+    }
+  });
+
+  it("still respect the cap when nothing else is left", () => {
+    const store = new RememberedTilesStore({ structuresPerPlayer: 1 });
+    store.rememberInSight("p1", engine);
+    store.rememberInSight("p1", { ...engine, x: 2 });
+    expect(keys(store)).toEqual(["2,1"]);
+  });
+});

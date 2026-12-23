@@ -10,7 +10,10 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 export type WorldbreakerRevealInput = Pick<
   WatchtowerRevealRuntimeInput,
   "pendingWatchtowerReveals" | "visibilityCoverage" | "visionTransitionCallbacks" | "emitEvent"
->;
+> & {
+  /** Saves a tile in sight to the viewer's fog memory now, not only when it leaves sight. */
+  rememberTile?: (viewerId: string, tileKey: string) => void;
+};
 
 /**
  * A Worldbreaker Shot can be aimed into fog, so the shooter gets a live look
@@ -51,7 +54,11 @@ export const grantWorldbreakerReveal = (
 /**
  * Firing gives the engine away (owner ask 2026-12-23): every other House gets
  * a live look at it from the moment the shot is accepted until REVEAL_TTL
- * after impact, so they see it charge and know where to strike back. Same
+ * after impact, so they see it charge and know where to strike back. After
+ * that it stays on their map in fog, as last seen, for the rest of the game:
+ * the fog memory (remembered-tiles-store.ts) is saved in snapshots and never
+ * evicts it. It is remembered at once, so a restart during the look, which
+ * ends it without a leave edge, does not lose it. Same
  * temporary mechanism as the shooter's look, one entry per House; kept if the
  * shot fizzles, since the whole world was already told of it.
  */
@@ -76,6 +83,7 @@ export const grantWorldbreakerEngineReveal = (
     );
     // The Insurgents have no sight to add to.
     if (cellKeys.length === 0) continue;
+    input.rememberTile?.(playerId, simulationTileKey(engineX, engineY));
     // The House is part of the key so each expiry flush gets its own command id.
     input.pendingWatchtowerReveals.push({ kind: "worldbreaker-shot", tileKey: `${simulationTileKey(engineX, engineY)}:${playerId}`, playerId, expiresAt, cellKeys });
     input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `worldbreaker-engine-reveal:${commandId}:${playerId}`, playerId, tileDeltas: [] });

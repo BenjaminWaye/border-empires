@@ -146,7 +146,7 @@ import { refreshResourceSlotCachesForPlayer as refreshResourceSlotCachesForPlaye
 import { foodDormantEconomicStructureKeysFromDormancy } from "../snapshot-economy-helpers.js";
 import { flushRadiusYieldRefresh } from "../radius-yield-refresh/radius-yield-refresh.js";
 import { createRuntimeVisibilityCoverage } from "./runtime-visibility-coverage-factory.js";
-import { type FogMemory, fogMemoryForPlayer, createRuntimeFogMemoryStores, rememberingCoverageEdge, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
+import { type FogMemory, fogMemoryForPlayer, createRuntimeFogMemoryStores, rememberingCoverageEdge, rememberTileInSight, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
 import { createVisionFootprintTableForRuntime } from "../vision-footprint-table.js";
 import { VisionTransitionAccumulator } from "../runtime-vision-transition.js";
 import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai/planner-world-view.js";
@@ -2701,7 +2701,7 @@ export class SimulationRuntime {
       players: this.state.players,
       tiles: this.state.tiles, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,
       now: this.now, scheduleAfter: (delayMs, task) => this.scheduleAfter(delayMs, task),
-      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => this.watchtowerRevealContext(),
+      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => ({ ...this.watchtowerRevealContext(), rememberTile: (viewerId, tileKey) => rememberTileInSight(this.fog.rememberedTiles, this.state, viewerId, tileKey) }),
       ownedLandWithinRange: (playerId, x, y, range) => this.ownedLandWithinRange(playerId, x, y, range),
       pickReadyOwnedObservatoryForTarget: (playerId, targetX, targetY, now) => this.observatoryShots.pickForTarget(playerId, targetX, targetY, now),
       spendObservatoryShot: (tileKey, now, commandId, playerId) => this.observatoryShots.spend(tileKey, now, commandId, playerId),

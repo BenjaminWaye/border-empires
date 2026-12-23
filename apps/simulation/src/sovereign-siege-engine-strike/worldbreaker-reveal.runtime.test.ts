@@ -137,4 +137,33 @@ describe("Worldbreaker Shot reveal", () => {
     // The engine's owner still sees it.
     expect(seesEngine("player-1")).toBe(true);
   });
+
+  // Owner ask 2026-12-23: the engine stays on every player's map in fog for the rest of the game.
+  it("keeps the engine in every human player's fog memory after the look, and across a restart during it", async () => {
+    const now = { value: 1_000 };
+    const { runtime, fire, land } = buildRuntime(now);
+    const remembersEngine = (from: SimulationRuntime): boolean =>
+      from.fogMemoryFor("player-3").rememberedTiles.some((t) => t.x === 0 && t.y === 0 && (t.economicStructureJson ?? "").includes("SOVEREIGN_SIEGE_ENGINE"));
+    const reboot = async (): Promise<SimulationRuntime> => {
+      const sections = await runtime.exportSnapshotSectionsAsync(async () => {});
+      return new SimulationRuntime({
+        now: () => now.value,
+        initialPlayers: new Map([
+          ["player-1", buildPlayer("player-1", { points: 20_000 })],
+          ["player-3", buildPlayer("player-3", { manpower: 100 })]
+        ]) as never,
+        initialState: sections.initialState
+      });
+    };
+    expect(remembersEngine(runtime)).toBe(false);
+    await fire("strike", 50, 50);
+    // The look itself is not saved, but what it showed is.
+    expect(remembersEngine(await reboot())).toBe(true);
+
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    expect(remembersEngine(runtime)).toBe(true);
+    expect(remembersEngine(await reboot())).toBe(true);
+  });
 });
