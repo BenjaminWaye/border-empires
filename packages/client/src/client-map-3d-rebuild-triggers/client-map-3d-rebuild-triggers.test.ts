@@ -187,3 +187,13 @@ describe("client-map-3d maybeRebuild reach trigger wiring", () => {
     expect(block.indexOf("lastRebuild.triggers = triggersNow")).toBeGreaterThan(commitAt);
   });
 });
+
+
+it("refreshes garrison borders after chunk loads even without tile deltas", () => {
+  const state = createState();
+  const built = captureMap3DRebuildTriggers(state, keyFor, true);
+  state.chunkFullCount += 1;
+  expect(map3DRebuildTriggersChanged(built, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(true);
+  const refreshed = captureMap3DRebuildTriggers(state, keyFor, true);
+  expect(map3DRebuildTriggersChanged(refreshed, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
+});

@@ -1032,7 +1032,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
       !terrainWindowCovers(lastRebuild.builtWindow, requiredWindow, WORLD_WIDTH, WORLD_HEIGHT) ||
       tileChangeIsWindowRelevant(lastRebuild.builtWindow, deps.state.tilesRevisionChangedKeys, deps.state.tilesRevisionOverflowed, WORLD_WIDTH, WORLD_HEIGHT) ||
       map3DRebuildTriggersChanged(lastRebuild.triggers, triggersNow) ||
-      district.boundaryPassed() || structureOverlay.constructionBoundaryPassed() || relayBeaconOverlay.constructionBoundaryPassed() || fortOverlay.constructionBoundaryPassed() || captureAftermathFx.boundaryPassed();
+      district.boundaryPassed() || structureOverlay.constructionBoundaryPassed() || relayBeaconOverlay.constructionBoundaryPassed() || fortOverlay.constructionBoundaryPassed() || fortPerimeterWallOverlay.boundaryPassed() || captureAftermathFx.boundaryPassed();
     const built = lastRebuild.builtWindow;
     const cameraOutsideTerrain = built !== undefined && !terrainWindowContainsPoint(built, requiredWindow.camX, requiredWindow.camY, WORLD_WIDTH, WORLD_HEIGHT);
     if (rebuildNeeded && rebuildThrottle.ready(nowMs, cameraOutsideTerrain)) {

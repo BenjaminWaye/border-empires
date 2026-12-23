@@ -43,6 +43,8 @@ export type Map3DRebuildTriggers = {
   // content key, since PLAYER_UPDATE replaces the array even when unchanged.
   dormantFortsKey?: string;
   postAlliesKey?: string;
+  // Chunk merges fill previously unknown border/fort neighbors without a tile revision.
+  postChunkCount?: number;
 };
 
 export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", incursionBreachStyle: DEFAULT_INCURSION_BREACH_STYLE, aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
@@ -118,7 +120,8 @@ export const captureMap3DRebuildTriggers = (
   diplomacyOverlayKey: diplomacyOverlayKey(state),
   cosmeticsRevision: playerCosmeticsRevision(state),
   dormantFortsKey: dormantFortsKey(state.dormantStructures),
-  postAlliesKey: [...state.allies].sort().join(",")
+  postAlliesKey: [...state.allies].sort().join(","),
+  postChunkCount: state.chunkFullCount ?? 0
 });
 
 export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Map3DRebuildTriggers): boolean =>
@@ -132,4 +135,5 @@ export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Ma
   built.diplomacyOverlayKey !== now.diplomacyOverlayKey ||
   (built.cosmeticsRevision ?? 0) !== (now.cosmeticsRevision ?? 0) ||
   (built.dormantFortsKey ?? "") !== (now.dormantFortsKey ?? "") ||
-  (built.postAlliesKey ?? "") !== (now.postAlliesKey ?? "");
+  (built.postAlliesKey ?? "") !== (now.postAlliesKey ?? "") ||
+  (built.postChunkCount ?? 0) !== (now.postChunkCount ?? 0);

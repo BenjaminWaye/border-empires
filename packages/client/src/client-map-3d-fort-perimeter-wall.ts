@@ -2,7 +2,7 @@ import { BoxGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3, typ
 import type { FortVariant } from "@border-empires/shared";
 import {
   FORT_PERIMETER_WALL_STYLES,
-  fortPerimeterCoverage,
+  fortPerimeterSnapshot,
   fortPerimeterWallEdges,
   type FortPerimeterCoverage,
   type FortPerimeterCoverageState
@@ -29,6 +29,7 @@ export type FortPerimeterWallOverlay3D = {
   /** (sceneX, sceneZ) is the tile centre, surfaceY the terrain height there. */
   readonly addTile: (tile: Tile | undefined, sceneX: number, sceneZ: number, surfaceY: number) => void;
   readonly commit: () => void;
+  readonly boundaryPassed: () => boolean;
   /** Per-frame: animates collapsing segments. */
   readonly tick: () => void;
   readonly dispose: () => void;
@@ -70,6 +71,7 @@ const tierMeshes = (scene: Scene, variant: FortVariant, maxSegments: number): Ti
 export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: number): FortPerimeterWallOverlay3D => {
   const tiers = new Map(VARIANTS.map((variant) => [variant, tierMeshes(scene, variant, maxSegments)] as const));
   let coverage: FortPerimeterCoverage | undefined;
+  let nextDisabledExpiryAt = Infinity;
   let collapses: ReadonlyMap<string, FortPerimeterCollapse> = new Map();
   const axisX = new Vector3(1, 0, 0);
   const axisZ = new Vector3(0, 0, 1);
@@ -131,9 +133,12 @@ export const createFortPerimeterWallOverlay3D = (scene: Scene, maxSegments: numb
         tier.segments = [];
         tier.falling = [];
       }
-      coverage = fortPerimeterCoverage(state);
+      const snapshot = fortPerimeterSnapshot(state);
+      coverage = snapshot.coverage;
+      nextDisabledExpiryAt = snapshot.nextDisabledExpiryAt;
       collapses = fortPerimeterCollapses.active(Date.now());
     },
+    boundaryPassed: () => Date.now() >= nextDisabledExpiryAt,
     addTile: (tile, sceneX, sceneZ, surfaceY) => {
       if (tile && collapses.size > 0) addFalling(tile, sceneX, sceneZ, surfaceY);
       if (!tile || !coverage || coverage.size === 0) return;
