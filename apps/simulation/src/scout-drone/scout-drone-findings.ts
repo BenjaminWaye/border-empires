@@ -6,8 +6,9 @@ import { revealedResourceValueForPlayer } from "../tech-domain-bridge/tech-resou
 // What a scout drone saw on its way out (docs/explore-scout-plan.md §4):
 // towns, docks, unclaimed waystations, dormant watchtowers, resource tiles,
 // Planetary Defense tiles and other empires. Each tile counts once per
-// flight. The viewer's own and allied land is skipped, so the report lists
-// only what is new to them. The vision square is the drone's radius-3 box.
+// flight. Only ground the viewer had not explored counts, and their own and
+// allied land is skipped, so the report lists only what is new to them
+// (Playtest Run 7: it "found" the neighbour next door on every flight). The vision square is the drone's radius-3 box.
 // Each find group also keeps where it was (capped), so the Chronicle can jump to it.
 
 export type ScoutFindings = {
@@ -43,6 +44,20 @@ export const createScoutFindings = (
   const seen = new Set<string>();
   // Cells (y*width+x) the viewer had not explored when the drone first saw them; a subset of `seen`.
   const unexploredAtSight: number[] = [];
+  // Whether each cell was explored before this flight, read one tile past the drone's sight: a town, dock or AFC
+  // is revealed whole as soon as a tile beside it is (landmark-peek.ts), a step before the drone itself sees it.
+  // A step is observed before it is revealed, so the first look is always the state from before the flight.
+  const exploredBefore = new Map<number, boolean>();
+  const lookAhead = (lookup: ScoutExploredLookup, id: string, x: number, y: number): void => {
+    for (let dy = -r - 1; dy <= r + 1; dy += 1) {
+      for (let dx = -r - 1; dx <= r + 1; dx += 1) {
+        const tx = wrap(x + dx, width);
+        const ty = wrap(y + dy, height);
+        const cell = ty * width + tx;
+        if (!exploredBefore.has(cell)) exploredBefore.set(cell, lookup(id, tx, ty));
+      }
+    }
+  };
   let viewerId: string | undefined;
   const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
   const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: {} };
@@ -62,6 +77,7 @@ export const createScoutFindings = (
   return {
     observe: (x, y, viewer) => {
       const found: ScoutFind[] = [];
+      if (isExplored) lookAhead(isExplored, viewer.id, x, y);
       for (let dy = -r; dy <= r; dy += 1) {
         for (let dx = -r; dx <= r; dx += 1) {
           const tx = wrap(x + dx, width);
@@ -70,7 +86,11 @@ export const createScoutFindings = (
           if (seen.has(key)) continue;
           seen.add(key);
           viewerId = viewer.id;
-          if (isExplored && !isExplored(viewer.id, tx, ty)) unexploredAtSight.push(ty * width + tx);
+          if (isExplored) {
+            const cell = ty * width + tx;
+            if (exploredBefore.get(cell)) continue;
+            unexploredAtSight.push(cell);
+          }
           const tile = tiles().get(key);
           if (!tile) continue;
           const owner = tile.ownerId;
