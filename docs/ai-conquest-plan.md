@@ -88,16 +88,20 @@ rival it can attack.**
 - Boxed in means no neutral land in reach worth claiming. A few plain tiles or Insurgent
   tiles no longer count as a way out. The
   threshold is `GROWTH_ROOM_TILES` = 8, a first guess to check against Phase 0 data; one
-  free town or resource in reach always counts.
+  free town, resource or dock it can get to always counts. Land is followed outward, so a
+  narrow neck with a plain behind it is not boxed in.
 - Exceptions, in order:
   1. `SUE_FOR_PEACE` (losing ground fast) still asks for peace, as decided by the owner on
      2026-12-14.
   2. The tutorial's welcome truce is unchanged.
   3. Forced truces and fealty are unchanged.
-  4. A **paid** truce stays available at no less than the 48h `aiWinning` price, from
-     anyone.
+  4. A **paid** truce stays available at the 48h `aiWinning` price, from anyone. Attitude,
+     temperament and the Chancery upgrade still scale it.
 - The rule never looks at whether the other House is human.
-- Counter for each refusal, by reason.
+- Known gaps: rivals across a dock link aren't counted as fronts; a free offer sent earlier
+  stands until it expires; two last rivals offering in the same moment can both be accepted.
+- Counter for each refusal, by reason. `withheld_last_front` counts every turn an AI holds
+  back, so read it as time spent in that state. An AI's own offer counts as `offered` only.
 
 Tests that must fail first: an AI one FOOD slot short with a full army seeks peace; a
 boxed-in `OUTMATCHED` AI does the same; a boxed-in AI accepts a free offer from its last

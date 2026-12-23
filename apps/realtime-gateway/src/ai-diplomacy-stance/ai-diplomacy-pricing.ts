@@ -56,7 +56,7 @@ import type { AiDiplomacyStanceKind } from "./ai-diplomacy-stance.js";
 import { AI_TEMPERAMENTS, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { joinNames } from "./ai-enemy-allies.js";
 import type { AiRetaliationReadiness } from "./ai-retaliation-readiness.js";
-import type { AiWarOutlook } from "./ai-war-outlook.js";
+import { isOverrun, type AiWarOutlook } from "./ai-war-outlook.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiSwornPrice, aiSwornRefusal } from "./ai-fealty-sworn-pricing.js";
 import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
@@ -204,7 +204,7 @@ export const aiDiplomacyPricing = (input: {
     let parts: TrucePriceParts | undefined;
     const suing = input.outlook?.kind === "SUE_FOR_PEACE" ? input.outlook : undefined;
     // Keeping its last front open is worth as much to the AI as a war it is winning, unless it is being overrun.
-    const lastFront = input.closesLastFront === true && !suing;
+    const lastFront = input.closesLastFront === true && !isOverrun(input.outlook);
     if (war.aiLosing && !lastFront && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
       // The loser pays: offer up to a capped sum to end a war it is losing.
       // Being overrun, it pays for the land it would otherwise lose.

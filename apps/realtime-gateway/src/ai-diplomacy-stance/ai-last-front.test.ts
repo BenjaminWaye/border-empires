@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateAiDiplomacy, type AiDiplomacyContext } from "./ai-diplomacy-evaluation.js";
 import { memory, NOW, HOUR } from "./ai-diplomacy-pricing-test-helpers.js";
 import type { AiDiplomacySnapshot } from "./ai-diplomacy-stance-input.js";
-import { hasOpenFrontBesides } from "./ai-last-front.js";
+import { openFronts } from "./ai-last-front.js";
 
 type Tile = PlayerSubscriptionSnapshot["tiles"][number];
 const tile = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...extra });
@@ -71,7 +71,31 @@ describe("the AI's last open front", () => {
   });
 
   it("also covers extending the truce already in force with that rival", () => {
-    expect(evaluate({ atPeaceWith: ["other", "rival"] }).front).toBe("LAST_FRONT");
+    const result = evaluate({ atPeaceWith: ["other", "rival"] });
+    expect(result.front).toBe("LAST_FRONT");
+    expect(result.pricing.required.truce12).toBe(FULL_PRICE);
+  });
+
+  it("covers a rival that only touches its land at a corner", () => {
+    const tiles = [tile(5, 5, { ownerId: AI }), tile(6, 6, { ownerId: "rival" }), tile(4, 5, { ownerId: "other" })];
+    expect(evaluate({ tiles }).pricing.required.truce12).toBe(FULL_PRICE);
+  });
+
+  it("gives that reason, not that it wants the war over, when it is losing slowly", () => {
+    const result = evaluate({ rivalScore: 200, context: { memory: memory({ lastCombatAt: NOW - HOUR, lastPlayerAttackAt: NOW - HOUR, tilesTakenFromAi: 2 }) } });
+    expect(result.opinion.war.aiLosing).toBe(true);
+    expect(result.pricing.required.truce12).toBeGreaterThanOrEqual(FULL_PRICE);
+    expect(result.reason).toContain("only way Alden can still grow");
+  });
+
+  it("doesn't charge for the front while overrun, even after paying that rival lately", () => {
+    const result = evaluate({
+      ai: { manpower: 10, gold: 10_000 },
+      context: { memory: memory({ tilesTakenFromAi: 8, recentTilesTakenFromAi: 8, lastPlayerAttackAt: NOW - HOUR, lastCombatAt: NOW - HOUR, aiPaidForPeaceAt: NOW - 13 * HOUR }) }
+    });
+    expect(result.outlook).toEqual({ kind: "STEADY", overrun: true });
+    expect(result.pricing.required.truce12).toBeLessThan(FULL_PRICE);
+    expect(result.reason).not.toContain("only way");
   });
 
   it("holds when the rival outmatches it", () => {
@@ -96,10 +120,6 @@ describe("the AI's last open front", () => {
     expect(evaluate({ context: { aiAtPeaceWith: undefined as never } }).front).toBe("BOXED_IN");
   });
 
-  it("charges the same whoever asks: nothing in the read says whether the rival is human", () => {
-    expect(evaluate().pricing.required.truce24).toBeGreaterThan(FULL_PRICE);
-  });
-
   it("still sues for peace, and pays, while being overrun", () => {
     const result = evaluate({
       ai: { manpower: 10, gold: 10_000 },
@@ -114,13 +134,13 @@ describe("the AI's last open front", () => {
   });
 });
 
-describe("hasOpenFrontBesides", () => {
+describe("openFronts", () => {
   const nobody = () => false;
   it("counts a rival touching diagonally, as an attack can go that way", () => {
-    expect(hasOpenFrontBesides([tile(5, 5, { ownerId: AI }), tile(6, 6, { ownerId: "other" })], AI, "rival", nobody)).toBe(true);
+    expect(openFronts([tile(5, 5, { ownerId: AI }), tile(6, 6, { ownerId: "other" })], AI, "rival", nobody)).toEqual({ rival: false, another: true });
   });
   it("ignores Insurgents, the rival being weighed and Houses at peace", () => {
     const tiles = [tile(5, 5, { ownerId: AI }), tile(6, 6, { ownerId: "barbarian-1" }), tile(6, 5, { ownerId: "rival" }), tile(4, 5, { ownerId: "friend" })];
-    expect(hasOpenFrontBesides(tiles, AI, "rival", (id) => id === "friend")).toBe(false);
+    expect(openFronts(tiles, AI, "rival", (id) => id === "friend")).toEqual({ rival: true, another: false });
   });
 });

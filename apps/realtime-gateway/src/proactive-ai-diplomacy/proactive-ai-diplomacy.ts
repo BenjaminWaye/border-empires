@@ -2,6 +2,7 @@ import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { type AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-stance-input.js";
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
+import { isOverrun } from "../ai-diplomacy-stance/ai-war-outlook.js";
 import { ATTITUDE_RANK } from "../ai-diplomacy-stance/ai-diplomacy-opinion.js";
 import { TRUCE_COOLDOWN_AFTER_ATTACK_MS } from "../ai-diplomacy-stance/ai-diplomacy-pricing.js";
 import { aiAsksForPeace } from "../ai-diplomacy-stance/ai-diplomacy-temperament.js";
@@ -129,7 +130,7 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
       const suing = evaluation.outlook.kind === "SUE_FOR_PEACE" && evaluation.opinion.war.aiLosing;
       const wantsPeace = !evaluation.truceRefusal && (suing || (!freshlyAttacked && aiAsksForPeace(stance.kind, evaluation.temperament)));
       // It doesn't ask away its last open front (ai-last-front.ts), unless it is being overrun.
-      const withheld = wantsPeace && !suing && evaluation.front === "LAST_FRONT";
+      const withheld = wantsPeace && !isOverrun(evaluation.outlook) && evaluation.front === "LAST_FRONT";
       const peace = wantsPeace && !withheld;
       const count = (outcome: "offered" | "withheld_last_front"): void => (deps.truceCounters ?? aiTruceCounters).increment({
         outcome, stance: stance.kind, front: evaluation.front, counterparty: deps.aiPlayerIds.has(targetId) ? "ai" : "human" });

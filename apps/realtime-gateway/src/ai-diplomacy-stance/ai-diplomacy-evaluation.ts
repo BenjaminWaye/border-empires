@@ -17,7 +17,7 @@ import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 import { aiTemperamentForId, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiRetaliationReadiness } from "./ai-retaliation-readiness.js";
-import { aiWarOutlook, type AiWarOutlook } from "./ai-war-outlook.js";
+import { aiWarOutlook, isOverrun, type AiWarOutlook } from "./ai-war-outlook.js";
 import { guideTruceWelcomeApplies, welcomeGuideTruce } from "./ai-guide-truce-welcome.js";
 
 export type AiDiplomacyEvaluation = {
@@ -106,7 +106,9 @@ export const spareCoinPerHour = (snapshot: AiDiplomacySnapshot | undefined): num
   return Math.max(0, Math.floor(player.incomePerMinute * 60 - pledged));
 };
 
-export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutlook, fallback: string): string => {
+const lastFrontReason = (aiName: string): string => `Your land is the only way ${aiName} can still grow.`;
+
+export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutlook, fallback: string, closesLastFront = false): string => {
   // Don't announce when its armies reload. (Refill offsets are derivable from the
   // player id, so this is flavour, not secrecy.)
   if (opinion.war.atWar && (outlook.kind === "HOLD_FOR_REFILL" || outlook.kind === "RETAKE_NOW")) {
@@ -115,6 +117,8 @@ export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutl
   if (opinion.war.aiLosing && outlook.kind === "SUE_FOR_PEACE") {
     return `${aiName} is losing ground fast and can't stop you before its armies reload, so it wants the war over.`;
   }
+  // Its price is the winning one here (ai-diplomacy-pricing.ts), so don't say it wants the war over.
+  if (opinion.war.atWar && !opinion.war.aiWinning && closesLastFront) return lastFrontReason(aiName);
   if (opinion.war.aiLosing) {
     // Say what "losing" rests on: net ground lost to you, or being outmatched while gaining none.
     // From the rounded counts the war tally shows, so the two always agree.
@@ -243,13 +247,14 @@ export const evaluateAiDiplomacy = (input: {
     now: input.now
   });
   const priced = guideTruceWelcomeApplies(input) ? welcomeGuideTruce(pricedAsUsual) : pricedAsUsual;
+  // Only where it sets the price: not for a truce-breaker, an AI being overrun or the guide's free truce.
+  const sayLastFront = stanceInput.front === "LAST_FRONT" && stance.kind !== "DISTRUSTFUL" && !isOverrun(outlook) && priced === pricedAsUsual;
   return {
     stance,
     opinion,
     pricing: { ...priced.pricing, ...requesterSpareField(spareCoinPerHour(input.requesterSnapshot)), ...aiGivesField(input, aiIncome, temperament) },
     front: stanceInput.front,
-    reason: warReason(input.aiName, opinion, outlook, stanceInput.front === "LAST_FRONT" && stance.kind !== "DISTRUSTFUL"
-      ? `Your land is the only way ${input.aiName} can still grow.` : stance.reason),
+    reason: warReason(input.aiName, opinion, outlook, sayLastFront ? lastFrontReason(input.aiName) : stance.reason, sayLastFront),
     ...(priced.truceRefusal ? { truceRefusal: priced.truceRefusal } : {}),
     ...(priced.allianceRefusal ? { allianceRefusal: priced.allianceRefusal } : {}),
     ...(priced.aiSwornRefusal ? { aiSwornRefusal: priced.aiSwornRefusal } : {}),

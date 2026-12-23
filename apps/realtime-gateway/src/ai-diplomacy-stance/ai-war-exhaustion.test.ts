@@ -52,6 +52,7 @@ const stanceInput = (ai: Partial<AiDiplomacyStanceInput["ai"]>, requester: Parti
   ai: { ...spent, score: 100, ...ai },
   requester: { score: 100, manpowerCap: 1000, ...requester },
   bordersTouch: true,
+  front: "OPEN",
   requesterBrokeTruceWithAi: false
 });
 
@@ -88,9 +89,16 @@ describe("hasOtherExpansionInTiles", () => {
     expect(hasOtherExpansionInTiles([...column(few + 1), ...beside(few + 1, { reachOwnerId: "ai-1" })], "ai-1")).toBe(true);
   });
 
+  it("follows a narrow neck to the free plain behind it", () => {
+    const neck = Array.from({ length: GROWTH_ROOM_TILES }, (_, i) => tile(6 + i, 5, { reachOwnerId: "ai-1" }));
+    expect(hasOtherExpansionInTiles([...column(1), ...neck], "ai-1")).toBe(true);
+    expect(hasOtherExpansionInTiles([...column(1), ...neck.slice(1)], "ai-1")).toBe(false);
+  });
+
   it("counts one free town or resource in reach as room, diagonals included", () => {
     expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1", resource: "FARM" })], "ai-1")).toBe(true);
     expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1", townJson: "{}" })], "ai-1")).toBe(true);
+    expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1", dockId: "dock-1" })], "ai-1")).toBe(true);
   });
 
   it("ignores neutral land outside its reach, water and rival ground", () => {

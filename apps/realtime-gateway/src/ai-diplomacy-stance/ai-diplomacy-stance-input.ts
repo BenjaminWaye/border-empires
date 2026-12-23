@@ -11,7 +11,7 @@ import type { AiDiplomacyStanceInput } from "./ai-diplomacy-stance.js";
 
 type SnapshotPlayer = NonNullable<PlayerSubscriptionSnapshot["player"]>;
 type SnapshotTile = Pick<PlayerSubscriptionSnapshot["tiles"][number], "x" | "y" | "ownerId" | "musterJson"> &
-  Partial<Pick<PlayerSubscriptionSnapshot["tiles"][number], "terrain" | "reachOwnerId" | "townJson" | "fortJson" | "resource">>;
+  Partial<Pick<PlayerSubscriptionSnapshot["tiles"][number], "terrain" | "reachOwnerId" | "townJson" | "fortJson" | "resource" | "dockId">>;
 export type AiDiplomacySnapshot = {
   playerId: string;
   tiles: readonly SnapshotTile[];
@@ -67,16 +67,18 @@ export const bordersAnyInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: st
   return false;
 };
 
-/** Plain or barbarian tiles next to the AI's land that together count as room to grow. A first guess. */
+/** Plain and barbarian tiles the AI can get to that together count as room to grow. A first guess. */
 export const GROWTH_ROOM_TILES = 8;
 
 /**
- * True when the AI's territory touches (8-neighbour, as the frontier planner
- * steps) enough land it could still take without fighting another empire: one
- * free town or resource inside its own reach border, or GROWTH_ROOM_TILES of
- * plain LAND in reach and barbarian ground together. A stray tile or two is
- * no way out. False means every way to grow runs through a rival. undefined when no tile carries terrain, or
- * a neutral neighbour has none, so the snapshot can't vouch either way.
+ * True when the AI could still grow without fighting another empire: from its
+ * own land it can step (8-neighbour, as the frontier planner does), over free
+ * LAND inside its own reach border and barbarian ground, to one free town,
+ * resource or dock, or over GROWTH_ROOM_TILES of plain ground. Following the
+ * ground outward keeps a narrow neck with a plain behind it from reading as
+ * boxed in, while a stray tile or two still does. False means every way to
+ * grow runs through a rival. undefined when no tile carries terrain, or a
+ * neutral neighbour has none, so the snapshot can't vouch either way.
  */
 export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: string): boolean | undefined => {
   const byKey = new Map<string, SnapshotTile>();
@@ -88,13 +90,13 @@ export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlaye
   if (!sawTerrain) return undefined;
   let sawUnknownNeutral = false;
   const room = new Set<SnapshotTile>();
-  for (const tile of tiles) {
-    if (tile.ownerId !== aiPlayerId) continue;
+  /** Adds the free ground around a tile to `room`; true once there is enough. */
+  const spreadFrom = (tile: SnapshotTile): boolean => {
     for (let dx = -1; dx <= 1; dx += 1) {
       for (let dy = -1; dy <= 1; dy += 1) {
         if (dx === 0 && dy === 0) continue;
         const neighbor = byKey.get(tileKey(wrapX(tile.x + dx, WORLD_WIDTH), wrapY(tile.y + dy, WORLD_HEIGHT)));
-        if (!neighbor) continue;
+        if (!neighbor || room.has(neighbor)) continue;
         const barbarian = neighbor.ownerId?.startsWith("barbarian-") === true;
         if (neighbor.ownerId && !barbarian) continue;
         // A neutral neighbour with no terrain (e.g. a tile first inserted by
@@ -102,13 +104,17 @@ export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlaye
         // a false "boxed in".
         if (!barbarian && !neighbor.terrain) sawUnknownNeutral = true;
         else if (barbarian || (neighbor.terrain === "LAND" && neighbor.reachOwnerId === aiPlayerId)) {
-          if (!barbarian && (neighbor.townJson || neighbor.resource)) return true;
+          if (!barbarian && (neighbor.townJson || neighbor.resource || neighbor.dockId)) return true;
           room.add(neighbor);
           if (room.size >= GROWTH_ROOM_TILES) return true;
         }
       }
     }
-  }
+    return false;
+  };
+  for (const tile of tiles) if (tile.ownerId === aiPlayerId && spreadFrom(tile)) return true;
+  // A Set visits what is added while looping, so this walks the ground outward (at most GROWTH_ROOM_TILES tiles).
+  for (const tile of room) if (spreadFrom(tile)) return true;
   return sawUnknownNeutral ? undefined : false;
 };
 
@@ -148,7 +154,6 @@ export const buildAiDiplomacyStanceInput = (input: {
   const tiles = input.aiSnapshot.tiles;
   const manpowerCap = aiPlayer.manpowerCap > 0 ? aiPlayer.manpowerCap : MANPOWER_BASE_CAP;
   const hasOtherExpansion = hasOtherExpansionInTiles(tiles, input.aiPlayerId);
-  const bordersTouch = bordersTouchInTiles(tiles, input.aiPlayerId, input.requesterId);
   const requesterPlayer = input.requesterSnapshot?.player;
   const nextRefillManpower = nextRefillOf(aiPlayer, manpowerCap);
   const musterManpower = musterManpowerFromTiles(tiles, input.aiPlayerId);
@@ -177,8 +182,8 @@ export const buildAiDiplomacyStanceInput = (input: {
         ? { nextRefillInMs: nextManpowerRefillAtMs(input.requesterId, input.now) - input.now, nextRefillManpower: requesterRefill }
         : {})
     },
-    bordersTouch,
-    front: aiFrontState({ tiles, aiPlayerId: input.aiPlayerId, requesterId: input.requesterId, bordersTouch, hasOtherExpansion, atPeaceWith: input.aiAtPeaceWith }),
+    bordersTouch: bordersTouchInTiles(tiles, input.aiPlayerId, input.requesterId),
+    front: aiFrontState({ tiles, aiPlayerId: input.aiPlayerId, requesterId: input.requesterId, hasOtherExpansion, atPeaceWith: input.aiAtPeaceWith }),
     requesterLandWorthTaking: requesterLandWorthTaking(tiles, input.aiPlayerId, input.requesterId),
     ...(fronts !== undefined ? { aiCanOpenFront: canOpenAnotherFront(aiPlayer.manpower + musterManpower, manpowerCap, fronts) } : {}),
     requesterBrokeTruceWithAi: input.requesterBrokeTruceWithAi

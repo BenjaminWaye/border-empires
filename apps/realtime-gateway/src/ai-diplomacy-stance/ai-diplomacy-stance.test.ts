@@ -10,6 +10,7 @@ const baseInput = (overrides: Partial<AiDiplomacyStanceInput> = {}, ai: Partial<
   ai: { manpower: 800, manpowerCap: 1000, musterManpower: 0, score: 100, ...ai },
   requester: { score: 100, manpowerCap: 1000 },
   bordersTouch: true,
+  front: "OPEN",
   requesterBrokeTruceWithAi: false,
   ...overrides
 });

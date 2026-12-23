@@ -16,38 +16,46 @@ type Tile = { x: number; y: number; ownerId?: string | undefined };
 
 const key = (x: number, y: number): string => `${wrapX(x, WORLD_WIDTH)},${wrapY(y, WORLD_HEIGHT)}`;
 
-/** True when a House other than `exclude`, not at peace with the AI, touches its land (8 neighbours, as attacks step). */
-export const hasOpenFrontBesides = (tiles: readonly Tile[], aiId: string, exclude: string, atPeaceWith: (playerId: string) => boolean): boolean => {
+/**
+ * Which Houses touch the AI's land (8 neighbours, as attacks step): the rival
+ * being weighed, and any other one the AI isn't at peace with. Land only: a
+ * rival across a dock link isn't seen from the snapshot.
+ */
+export const openFronts = (tiles: readonly Tile[], aiId: string, rivalId: string, atPeaceWith: (playerId: string) => boolean): { rival: boolean; another: boolean } => {
   const ownerByKey = new Map<string, string>();
   for (const tile of tiles) if (tile.ownerId) ownerByKey.set(key(tile.x, tile.y), tile.ownerId);
-  const closed = new Set([aiId, exclude]);
+  const closed = new Set([aiId]);
+  let rival = false;
+  let another = false;
   for (const tile of tiles) {
     if (tile.ownerId !== aiId) continue;
     for (let dx = -1; dx <= 1; dx += 1) {
       for (let dy = -1; dy <= 1; dy += 1) {
         const owner = ownerByKey.get(key(tile.x + dx, tile.y + dy));
         if (!owner || closed.has(owner)) continue;
-        if (!owner.startsWith("barbarian-") && !atPeaceWith(owner)) return true;
         closed.add(owner);
+        if (owner === rivalId) rival = true;
+        else if (!owner.startsWith("barbarian-") && !atPeaceWith(owner)) another = true;
+        if (rival && another) return { rival, another };
       }
     }
   }
-  return false;
+  return { rival, another };
 };
 
 export const aiFrontState = (input: {
   tiles: readonly Tile[];
   aiPlayerId: string;
   requesterId: string;
-  bordersTouch: boolean;
   /** hasOtherExpansionInTiles: only a definite false is boxed in. */
   hasOtherExpansion: boolean | undefined;
   /** Whether the AI is allied or truced with a House; undefined = unknown, so no front is called the last. */
   atPeaceWith: ((playerId: string) => boolean) | undefined;
 }): AiFrontState => {
   if (input.hasOtherExpansion !== false) return "OPEN";
-  if (!input.bordersTouch || !input.atPeaceWith) return "BOXED_IN";
-  return hasOpenFrontBesides(input.tiles, input.aiPlayerId, input.requesterId, input.atPeaceWith) ? "BOXED_IN" : "LAST_FRONT";
+  if (!input.atPeaceWith) return "BOXED_IN";
+  const fronts = openFronts(input.tiles, input.aiPlayerId, input.requesterId, input.atPeaceWith);
+  return fronts.rival && !fronts.another ? "LAST_FRONT" : "BOXED_IN";
 };
 
 /** Who the AI can't attack: its bond of fealty and its running truces. */
