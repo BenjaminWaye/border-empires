@@ -45,4 +45,14 @@ describe("town Regiments card", () => {
     expect(html).toContain("2 of 2");
     expect(html).toContain("Town is full");
   });
+
+  it("on an AFC: holds 6, says when it is inactive, and is absent on someone else's AFC", () => {
+    push([]);
+    const afc = (ownerId: string, status: "active" | "inactive") => ({ x: 30, y: 30, terrain: "LAND", ownerId, afc: { ownerId, status } }) as unknown as Tile;
+    const html = townRegimentsCardHtml(state(), afc("me", "active"), NOW);
+    expect(html).toContain("0 of 6");
+    expect(html).toMatch(/data-v2-regiment-train="30,30"(?![^>]*disabled)/);
+    expect(townRegimentsCardHtml(state(), afc("me", "inactive"), NOW)).toContain("AFC is inactive");
+    expect(townRegimentsCardHtml(state(), afc("rival", "active"), NOW)).toBe("");
+  });
 });

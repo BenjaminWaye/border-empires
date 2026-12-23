@@ -24,6 +24,7 @@ import { autoImproveOptionForTile } from "./client-resource-improvement-action.j
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
+import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
 
 export type TileDockDeps = {
@@ -184,7 +185,7 @@ const paintBar = (): void => {
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
   const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
-    : tileViewPanelHtml(sidePanel, view, focusLabel);
+    : tileViewPanelHtml(sidePanel, view, focusLabel, afcRegimentsHtml(sidePanel, key));
   if (sideHtml !== dock.lastSideHtml) {
     // A repaint of the same tile's view keeps an unsaved commitment, opened reports and the socket picker.
     const sameView = isTileViewPanel(sidePanel) && side.dataset.tileKey === key && side.dataset.view === sidePanel && dock.lastSideHtml !== "";
@@ -200,6 +201,12 @@ const paintBar = (): void => {
   }
   side.hidden = false;
   document.body.classList.add(BUILDING_BODY_CLASS);
+};
+
+/** An AFC's Regiments card under its Modules (empty for any other tile or panel). */
+const afcRegimentsHtml = (panel: string, key: string): string => {
+  const tile = dock?.state.tiles.get(key);
+  return panel === "modules" && dock && tile?.afc ? townRegimentsCardHtml(dock.state, tile) : "";
 };
 
 const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): string => {
@@ -261,6 +268,8 @@ const onBarClick = (event: MouseEvent): void => {
     deps.handleTileAction(moduleAction.dataset.action as TileActionDef["id"], moduleAction.dataset.targetKey, moduleAction.dataset.originKey);
     return;
   }
+  // An AFC's Regiments card (under its Modules): Train and Send.
+  if (deps.sendGameMessage && townRegimentsClick({ sendGameMessage: deps.sendGameMessage }, target)) return;
   // The sheet's own ✕: phones have no Esc, and on a phone the sheet fills the screen, so there is no outside to tap.
   if (target.closest("[data-hud-v2-panel-close]")) {
     dock.panel = undefined;

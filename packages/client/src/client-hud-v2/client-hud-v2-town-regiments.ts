@@ -1,9 +1,10 @@
-// The town screen's Regiments card (standing regiments MVP, staging only;
-// docs/standing-regiments-plan.md). Lists the regiments raised at this town:
+// The Regiments card (standing regiments MVP, staging only;
+// docs/standing-regiments-plan.md), on the town screen and an AFC's Modules
+// panel. Lists the regiments raised at this town or AFC:
 // training with time left, waiting with a Send button per muster flag of
 // yours, or marching with time to arrival. Train spends REGIMENT_SIZE
 // manpower. Shown only once the server has said the feature is on.
-import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentCapacityForTier, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -41,16 +42,19 @@ const regimentRow = (regiment: RegimentState, flags: readonly OwnFlag[], serverN
   return `<span class="v2t-stat-n">Ready · ${regiment.size} manpower</span><span class="v2t-minor">${sendButtons(regiment, flags)}</span>`;
 };
 
+/** The card for one of your towns or AFCs; empty for any other tile or while the feature is off. */
 export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me" | "manpower">, town: Tile, nowMs = Date.now()): string => {
   const store = clientRegiments();
-  if (!store) return "";
-  const capacity = regimentCapacityForTier(town.town?.populationTier);
+  const home = regimentHomeAt(town, state.me);
+  if (!store || !home) return "";
+  const capacity = home.capacity;
   const here = regimentsAtTown(store.regiments, town.x, town.y);
   const serverNow = nowMs + store.clockOffsetMs;
   const training = here.some((regiment) => regiment.status === "TRAINING");
   const why =
     capacity <= 0 ? "Grow to a Town to raise regiments"
-    : here.length >= capacity ? "Town is full"
+    : here.length >= capacity ? (home.kind === "afc" ? "AFC is full" : "Town is full")
+    : !home.active ? "AFC is inactive"
     : training ? "Already training one"
     : state.manpower < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower`
     : "";

@@ -1,10 +1,10 @@
 // Standing regiments, MVP (docs/standing-regiments-plan.md; shared regiments/regiments.ts).
-//   TRAIN_REGIMENT: a House spends REGIMENT_SIZE manpower at one of its towns;
+//   TRAIN_REGIMENT: a House spends REGIMENT_SIZE manpower at one of its towns or AFCs (regimentHomeAt);
 //     the regiment trains for REGIMENT_TRAIN_MS, then waits there and never goes stale.
 //   SEND_REGIMENT: a waiting regiment marches to one of the House's muster flags
 //     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival its manpower joins the flag.
 // Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
-// it like houseCharges. A regiment whose town has been lost is lost with it,
+// it like houseCharges. A regiment whose town or AFC has been lost is lost with it,
 // unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
 // The runtime drives `tick` from the 1s side ticker; it is a no-op while
 // REGIMENTS_ENABLED was off when the runtime was built, and the House is never sent a REGIMENTS push then.
@@ -15,10 +15,9 @@ import {
   REGIMENT_PLAYER_MAX,
   REGIMENT_SIZE,
   REGIMENT_TRAIN_MS,
-  regimentCapacityForTier,
+  regimentHomeAt,
   regimentMarchMs,
   regimentsAtTown,
-  type PopulationTier,
   type RegimentState,
   type RegimentsPayload
 } from "@border-empires/shared";
@@ -74,13 +73,7 @@ const parseSendPayload = (payloadJson: string): SendPayload | undefined => {
   return p && at && typeof p.regimentId === "string" ? { ...at, regimentId: p.regimentId } : undefined;
 };
 
-const townTier = (tile: DomainTileState): PopulationTier => tile.town?.populationTier ?? "SETTLEMENT";
-
-/** The House's settled town at (x, y), or undefined. */
-const ownTownAt = (tiles: ReadonlyMap<string, DomainTileState>, playerId: string, x: number, y: number): DomainTileState | undefined => {
-  const tile = tiles.get(simulationTileKey(x, y));
-  return tile && tile.ownerId === playerId && tile.ownershipState === "SETTLED" && tile.town ? tile : undefined;
-};
+const homeAt = (tiles: ReadonlyMap<string, DomainTileState>, playerId: string, x: number, y: number) => regimentHomeAt(tiles.get(simulationTileKey(x, y)), playerId);
 
 export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRuntime => {
   const reject = (command: CommandEnvelope, code: string, message: string): void =>
@@ -108,13 +101,14 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (!actor) return;
     const payload = parseTrainPayload(command.payloadJson);
     if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
-    const town = ownTownAt(deps.tiles(), actor.id, payload.x, payload.y);
-    if (!town) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns");
-    const capacity = regimentCapacityForTier(townTier(town));
-    if (capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
+    const home = homeAt(deps.tiles(), actor.id, payload.x, payload.y);
+    if (!home) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns or AFCs");
+    const place = home.kind === "afc" ? "AFC" : "town";
+    if (home.capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
+    if (!home.active) return reject(command, "REGIMENT_INVALID", "This AFC is inactive");
     const here = regimentsAtTown(actor.regiments, payload.x, payload.y);
-    if (here.length >= capacity) return reject(command, "REGIMENT_INVALID", `This town holds ${capacity} regiment${capacity === 1 ? "" : "s"} at most`);
-    if (here.some((regiment) => regiment.status === "TRAINING")) return reject(command, "REGIMENT_INVALID", "This town is already training a regiment");
+    if (here.length >= home.capacity) return reject(command, "REGIMENT_INVALID", `This ${place} holds ${home.capacity} regiment${home.capacity === 1 ? "" : "s"} at most`);
+    if (here.some((regiment) => regiment.status === "TRAINING")) return reject(command, "REGIMENT_INVALID", `This ${place} is already training a regiment`);
     if ((actor.regiments?.length ?? 0) >= REGIMENT_PLAYER_MAX) return reject(command, "REGIMENT_INVALID", "Your House has too many regiments");
     deps.applyManpowerRegen(actor);
     if (actor.manpower < REGIMENT_SIZE) return reject(command, "INSUFFICIENT_MANPOWER", `A regiment needs ${REGIMENT_SIZE} manpower`);
@@ -188,7 +182,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     let changed = false;
     const kept: RegimentState[] = [];
     for (const regiment of regiments) {
-      const homeHeld = ownTownAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
+      const homeHeld = homeAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
       if (regiment.status === "MARCHING") {
         if ((regiment.arrivesAt ?? 0) > nowMs) {
           kept.push(regiment);
@@ -196,7 +190,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         }
         changed = true;
         if (reinforceFlag(player, regiment)) continue;
-        // The flag was taken down or lost on the way: the regiment goes back to its town, or is lost with it.
+        // The flag was taken down or lost on the way: the regiment goes back to its town or AFC, or is lost with it.
         if (homeHeld) {
           stationAtHome(regiment);
           kept.push(regiment);

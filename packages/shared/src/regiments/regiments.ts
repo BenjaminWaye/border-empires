@@ -1,5 +1,5 @@
 // Standing regiments, MVP (docs/standing-regiments-plan.md): a House trains a
-// Levy regiment at one of its towns, the regiment waits there without going
+// Levy regiment at one of its towns or AFCs, the regiment waits there without going
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
 import type { PopulationTier } from "../types.js";
@@ -28,11 +28,14 @@ export const REGIMENT_CAPACITY_BY_TIER: Readonly<Record<PopulationTier, number>>
   METROPOLIS: 4
 };
 
+/** An AFC holds this many regiments (owner 2026-12-23: enough for two Forts or one Titanium Bastion). */
+export const REGIMENT_AFC_CAPACITY = 6;
+
 export type RegimentStatus = "TRAINING" | "STATIONED" | "MARCHING";
 
 export type RegimentState = {
   id: string;
-  /** The town it was raised at and waits in. */
+  /** The town or AFC it was raised at and waits in. */
   homeX: number;
   homeY: number;
   size: number;
@@ -60,6 +63,29 @@ export const regimentMarchMs = (fromX: number, fromY: number, toX: number, toY: 
 
 export const regimentsAtTown = (regiments: readonly RegimentState[] | undefined, x: number, y: number): RegimentState[] =>
   (regiments ?? []).filter((regiment) => regiment.homeX === x && regiment.homeY === y);
+
+/** The fields of a tile that decide whether it can base regiments. */
+export type RegimentHomeTile = {
+  ownerId?: string | null | undefined;
+  ownershipState?: string | null | undefined;
+  town?: { populationTier?: PopulationTier | undefined } | null | undefined;
+  afc?: { ownerId: string; status: string } | null | undefined;
+};
+
+export type RegimentHome = { kind: "town" | "afc"; capacity: number; active: boolean };
+
+/**
+ * Where a House can base regiments: one of its garrisoned towns (capacity by
+ * tier; a Settlement holds 0) or one of its AFCs. An inactive AFC still holds
+ * its regiments but can't train more. Undefined when the tile is neither, and
+ * the regiments based there are lost.
+ */
+export const regimentHomeAt = (tile: RegimentHomeTile | undefined, playerId: string): RegimentHome | undefined => {
+  if (!tile) return undefined;
+  if (tile.afc) return tile.afc.ownerId === playerId ? { kind: "afc", capacity: REGIMENT_AFC_CAPACITY, active: tile.afc.status === "active" } : undefined;
+  if (tile.town && tile.ownerId === playerId && tile.ownershipState === "SETTLED") return { kind: "town", capacity: regimentCapacityForTier(tile.town.populationTier ?? "SETTLEMENT"), active: true };
+  return undefined;
+};
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const STATUSES: readonly RegimentStatus[] = ["TRAINING", "STATIONED", "MARCHING"];

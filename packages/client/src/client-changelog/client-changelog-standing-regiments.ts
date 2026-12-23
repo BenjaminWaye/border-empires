@@ -8,9 +8,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
   changes: [
     "Towns and larger can train regiments: 100 manpower each, ready in 1 minute",
     "A Town holds 1, a City 2, a Great City 3, a Monumental City 4",
+    "Your AFCs train them too and hold 6: open the AFC's Modules",
     "A trained regiment waits in its town and never lapses",
     "Send it to any of your muster flags: it marches a minute a tile and its 100 joins the flag",
-    "Lose the town and the regiments waiting in it are lost too",
+    "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]
 };

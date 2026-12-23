@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
-import { REGIMENT_MARCH_MS_PER_TILE, REGIMENT_SIZE, REGIMENT_TRAIN_MS, musterFlagCap, type PopulationTier } from "@border-empires/shared";
+import { REGIMENT_AFC_CAPACITY, REGIMENT_MARCH_MS_PER_TILE, REGIMENT_SIZE, REGIMENT_TRAIN_MS, musterFlagCap, type PopulationTier } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import { createRegimentsRuntime, type RegimentsRuntimeDeps } from "./regiments-runtime.js";
 
@@ -13,6 +13,10 @@ const townTile = (x: number, y: number, ownerId: string, tier: PopulationTier): 
 
 const flagTile = (x: number, y: number, ownerId: string, amount: number): DomainTileState => ({
   x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", muster: { ownerId, amount, mode: "HOLD", setAt: 0, updatedAt: 0 }
+});
+
+const afcTile = (x: number, y: number, ownerId: string, status: "active" | "inactive" = "active"): DomainTileState => ({
+  x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", afc: { ownerId, status }
 });
 
 const setup = (options: { enabled?: boolean; manpower?: number; tier?: PopulationTier } = {}) => {
@@ -166,5 +170,39 @@ describe("regiments runtime", () => {
     t.runtime.sendTo("p1");
     t.runtime.tick(t.advance(1_000));
     expect(t.pushes).toHaveLength(0);
+  });
+
+  it("an AFC holds REGIMENT_AFC_CAPACITY regiments, training one at a time", () => {
+    const t = setup({ manpower: 5_000 });
+    t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p1"));
+    for (let i = 0; i < REGIMENT_AFC_CAPACITY; i += 1) {
+      t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 20, y: 20 }));
+      expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+      t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    }
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 20, y: 20 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID", message: `This AFC holds ${REGIMENT_AFC_CAPACITY} regiments at most` });
+    expect(t.player.regiments?.filter((r) => r.homeX === 20 && r.status === "STATIONED")).toHaveLength(REGIMENT_AFC_CAPACITY);
+  });
+
+  it("an inactive AFC keeps its regiments but can't train more", () => {
+    const t = setup();
+    t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p1"));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 20, y: 20 }));
+    t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p1", "inactive"));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    expect(t.player.regiments?.[0]).toMatchObject({ status: "STATIONED", homeX: 20 });
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 20, y: 20 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", message: "This AFC is inactive" });
+  });
+
+  it("regiments at a captured AFC are lost with it", () => {
+    const t = setup();
+    t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p1"));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 20, y: 20 }));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p2"));
+    t.runtime.tick(t.advance(1_000));
+    expect(t.player.regiments).toBeUndefined();
   });
 });

@@ -26,18 +26,23 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   starting value below, cut for testing), one in training per town.
   Capacity per town: Settlement 0, Town 1, City 2, Great City 3, Monumental
   City 4. Training ones count. Bounded at 40 per House.
+- **AFC (added 2026-12-23).** An AFC of yours trains and holds regiments too,
+  6 of them (owner's choice: 600 manpower, two Forts or one Titanium Bastion,
+  the size of an Ancillary Depot's +600). Its Regiments card sits under the
+  Modules panel. An inactive AFC keeps its regiments but can't train; a
+  captured AFC loses them, like a town. §5 used to start it at 3.
 - **Wait.** A trained regiment stays in its town and never lapses.
 - **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance
   from the town, no route). On arrival its 100 joins the flag's amount, and
   the flag's cap is raised to hold it the way committing manpower raises it.
   The regiment is then gone: losses come out of the flag as today, and nothing
   regenerates.
-- **Loss.** A regiment waiting or training in a town you no longer hold is
+- **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.
 
 Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
-as a resource (§4), AFC regiments, a march limited to reach, marching
+as a resource (§4), a march limited to reach, marching
 columns on the map (neither renderer draws regiments; the card shows times),
 the Godot client, and the AI (it never trains regiments).
 
@@ -151,7 +156,7 @@ whether the FOOD share should rise with count.
   time. The training time is what makes preparation matter: you can't raise
   an army in the minute before you need it.
 - **Command capacity** (starting values): Settlement 0, Town 1, City 2,
-  Great City 3, Metropolis 4, AFC 3. A town that loses a tier keeps the
+  Great City 3, Metropolis 4, AFC 6. A town that loses a tier keeps the
   regiments it has but can't raise more until it is back under its cap.
 - **FOOD:** each regiment uses half a FOOD slot, rounded up per House
   (starting value). Without a free FOOD slot a regiment can't be raised. If a
@@ -371,7 +376,7 @@ canon additions go into `docs/lore/galactic-lore.md` in the same branch:
 1. Accept Phase 1 as scoped, and record the GDD §5 decision now or only
    before Phase 2?
 2. Starting values: regiment size 100, training 45 minutes, march 60 s a tile,
-   capacity Town 1 to Metropolis 4 and AFC 3.
+   capacity Town 1 to Metropolis 4 and AFC 6.
 3. Should the FOOD share rise with each regiment, so it brakes a leader the
    way Coin upkeep would have?
 4. A captured town's regiments: fall back at half strength (proposed), or are
