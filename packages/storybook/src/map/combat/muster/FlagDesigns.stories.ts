@@ -12,12 +12,13 @@ type Args = {
 };
 
 const EMPIRE_COLORS = ["#d23c3c", "#3a7bd5", "#e0b030", "#46a35a", "#9b59b6"];
-const DESIGNS: MusterFlagDesign[] = ["default", "flag-high-noble", "flag-aether-circuit", "flag-warp-chevron"];
+const DESIGNS: MusterFlagDesign[] = ["default", "flag-high-noble", "flag-aether-circuit", "flag-warp-chevron", "flag-void-legion"];
 const DESIGN_LABELS: Record<MusterFlagDesign, string> = {
   default: "Standard",
   "flag-high-noble": "High-noble standard",
   "flag-aether-circuit": "Aether circuit standard",
-  "flag-warp-chevron": "Warp chevron standard"
+  "flag-warp-chevron": "Warp chevron standard",
+  "flag-void-legion": "Void Legion standard"
 };
 
 const render3D = (args: Args): HTMLElement => {

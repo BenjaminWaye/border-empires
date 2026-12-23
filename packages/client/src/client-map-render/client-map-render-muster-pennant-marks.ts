@@ -8,12 +8,16 @@
 //   edge, ending in a node.
 //   Warp chevron: a chrome chevron near the pennant's tip, pointing at it,
 //   clear of the crest.
+//   Void Legion (the Void Legion set): a matte black band along the pole
+//   edge, seamed in glowing aether cyan where it meets the House field.
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 
-export type WaystationPennantDesign = Extract<MusterFlagDesign, "flag-aether-circuit" | "flag-warp-chevron">;
+export type WaystationPennantDesign = Extract<MusterFlagDesign, "flag-aether-circuit" | "flag-warp-chevron" | "flag-void-legion">;
 
 export const AETHER_TRACE_COLOR = "#62e4ff";
 export const CHROME_CHEVRON_COLOR = "#e6edf5";
+export const VOID_LEGION_BAND_COLOR = "#07090c";
+export const VOID_LEGION_SEAM_COLOR = "#7fe6ff";
 
 /** Traces the pennant's outline: the pole edge, the tip, the lower edge. */
 const pennantPath = (ctx: CanvasRenderingContext2D, poleX: number, top: number, radius: number): void => {
@@ -32,7 +36,7 @@ export const drawWaystationPennantMark = (
   top: number,
   radius: number
 ): void => {
-  if (design !== "flag-aether-circuit" && design !== "flag-warp-chevron") return;
+  if (design !== "flag-aether-circuit" && design !== "flag-warp-chevron" && design !== "flag-void-legion") return;
   ctx.save();
   pennantPath(ctx, poleX, top, radius);
   ctx.clip();
@@ -63,6 +67,19 @@ export const drawWaystationPennantMark = (
     ctx.shadowBlur = Math.max(1, radius * 0.2);
     ctx.lineWidth = Math.max(0.8, radius * 0.08);
     trace();
+  } else if (design === "flag-void-legion") {
+    // A band no wider than the standard livery's, so the House field stays the pennant's colour.
+    const band = radius * 0.16;
+    ctx.fillStyle = VOID_LEGION_BAND_COLOR;
+    ctx.fillRect(poleX, top, band, radius * 0.6);
+    ctx.strokeStyle = VOID_LEGION_SEAM_COLOR;
+    ctx.shadowColor = VOID_LEGION_SEAM_COLOR;
+    ctx.shadowBlur = Math.max(1, radius * 0.22);
+    ctx.lineWidth = Math.max(0.8, radius * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(poleX + band, top);
+    ctx.lineTo(poleX + band, top + radius * 0.6);
+    ctx.stroke();
   } else {
     ctx.strokeStyle = "rgba(10, 12, 18, 0.75)";
     ctx.lineWidth = Math.max(1.2, radius * 0.15);

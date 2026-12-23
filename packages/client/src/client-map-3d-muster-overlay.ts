@@ -23,6 +23,7 @@ import { BANNER_DESIGN_INDEX, createMusterBannerClothMaterials } from "./client-
 import { getMusterBannerGeometry, MUSTER_PLINTH_LEDGES, MUSTER_PLINTH_OUTER_RADIUS } from "./client-map-3d-muster-banner/muster-banner-geometry.js";
 import { createMusterBannerRegalia, type RegaliaFlag } from "./client-map-3d-muster-banner/muster-banner-regalia.js";
 import { applyMarbleFinish } from "./client-map-3d-muster-banner/muster-banner-marble-material.js";
+import { createMusterVoidLegionLayer, type VoidLegionFlag } from "./client-map-3d-muster-banner/muster-banner-void-legion.js";
 import { createMusterProgressBadgeLayer, type MusterProgressBadgeSlot } from "./client-map-3d-muster-progress-badge.js";
 import type { MusterBadgeInfo } from "./client-muster-flag-badge/client-muster-flag-badge.js";
 import { TOWN_BASE_LIFT } from "./client-map-3d-town-overlay.js";
@@ -206,6 +207,9 @@ export const createMusterOverlay = (
   // Gilded extras of flags whose owner shows the High-noble standard cosmetic.
   const regalia = createMusterBannerRegalia(scene, MAX, envMap, depthMaterial);
   const regaliaFlags: RegaliaFlag[] = [];
+  // The Void Legion standard's black plinth, gunmetal and light rings, drawn in place of the default plinth and metal.
+  const voidLegion = createMusterVoidLegionLayer(scene, MAX, envMap, depthMaterial);
+  const voidLegionFlags: VoidLegionFlag[] = [];
 
   const soldierGeom = new ConeGeometry(SOLDIER_W * 0.5, SOLDIER_H, 4); // tiny soldier silhouette
   const soldierMat  = new MeshBasicMaterial({ toneMapped: false, color: "#0a0d18", depthWrite: false, transparent: true });
@@ -249,11 +253,15 @@ export const createMusterOverlay = (
 
   const commit = (): void => {
     const count = entries.length;
+    // Void Legion flags last: the default plinth and metal then draw only the instances before them.
+    entries.sort((a, b) => Number(a.design === "flag-void-legion") - Number(b.design === "flag-void-legion"));
     for (const mesh of pieceMeshes) mesh.count = count;
     regaliaFlags.length = 0;
+    voidLegionFlags.length = 0;
     for (let i = 0; i < count; i++) {
       const e = entries[i]!;
       body.setMatrixAt(i, matrix.makeTranslation(e.sceneX, e.surfaceY + TOWN_BASE_LIFT, e.sceneZ));
+      if (e.design === "flag-void-legion") voidLegionFlags.push({ x: e.sceneX, y: e.surfaceY + TOWN_BASE_LIFT, z: e.sceneZ });
       if (e.design === "flag-high-noble") {
         regaliaFlags.push({ x: e.sceneX, y: e.surfaceY + TOWN_BASE_LIFT, z: e.sceneZ, tint: e.tintColor, seed: hash01(e.worldTileX, e.worldTileY, 0, 41) });
       }
@@ -268,6 +276,9 @@ export const createMusterOverlay = (
     design.clearUpdateRanges();
     crestAttr.clearUpdateRanges();
     regalia.commit(regaliaFlags);
+    voidLegion.commit(voidLegionFlags);
+    body.count = count - voidLegionFlags.length;
+    metal.count = body.count;
     if (count === 0) return;
     body.instanceMatrix.addUpdateRange(0, count * 16);
     body.instanceMatrix.needsUpdate = true;
@@ -355,6 +366,7 @@ export const createMusterOverlay = (
   const dispose = (): void => {
     scene.remove(...pieceMeshes, soldierMesh, siegeRingMesh);
     regalia.dispose();
+    voidLegion.dispose();
     // The baked plinth geometry is shared across overlays; only the cloth copy is ours.
     clothGeometry.dispose();
     for (const material of [bodyMaterial, metalMaterial, enamelMaterial, depthMaterial]) material.dispose();

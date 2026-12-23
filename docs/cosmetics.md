@@ -33,6 +33,8 @@ area.
 |---|---|---|---|
 | `ancillaries-lancet-guard` | `ancillaries` | Lancet guard | A House guard in a long coat and tall hooded helm, in the owner's colour, with a black faceplate split by a white sight slit and a compact lancet carbine with a blue-lit barrel, its pistol grip in the right fist and its butt in the left palm (the shared stances hold the hands as for a two-handed pistol grip, so no shouldered rifle fits them), baked into the model and skinned to the right hand. With a Titanium Weapons Factory: the same guard in titanium plate, with massive pauldrons, armoured forearms and greaves, every plate edged in bare titanium |
 | `flag-high-noble` | `musterFlag` | High-noble standard | A gilded standard: a slowly turning aureole of gold rays inside a studded halo that turns the other way, round a glowing, pulsing gem in the owner's colour, with a soft gold glow behind it; gilded wings spread from the crossbar; two swallow-tailed streamers in the owner's colour from each end of the crossbar, edged and banded in gold, rippling in the wind; four tall gold posts topped with glowing gems and joined by gold chains inside a double gold rim on the plinth; a sheen that sweeps up the gold, glints that twinkle on it, and gold dust drifting up round the flag; and a gold-bordered damask cloth with a scalloped pelmet and a sun in splendour, its gold thread shining as metal with a glint running down it |
+| `flag-void-legion` | `musterFlag` | Void Legion standard | Part of the Void Legion set ([Set skins](#set-skins)): matte black side bands traced in glowing aether circuitry, a dark gunmetal crossbar, a plinth ringed in cyan light |
+| `buildings-void-legion` | `buildings` | Void Legion buildings | Part of the Void Legion set: towns, forts and harbours in matte black armour and gunmetal, seamed with cyan light |
 
 The muster flag came first (owner decision, 2026-11-24): the muster flag,
 soldiers and AFC are a House's own property. The owner then picked the Lancet
@@ -50,6 +52,7 @@ Owner decisions, 2026-11-25:
 | Product id | Shop name | Price | Grants | Title |
 |---|---|---|---|---|
 | `title-count` | Claim the title of Count | USD 4.99, one-time | `flag-high-noble` and `ancillaries-lancet-guard` | Count |
+| `set-void-legion` | Void Legion set | USD 7.99, one-time (`VOID_LEGION_SET_PRICE_USD_CENTS`) | `flag-void-legion`, `ancillaries-void-plate` and `buildings-void-legion` | None |
 | `crest-phoenix`, `crest-dragon`, `crest-wolf`, `crest-sun-lion`, `crest-eclipse`, `crest-orrery`, `crest-storm-cog`, `crest-ouroboros` | "Phoenix crest" and so on | USD 0.99 each, one-time | That one crest (the product id is the crest's id) | None |
 
 The paid crests were added on 2026-12-15 (owner request): see
@@ -460,6 +463,63 @@ Review story: `Map/Combat/Popup Marines/Void Legion` (beside the standard
 marine, the Lancet guard and the heavy armour).
 
 ![The Void Legion beside the standard marine, the old Void plate and the Lancet guard](design/cosmetics/ancillaries-void-legion.png)
+
+## Set skins
+
+Owner decision, 2026-12-23: a **set skin** is one themed look across
+everything rivals see of a House -- its muster standard, its ancillaries and
+its buildings -- sold together as one product
+(`packages/shared/src/cosmetics/set-cosmetics.ts`). The first is the **Void
+Legion**: matte black and dark gunmetal with glowing aether-cyan
+(`#5fd8ff`/`#7fe6ff`) light seams. No gold: gold is the Count's.
+
+- **Sold as a whole, found piece by piece.** The set is sold only as a set,
+  for USD 7.99. Its two new pieces (`flag-void-legion`, `buildings-void-legion`)
+  are not sold on their own; the third, `ancillaries-void-plate`, was already a
+  USD 0.99 waystation look and still is. Every piece is in the waystation drop
+  pool (`waystationDrop: true`), so a player can find the set for free.
+  Ownership is per cosmetic, so an account that owns all three owns the set:
+  the shop shows it as owned (`productStatus`), however the pieces came.
+- **Shown slot by slot.** Settings → Account lists each owned piece in its
+  slot: Muster flag, Ancillaries, and the new **Buildings** slot
+  (`COSMETIC_SLOTS`). A House can show the standard without the buildings, and
+  so on. Rivals learn each other's choice through the existing
+  `INIT.playerCosmetics` and `PLAYER_STYLE` path; nothing new is sent.
+- **The rule.** Silhouettes, footprints and heights are those of the default
+  look, so a fort still reads as a fort and every tier as its tier. The House
+  colour stays where the default shows it: the flag's field, the plinth's
+  enamel band and gems, the soldiers' plates and the territory tint. Purely
+  visual.
+- **Where it is drawn.**
+
+  | | True-3D | 2D canvas |
+  |---|---|---|
+  | Towns (every tier, live and remembered under fog) | A further set of tier meshes per skin, made the first time a skinned town is on screen (`client-map-3d-town-overlay.ts`). They share the default bake's vertices with recoloured vertex colours (`town-skin-geometry.ts`, cached per skin and tier: a fixed domain), black armour finishes and the set's marble (cyan veins that glow faintly) on the base plate. Spin, steam, growth and marble hooks all still apply | Not drawn: the 2D town icon is unchanged |
+  | Forts (Palisade, Fort, Titanium Bastion, Thunder Bastion) | Skinned meshes per (skin, tier), made on first use (`fort-skin-layer.ts`): the same wall and tower boxes with a gunmetal crown and foot, panel seams with lit nodes, vents, a light strip under the crown and a fainter one at the foot, light bands and slits on the towers (`fort-skin-geometry.ts`). Each tier keeps its own look: warm carbon and a dim light for the Palisade, matte black for the Fort, pale gunmetal for Titanium, the blackest with near-white light for Thunder. Construction rise and breaches work as on the default | Not drawn: the 2D fort ring is unchanged |
+  | Harbour quay and slipways | The same merged pieces through a second set of meshes in black, gunmetal and cyan-lit materials, with the set's marble (`dock-skin-materials.ts`) | Not drawn |
+  | Muster standard | Cloth design 4 (`muster-banner-waystation-designs.ts`): matte black side bands with a cyan light seam and a circuit trace with lit nodes, the hem circuit, gunmetal trim. The plinth and metalwork are drawn by `muster-banner-void-legion.ts` in place of the default: the set's marble, dark gunmetal crossbar and pole, and two cyan light rings with halos round the lip and ledge | A black band and glowing cyan seam on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
+  | Ancillaries | The existing Void plate models (`voidPlate`, `voidPlateTitan`) | The 2D map draws no soldiers |
+
+- **Light without bloom.** The map has no bloom pass. Skinned pieces emit
+  their light above 1 from a per-vertex `skinGlow` (`skin-glow-material.ts`),
+  so tone mapping pushes each strip's core towards white like a lit tube, and
+  soft additive halo quads (bright at the strip, black at their edges) spill
+  the light onto the armour round it. One extra unlit, no-depth-write draw per
+  skinned piece type, sharing the piece's transforms; no render target or
+  full-screen pass, and nothing unskinned changes.
+- **Cost.** A House showing the default look costs nothing. Each skin and
+  tier on screen adds its own draw calls (a skinned fort tier: 6 solid and 5
+  halo draws; a town tier: as a default tier), hidden when empty.
+- **In the shop.** A card after the Count's, in the set's own black and cyan
+  (`client-cosmetic-shop-set.css`), with a live diorama of a town, the
+  standard, a squad and a fort in the buyer's colour
+  (`client-cosmetic-shop-set-preview.ts`; soldiers at twice map scale so they
+  read) and a live comparison of the plain and Void Legion standards. The
+  Court now opens up to six small WebGL contexts at once (Count 2, looks 2,
+  set 2), each drawn only while on screen and freed on close.
+- **Known gaps.** The siege machine (Siege Battery), the siege towers, town
+  district buildings and the 2D town and fort icons are not skinned. The live
+  pictures have no still fallback without WebGL.
 
 ## Ownership and selection
 

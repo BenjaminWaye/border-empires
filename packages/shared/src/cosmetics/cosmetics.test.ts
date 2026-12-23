@@ -99,7 +99,11 @@ describe("waystation cosmetics", () => {
     expect([...slots].sort()).toEqual([...COSMETIC_SLOTS].sort());
     for (const id of WAYSTATION_DROP_COSMETIC_IDS) {
       const sold = products.filter((product) => (product.grants as readonly string[]).includes(id));
-      expect(sold.map((product) => product.priceUsdCents)).toEqual([WAYSTATION_COSMETIC_PRICE_USD_CENTS]);
+      // Sold on its own for USD 0.99, or (a set piece) only inside its set.
+      const single = sold.filter((product) => product.grants.length === 1);
+      const sets = sold.filter((product) => product.id.startsWith("set-"));
+      expect(single.length + sets.length).toBeGreaterThan(0);
+      for (const product of single) expect(product.priceUsdCents).toBe(WAYSTATION_COSMETIC_PRICE_USD_CENTS);
       expect(definition(id)?.free).toBeUndefined();
     }
   });
