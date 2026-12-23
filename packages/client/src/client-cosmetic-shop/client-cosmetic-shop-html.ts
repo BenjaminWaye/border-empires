@@ -7,6 +7,7 @@ import {
   COSMETIC_CONSENT_TERMS,
   COSMETIC_PRICE_FACTS,
   cosmeticDefinition,
+  cosmeticOrderAmountCents,
   type CosmeticProduct
 } from "@border-empires/shared";
 
@@ -21,6 +22,27 @@ export type ProductStatus = "owned" | "delivering" | "confirming" | "awaiting_pa
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 export const priceLabel = (cents: number): string => `USD ${(cents / 100).toFixed(2)}`;
+
+/**
+ * What the shop shows a product costing this account: a set the account
+ * partly owns costs only its missing pieces (the same share table the hosting
+ * service charges by, cosmeticOrderAmountCents). Display only: the server decides.
+ */
+export const shopPriceCents = (product: CosmeticProduct, ownedCosmetics: readonly string[]): number =>
+  cosmeticOrderAmountCents(product, ownedCosmetics) ?? product.priceUsdCents;
+
+/** The set pieces the account already owns, for the "Complete the set" note. */
+const ownedPieces = (product: CosmeticProduct, ownedCosmetics: readonly string[]): number =>
+  product.grants.filter((id) => ownedCosmetics.includes(id)).length;
+
+/** Shown when a set costs less because some pieces are owned already. */
+const completeSetNote = (product: CosmeticProduct, ownedCosmetics: readonly string[]): string => {
+  const have = ownedPieces(product, ownedCosmetics);
+  return `<p class="shop-set-note">You already have ${have} of its ${product.grants.length} pieces, so you pay only for the rest.</p>`;
+};
+
+/** What a page needs to know of the account: what it owns, and what an open checkout charges. */
+export type ShopPriceContext = { ownedCosmetics?: readonly string[]; checkoutAmountCents?: number };
 
 const TERMS_LINK = `<a class="shop-terms-link" href="/purchase-terms.html" target="_blank" rel="noopener">Terms of Sale</a>`;
 
@@ -121,13 +143,15 @@ const featureHtml = (feature: Feature, index: number, houseName: string, title: 
 };
 
 /** The footer pinned to the bottom of the pitch: the one action, then the price facts. */
-const footerHtml = (product: CosmeticProduct, status: ProductStatus, cta: string): string => {
+const footerHtml = (product: CosmeticProduct, status: ProductStatus, cta: string, context: ShopPriceContext): string => {
   const id = escapeHtml(product.id);
-  const price = priceLabel(product.priceUsdCents);
+  const owned = context.ownedCosmetics ?? [];
+  const cents = shopPriceCents(product, owned);
+  const completing = cents < product.priceUsdCents;
   const action = status === "buyable"
-    ? `<button type="button" class="shop-cta" data-shop-claim="${id}">${escapeHtml(cta)} · ${price}</button>`
+    ? `${completing ? completeSetNote(product, owned) : ""}<button type="button" class="shop-cta" data-shop-claim="${id}">${escapeHtml(completing ? "Complete the set" : cta)} · ${priceLabel(cents)}</button>`
     : status === "awaiting_payment"
-      ? `<button type="button" class="shop-cta" data-shop-resume="${id}">Continue payment · ${price}</button>`
+      ? `<button type="button" class="shop-cta" data-shop-resume="${id}">Continue payment · ${priceLabel(context.checkoutAmountCents ?? cents)}</button>`
       : `<p class="shop-status">Not on sale yet</p>`;
   return `<footer class="shop-footer">${action}<p class="shop-facts">${COSMETIC_PRICE_FACTS}</p></footer>`;
 };
@@ -151,13 +175,13 @@ const doneHtml = (product: CosmeticProduct, status: ProductStatus, pitch: Pitch 
 };
 
 /** The first step: the story, and one button that leads to the confirm step. */
-export const productCardHtml = (product: CosmeticProduct, status: ProductStatus, houseName = ""): string => {
+export const productCardHtml = (product: CosmeticProduct, status: ProductStatus, houseName = "", context: ShopPriceContext = {}): string => {
   const pitch = PITCHES[product.id];
   const set = product.id.startsWith("set-") ? " shop-set" : "";
   if (status === "owned" || status === "delivering" || status === "confirming") return doneHtml(product, status, pitch, houseName);
   if (!pitch) {
     const items = product.grants.map((id) => `<li>${escapeHtml(cosmeticDefinition(id)?.label ?? id)}</li>`).join("");
-    return `<article class="shop-product"><h3 class="shop-headline">${escapeHtml(product.name)}</h3><ul>${items}</ul>${footerHtml(product, status, "Buy")}</article>`;
+    return `<article class="shop-product"><h3 class="shop-headline">${escapeHtml(product.name)}</h3><ul>${items}</ul>${footerHtml(product, status, "Buy", context)}</article>`;
   }
   return `
     <article class="shop-product${set}">
@@ -168,13 +192,14 @@ export const productCardHtml = (product: CosmeticProduct, status: ProductStatus,
       <p class="shop-lede">${escapeHtml(pitch.lede)}</p>
       ${pitch.features.map((feature, i) => featureHtml(feature, i, houseName, product.title)).join("")}
       <p class="shop-promise">${escapeHtml(pitch.promise)}</p>
-      ${footerHtml(product, status, pitch.cta)}
+      ${footerHtml(product, status, pitch.cta, context)}
     </article>`;
 };
 
 /** The second step: what is being bought, both consent boxes unticked, and the payment button. `color`: the House colour, for a crest's picture. */
-export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff"): string => {
-  const price = priceLabel(product.priceUsdCents);
+export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff", ownedCosmetics: readonly string[] = []): string => {
+  const cents = shopPriceCents(product, ownedCosmetics);
+  const price = priceLabel(cents);
   const pitchItems = PITCHES[product.id]?.items;
   const items = pitchItems
     ? pitchItems.map(escapeHtml)
@@ -185,6 +210,7 @@ export const productConfirmHtml = (product: CosmeticProduct, color = "#4fb3ff"):
       <h3 class="shop-headline">${escapeHtml(PITCHES[product.id]?.headline ?? product.name)}</h3>
       ${crestConfirmPictureHtml(product, color)}${lookConfirmHtml(product)}
       <p class="shop-summary">${items.join(" · ")}</p>
+      ${cents < product.priceUsdCents ? completeSetNote(product, ownedCosmetics) : ""}
       <p class="shop-confirm-price">${price}</p>
       <p class="shop-facts">${COSMETIC_PRICE_FACTS}</p>
       <label class="shop-consent">

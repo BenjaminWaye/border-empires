@@ -20,7 +20,7 @@ import "./client-cosmetic-shop.css";
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
-export { priceLabel, productCardHtml, productConfirmHtml, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
+export { priceLabel, productCardHtml, productConfirmHtml, shopPriceCents, type ProductStatus, type ShopLivePreview } from "./client-cosmetic-shop-html.js";
 
 /** Sent with an order only when both boxes were ticked; the hosting service keeps it as proof. */
 export const SHOP_CONSENT: CosmeticConsent = { termsVersion: HOSTED_SECTOR_TERMS_VERSION, wording: COSMETIC_CONSENT_WORDING, acceptedTerms: true, requestedDelivery: true };
@@ -121,11 +121,16 @@ export const mountCosmeticShopPanel = (deps: ShopPanelDeps): { open: (notice?: s
     const confirmProduct = confirming ? cosmeticProduct(confirming) : undefined;
     if (!confirmProduct || statuses[COSMETIC_PRODUCTS.findIndex((product) => product.id === confirmProduct.id)] !== "buyable") confirming = undefined;
     const inSection = (product: CosmeticProduct): boolean => isCrestProduct(product) || isLookProduct(product);
-    const cards = COSMETIC_PRODUCTS.map((product, i) => (inSection(product) ? "" : productCardHtml(product, statuses[i] ?? "shut", deps.houseName()))).join("");
+    const ownedCosmetics = deps.ownedCosmetics();
+    const priceContext = (product: CosmeticProduct) => {
+      const checkout = orders.find((order) => order.productId === product.id && order.state === "awaiting_payment");
+      return { ownedCosmetics, ...(checkout?.amountCents !== undefined ? { checkoutAmountCents: checkout.amountCents } : {}) };
+    };
+    const cards = COSMETIC_PRODUCTS.map((product, i) => (inSection(product) ? "" : productCardHtml(product, statuses[i] ?? "shut", deps.houseName(), priceContext(product)))).join("");
     const entries = (keep: (product: CosmeticProduct) => boolean) =>
       COSMETIC_PRODUCTS.flatMap((product, i) => (keep(product) ? [{ product, status: statuses[i] ?? "shut" }] : []));
     const page = confirming && confirmProduct
-      ? productConfirmHtml(confirmProduct, deps.houseColor())
+      ? productConfirmHtml(confirmProduct, deps.houseColor(), ownedCosmetics)
       : `${cards}${lookSectionHtml(entries(isLookProduct))}${crestGalleryHtml(entries(isCrestProduct), deps.houseColor())}`;
     setBody(`${notice ? `<p class="shop-notice" role="status">${escapeHtml(notice)}</p>` : ""}${page}`);
     // A payment is confirmed, and a paid order handed over, within a minute or two: look again until it is.

@@ -10,6 +10,12 @@
 // an account that has found every piece owns the set: ownership is per
 // cosmetic, so the shop counts the set as owned once all its grants are.
 //
+// Owner decision 2026-12-23: a set charges only for the pieces the account is
+// missing. Each piece has a fixed share of the set price (`pieceSharesUsdCents`,
+// summing exactly to the price); the order costs the shares of the missing
+// pieces, and an account that owns every piece cannot buy the set. Buying it
+// still grants every piece (cosmeticOrderAmountCents in cosmetics.ts).
+//
 // Void Legion, the first set: matte black and dark gunmetal with glowing
 // aether-cyan light seams. No gold: gold is the Count's.
 
@@ -39,6 +45,8 @@ export const SET_PRODUCTS = [
     id: "set-void-legion",
     name: "Void Legion set",
     priceUsdCents: VOID_LEGION_SET_PRICE_USD_CENTS,
-    grants: ["flag-void-legion", "ancillaries-void-plate", "buildings-void-legion"]
+    grants: ["flag-void-legion", "ancillaries-void-plate", "buildings-void-legion"],
+    /** What each piece adds to the order when it is missing; sums to the set price. */
+    pieceSharesUsdCents: { "flag-void-legion": 300, "ancillaries-void-plate": 99, "buildings-void-legion": 400 }
   }
 ] as const;

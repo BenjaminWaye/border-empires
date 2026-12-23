@@ -52,7 +52,7 @@ Owner decisions, 2026-11-25:
 | Product id | Shop name | Price | Grants | Title |
 |---|---|---|---|---|
 | `title-count` | Claim the title of Count | USD 4.99, one-time | `flag-high-noble` and `ancillaries-lancet-guard` | Count |
-| `set-void-legion` | Void Legion set | USD 7.99, one-time (`VOID_LEGION_SET_PRICE_USD_CENTS`) | `flag-void-legion`, `ancillaries-void-plate` and `buildings-void-legion` | None |
+| `set-void-legion` | Void Legion set | USD 7.99, one-time (`VOID_LEGION_SET_PRICE_USD_CENTS`), less the shares of pieces already owned (see [Set skins](#set-skins)) | `flag-void-legion`, `ancillaries-void-plate` and `buildings-void-legion` | None |
 | `crest-phoenix`, `crest-dragon`, `crest-wolf`, `crest-sun-lion`, `crest-eclipse`, `crest-orrery`, `crest-storm-cog`, `crest-ouroboros` | "Phoenix crest" and so on | USD 0.99 each, one-time | That one crest (the product id is the crest's id) | None |
 
 The paid crests were added on 2026-12-15 (owner request): see
@@ -61,6 +61,29 @@ The paid crests were added on 2026-12-15 (owner request): see
 Products live in `COSMETIC_PRODUCTS` beside the catalogue. Ownership is still
 stored per cosmetic, so a product is only a list of grants; taxes and other
 currencies are the payment provider's.
+
+**What the account already owns (owner decision, 2026-12-23).** Before it
+makes an order, the hosting service asks the main gateway what the account
+owns, however it got it: a waystation find, an earlier order or an admin
+grant (`POST /cosmetic-ownership`, see [Granting](#granting)). Then
+`cosmeticOrderAmountCents` (`packages/shared/src/cosmetics/cosmetics.ts`)
+decides:
+
+- A product whose every cosmetic is owned is refused with `ALREADY_OWNED`
+  before any checkout. This covers a single look found in a waystation, and
+  the Count bundle when both its pieces are owned.
+- A set costs only the shares of its missing pieces (see
+  [Set skins](#set-skins)). Any other product costs its full price.
+- If the gateway does not answer within five seconds, or answers with
+  anything but a list, the order is refused with `PAYMENT_UNAVAILABLE`
+  ("try again"). No order or checkout is made and nothing is charged.
+
+The amount is stored on the order (`amountCents`). Stripe Checkout, the
+confirmation email, the reconciler and refunds all use that stored amount,
+never the catalogue price. A grant still hands over every cosmetic the
+product includes. Pieces the account already owned are recorded as extra
+grants in `account_cosmetics_extra_grants`, so a refund of the order takes
+back only what the order gave.
 
 **The shop page ("The Court", web only).** Each product is sold with a story
 (`PITCHES` in `packages/client/src/client-cosmetic-shop/client-cosmetic-shop-html.ts`):
@@ -514,7 +537,14 @@ Legion**: matte black and dark gunmetal with glowing aether-cyan
   USD 0.99 waystation look and still is. Every piece is in the waystation drop
   pool (`waystationDrop: true`), so a player can find the set for free.
   Ownership is per cosmetic, so an account that owns all three owns the set:
-  the shop shows it as owned (`productStatus`), however the pieces came.
+  the shop shows it as owned (`productStatus`), however the pieces came, and
+  the hosting service refuses to sell it (`ALREADY_OWNED`).
+- **Pay only for the missing pieces** (owner decision, 2026-12-23). Each piece
+  has a fixed share of the set price (`pieceSharesUsdCents` on the set product
+  in `set-cosmetics.ts`). The shares add up exactly to the price: standard 300,
+  buildings 400 and Void plate 99 cents, 799 in all. An order costs the shares
+  of the pieces the gateway says the account lacks. Buying still grants all
+  three pieces. Void plate on its own stays USD 0.99.
 - **Shown slot by slot.** Settings → Account lists each owned piece in its
   slot: Muster flag, Ancillaries, and the new **Buildings** slot
   (`COSMETIC_SLOTS`). A House can show the standard without the buildings, and
@@ -551,7 +581,11 @@ Legion**: matte black and dark gunmetal with glowing aether-cyan
   (`client-cosmetic-shop-set-preview.ts`; soldiers at twice map scale so they
   read) and a live comparison of the plain and Void Legion standards. The
   Court now opens up to six small WebGL contexts at once (Count 2, looks 2,
-  set 2), each drawn only while on screen and freed on close.
+  set 2), each drawn only while on screen and freed on close. When some
+  pieces are owned, the card and the confirm step say how many and offer
+  **Complete the set** at the reduced price (`shopPriceCents`, with the same
+  share table). The page only displays this; the hosting service decides the
+  amount. An open checkout is continued at the amount that order charges.
 - **Known gaps.** The siege machine (Siege Battery), the siege towers, town
   district buildings and the 2D town and fort icons are not skinned. The live
   pictures have no still fallback without WebGL.
@@ -587,6 +621,16 @@ client message reaches either.
   bindings (409 `no_player` if the account has never played here), and the order
   id as `grantRef`. A grant is idempotent; a revoke takes back only cosmetics
   granted under that `grantRef`, never one the account owned before.
+- **What the account owns (read-only, 2026-12-23):** `POST /cosmetic-ownership`
+  on the main gateway, body `{"query"}`: `{ accountUid }` signed with the same
+  ticket key, under its own audience (`cosmetic-ownership`, one-minute
+  lifetime), so a question never passes for a grant and a grant never passes
+  for a question (`account-cosmetics/hosted-cosmetic-ownership-route.ts`). The
+  uid is resolved to the player id through the same auth bindings. The answer
+  is `{ ok: true, owned }`: the account's granted cosmetics, with free ones
+  left out. An account that has never played here gets `[]`. Unsigned or badly
+  signed questions get 401 `bad_signature`. The hosting service asks it before
+  every new order (`CosmeticGrantGateway.listOwned`).
 - **Waystation drops:** the gateway grants a found look itself, with the
   grant reference `waystation:<contest>:<x>,<y>` (see "Found in waystations").
 - **Testing and support:** `POST /admin/cosmetics/grant` and

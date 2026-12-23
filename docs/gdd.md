@@ -340,6 +340,11 @@ product, including paid Houses.
   the Void Legion (matte black, gunmetal, aether-cyan light; no gold), sold
   only as a whole set for USD 7.99. Its pieces can also be found in
   waystations, and finding every piece owns the set.
+  Owner decision, 2026-12-23: the shop never sells a look the account already
+  owns, however it got it. A set charges only for the pieces the account is
+  missing: each piece has a fixed share of the set price (standard 300,
+  buildings 400 and Void plate 99 cents). Buying still grants every piece.
+  Void plate stays on sale alone at USD 0.99.
   Details: [`cosmetics.md`](cosmetics.md#set-skins).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects

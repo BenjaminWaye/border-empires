@@ -7,6 +7,7 @@ import {
   COSMETIC_CONSENT_TERMS,
   HOSTED_SECTOR_TERMS_VERSION,
   checkCosmeticConsent,
+  cosmeticOrderAmountCents,
   sellableCosmeticProduct,
   type CosmeticOrderState
 } from "@border-empires/shared";
@@ -19,7 +20,7 @@ import type { HostingStore } from "../hosting-store/hosting-store.js";
 import type { HostingAlert } from "../providers/providers.js";
 import { cosmeticConfirmationEmail } from "./cosmetic-email-content.js";
 import type { CosmeticOrderRecord, CosmeticOrderStore } from "./cosmetic-order-store.js";
-import type { CosmeticPaymentProvider } from "./cosmetic-shop-providers.js";
+import { OWNERSHIP_LOOKUP_TIMEOUT_MS, type CosmeticPaymentProvider } from "./cosmetic-shop-providers.js";
 
 /** A payment event about a cosmetic order, from the payment webhook. */
 export type CosmeticPaymentEvent =
@@ -29,8 +30,10 @@ export type CosmeticPaymentEvent =
   /** `lost`: the bank sided with the buyer and the money is gone, so the cosmetic is taken back. */
   | { eventId: string; kind: "dispute_closed"; cosmeticOrderId: string; disputeId: string; lost: boolean };
 
-/** What the shop shows of an order. Never a payment reference. */
-export type CosmeticOrderView = { orderId: string; productId: string; state: CosmeticOrderState; createdAt: number; deliveredAt?: number; checkoutUrl?: string };
+/** What the shop shows of an order. Never a payment reference. `amountCents`: what this order costs (a set charges only its missing pieces). */
+export type CosmeticOrderView = {
+  orderId: string; productId: string; state: CosmeticOrderState; amountCents: number; createdAt: number; deliveredAt?: number; checkoutUrl?: string;
+};
 
 export type CosmeticShopErrorCode =
   | "SALES_CLOSED" | "ACCOUNT_REQUIRED" | "EMAIL_NOT_VERIFIED" | "PURCHASES_PAUSED" | "NOT_FOUND"
@@ -41,6 +44,14 @@ export type CosmeticShopDeps = {
   /** For the payment-event log and disputes, shared with sector purchases. */
   hosting: Pick<HostingStore, "hasPaymentEvent" | "recordPaymentEvent" | "openDispute" | "closeDispute" | "hasOpenDispute">;
   payment: CosmeticPaymentProvider;
+  /**
+   * What the account owns on the game gateway, however it got it (a waystation
+   * find, an earlier order). Asked before every new order; throws when the
+   * gateway cannot answer, and then no order is made (owner decision 2026-12-23).
+   */
+  ownedCosmetics: (accountUid: string) => Promise<readonly string[]>;
+  /** How long to wait for `ownedCosmetics` before refusing the order. Default OWNERSHIP_LOOKUP_TIMEOUT_MS. */
+  ownershipTimeoutMs?: number;
   outbox: HostingEmailOutbox;
   appUrl: string;
   alert: HostingAlert;
@@ -58,10 +69,23 @@ export type CosmeticShopResult<T> = ({ ok: true } & T) | { ok: false; code: Cosm
 
 const CONSENT_REQUIRED_MESSAGE = "Tick both boxes to continue: accepting the Terms of Sale, and asking for the item to be added to your account now.";
 
+const OWNERSHIP_UNKNOWN_MESSAGE = "We couldn't check what you already own. Nothing was charged; please try again in a moment.";
+
+/** The gateway's answer within `timeoutMs`, or undefined: never sell without knowing what the account owns. */
+const ownedWithin = async (lookup: () => Promise<readonly string[]>, timeoutMs: number): Promise<readonly string[] | undefined> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), timeoutMs); });
+  try {
+    return await Promise.race([lookup().catch(() => undefined), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 const fail = (code: CosmeticShopErrorCode, message: string): { ok: false; code: CosmeticShopErrorCode; message: string } => ({ ok: false, code, message });
 
 const view = (order: CosmeticOrderRecord): CosmeticOrderView => ({
-  orderId: order.orderId, productId: order.productId, state: order.state, createdAt: order.createdAt,
+  orderId: order.orderId, productId: order.productId, state: order.state, amountCents: order.amountCents, createdAt: order.createdAt,
   ...(order.deliveredAt !== undefined ? { deliveredAt: order.deliveredAt } : {}),
   ...(order.state === "awaiting_payment" && order.checkoutUrl ? { checkoutUrl: order.checkoutUrl } : {})
 });
@@ -96,6 +120,17 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
     return false;
   };
 
+  /** The answer when the account already has a live order for the product, or undefined to go on. */
+  const existingOrderAnswer = (accountUid: string, productId: string): CosmeticShopResult<{ order: CosmeticOrderView }> | undefined => {
+    const existing = orders.liveOrderFor(accountUid, productId);
+    // A second press of Buy gets the same checkout back; a bought item cannot be bought again (Terms 7a).
+    if (existing?.state === "awaiting_payment" && existing.checkoutUrl) return { ok: true, order: view(existing) };
+    // A press while the first one's checkout is still being made.
+    if (existing?.state === "awaiting_payment") return fail("PAYMENT_UNAVAILABLE", "Payment is being started. Try again in a moment.");
+    if (existing) return fail("ALREADY_OWNED", "You already own this.");
+    return undefined;
+  };
+
   return {
     async createOrder(account: HostingAccount, productId: unknown, consent: unknown): Promise<CosmeticShopResult<{ order: CosmeticOrderView }>> {
       if (!deps.salesOpen()) return fail("SALES_CLOSED", "The shop is not open right now.");
@@ -107,22 +142,29 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
       const checked = checkCosmeticConsent(consent);
       if (checked === "missing") return fail("CONSENT_REQUIRED", CONSENT_REQUIRED_MESSAGE);
       if (checked === "outdated") return fail("TERMS_OUTDATED", TERMS_OUTDATED_MESSAGE);
-      const existing = orders.liveOrderFor(account.uid, product.id);
-      // A second press of Buy gets the same checkout back; a bought item cannot be bought again (Terms 7a).
-      if (existing?.state === "awaiting_payment" && existing.checkoutUrl) return { ok: true, order: view(existing) };
-      // A press while the first one's checkout is still being made.
-      if (existing?.state === "awaiting_payment") return fail("PAYMENT_UNAVAILABLE", "Payment is being started. Try again in a moment.");
-      if (existing) return fail("ALREADY_OWNED", "You already own this.");
+      const before = existingOrderAnswer(account.uid, product.id);
+      if (before) return before;
+      // Owned however it came, a waystation find included: nothing to sell. A set charges only its missing pieces.
+      const owned = await ownedWithin(() => deps.ownedCosmetics(account.uid), deps.ownershipTimeoutMs ?? OWNERSHIP_LOOKUP_TIMEOUT_MS);
+      if (!owned) {
+        deps.alert("cosmetic_ownership_unknown", { productId: product.id });
+        return fail("PAYMENT_UNAVAILABLE", OWNERSHIP_UNKNOWN_MESSAGE);
+      }
+      // Another press may have made the order while this one waited for the gateway.
+      const after = existingOrderAnswer(account.uid, product.id);
+      if (after) return after;
+      const amountCents = cosmeticOrderAmountCents(product, owned);
+      if (amountCents === undefined) return fail("ALREADY_OWNED", "You already own this.");
 
       const now = deps.now();
       const orderId = `c-${deps.newId(12)}`;
       orders.insert({
-        orderId, accountUid: account.uid, productId: product.id, state: "awaiting_payment", amountCents: product.priceUsdCents, currency: "usd",
+        orderId, accountUid: account.uid, productId: product.id, state: "awaiting_payment", amountCents, currency: "usd",
         consent: { at: now, termsVersion: HOSTED_SECTOR_TERMS_VERSION, text: `${COSMETIC_CONSENT_TERMS}\n${COSMETIC_CONSENT_DELIVER_NOW}` },
         createdAt: now, updatedAt: now, attempts: 0
       });
       try {
-        const checkout = await deps.payment.createCheckout({ orderId, accountUid: account.uid, product, createdAt: now });
+        const checkout = await deps.payment.createCheckout({ orderId, accountUid: account.uid, product, amountCents, createdAt: now });
         orders.transition(orderId, ["awaiting_payment"], { paymentRef: checkout.paymentRef, checkoutUrl: checkout.checkoutUrl }, deps.now());
       } catch (error) {
         orders.transition(orderId, ["awaiting_payment"], { state: "cancelled", lastError: error instanceof Error ? error.message : String(error) }, deps.now());

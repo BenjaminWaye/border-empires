@@ -17,7 +17,7 @@ describe("Stripe Checkout for a cosmetic", () => {
     const stripe = fakeStripeFetch(() => ({ body: { id: "cs_1", url: "https://checkout.stripe.com/c/pay/cs_1" } }));
     const checkout = createStripeCosmeticCheckout(createStripeApi({ secretKey: "sk_test_x", fetchImpl: stripe.fetchImpl }), { returnOrigin: "https://play.example.test/", taxCode: "txcd_10000000" });
     if (!product) throw new Error("product missing");
-    const result = await checkout.createCheckout({ orderId: "c-1", accountUid: "uid-1", product, createdAt: NOW });
+    const result = await checkout.createCheckout({ orderId: "c-1", accountUid: "uid-1", product, amountCents: 499, createdAt: NOW });
     expect(result).toEqual({ paymentRef: "cs_1", checkoutUrl: "https://checkout.stripe.com/c/pay/cs_1" });
     const call = stripe.calls[0];
     expect(call?.headers["Idempotency-Key"] ?? call?.headers["idempotency-key"]).toBe("cosmetic-checkout-c-1");
@@ -32,6 +32,18 @@ describe("Stripe Checkout for a cosmetic", () => {
     });
     // No sector id: a cosmetic payment must never be read as a sector's.
     expect(Object.keys(call?.params ?? {}).some((key) => key.includes("sectorId"))).toBe(false);
+  });
+
+  it("charges the order's own amount, not the catalogue price, and names a partly owned set as completing it", async () => {
+    const stripe = fakeStripeFetch(() => ({ body: { id: "cs_2", url: "https://checkout.stripe.com/c/pay/cs_2" } }));
+    const checkout = createStripeCosmeticCheckout(createStripeApi({ secretKey: "sk_test_x", fetchImpl: stripe.fetchImpl }), { returnOrigin: "https://play.example.test/", taxCode: "txcd_10000000" });
+    const set = cosmeticProduct("set-void-legion");
+    if (!set) throw new Error("set missing");
+    await checkout.createCheckout({ orderId: "c-2", accountUid: "uid-1", product: set, amountCents: 499, createdAt: NOW });
+    expect(stripe.calls[0]?.params).toMatchObject({
+      "line_items[0][price_data][unit_amount]": "499",
+      "line_items[0][price_data][product_data][name]": "Void Legion set (completing the set)"
+    });
   });
 });
 

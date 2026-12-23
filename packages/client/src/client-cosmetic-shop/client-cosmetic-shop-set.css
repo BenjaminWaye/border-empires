@@ -85,3 +85,11 @@
   border-radius: 0 0 8px 8px;
   background: linear-gradient(180deg, rgba(8, 12, 16, 0.95), rgba(4, 6, 9, 0.99));
 }
+
+/* "You already have 1 of its 3 pieces": shown above Complete the set, and on its confirm step. */
+.cosmetic-shop-card .shop-set-note {
+  margin: 0 0 8px;
+  color: #a9cbd6;
+  font-size: 0.9em;
+  text-align: center;
+}
