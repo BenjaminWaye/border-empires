@@ -27,7 +27,7 @@ export const mountSetPreview = (slot: HTMLElement, houseColor: string): ShopStag
     // The House's ground: dark earth tinted in its colour, as the map tints territory.
     const groundGeometry = new PlaneGeometry(2.8, 1.2);
     const groundMaterial = new MeshStandardMaterial({ color: "#3b5329", roughness: 0.95 });
-    const tintMaterial = new MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false });
+    const tintMaterial = new MeshBasicMaterial({ toneMapped: false, color, transparent: true, opacity: 0.22, depthWrite: false });
     const ground = new Mesh(groundGeometry, groundMaterial);
     const tint = new Mesh(groundGeometry, tintMaterial);
     for (const [mesh, y] of [[ground, 0], [tint, 0.002]] as const) {

@@ -44,6 +44,7 @@ export const createSkinBodyMaterial = (finish: SkinBodyFinish, light: Rgb, stren
 /** The additive halo round a skin's light strips, in `light` (linear RGB). */
 export const createSkinHaloMaterial = (light: Rgb, opacity: number): MeshBasicMaterial =>
   new MeshBasicMaterial({
+    toneMapped: false,
     color: new Color(light[0], light[1], light[2]),
     vertexColors: true,
     transparent: true,
@@ -51,6 +52,5 @@ export const createSkinHaloMaterial = (light: Rgb, opacity: number): MeshBasicMa
     blending: AdditiveBlending,
     depthWrite: false,
     side: DoubleSide,
-    toneMapped: false,
     fog: false
   });

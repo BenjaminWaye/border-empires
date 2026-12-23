@@ -72,10 +72,11 @@ export const createMusterVoidLegionLayer = (scene: Scene, max: number, envMap?: 
   const metalGeometry = recolorGeometry(base.metal, VOID_LEGION_TOWN_RECOLOR.metal);
   const rings = ringGeometry();
   const halos = haloGeometry();
-  const ringMaterial = new MeshBasicMaterial({ color: new Color(...VOID_LEGION_CYAN).lerp(new Color(...VOID_LEGION_CORE), 0.5), toneMapped: false });
+  const ringMaterial = new MeshBasicMaterial({ toneMapped: false, color: new Color(...VOID_LEGION_CYAN).lerp(new Color(...VOID_LEGION_CORE), 0.5) });
   const haloMaterial = new MeshBasicMaterial({
+    toneMapped: false,
     color: new Color(...VOID_LEGION_CYAN),
-    vertexColors: true, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false, fog: false
+    vertexColors: true, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false
   });
 
   const plinth = new InstancedMesh(base.body, plinthMaterial, max);
