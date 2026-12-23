@@ -198,7 +198,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       }
     }
     // Marches first: a lost AFC's error card must be the one left showing.
-    announceEndedMarches(state, marchingBefore);
+    announceEndedMarches(state, marchingBefore, nowMs, deps.renderHud);
     announceLostAfcs(state, myAfcKeysBefore, deps.pushFeed);
     emitTownTierUpgrades({ state, tileUpdates, previousTileByKey, keyFor, nowMs, pushFeed: deps.pushFeed, celebrate: celebrateTownTierUpgrades, announce: (upgrade) => announceTownTierUpgrade(state, upgrade, nowMs) });
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).

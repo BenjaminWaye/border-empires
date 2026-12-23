@@ -21,6 +21,17 @@ export const combatResultPayloadForAttacker = (event: CombatResolvedEvent): Reco
   ...(event.combatResult ? { changes: event.combatResult.changes, defenderOwnerId: event.combatResult.defenderOwnerId } : {})
 });
 
+// A claim of open ground that landed: the client gets this and no COMBAT_RESULT. It carries the manpower the
+// claim cost so a march's summary can add it up (client-march-tally.ts).
+export const frontierResultPayload = (event: CombatResolvedEvent): Record<string, unknown> => ({
+  type: "FRONTIER_RESULT",
+  commandId: event.commandId,
+  actionType: event.actionType,
+  origin: { x: event.originX, y: event.originY },
+  target: { x: event.targetX, y: event.targetY },
+  ...(typeof event.manpowerDelta === "number" ? { manpowerDelta: event.manpowerDelta } : {})
+});
+
 // The defender never learns what a successful raid actually cost them —
 // TILE_DELTA_BATCH flips the tile visually, but no message ever carried the
 // gold/resources pillaged from their side. Returns undefined when the event

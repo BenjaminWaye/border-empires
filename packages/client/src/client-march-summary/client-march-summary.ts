@@ -9,7 +9,9 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
-import { talliesFor, type MarchTally, type TallyState } from "./client-march-tally.js";
+import { holdMarchEnd } from "./client-march-held-end.js";
+import { claimAwaitedMarchStrikes } from "./client-march-strike-flags.js";
+import { newMarchTally, talliesFor, type MarchTally, type TallyState } from "./client-march-tally.js";
 
 export { recordMarchStrike, type MarchTally } from "./client-march-tally.js";
 
@@ -106,11 +108,29 @@ const marchEndFor = (tile: Tile | undefined, me: string, flag: MarchingFlag, tal
 
 type AnnounceState = TallyState & FeedMutableState & Pick<ClientState, "captureAlert"> & Partial<Pick<ClientState, "offCardAlert">>;
 
+/** Writes an ended march's feed line and marker; returns its summary, or undefined when it has nothing to say. */
+const reportMarch = (state: AnnounceState, flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, nowMs: number): MarchSummary | undefined => {
+  if (end === "ended" && !tally?.strikeIds.size) return undefined;
+  const summary = marchSummaryFor(flag, tally, end);
+  pushFeedEntry(state, {
+    title: summary.title, text: summary.detail, type: "combat", severity: summary.tone, at: nowMs,
+    focusX: summary.focus.x, focusY: summary.focus.y, actionLabel: "Center", ...(summary.tone === "warn" ? { feedOnly: true } : {})
+  });
+  showActionMarker(summary.focus.x, summary.focus.y, summary.label, nowMs);
+  return summary;
+};
+
 /**
  * After a tile update: one result for each flag in `before` that is no longer marching. A march the player cancelled
- * before it struck anything says nothing; one that reached, stopped or lost its flag always reports.
+ * before it struck anything says nothing; one that reached, stopped or lost its flag always reports. A march with a
+ * strike's result still on its way waits for it (client-march-held-end.ts); `afterHeld` then redraws the HUD.
  */
-export const announceEndedMarches = (state: AnnounceState, before: ReadonlyMap<string, MarchingFlag>, nowMs = Date.now()): void => {
+export const announceEndedMarches = (
+  state: AnnounceState,
+  before: ReadonlyMap<string, MarchingFlag>,
+  nowMs = Date.now(),
+  afterHeld?: () => void
+): void => {
   const tallies = talliesFor(state);
   const bad: MarchSummary[] = [];
   for (const [key, flag] of before) {
@@ -123,15 +143,21 @@ export const announceEndedMarches = (state: AnnounceState, before: ReadonlyMap<s
     }
     const tally = tallies.get(key);
     tallies.delete(key);
-    if (end === "ended" && !tally?.strikeIds.size) continue;
-    const summary = marchSummaryFor(flag, tally, end);
-    const card = summary.tone === "warn";
-    pushFeedEntry(state, {
-      title: summary.title, text: summary.detail, type: "combat", severity: summary.tone, at: nowMs,
-      focusX: summary.focus.x, focusY: summary.focus.y, actionLabel: "Center", ...(card ? { feedOnly: true } : {})
-    });
-    if (card) bad.push(summary);
-    showActionMarker(summary.focus.x, summary.focus.y, summary.label, nowMs);
+    const awaited = claimAwaitedMarchStrikes(state, key, nowMs);
+    if (awaited.length > 0) {
+      const heldTally = tally ?? newMarchTally(flag.targetX, flag.targetY);
+      const finish = (): void => {
+        const at = Date.now();
+        const late = reportMarch(state, flag, heldTally, heldTally.flagLost ? "flagLost" : end, at);
+        if (late?.tone === "warn") showOneMarchCard(state, [late], at);
+        // Once the message being handled is fully applied, so the redraw never shows half of it.
+        if (afterHeld) queueMicrotask(afterHeld);
+      };
+      holdMarchEnd(state, { flagKey: key, tally: heldTally, finish }, awaited);
+      continue;
+    }
+    const summary = reportMarch(state, flag, tally, end, nowMs);
+    if (summary?.tone === "warn") bad.push(summary);
   }
   showOneMarchCard(state, bad, nowMs);
 };

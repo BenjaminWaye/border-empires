@@ -13,7 +13,7 @@ import { autoSettlePrefsCommandPayload, COMMAND_RATE_LIMIT_CAPACITY, COMMAND_RAT
 import { ClientMessageSchema, upgradeLegacyStructureNames } from "@border-empires/shared";
 import type { DurableCommandType } from "@border-empires/client-protocol";
 import { preSerializeBroadcast, sendJsonToSocket } from "../broadcast-payload/broadcast-payload.js";
-import { sendCombatResolvedPayload } from "../combat-resolved-payloads/combat-resolved-payloads.js";
+import { frontierResultPayload, sendCombatResolvedPayload } from "../combat-resolved-payloads/combat-resolved-payloads.js";
 import { createGatewayStringifier } from "../gateway-stringifier/gateway-stringifier.js";
 import { dispatchAfcOrRevealCommand } from "./gateway-afc-and-reveal-command.js";
 import { dispatchEconomicBuildOrRefineryCommand } from "./gateway-refinery-command.js";
@@ -1424,13 +1424,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
           .markResolved(event.commandId, Date.now())
           .catch((error) => app.log.error({ err: error, commandId: event.commandId }, "failed to persist resolved command"));
         if (event.actionType === "EXPAND" && event.attackerWon) {
-          queueOrSendSessionPayload(socket, {
-            type: "FRONTIER_RESULT",
-            commandId: event.commandId,
-            actionType: event.actionType,
-            origin: { x: event.originX, y: event.originY },
-            target: { x: event.targetX, y: event.targetY }
-          });
+          queueOrSendSessionPayload(socket, frontierResultPayload(event));
           continue;
         }
         sendCombatResolvedPayload(event, sessionsBySocket.get(socket)?.playerId, (payload) => queueOrSendSessionPayload(socket, payload));
