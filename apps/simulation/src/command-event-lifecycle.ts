@@ -75,6 +75,8 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   "envoy-contact-expire:",
   // Worldbreaker Shot target look expiry flush (sovereign-siege-engine-strike/worldbreaker-reveal.ts).
   "worldbreaker-shot-expire:",
+  // The look every other House gets at the engine that fired (one id per House).
+  "worldbreaker-engine-reveal:",
   // Reach-border follow-ups (runtime-reach-border-apply.ts, runtime-reach-contested-flush.ts)
   // and the muster ticker (runtime-muster-tick/). Each wraps the id of whatever caused it, so
   // a client only ever resubmits the inner id, never one of these. With 60 AI Houses they were

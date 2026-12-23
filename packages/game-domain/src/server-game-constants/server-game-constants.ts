@@ -266,6 +266,8 @@ export const SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS = 2_900;
  */
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_RADIUS = 3;
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS = 5 * 60_000;
+/** Every other House sees the engine that fired, this far (Chebyshev) around it, for the same time (owner ask 2026-12-23). */
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ENGINE_REVEAL_RADIUS = 1;
 export const AEGIS_DOME_PROTECTION_RADIUS = 25;
 export const AEGIS_LOCK_COOLDOWN_MS = 60 * 60_000;
 export const AEGIS_LOCK_DURATION_MS = 15 * 60_000;

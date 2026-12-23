@@ -47,6 +47,7 @@ describe("Towns list focus column", () => {
     const html = townsFocusCellHtml("4,2", s({ growthPaused: true }));
     expect(html).toMatch(/v2lf-paused" data-v2-towns-focus="4,2" data-focus="GROWTH"/);
     expect(html).toContain("Growth is paused here");
+    expect(townsFocusCellHtml("4,2", s({ growthPaused: true, growthEnded: true }))).toContain("ended here by a Worldbreaker Shot");
     expect(townsFocusCellHtml("4,2", s())).not.toContain("v2lf-paused");
   });
 

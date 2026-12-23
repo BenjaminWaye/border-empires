@@ -21,7 +21,7 @@ describe("worldbreakerBlastTile", () => {
 
   it("leaves a survivor the rest of its population at its new tier", () => {
     const outcome = worldbreakerBlastTile(tile({ town: { type: "MARKET", populationTier: "METROPOLIS", population: 5_050_000 } }), LOSS);
-    expect(outcome.tile.town).toMatchObject({ population: 50_000, populationTier: "TOWN" });
+    expect(outcome.tile.town).toMatchObject({ population: 50_000, populationTier: "TOWN", populationGrowthPerMinute: 0, growthEndedByWorldbreaker: true });
     expect(outcome.town?.destroyed).toBe(false);
   });
 

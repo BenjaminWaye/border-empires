@@ -35,7 +35,7 @@ const focusView = (state: Pick<ClientState, "tiles" | "me">, rows: readonly Town
     const town = state.tiles.get(key)?.town;
     if (!town || !row.garrisoned) continue;
     const selected = selectedTownFocus(key);
-    byKey.set(key, { active: shownTownFocus(town), growthPaused: isTownGrowthPaused(town, { explainUnfed: true, nowMs }), lockedInMs: townFocusLockedInMs(town, nowMs), ...(selected ? { selected } : {}) });
+    byKey.set(key, { active: shownTownFocus(town), growthPaused: isTownGrowthPaused(town, { explainUnfed: true, nowMs }), ...(town.growthEndedByWorldbreaker ? { growthEnded: true } : {}), lockedInMs: townFocusLockedInMs(town, nowMs), ...(selected ? { selected } : {}) });
   }
   // A change locks until the next refill, the same moment for every town (optimisticTownFocus).
   const lockForMs = state.me ? Math.max(0, nextManpowerRefillAtMs(state.me, nowMs) - nowMs) : undefined;

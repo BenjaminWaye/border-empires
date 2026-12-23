@@ -90,6 +90,10 @@ describe("townNameplateFor growth mark", () => {
     expect(townNameplateFor(settlement, "me", 0)).toMatchObject({ status: undefined, growth: "paused" });
   });
 
+  it("marks a town whose growth a Worldbreaker Shot ended as not growing", () => {
+    expect(townNameplateFor(tile({ town: town({ growthEndedByWorldbreaker: true }) }), "me", 0)).toMatchObject({ growth: "paused" });
+  });
+
   it("never marks a rival town", () => {
     expect(townNameplateFor(tile({ ownerId: "rival" }), "me", 0)?.growth).toBeUndefined();
   });

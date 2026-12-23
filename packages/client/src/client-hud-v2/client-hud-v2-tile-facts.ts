@@ -135,7 +135,7 @@ export type TownGrowth = { rate: string; eta: string; paused: boolean };
 export const townGrowth = (town: NonNullable<Tile["town"]>, nowMs: number = Date.now()): TownGrowth | undefined => {
   if (ownTownGrowthRatePending(town)) return undefined;
   const paused = isTownGrowthPaused(town, { explainUnfed: true, nowMs });
-  return { rate: paused ? "Paused" : populationPerMinuteLabel(town.populationGrowthPerMinute ?? 0), eta: townNextGrowthEtaLabel(town, { explainUnfed: true, nowMs }), paused };
+  return { rate: town.growthEndedByWorldbreaker ? "Ended" : paused ? "Paused" : populationPerMinuteLabel(town.populationGrowthPerMinute ?? 0), eta: townNextGrowthEtaLabel(town, { explainUnfed: true, nowMs }), paused };
 };
 
 const townFacts = (tile: Tile, mine: boolean, nowMs: number): TileFact[] => {
@@ -158,7 +158,7 @@ const townFacts = (tile: Tile, mine: boolean, nowMs: number): TileFact[] => {
     else facts.push({ label: "Food", value: "Unfed", tone: "warn" });
   }
   const growth = mine && tile.ownershipState === "SETTLED" ? townGrowth(town, nowMs) : undefined;
-  if (growth) facts.push(growth.paused ? { label: "Growth", value: "Paused", tone: "warn" } : { label: "Growth", value: growth.rate });
+  if (growth) facts.push(growth.paused ? { label: "Growth", value: growth.rate, tone: "warn" } : { label: "Growth", value: growth.rate });
   return facts;
 };
 

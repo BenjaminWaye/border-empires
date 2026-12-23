@@ -53,6 +53,8 @@ export type TownFocusCard = {
   growthLabel: string;
   /** True while the town cannot grow (unfed, war, capture shock): only Coin and manpower change. */
   growthPaused: boolean;
+  /** A Worldbreaker Shot ended this town's growth for the rest of the season. */
+  growthEnded?: boolean;
   /** True when the town is unfed: it earns no Coin and does not grow, whatever its focus. */
   unfed: boolean;
 };
@@ -155,7 +157,7 @@ export const townFocusCard = (townTile: Tile, playerId: string, baseRegenPerMinu
   const growthNow = paused ? 0 : town.populationGrowthPerMinute ?? 0;
   const remaining = milestone ? Math.max(0, milestone.targetPopulation - town.population) : 0;
   const growthStat = (focus: TownFocus): TownFocusStat => {
-    if (!milestone || growthNow <= 0) return { value: paused ? "Paused" : milestone ? "—" : "Max", delta: "", change: 0, tone: "same" };
+    if (!milestone || growthNow <= 0) return { value: town.growthEndedByWorldbreaker ? "Ended" : paused ? "Paused" : milestone ? "—" : "Max", delta: "", change: 0, tone: "same" };
     const baseRate = growthNow / activeMult.growth;
     const minutes = remaining / (baseRate * TOWN_FOCUS_MULTIPLIERS[focus].growth);
     const balancedMinutes = remaining / baseRate;
@@ -191,6 +193,7 @@ export const townFocusCard = (townTile: Tile, playerId: string, baseRegenPerMinu
     lockedInMs: townFocusLockedInMs(town, nowMs),
     growthLabel: milestone ? `To ${milestone.label}` : "Growth",
     growthPaused: paused,
+    ...(town.growthEndedByWorldbreaker ? { growthEnded: true } : {}),
     unfed: town.isFed === false
   };
 };

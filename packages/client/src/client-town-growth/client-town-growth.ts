@@ -53,7 +53,9 @@ const activeUntil = (until: number | undefined, nowMs: number): until is number 
 export const townGrowthBlocker = (
   town: NonNullable<Tile["town"]>,
   nowMs = Date.now()
-): "Recently captured" | "Nearby war" | undefined => {
+): "Worldbreaker Shot" | "Recently captured" | "Nearby war" | undefined => {
+  // Permanent, so it outranks the timed pauses.
+  if (town.growthEndedByWorldbreaker) return "Worldbreaker Shot";
   if (activeUntil(town.captureShockUntil, nowMs)) return "Recently captured";
   if (activeUntil(town.nearbyWarPausedUntil, nowMs)) return "Nearby war";
   const label = town.growthModifiers?.find((modifier) => modifier.deltaPerMinute < 0)?.label;
@@ -165,6 +167,7 @@ export const townNextGrowthEtaLabel = (town: NonNullable<Tile["town"]>, options?
   const milestone = townNextPopulationMilestone(town);
   if (!milestone) return "Max tier reached";
   const growth = town.populationGrowthPerMinute ?? 0;
+  if (town.growthEndedByWorldbreaker && town.population < milestone.targetPopulation) return `${milestone.label} out of reach: growth ended by a Worldbreaker Shot`;
   if (isTownGrowthPaused(town, options)) {
     const pauseReason = townGrowthPauseReason(town, options);
     return pauseReason ? `${milestone.label} growth paused (${pauseReason})` : `${milestone.label} growth paused`;

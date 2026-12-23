@@ -59,4 +59,10 @@ describe("buildTownSummary — population growth rate", () => {
     expect(summary?.growthModifiers).toEqual([expect.objectContaining({ label: "Nearby war" })]);
     expect(summary?.growthModifiers?.[0]?.deltaPerMinute).toBeLessThan(0);
   });
+
+  it("reports 0 growth and carries the flag for a town a Worldbreaker Shot hit", () => {
+    const summary = summarize(townTile({ populationGrowthPerMinute: 3.21, growthEndedByWorldbreaker: true }));
+    expect(summary).toMatchObject({ populationGrowthPerMinute: 0, growthEndedByWorldbreaker: true });
+    expect(summary?.growthModifiers).toBeUndefined();
+  });
 });

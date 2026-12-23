@@ -76,7 +76,7 @@ export const townNameplateFor = (
   const growth: TownNameplateGrowth | undefined = population === undefined
     ? undefined
     : status === "ungarrisoned" || status === "unfed" || status === "war" || status === "captured" || tile.town?.isFed === false ||
-        (own && tile.town !== undefined && ["Nearby war", "Recently captured"].includes(townGrowthBlocker(tile.town, nowMs) ?? ""))
+        (own && tile.town !== undefined && townGrowthBlocker(tile.town, nowMs) !== undefined)
       ? "paused"
       : (tile.town?.populationGrowthPerMinute ?? 0) > GROWTH_EPSILON ? "growing" : undefined;
   return {

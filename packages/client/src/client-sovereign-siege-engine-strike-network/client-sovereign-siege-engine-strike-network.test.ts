@@ -24,8 +24,10 @@ describe("Worldbreaker Shot announcement", () => {
     const state = createInitialState();
     const feed: string[] = [];
     const scheduled: Array<{ delayMs: number }> = [];
+    let flickers = 0;
     applySovereignSiegeEngineStrikeAnnouncement(announcement, {
       state,
+      playScreenFlicker: () => { flickers += 1; },
       appendFeedEntry: (entry) => feed.push(entry.text),
       requestViewRefresh: () => {},
       schedule: (_task, delayMs) => scheduled.push({ delayMs })
@@ -38,7 +40,8 @@ describe("Worldbreaker Shot announcement", () => {
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0]!.delayMs).toBeGreaterThan(WORLDBREAKER_IMPACT_SEC * 1000);
     // A replay of the same broadcast plays nothing twice.
-    applySovereignSiegeEngineStrikeAnnouncement(announcement, { state, appendFeedEntry: () => {}, requestViewRefresh: () => {}, schedule: () => scheduled.push({ delayMs: 0 }) });
+    applySovereignSiegeEngineStrikeAnnouncement(announcement, { state, appendFeedEntry: () => {}, requestViewRefresh: () => {}, schedule: () => scheduled.push({ delayMs: 0 }), playScreenFlicker: () => { flickers += 1; } });
+    expect(flickers).toBe(1);
     expect(state.sovereignSiegeEngineStrikeFxQueue).toHaveLength(1);
     expect(scheduled).toHaveLength(1);
   });
