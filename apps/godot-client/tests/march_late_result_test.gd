@@ -99,3 +99,9 @@ static func _claims(check: Callable) -> void:
 	desk.delta({P._at(4, 5): _reached()})
 	check.call(desk.log_line() == "March complete · Took (6, 5). +1 tile · 1 town taken · −10 manpower", "a landed claim counts and holds nothing up: %s" % desk.log_line())
 	desk.done()
+	# Launched from its own flag tile, a step names no flag; that flag is gone when it lands, and the march isn't its.
+	desk = _desk({"musterOrigin": null, "origin": {"x": 20, "y": 20}}, 60000.0)
+	desk.session.raw.emit("FRONTIER_RESULT", {"commandId": P._strike(1, 6)["commandId"], "actionType": "EXPAND", "origin": {"x": 20, "y": 20}, "target": {"x": 6, "y": 5}, "manpowerDelta": -10.0})
+	desk.delta({P._at(4, 5): _reached()})
+	check.call(desk.log_line() == "March complete · Took (6, 5).", "another flag's claim is never guessed into a march: %s" % desk.log_line())
+	desk.done()

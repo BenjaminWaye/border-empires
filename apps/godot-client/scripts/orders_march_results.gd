@@ -113,12 +113,12 @@ func _prize(index: int) -> Dictionary:
 	return {"ownerId": String(tile.get("ownerId", "")), "town": tile.get("town"), "afc": tile.get("afc")}
 
 
-## marchFlagForStrike: the flag its start named, else the launch tile when a
-## flag of ours stands there (a step with no travel), else our only marching
-## flag; -1 when none is sure.
+## marchFlagForStrike: the flag its start named, else its launch tile (a step
+## with no travel launches from the flag). With no start seen, the launch tile
+## when a flag of ours stands there, else our only marching flag; -1 when none is sure.
 func _flag_for(body: Dictionary, start: Dictionary) -> int:
-	if int(start.get("flag", -1)) >= 0:
-		return int(start["flag"])
+	if not start.is_empty():
+		return int(start["flag"]) if int(start["flag"]) >= 0 else int(start["launch"])
 	var origin := state.index_of(body.get("origin"))
 	if not _own_muster(origin).is_empty():
 		return origin

@@ -96,6 +96,20 @@ describe("a march's summary over the real network path", () => {
     expect(state.feed[0]).toMatchObject({ text: "Took (8, 5). +1 tile · −10 manpower" });
   });
 
+  it("never guesses the march of a claim launched from its own flag tile, which names no flag", () => {
+    const { state, ws } = setup();
+    state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 8, 5) }));
+    state.tiles.set("20,20", owned(20, 20, { ownershipState: "SETTLED", muster: flagOf("ADVANCE") }));
+    const commandId = stepId({ x: 21, y: 20 });
+    const origin = { x: 20, y: 20 };
+    const target = { x: 21, y: 20 };
+    send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin, target, resolvesAt: later() });
+    flagUpdate(ws, origin, undefined); // disbanded before its claim lands
+    claimed(ws, commandId, origin, target);
+    flagUpdate(ws, { x: 4, y: 5 }, reached(8, 5));
+    expect(state.feed[0]).toMatchObject({ text: "Took (8, 5)." });
+  });
+
   it("drops a step resolving after its march was cancelled instead of crediting another flag", () => {
     const { state, ws } = setup();
     state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 8, 5) }));

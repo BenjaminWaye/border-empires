@@ -55,14 +55,13 @@ const isMarchingFlag = (state: TallyState, key: string): boolean => {
 };
 
 /**
- * The flag a MARCH strike came from: the one its start message named, else `knownFlagKey` (a step with no travel
- * time launches from the flag tile, which names it). With neither, only a player with exactly one marching flag
- * can be sure; otherwise the strike is not counted.
+ * The flag a MARCH strike came from: the one its start message named, else its launch tile (a step with no travel
+ * time launches from the flag tile). With no start seen, `knownFlagKey`; with neither, only a player with exactly
+ * one marching flag can be sure, otherwise the strike is not counted.
  */
 const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, start: MarchStrikeStart | undefined): string | undefined => {
-  const named = start?.flagKey ?? knownFlagKey;
+  const named = start?.flagKey ?? start?.launchKey ?? knownFlagKey;
   if (named !== undefined) return named;
-  if (start?.launchKey !== undefined && isMarchingFlag(state, start.launchKey)) return start.launchKey;
   let only: string | undefined;
   for (const [key, tile] of state.tiles) {
     if (tile.muster?.ownerId !== state.me || tile.muster.mode !== "MARCH") continue;
