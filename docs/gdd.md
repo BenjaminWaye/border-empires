@@ -333,6 +333,14 @@ product, including paid Houses.
   these looks the account lacks, at most two per contest; an account's first
   waystation after launch always gives one. AI Houses never get one.
   Details: [`cosmetics.md`](cosmetics.md#found-in-waystations).
+- **Set skins, Void Legion first** (owner decision, 2026-12-23). A set skin
+  is one themed look across everything rivals see of a House: its muster
+  standard, ancillaries and buildings (towns, forts, harbours), with
+  silhouettes unchanged and the House colour where it is today. The first is
+  the Void Legion (matte black, gunmetal, aether-cyan light; no gold), sold
+  only as a whole set for USD 7.99. Its pieces can also be found in
+  waystations, and finding every piece owns the set.
+  Details: [`cosmetics.md`](cosmetics.md#set-skins).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects
   the money but does not file sales tax or VAT for the owner; registration and
