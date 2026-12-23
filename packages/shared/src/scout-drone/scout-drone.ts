@@ -63,6 +63,7 @@ export type ScoutDroneFlight = {
   blockedAtY?: number;
 };
 
+/** What a flight found on ground the player had not explored before; anything on ground explored earlier doesn't count. */
 export type ScoutReportFindings = {
   towns: number;
   docks: number;

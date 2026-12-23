@@ -111,6 +111,10 @@ to hunt for what changed. On landing the drone files a report.
   Planetary Defense (6 tiles)."*
 - Each line can be tapped to move the camera there. A town or dock line
   offers its next action, such as *"Expand To path: 5 tiles, 50 MP"*.
+  Owner, 2026-12-23 (Playtest Run 7): the report and the pops in flight count only finds on ground the player had
+  not explored before the flight, and that the drone could see (mountains and forest block its sight as they do any other).
+  Flying over the same ground again finds nothing. A known House is still listed when more of its land turns up on
+  new ground.
   Built (2026-11-20): the report carries `sites`, up to 24 tiles per find
   group, and each find in the Chronicle row is a link that moves the camera
   to it and rings its tiles for 8 s on both map renderers
