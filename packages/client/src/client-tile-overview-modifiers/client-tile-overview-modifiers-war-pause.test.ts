@@ -59,4 +59,11 @@ describe("tileOverviewModifiersForTile — nearby-war pause timer", () => {
     );
     expect(rows).toHaveLength(1);
   });
+
+  it("shows only the Worldbreaker row on a town whose growth it ended", () => {
+    const tile = warPausedTownTile([{ label: "Nearby war", deltaPerMinute: -12 }]);
+    tile.town!.growthEndedByWorldbreaker = true;
+    const rows = tileOverviewModifiersForTile(tile).filter((row) => row.effect.includes("population growth"));
+    expect(rows).toEqual([{ reason: "Worldbreaker Shot", effect: "population growth ended for the rest of the season", tone: "negative" }]);
+  });
 });

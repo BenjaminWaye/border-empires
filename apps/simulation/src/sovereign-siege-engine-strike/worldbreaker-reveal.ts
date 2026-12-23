@@ -13,6 +13,8 @@ export type WorldbreakerRevealInput = Pick<
 > & {
   /** Saves a tile in sight to the viewer's fog memory now, not only when it leaves sight. */
   rememberTile?: (viewerId: string, tileKey: string) => void;
+  /** An engine landed a shot: every player keeps it in fog from now on (fired-siege-engines.ts). */
+  noteFiredEngine?: (tileKey: string) => void;
 };
 
 /**
@@ -57,8 +59,8 @@ export const grantWorldbreakerReveal = (
  * after impact, so they see it charge and know where to strike back. After
  * that it stays on their map in fog, as last seen, for the rest of the game:
  * the fog memory (remembered-tiles-store.ts) is saved in snapshots and never
- * evicts it. It is remembered at once, so a restart during the look, which
- * ends it without a leave edge, does not lose it. Same
+ * evicts it. fired-siege-engines.ts puts it back for anyone missing it (late
+ * joiners, a crash or restart). Same
  * temporary mechanism as the shooter's look, one entry per House; kept if the
  * shot fizzles, since the whole world was already told of it.
  */

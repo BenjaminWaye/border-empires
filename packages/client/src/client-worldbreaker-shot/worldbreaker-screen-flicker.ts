@@ -6,16 +6,17 @@ import { WORLDBREAKER_IMPACT_SEC } from "./worldbreaker-shot-timeline.js";
 // player gets it, wherever they are looking. It is one page overlay, so it
 // covers the map in both renderers and the HUD.
 //
-// Photosensitivity: never more than three flashes in any one second (WCAG
-// 2.3.1), and with reduced motion only a single soft fade.
+// Photosensitivity: this overlay stays at two flashes in any one second, below
+// the three WCAG 2.3.1 allows, to leave room for the blast's own flash on the
+// map at impact. With reduced motion it is a single soft fade.
 
 /** Flash starts (ms after impact) and peak opacities. */
 export const FLICKER_FLASHES: ReadonlyArray<{ readonly atMs: number; readonly peak: number }> = [
   { atMs: 0, peak: 0.8 },
-  { atMs: 420, peak: 0.5 },
-  { atMs: 840, peak: 0.36 },
-  { atMs: 1_260, peak: 0.24 },
-  { atMs: 1_680, peak: 0.14 }
+  { atMs: 510, peak: 0.5 },
+  { atMs: 1_020, peak: 0.36 },
+  { atMs: 1_530, peak: 0.24 },
+  { atMs: 2_040, peak: 0.14 }
 ];
 const RISE_MS = 50;
 const FALL_MS = 300;

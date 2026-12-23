@@ -1926,7 +1926,7 @@ export class SimulationRuntime {
     };
   }
 
-  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ ...this.fog, players: this.state.players, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
+  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ ...this.fog, tiles: this.state.tiles, players: this.state.players, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
   exportSnapshotSections(): SimulationSnapshotSections {
     return snapshotSectionsForRuntime(this.exportContext());
   }
@@ -2701,7 +2701,7 @@ export class SimulationRuntime {
       players: this.state.players,
       tiles: this.state.tiles, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,
       now: this.now, scheduleAfter: (delayMs, task) => this.scheduleAfter(delayMs, task),
-      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => ({ ...this.watchtowerRevealContext(), rememberTile: (viewerId, tileKey) => rememberTileInSight(this.fog.rememberedTiles, this.state, viewerId, tileKey) }),
+      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => ({ ...this.watchtowerRevealContext(), rememberTile: (viewerId, tileKey) => rememberTileInSight(this.fog.rememberedTiles, this.state, viewerId, tileKey), noteFiredEngine: (tileKey) => this.fog.firedSiegeEngines.note(tileKey) }),
       ownedLandWithinRange: (playerId, x, y, range) => this.ownedLandWithinRange(playerId, x, y, range),
       pickReadyOwnedObservatoryForTarget: (playerId, targetX, targetY, now) => this.observatoryShots.pickForTarget(playerId, targetX, targetY, now),
       spendObservatoryShot: (tileKey, now, commandId, playerId) => this.observatoryShots.spend(tileKey, now, commandId, playerId),

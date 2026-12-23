@@ -5,6 +5,7 @@ import type { RecoveredSimulationState } from "../event-recovery/event-recovery.
 import type { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
 import type { PlanetaryDefenseCamps } from "../planetary-defense-camps/camp-runtime.js";
 import type { LostTile } from "../lost-tile-memory/lost-tile-memory.js";
+import { FiredSiegeEngines } from "../sovereign-siege-engine-strike/fired-siege-engines.js";
 import { RememberedTilesStore } from "../remembered-tiles/remembered-tiles-store.js";
 import type { RememberedTileWire } from "@border-empires/sim-protocol";
 import type { DomainTileState } from "@border-empires/game-domain";
@@ -34,13 +35,15 @@ export type FogMemory = {
 };
 /** Built per reply in runtime-subscribe-stamp.ts; re-exported for runtime.ts, which is over the file-line cap. */
 export { fogMemoryForPlayer } from "./runtime-subscribe-stamp.js";
+export { rememberTileInSight } from "../remembered-tiles/remember-tile-in-sight.js";
 
 /** Per-player fog memory, saved in snapshots: which tiles were explored (explored-tiles-store.ts) and what stood on them (remembered-tiles-store.ts). */
-export type RuntimeFogMemoryStores = { exploredTiles: ExploredTilesStore; rememberedTiles: RememberedTilesStore };
+export type RuntimeFogMemoryStores = { exploredTiles: ExploredTilesStore; rememberedTiles: RememberedTilesStore; firedSiegeEngines: FiredSiegeEngines };
 
 export const createRuntimeFogMemoryStores = (): RuntimeFogMemoryStores => ({
   exploredTiles: new ExploredTilesStore(WORLD_WIDTH, WORLD_HEIGHT),
-  rememberedTiles: new RememberedTilesStore()
+  rememberedTiles: new RememberedTilesStore(),
+  firedSiegeEngines: new FiredSiegeEngines()
 });
 
 /**
@@ -58,19 +61,7 @@ export const rememberingCoverageEdge = (deps: {
   deps.next(viewerId, tileKey, entered);
 };
 
-/** Remembers a tile a human viewer can see right now (RememberedTilesStore.rememberInSight). AI Houses keep no fog memory. */
-export const rememberTileInSight = (
-  rememberedTiles: Pick<RememberedTilesStore, "rememberInSight">,
-  state: { tiles: ReadonlyMap<string, DomainTileState>; players: ReadonlyMap<string, { isAi?: boolean | undefined }> },
-  viewerId: string,
-  tileKey: string
-): void => {
-  const viewer = state.players.get(viewerId);
-  const tile = state.tiles.get(tileKey);
-  if (viewer && tile && !isAiControlledActor(viewerId, viewer.isAi)) rememberedTiles.rememberInSight(viewerId, tile);
-};
-
-export type RuntimeSnapshotSidecars = RuntimeFogMemoryStores & {
+export type RuntimeSnapshotSidecars = Omit<RuntimeFogMemoryStores, "firedSiegeEngines"> & {
   spawnPlacementIndex: SpawnPlacementIndex;
   planetaryDefenseCamps: Pick<PlanetaryDefenseCamps, "restorePlannerState" | "exportPlannerState">;
 };

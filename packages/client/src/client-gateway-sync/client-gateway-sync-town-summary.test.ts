@@ -1,3 +1,4 @@
+import { isRenderableTownSummary } from "./client-gateway-sync-town-summary.js";
 // Town-summary gateway-sync tests, split out of client-gateway-sync.test.ts
 // to keep that file under the repo's 500-line cap.
 import { describe, expect, it } from "vitest";
@@ -52,6 +53,13 @@ const createDeps = (overrides?: { me?: string; mods?: { income?: number }; realM
 };
 
 describe("client gateway sync — town summaries", () => {
+  // A Worldbreaker Shot can leave a few hundred people who never grow back: dropping the summary would freeze the old one forever.
+  it("accepts a tiny town only when a Worldbreaker Shot ended its growth", () => {
+    const tiny = { type: "MARKET", populationTier: "TOWN", population: 300, maxPopulation: 10_000_000 } as const;
+    expect(isRenderableTownSummary(tiny)).toBe(false);
+    expect(isRenderableTownSummary({ ...tiny, growthEndedByWorldbreaker: true })).toBe(true);
+  });
+
   it("accepts town summaries once population clears the renderable threshold", () => {
     // The old behavior rejected any town summary missing owner-only economy
     // fields, which silently dropped foreign towns under satellite reveal.

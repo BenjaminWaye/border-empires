@@ -130,6 +130,7 @@ function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, p
   const cooldownUntil = impactAt + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS;
   const stamped: DomainTileState = { ...anchor, economicStructure: { ...anchor.economicStructure, bombardCooldownUntil: cooldownUntil } };
   context.replaceTileState(anchorKey, stamped, command.commandId);
+  context.worldbreakerRevealContext?.().noteFiredEngine?.(anchorKey);
   context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [context.tileDeltaFromState(stamped)] });
   context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, cooldownUntil);
   for (const victimId of result.victimIds) {

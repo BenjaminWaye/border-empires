@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS } from "@border-empires/game-domain";
+import { capturedTownAftermath } from "../runtime-capture-aftermath.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 
@@ -70,5 +71,10 @@ describe("Worldbreaker Shot ends a surviving town's growth", () => {
     const restarted = new SimulationRuntime({ now: () => now.value, initialPlayers: players(), initialState: sections.initialState });
     growFor(restarted, now);
     expect(townAt(restarted, 50).population).toBe(after.population);
+  });
+
+  it("stays ended when the town is captured", () => {
+    const hit = { type: "MARKET", populationTier: "GREAT_CITY", population: 1_000_000, maxPopulation: 10_000_000, growthEndedByWorldbreaker: true } as const;
+    expect(capturedTownAftermath(hit, "player-2", "player-3", 1_000).town?.growthEndedByWorldbreaker).toBe(true);
   });
 });

@@ -12,9 +12,9 @@ afterEach(() => {
 });
 
 describe("Worldbreaker Shot screen flicker", () => {
-  it("never flashes more than three times in any one second", () => {
+  it("never flashes more than twice in any one second", () => {
     for (const { atMs } of FLICKER_FLASHES) {
-      expect(FLICKER_FLASHES.filter((flash) => flash.atMs >= atMs && flash.atMs < atMs + 1_000).length).toBeLessThanOrEqual(3);
+      expect(FLICKER_FLASHES.filter((flash) => flash.atMs >= atMs && flash.atMs < atMs + 1_000).length).toBeLessThanOrEqual(2);
     }
   });
 

@@ -166,4 +166,24 @@ describe("Worldbreaker Shot reveal", () => {
     expect(remembersEngine(runtime)).toBe(true);
     expect(remembersEngine(await reboot())).toBe(true);
   });
+
+  // Review of #3374: a late joiner, a crash replayed past the last checkpoint, or a restart during a later look
+  // all leave a player without the memory; the engine's own saved cooldown stamp restores it.
+  it("shows a fired engine to a player who never had it in memory, but not one that has not fired", async () => {
+    const now = { value: 1_000 };
+    const { runtime, fire, land } = buildRuntime(now);
+    const bootLateJoiner = async (): Promise<SimulationRuntime> => {
+      const { rememberedTiles: _lost, exploredTiles: _unexplored, players: _joinedEarlier, ...initialState } = (await runtime.exportSnapshotSectionsAsync(async () => {})).initialState;
+      return new SimulationRuntime({ now: () => now.value, initialPlayers: new Map([["late", buildPlayer("late", {})]]) as never, initialState });
+    };
+    const engineIn = (from: SimulationRuntime): boolean => from.fogMemoryFor("late").rememberedTiles.some((t) => t.x === 0 && t.y === 0);
+    expect(engineIn(await bootLateJoiner())).toBe(false);
+    await fire("strike", 50, 50);
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    const rebooted = await bootLateJoiner();
+    expect(engineIn(rebooted)).toBe(true);
+    // The client only paints remembered tiles on explored ground.
+    expect(rebooted.fogMemoryFor("late").exploredTiles).toBeDefined();
+  });
 });
