@@ -1,5 +1,15 @@
 [
  {
+  "createdAt": 1798015053396,
+  "introducedIn": "2026.12.23",
+  "title": "March results count the last strike",
+  "why": "A march's summary could close before its last strike's result arrived, leaving out that tile, its manpower or a town.",
+  "changes": [
+   "A march waits a moment for a result still on its way",
+   "Towns and AFCs taken on a march are always counted"
+  ]
+ },
+ {
   "createdAt": 1797977242999,
   "introducedIn": "2026.12.22",
   "title": "Losing your last AFC names the real price",
@@ -301,33 +311,6 @@
   "why": "The Border Empires desktop app, still in testing, could only sign in with email and password.",
   "changes": [
    "A sign-in page lets the desktop app sign in with Google, Twitch or Discord through your browser. Nothing changes in the web game."
-  ]
- },
- {
-  "createdAt": 1797492769310,
-  "introducedIn": "2026.12.17",
-  "title": "Tapping your land clears a rival's dead reach",
-  "why": "Your own land could keep reading \"Inside <House> Reach\" days after that House's Relay Beacon was razed, and tapping the tile never corrected it.",
-  "changes": [
-   "Opening a tile now takes its reach owner from the server, so a rival's reach that no longer covers it drops off the tile menu and the map hatch"
-  ]
- },
- {
-  "introducedIn": "2026.12.16",
-  "title": "Mustering troops stay behind the flag",
-  "why": "On the 3D map, troops gathering at a muster flag were drawn on top of the banner and plinth, even when they stood behind them.",
-  "changes": [
-   "Troops behind a muster flag are now hidden by its banner and plinth"
-  ],
-  "createdAt": 1797460541588
- },
- {
-  "introducedIn": "2026.12.16",
-  "createdAt": 1797460506470,
-  "title": "Log Out always in view",
-  "why": "New Settings buttons pushed Log Out off the bottom of the menu.",
-  "changes": [
-   "Log Out stays pinned to the bottom of Settings"
   ]
  }
 ]
