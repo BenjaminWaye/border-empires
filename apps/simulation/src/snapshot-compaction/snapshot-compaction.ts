@@ -59,7 +59,8 @@ const MUTABLE_TILE_FIELDS = [
   // the site reloads dormant and pays its one-shot reward again (a since-removed
   // boot sweep re-rolled +1000 manpower per deploy this way). The retired
   // `watchtower` field is no longer listed: a stored overlay that still has it
-  // is ignored on load (retired-tile-fields.ts).
+  // is ignored on load, because applyOverlayToBaseline copies only the fields
+  // listed here (the stored baseline itself is cleaned by retired-tile-fields.ts).
   "waystation",
   // Player/runtime state with no worldgen value: without these a restart
   // silently deleted muster flags (and the manpower staged in them) and
