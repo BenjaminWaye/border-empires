@@ -26,7 +26,9 @@ import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom,
  * a town/structure/dock and REMEMBERED_RESOURCES_PER_PLAYER_MAX resource-only
  * tiles, each oldest capture first, so a sweep over farmland cannot push out
  * towns. Across all players at most REMEMBERED_TILES_TOTAL_MAX, evicting from
- * the largest memory. Every eviction counts in rememberedTilesEvictedTotal().
+ * the largest memory. A Sovereign Siege Engine is passed over by both caps while
+ * anything else can go: once it has fired, every House keeps it on the map in
+ * fog for the rest of the game (worldbreaker-reveal.ts). Every eviction counts in rememberedTilesEvictedTotal().
  * `retainOnly` drops ids that are no longer players at every snapshot export.
  */
 export const REMEMBERED_STRUCTURES_PER_PLAYER_MAX = 1_000;
@@ -52,6 +54,9 @@ type PendingLeave = { playerId: string; tileKey: string; record: RememberedTileR
 
 // Transient markers are not "something standing there": never kept, and a tile with only these is not remembered.
 const TRANSIENT_OVERLAYS: ReadonlySet<string> = new Set(["muster", "sabotage"]);
+
+/** Never evicted while anything else can be (few exist: Great Projects are one per world). */
+const isPinned = (record: RememberedTileRecord): boolean => record.economicStructure?.type === "SOVEREIGN_SIEGE_ENGINE";
 
 let evictedTotal = 0;
 /** Process-wide count of remembered tiles dropped by a cap (logged at every checkpoint). */
@@ -154,6 +159,14 @@ export class RememberedTilesStore {
     }
   }
 
+  /**
+   * Remembers a tile that is still in sight, so the memory survives even if the sight is lost without a leave edge
+   * (a temporary look ended by a restart). The leave edge later replaces it with what was last seen. Human viewers only.
+   */
+  rememberInSight(playerId: string, tile: DomainTileState): void {
+    if (hasRememberableContent(tile)) this.put(playerId, `${tile.x},${tile.y}`, recordFrom(tile));
+  }
+
   /** Commits staged leaves. Runs at the end of the operation that staged them, and before every read. */
   flush(): void {
     this.flushScheduled = false;
@@ -231,7 +244,13 @@ export class RememberedTilesStore {
   }
 
   private evictOldest(memory: PlayerMemory, kind: Kind): void {
-    const oldest = memory[kind].keys().next().value;
+    let oldest: string | undefined;
+    for (const [tileKey, record] of memory[kind]) {
+      oldest ??= tileKey; // everything pinned: the cap still holds
+      if (isPinned(record)) continue;
+      oldest = tileKey;
+      break;
+    }
     if (oldest === undefined) return;
     memory[kind].delete(oldest);
     this.total -= 1;

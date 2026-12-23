@@ -93,6 +93,7 @@ describe("tile fact strip", () => {
     expect(townGrowth(growing, 0)?.eta).toMatch(/^City in ~/);
     const unfed = { ...growing, isFed: false };
     expect(townGrowth(unfed, 0)?.paused).toBe(true);
+    expect(townGrowth({ ...growing, growthEndedByWorldbreaker: true }, 0)).toMatchObject({ rate: "Ended", paused: true });
     expect(townGrowth({ ...growing, populationGrowthPerMinute: undefined } as unknown as NonNullable<Tile["town"]>, 0)).toBeUndefined();
   });
 

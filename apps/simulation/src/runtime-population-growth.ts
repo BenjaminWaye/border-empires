@@ -71,6 +71,7 @@ export function tickPopulationGrowth(input: {
   townsSkippedCaptureShock: number;
   townsSkippedUnfed: number;
   townsSkippedLogisticCap: number;
+  townsSkippedWorldbreaker: number;
   playersSkippedNoFedTowns: number;
   playerDiag: Map<string, { grown: number; stalledFood: number; war: number; shock: number; unfed: number; logisticCap: number; totalTowns: number }>;
 } {
@@ -90,6 +91,7 @@ export function tickPopulationGrowth(input: {
   let townsSkippedCaptureShock = 0;
   let townsSkippedUnfed = 0;
   let townsSkippedLogisticCap = 0;
+  let townsSkippedWorldbreaker = 0;
   let playersSkippedNoFedTowns = 0;
   const playerDiag = new Map<string, { grown: number; stalledFood: number; war: number; shock: number; unfed: number; logisticCap: number; totalTowns: number }>();
   const attackCoords: number[] = [];
@@ -211,6 +213,11 @@ export function tickPopulationGrowth(input: {
         if (!biotaShifted) input.invalidateEconomyCachesForPlayer(player.id);
         biotaShifted = true;
         recordTileDelta(tileKey, { ...tile, town });
+      }
+      // Hit by a Worldbreaker Shot: never grows again this season (worldbreaker-blast.ts).
+      if (town.growthEndedByWorldbreaker) {
+        townsSkippedWorldbreaker += 1;
+        continue;
       }
       if (typeof town.captureShockUntil === "number" && town.captureShockUntil > input.nowMs) {
         pDiag.shock += 1;
@@ -335,6 +342,7 @@ export function tickPopulationGrowth(input: {
     townsSkippedCaptureShock,
     townsSkippedUnfed,
     townsSkippedLogisticCap,
+    townsSkippedWorldbreaker,
     playersSkippedNoFedTowns,
     playerDiag
   };

@@ -33,7 +33,8 @@ const buildRuntime = (nowRef: { value: number }, extraTiles: TileFixture[] = [])
     scheduleAfter: (delayMs, task) => { if (delayMs === SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS) pending.push(task); },
     initialPlayers: new Map([
       ["player-1", buildPlayer("player-1", { points: 20_000, manpower: 10_000 })],
-      ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })]
+      ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })],
+      ["player-3", buildPlayer("player-3", { manpower: 100 })]
     ]) as never,
     initialState: { tiles: [...ownTiles, ...enemyRow, ...extraTiles] as never, activeLocks: [] }
   });
@@ -109,5 +110,80 @@ describe("Worldbreaker Shot reveal", () => {
     now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
     land();
     expect(visibleXs().has(50)).toBe(false);
+  });
+
+  // Owner ask 2026-12-23: firing gives the engine away to every other House.
+  it("shows every other House the engine that fired until the look expires", async () => {
+    const now = { value: 1_000 };
+    const { runtime, events, fire, land } = buildRuntime(now);
+    const seesEngine = (playerId: string): boolean =>
+      runtime.exportVisibleStateForPlayer(playerId).tiles.some((t) => t.x === 0 && t.y === 0 && Boolean(t.economicStructureJson));
+    const others = ["player-2", "player-3"];
+    for (const id of others) expect(seesEngine(id)).toBe(false);
+
+    await fire("strike", 50, 50);
+    for (const id of others) {
+      expect(seesEngine(id)).toBe(true);
+      // An (empty) batch addressed to that House flushes the new tiles to it.
+      expect(events).toContainEqual(expect.objectContaining({ eventType: "TILE_DELTA_BATCH", playerId: id, commandId: `worldbreaker-engine-reveal:strike:${id}` }));
+    }
+
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
+    for (const id of others) expect(seesEngine(id)).toBe(true);
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    for (const id of others) expect(seesEngine(id)).toBe(false);
+    // The engine's owner still sees it.
+    expect(seesEngine("player-1")).toBe(true);
+  });
+
+  // Owner ask 2026-12-23: the engine stays on every player's map in fog for the rest of the game.
+  it("keeps the engine in every human player's fog memory after the look, and across a restart during it", async () => {
+    const now = { value: 1_000 };
+    const { runtime, fire, land } = buildRuntime(now);
+    const remembersEngine = (from: SimulationRuntime): boolean =>
+      from.fogMemoryFor("player-3").rememberedTiles.some((t) => t.x === 0 && t.y === 0 && (t.economicStructureJson ?? "").includes("SOVEREIGN_SIEGE_ENGINE"));
+    const reboot = async (): Promise<SimulationRuntime> => {
+      const sections = await runtime.exportSnapshotSectionsAsync(async () => {});
+      return new SimulationRuntime({
+        now: () => now.value,
+        initialPlayers: new Map([
+          ["player-1", buildPlayer("player-1", { points: 20_000 })],
+          ["player-3", buildPlayer("player-3", { manpower: 100 })]
+        ]) as never,
+        initialState: sections.initialState
+      });
+    };
+    expect(remembersEngine(runtime)).toBe(false);
+    await fire("strike", 50, 50);
+    // The look itself is not saved, but what it showed is.
+    expect(remembersEngine(await reboot())).toBe(true);
+
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    expect(remembersEngine(runtime)).toBe(true);
+    expect(remembersEngine(await reboot())).toBe(true);
+  });
+
+  // Review of #3374: a late joiner, a crash replayed past the last checkpoint, or a restart during a later look
+  // all leave a player without the memory; the engine's own saved cooldown stamp restores it.
+  it("shows a fired engine to a player who never had it in memory, but not one that has not fired", async () => {
+    const now = { value: 1_000 };
+    const { runtime, fire, land } = buildRuntime(now);
+    const bootLateJoiner = async (): Promise<SimulationRuntime> => {
+      const { rememberedTiles: _lost, exploredTiles: _unexplored, players: _joinedEarlier, ...initialState } = (await runtime.exportSnapshotSectionsAsync(async () => {})).initialState;
+      return new SimulationRuntime({ now: () => now.value, initialPlayers: new Map([["late", buildPlayer("late", {})]]) as never, initialState });
+    };
+    const engineIn = (from: SimulationRuntime): boolean => from.fogMemoryFor("late").rememberedTiles.some((t) => t.x === 0 && t.y === 0);
+    expect(engineIn(await bootLateJoiner())).toBe(false);
+    await fire("strike", 50, 50);
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    const rebooted = await bootLateJoiner();
+    expect(engineIn(rebooted)).toBe(true);
+    // The client only paints remembered tiles on explored ground.
+    expect(rebooted.fogMemoryFor("late").exploredTiles).toBeDefined();
   });
 });

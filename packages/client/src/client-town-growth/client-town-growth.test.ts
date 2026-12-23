@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { displayTownPopulationTierLabel, shouldShowTownSmoke, townNextGrowthEtaLabel, townNextPopulationMilestone } from "./client-town-growth.js";
+import { displayTownPopulationTierLabel, shouldShowTownSmoke, townGrowthBlocker, townNextGrowthEtaLabel, townNextPopulationMilestone } from "./client-town-growth.js";
 import type { Tile } from "../client-types.js";
 
 const makeTown = (populationTier: NonNullable<NonNullable<Tile["town"]>["populationTier"]>, population: number, growth = 100): NonNullable<Tile["town"]> => ({
@@ -92,5 +92,11 @@ describe("client town growth labels", () => {
     expect(shouldShowTownSmoke({ ...tile, town: { ...tile.town, isFed: false } })).toBe(false);
     expect(shouldShowTownSmoke({ ...tile, town: { ...tile.town, populationGrowthPerMinute: 0 } })).toBe(false);
     expect(shouldShowTownSmoke({ ...tile, town: { ...tile.town, growthModifiers: [{ label: "Nearby war", deltaPerMinute: -12 }] } })).toBe(false);
+  });
+
+  it("says growth is over for a town a Worldbreaker Shot hit", () => {
+    const town = { ...makeTown("CITY", 500_000, 0), growthEndedByWorldbreaker: true };
+    expect(townNextGrowthEtaLabel(town)).toBe("Great City out of reach: growth ended by a Worldbreaker Shot");
+    expect(townGrowthBlocker(town)).toBe("Worldbreaker Shot");
   });
 });

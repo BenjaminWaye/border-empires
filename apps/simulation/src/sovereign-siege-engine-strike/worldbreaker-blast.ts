@@ -11,6 +11,9 @@ import type { DomainTileState } from "@border-empires/game-domain";
 // - A town loses a flat `populationLoss`. If that leaves it with nothing, the
 //   town is destroyed: the tile keeps its owner but no longer holds a town.
 //   This is the only way a town is destroyed in play.
+// - A town that survives never grows again for the rest of the season (owner
+//   ask 2026-12-23): the stamp stays with the town through captures, and
+//   runtime-population-growth.ts skips it.
 
 type Town = NonNullable<DomainTileState["town"]>;
 type PopulationTier = Town["populationTier"];
@@ -75,7 +78,9 @@ export const worldbreakerBlastTile = (tile: DomainTileState, populationLoss: num
   let town: WorldbreakerTownHit | undefined;
   if (tile.town) {
     town = blastTown(tile.town, tile.ownerId, populationLoss);
-    next.town = town.destroyed ? undefined : { ...tile.town, population: town.populationAfter, populationTier: town.tierAfter };
+    next.town = town.destroyed ? undefined : {
+      ...tile.town, population: town.populationAfter, populationTier: town.tierAfter, populationGrowthPerMinute: 0, growthEndedByWorldbreaker: true
+    };
   }
   const changed = structuresDestroyed > 0 || town !== undefined;
   return { tile: changed ? next : tile, changed, town, structuresDestroyed };

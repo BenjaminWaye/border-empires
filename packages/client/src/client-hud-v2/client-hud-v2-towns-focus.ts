@@ -9,6 +9,8 @@ import { townFocusIcon } from "./client-hud-v2-town-focus.js";
 export type TownsFocusState = {
   active: TownFocus;
   growthPaused: boolean;
+  /** Ended for good by a Worldbreaker Shot, not merely paused. */
+  growthEnded?: boolean;
   /** Picked to preview on this row; the ✓ button confirms it. */
   selected?: TownFocus;
   /** Ms before this town's focus can change again; 0 when it is free. */
@@ -56,8 +58,9 @@ export const townsFocusCellHtml = (key: string, s: TownsFocusState | undefined, 
   const buttons = TOWN_FOCUSES.map((focus) => {
     const state = focus === s.active ? "active" : focus === s.selected ? "picked" : "idle";
     const paused = focus === "GROWTH" && s.growthPaused;
+    const growthState = s.growthEnded ? "was ended here by a Worldbreaker Shot" : "is paused here";
     const how = state === "active" ? " (active)" : state === "picked" ? " (preview: ✓ to confirm)" : locked ? "" : " (tap to preview)";
-    const title = `${townFocusName(focus)}${how}: ${townFocusRule(focus)}${paused ? ". Growth is paused here, so this focus would only cost Coin and MP." : ""}${locked && state !== "active" ? `. Locked until your next refill, in ${lockText(s.lockedInMs)}.` : ""}`;
+    const title = `${townFocusName(focus)}${how}: ${townFocusRule(focus)}${paused ? `. Growth ${growthState}, so this focus would only cost Coin and MP.` : ""}${locked && state !== "active" ? `. Locked until your next refill, in ${lockText(s.lockedInMs)}.` : ""}`;
     return `<button type="button" class="v2lf-btn v2lf-${state} v2tf-f-${focus.toLowerCase()}${paused ? " v2lf-paused" : ""}" data-v2-towns-focus="${key}" data-focus="${focus}" aria-pressed="${state !== "idle"}"${locked ? " disabled" : ""} title="${esc(title)}" aria-label="${esc(title)}">${townFocusIcon(focus)}</button>`;
   }).join("");
   return `<span class="v2lf-cell" role="group" aria-label="Focus">${buttons}${endSlot(key, s, lockForMs)}</span>`;

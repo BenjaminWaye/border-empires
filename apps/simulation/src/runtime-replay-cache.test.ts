@@ -60,6 +60,7 @@ describe("isReplayTrackedCommandId", () => {
       "waystation-vision-expire:": "waystation-vision-expire:14,20:301000",
       "envoy-contact-expire:": "envoy-contact-expire:envoy:ai-3:301000",
       "worldbreaker-shot-expire:": "worldbreaker-shot-expire:50,50:301000",
+      "worldbreaker-engine-reveal:": "worldbreaker-engine-reveal:5f0c1d2e-uuid:player-3",
       // Load run 2026-11-23, 60 AI Houses: these four were the whole replay cache (33 MB after 40 minutes).
       // The reach ones wrap their cause's id, which can itself be a client UUID.
       "reach-contested:": "reach-contested:00278e11-369b-4760-8f54-f1887b3467c0",

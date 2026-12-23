@@ -53,6 +53,8 @@ const recomputedGrowthPerMinute = (input: SnapshotTownGrowthInput, hasLongPeace:
 
 export const snapshotTownGrowth = (input: SnapshotTownGrowthInput): SnapshotTownGrowth => {
   const town = input.parsedTown;
+  // Hit by a Worldbreaker Shot: never grows again, so no timed pause or peace bonus applies.
+  if (town?.growthEndedByWorldbreaker) return { populationGrowthPerMinute: 0, growthModifiers: [] };
   const hasLongPeace = !town?.nearbyWarLastAt || input.nowMs - town.nearbyWarLastAt >= LONG_PEACE_MS;
   const recomputed = recomputedGrowthPerMinute(input, hasLongPeace);
   const naturalGrowth = recomputed ?? 0;

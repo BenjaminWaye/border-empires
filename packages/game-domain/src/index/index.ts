@@ -246,6 +246,7 @@ export type DomainTileState = {
             | "forcedAncillarificationCooldownUntil"
             | "colonialIncubationGrantedTo"
             | "incubationBurstGrantedTo"
+            | "growthEndedByWorldbreaker"
             | "nearbyWarPausedUntil"
             | "nearbyWarLastAt"
             | "growthModifiers"

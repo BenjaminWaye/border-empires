@@ -13,7 +13,7 @@ import { emitScorchMarks } from "../scorch-marks/scorch-marks-broadcast.js";
 import { rejectCommand, type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { runtimeLogError } from "../runtime-log/runtime-log.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
-import { grantWorldbreakerReveal, revokeWorldbreakerReveal } from "./worldbreaker-reveal.js";
+import { grantWorldbreakerEngineReveal, grantWorldbreakerReveal, revokeWorldbreakerReveal } from "./worldbreaker-reveal.js";
 import type { PendingWatchtowerReveal } from "../runtime-watchtower-reveal-tick.js";
 import { worldbreakerBlastTile, worldbreakerCraterTiles, type WorldbreakerTownHit } from "./worldbreaker-blast.js";
 
@@ -28,7 +28,8 @@ type BlastResult = { readonly towns: WorldbreakerTownHit[]; readonly structuresD
 // if that empties them. Spared: the caster's own land, that of allies and
 // truce partners, and any crater tile under an enemy Aegis Dome. The target
 // may be fogged (never unexplored, which the client can't pick): the shooter
-// gets a temporary look around it (worldbreaker-reveal.ts). Every player
+// gets a temporary look around it, and every other House one at the engine
+// that fired (worldbreaker-reveal.ts). A town that survives never grows again. Every player
 // is told (and their map shakes) through one
 // SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT broadcast per shot, sent as the
 // engine starts to charge; the blast lands IMPACT_DELAY later, in step with
@@ -88,6 +89,8 @@ export function handleSovereignSiegeEngineStrikeCommand(context: RuntimeMapComma
   // The target may be in fog: let the shooter watch it land and see the crater.
   const revealInput = context.worldbreakerRevealContext?.();
   const reveal = revealInput ? grantWorldbreakerReveal(revealInput, actor.id, payload.toX, payload.toY, now, command.commandId) : undefined;
+  // Firing gives the engine's position away to everyone else.
+  if (revealInput) grantWorldbreakerEngineReveal(revealInput, context.players.keys(), actor.id, payload.fromX, payload.fromY, now, command.commandId);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
   const land = (): void => {
     try {
@@ -127,6 +130,7 @@ function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, p
   const cooldownUntil = impactAt + SOVEREIGN_SIEGE_ENGINE_STRIKE_COOLDOWN_MS;
   const stamped: DomainTileState = { ...anchor, economicStructure: { ...anchor.economicStructure, bombardCooldownUntil: cooldownUntil } };
   context.replaceTileState(anchorKey, stamped, command.commandId);
+  context.worldbreakerRevealContext?.().noteFiredEngine?.(anchorKey);
   context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [context.tileDeltaFromState(stamped)] });
   context.setAbilityCooldownUntil(actor.id, SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY, cooldownUntil);
   for (const victimId of result.victimIds) {
