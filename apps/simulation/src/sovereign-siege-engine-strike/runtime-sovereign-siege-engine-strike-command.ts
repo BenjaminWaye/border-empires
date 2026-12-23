@@ -14,7 +14,7 @@ import { rejectCommand, type RuntimeMapCommandContext } from "../runtime-map-com
 import { runtimeLogError } from "../runtime-log/runtime-log.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { grantWorldbreakerEngineReveal, grantWorldbreakerReveal, revokeWorldbreakerReveal } from "./worldbreaker-reveal.js";
-import type { PendingWatchtowerReveal } from "../runtime-watchtower-reveal-tick.js";
+import type { PendingTemporaryReveal } from "../temporary-reveal-tick/temporary-reveal-tick.js";
 import { worldbreakerBlastTile, worldbreakerCraterTiles, type WorldbreakerTownHit } from "./worldbreaker-blast.js";
 
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ABILITY_KEY = "sovereign_siege_engine_strike";
@@ -117,7 +117,7 @@ const activeEngine = (context: RuntimeMapCommandContext, actorId: string, anchor
 };
 
 /** The shell lands: blast the crater and start the 24h cooldown, unless the engine was lost while it charged. */
-function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, anchorKey: string, reveal?: PendingWatchtowerReveal): void {
+function landShot(context: RuntimeMapCommandContext, command: CommandEnvelope, payload: StrikePayload, actor: DomainPlayer, anchorKey: string, reveal?: PendingTemporaryReveal): void {
   const anchor = activeEngine(context, actor.id, anchorKey);
   if (!anchor?.economicStructure) {
     // Fizzled: no blast, so no look at the target either.

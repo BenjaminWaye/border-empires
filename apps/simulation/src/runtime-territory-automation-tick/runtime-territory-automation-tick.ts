@@ -40,7 +40,7 @@ export type TickTerritoryAutomationInput = {
   emitEvent: (event: SimulationEvent) => void;
   /**
    * Runs once per auto-claimed tile AFTER the batched claim delta has been
-   * emitted, so a dormant waystation/watchtower on the tile activates and its
+   * emitted, so a dormant waystation on the tile activates and its
    * own delta (carrying the activation result) lands after, not before, the
    * plain FRONTIER claim delta. Same contract as applyReachAutoClaim's hook.
    */

@@ -104,7 +104,7 @@ describe("prospect clue tile gating", () => {
     expect(prospectCluePropsAllowed(tile({}))).toBe(true);
     expect(prospectCluePropsAllowed(tile({ resource: "UMBRITE" }))).toBe(false);
     expect(prospectCluePropsAllowed(tile({ dockId: "d1" }))).toBe(false);
-    expect(prospectCluePropsAllowed(tile({ watchtower: { activated: false } }))).toBe(false);
+    expect(prospectCluePropsAllowed(tile({ waystation: { activated: false } as NonNullable<Tile["waystation"]> }))).toBe(false);
     expect(prospectCluePropsAllowed(undefined)).toBe(false);
   });
 

@@ -16,7 +16,6 @@ const EXPECTED_OVERLAY_JSON_FIELDS = [
   "siegeBatteryJson",
   "economicStructureJson",
   "sabotageJson",
-  "watchtowerJson",
   "waystationJson",
   "musterJson",
   "afcJson"
@@ -44,7 +43,6 @@ const fullyLoadedTile: DomainTileState = {
   siegeBattery: { ownerId: "p1", status: "active" },
   economicStructure: { ownerId: "p1", type: "TITANIUM_SMELTER", status: "active" },
   sabotage: { ownerId: "p2", endsAt: 1000, outputMultiplier: 0.5 },
-  watchtower: { activated: true, activatedByPlayerId: "p1" },
   waystation: { activated: false },
   muster: { ownerId: "p1", amount: 10, mode: "HOLD", updatedAt: 0 },
   afc: { ownerId: "p1", status: "active", activatedAt: 0 }

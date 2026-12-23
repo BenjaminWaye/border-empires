@@ -45,7 +45,7 @@ const worldTiles = (): DomainTileState[] => {
 type Clock = { now: number };
 
 const fly = async (runtime: SimulationRuntime, clock: Clock, events: SimulationEvent[], commandId: string, clientSeq: number): Promise<void> => {
-  runtime.tickWatchtowerReveals(clock.now); // the first scout tick arms the refill (booted)
+  runtime.tickTemporaryReveals(clock.now); // the first scout tick arms the refill (booted)
   runtime.submitCommand({ commandId, sessionId: "session-1", playerId: "player-1", clientSeq, issuedAt: clock.now, type: "EXPLORE", payloadJson: JSON.stringify({ x: 34, y: 20 }) });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(events.find((event) => event.eventType === "COMMAND_REJECTED")).toBeUndefined();
@@ -53,7 +53,7 @@ const fly = async (runtime: SimulationRuntime, clock: Clock, events: SimulationE
   const flight = launch?.eventType === "PLAYER_MESSAGE" ? (JSON.parse(launch.payloadJson) as ScoutDronePayload).flight : null;
   for (const step of flight!.steps) {
     clock.now = step.at;
-    runtime.tickWatchtowerReveals(clock.now);
+    runtime.tickTemporaryReveals(clock.now);
   }
 };
 
@@ -114,7 +114,7 @@ describe("scout drone charge refill on a found town (runtime)", () => {
       initialState: { tiles, activeLocks: [] }
     });
     runtime.onEvent((event) => events.push(event));
-    runtime.tickWatchtowerReveals(clock.now);
+    runtime.tickTemporaryReveals(clock.now);
     expect(grants(events)).toEqual([]);
     expect(spendsOf(runtime)).toEqual([500]);
   });
@@ -131,10 +131,10 @@ describe("scout drone charge refill on a found town (runtime)", () => {
     });
     const events: SimulationEvent[] = [];
     runtime.onEvent((event) => events.push(event));
-    runtime.tickWatchtowerReveals(1_000);
+    runtime.tickTemporaryReveals(1_000);
     const before = scoutTownRefillCounters.snapshot();
     expect(runtime.ensurePlayerHasSpawnTerritory("player-2")).toBe(true);
-    runtime.tickWatchtowerReveals(2_000);
+    runtime.tickTemporaryReveals(2_000);
     const after = scoutTownRefillCounters.snapshot();
     expect(after.landing).toBeGreaterThan(before.landing);
     expect(after.granted).toBe(before.granted);

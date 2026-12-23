@@ -105,7 +105,7 @@ export const MAIN_THREAD_TASK_PHASES = [
   "tick_population_growth",
   "tick_manpower_full_alerts",
   "tick_watched_muster_tiles",
-  "tick_watchtower_reveals",
+  "tick_temporary_reveals",
   "tick_aether_shields",
   "tick_side_tickers",
   "tick_waypoint_drain",

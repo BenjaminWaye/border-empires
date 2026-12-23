@@ -8,7 +8,7 @@ import { harness, homeRow, land, lastPayload, player, type Harness } from "./sco
 // everything the drone passed, explored before or not. It now counts only what stands on ground the player
 // had not explored.
 const town = { type: "MARKET", populationTier: "TOWN" } as DomainTileState["town"];
-const nothing = { towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, resourcesSighted: [], planetaryDefenseTiles: 0, empiresSighted: [] };
+const nothing = { towns: 0, docks: 0, waystations: 0, resourceTiles: 0, resourcesSighted: [], planetaryDefenseTiles: 0, empiresSighted: [] };
 
 const fly = (h: Harness, commandId: string): void => {
   h.explore(9, 10, "me", commandId);
@@ -44,7 +44,6 @@ describe("scout reports count only new finds", () => {
       land(8, 8, { town }),
       land(8, 9, { dockId: "d1" }),
       land(8, 10, { waystation: {} as DomainTileState["waystation"] }),
-      land(8, 11, { watchtower: { activated: false } as unknown as DomainTileState["watchtower"] }),
       land(8, 12, { resource: "FARM" }),
       land(9, 8, { ownerId: "rival" }),
       land(9, 9, { ownerId: "barbarian-1" }),
@@ -62,7 +61,7 @@ describe("scout reports count only new finds", () => {
       empiresSighted: ["rival"],
       focusX: 12,
       focusY: 10,
-      sites: { towns: [], docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: { FARM: [{ x: 12, y: 10 }] }, empires: { rival: [{ x: 12, y: 11 }] } }
+      sites: { towns: [], docks: [], waystations: [], planetaryDefense: [], resources: { FARM: [{ x: 12, y: 10 }] }, empires: { rival: [{ x: 12, y: 11 }] } }
     });
   });
 

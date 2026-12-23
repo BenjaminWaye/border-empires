@@ -61,7 +61,6 @@ function createContext(
     respawnPlayerOnUnownedLand: () => false,
     respawnIfEliminated: () => {},
     ensureGrossIncomeSettlementForPlayer: () => false,
-    maybeActivateWatchtower: () => {},
     maybeActivateWaystation,
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,

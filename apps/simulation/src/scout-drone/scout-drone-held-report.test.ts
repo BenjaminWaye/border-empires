@@ -84,7 +84,7 @@ describe("the last scout report stays on the player until they have seen it", ()
   });
 
   it("is saved with the player, so a restart keeps it", () => {
-    const report: ScoutHeldReport = { id: "explore-9", landedAt: 500, targetX: 3, targetY: 4, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    const report: ScoutHeldReport = { id: "explore-9", landedAt: 500, targetX: 3, targetY: 4, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
     const runtime = new SimulationRuntime({
       now: () => 1_000,
       seedTiles: new Map(),

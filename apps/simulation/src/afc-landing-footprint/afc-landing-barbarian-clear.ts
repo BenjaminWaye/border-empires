@@ -65,8 +65,7 @@ export const clearBarbariansAroundAfcLanding = (
       ...(tile.prospectSignature ? { prospectSignature: tile.prospectSignature } : {}),
       ...(tile.dockId ? { dockId: tile.dockId } : {}),
       ...(tile.town ? { town: tile.town } : {}),
-      ...(tile.naturalWonder ? { naturalWonder: tile.naturalWonder } : {}),
-      ...(tile.watchtower ? { watchtower: tile.watchtower } : {})
+      ...(tile.naturalWonder ? { naturalWonder: tile.naturalWonder } : {})
     };
     ctx.replaceTileState(tileKey, neutral, commandId);
     released.push(neutral);

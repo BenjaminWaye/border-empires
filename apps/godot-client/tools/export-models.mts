@@ -340,17 +340,8 @@ for (const kind of Object.keys(shared.STRUCTURE_DISPLAY_NAMES)) {
   });
 }
 
-// Map-layer sites (apps/godot-client/scripts/wld_*.gd): watchtowers lit and
-// dormant, waystations sealed and opened, the frontier deposits' raw sites,
+// Map-layer sites (apps/godot-client/scripts/wld_*.gd): waystations sealed and opened, the frontier deposits' raw sites,
 // and the harbour's landing slipways (full and shrunk beside a structure).
-const { createWatchtowerOverlay } = await import(clientSrc("client-map-3d-watchtower-overlay.ts"));
-for (const activated of [false, true]) {
-  await writeModel(activated ? "watchtower-active" : "watchtower", (scene) => {
-    const overlay = createWatchtowerOverlay(scene, 1);
-    overlay.addInstance(0, 0, 0, 0, 0, { activated }, true);
-    overlay.update(0);
-  });
-}
 const { createWaystationOverlay } = await import(clientSrc("client-map-3d-waystation-overlay.ts"));
 for (const activated of [false, true]) {
   await writeModel(activated ? "waystation-open" : "waystation", (scene) => {

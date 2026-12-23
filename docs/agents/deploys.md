@@ -75,11 +75,11 @@ available for historical rollback, and Hetzner workflows skip its deploy steps.
 
 ## Per-environment world size
 
-- `WORLD_WIDTH` / `WORLD_HEIGHT` (standard size 640x320, `packages/shared/src/world-size.ts`) and `WATCHTOWERS_ENABLED` are read from env. Staging explicitly sets the standard 640x320 size and keeps watchtowers off in `deploy/env/staging.env`; production uses the defaults.
+- `WORLD_WIDTH` / `WORLD_HEIGHT` (standard size 640x320, `packages/shared/src/world-size.ts`) are read from env. Staging explicitly sets the standard 640x320 size in `deploy/env/staging.env`; production uses the defaults. (`WATCHTOWERS_ENABLED` is gone: world-generated Watchtower sites were removed on 2026-12-23, and a persisted worldgen baseline or snapshot that still has them drops them on load, see `apps/simulation/src/retired-tile-fields/`.)
 - `SIMULATION_MAP_STYLE` is pinned to `continents` in both `deploy/env/*.env` files. Do not also set it in `/etc/border-empires/secrets.env`: that file is loaded after `env/<env>.env` and overrides it. A stale `islands` value copied there from the old Fly staging secret made staging seasons look like sparse archipelagos instead of the continents worldgen.
 - The client bundle bakes the size in at build time (`packages/client/vite.config.ts` `define`). `scripts/deploy-client-staging.mjs` builds with 640x320 unless `WORLD_WIDTH`/`WORLD_HEIGHT` are set. Server and client must match or tile coordinates break.
 - A size change only shows up after a forced season rollover (below), because a restart reloads the persisted season.
-- `GET /admin/world` (read-only admin auth, e.g. `X-Admin-Github-Token: $(gh auth token)`) reports the configured size and watchtowers, the size the current season was generated at, the AI count and `sizeStatus`: `match`, `rollover_pending` (new size deployed, old season still running), or `unknown` (season created before seasons were stamped with their size). `season.victory` lists each win path's leader, 0..1 progress, `conditionMet` and `holdRemainingSeconds` (the 24h hold resets whenever the leader changes or the condition lapses).
+- `GET /admin/world` (read-only admin auth, e.g. `X-Admin-Github-Token: $(gh auth token)`) reports the configured size, the size the current season was generated at, the AI count and `sizeStatus`: `match`, `rollover_pending` (new size deployed, old season still running), or `unknown` (season created before seasons were stamped with their size). `season.victory` lists each win path's leader, 0..1 progress, `conditionMet` and `holdRemainingSeconds` (the 24h hold resets whenever the leader changes or the condition lapses).
 
 ## Hosted sector mode (staging only, from 2026-12-07; not in production)
 
@@ -114,7 +114,7 @@ A hosted sector is a private, paid Sector Contest on its own server; the design 
 
 ## Season rollover (new map, map size, AI count, worldgen)
 
-Worldgen code, `SIMULATION_MAP_STYLE`, `WORLD_WIDTH`/`WORLD_HEIGHT`, `WATCHTOWERS_ENABLED` and `SIMULATION_AI_PLAYER_COUNT` only take effect for a **new** season. A deploy or restart reloads the persisted season unchanged. Learned on 2026-10-02 (PR #2208, staging 320x160 / 20 AI):
+Worldgen code, `SIMULATION_MAP_STYLE`, `WORLD_WIDTH`/`WORLD_HEIGHT` and `SIMULATION_AI_PLAYER_COUNT` only take effect for a **new** season. A deploy or restart reloads the persisted season unchanged. Learned on 2026-10-02 (PR #2208, staging 320x160 / 20 AI):
 
 1. **Merge, then wait for the whole `Deploy staging` run**, not just CI. Check that the `Deploy client to Hetzner` step ran. If the soak/verify step fails, the server is deployed but the client publish is **skipped**; for a world-size change that leaves the server and client on different sizes. Publish it with `pnpm deploy:client:hetzner staging`. Check the live client with `curl https://staging.borderempires.com/__build_sha.txt` (and, for size, the `WORLD_WIDTH` value in the `shared-game-*.js` chunk).
 2. **Check `/admin/world`**: `configured` shows the new values and `sizeStatus` is `rollover_pending`. Watch for older develop CI runs. `deploy-staging` runs serialize (they are not cancelled), so confirm the deployed SHA contains your merge.

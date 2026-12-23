@@ -2,7 +2,7 @@
 // generation paths apply the refinery-reach worldgen guarantee identically
 // (docs/territory-development-plan.md, Phase 2 rule 9). Runs once every
 // worldgen town is placed (after normalizeTownPlacements and the
-// mountain-ring interior towns), before watchtowers, waystations, wonders and
+// mountain-ring interior towns), before waystations, wonders and
 // spawn sites, which all avoid cluster tiles and so see the final deposits.
 // Settlement towns created later for season-start or live-join players are
 // not covered: they are placed after worldgen and carry no guarantee.

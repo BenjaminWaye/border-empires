@@ -101,7 +101,7 @@ export type FrontierAutoHealTickContext = {
   runtimeLogInfo: (payload: Record<string, unknown>, message: string) => void;
   /** O(1) persistent-border lookup -- same map `isInReach`/EXPAND use. */
   reachBorderOwnerAt: (x: number, y: number) => string | undefined;
-  /** Runs once per healed tile AFTER the heal delta has been emitted, so a still-dormant waystation/watchtower on it activates. */
+  /** Runs once per healed tile AFTER the heal delta has been emitted, so a still-dormant waystation on it activates. */
   onTileClaimed?: (tileKey: string, ownerId: string, claimCommandId: string) => void;
 };
 

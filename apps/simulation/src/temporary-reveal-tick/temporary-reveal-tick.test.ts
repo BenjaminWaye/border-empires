@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Terrain } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { VisibilityCoverageTracker } from "./visibility-coverage-cache.js";
-import { createVisionFootprintTableForRuntime } from "./vision-footprint-table.js";
-import { tickWatchtowerReveals, type PendingWatchtowerReveal, type WatchtowerRevealRuntimeInput } from "./runtime-watchtower-reveal-tick.js";
+import { VisibilityCoverageTracker } from "../visibility-coverage-cache.js";
+import { createVisionFootprintTableForRuntime } from "../vision-footprint-table.js";
+import { tickTemporaryReveals, type PendingTemporaryReveal, type TemporaryRevealRuntimeInput } from "./temporary-reveal-tick.js";
 
 // Regression (review of the 2026-11-23 waystation VISION fix): expiry used to
 // re-derive the footprint from (x, y, radius). A mountain created or removed
 // in range during the look changed that footprint, so cells behind a new
 // mountain kept their count forever -- permanent sight, the bug being fixed --
 // or a removed mountain fogged cells another source still covered. The 5-min
-// look made that window 30x the old 10 s watchtower pulse. Expiry now removes
+// look made that window 30x longer than the old 10 s pulse. Expiry now removes
 // exactly the cells it added. The removed-mountain case is the one that failed
 // before; the raised-mountain case guards the other direction (today a cached
 // plain footprint hides it, so it can't fail on the old code).
@@ -32,11 +32,11 @@ const setup = () => {
     tiles.set(`${x},${y}`, { x, y, terrain });
     epoch += 1;
   };
-  const pending: PendingWatchtowerReveal[] = [];
-  const input: WatchtowerRevealRuntimeInput = {
+  const pending: PendingTemporaryReveal[] = [];
+  const input: TemporaryRevealRuntimeInput = {
     now: () => 0,
     tiles,
-    pendingWatchtowerReveals: pending,
+    pendingTemporaryReveals: pending,
     visibilityCoverage: coverage,
     visionTransitionCallbacks: {},
     replaceTileState: (key, tile) => { tiles.set(key, tile); },
@@ -46,7 +46,7 @@ const setup = () => {
   return { coverage, setTerrain, pending, input };
 };
 
-describe("tickWatchtowerReveals", () => {
+describe("tickTemporaryReveals", () => {
   it("leaves no cell in sight when a mountain is raised inside the look before it expires", () => {
     const { coverage, setTerrain, pending, input } = setup();
     const cellKeys = coverage.addTemporaryRevealCells("player-1", 30, 30, 5, {});
@@ -55,7 +55,7 @@ describe("tickWatchtowerReveals", () => {
 
     // A rival raises a mountain between the town and the far cells mid-look.
     setTerrain(32, 30, "MOUNTAIN");
-    tickWatchtowerReveals(input, 100);
+    tickTemporaryReveals(input, 100);
 
     for (const key of cellKeys) expect(coverage.isVisible("player-1", key)).toBe(false);
     expect(pending).toHaveLength(0);
@@ -70,8 +70,8 @@ describe("tickWatchtowerReveals", () => {
     expect(cellKeys).not.toContain("34,30");
 
     setTerrain(32, 30, "LAND");
-    pending.push({ kind: "watchtower", tileKey: "30,30", playerId: "player-1", expiresAt: 100, cellKeys });
-    tickWatchtowerReveals(input, 100);
+    pending.push({ kind: "envoy-contact", tileKey: "30,30", playerId: "player-1", expiresAt: 100, cellKeys });
+    tickTemporaryReveals(input, 100);
 
     for (const key of other) expect(coverage.isVisible("player-1", key)).toBe(true);
   });

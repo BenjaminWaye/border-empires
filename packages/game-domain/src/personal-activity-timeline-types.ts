@@ -262,7 +262,6 @@ export type PersonalActivityScoutReportCard = {
   towns: number;
   docks: number;
   waystations: number;
-  watchtowers: number;
   resourceTiles: number;
   planetaryDefenseTiles: number;
   empiresSighted: string[];

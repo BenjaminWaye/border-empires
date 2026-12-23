@@ -27,7 +27,6 @@ describe("scout drone findings sites", () => {
       towns: [{ x: 10, y: 10 }],
       docks: [],
       waystations: [{ x: 11, y: 10 }],
-      watchtowers: [],
       planetaryDefense: [{ x: 12, y: 9 }],
       resources: { FARM: [{ x: 9, y: 11 }, { x: 9, y: 12 }] },
       empires: { rival: [{ x: 12, y: 12 }] }

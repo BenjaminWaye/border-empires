@@ -70,7 +70,7 @@ describe("tile description and visibility", () => {
     expect(tileGridChar({ x: 0, y: 0, terrain: "LAND", economicStructureJson: beacon })).toBe("B");
     expect(tileGridChar({ x: 0, y: 0, terrain: "LAND", economicStructureJson: '{"type":"FARMSTEAD"}' })).toBe("E");
     expect(tileGridChar({ x: 0, y: 0, terrain: "LAND", townType: "MARKET", fortJson: "{}" })).toBe("T");
-    expect(tileGridChar({ x: 0, y: 0, terrain: "MOUNTAIN", watchtowerJson: "{}" })).toBe("*");
+    expect(tileGridChar({ x: 0, y: 0, terrain: "MOUNTAIN", waystationJson: "{}" })).toBe("*");
     expect(["SEA", "COASTAL_SEA", "MOUNTAIN", "LAND"].map((terrain) => tileGridChar({ x: 0, y: 0, terrain: terrain as WireTile["terrain"] }))).toEqual(["~", "c", "^", "."]);
     expect(tileGridChar({ x: 0, y: 0 })).toBe("x");
   });

@@ -15,7 +15,7 @@ const tile: Tile = { x: 10, y: 20, ownerId: "house", ownershipState: "SETTLED", 
 describe("garrison posts", () => {
   it("only marks garrisoned, unbuilt land", () => {
     expect(postFor(tile)).toEqual(flatPost(10, 20));
-    for (const field of ["town", "afc", "fort", "siegeBattery", "economicStructure", "observatory", "naturalWonder", "dock", "waystation", "watchtower"]) {
+    for (const field of ["town", "afc", "fort", "siegeBattery", "economicStructure", "observatory", "naturalWonder", "dock", "waystation"]) {
       expect(postFor({ ...tile, [field]: {} })).toBeUndefined();
     }
     expect(postFor({ ...tile, ownershipState: "FRONTIER" })).toBeUndefined();

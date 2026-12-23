@@ -57,7 +57,7 @@ const world = (tiles: DomainTileState[]) => {
   runtime.onEvent((event) => {
     if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "SCOUT_DRONE") last = JSON.parse(event.payloadJson) as ScoutDronePayload;
   });
-  runtime.tickWatchtowerReveals(now);
+  runtime.tickTemporaryReveals(now);
   let flown = 0;
   /** Flies there and home, one tick per step, and returns the report. */
   return async (x: number, y: number): Promise<ScoutReportFindings> => {
@@ -68,10 +68,10 @@ const world = (tiles: DomainTileState[]) => {
     expect(flight).toMatchObject({ targetX: x, targetY: y });
     for (const step of flight.steps) {
       now = step.at;
-      runtime.tickWatchtowerReveals(now);
+      runtime.tickTemporaryReveals(now);
     }
     now = flight.landsAt;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     return last!.report!;
   };
 };

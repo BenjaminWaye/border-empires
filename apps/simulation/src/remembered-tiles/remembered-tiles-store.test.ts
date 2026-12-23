@@ -104,6 +104,18 @@ describe("RememberedTilesStore", () => {
     expect(() => restored.restore("garbage" as never)).not.toThrow();
   });
 
+  // Regression (watchtower removal, 2026-12-23): fog memory saved while
+  // world-generated Watchtower sites existed holds them. A tile remembered
+  // only for its watchtower is dropped; one with more keeps the rest.
+  it("drops remembered watchtower sites from a snapshot saved before their removal", () => {
+    const restored = new RememberedTilesStore();
+    restored.restore([
+      { playerId: "p1", x: 1, y: 1, terrain: "LAND", watchtower: { activated: false } },
+      { playerId: "p1", x: 2, y: 2, terrain: "LAND", resource: "FARM", watchtower: { activated: true } }
+    ] as never);
+    expect(restored.exportSnapshot()).toEqual([{ playerId: "p1", x: 2, y: 2, terrain: "LAND", resource: "FARM" }]);
+  });
+
   it("drops players that no longer exist", () => {
     const store = new RememberedTilesStore();
     store.onCoverageEdge("gone", "1,1", false, farm(1, 1));

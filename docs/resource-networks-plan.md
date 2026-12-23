@@ -120,7 +120,7 @@ Placement exhausts preferred habitat before secondary habitat. Geographic
 Budgets scale by map area; maps without enough eligible habitat may underfill,
 and generation reports the shortfall rather than overwriting occupied land.
 
-Existing resources, towns, docks, relics, Shards, watchtowers, Waystations and
+Existing resources, towns, docks, relics, Shards, Waystations and
 structures are preserved. The 5×5 area around an existing AFC and the clear
 3×3 footprints of fifty qualified future landings remain protected. Both
 synchronous and asynchronous generators call the same placement function.

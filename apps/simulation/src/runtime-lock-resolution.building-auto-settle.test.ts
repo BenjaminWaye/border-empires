@@ -56,7 +56,6 @@ function createContext(tiles: Map<string, DomainTileState>, options: { canAutoSe
     respawnPlayerOnUnownedLand: () => false,
     respawnIfEliminated: () => {},
     ensureGrossIncomeSettlementForPlayer: () => false,
-    maybeActivateWatchtower: () => {},
     maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,

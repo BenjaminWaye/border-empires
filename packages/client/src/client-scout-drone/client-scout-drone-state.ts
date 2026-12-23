@@ -124,7 +124,6 @@ const parseScoutReport = (value: unknown): ScoutReport | undefined => {
     towns: count(raw.towns),
     docks: count(raw.docks),
     waystations: count(raw.waystations),
-    watchtowers: count(raw.watchtowers),
     resourceTiles: count(raw.resourceTiles),
     resourcesSighted: readScoutResourceCounts(raw.resourcesSighted),
     planetaryDefenseTiles: count(raw.planetaryDefenseTiles),
@@ -153,7 +152,6 @@ export const scoutFindingParts = (findings: ScoutReportFindings, nameOf: (player
   if (findings.towns > 0) add(plural(findings.towns, "town"), sites?.towns);
   if (findings.docks > 0) add(plural(findings.docks, "dock"), sites?.docks);
   if (findings.waystations > 0) add(plural(findings.waystations, "waystation"), sites?.waystations);
-  if (findings.watchtowers > 0) add(plural(findings.watchtowers, "watchtower"), sites?.watchtowers);
   if (findings.resourcesSighted?.length) {
     for (const { resource, count } of findings.resourcesSighted) add(`${resourceLabel(resource)} (${plural(count, "tile")})`, sites?.resources[resource]);
   } else if (findings.resourceTiles > 0) {
