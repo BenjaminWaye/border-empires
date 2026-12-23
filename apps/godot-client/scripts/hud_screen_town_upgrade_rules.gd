@@ -6,17 +6,28 @@ extends RefCounted
 ## tier (client-town-biota-forecast.ts, client-town-next-tier-biota.ts).
 
 const NEXT_TIER := {"SETTLEMENT": "TOWN", "TOWN": "CITY", "CITY": "GREAT_CITY", "GREAT_CITY": "METROPOLIS"}
-const GOLD := {"TOWN": 20, "CITY": 40, "GREAT_CITY": 80, "METROPOLIS": 160}  # TOWN_TIER_UPGRADE_GOLD_COST
-const HALL_MULT := 0.75  # CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT
-const HALL_PERCENT := 25
 ## BIOTA_SLOTS_BY_TIER (frontier-resource-effects.ts).
 const BIOTA_BY_TIER := {"SETTLEMENT": 0, "TOWN": 0, "CITY": 1, "GREAT_CITY": 3, "METROPOLIS": 6}
 const SLOTS_PER_SITE := 2  # BIOTA_SLOTS_PER_SITE
 
 
 static func gold(target: String, hall: bool) -> int:
-	var base := int(GOLD.get(target, 0))
-	return ceili(base * HALL_MULT) if hall else base
+	var base := int(_constants()["townUpgradeGold"].get(target, 0))
+	return ceili(base * hall_mult()) if hall else base
+
+
+## What a Census Hall leaves of the price, and the percent it takes off.
+static func hall_mult() -> float:
+	return float(_constants()["censusHallUpgradeMult"])
+
+
+static func hall_percent() -> int:
+	return roundi((1.0 - hall_mult()) * 100.0)
+
+
+## Prices come from the exported tables (tools/export-build-catalog.mjs), never a copy here.
+static func _constants() -> Dictionary:
+	return BuildCatalogState.data()["constants"]
 
 
 ## An active Census Hall on one of this town's own support tiles (never the town tile).

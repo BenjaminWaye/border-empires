@@ -31,7 +31,7 @@ static func sheet(session: LiveSession, index: int) -> Dictionary:
 	var state := BuildCatalogState.new(session)
 	var hall := Rules.has_hall(state, index)
 	var short := Rules.forecast(state, index, target)
-	var lines: Array = ["%d coin%s" % [Rules.gold(target, hall), " (Census Hall −%d%%)" % Rules.HALL_PERCENT if hall else ""], "1 more FOOD slot, for good"]
+	var lines: Array = ["%d coin%s" % [Rules.gold(target, hall), " (Census Hall −%d%%)" % Rules.hall_percent() if hall else ""], "1 more FOOD slot, for good"]
 	if not HudScreenTownsData.number(town.get("population")):
 		lines.append("Population not loaded: the server checks it")
 	if not short.is_empty():

@@ -15,7 +15,7 @@ static func attach(state: SocialState) -> void:
 		if type == "TRUCE_UPDATE" or type == "INIT":
 			# The session applies a message after announcing it, so its list is still the old one here.
 			# A break has its own line; a truce fealty replaced is no ending.
-			if type == "TRUCE_UPDATE" and body.get("activeTruces") is Array and not line.contains("broke"):
+			if type == "TRUCE_UPDATE" and body.get("activeTruces") is Array and not line.contains(" broke the truce with "):
 				for ended: Dictionary in SocialTruceOffers.ended(HudScreenBase.as_array(state.session.social.get("activeTruces")), body["activeTruces"], state.allies()):
 					state.session._note("Truce with %s ended." % _name(state, ended.get("otherPlayerId"), ended.get("otherPlayerName")), "alliance", -1)
 			_endings(state, told))

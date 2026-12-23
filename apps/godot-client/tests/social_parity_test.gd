@@ -98,6 +98,16 @@ static func _lapsed(check: Callable) -> void:
 	HudScreenChronicleLapsed.beat(95000.0, true)
 	check.call(HudScreenChronicleLapsed.visit_started() == 95000.0, "a minute minimised or stopped starts a new visit")
 	HudScreenChronicleLapsed.reset_for_tests()
+	# A device an hour fast must not date the visit before INIT brings the server's clock.
+	var early := LiveSession.new()
+	SocialState.of(early).mark_visit(true)
+	check.call(HudScreenChronicleLapsed.visit_started() == 0.0, "no visit starts before INIT")
+	early.free()
+	var live := _session()
+	SocialState.of(live).mark_visit(true)
+	check.call(HudScreenChronicleLapsed.visit_started() > 0.0, "one starts once INIT is in")
+	live.free()
+	HudScreenChronicleLapsed.reset_for_tests()
 
 
 static func _letters(check: Callable) -> void:
@@ -181,6 +191,10 @@ static func run_live(tree: SceneTree, check: Callable) -> void:
 	session._on_message("TRUCE_UPDATE", {"activeTruces": [truce]})
 	session._on_message("TRUCE_UPDATE", {"activeTruces": [], "announcement": "Bo broke the truce with Me."})
 	check.call(told == ["Bo broke the truce with Me."], "a broken truce keeps its own line")
+	told.clear()
+	session._on_message("TRUCE_UPDATE", {"activeTruces": [truce]})
+	session._on_message("TRUCE_UPDATE", {"activeTruces": [], "announcement": "Pembroke accepted your truce."})
+	check.call(told.has("Truce with Bo ended."), "a House named Pembroke is no broken truce")
 	_strikes(session, told, check)
 	session.free()
 

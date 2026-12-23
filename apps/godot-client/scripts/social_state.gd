@@ -155,7 +155,7 @@ func _take_hints(source: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	HudScreenChronicleLapsed.beat(session.now_ms(), DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_MINIMIZED)
+	mark_visit(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_MINIMIZED)
 	_scan += delta
 	if _scan < 2.0 or session.init.is_empty():
 		return
@@ -163,6 +163,12 @@ func _process(delta: float) -> void:
 	refresh_met()
 	if session.now_ms() - _synced_at > SYNC_EVERY_MS:
 		sync_threads(true)
+
+
+## Dates this visit for "While you were away". Before INIT the clock is still this device's own.
+func mark_visit(visible: bool) -> void:
+	if not session.init.is_empty():
+		HudScreenChronicleLapsed.beat(session.now_ms(), visible)
 
 
 func touched() -> void:

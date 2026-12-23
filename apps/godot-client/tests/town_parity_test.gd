@@ -166,7 +166,11 @@ static func _biota(check: Callable) -> void:
 static func _upgrade_price(check: Callable) -> void:
 	var session := _session()
 	var R := HudScreenTownUpgradeRules
-	check.call(R.gold("CITY", false) == 40 and R.gold("CITY", true) == 30, "a Census Hall takes a quarter off")
+	check.call(R.gold("CITY", false) == 40 and R.gold("CITY", true) == 20, "a Census Hall halves the price")
+	# The server charges by the shared constant; the exported tables must hold the same one.
+	var config := FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../../packages/shared/src/config.ts"))
+	var found := RegEx.create_from_string("CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT = ([0-9.]+);").search(config)
+	check.call(found != null and is_equal_approx(R.hall_mult(), float(found.get_string(1))), "the Census Hall discount is the shared one (else re-run tools/export-build-catalog.mjs)")
 	check.call(not R.has_hall(BuildCatalogState.new(session), TOWN), "no Census Hall, no discount")
 	session.tiles[_at(11, 10)] = _mine(_works("CENSUS_HALL", "under_construction"))
 	check.call(not R.has_hall(BuildCatalogState.new(session), TOWN), "one still being built gives none")
@@ -178,7 +182,7 @@ static func _upgrade_price(check: Callable) -> void:
 	var actions := TileActions.new()
 	actions.setup(session, session.world, Territory.new())
 	var grow := _row(actions.list(TOWN), "grow_town")
-	check.call(grow.get("detail") == "30 coin + 1 FOOD slot" and grow.get("description") == "Will be Unruly: needs sedative biota (0 of 1)", "the Upgrade row quotes the discount and the biota")
+	check.call(grow.get("detail") == "20 coin + 1 FOOD slot" and grow.get("description") == "Will be Unruly: needs sedative biota (0 of 1)", "the Upgrade row quotes the discount and the biota")
 	# A Vivarium two tiles out counts once the Town is a City (its ring grows).
 	session.tiles[_at(12, 10)] = _mine(_works("VIVARIUM"))
 	var state := BuildCatalogState.new(session)
@@ -200,7 +204,7 @@ static func _upgrade_confirm(check: Callable) -> void:
 	check.call(shown[0]["lines"] == ["80 coin", "1 more FOOD slot, for good"] and sent.is_empty(), "it lists what it takes and sends nothing yet")
 	session.tiles[_at(11, 10)] = _mine(_works("CENSUS_HALL"))
 	shown[0]["go"].call()
-	check.call(sent.is_empty() and shown.size() == 2 and shown[1]["lines"][0] == "60 coin (Census Hall −25%)", "a price that changed is asked again")
+	check.call(sent.is_empty() and shown.size() == 2 and shown[1]["lines"][0] == "40 coin (Census Hall −50%)", "a price that changed is asked again")
 	shown[1]["go"].call()
 	check.call(sent.size() == 1, "Upgrade sends it")
 	session.tiles[TOWN] = _town("GREAT_CITY")
