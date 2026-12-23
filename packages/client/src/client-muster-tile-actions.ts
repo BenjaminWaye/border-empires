@@ -16,6 +16,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
@@ -145,6 +146,8 @@ export const buildMusterActions = (
       flagMenu: true,
       ...avail()
     });
+    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby.
+    out.push(...regimentFlagActions(tile, state));
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
     // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a
@@ -261,6 +264,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
     return true;
   }
+  if (dispatchRegimentFlagAction(actionId, tile, deps)) return true;
   if (actionId === "muster_expand_cap") {
     deps.sendGameMessage({ type: "UPGRADE_MUSTER_CAP", x, y });
     return true;

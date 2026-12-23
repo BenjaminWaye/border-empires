@@ -43,7 +43,9 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   what regiments bring it, so every attack is prepared by training and sending
   them (`isMusterFillPaused`, `muster-fill-pause.ts`). AI flags still fill from
   the pool, because the AI doesn't train regiments yet. Expanding still pays
-  from the pool.
+  from the pool. The flag's menu has Call Regiment (the nearest waiting one),
+  Call All, and Train Regiment (queued at the nearest town or AFC with room),
+  in `client-regiments-flag-actions.ts`.
 - **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.
