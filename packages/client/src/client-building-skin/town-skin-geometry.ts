@@ -39,6 +39,13 @@ export const recolorGeometry = (source: BufferGeometry, recolor: TownPartRecolor
   return copy;
 };
 
+/** Frees only a recoloured copy's own colours: the shared attributes and index are detached first, so the renderer keeps them. */
+export const releaseRecoloredGeometry = (copy: BufferGeometry): void => {
+  for (const name of Object.keys(copy.attributes)) if (name !== "color") copy.deleteAttribute(name);
+  copy.setIndex(null);
+  copy.dispose();
+};
+
 const cache = new Map<string, TownTierGeometry>();
 
 /** The tier's geometry in `skin`. The plinth keeps its colours: its stone comes from the skin's marble palette. */

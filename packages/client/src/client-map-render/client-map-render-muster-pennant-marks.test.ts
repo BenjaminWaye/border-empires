@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { drawMusterSiegeBadge } from "./client-map-render-muster-siege-badge.js";
-import { AETHER_TRACE_COLOR, CHROME_CHEVRON_COLOR } from "./client-map-render-muster-pennant-marks.js";
+import { AETHER_TRACE_COLOR, CHROME_CHEVRON_COLOR, VOID_LEGION_SEAM_COLOR } from "./client-map-render-muster-pennant-marks.js";
 
 const recordingCtx = () => {
   const strokes: string[] = [];
@@ -40,5 +40,15 @@ describe("2D siege pennant for the waystation standards", () => {
     drawMusterSiegeBadge(ctx, 0, 0, 64, "#4fb3ff", 0, "flag-warp-chevron");
     // The last fill style set before the mark is restored away is the owner colour's pennant.
     expect((ctx as unknown as { fillStyle: string }).fillStyle).not.toBe(CHROME_CHEVRON_COLOR);
+  });
+
+  it("draws the Void Legion standard's black band and cyan seam, and no other design's mark", () => {
+    const set = recordingCtx();
+    drawMusterSiegeBadge(set.ctx, 0, 0, 64, "#cc3333", 0, "flag-void-legion");
+    expect(set.strokes).toContain(VOID_LEGION_SEAM_COLOR);
+    expect(set.strokes).not.toContain(AETHER_TRACE_COLOR);
+    const plain = recordingCtx();
+    drawMusterSiegeBadge(plain.ctx, 0, 0, 64, "#cc3333", 0, "default");
+    expect(plain.strokes).not.toContain(VOID_LEGION_SEAM_COLOR);
   });
 });
