@@ -1,3 +1,4 @@
+import { drawPost } from "../client-garrison-post/post-2d.js";
 import type { Tile } from "../client-types.js";
 import { isFortWreckedByCapture } from "../client-capture-aftermath/client-capture-aftermath.js";
 import { drawFortBreach2D } from "../client-map-2d-capture-aftermath.js";
@@ -93,6 +94,7 @@ export const drawTileFortificationOverlays2D = (
   epochMs: number = Date.now(),
   remembered = false
 ): void => {
+  if (!remembered) drawPost(ctx, tile, px, py, size, deps.postAppearance, deps.effectiveOverlayColor);
   if (!remembered && deps.perimeterWallState) {
     drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
     // A wall whose fort was purged, captured or lost falls instead of blinking out.

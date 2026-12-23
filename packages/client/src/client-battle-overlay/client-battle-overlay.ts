@@ -55,6 +55,7 @@ export type ActiveBattleOverlay = {
   choreographyStartAt?: number;
   fallenBeforeResolution?: MarineCasualtyMasks;
   defenderGarrison?: GarrisonFacing;
+  defenderHadPost?: boolean;
   originX: number;
   originY: number;
   targetX: number;
@@ -150,7 +151,8 @@ export const registerActiveBattleFromTileDelta = (
   keyFor: (x: number, y: number) => string,
   update: { x: number; y: number; combatJson?: string },
   nowMs: number,
-  garrisonContext?: { ownerId: string; facing: GarrisonFacing }
+  garrisonContext?: { ownerId: string; facing: GarrisonFacing },
+  postOwnerBeforeResolution?: string
 ): void => {
   if (!update.combatJson) return;
   let parsed: unknown;
@@ -214,6 +216,7 @@ export const registerActiveBattleFromTileDelta = (
     choreographyStartAt: seenAt ?? startAt,
     ...(fallenBeforeResolution ? { fallenBeforeResolution } : {}),
     ...(defenderGarrison ? { defenderGarrison } : {}),
+    defenderHadPost: postOwnerBeforeResolution === parsed.defenderOwnerId,
     clashAt,
     endAt: clashAt + battleClashMs(presentation) + ROUT_MS,
     ...(presentation ? {

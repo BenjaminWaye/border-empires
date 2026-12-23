@@ -1,3 +1,5 @@
+import { postFlag, type PostAppearance } from "./client-garrison-post/post-flag.js";
+import { postAboveGround, postFor, type SummitAt } from "./client-garrison-post/post.js";
 // Per-tile fortification-layer meshes for the true-3D renderer (siege tower,
 // fort/Palisade/siege battery, Relay Beacon), extracted from client-map-3d.ts's
 // terrain rebuild loop. The 2D counterpart is drawTileFortificationOverlays2D.
@@ -23,7 +25,7 @@ import {
 } from "./client-fortification-overlays/client-fortification-overlays.js";
 
 export type FortificationInstanceOverlays = {
-  fortOverlay: Pick<FortOverlay, "addInstance">;
+  fortOverlay: Pick<FortOverlay, "addInstance"> & Partial<Pick<FortOverlay, "posts">>;
   relayBeaconOverlay: Pick<RelayBeaconOverlay, "addInstance">;
   siegeTowerOverlay: Pick<SiegeTowerOverlay, "addInstance">;
   contactShadowOverlay: Pick<ContactShadowOverlay, "addShadow">;
@@ -32,7 +34,8 @@ export type FortificationInstanceOverlays = {
 };
 
 export type FortificationInstanceDeps = {
-  state: {
+  effectiveOverlayColor?: (id: string) => string;
+  state: PostAppearance & {
     tiles: Map<string, Tile>;
     tilesRevision: number;
     siegeAimOverrides: Map<string, { targetX: number; targetY: number; expiresAt: number }>;
@@ -44,7 +47,7 @@ export type FortificationInstanceDeps = {
   wrapY: (y: number) => number;
 };
 
-export type FortificationInstanceSite = { x: number; z: number; surfaceY: number; wx: number; wy: number };
+export type FortificationInstanceSite = { summitAt?: SummitAt; farmLift?: number; x: number; z: number; surfaceY: number; wx: number; wy: number };
 
 export const addFortificationInstancesForTile = (
   tile: Tile,
@@ -57,6 +60,11 @@ export const addFortificationInstancesForTile = (
   remembered = false
 ): void => {
   const { x, z, surfaceY, wx, wy } = site;
+  const post = remembered ? undefined : postFor(tile, site.summitAt);
+  if (post && overlays.fortOverlay.posts) {
+    const flag = postFlag(deps.state, tile.ownerId, deps.effectiveOverlayColor);
+    overlays.fortOverlay.posts.add(x, z, surfaceY, postAboveGround(post, surfaceY, site.farmLift ?? 0), flag);
+  }
   const siegeTowerVariant = tile.siegeBattery?.variant === "SIEGE_TOWER" || tile.siegeBattery?.variant === "DREAD_TOWER" ? tile.siegeBattery.variant : undefined;
   const beaconStill = remembered || tile.economicStructure?.status === "inactive";
   // A beacon being built or removed is laid out in phases. `nowMs` is the rebuild's

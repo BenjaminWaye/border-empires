@@ -1,3 +1,4 @@
+import { postExitPose } from "../client-garrison-post/post-exit.js";
 // Pre-resolution formation and firefight, extracted from the resolved timeline.
 import type { GarrisonStart } from "./popup-marine-garrison.js";
 import { choreographyApproachMs, choreographExchange, choreographyMarineKitFor } from "./popup-marine-choreography.js";
@@ -45,13 +46,14 @@ const computeSkirmishPoseBase = (
   // See computeBattlePose: the advance starts from this waiting slot, not
   // from the bare entry point.
   if (garrisonStart?.absent) return hiddenMarinePose(yaw);
-  const lineupX = garrisonStart ? garrisonStart.localX : entryLocalX + perpX * kit.perpPos;
-  const lineupZ = garrisonStart ? garrisonStart.localZ : entryLocalZ + perpZ * kit.perpPos;
+  const post = side === 1 && !garrisonStart ? b.defenderPost : undefined;
+  const lineupX = garrisonStart?.localX ?? post?.localX ?? entryLocalX + perpX * kit.perpPos;
+  const lineupZ = garrisonStart?.localZ ?? post?.localZ ?? entryLocalZ + perpZ * kit.perpPos;
 
   if (elapsed < lineupMs) {
     const t = clamp01(elapsed / lineupMs);
     // A garrison is already standing there -- no pop-in.
-    const scale = garrisonStart ? 1 : clamp01((t - kit.offset * 0.6) / 0.25);
+    const scale = post ? 0 : garrisonStart ? 1 : clamp01((t - kit.offset * 0.6) / 0.25);
     return {
       // Holding at the entry point, not advancing: a run clip here reads as
       // running on the spot, so wait in the firing stance instead.
@@ -85,7 +87,9 @@ const computeSkirmishPoseBase = (
       stance: moving ? "run" : firingStance,
       localX: lineupX * (1 - localT) + firingX * localT,
       localZ: lineupZ * (1 - localT) + firingZ * localT,
-      yaw, scale: 1, crouchT: 1, fallT: 0, flash: 0
+      yaw, scale: 1,
+      ...(post ? postExitPose(post, firingX, firingZ, localT, yaw, b.tgtSurfaceY) : {}),
+      crouchT: 1, fallT: 0, flash: 0
     };
   }
 

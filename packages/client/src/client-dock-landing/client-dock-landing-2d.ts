@@ -1,3 +1,4 @@
+import { canvasSummit } from "../client-garrison-post/post-2d.js";
 import { garrisonStartFor } from "../client-map-3d-popup-marine/popup-marine-garrison.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { collectBattleRenderEntries } from "../client-map-3d-capture-overlays.js";
@@ -13,19 +14,28 @@ export function drawDockLandings2D(
   ctx: CanvasRenderingContext2D, colorFor: (ownerId: string) => string,
   size: number, halfW: number, halfH: number, nowMs: number
 ): void {
-  const { entries, skirmishes } = collectBattleRenderEntries(state, keyFor, colorFor, () => 0, 0, 0, nowMs);
-  for (const b of [...entries, ...skirmishes].slice(0, 16)) {
-    if (!b.landing) continue;
+  const { entries, skirmishes } = collectBattleRenderEntries(state, keyFor, colorFor, () => 0, 0, 0, nowMs, (x, y) => canvasSummit(x, y, size));
+  for (const b of [...entries, ...skirmishes].filter(b => b.landing || b.defenderPost).slice(0, 16)) {
     const landing = b.landing;
-    const carrier = landingCarrierPose(landing, nowMs);
     const target = worldToScreen(b.tgtWorldX - 0.5, b.tgtWorldZ - 0.5, size, halfW, halfH);
-    const point = landingCarrierScenePoint(b.tgtWorldX, b.tgtWorldZ, carrier);
-    const boat = worldToScreen(point.x - 0.5, point.z - 0.5, size, halfW, halfH);
-    ctx.save(); ctx.translate(target.sx, target.sy); ctx.scale(size, size);
-    ctx.save(); ctx.translate((boat.sx - target.sx) / size, (boat.sy - target.sy) / size); ctx.rotate(-carrier.yaw);
-    drawDockCarrier2D(ctx, b.attackerColor, carrier.rampOpen, nowMs >= landing.startAt && nowMs - landing.startAt < landing.sailMs * 0.8);
-    ctx.restore();
-    const ux = landing.inwardX; const uz = landing.inwardZ;
+    ctx.save();
+    ctx.translate(target.sx, target.sy);
+    ctx.scale(size, size);
+    if (landing) {
+      const carrier = landingCarrierPose(landing, nowMs);
+      const point = landingCarrierScenePoint(b.tgtWorldX, b.tgtWorldZ, carrier);
+      const boat = worldToScreen(point.x - 0.5, point.z - 0.5, size, halfW, halfH);
+      ctx.save();
+      ctx.translate((boat.sx - target.sx) / size, (boat.sy - target.sy) / size);
+      ctx.rotate(-carrier.yaw);
+      drawDockCarrier2D(ctx, b.attackerColor, carrier.rampOpen, nowMs >= landing.startAt && nowMs - landing.startAt < landing.sailMs * 0.8);
+      ctx.restore();
+    }
+    const dx = b.tgtWorldX - b.srcWorldX;
+    const dz = b.tgtWorldZ - b.srcWorldZ;
+    const distance = Math.hypot(dx, dz) || 1;
+    const ux = landing?.inwardX ?? dx / distance;
+    const uz = landing?.inwardZ ?? dz / distance;
     for (const side of [0, 1] as const) {
       if (side === 1 && "unopposed" in b && b.unopposed) continue;
       const forward = side === 0 ? 1 : -1;

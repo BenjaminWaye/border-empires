@@ -1,3 +1,4 @@
+import { createPostBatch } from "./client-garrison-post/post-3d.js";
 import {
   BoxGeometry,
   Euler,
@@ -76,6 +77,7 @@ const THUNDER_TOWER_COLOR = "#5e6874";
 // defending, so it is drawn at full height with only the ambient work around it.
 export type FortConstruction = { readonly site: ConstructionSite; readonly keepStanding: boolean };
 export type FortOverlay = {
+  readonly posts: ReturnType<typeof createPostBatch>;
   readonly clear: () => void;
   readonly addInstance: (
     worldX: number,
@@ -124,6 +126,7 @@ const OPEN_DIRECTIONS: Record<FortificationOpening, ReadonlySet<DirectionKey>> =
 );
 
 export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnvironmentTexture?: Texture): FortOverlay => {
+  const posts = createPostBatch(scene, maxTiles);
   const wallAlongXGeometry = new BoxGeometry(WALL_LENGTH, WALL_HEIGHT, WALL_THICKNESS);
   const wallAlongZGeometry = new BoxGeometry(WALL_THICKNESS, WALL_HEIGHT, WALL_LENGTH);
   const towerGeometry = new BoxGeometry(TOWER_SIDE, TOWER_HEIGHT, TOWER_SIDE);
@@ -209,6 +212,7 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
   );
 
   const clear = (): void => {
+    posts.clear();
     for (const counters of [stoneCounters, woodCounters, titaniumCounters, thunderCounters]) Object.assign(counters, emptyCounters());
     for (const entry of skinned.entries()) Object.assign(entry.counters, emptyCounters());
     siegeMachine.clear();
@@ -340,6 +344,7 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
   };
 
   const commit = (): void => {
+    posts.commit();
     commitKind(stone, stoneCounters);
     commitKind(wood, woodCounters);
     commitKind(titanium, titaniumCounters);
@@ -351,6 +356,7 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
   };
 
   const dispose = (): void => {
+    posts.dispose();
     scene.remove(
       stone.wallN, stone.wallS, stone.wallE, stone.wallW, stone.towers, stone.blocks,
       wood.wallN, wood.wallS, wood.wallE, wood.wallW, wood.towers, wood.blocks,
@@ -379,5 +385,5 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     presentation.update(nowMs);
   };
 
-  return { clear, addInstance, constructionBoundaryPassed: presentation.boundaryPassed, commit, tick, dispose };
+  return { posts, clear, addInstance, constructionBoundaryPassed: presentation.boundaryPassed, commit, tick, dispose };
 };

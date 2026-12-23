@@ -1,3 +1,4 @@
+import { postExitPose } from "../client-garrison-post/post-exit.js";
 // Pure timing/pose math for the true-3D pop-up-marine battle overlay. No
 // three.js import here on purpose: this module is exercised by plain vitest
 // (node environment, no WebGL/DOM) so the pose math itself can be unit
@@ -197,6 +198,7 @@ export const muzzleFlashIntensity = (kit: MarineKit, firefightT: number): number
 // (same pure-function-of-time rule, split out for the 500-line cap).
 
 export type MarinePose = {
+  lift?: number;
   /** Clip the renderer should be playing for this marine this frame. */
   stance: MarineStance;
   localX: number;
@@ -264,13 +266,14 @@ const computeBattlePoseBase = (
   // bare entry point instead collapsed the whole squad onto one spot the
   // instant lineup ended (a "pile") before it fanned back out.
   if (garrisonStart?.absent) return hiddenMarinePose(yaw);
-  const lineupX = garrisonStart ? garrisonStart.localX : entryLocalX + perpX * kit.perpPos;
-  const lineupZ = garrisonStart ? garrisonStart.localZ : entryLocalZ + perpZ * kit.perpPos;
+  const post = side === 1 && !garrisonStart ? b.defenderPost : undefined;
+  const lineupX = garrisonStart?.localX ?? post?.localX ?? entryLocalX + perpX * kit.perpPos;
+  const lineupZ = garrisonStart?.localZ ?? post?.localZ ?? entryLocalZ + perpZ * kit.perpPos;
 
   if (nowMs < b.startAt + LINEUP_MS) {
     const t = clamp01((nowMs - b.startAt) / LINEUP_MS);
     // A garrison is already standing there -- no pop-in.
-    const scale = garrisonStart ? 1 : clamp01((t - kit.offset * 0.6) / 0.25);
+    const scale = post ? 0 : garrisonStart ? 1 : clamp01((t - kit.offset * 0.6) / 0.25);
     return {
       // Holding at the entry point, not advancing: a run clip here reads as
       // running on the spot, so wait in the firing stance instead.
@@ -305,7 +308,9 @@ const computeBattlePoseBase = (
       stance: moving ? "run" : firingStance,
       localX: lineupX * (1 - localT) + firingX * localT,
       localZ: lineupZ * (1 - localT) + firingZ * localT,
-      yaw, scale: 1, crouchT: 1, fallT: 0, flash: 0
+      yaw, scale: 1,
+      ...(post ? postExitPose(post, firingX, firingZ, localT, yaw, b.tgtSurfaceY) : {}),
+      crouchT: 1, fallT: 0, flash: 0
     };
   }
 
