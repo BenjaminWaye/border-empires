@@ -10,6 +10,13 @@ import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
+import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
+
+/** A flag with no regiments says so in its own warning line (owner 2026-12-23). */
+const emptyFlagRow = (flag: { x: number; y: number; amount: number }): string => {
+  const note = emptyFlagNote(flag);
+  return note ? `<span class="hud-v2-tracker-sub hud-v2-tracker-warn">${esc(note)}</span>` : "";
+};
 import { regimentNeedText } from "@border-empires/shared";
 import type { TrackerWaypoint } from "./client-hud-v2-waypoint-status.js";
 
@@ -198,7 +205,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const cap = f.cap ?? input.flagCap;
       const goal = musterFillGoal({ cap, strike: f.strike }) ?? cap;
       const pct = goal > 0 ? Math.min(100, Math.round((f.amount / goal) * 100)) : 0;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc([musterStatusText(f, input.nowMs), regimentsOnTheWayNote(f)].filter(Boolean).join(" "))}</span></button>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(musterFillText({ amount: f.amount, cap, strike: f.strike }))}</span></span><span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span><span class="hud-v2-tracker-sub">${esc([musterStatusText(f, input.nowMs), regimentsOnTheWayNote(f)].filter(Boolean).join(" "))}</span>${emptyFlagRow(f)}</button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));

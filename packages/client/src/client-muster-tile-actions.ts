@@ -17,6 +17,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
 import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
@@ -63,7 +64,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     clearing: muster.clearing
   });
   if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
-  return [status, regimentsOnTheWayNote(tile) || "Fills only from regiments."].join(" ");
+  return [status, regimentsOnTheWayNote(tile) || emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount }) || "Fills only from regiments."].join(" ");
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";

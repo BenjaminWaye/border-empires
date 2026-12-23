@@ -5,6 +5,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterFightIsClaim, musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
 import { pickLocatorSlots } from "./client-persistent-alert-locator-slots.js";
+import { EMPTY_FLAG_TITLE, emptyFlagNote, flagHasNoRegiments } from "../client-regiments/client-regiments-empty-flag.js";
 import { hostileMusterDetail, hostileMusterNearBorder, type HostileMusterAlertState, type HostileMusterNearBorder } from "../client-hostile-muster-alerts/client-hostile-muster-alerts.js";
 
 export type NotificationCategory = "persistent_alert" | "action_feedback" | "history" | "debug";
@@ -135,14 +136,16 @@ export const persistentAlertsForState = (
       });
     }
     if (tile.muster && tile.muster.ownerId === state.me) {
+      // An empty flag (regiments on) is the louder alert: it can't attack until a regiment joins.
+      const empty = flagHasNoRegiments({ x: tile.x, y: tile.y, amount: tile.muster.amount });
       alerts.push({
         id: `muster_active:${tile.x},${tile.y}`,
         kind: "muster_active",
-        title: "Muster flag active",
-        detail: musterLabel(tile, state),
+        title: empty ? EMPTY_FLAG_TITLE : "Muster flag active",
+        detail: empty ? emptyFlagNote({ x: tile.x, y: tile.y, amount: tile.muster.amount }) : musterLabel(tile, state),
         x: tile.x,
         y: tile.y,
-        severity: "warn"
+        severity: empty ? "error" : "warn"
       });
     }
     const hostileMuster = hostileMusterNearBorder(state, tile, nowMs);

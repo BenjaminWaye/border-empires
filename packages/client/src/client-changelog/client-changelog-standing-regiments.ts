@@ -25,6 +25,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag waiting for regiments shows in the Flags list",
     "Your own Attack sends whole regiments too: the Attack sheet offers 2:1, 3:1 and 4:1 on garrisoned land, and says how many regiments you need when your flag holds too few",
     "Frontier tiles still cost their usual manpower, not a whole regiment",
+    "Each regiment shows its strength and what it lost in battle: \"64 of 100 · lost 36\". Damaged regiments don't heal yet",
+    "Train Regiment on a flag counts down on the button while regiments train: \"Ready in 45s\"",
+    "A flag with no regiments says so: a warning on the flag and in the Flags list, a red map alert, and a toast when it runs out",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]

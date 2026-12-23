@@ -1,6 +1,7 @@
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { showCaptureAlert } from "../client-alerts/client-alerts.js";
 import { createHostileMusterAnnouncer, type HostileMusterNearBorder } from "../client-hostile-muster-alerts/client-hostile-muster-alerts.js";
+import { createEmptyFlagAnnouncer } from "../client-regiments/client-regiments-empty-flag.js";
 import { createPopupBlockedCheck } from "../client-map-unobstructed/client-popup-gate.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -35,6 +36,7 @@ export const createPersistentAlertsFrame = (
   let cache: PersistentAlert[] = [];
   let computedAt = 0;
   const hostileMusterAnnouncer = createHostileMusterAnnouncer();
+  const emptyFlagAnnouncer = createEmptyFlagAnnouncer();
   let warmUpUntil: number | undefined;
   // The town-survey popup is held (not dropped) while What's New, the
   // Activity dashboard or the lobby is open or about to open.
@@ -56,6 +58,10 @@ export const createPersistentAlertsFrame = (
         silent: warmUpUntil === undefined || nowMs < warmUpUntil
       });
       if (announcement) showCaptureAlert(state, announcement.title, announcement.detail, announcement.tone, undefined, announcement.focus);
+      // One toast as each of your flags runs out of regiments (owner 2026-12-23); the hostile-flag toast goes first.
+      const ownFlags = [...state.tiles.values()].flatMap((tile) => (tile.muster && tile.muster.ownerId === state.me ? [{ x: tile.x, y: tile.y, amount: tile.muster.amount }] : []));
+      const empty = emptyFlagAnnouncer(ownFlags, !announcement && (!state.captureAlert || state.captureAlert.until <= Date.now()));
+      if (empty) showCaptureAlert(state, empty.title, empty.detail, "warn", undefined, empty.focus);
     }
     // Photo mode captures the bare map: no "!" pins over it (both renderers draw them here). The pins'
     // tap areas go too, or a tap meant for the map hits an invisible pin and jumps the camera.

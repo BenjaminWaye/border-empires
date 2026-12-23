@@ -10,6 +10,7 @@ import type { Tile, TileActionDef } from "../client-types.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { clientRegiments } from "./client-regiments-state.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
+import { regimentStrengthText } from "./client-regiments-strength.js";
 
 export const CALL_REGIMENT_ACTION = "muster_call_regiment" as const;
 export const CALL_ALL_REGIMENTS_ACTION = "muster_call_all_regiments" as const;
@@ -56,6 +57,18 @@ const trainingReadyAts = (): number[] =>
 export const nextTrainedIn = (now: number): string | undefined => {
   const readyAts = trainingReadyAts();
   return readyAts.length > 0 ? countdown(Math.min(...readyAts) - now) : undefined;
+};
+
+/**
+ * The Train row's own line while regiments train, so the countdown shows without opening the row's detail (owner
+ * 2026-12-23: "see a timer for regiments are training when I press train regiments from the flag"): "Ready in 45s"
+ * for one, "3 training · next in 45s" for more. Undefined when none is training. `now` is server time.
+ */
+export const trainingRowText = (now: number): string | undefined => {
+  const readyAts = trainingReadyAts();
+  if (readyAts.length === 0) return undefined;
+  const next = countdown(Math.min(...readyAts) - now);
+  return readyAts.length === 1 ? `Ready in ${next}` : `${readyAts.length} training · next in ${next}`;
 };
 
 /** The Train row's status: "Next ready in 45s · 3 training, all in 2m 45s"; undefined when none is training. `now` is server time. */
@@ -106,7 +119,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     detail: [
       onWayDetail,
       nearest
-        ? `Send the nearest waiting regiment, from (${nearest.homeX}, ${nearest.homeY}): ${nearest.size} manpower, arrives in ${minutes(marchMs(nearest, tile))}.`
+        ? `Send the nearest waiting regiment, from (${nearest.homeX}, ${nearest.homeY}): ${regimentStrengthText(nearest)}, arrives in ${minutes(marchMs(nearest, tile))}.`
         : nextReady ? `Your next regiment finishes training in ${nextReady}. Call it here then.` : onWayDetail ? "" : "No regiment is waiting. Train one, then call it once it is ready."
     ].filter(Boolean).join(" "),
     flagMenu: true,
@@ -129,11 +142,11 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
   out.push({
     id: TRAIN_REGIMENT_FOR_FLAG_ACTION,
     label: "Train Regiment",
-    cost: home ? `${REGIMENT_SIZE} MP · at ${home.label}` : `${REGIMENT_SIZE} MP`,
+    cost: trainingRowText(now) ?? (home ? `${REGIMENT_SIZE} MP · at ${home.label}` : `${REGIMENT_SIZE} MP`),
     detail: [
       training,
       home
-        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room. Orders queue; call it here once it is ready.`
+        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room, for ${REGIMENT_SIZE} manpower. Orders queue; call it here once it is ready.`
         : "Every town and AFC of yours holds as many regiments as it can."
     ].filter(Boolean).join(". "),
     flagMenu: true,

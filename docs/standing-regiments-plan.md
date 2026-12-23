@@ -278,6 +278,12 @@ whether the FOOD share should rise with count.
     When no flag within reach holds the regiments, the attack is refused
     with the same "Needs N regiments" sentence.
   - AI flags keep the tile's own cost.
+- **What the player sees** (owner 2026-12-23): each regiment's strength and
+  what it lost ("64 of 100 · lost 36"); the flag's Train Regiment counts down
+  on its own line while regiments train; and a flag that holds no regiments,
+  with none on the way, warns on the flag and in the Flags list, turns its
+  map alert red and toasts once as it runs out
+  (`client-regiments/client-regiments-empty-flag.ts`).
 - **Disband** or **Send home** returns the regiments to their towns on foot,
   at strength. Pool levy is refunded as today. A flag that goes stale sends
   its regiments home.
