@@ -21,15 +21,16 @@ The owner chose to try regiments in game first, with Levy only (no unit
 types). Built and switched on by `REGIMENTS_ENABLED=true` in
 `deploy/env/staging.env`; off in production.
 
-- **Train.** On a garrisoned town of yours (the town screen's Regiments card):
-  100 manpower from the pool, ready in 1 minute on staging (the 45-minute
-  starting value below, cut for testing), one in training per town.
+- **Train.** In Build ▸ Military ("Regiment") on a garrisoned town of yours:
+  100 manpower from the pool when ordered, ready in 1 minute on staging (the
+  45-minute starting value below, cut for testing). Orders queue (owner
+  2026-12-23): a home trains one at a time and the next starts when it's ready.
+  The Regiments card (town screen; an AFC's Modules) shows them and sends them.
   Capacity per town: Settlement 0, Town 1, City 2, Great City 3, Monumental
   City 4. Training ones count. Bounded at 40 per House.
 - **AFC (added 2026-12-23).** An AFC of yours trains and holds regiments too,
   6 of them (owner's choice: 600 manpower, two Forts or one Titanium Bastion,
-  the size of an Ancillary Depot's +600). Its Regiments card sits under the
-  Modules panel. An inactive AFC keeps its regiments but can't train; a
+  the size of an Ancillary Depot's +600), trained from its Build ▸ Military. An inactive AFC keeps its regiments but can't train; a
   captured AFC loses them, like a town. §5 used to start it at 3.
 - **Wait.** A trained regiment stays in its town and never lapses.
 - **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance

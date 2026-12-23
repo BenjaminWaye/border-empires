@@ -76,15 +76,10 @@ describe("regiments runtime", () => {
     expect(t.player.regiments?.[0]?.readyAt).toBeUndefined();
   });
 
-  it("refuses a Settlement, a second training at once, a full town and too little manpower", () => {
+  it("refuses a Settlement, a full town and too little manpower", () => {
     const settlement = setup({ tier: "SETTLEMENT" });
     settlement.runtime.handleTrainCommand(settlement.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
     expect(settlement.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
-
-    const busy = setup();
-    busy.runtime.handleTrainCommand(busy.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
-    busy.runtime.handleTrainCommand(busy.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
-    expect(busy.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
 
     const full = setup({ tier: "TOWN" });
     full.runtime.handleTrainCommand(full.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
@@ -204,5 +199,22 @@ describe("regiments runtime", () => {
     t.tiles.set(simulationTileKey(20, 20), afcTile(20, 20, "p2"));
     t.runtime.tick(t.advance(1_000));
     expect(t.player.regiments).toBeUndefined();
+  });
+
+  it("queues training: a second order at the same town starts when the first is ready", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    expect(t.player.manpower).toBe(500 - 2 * REGIMENT_SIZE);
+    const [first, second] = t.player.regiments ?? [];
+    expect((second?.readyAt ?? 0) - (first?.readyAt ?? 0)).toBe(REGIMENT_TRAIN_MS);
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    expect(t.player.regiments?.map((r) => r.status)).toEqual(["STATIONED", "TRAINING"]);
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    expect(t.player.regiments?.map((r) => r.status)).toEqual(["STATIONED", "STATIONED"]);
+    // A City holds 2: a third order is refused even while both are queued or waiting.
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
   });
 });

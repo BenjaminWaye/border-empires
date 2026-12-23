@@ -21,15 +21,23 @@ describe("town Regiments card", () => {
     expect(townRegimentsCardHtml(state(), town, NOW)).toBe("");
   });
 
-  it("offers Train with the town's capacity, and blocks it without the manpower", () => {
+  it("shows the town's capacity and points to Build for training, with no Train button of its own", () => {
     push([]);
     const html = townRegimentsCardHtml(state(), town, NOW);
     expect(html).toContain("REGIMENTS");
     expect(html).toContain("0 of 2");
-    expect(html).toMatch(/data-v2-regiment-train="10,10"(?![^>]*disabled)/);
-    expect(townRegimentsCardHtml(state(50), town, NOW)).toContain("Needs 100 manpower");
-    push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 }]);
-    expect(townRegimentsCardHtml(state(), town, NOW)).toContain("Already training one");
+    expect(html).toContain("Train one in Build ▸ Military");
+    expect(html).not.toContain("data-v2-regiment-train");
+  });
+
+  it("marks a regiment waiting behind another as Queued", () => {
+    push([
+      { id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 },
+      { id: "b", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 120_000 }
+    ]);
+    const html = townRegimentsCardHtml(state(), town, NOW);
+    expect(html).toContain("Training · ready in under 1 min");
+    expect(html).toContain("Queued · ready in 2 min");
   });
 
   it("shows training time left, and a Send button per own flag for a ready regiment", () => {
@@ -43,7 +51,6 @@ describe("town Regiments card", () => {
     // 4 tiles at a minute a tile.
     expect(html).toContain("4 min");
     expect(html).toContain("2 of 2");
-    expect(html).toContain("Town is full");
   });
 
   it("on an AFC: holds 6, says when it is inactive, and is absent on someone else's AFC", () => {
@@ -51,7 +58,6 @@ describe("town Regiments card", () => {
     const afc = (ownerId: string, status: "active" | "inactive") => ({ x: 30, y: 30, terrain: "LAND", ownerId, afc: { ownerId, status } }) as unknown as Tile;
     const html = townRegimentsCardHtml(state(), afc("me", "active"), NOW);
     expect(html).toContain("0 of 6");
-    expect(html).toMatch(/data-v2-regiment-train="30,30"(?![^>]*disabled)/);
     expect(townRegimentsCardHtml(state(), afc("me", "inactive"), NOW)).toContain("AFC is inactive");
     expect(townRegimentsCardHtml(state(), afc("rival", "active"), NOW)).toBe("");
   });

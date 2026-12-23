@@ -64,6 +64,14 @@ export const regimentMarchMs = (fromX: number, fromY: number, toX: number, toY: 
 export const regimentsAtTown = (regiments: readonly RegimentState[] | undefined, x: number, y: number): RegimentState[] =>
   (regiments ?? []).filter((regiment) => regiment.homeX === x && regiment.homeY === y);
 
+/** When a home's training queue is free: the last training regiment's readyAt, or now. A new order is ready REGIMENT_TRAIN_MS after it. */
+export const regimentQueueEnd = (atHome: readonly RegimentState[], now: number): number =>
+  atHome.reduce((end, regiment) => (regiment.status === "TRAINING" && (regiment.readyAt ?? 0) > end ? regiment.readyAt ?? end : end), now);
+
+/** A training regiment that hasn't started yet: one ahead of it at the same home is still training. */
+export const regimentIsQueued = (regiment: RegimentState, atHome: readonly RegimentState[]): boolean =>
+  regiment.status === "TRAINING" && atHome.some((other) => other !== regiment && other.status === "TRAINING" && (other.readyAt ?? 0) < (regiment.readyAt ?? 0));
+
 /** The fields of a tile that decide whether it can base regiments. */
 export type RegimentHomeTile = {
   ownerId?: string | null | undefined;

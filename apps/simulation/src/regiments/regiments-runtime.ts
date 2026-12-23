@@ -1,6 +1,9 @@
 // Standing regiments, MVP (docs/standing-regiments-plan.md; shared regiments/regiments.ts).
 //   TRAIN_REGIMENT: a House spends REGIMENT_SIZE manpower at one of its towns or AFCs (regimentHomeAt);
 //     the regiment trains for REGIMENT_TRAIN_MS, then waits there and never goes stale.
+//     Training queues: a home trains one at a time, so a regiment ordered while
+//     another trains there starts when that one is ready (its readyAt says when).
+//     Its manpower is taken when it is ordered.
 //   SEND_REGIMENT: a waiting regiment marches to one of the House's muster flags
 //     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival its manpower joins the flag.
 // Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
@@ -17,6 +20,7 @@ import {
   REGIMENT_TRAIN_MS,
   regimentHomeAt,
   regimentMarchMs,
+  regimentQueueEnd,
   regimentsAtTown,
   type RegimentState,
   type RegimentsPayload
@@ -108,7 +112,6 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (!home.active) return reject(command, "REGIMENT_INVALID", "This AFC is inactive");
     const here = regimentsAtTown(actor.regiments, payload.x, payload.y);
     if (here.length >= home.capacity) return reject(command, "REGIMENT_INVALID", `This ${place} holds ${home.capacity} regiment${home.capacity === 1 ? "" : "s"} at most`);
-    if (here.some((regiment) => regiment.status === "TRAINING")) return reject(command, "REGIMENT_INVALID", `This ${place} is already training a regiment`);
     if ((actor.regiments?.length ?? 0) >= REGIMENT_PLAYER_MAX) return reject(command, "REGIMENT_INVALID", "Your House has too many regiments");
     deps.applyManpowerRegen(actor);
     if (actor.manpower < REGIMENT_SIZE) return reject(command, "INSUFFICIENT_MANPOWER", `A regiment needs ${REGIMENT_SIZE} manpower`);
@@ -120,7 +123,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       homeY: payload.y,
       size: REGIMENT_SIZE,
       status: "TRAINING",
-      readyAt: now + REGIMENT_TRAIN_MS
+      readyAt: regimentQueueEnd(here, now) + REGIMENT_TRAIN_MS
     };
     actor.regiments = [...(actor.regiments ?? []), regiment];
     deps.emitPlayerStateUpdate(command);

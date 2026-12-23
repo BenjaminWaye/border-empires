@@ -43,6 +43,7 @@ import type { DomainInfo, TechInfo, Tile, TileActionDef, TileCombatBreakdown, Ti
 import { tileMenuTitleForTile } from "./client-tile-menu-title.js";
 import { tileMenuTabs } from "./client-tile-menu-tabs.js";
 import { afcModuleTabForTile } from "../client-afc-module-tab/client-afc-module-tab.js";
+import { regimentBuildActions } from "../client-regiments/client-regiments-build-action.js";
 
 // buildDetailTextForAction lives in its own file now (file-line-cap) — kept
 // exported from here too so existing importers of "./client-tile-menu-view.js"
@@ -411,7 +412,7 @@ export const tileMenuViewForTile = (
     terrainLabel: (x: number, y: number, terrain: Tile["terrain"]) => string;
     isTileOwnedByAlly: (tile: Tile) => boolean;
     combatBreakdownForTile?: (tile: Tile) => TileCombatBreakdown | undefined; musterCommit?: MusterCommitView | undefined;
-    state: { me: string; tiles?: ReadonlyMap<string, Tile>; afcRecovery?: import("@border-empires/shared").AfcRecoveryState | undefined; dukePlayers?: ReadonlySet<string>; techCatalog?: readonly TechInfo[]; tileActionMenu?: { currentTileKey: string; afcArmFocus?: { socket: number } | undefined } } & Partial<ReachAuthoritativeState>;
+    state: { me: string; manpower?: number; tiles?: ReadonlyMap<string, Tile>; afcRecovery?: import("@border-empires/shared").AfcRecoveryState | undefined; dukePlayers?: ReadonlySet<string>; techCatalog?: readonly TechInfo[]; tileActionMenu?: { currentTileKey: string; afcArmFocus?: { socket: number } | undefined } } & Partial<ReachAuthoritativeState>;
     /**
      * True when this tile is the target of the player's own in-progress
      * frontier expansion — not owned yet, but about to be. Actions/tabs are
@@ -445,7 +446,7 @@ export const tileMenuViewForTile = (
   const queuedNext = primaryProgress && primaryProgress !== queuedSettlement && primaryProgress !== queuedBuild ? deps.queuedAutoSettleNextForTile(tile) : undefined;
   const progress = primaryProgress && queuedNext ? { ...primaryProgress, queuedNext } : primaryProgress;
   const buildBlockedByQueue = Boolean(queuedBuild);
-  const visibleBuildings = buildBlockedByQueue ? [] : actionTabs.buildings;
+  const visibleBuildings = buildBlockedByQueue ? [] : [...actionTabs.buildings, ...regimentBuildActions(tile, deps.state)];
   // Only the open menu's own tile spotlights the arm the player tapped to open it.
   const armFocus = deps.state.tileActionMenu?.currentTileKey === `${tile.x},${tile.y}` ? deps.state.tileActionMenu.afcArmFocus?.socket : undefined;
   const modules = afcModuleTabForTile(tile, deps.state.techCatalog ?? [], actions, deps.state.me, Date.now(), armFocus, deps.playerNameForOwner);

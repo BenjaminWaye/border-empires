@@ -6,9 +6,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
   title: "Standing regiments (staging test)",
   why: "There was no way to get ready for a war ahead of time: a flag only holds manpower in one place, and it lapses after two days.",
   changes: [
-    "Towns and larger can train regiments: 100 manpower each, ready in 1 minute",
+    "Train regiments in Build ▸ Military on a Town or larger: 100 manpower each, ready in 1 minute",
+    "Order several at once: they queue and train one after another",
     "A Town holds 1, a City 2, a Great City 3, a Monumental City 4",
-    "Your AFCs train them too and hold 6: open the AFC's Modules",
+    "Your AFCs train them too and hold 6",
     "A trained regiment waits in its town and never lapses",
     "Send it to any of your muster flags: it marches a minute a tile and its 100 joins the flag",
     "Lose the town or AFC and the regiments waiting in it are lost too",

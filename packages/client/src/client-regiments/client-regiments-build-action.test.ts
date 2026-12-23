@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
+import { buildingActionCategory } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+import { TRAIN_REGIMENT_ACTION, regimentBuildActions, regimentBuildPlace } from "./client-regiments-build-action.js";
+
+const NOW = 5_000_000;
+const city = { x: 10, y: 10, ownerId: "me", ownershipState: "SETTLED", town: { populationTier: "CITY" as const } };
+const afc = { x: 30, y: 30, ownerId: "me", afc: { ownerId: "me", status: "active" } };
+const push = (regiments: RegimentState[], enabled = true) =>
+  applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled, serverNow: NOW, regiments }, NOW);
+
+afterEach(() => resetClientRegiments());
+
+describe("Build ▸ Military ▸ Regiment", () => {
+  it("is absent while regiments are off, and on tiles that can't base them", () => {
+    expect(regimentBuildActions(city, { me: "me", manpower: 500 })).toEqual([]);
+    push([], false);
+    expect(regimentBuildActions(city, { me: "me", manpower: 500 })).toEqual([]);
+    push([]);
+    expect(regimentBuildActions({ ...city, ownerId: "rival" }, { me: "me", manpower: 500 })).toEqual([]);
+    expect(regimentBuildActions({ x: 1, y: 1, ownerId: "me", ownershipState: "SETTLED" }, { me: "me", manpower: 500 })).toEqual([]);
+  });
+
+  it("is a Military row on your towns and AFCs, open while there's room even with one training (orders queue)", () => {
+    push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 }]);
+    const [row] = regimentBuildActions(city, { me: "me", manpower: 500 });
+    expect(row).toMatchObject({ id: TRAIN_REGIMENT_ACTION, label: "Regiment", targetKey: "10,10" });
+    expect(row?.disabled).toBeUndefined();
+    expect(row && buildingActionCategory(row)).toBe("military");
+    expect(regimentBuildActions(afc, { me: "me", manpower: 500 })[0]?.detail).toContain("0 of 6");
+  });
+
+  it("is greyed when full or short of manpower", () => {
+    push([
+      { id: "a", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 60_000 },
+      { id: "b", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }
+    ]);
+    expect(regimentBuildActions(city, { me: "me", manpower: 500 })[0]).toMatchObject({ disabled: true, disabledReason: "Town is full · 2 of 2" });
+    expect(regimentBuildActions(afc, { me: "me", manpower: 50 })[0]).toMatchObject({ disabled: true, disabledReason: "Needs 100 manpower" });
+  });
+
+  it("Place sends TRAIN_REGIMENT for its tile and claims only its own action", () => {
+    const send = vi.fn(() => true);
+    expect(regimentBuildPlace(send, TRAIN_REGIMENT_ACTION, "30,30")).toBe(true);
+    expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 30, y: 30 }, expect.any(String));
+    expect(regimentBuildPlace(send, "build_fortification", "30,30")).toBe(false);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});

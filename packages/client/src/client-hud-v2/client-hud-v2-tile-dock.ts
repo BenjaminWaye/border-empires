@@ -24,6 +24,7 @@ import { autoImproveOptionForTile } from "./client-resource-improvement-action.j
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
+import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
 import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
 
@@ -256,6 +257,8 @@ const onBarClick = (event: MouseEvent): void => {
   const action = target.closest<HTMLButtonElement>("[data-hud-v2-action]");
   if (action && !action.disabled) {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
+    // Build ▸ Military ▸ Regiment: a message, not a tile action (client-regiments-build-action.ts).
+    if (deps.sendGameMessage && regimentBuildPlace(deps.sendGameMessage, id, action.dataset.targetKey)) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
     dock.panel = undefined;
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);
