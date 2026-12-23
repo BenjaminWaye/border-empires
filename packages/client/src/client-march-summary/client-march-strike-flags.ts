@@ -4,6 +4,7 @@
 // message) and COMBAT_START (an ATTACK) carry musterOrigin whenever the step has travel time
 // (runtime-frontier-command.ts stamps the flag as musterSourceX/Y). A step with no travel time launches from the
 // flag tile itself, so its origin names the flag (musterReportFlagKey).
+// A claim of open ground that lands is answered with FRONTIER_RESULT, everything else with COMBAT_RESULT.
 // Kept per state object (a new session starts empty), bounded, and each entry is taken once by its result.
 import type { Tile } from "../client-types.js";
 
@@ -23,6 +24,8 @@ export type MarchStrikeStart = {
   dueAt: number | undefined;
   /** The target tile as it stood at the start. */
   targetBefore: Tile | undefined;
+  /** An ended march is waiting for this strike (or gave up on it), so no later march may count it. */
+  claimed: boolean;
 };
 const startsByState = new WeakMap<object, Map<string, MarchStrikeStart>>();
 
@@ -48,7 +51,8 @@ export const trackMarchStrikeStart = (
     flagKey: pointKey(msg.musterOrigin),
     launchKey: pointKey(msg.origin),
     dueAt: typeof msg.resolvesAt === "number" ? nowMs + msg.resolvesAt - (typeof msg.serverNow === "number" ? msg.serverNow : nowMs) : undefined,
-    targetBefore: targetKey === undefined ? undefined : state.tiles?.get(targetKey)
+    targetBefore: targetKey === undefined ? undefined : state.tiles?.get(targetKey),
+    claimed: false
   });
   while (starts.size > MAX_TRACKED) {
     const oldest = starts.keys().next().value;
@@ -65,9 +69,16 @@ export const takeMarchStrikeStart = (state: object, commandId: string): MarchStr
   return start;
 };
 
-/** The flag's strikes that are due but have no result yet: the server has fought them, the message is on its way. */
-export const marchStrikesAwaitingResult = (state: object, flagKey: string, nowMs: number): string[] =>
-  [...(startsByState.get(state) ?? [])]
+export const forgetMarchStrikeStarts = (state: object): void => { startsByState.delete(state); };
+
+/**
+ * Claims, for a march that just ended, its flag's strikes that are due but have no result yet: the server has
+ * fought them and the message is on its way. Each strike is claimed once.
+ */
+export const claimAwaitedMarchStrikes = (state: object, flagKey: string, nowMs: number): string[] => {
+  const awaited = [...(startsByState.get(state) ?? [])]
     .filter(([, start]) =>
-      (start.flagKey ?? start.launchKey) === flagKey && start.dueAt !== undefined && start.dueAt <= nowMs + DUE_SOON_MS && start.dueAt >= nowMs - OVERDUE_MS)
-    .map(([commandId]) => commandId);
+      !start.claimed && (start.flagKey ?? start.launchKey) === flagKey && start.dueAt !== undefined && start.dueAt <= nowMs + DUE_SOON_MS && start.dueAt >= nowMs - OVERDUE_MS);
+  for (const [, start] of awaited) start.claimed = true;
+  return awaited.map(([commandId]) => commandId);
+};

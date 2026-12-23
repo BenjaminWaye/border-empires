@@ -7,6 +7,7 @@ import { createClientOptimisticStateController } from "../client-optimistic-stat
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { handleMusterAdvanceCombatStart } from "../client-siege-tracking/client-siege-tracking.js";
 import { MARCH_END_HOLD_MS } from "./client-march-held-end.js";
+import { resetMarchTracking } from "./client-march-tally.js";
 
 // Capturing a town opens its overlay, which needs a page.
 vi.mock("../client-town-capture/client-town-capture.js", async (original) => ({ ...(await original<object>()), showTownCaptureOverlay: vi.fn() }));
@@ -93,14 +94,45 @@ describe("a march whose end overtakes its last strike's result", () => {
     expect(state.captureAlert).toMatchObject({ title: "Lost your flag at (4, 5)", detail: "Its march on (6, 5) is over. +0 tiles · 1 tile lost · −300 manpower" });
   });
 
-  it("reports without the result, and redraws, when it never comes", () => {
+  it("reports without the result, and redraws, when it never comes", async () => {
     const { state, renderHud, start, tiles } = setup();
     start(1, 0);
     tiles(flagWith(reached));
     renderHud.mockClear();
     vi.advanceTimersByTime(MARCH_END_HOLD_MS);
     expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (6, 5)." });
+    await Promise.resolve();
     expect(renderHud).toHaveBeenCalledOnce();
+  });
+
+  it("drops a result that comes after the wait instead of crediting the flag's next march", () => {
+    const { state, start, result, tiles } = setup();
+    const next = { ...marching, targetX: 9 };
+    start(1, 0);
+    tiles(flagWith(reached));
+    tiles(flagWith(next));
+    vi.advanceTimersByTime(MARCH_END_HOLD_MS);
+    result(1);
+    tiles(flagWith({ ...next, mode: "HOLD", awaitingOrders: { at: 200, x: 9, y: 5 } }));
+    expect(state.feed.map((entry) => entry.text)).toEqual(expect.arrayContaining(["Took (6, 5).", "Took (9, 5)."]));
+  });
+
+  it("holds only the march that sent the strike", () => {
+    const { state, start, tiles } = setup();
+    start(1, 0);
+    tiles(flagWith(reached));
+    tiles(flagWith({ ...marching, targetX: 9 }));
+    tiles(flagWith({ ...marching, targetX: 9, mode: "HOLD", awaitingOrders: { at: 200, x: 9, y: 5 } }));
+    expect(state.feed.map((entry) => entry.text)).toEqual(["Took (9, 5)."]);
+  });
+
+  it("announces nothing after a season reset", () => {
+    const { state, start, tiles } = setup();
+    start(1, 0);
+    tiles(flagWith(reached));
+    resetMarchTracking(state);
+    vi.advanceTimersByTime(MARCH_END_HOLD_MS);
+    expect(state.feed).toHaveLength(0);
   });
 
   it("doesn't wait for a strike that isn't due, or one the server dropped long ago", () => {

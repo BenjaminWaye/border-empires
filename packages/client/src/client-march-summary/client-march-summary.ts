@@ -10,7 +10,7 @@ import type { Tile } from "../client-types.js";
 import { pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { holdMarchEnd } from "./client-march-held-end.js";
-import { marchStrikesAwaitingResult } from "./client-march-strike-flags.js";
+import { claimAwaitedMarchStrikes } from "./client-march-strike-flags.js";
 import { newMarchTally, talliesFor, type MarchTally, type TallyState } from "./client-march-tally.js";
 
 export { recordMarchStrike, type MarchTally } from "./client-march-tally.js";
@@ -143,14 +143,15 @@ export const announceEndedMarches = (
     }
     const tally = tallies.get(key);
     tallies.delete(key);
-    const awaited = marchStrikesAwaitingResult(state, key, nowMs);
+    const awaited = claimAwaitedMarchStrikes(state, key, nowMs);
     if (awaited.length > 0) {
       const heldTally = tally ?? newMarchTally(flag.targetX, flag.targetY);
       const finish = (): void => {
         const at = Date.now();
         const late = reportMarch(state, flag, heldTally, heldTally.flagLost ? "flagLost" : end, at);
         if (late?.tone === "warn") showOneMarchCard(state, [late], at);
-        afterHeld?.();
+        // Once the message being handled is fully applied, so the redraw never shows half of it.
+        if (afterHeld) queueMicrotask(afterHeld);
       };
       holdMarchEnd(state, { flagKey: key, tally: heldTally, finish }, awaited);
       continue;

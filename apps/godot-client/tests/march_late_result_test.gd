@@ -11,6 +11,7 @@ static func run(check: Callable) -> void:
 	_overtaken(check)
 	_flag_lost(check)
 	_no_result(check)
+	_claims(check)
 
 
 ## A desk with a march on Aelwatch at (6, 5), and one strike on it already due.
@@ -78,9 +79,23 @@ static func _no_result(check: Callable) -> void:
 		held["until"] = 0
 	desk.results._process(0.0)
 	check.call(desk.log_line() == "March complete · Took (6, 5).", "a result that never comes is not waited for forever")
+	var flag := P._at(4, 5)
+	desk.delta({flag: {"muster": P._marching(9, 5)}})
+	desk.session.raw.emit("COMBAT_RESULT", P._strike(1, 6))
+	desk.delta({flag: {"muster": P._marching(9, 5, {"mode": "HOLD", "awaitingOrders": {"at": 200}})}})
+	check.call(desk.log_line() == "March complete · Took (9, 5).", "and once it does, it is not the next march's: %s" % desk.log_line())
 	desk.done()
 	for due: float in [60000.0, -60000.0]:
 		desk = _desk({}, due)
 		desk.delta({P._at(4, 5): _reached()})
 		check.call(desk.log_line() == "March complete · Took (6, 5).", "a strike not due, or long dropped, holds nothing up")
 		desk.done()
+
+
+## A step that claims open ground is answered with FRONTIER_RESULT, never COMBAT_RESULT.
+static func _claims(check: Callable) -> void:
+	var desk := _desk()
+	desk.session.raw.emit("FRONTIER_RESULT", {"commandId": P._strike(1, 6)["commandId"], "actionType": "EXPAND", "origin": {"x": 5, "y": 5}, "target": {"x": 6, "y": 5}, "manpowerDelta": -10.0})
+	desk.delta({P._at(4, 5): _reached()})
+	check.call(desk.log_line() == "March complete · Took (6, 5). +1 tile · 1 town taken · −10 manpower", "a landed claim counts and holds nothing up: %s" % desk.log_line())
+	desk.done()

@@ -39,7 +39,8 @@ import { applyGatewayInitialState, applyGatewayTileDeltaBatch, hasGatewayOverlay
 import { applyCommonTileFields, combatResultIncomingTile, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { applyRespawnNoticeToState, normalizeRespawnNotice } from "../client-respawn-notice/client-respawn-notice.js";
 import { applyTechUpdateToState, updateTechAffordabilityPulses } from "../client-tech-update-state/client-tech-update-state.js";
-import { logUnmatchedCombatResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
+import { logUnmatchedCombatResult, logUnmatchedFrontierResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
+import { recordMarchClaim } from "../client-march-summary/client-march-tally.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, fogRevealLog, recordClientDebugEvent, tileMatchesDebugKey, tileSyncDebugEnabled, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import { createDebugTileStateLogger } from "./client-network-debug-tile-log.js";
 import { clearSettlementProgressByKey as clearSettlementProgressByKeyFromModule, queueDevelopmentAction as queueDevelopmentActionFromModule, resetAttackPreviewState } from "../client-queue-logic/client-queue-logic.js";
@@ -1194,18 +1195,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
 
     if (msg.type === "FRONTIER_RESULT") {
+      recordMarchClaim(state, msg as Record<string, unknown>);
       if (!matchesCurrentFrontierCommand(state, msg.commandId, true)) {
-        attackSyncLog("frontier-result-ignored-command-mismatch", {
-          actionType: msg.actionType,
-          commandId: msg.commandId,
-          clientSeq: msg.clientSeq,
-          currentCommandId: state.actionCurrent?.commandId,
-          currentClientSeq: state.actionCurrent?.clientSeq,
-          currentAction: state.actionCurrent,
-          actionTargetKey: state.actionTargetKey,
-          target: msg.target,
-          origin: msg.origin
-        });
+        logUnmatchedFrontierResult(state, msg as Record<string, unknown>);
         return;
       }
       clearFrontierStatusAlert(state);

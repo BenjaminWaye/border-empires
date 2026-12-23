@@ -21,9 +21,10 @@ var state: OrdersState
 ## mark(index, label) pins the map marker; card(text, title, tone) shows the alert card.
 var _mark: Callable
 var _card: Callable
-## Strike commandId -> {flag, launch, due, before} from its start message: the
+## Strike commandId -> {flag, launch, due, before, claimed} from its start message: the
 ## flag it named (-1 for a step with no travel, whose launch tile is the flag),
-## when its result is due and what stood on its target.
+## when its result is due, what stood on its target, and whether an ended march
+## is waiting for it (or gave up on it), so no later march may count it.
 var _strikes := {}
 ## Ended marches waiting for results: {index, before, tally, end, waiting, until}.
 var _held: Array[Dictionary] = []
@@ -95,12 +96,15 @@ func _on_raw(type: String, body: Dictionary) -> void:
 	if type in ["ACTION_ACCEPTED", "COMBAT_START"] and MarchTally.is_strike(body.get("commandId")):
 		_strikes[String(body["commandId"])] = {
 			"flag": state.index_of(body.get("musterOrigin")), "launch": state.index_of(body.get("origin")),
-			"due": float(body.get("resolvesAt", 0)), "before": _prize(state.index_of(body.get("target"))),
+			"due": float(body.get("resolvesAt", 0)), "before": _prize(state.index_of(body.get("target"))), "claimed": false,
 		}
 		while _strikes.size() > MAX_TRACKED:
 			_strikes.erase(_strikes.keys()[0])
 	elif type == "COMBAT_RESULT" and MarchTally.is_strike(body.get("commandId")):
 		_record(body)
+	elif type == "FRONTIER_RESULT" and MarchTally.is_strike(body.get("commandId")):
+		# A step that claimed open ground gets this and no COMBAT_RESULT, and only when it lands.
+		_record(body.merged({"attackerWon": true}))
 
 
 ## What a strike on `index` could take, as it stands now.
@@ -135,6 +139,9 @@ func _record(body: Dictionary) -> void:
 			(held["tally"] as MarchTally).add(body, session.self_id, _point(held["index"]), before)
 			held["waiting"].erase(id)
 			return
+	# Its march was reported without it: too late to count, and not the flag's next march's.
+	if bool(start.get("claimed", false)):
+		return
 	var flag := _flag_for(body, start)
 	# Its flag stopped marching (or never was): never credit another flag's march.
 	if flag < 0 or not _is_marching(flag):
@@ -213,13 +220,16 @@ func _process(_delta: float) -> void:
 	_warn(bad)
 
 
-## The flag's strikes that are due but have no result yet.
-func _awaited(index: int) -> Array:
+## Claims, for a march that just ended, its flag's strikes that are due but have no result yet; each once.
+func _claim_awaited(index: int) -> Array:
 	var now := session.now_ms()
-	return _strikes.keys().filter(func(id: String) -> bool:
+	var awaited := _strikes.keys().filter(func(id: String) -> bool:
 		var start: Dictionary = _strikes[id]
 		var flag: int = start["flag"] if int(start["flag"]) >= 0 else int(start["launch"])
-		return flag == index and float(start["due"]) <= now + DUE_SOON_MS and float(start["due"]) >= now - OVERDUE_MS)
+		return not start["claimed"] and flag == index and float(start["due"]) <= now + DUE_SOON_MS and float(start["due"]) >= now - OVERDUE_MS)
+	for id: String in awaited:
+		_strikes[id]["claimed"] = true
+	return awaited
 
 
 ## Says how one march ended; {} while it still marches or has nothing to say.
@@ -235,7 +245,7 @@ func _close_march(index: int) -> Dictionary:
 	_tallies.erase(index)
 	if not _live:
 		return {}
-	var awaited := _awaited(index)
+	var awaited := _claim_awaited(index)
 	if not awaited.is_empty():
 		_held.append({"index": index, "before": before, "tally": tally if tally != null else MarchTally.new(), "end": end, "waiting": awaited, "until": Time.get_ticks_msec() + HOLD_MS})
 		return {}

@@ -13,11 +13,13 @@ export type HeldMarchEnd = {
   waitingFor: Set<string>;
   /** Announces the march; runs once. */
   finish: () => void;
+  /** Drops the march unannounced. */
+  cancel: () => void;
 };
 const heldByState = new WeakMap<object, Set<HeldMarchEnd>>();
 
 /** Holds a march's end until `settleHeldStrike` has seen every strike it waits for, or the hold runs out. */
-export const holdMarchEnd = (state: object, end: Omit<HeldMarchEnd, "waitingFor">, commandIds: readonly string[]): void => {
+export const holdMarchEnd = (state: object, end: Omit<HeldMarchEnd, "waitingFor" | "cancel">, commandIds: readonly string[]): void => {
   let held = heldByState.get(state);
   if (!held) heldByState.set(state, (held = new Set()));
   const ends = held;
@@ -25,9 +27,13 @@ export const holdMarchEnd = (state: object, end: Omit<HeldMarchEnd, "waitingFor"
     ...end,
     waitingFor: new Set(commandIds),
     finish: () => {
-      if (!ends.delete(entry)) return;
-      clearTimeout(timer);
+      if (!ends.has(entry)) return;
+      entry.cancel();
       end.finish();
+    },
+    cancel: () => {
+      ends.delete(entry);
+      clearTimeout(timer);
     }
   };
   ends.add(entry);
@@ -42,4 +48,9 @@ export const heldMarchEndFor = (state: object, commandId: string): HeldMarchEnd 
 export const settleHeldStrike = (end: HeldMarchEnd, commandId: string): void => {
   end.waitingFor.delete(commandId);
   if (end.waitingFor.size === 0) end.finish();
+};
+
+/** A new season's map must not get last season's march results. */
+export const dropHeldMarchEnds = (state: object): void => {
+  for (const end of [...(heldByState.get(state) ?? [])]) end.cancel();
 };

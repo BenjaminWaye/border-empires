@@ -5,8 +5,8 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin } from "../client-alerts/client-alerts.js";
-import { heldMarchEndFor, settleHeldStrike } from "./client-march-held-end.js";
-import { isMarchStrikeCommandId, takeMarchStrikeStart, type MarchStrikeStart } from "./client-march-strike-flags.js";
+import { dropHeldMarchEnds, heldMarchEndFor, settleHeldStrike } from "./client-march-held-end.js";
+import { forgetMarchStrikeStarts, isMarchStrikeCommandId, takeMarchStrikeStart, type MarchStrikeStart } from "./client-march-strike-flags.js";
 
 export type MarchTally = {
   targetX: number | undefined;
@@ -62,6 +62,7 @@ const isMarchingFlag = (state: TallyState, key: string): boolean => {
 const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, start: MarchStrikeStart | undefined): string | undefined => {
   const named = start?.flagKey ?? knownFlagKey;
   if (named !== undefined) return named;
+  if (start?.launchKey !== undefined && isMarchingFlag(state, start.launchKey)) return start.launchKey;
   let only: string | undefined;
   for (const [key, tile] of state.tiles) {
     if (tile.muster?.ownerId !== state.me || tile.muster.mode !== "MARCH") continue;
@@ -109,6 +110,8 @@ export const recordMarchStrike = (
     settleHeldStrike(held, msg.commandId);
     return;
   }
+  // Its march was reported without it: too late to count, and not the flag's next march's.
+  if (start?.claimed) return;
   const flagKey = marchFlagForStrike(state, knownFlagKey, start);
   // Its flag stopped marching (or never was): the result belongs to no march, and never to another flag's.
   if (!flagKey || !isMarchingFlag(state, flagKey)) return;
@@ -119,4 +122,20 @@ export const recordMarchStrike = (
   if (tally && (tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY)) tally = undefined;
   if (!tally) tallies.set(flagKey, (tally = newMarchTally(muster?.targetX, muster?.targetY)));
   addStrike(state, tally, flagKey, msg.commandId, msg, targetBefore);
+};
+
+/**
+ * A FRONTIER_RESULT: a march step that claimed open ground. The gateway answers those with this and no
+ * COMBAT_RESULT, and only when they land (combat-resolved-payloads.ts). Any other claim is ignored.
+ */
+export const recordMarchClaim = (state: TallyState, msg: Record<string, unknown>): void => {
+  const target = point(msg.target);
+  recordMarchStrike(state, undefined, { ...msg, attackerWon: true }, target && state.tiles.get(`${target.x},${target.y}`));
+};
+
+/** A new season: nothing of the old one's marches may be counted or announced. */
+export const resetMarchTracking = (state: object): void => {
+  dropHeldMarchEnds(state);
+  forgetMarchStrikeStarts(state);
+  talliesByState.delete(state);
 };

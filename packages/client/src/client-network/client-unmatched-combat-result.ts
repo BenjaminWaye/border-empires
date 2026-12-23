@@ -29,6 +29,21 @@ export const logUnmatchedCombatResult = (state: Pick<ClientState, "actionCurrent
   });
 };
 
+/** The same line for a claim's FRONTIER_RESULT that is not the dispatch slot's: a flag's step, or a late one. */
+export const logUnmatchedFrontierResult = (state: Pick<ClientState, "actionCurrent" | "actionTargetKey">, msg: Record<string, unknown>): void => {
+  attackSyncLog("frontier-result-ignored-command-mismatch", {
+    actionType: msg.actionType,
+    commandId: msg.commandId,
+    clientSeq: msg.clientSeq,
+    currentCommandId: state.actionCurrent?.commandId,
+    currentClientSeq: state.actionCurrent?.clientSeq,
+    currentAction: state.actionCurrent,
+    actionTargetKey: state.actionTargetKey,
+    target: msg.target,
+    origin: msg.origin
+  });
+};
+
 /**
  * Whether an unmatched result is still shown: an ATTACK the player sent. Not an EXPAND (a waypoint or claim
  * the player already sees land), and not one the server sent for them (`territory-auto:` ids, such as an
