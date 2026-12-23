@@ -10,6 +10,7 @@ import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
+import { regimentNeedText } from "@border-empires/shared";
 import type { TrackerWaypoint } from "./client-hud-v2-waypoint-status.js";
 
 export type TrackerNeed = { kind: "afc" | "flag"; title: string; sub: string; x?: number; y?: number };
@@ -96,6 +97,9 @@ export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
         : musterHeldByOrders(flag)
         ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
+    } else if (flag.insufficientManpower && flag.regimentWait) {
+      // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them.
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · Call Regiment`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {

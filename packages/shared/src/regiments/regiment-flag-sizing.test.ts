@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { regimentDefenceBand, regimentEffortRatio, regimentNeedText, regimentWaitFor, regimentWaitText, regimentsForFloor } from "./regiment-flag-sizing.js";
+
+describe("regiment flag sizing", () => {
+  it("reads Normal, Extra and Double effort as 2:1, 3:1 and 4:1", () => {
+    expect([undefined, 60, 90, 120, 500].map(regimentEffortRatio)).toEqual([2, 2, 3, 4, 4]);
+  });
+
+  it("covers a tile's own cost in whole regiments", () => {
+    expect([60, 100, 150, 600].map(regimentsForFloor)).toEqual([1, 1, 2, 6]);
+  });
+
+  it("bands the defence by its units, militia included", () => {
+    expect([1, 2, 3, 4, 5, 9].map(regimentDefenceBand)).toEqual(["LIGHT", "LIGHT", "DEFENDED", "DEFENDED", "HEAVY", "HEAVY"]);
+  });
+
+  it("gives the exact need for open land and only a range for guarded land", () => {
+    expect(regimentWaitFor(1, 2, 1, 3, undefined)).toEqual({ x: 1, y: 2, regiments: 1 });
+    // 3 or 4 units both read "defended": 6-8 at 2:1, whichever it really is.
+    expect(regimentWaitFor(1, 2, 1, 2, 3)).toEqual(regimentWaitFor(1, 2, 1, 2, 4));
+    expect(regimentWaitFor(1, 2, 1, 2, 3)).toEqual({ x: 1, y: 2, regiments: 6, upTo: 8, defence: "DEFENDED" });
+    expect(regimentWaitFor(1, 2, 1, 4, 7)).toEqual({ x: 1, y: 2, regiments: 20, defence: "HEAVY" });
+  });
+
+  it("says what the flag needs and holds", () => {
+    expect(regimentNeedText({ x: 0, y: 0, regiments: 20, defence: "HEAVY" })).toBe("20+");
+    expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 350)).toBe("Needs 4–8 regiments for (5, 6), lightly defended. 3 here — call more or lower the effort.");
+    expect(regimentWaitText({ x: 5, y: 6, regiments: 1 }, 40)).toBe("Needs 1 regiment for (5, 6). 0 here — call more.");
+  });
+});

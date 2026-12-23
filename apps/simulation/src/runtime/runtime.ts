@@ -2465,7 +2465,7 @@ export class SimulationRuntime {
     this.jobQueue.enqueue(lane, run, commandType, scheduling, commandId);
   }
 
-  private handleFrontierCommand(command: CommandEnvelope, actionType: FrontierCommandType): FrontierCommandResult { return handleFrontierCommandImpl(this.frontierCommandContext(), command, actionType); }
+  private handleFrontierCommand(command: CommandEnvelope, actionType: FrontierCommandType): FrontierCommandResult { const ctx = this.frontierCommandContext(); const sized = this.regiments.sizeManualAttack(ctx, command, actionType); return sized ? handleFrontierCommandImpl(ctx, sized, actionType) : { accepted: false, code: "INSUFFICIENT_REGIMENTS" }; }
 
   private startSettlementProcess(requested: SettlementStartInput): void {
     const input = superTileSettlementStart(this.state.tiles, this.pendingSettlementsByTile, key => this.state.locksByTile.targetLockAt(key)?.actionType === "ATTACK", requested); if (!input) return; // one garrison per AFC/relic super tile

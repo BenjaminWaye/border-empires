@@ -1,0 +1,79 @@
+// How many regiments a human flag sends at one tile while REGIMENTS_ENABLED is on (owner 2026-12-23):
+//  - land that isn't garrisoned (a frontier tile, barbarian land) keeps its own cost (owner 2026-12-23: "keep it
+//    at 15 for the frontier");
+//  - garrisoned land no regiment of the defender guards: one regiment at a time (more only when the tile's own
+//    cost is above one regiment's manpower, a fort);
+//  - land the defender's regiments guard (a town or AFC of theirs within REGIMENT_GARRISON_RADIUS_TILES,
+//    regiment-battle.ts): the flag's effort is a ratio, 2, 3 or 4 of its regiments for every unit defending
+//    the tile, the town's free militia counting as one. It waits until it holds them all, then sends them
+//    together as one attack.
+// The player is told why a flag waits, but only how big the defence roughly is (owner 2026-12-23: "Rough
+// size"), never the defender's exact regiment count.
+import { MUSTER_ATTACK_COST } from "../config.js";
+import { REGIMENT_SIZE } from "./regiments.js";
+
+/** The ratios a flag's effort picks between: Normal, Extra, Double. */
+export const REGIMENT_EFFORT_RATIOS = [2, 3, 4] as const;
+
+/**
+ * The ratio a flag's saved effort stands for. Its effort is still saved as a commitment over the generic
+ * MUSTER_ATTACK_COST floor (Normal 60 or none, Extra 90, Double 120), so the flag keeps one meaning for it
+ * with regiments on or off.
+ */
+export const regimentEffortRatio = (commitManpower: number | undefined): number => {
+  if (!commitManpower || !Number.isFinite(commitManpower)) return REGIMENT_EFFORT_RATIOS[0];
+  const ratio = REGIMENT_EFFORT_RATIOS[0] + Math.round((commitManpower / MUSTER_ATTACK_COST - 1) * 2);
+  return Math.min(REGIMENT_EFFORT_RATIOS[2], Math.max(REGIMENT_EFFORT_RATIOS[0], ratio));
+};
+
+/** Whole regiments that cover a tile's own attack cost: one for ordinary land. */
+export const regimentsForFloor = (floor: number): number => Math.max(1, Math.ceil(floor / REGIMENT_SIZE));
+
+export type RegimentDefence = "LIGHT" | "DEFENDED" | "HEAVY";
+
+/** The rough size of a defence, by its units (militia included): 1-2 light, 3-4 defended, 5 or more heavy. */
+export const regimentDefenceBand = (units: number): RegimentDefence => (units <= 2 ? "LIGHT" : units <= 4 ? "DEFENDED" : "HEAVY");
+
+const BAND_UNITS: Readonly<Record<RegimentDefence, { min: number; max: number | undefined }>> = {
+  LIGHT: { min: 1, max: 2 },
+  DEFENDED: { min: 3, max: 4 },
+  HEAVY: { min: 5, max: undefined }
+};
+
+/** What a flag waiting on a tile reports (MusterState.regimentWait). */
+export type RegimentWait = {
+  x: number;
+  y: number;
+  /** Regiments the attack needs; for guarded land the low end of the range its rough defence allows. */
+  regiments: number;
+  /** Guarded land only: the high end of that range; absent for a heavy defence (no upper end). */
+  upTo?: number | undefined;
+  /** Guarded land only: the defence's rough size. Absent for land no regiment guards. */
+  defence?: RegimentDefence | undefined;
+};
+
+/** The wait report for a tile: exact for unguarded land, a range from the rough size for guarded land. */
+export const regimentWaitFor = (x: number, y: number, floorRegiments: number, ratio: number, defenders: number | undefined): RegimentWait => {
+  if (defenders === undefined) return { x, y, regiments: floorRegiments };
+  const defence = regimentDefenceBand(defenders);
+  const band = BAND_UNITS[defence];
+  const regiments = Math.max(floorRegiments, band.min * ratio);
+  return { x, y, regiments, defence, ...(band.max !== undefined ? { upTo: Math.max(regiments, band.max * ratio) } : {}) };
+};
+
+const DEFENCE_TEXT: Readonly<Record<RegimentDefence, string>> = { LIGHT: "lightly defended", DEFENDED: "defended", HEAVY: "heavily defended" };
+
+/** "Needs 4–8 regiments for (368, 161), lightly defended. 3 here." -- the flag's status while it waits. */
+/** "4–8", "10+" or "1": how many regiments a wait needs, as the player sees it. */
+export const regimentNeedText = (wait: RegimentWait): string =>
+  wait.upTo !== undefined && wait.upTo > wait.regiments ? `${wait.regiments}–${wait.upTo}` : wait.defence === "HEAVY" ? `${wait.regiments}+` : `${wait.regiments}`;
+
+export const regimentWaitText = (wait: RegimentWait, flagAmount: number): string => {
+  const need = regimentNeedText(wait);
+  const noun = need === "1" ? "regiment" : "regiments";
+  const here = Math.floor(Math.max(0, flagAmount) / REGIMENT_SIZE);
+  const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
+  // Effort only changes what guarded land needs; open land always takes whole regiments for its cost.
+  const fix = wait.defence ? "call more or lower the effort" : "call more";
+  return `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here — ${fix}.`;
+};

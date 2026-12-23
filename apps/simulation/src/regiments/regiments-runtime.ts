@@ -11,7 +11,8 @@
 // unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
 // The runtime drives `tick` from the 1s side ticker; it is a no-op while
 // REGIMENTS_ENABLED was off when the runtime was built, and the House is never sent a REGIMENTS push then.
-import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import type { DomainPlayer, DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
+import { regimentSizedManualAttack, type RegimentManualAttackDeps } from "./regiment-manual-attack.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import {
   REGIMENTS_MESSAGE_TYPE,
@@ -57,6 +58,8 @@ export type RegimentsRuntime = {
   readonly applyBattle: (input: { attackerId: string; defenderId: string; x: number; y: number; at: number; battle: RegimentBattleResult; attackerWon: boolean }) => void;
   /** Live-subscribe push of the House's regiments. */
   readonly sendTo: (playerId: string) => void;
+  /** A player's own ATTACK in whole regiments (regiment-manual-attack.ts); undefined when it was refused. */
+  readonly sizeManualAttack: (ctx: RegimentManualAttackDeps, command: CommandEnvelope, actionType: FrontierCommandType) => CommandEnvelope | undefined;
 };
 
 type TrainPayload = { x: number; y: number };
@@ -264,6 +267,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     sendTo: (playerId) => {
       const player = deps.players().get(playerId);
       if (player) push(player, `regiments:${playerId}`);
-    }
+    },
+    sizeManualAttack: (ctx, command, actionType) => regimentSizedManualAttack({ ...ctx, enabled: deps.enabled }, command, actionType)
   };
 };

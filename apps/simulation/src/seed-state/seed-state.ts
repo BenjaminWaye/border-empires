@@ -1,7 +1,7 @@
 import { CURRENT_WORLDGEN_VERSION, DEFAULT_AUTO_SETTLE_PREFS } from "@border-empires/shared";
 import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_GOLD, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
 import { createSeasonSeedWorld } from "../season-seed-world.js";
-import { applyRegimentsTestKit } from "./regiments-test-kit.js";
+import { REGIMENTS_TEST_AI_PLAYERS, applyRegimentsTestKit } from "./regiments-test-kit.js";
 import type { DockRouteDefinition } from "../dock-network/dock-network.js";
 
 export const simulationTileKey = (x: number, y: number): string => `${x},${y}`;
@@ -83,7 +83,8 @@ export const createSeedPlayers = (profile: SimulationSeedProfile = "default"): M
       profile === "stress-10ai" ? 10
         : profile === "stress-20ai" ? 20
           : profile === "stress-40ai" ? 40
-            : 20;
+            : profile === "regiments-test" ? REGIMENTS_TEST_AI_PLAYERS
+              : 20;
     const players = new Map<string, DomainPlayer>([
       ["player-1", createPlayer("player-1", false)],
       ["barbarian-1", createPlayer("barbarian-1", false)]
@@ -309,9 +310,13 @@ export const createSeedWorld = (profile: SimulationSeedProfile = "default"): Sim
   return createDefaultSeedWorld();
 };
 
-/** A private copy of season-20ai with the regiments kit applied (never the cached world). */
+/**
+ * The season-20ai map with only REGIMENTS_TEST_AI_PLAYERS AI Houses (owner 2026-12-23: "Fewer AI players", the
+ * full 20 lagged the local server) and the regiments kit applied. Built fresh, never the cached world.
+ */
 const regimentsTestSeedWorld = (): SimulationSeedWorld => {
-  const world = seasonSeedWorldFrom(generatedSeasonSeedWorld(), structuredClone, "regiments-test");
+  const generated = createSeasonSeedWorld(SIMULATION_PROFILE_WORLD_SEEDS["regiments-test"], createPlayer, { aiPlayerCount: REGIMENTS_TEST_AI_PLAYERS });
+  const world = seasonSeedWorldFrom(generated, (value) => value, "regiments-test");
   applyRegimentsTestKit(world.players, world.tiles, Date.now(), createPlayer("player-2", false));
   return world;
 };

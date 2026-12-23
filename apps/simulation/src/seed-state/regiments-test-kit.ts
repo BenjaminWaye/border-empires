@@ -16,7 +16,10 @@ import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain"
 import { applyRegimentsTestRival } from "./regiments-test-rival.js";
 
 const PLAYER_ID = "player-1";
+/** AI Houses in the regiments test world: a few to fight, not the season's 20 (they lagged the local server). */
+export const REGIMENTS_TEST_AI_PLAYERS = 4;
 /** Manpower to start with: enough to train many regiments at once. */
+
 export const REGIMENTS_TEST_MANPOWER = 3_000;
 /** Land claimed around the capital (Chebyshev radius). */
 const CLAIM_RADIUS = 4;

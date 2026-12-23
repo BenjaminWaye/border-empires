@@ -9,6 +9,7 @@ import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
+import { regimentSizingActive, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
@@ -85,7 +86,8 @@ const musterFlagCapFor = (input: MusterTickInput, playerId: string, musterTile: 
   return flagCapForOwner(player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER, musterTile.muster?.capLevel, player ?? {}, input.regimentsOnly === true);
 };
 
-export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, options: MarchFireOptions = {}): boolean => {
+export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTileState, playerId: string, options: MarchFireOptions = {}): boolean => {
+  const input = withRegimentSizing(tickInput, musterTile, playerId); // regiments on: tiles cost whole regiments
   const musterAmount = musterTile.muster?.amount ?? 0;
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
   const targetX = options.target?.x ?? musterTile.muster?.targetX;
@@ -456,7 +458,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
     simulationTileKey(to.x, to.y),
     input.nowMs
   );
-  const commitManpower = useAttack ? flagCommitForTarget(to, musterTile.muster?.commitManpower, input.nowMs) : undefined;
+  const commitManpower = !useAttack ? undefined : regimentSizingActive(input, playerId) ? input.requiredMusterForTarget(to, playerId) : flagCommitForTarget(to, musterTile.muster?.commitManpower, input.nowMs);
   const result = input.handleFrontierCommand(
     {
       commandId,

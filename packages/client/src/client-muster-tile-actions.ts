@@ -55,6 +55,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     noTargetInRange: muster.noTargetInRange,
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
+    regimentWait: muster.regimentWait,
     focus: muster.focus,
     spendCap: muster.spendCap,
     marchStopped: muster.marchStopped,

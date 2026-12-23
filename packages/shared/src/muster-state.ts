@@ -60,6 +60,10 @@ export type MusterState = {
   // closer is land of another House (Insurgents excepted). It never attacks a House the player didn't target,
   // so it waits and the client says whose land is in the way.
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  // Regiments on (regiments/regiment-flag-sizing.ts), alongside insufficientManpower on a human flag: the tile
+  // it is saving regiments for and how many it needs -- for land the defender's regiments guard, only a range
+  // from the defence's rough size, so the player never learns the exact count.
+  regimentWait?: import("./regiments/regiment-flag-sizing.js").RegimentWait | undefined;
   // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
   // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again. A human

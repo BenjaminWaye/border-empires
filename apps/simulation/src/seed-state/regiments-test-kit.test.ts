@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REGIMENT_AFC_CAPACITY, regimentHomeAt } from "@border-empires/shared";
-import { createSeedWorld, parseSimulationSeedProfile, simulationTileKey } from "./seed-state.js";
-import { REGIMENTS_TEST_MANPOWER, applyRegimentsTestKit } from "./regiments-test-kit.js";
+import { createSeedPlayers, createSeedWorld, parseSimulationSeedProfile, simulationTileKey } from "./seed-state.js";
+import { REGIMENTS_TEST_AI_PLAYERS, REGIMENTS_TEST_MANPOWER, applyRegimentsTestKit } from "./regiments-test-kit.js";
 
 describe("regiments-test seed profile", () => {
   it("is a named profile", () => {
@@ -48,5 +48,17 @@ describe("regiments-test seed profile", () => {
     const plain = createSeedWorld("season-20ai");
     expect(kitWorld.summary.profile).toBe("regiments-test");
     expect([...plain.tiles.values()].some((tile) => tile.afc?.ownerId === "player-1")).toBe(false);
+  }, 120_000);
+
+  it("has only a few AI Houses, so the local server keeps up (owner 2026-12-23)", () => {
+    const world = createSeedWorld("regiments-test");
+    const aiHouses = [...world.players.values()].filter((player) => player.isAi && !player.id.startsWith("barbarian"));
+    expect(aiHouses).toHaveLength(REGIMENTS_TEST_AI_PLAYERS);
+    expect(world.summary.aiPlayers).toBe(REGIMENTS_TEST_AI_PLAYERS);
+    // The server's roster, not only the map: it once still listed all 20, which kept respawning the other 16.
+    expect([...createSeedPlayers("regiments-test").values()].filter((player) => player.isAi)).toHaveLength(REGIMENTS_TEST_AI_PLAYERS);
+    // The kit still sets player-1 up next to its rival.
+    expect([...world.tiles.values()].some((tile) => tile.afc?.ownerId === "player-1")).toBe(true);
+    expect(world.players.get("player-2")?.isAi).toBe(false);
   }, 120_000);
 });

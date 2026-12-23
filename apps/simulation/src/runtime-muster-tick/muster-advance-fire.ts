@@ -6,6 +6,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
+import { regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import {
@@ -118,7 +119,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
 
   // Standing orders (MusterState.focus) narrow and rank the targets; none is plain ADVANCE.
   const order = orderTargetingFor(input, musterTile, playerId);
-  const scan = scanAdvanceCandidates(input, musterTile, playerId, availableMuster, order);
+  // Regiments on: each tile costs whole regiments (muster-regiment-sizing.ts).
+  const scan = scanAdvanceCandidates(withRegimentSizing(input, musterTile, playerId), musterTile, playerId, availableMuster, order);
   const { nearest, nearestAffordable, engagedResolvesAt } = scan;
 
   // The flag commits to its nearest target and saves up for it rather than
@@ -188,6 +190,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       insufficientManpower: waiting,
       noTargetInRange: !waiting,
       unfundableTarget: unfundable,
+      regimentWait: waiting && nearest ? regimentWaitForTile(input, musterTile, playerId, nearest.enemy) : undefined,
       ...grownCapLevel
     });
     return;
@@ -201,7 +204,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // grows to fit it (musterCapLevelToFit, as SET_MUSTER does for a March To
   // commitment) -- otherwise Double on a Palisade (300) would wait forever at
   // a default 150-manpower flag.
-  const commitManpower = clampCommitToStageLimit(
+  // Regiments on: the attack carries exactly the regiments the scan sized it at.
+  const commitManpower = regimentSizingActive(input, playerId) ? best.required : clampCommitToStageLimit(
     advanceFlagCommitForTarget(nearestEnemy, musterTile.muster?.commitManpower, best.required, manpowerCap, input.nowMs),
     best.required,
     musterTile.muster?.spendCap

@@ -1,0 +1,41 @@
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import { advanceEffortPresetNote, describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import { trackerNeeds, type TrackerInput } from "../client-hud-v2/client-hud-v2-tracker.js";
+import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+
+// Owner 2026-12-23: with regiments on, a flag's effort is 2, 3 or 4 regiments per defender, and a flag that waits
+// says why -- the tile and roughly how many regiments it needs, never the defender's exact count.
+const regimentsOn = (): void => {
+  applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
+};
+
+const waitingFlag = {
+  x: 5, y: 5, amount: 350, mode: "ADVANCE" as const, nextActionAt: 10_000, insufficientManpower: true,
+  regimentWait: { x: 6, y: 5, regiments: 6, upTo: 8, defence: "DEFENDED" as const }
+};
+
+describe("a flag waiting for regiments", () => {
+  afterEach(() => resetClientRegiments());
+
+  it("says which tile it waits for, the rough need and what it holds", () => {
+    expect(musterStatusText(waitingFlag, 1_000)).toBe("Needs 6–8 regiments for (6, 5), defended. 3 here — call more or lower the effort.");
+  });
+
+  it("keeps the old line for a flag the server sent no regiment wait", () => {
+    expect(musterStatusText({ ...waitingFlag, regimentWait: undefined }, 1_000)).toMatch(/^Not enough manpower for the nearest target/);
+  });
+
+  it("lists the flag in the tracker as needing regiments", () => {
+    const input = { buildSlots: { busy: 0, limit: 1 }, afcReady: 0, flags: [waitingFlag], flagCap: 1, manpowerCap: 1_000, building: [], queue: [], slotsOpen: false } as unknown as TrackerInput;
+    expect(trackerNeeds(input)).toEqual([expect.objectContaining({ title: "Flag (5, 5) waiting for regiments", sub: "Needs 6–8 · Call Regiment" })]);
+  });
+
+  it("shows the effort presets as ratios with regiments on, manpower without", () => {
+    expect(advanceEffortPresetNote("normal")).toBe("60 MP");
+    regimentsOn();
+    expect(["normal", "extra", "double"].map((key) => advanceEffortPresetNote(key as "normal"))).toEqual(["2:1", "3:1", "4:1"]);
+    expect(describeAdvanceEffort("extra")).toMatch(/3 regiments for each defender/);
+  });
+});

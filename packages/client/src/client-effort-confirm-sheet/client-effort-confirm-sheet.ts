@@ -29,6 +29,8 @@ export type EffortConfirmSheetOptions = {
    * nothing; used when the sheet is only asking where to raise a flag.
    */
   mode: "slider" | "presets" | "none";
+  /** The small line under each preset; its manpower ("60 MP") when absent. With regiments on, a ratio ("2:1"). */
+  presetNote?: (preset: MusterCommitPreset, amount: number) => string;
   /** Where to raise a new muster flag, when the attack would raise one. */
   flagSpots?: EffortSheetFlagSpots;
   /** What a new muster flag does after the attack (Launch Attack, client-launch-flag-orders.ts). */
@@ -117,7 +119,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
       ${presets
         .map(
           ({ key, amount }) =>
-            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${amount} MP</small></button>`
+            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${escapeHtml(options.presetNote ? options.presetNote(key, amount) : `${amount} MP`)}</small></button>`
         )
         .join("")}
       </div>

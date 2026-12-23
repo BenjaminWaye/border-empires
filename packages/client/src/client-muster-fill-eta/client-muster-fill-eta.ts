@@ -82,7 +82,8 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
  * it just far enough (musterCapLevelToFit), and a spending limit stops it lower (musterFillCeiling).
  */
 export const attackFlagHoldsNote = (state: HoldsState, origin: Tile | undefined, target: Tile, commitManpower: number): string => {
-  if (!origin) return "";
+  // With regiments on a flag never draws from the pool (client-regiments-flag-note.ts), so there is nothing to warn of.
+  if (!origin || flagsFillFromRegimentsOnly()) return "";
   const flag = findFundedMusterWithinRange(state, origin.x, origin.y, commitManpower)?.tile
     ?? findClosestOwnedMusterTile(state, origin.x, origin.y, target.x, target.y)?.tile;
   const muster = flag?.muster ?? { mode: "HOLD" as const, amount: 0, capLevel: undefined, spendCap: undefined };

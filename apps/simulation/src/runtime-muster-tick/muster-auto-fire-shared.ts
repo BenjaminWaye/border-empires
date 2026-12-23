@@ -1,5 +1,5 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_ADVANCE_RANGE_STEPS, MUSTER_MAX_TILES } from "@border-empires/shared";
+import { MUSTER_ADVANCE_RANGE_STEPS, MUSTER_MAX_TILES, type RegimentWait } from "@border-empires/shared";
 import { additiveEffectForPlayer } from "../tech-domain-bridge/tech-domain-bridge.js";
 import type { LockRecord } from "../runtime-types.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
@@ -86,6 +86,8 @@ type MusterStatusPatch = {
   blockedByFight?: { x: number; y: number } | undefined;
   // MARCH: another House's tile is the only way on; see MusterState.routeBlockedBy.
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  // Regiments on: the tile a human flag is saving regiments for; see MusterState.regimentWait.
+  regimentWait?: RegimentWait | undefined;
   // ADVANCE only: raise the flag's capLevel (never lowered) so it can stage
   // its scaled effort -- see maybeAdvanceFire. Omitted leaves capLevel as is.
   capLevel?: number | undefined;
@@ -110,6 +112,9 @@ type MusterStatusSyncDeps<TDelta> = {
  * move — Ns" instead of only ever "Advancing"/"Holding". A no-op when
  * nothing changed, so this doesn't turn every idle tick into network chatter.
  */
+const sameRegimentWait = (a: RegimentWait | undefined, b: RegimentWait | undefined): boolean =>
+  a?.x === b?.x && a?.y === b?.y && a?.regiments === b?.regiments && a?.upTo === b?.upTo && a?.defence === b?.defence;
+
 export const syncMusterStatus = <TDelta>(
   deps: MusterStatusSyncDeps<TDelta>,
   tile: DomainTileState,
@@ -136,6 +141,7 @@ export const syncMusterStatus = <TDelta>(
     muster.routeBlockedBy?.x === patch.routeBlockedBy?.x &&
     muster.routeBlockedBy?.y === patch.routeBlockedBy?.y &&
     muster.routeBlockedBy?.ownerId === patch.routeBlockedBy?.ownerId &&
+    sameRegimentWait(muster.regimentWait, patch.regimentWait) &&
     (patch.capLevel === undefined || patch.capLevel === muster.capLevel)
   ) {
     return;
@@ -154,6 +160,7 @@ export const syncMusterStatus = <TDelta>(
       unfundableTarget: patch.unfundableTarget,
       blockedByFight: patch.blockedByFight,
       routeBlockedBy: patch.routeBlockedBy,
+      regimentWait: patch.regimentWait,
       ...(patch.capLevel !== undefined ? { capLevel: patch.capLevel } : {})
     }
   };

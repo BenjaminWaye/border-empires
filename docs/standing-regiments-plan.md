@@ -253,6 +253,31 @@ whether the FOOD share should rise with count.
   what it holds belongs to each regiment.
 - Attacks spend the flag's manpower in proportion: pool levy and each
   regiment pay their share of every commitment.
+- **Attack size** (owner 2026-12-23, built in the MVP;
+  `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
+  flag's own attacks (Clear nearby, the other orders, a march) and a player's
+  own Attack (owner 2026-12-23: "make manual attacks use regiments too";
+  `regiments/regiment-manual-attack.ts`) go out in whole regiments:
+  - Frontier tiles keep their own cost (FRONTIER_ATTACK_MUSTER_COST, 15).
+    Owner 2026-12-23: "keep it at 15 for the frontier". Only garrisoned land
+    is sized in regiments.
+  - Open garrisoned land, where no town or AFC of the defender is within
+    `REGIMENT_GARRISON_RADIUS_TILES`: one regiment a tile, more only when
+    the tile's own cost is higher (a fort).
+  - Guarded land: the flag's effort is a ratio. Normal sends 2 regiments for
+    every defending unit, Extra 3, Double 4, with the town's militia counting
+    as one unit. The flag waits until it holds them all, then sends them
+    together as one attack.
+  - A waiting flag names the tile and the regiments it needs. For guarded
+    land it gives only a range from the defence's rough size: light (1-2
+    units), defended (3-4) or heavy (5+). Owner 2026-12-23: "Rough size",
+    so the player never learns the defender's exact count. The Flags list
+    shows it as "waiting for regiments".
+  - A manual Attack reads its Normal/Extra/Double as the same 2:1, 3:1 and
+    4:1, and the Attack sheet shows those ratios on garrisoned enemy land.
+    When no flag within reach holds the regiments, the attack is refused
+    with the same "Needs N regiments" sentence.
+  - AI flags keep the tile's own cost.
 - **Disband** or **Send home** returns the regiments to their towns on foot,
   at strength. Pool levy is refunded as today. A flag that goes stale sends
   its regiments home.

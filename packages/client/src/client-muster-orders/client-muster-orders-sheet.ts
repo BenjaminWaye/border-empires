@@ -11,7 +11,7 @@
 
 import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
-import { describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import { advanceEffortPresetNote, describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { OrderHouse } from "./client-muster-order-houses.js";
 import { spendLimitHtml, spendLimitLabel } from "./client-muster-order-spend.js";
 
@@ -130,7 +130,7 @@ export const musterOrdersSheetHtml = (input: MusterOrdersSheetInput & OptionalSp
     .map((c) => `<button type="button" class="muster-order" role="radio" data-muster-order="${c.id}" title="${escapeHtml(c.disabledReason ?? c.line)}"${c.disabledReason ? " disabled" : ""}><span class="muster-order-name">${escapeHtml(c.name)}</span></button>`)
     .join("");
   const presets = PRESETS
-    .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${musterCommitPresetAmount(key, MUSTER_ATTACK_COST)} MP</small></button>`)
+    .map((key) => `<button type="button" class="effort-seg-item" data-muster-order-preset="${key}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${advanceEffortPresetNote(key)}</small></button>`)
     .join("");
   return `
     <h3 class="effort-confirm-title">Orders · flag (${input.x}, ${input.y})</h3>

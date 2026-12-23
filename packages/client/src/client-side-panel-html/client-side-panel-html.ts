@@ -1,4 +1,4 @@
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, regimentWaitText, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
@@ -36,6 +36,8 @@ export type ManpowerPanelMusterFlag = {
   blockedByFight?: { x: number; y: number } | undefined;
   /** MARCH: another House's land is the only way on (MusterState.routeBlockedBy). */
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  /** Regiments on: the tile the flag saves regiments for, and roughly how many (MusterState.regimentWait). */
+  regimentWait?: RegimentWait | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
   /** HOLD after the flag finished its orders; it keeps what it holds but stops refilling (MusterState.awaitingOrders). */
@@ -64,7 +66,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -122,6 +124,7 @@ const musterBaseStatusText = (
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
+    if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.amount);
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;

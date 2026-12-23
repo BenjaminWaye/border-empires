@@ -20,6 +20,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Attacks on garrisoned land near a town or AFC are now battles: the town's militia and the regiments waiting nearby fight it out over several rounds",
     "In a battle you lose only your casualties: the rest stay on the flag. Defending regiments lose strength, and a broken one is gone",
     "Both sides get a report of each battle",
+    "A flag attacks in whole regiments: 1 at open land, and at land a town or AFC guards, 2, 3 or 4 for every defender (Normal, Extra, Double effort), the town's militia counting as one",
+    "A flag that waits says why: \"Needs 6–8 regiments for (368, 161), defended. 3 here\". You see only roughly how strong the defence is",
+    "A flag waiting for regiments shows in the Flags list",
+    "Your own Attack sends whole regiments too: the Attack sheet offers 2:1, 3:1 and 4:1 on garrisoned land, and says how many regiments you need when your flag holds too few",
+    "Frontier tiles still cost their usual manpower, not a whole regiment",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]
