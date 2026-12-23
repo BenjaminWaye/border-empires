@@ -42,6 +42,7 @@ export type Map3DRebuildTriggers = {
   // (client-fort-perimeter.ts), and going dormant sends no tile delta. A
   // content key, since PLAYER_UPDATE replaces the array even when unchanged.
   dormantFortsKey?: string;
+  postAlliesKey?: string;
 };
 
 export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", incursionBreachStyle: DEFAULT_INCURSION_BREACH_STYLE, aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
@@ -116,7 +117,8 @@ export const captureMap3DRebuildTriggers = (
   retiredProspectCluesKey: [...retiredProspectClues(state.techIds, state.techCatalog)].join(","),
   diplomacyOverlayKey: diplomacyOverlayKey(state),
   cosmeticsRevision: playerCosmeticsRevision(state),
-  dormantFortsKey: dormantFortsKey(state.dormantStructures)
+  dormantFortsKey: dormantFortsKey(state.dormantStructures),
+  postAlliesKey: [...state.allies].sort().join(",")
 });
 
 export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Map3DRebuildTriggers): boolean =>
@@ -129,4 +131,5 @@ export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Ma
   built.retiredProspectCluesKey !== now.retiredProspectCluesKey ||
   built.diplomacyOverlayKey !== now.diplomacyOverlayKey ||
   (built.cosmeticsRevision ?? 0) !== (now.cosmeticsRevision ?? 0) ||
-  (built.dormantFortsKey ?? "") !== (now.dormantFortsKey ?? "");
+  (built.dormantFortsKey ?? "") !== (now.dormantFortsKey ?? "") ||
+  (built.postAlliesKey ?? "") !== (now.postAlliesKey ?? "");

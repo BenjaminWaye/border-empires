@@ -91,7 +91,7 @@ export function collectBattleRenderEntries(
   pruneExpiredOutgoingMusterAttacks(state, nowEpochMs);
 
   const postFields = (key: string) => {
-    const defenderPost = postFor(state.tiles.get(key), summitAt);
+    const defenderPost = postFor(state.tiles.get(key), state, summitAt);
     return defenderPost ? { defenderPost } : {};
   };
   const entries: BattleOverlayRenderEntry[] = [];

@@ -11,16 +11,17 @@ import { flatPost, postAboveGround, postFor } from "./post.js";
 import { createPostBatch } from "./post-3d.js";
 
 const tile: Tile = { x: 10, y: 20, ownerId: "house", ownershipState: "SETTLED", terrain: "LAND" };
+const neighborhood = { tiles: new Map<string, Tile>([["11,20", { x: 11, y: 20, terrain: "LAND" }]]) };
 
 describe("garrison posts", () => {
   it("only marks garrisoned, unbuilt land", () => {
-    expect(postFor(tile)).toEqual(flatPost(10, 20));
+    expect(postFor(tile, neighborhood)).toEqual(flatPost(10, 20));
     for (const field of ["town", "afc", "fort", "siegeBattery", "economicStructure", "observatory", "naturalWonder", "dock", "waystation"]) {
-      expect(postFor({ ...tile, [field]: {} })).toBeUndefined();
+      expect(postFor({ ...tile, [field]: {} }, neighborhood)).toBeUndefined();
     }
-    expect(postFor({ ...tile, ownershipState: "FRONTIER" })).toBeUndefined();
-    expect(postFor({ ...tile, fogged: true })).toBeUndefined();
-    expect(postFor({ ...tile, optimisticPending: "structure_build" })).toBeUndefined();
+    expect(postFor({ ...tile, ownershipState: "FRONTIER" }, neighborhood)).toBeUndefined();
+    expect(postFor({ ...tile, fogged: true }, neighborhood)).toBeUndefined();
+    expect(postFor({ ...tile, optimisticPending: "structure_build" }, neighborhood)).toBeUndefined();
   });
 
   it("stays inside the tile and separates neighboring flat posts", () => {
@@ -40,8 +41,9 @@ describe("garrison posts", () => {
     const layout = LAYOUTS[tileHash(10, 20, 7, LAYOUTS.length)]!;
     const keep = forestTreeKeepSlot(tile, undefined, 10, 20, () => ({
       localX: layout[0]!.ox, localZ: layout[0]!.oz
-    }))!;
+    }), neighborhood)!;
     expect(keep(0)).toBe(false);
+    expect(forestTreeKeepSlot(tile, undefined, 10, 20, undefined, { tiles: new Map() })).toBeUndefined();
     expect(layout.filter((_, i) => keep(i)).length).toBeGreaterThan(4);
   });
 
@@ -55,7 +57,7 @@ describe("garrison posts", () => {
       isHillsAt: (x: number, y: number) => x === 10 && y === 20
     };
     hills.rebuild(input);
-    const p = postFor(tile, hills.summitAt)!;
+    const p = postFor(tile, neighborhood, hills.summitAt)!;
     const vertices = hills.mesh.geometry.getAttribute("position");
     const top = Array.from({ length: 121 }, (_, i) => i).reduce((a, b) => vertices.getY(a) > vertices.getY(b) ? a : b);
     expect(p.surfaceY).toEqual(vertices.getY(top));
