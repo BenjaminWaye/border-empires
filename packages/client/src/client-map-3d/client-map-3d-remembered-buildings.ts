@@ -81,7 +81,7 @@ export const addRememberedBuildingsForTile = (
   const shadows = layers.buildings.contactShadowOverlay;
   if (tile.dockId || context.dockEndpointKeys.has(site.tileKey)) {
     const dockSurfaceY = Math.max(context.elevationAt(wx, wy), -0.04) + 0.02;
-    layers.dockOverlay.addInstance(x, z, dockSurfaceY, rotationForFacing(harbourFacingAt(context.terrainAt, wx, wy)), wx, wy);
+    layers.dockOverlay.addInstance(x, z, dockSurfaceY, rotationForFacing(harbourFacingAt(context.terrainAt, wx, wy)), wx, wy, buildingSkinFor(context.state.playerCosmetics, tile.ownerId));
     shadows.addShadow(x, z, dockSurfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES);
   }
   const townTier = townIdentityForTile(tile)?.populationTier;

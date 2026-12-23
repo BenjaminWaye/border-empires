@@ -9,6 +9,9 @@ import {
   type HarbourPieceKind
 } from "./client-map-3d-harbour/client-map-3d-harbour-parts.js";
 import type { HarbourMaterial } from "./client-map-3d-harbour/harbour-model-builder.js";
+import type { BuildingSkin } from "./client-building-skin/building-skin.js";
+import { createVoidLegionDockMaterials } from "./client-building-skin/dock-skin-materials.js";
+import type { SkinnedBuildingSkin } from "./client-building-skin/town-skin-geometry.js";
 
 // 3D harbour: the quay on a dock tile and a landing slipway on each beach of
 // its landing ground (the coastal tiles a sea crossing can come ashore on, see
@@ -17,6 +20,9 @@ import type { HarbourMaterial } from "./client-map-3d-harbour/harbour-model-buil
 // material, so a placed piece is one instance on each of its material meshes,
 // however detailed the model. Everything is modelled facing +z (the sea) and
 // rotated at render time toward the water.
+//
+// A piece whose owner shows a building skin is drawn through a second set of
+// the same meshes in that skin's materials, made the first time one is placed.
 
 export type DockOverlay = {
   readonly group: Group;
@@ -29,10 +35,12 @@ export type DockOverlay = {
      *  the angle that turns +z toward the adjacent water tile. */
     rotationY: number,
     worldX: number,
-    worldZ: number
+    worldZ: number,
+    /** The dock owner's building skin. */
+    skin?: BuildingSkin
   ) => void;
   /** A landing slipway on a beach beside a dock; `shrunk` when the beach also holds another structure. */
-  readonly addSlipway: (centerX: number, centerZ: number, surfaceY: number, rotationY: number, fit: SlipwayFit) => void;
+  readonly addSlipway: (centerX: number, centerZ: number, surfaceY: number, rotationY: number, fit: SlipwayFit, skin?: BuildingSkin) => void;
   readonly commit: () => void;
   readonly dispose: () => void;
 };
@@ -86,11 +94,11 @@ export const createDockOverlay = (scene: Scene, maxTiles: number, buildingEnviro
 
   // Each visible tile holds at most one harbour piece, so every piece kind
   // reserves room for maxTiles placements -- one matrix per material mesh.
-  const createPiece = (kind: HarbourPieceKind): PieceMeshes => {
+  const createPiece = (kind: HarbourPieceKind, set = materials, prefix = "dock"): PieceMeshes => {
     const meshes = [...pieceGeometries[kind]].map(([materialKey, geometry]) => {
-      geometries.push(geometry);
-      const mesh = new InstancedMesh(geometry, materials[materialKey], maxTiles);
-      mesh.name = `dock-${kind}-${materialKey}`;
+      if (!geometries.includes(geometry)) geometries.push(geometry);
+      const mesh = new InstancedMesh(geometry, set[materialKey], maxTiles);
+      mesh.name = `${prefix}-${kind}-${materialKey}`;
       mesh.frustumCulled = false;
       mesh.count = 0;
       mesh.castShadow = true;
@@ -106,14 +114,30 @@ export const createDockOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     shrunkSlipway: createPiece("shrunkSlipway")
   };
 
+  // Skinned pieces: the same geometries in the skin's materials, per skin, made on first use.
+  const skinned = new Map<SkinnedBuildingSkin, { materials: Record<HarbourMaterial, MeshStandardMaterial>; pieces: Record<HarbourPieceKind, PieceMeshes> }>();
+  const piecesFor = (skin: BuildingSkin): Record<HarbourPieceKind, PieceMeshes> => {
+    if (skin === "default") return pieces;
+    let set = skinned.get(skin);
+    if (!set) {
+      const skinMaterials = createVoidLegionDockMaterials(MARBLE_LEDGES);
+      for (const material of Object.values(skinMaterials)) applyBuildingEnvMap(material, buildingEnvironmentTexture);
+      const make = (kind: HarbourPieceKind) => createPiece(kind, skinMaterials, `dock-${skin}`);
+      set = { materials: skinMaterials, pieces: { quay: make("quay"), slipway: make("slipway"), shrunkSlipway: make("shrunkSlipway") } };
+      skinned.set(skin, set);
+    }
+    return set.pieces;
+  };
+  const allPieces = (): PieceMeshes[] => [pieces, ...[...skinned.values()].map((set) => set.pieces)].flatMap((set) => HARBOUR_PIECE_KINDS.map((kind) => set[kind]));
+
   const placement = new Matrix4();
 
   const clear = (): void => {
-    for (const kind of HARBOUR_PIECE_KINDS) pieces[kind].count = 0;
+    for (const piece of allPieces()) piece.count = 0;
   };
 
-  const place = (kind: HarbourPieceKind, centerX: number, centerZ: number, surfaceY: number, rotationY: number): void => {
-    const piece = pieces[kind];
+  const place = (kind: HarbourPieceKind, centerX: number, centerZ: number, surfaceY: number, rotationY: number, skin: BuildingSkin = "default"): void => {
+    const piece = piecesFor(skin)[kind];
     if (piece.count >= maxTiles) return;
     // Rotate the model about the tile centre, then translate by the (unrotated)
     // tile centre: rotating the centre too would swing a turned piece around the world origin.
@@ -122,11 +146,11 @@ export const createDockOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     piece.count += 1;
   };
 
-  const addInstance = (centerX: number, centerZ: number, surfaceY: number, rotationY: number): void =>
-    place("quay", centerX, centerZ, surfaceY, rotationY);
+  const addInstance: DockOverlay["addInstance"] = (centerX, centerZ, surfaceY, rotationY, _worldX, _worldZ, skin) =>
+    place("quay", centerX, centerZ, surfaceY, rotationY, skin);
 
-  const addSlipway = (centerX: number, centerZ: number, surfaceY: number, rotationY: number, fit: SlipwayFit): void =>
-    place(fit === "full" ? "slipway" : "shrunkSlipway", centerX, centerZ, surfaceY, rotationY);
+  const addSlipway: DockOverlay["addSlipway"] = (centerX, centerZ, surfaceY, rotationY, fit, skin) =>
+    place(fit === "full" ? "slipway" : "shrunkSlipway", centerX, centerZ, surfaceY, rotationY, skin);
 
   const commit = (): void => {
     // rebuildVisibleTerrain runs only when the visible tile set changed, so
@@ -134,10 +158,10 @@ export const createDockOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     // Re-upload every non-empty mesh's used range: a dock swap keeps the same
     // counts, so a "count unchanged" skip would leave stale geometry on the
     // GPU. Partial range uploads (count * 16 floats) keep the cost low.
-    for (const kind of HARBOUR_PIECE_KINDS) {
-      const { meshes, count } = pieces[kind];
+    for (const { meshes, count } of allPieces()) {
       for (const mesh of meshes) {
         mesh.count = count;
+        mesh.visible = count > 0;
         mesh.instanceMatrix.clearUpdateRanges();
         if (count === 0) continue;
         mesh.instanceMatrix.addUpdateRange(0, count * 16);
@@ -148,9 +172,10 @@ export const createDockOverlay = (scene: Scene, maxTiles: number, buildingEnviro
 
   const dispose = (): void => {
     scene.remove(group);
-    for (const kind of HARBOUR_PIECE_KINDS) for (const mesh of pieces[kind].meshes) mesh.dispose();
+    for (const piece of allPieces()) for (const mesh of piece.meshes) mesh.dispose();
     for (const geometry of geometries) geometry.dispose();
-    for (const material of Object.values(materials)) material.dispose();
+    for (const material of [...Object.values(materials), ...[...skinned.values()].flatMap((set) => Object.values(set.materials))]) material.dispose();
+    skinned.clear();
   };
 
   return { group, clear, addInstance, addSlipway, commit, dispose };

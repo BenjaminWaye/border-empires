@@ -98,3 +98,25 @@ describe("fort overlay with a building skin", () => {
     expect(geometry.wallAlongX.getAttribute("skinGlow")).toBeDefined();
   });
 });
+
+describe("dock overlay with a building skin", () => {
+  it("draws a skinned quay and slipway through their own meshes, with no brass", async () => {
+    const { createDockOverlay } = await import("../client-map-3d-dock-overlay.js");
+    const scene = new Scene();
+    const overlay = createDockOverlay(scene, 4);
+    overlay.addInstance(0, 0, 0, 0, 0, 0, "void-legion");
+    overlay.addSlipway(1, 0, 0, 0, "full", "void-legion");
+    overlay.addInstance(2, 0, 0, 0, 2, 0);
+    overlay.commit();
+    const all: InstancedMesh[] = [];
+    overlay.group.traverse((object) => { if (object instanceof InstancedMesh) all.push(object); });
+    const count = (prefix: string) => all.filter((mesh) => mesh.name.startsWith(prefix) && mesh.visible).reduce((sum, mesh) => sum + mesh.count, 0);
+    expect(count("dock-void-legion-quay")).toBeGreaterThan(0);
+    expect(count("dock-void-legion-slipway")).toBeGreaterThan(0);
+    expect(count("dock-quay")).toBeGreaterThan(0);
+    expect(count("dock-slipway")).toBe(0);
+    const brass = all.find((mesh) => mesh.name === "dock-void-legion-quay-brass");
+    if (brass) expect((brass.material as MeshStandardMaterial).color.getHexString()).not.toMatch(/^[c-f][0-9a-f][89a-f]/);
+    overlay.dispose();
+  });
+});
