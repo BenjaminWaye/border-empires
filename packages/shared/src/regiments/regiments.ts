@@ -2,6 +2,7 @@
 // Levy regiment at one of its towns or AFCs, the regiment waits there without going
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
+import { MUSTER_TRANSIT_MS_PER_TILE } from "../config.js";
 import type { PopulationTier } from "../types.js";
 import { parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
 
@@ -15,8 +16,11 @@ export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
 export const REGIMENT_SIZE = 100;
 /** Staging-test value (owner 2026-12-23: 1 minute, to try it quickly); the plan doc starts at 45 minutes. */
 export const REGIMENT_TRAIN_MS = 60_000;
-/** Marching time per tile (Chebyshev distance) from the home town to the flag. */
-export const REGIMENT_MARCH_MS_PER_TILE = 60_000;
+/**
+ * Marching time per tile (Chebyshev distance) from the home town to the flag: the same as a flag's own march
+ * (owner 2026-12-23: "make the regiments walk the same speed as when attacking / marching"; it was 60 s).
+ */
+export const REGIMENT_MARCH_MS_PER_TILE = MUSTER_TRANSIT_MS_PER_TILE;
 /** Hard bound on one House's regiments, above any capacity a real empire reaches. */
 export const REGIMENT_PLAYER_MAX = 40;
 

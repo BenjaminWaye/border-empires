@@ -237,11 +237,11 @@ whether the FOOD share should rise with count.
   `planMusterTransitRoute`, over the House's own land and allied land inside
   its reach. In the fiction, mindless Ancillaries can only move where the
   command stream reaches them, so reach is the road.
-- **Strategic march speed:** `REGIMENT_MARCH_MS_PER_TILE`, starting value
-  60 s, so a 30-tile move takes 30 minutes. That's shorter than the gap
-  between visits, so orders finish while you're away, but long enough that
-  where you station troops matters. Today's 2 s a tile is for the last step
-  from flag to fight and stays as it is.
+- **March speed:** `REGIMENT_MARCH_MS_PER_TILE`. The plan first set 60 s a
+  tile, a slow strategic speed. Owner 2026-12-23, after trying it: regiments
+  walk as fast as a flag does, `MUSTER_TRANSIT_MS_PER_TILE` (2 s a tile).
+  The march is still a straight line (Chebyshev distance), not the flag's
+  routed path.
 - When a regiment arrives, its strength joins the flag's staged manpower and
   the flag grows to fit (`musterCapLevelToFit`). The flag records how much of
   what it holds belongs to each regiment.

@@ -4,6 +4,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 import { dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments-flag-actions.js";
+import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 
 // Owner 2026-12-23: with flags filling only from regiments, the flag had no way to get them.
 const regiment = (id: string, homeX: number, status: RegimentState["status"] = "STATIONED"): RegimentState => ({ id, homeX, homeY: 0, size: 100, status });
@@ -63,4 +64,37 @@ describe("a flag's regiment actions", () => {
     expect(call?.disabledReason).toBe("No regiment is waiting");
     expect(train?.disabledReason).toBe("Needs 100 manpower");
   });
+
+  // Owner 2026-12-23: "I need to see how long time is remaining for training of regiment and be able to press it
+  // multiple times" -- "It could say on the call regiment button".
+  it("shows on Call Regiment how long until the next regiment finishes training", () => {
+    const { state, flag } = setup();
+    const training = (id: string, readyAt: number): RegimentState => ({ ...regiment(id, 8, "TRAINING"), readyAt });
+    push([training("a", 46_000), training("b", 106_000)]);
+    const [call, train] = regimentFlagActions(flag, state, 1_000);
+    expect(call).toMatchObject({ id: "muster_call_regiment", cost: "Ready in 45s", disabled: true, disabledReason: "Still training" });
+    expect(train?.detail).toContain("Next ready in 45s · 2 training, all in 1m 45s");
+
+    push([regiment("w", 8), training("a", 46_000)]);
+    expect(regimentFlagActions(flag, state, 1_000)[0]?.cost).toBe("1 waiting · 4s · next in 45s");
+  });
+
+  it("keeps the flag menu open after Train and Call, so they can be pressed again", () => {
+    expect(keepsFlagMenuOpen("muster_train_regiment")).toBe(true);
+    expect(keepsFlagMenuOpen("muster_call_regiment")).toBe(true);
+    expect(keepsFlagMenuOpen("muster_call_all_regiments")).toBe(true);
+    expect(keepsFlagMenuOpen("muster_expand_cap")).toBe(true);
+    expect(keepsFlagMenuOpen("muster_remove")).toBe(false);
+  });
+
+  // Owner 2026-12-23: "I pressed call all regiments but nothing happened I see no regiemnts on the way".
+  it("shows on Call Regiment the regiments marching to this flag", () => {
+    const { state, flag } = setup();
+    const marching = (id: string, arrivesAt: number, targetX = 10): RegimentState => ({ ...regiment(id, 8, "MARCHING"), targetX, targetY: 0, arrivesAt });
+    push([marching("a", 166_000), marching("b", 226_000), marching("elsewhere", 50_000, 99)]);
+    const [call] = regimentFlagActions(flag, state, 1_000);
+    expect(call).toMatchObject({ cost: "2 on the way · first in 2m 45s", disabled: true, disabledReason: "None left to call" });
+    expect(call?.detail).toBe("2 regiments are marching here: the first arrives in 2m 45s, the last in 3m 45s.");
+  });
 });
+

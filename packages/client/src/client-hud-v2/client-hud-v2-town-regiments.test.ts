@@ -36,8 +36,8 @@ describe("town Regiments card", () => {
       { id: "b", homeX: 10, homeY: 10, size: 100, status: "TRAINING", readyAt: NOW + 120_000 }
     ]);
     const html = townRegimentsCardHtml(state(), town, NOW);
-    expect(html).toContain("Training · ready in under 1 min");
-    expect(html).toContain("Queued · ready in 2 min");
+    expect(html).toContain("Training · ready in 1m 00s");
+    expect(html).toContain("Queued · ready in 2m 00s");
   });
 
   it("shows training time left, and a Send button per own flag for a ready regiment", () => {
@@ -46,10 +46,10 @@ describe("town Regiments card", () => {
       { id: "b", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }
     ]);
     const html = townRegimentsCardHtml(state(), town, NOW);
-    expect(html).toContain("ready in 30 min");
+    expect(html).toContain("ready in 30m");
     expect(html).toContain('data-v2-regiment-send="b" data-target-key="14,10"');
-    // 4 tiles at a minute a tile.
-    expect(html).toContain("4 min");
+    // 4 tiles at 2 s a tile, as fast as a flag marches.
+    expect(html).toContain(">8s<");
     expect(html).toContain("2 of 2");
   });
 

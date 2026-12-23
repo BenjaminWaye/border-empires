@@ -7,16 +7,14 @@
 // feature is on.
 import { regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
+import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const minutesLeft = (atMs: number | undefined, serverNowMs: number): string => {
-  const min = Math.max(0, Math.ceil(((atMs ?? serverNowMs) - serverNowMs) / 60_000));
-  return min <= 1 ? "under 1 min" : `${min} min`;
-};
+const minutesLeft = (atMs: number | undefined, serverNowMs: number): string => regimentTimeLeft((atMs ?? serverNowMs) - serverNowMs);
 
 type OwnFlag = { x: number; y: number; amount: number };
 
@@ -30,8 +28,8 @@ const sendButtons = (regiment: RegimentState, flags: readonly OwnFlag[]): string
   if (flags.length === 0) return `<span class="v2t-stat-n">Raise a muster flag to send it</span>`;
   return flags
     .map((flag) => {
-      const eta = Math.round(regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y) / 60_000);
-      return `<button type="button" class="hud-v2-minor" data-v2-regiment-send="${esc(regiment.id)}" data-target-key="${flag.x},${flag.y}" title="March to the flag at (${flag.x}, ${flag.y}); it holds ${flag.amount}">Send to (${flag.x}, ${flag.y})<span class="hud-v2-minor-why">${eta} min</span></button>`;
+      const eta = regimentTimeLeft(regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y));
+      return `<button type="button" class="hud-v2-minor" data-v2-regiment-send="${esc(regiment.id)}" data-target-key="${flag.x},${flag.y}" title="March to the flag at (${flag.x}, ${flag.y}); it holds ${flag.amount}">Send to (${flag.x}, ${flag.y})<span class="hud-v2-minor-why">${eta}</span></button>`;
     })
     .join("");
 };

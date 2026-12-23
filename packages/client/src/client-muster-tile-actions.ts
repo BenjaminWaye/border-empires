@@ -16,7 +16,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
-import { dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments/client-regiments-flag-actions.js";
+import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
@@ -219,6 +219,9 @@ export type MusterTileActionDeps = {
  * which can be a different flag entirely when this tile is only a march
  * *destination*, not itself marching.
  */
+/** Flag actions pressed several times in a row keep the menu open (it re-renders in place): Grow Flag, and the regiment rows. */
+export const keepsFlagMenuOpen = (actionId: string): boolean => actionId === "muster_expand_cap" || REGIMENT_FLAG_ACTION_IDS.has(actionId);
+
 export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: MusterTileActionDeps): boolean => {
   const { x, y } = tile;
   const announceFirstMuster = (): void => {

@@ -25,6 +25,7 @@ import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
 import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
+import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
 
@@ -116,6 +117,13 @@ const trackMapTaps = (): void => {
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
 };
+
+/**
+ * The open panel once a bar action has run: closed, except the Flag panel after Train Regiment, Call or Grow Flag,
+ * which are pressed several times in a row (owner 2026-12-23: Train Regiment "closes the flag").
+ */
+export const panelAfterBarAction = (panel: BarPanel | undefined, actionId: string): BarPanel | undefined =>
+  panel === "flag" && keepsFlagMenuOpen(actionId) ? panel : undefined;
 
 export const setDockListener = (next: DockListener): void => {
   listener = next;
@@ -260,7 +268,7 @@ const onBarClick = (event: MouseEvent): void => {
     // Build ▸ Military ▸ Regiment: a message, not a tile action (client-regiments-build-action.ts).
     if (deps.sendGameMessage && regimentBuildPlace(deps.sendGameMessage, id, action.dataset.targetKey)) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
-    dock.panel = undefined;
+    dock.panel = panelAfterBarAction(dock.panel, id);
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);
     paintBar();
     return;

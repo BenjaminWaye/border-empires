@@ -7,20 +7,51 @@
 import { REGIMENT_SIZE, regimentHomeAt, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { clientRegiments } from "./client-regiments-state.js";
+import { regimentTimeLeft } from "./client-regiments-time.js";
 
 export const CALL_REGIMENT_ACTION = "muster_call_regiment" as const;
 export const CALL_ALL_REGIMENTS_ACTION = "muster_call_all_regiments" as const;
 export const TRAIN_REGIMENT_FOR_FLAG_ACTION = "muster_train_regiment" as const;
+/** These are pressed several times in a row (owner 2026-12-23: "be able to press it multiple times"), so the flag
+ * menu stays open after them; it re-renders in place when the server's REGIMENTS push lands. */
+export const REGIMENT_FLAG_ACTION_IDS: ReadonlySet<string> = new Set([CALL_REGIMENT_ACTION, CALL_ALL_REGIMENTS_ACTION, TRAIN_REGIMENT_FOR_FLAG_ACTION]);
 
 type FlagRegimentState = Pick<ClientState, "me" | "tiles" | "manpower">;
 
-const minutes = (ms: number): string => `${Math.max(1, Math.round(ms / 60_000))} min`;
+const minutes = (ms: number): string => regimentTimeLeft(ms);
 const marchMs = (regiment: RegimentState, flag: Tile): number => regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y);
 
 /** Your waiting regiments, nearest to `flag` first. */
 export const waitingRegimentsFor = (flag: Tile): RegimentState[] =>
   (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status === "STATIONED").sort((a, b) => marchMs(a, flag) - marchMs(b, flag));
+
+const countdown = regimentTimeLeft;
+
+/** Your regiments marching to `flag`, soonest first. */
+export const onTheWayTo = (flag: Tile): RegimentState[] =>
+  (clientRegiments()?.regiments ?? [])
+    .filter((regiment) => regiment.status === "MARCHING" && regiment.targetX === flag.x && regiment.targetY === flag.y)
+    .sort((a, b) => (a.arrivesAt ?? 0) - (b.arrivesAt ?? 0));
+
+/** When each of your training regiments is ready (queued orders count too). */
+const trainingReadyAts = (): number[] =>
+  (clientRegiments()?.regiments ?? []).flatMap((regiment) => (regiment.status === "TRAINING" && regiment.readyAt !== undefined ? [regiment.readyAt] : []));
+
+/** How long until your next regiment finishes training, as "45s"; undefined when none is training. */
+export const nextTrainedIn = (now: number): string | undefined => {
+  const readyAts = trainingReadyAts();
+  return readyAts.length > 0 ? countdown(Math.min(...readyAts) - now) : undefined;
+};
+
+/** The Train row's status: "Next ready in 45s · 3 training, all in 2m 45s"; undefined when none is training. `now` is server time. */
+export const trainingStatus = (now: number): string | undefined => {
+  const readyAts = trainingReadyAts();
+  if (readyAts.length === 0) return undefined;
+  const next = `Next ready in ${countdown(Math.min(...readyAts) - now)}`;
+  return readyAts.length === 1 ? next : `${next} · ${readyAts.length} training, all in ${countdown(Math.max(...readyAts) - now)}`;
+};
 
 type TrainHome = { x: number; y: number; label: string };
 
@@ -39,20 +70,34 @@ export const nearestTrainHome = (state: FlagRegimentState, flag: Tile): TrainHom
 };
 
 /** The flag menu's regiment rows for your own flag; none for anyone else's flag or while regiments are off. */
-export const regimentFlagActions = (tile: Tile, state: FlagRegimentState): TileActionDef[] => {
+export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = Date.now() + serverClock.offsetMs()): TileActionDef[] => {
   if (!clientRegiments() || !tile.muster || tile.muster.ownerId !== state.me) return [];
   const out: TileActionDef[] = [];
   const waiting = waitingRegimentsFor(tile);
   const nearest = waiting[0];
+  const nextReady = nextTrainedIn(now);
+  const onWay = onTheWayTo(tile);
+  const first = onWay[0];
+  const last = onWay[onWay.length - 1];
+  // Owner 2026-12-23: after Call All "I see no regiments on the way" -- so the row says what is marching here.
+  const onWayText = first && last ? `${onWay.length} on the way · first in ${countdown((first.arrivesAt ?? now) - now)}` : undefined;
+  const onWayDetail = first && last
+    ? `${onWay.length} regiment${onWay.length === 1 ? " is" : "s are"} marching here: the first arrives in ${countdown((first.arrivesAt ?? now) - now)}${onWay.length > 1 ? `, the last in ${countdown((last.arrivesAt ?? now) - now)}` : ""}.`
+    : undefined;
   out.push({
     id: CALL_REGIMENT_ACTION,
     label: "Call Regiment",
-    cost: nearest ? `${waiting.length} waiting · ${minutes(marchMs(nearest, tile))}` : "None waiting",
-    detail: nearest
-      ? `Send the nearest waiting regiment, from (${nearest.homeX}, ${nearest.homeY}): ${nearest.size} manpower, arrives in ${minutes(marchMs(nearest, tile))}.`
-      : "No regiment is waiting. Train one, then call it once it is ready.",
+    cost: nearest
+      ? `${waiting.length} waiting · ${minutes(marchMs(nearest, tile))}${nextReady ? ` · next in ${nextReady}` : ""}`
+      : onWayText ?? (nextReady ? `Ready in ${nextReady}` : "None waiting"),
+    detail: [
+      onWayDetail,
+      nearest
+        ? `Send the nearest waiting regiment, from (${nearest.homeX}, ${nearest.homeY}): ${nearest.size} manpower, arrives in ${minutes(marchMs(nearest, tile))}.`
+        : nextReady ? `Your next regiment finishes training in ${nextReady}. Call it here then.` : onWayDetail ? "" : "No regiment is waiting. Train one, then call it once it is ready."
+    ].filter(Boolean).join(" "),
     flagMenu: true,
-    ...(nearest ? { disabled: false } : { disabled: true, disabledReason: "No regiment is waiting" })
+    ...(nearest ? { disabled: false } : { disabled: true, disabledReason: nextReady ? "Still training" : onWayDetail ? "None left to call" : "No regiment is waiting" })
   });
   if (waiting.length > 1) {
     const slowest = waiting[waiting.length - 1]!;
@@ -66,14 +111,18 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState): TileA
     });
   }
   const home = nearestTrainHome(state, tile);
+  const training = trainingStatus(now);
   const why = !home ? "Your towns and AFCs are full" : (state.manpower ?? 0) < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower` : "";
   out.push({
     id: TRAIN_REGIMENT_FOR_FLAG_ACTION,
     label: "Train Regiment",
     cost: home ? `${REGIMENT_SIZE} MP · at ${home.label}` : `${REGIMENT_SIZE} MP`,
-    detail: home
-      ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room. Orders queue; call it here once it is ready.`
-      : "Every town and AFC of yours holds as many regiments as it can.",
+    detail: [
+      training,
+      home
+        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room. Orders queue; call it here once it is ready.`
+        : "Every town and AFC of yours holds as many regiments as it can."
+    ].filter(Boolean).join(". "),
     flagMenu: true,
     ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
     ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
