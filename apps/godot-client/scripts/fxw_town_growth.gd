@@ -118,6 +118,9 @@ static func feed_line(town_name: String, tier: String) -> String:
 ## Starts the growth at `index` (the map has just drawn the new tier there).
 func start(index: int, from: String, to: String) -> void:
 	finish(index)
+	# The result, said on the map and on the Town screen (announceTownTierUpgrade).
+	if game.orders.battle.orders != null:
+		game.orders.battle.mark(index, HudScreenTownUpgradeConfirm.announce(game.session, index, to))
 	var key := "town:%d" % index
 	var sites := game.sites
 	var to_model := String(LiveGame.TOWN_MODELS.get(to, ""))

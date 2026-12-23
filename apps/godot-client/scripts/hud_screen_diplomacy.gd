@@ -142,7 +142,7 @@ func build(body: VBoxContainer) -> void:
 
 ## A request line (.v2d-req): crest (none for a resource trade), name over a
 ## detail line, then buttons; a phone wraps the buttons under.
-func _row(id: String, named: String, detail: String, detail_tint: Color, buttons: Array) -> Control:
+func _row(id: String, named: String, detail: String, detail_tint: Color, buttons: Array, warning := "") -> Control:
 	var phone := host.is_phone()
 	var line := HudKit.row(10)
 	if id != "":
@@ -151,6 +151,8 @@ func _row(id: String, named: String, detail: String, detail_tint: Color, buttons
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(name_label(named, HudKit.TEXT, 14))
 	column.add_child(wrapped(detail, detail_tint, 12))
+	if warning != "":
+		column.add_child(wrapped(warning, HudKit.RED_HI, 12))
 	line.add_child(column)
 	for button: Control in buttons:
 		button.custom_minimum_size.y = 36 if phone else 30
@@ -174,10 +176,8 @@ func _row(id: String, named: String, detail: String, detail_tint: Color, buttons
 
 func _alliance_what(request: Dictionary, incoming: bool) -> String:
 	var other := String(request.get("fromPlayerId" if incoming else "toPlayerId", ""))
-	var standing := state.fealty_with(other)
-	if incoming:
-		return "Demands fealty" if standing == "SWEAR" else "Swears fealty"
-	return "Fealty offered" if standing == "SWEAR" else "Fealty demanded"
+	var standing := SocialFealty.standing(request.get("fealty"), session.self_id, other)
+	return SocialFealty.incoming_label(standing) if incoming else SocialFealty.sent_label(standing)
 
 
 func _truce_what(request: Dictionary) -> String:
@@ -190,22 +190,44 @@ func _request_row(kind: String, request: Dictionary) -> Control:
 	var named := _name(id, request.get("fromName"))
 	var what := _alliance_what(request, true) if kind == "alliance" else _truce_what(request)
 	if kind == "truce" and not bool(request.get("extendsTruce", false)):
-		what += " · %s left" % SocialTerms.remaining(float(request.get("createdAt", 0)) + float(request.get("durationHours", 12)) * 3600000.0, now)
+		what += " · %s left" % SocialTruceOffers.left(request, now)
 	var terms := SocialTerms.describe(request.get("terms"), named, true)
 	if terms != "":
 		what += " · " + terms
 	var request_id := String(request.get("id", ""))
 	var family := "ALLIANCE" if kind == "alliance" else "TRUCE"
-	var accept := SocialTerms.accept_truce_label(request, now) if kind == "truce" else "Accept"
+	var accept := small_button(SocialTruceOffers.accept_label(request, now) if kind == "truce" else state.fealty.accept_text(request_id, now), true, _accept.bind(kind, request))
+	accept.disabled = kind == "alliance" and state.fealty.is_sent(request_id, now)
 	return _row(id, named, what, HudKit.MUTED, [
-		small_button(accept, true, func() -> void: session.send(family + "_ACCEPT", {"requestId": request_id, "confirmedResourceSupply": true})),
+		accept,
 		small_button("Counter", false, func() -> void:
 			state.focus_id = id
 			state.draft = {"counters": {"kind": kind, "requestId": request_id}, "treaty": kind, "hours": int(request.get("durationHours", 12)),
 				"terms": SocialTerms.swapped(request["terms"]) if request.get("terms") is Dictionary else SocialTerms.empty()}
 			host.open("Deal")),
 		small_button("Decline", false, func() -> void: session.send(family + "_REJECT", {"requestId": request_id})),
-	])
+	], state.second_liege_note(request) if kind == "alliance" else "")
+
+
+## Accept; a demand that would add a second liege asks for a second tap first.
+func _accept(kind: String, request: Dictionary) -> void:
+	var request_id := String(request.get("id", ""))
+	var now := session.now_ms()
+	if kind == "truce":
+		session.send("TRUCE_ACCEPT", {"requestId": request_id, "confirmedResourceSupply": true})
+		return
+	if state.fealty.tap_arms(request_id, state.second_liege_note(request), now):
+		_redraw_after(SocialFealty.CONFIRM_MS)
+		return
+	state.fealty.accept_sent(request_id, now)
+	session.send("ALLIANCE_ACCEPT", {"requestId": request_id, "confirmedResourceSupply": true})
+	_redraw_after(SocialFealty.PENDING_MS)
+
+
+## Redraws now, and once more when "Confirm" or "Sending…" has run out.
+func _redraw_after(ms: float) -> void:
+	host.refresh()
+	state.get_tree().create_timer(ms / 1000.0 + 0.1).timeout.connect(state.touched)
 
 
 func _sent_row(kind: String, request: Dictionary) -> Control:
@@ -216,7 +238,9 @@ func _sent_row(kind: String, request: Dictionary) -> Control:
 	if terms != "":
 		what += " · " + terms
 	what += " · waiting"
-	if request.get("expiresAt") is float or request.get("expiresAt") is int:
+	if kind == "truce" and SocialTruceOffers.remaining_ms(request, session.now_ms()) >= 0.0:
+		what += " · %s left" % SocialTruceOffers.left(request, session.now_ms())
+	elif request.get("expiresAt") is float or request.get("expiresAt") is int:
 		what += " · %s left" % SocialTerms.remaining(float(request["expiresAt"]), session.now_ms())
 	var request_id := String(request.get("id", ""))
 	var family := "ALLIANCE" if kind == "alliance" else "TRUCE"

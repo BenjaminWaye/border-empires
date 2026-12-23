@@ -84,7 +84,6 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	var whole := since <= float(timeline.get("from", 0))
 	var ground := [0, 0, 0]
 	var counts := {}
-	var truces: Array = []
 	var raided := 0.0
 	for card: Dictionary in recent:
 		var moved := _ground(card, me)
@@ -93,14 +92,6 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 		var kind := String(card.get("kind", ""))
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		raided += _raided(card, me)
-		if kind == "DIPLOMACY":
-			var event := String(card.get("event", ""))
-			if event == "TRUCE_ENDED" or (event == "TRUCE_BROKEN" and String(card.get("byPlayerId", "")) != me):
-				var id := String(card.get("counterpartyPlayerId", ""))
-				var named := s.player_name(id) if id != "" else ""
-				named = named if named != "" and named != id else String(card.get("counterpartyName", id))
-				if not truces.has(named):
-					truces.append(named)
 	var summary := HudScreenBase.as_dict(timeline.get("summary"))
 	var lost: int = int(summary.get("tilesLost", 0)) if whole else ground[0]
 	var gained: int = int(summary.get("tilesClaimed", 0)) if whole else ground[1]
@@ -138,13 +129,8 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	if String(notice.get("reasonCode", "")) == "eliminated" and float(notice.get("at", 0)) > since:
 		var spawn := String(notice.get("spawnTileKey", "")).split(",")
 		lines.append("Wiped out · new start at (%s, %s)." % [spawn[0], spawn[1]] if spawn.size() == 2 and spawn[0].is_valid_int() and spawn[1].is_valid_int() else "Wiped out · new start given.")
-	var other := PackedStringArray()
-	if not truces.is_empty():
-		other.append("%s with %s ended" % ["Truce" if truces.size() == 1 else "Truces", _names(truces)])
 	if coin > 0.0:
-		other.append("%s coin raided" % _count(coin))
-	if not other.is_empty():
-		lines.append("%s." % " · ".join(other))
+		lines.append("%s coin raided." % _count(coin))
 	return lines
 
 

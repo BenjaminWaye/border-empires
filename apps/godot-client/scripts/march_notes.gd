@@ -143,8 +143,9 @@ static func claim_line(prices: Array, no_claim_price: float) -> String:
 	return " · about %d %s to claim on the way: ~%d more manpower (%s)" % [prices.size(), "tile" if prices.size() == 1 else "tiles", total, each_text]
 
 
-## marchClaimTilesOnLine (JS Math.round: halves go up): unowned land strictly between flag and target on the straight line (unseen counts as land).
-static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile_at_xy: Callable) -> Array:
+## marchClaimTilesOnLine (JS Math.round: halves go up): unowned land strictly between flag and target on the straight line.
+## Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there: the march walks round it.
+static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile_at_xy: Callable, sea_at := Callable()) -> Array:
 	var dx := _delta(origin.x, target.x, size.x)
 	var dy := _delta(origin.y, target.y, size.y)
 	var steps := maxi(absi(dx), absi(dy))
@@ -154,6 +155,8 @@ static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile
 		var y := posmod(origin.y + int(floor(float(dy * i) / steps + 0.5)), size.y)
 		var tile: Dictionary = tile_at_xy.call(x, y)
 		if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
+			continue
+		if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
 			continue
 		claims.append(Vector2i(x, y))
 	return claims

@@ -45,7 +45,7 @@ func setup(main: Node) -> void:
 			print("server refused: ", text)
 		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
 		if not session.self_id.begins_with("ai-"):
-			host.hud.toast(text, "Action failed", "warn"))
+			host.hud.toast(orders.gate.explain(text), "Action failed", "warn"))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
 		if host._args.has("snap"):  # scripted test runs log the chronicle
 			print("chronicle [%s]: %s" % [kind, text])
