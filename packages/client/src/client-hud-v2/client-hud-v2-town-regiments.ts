@@ -3,12 +3,13 @@
 // training with time left, waiting with a Send button per muster flag of
 // yours, or marching with time to arrival. Train spends REGIMENT_SIZE
 // manpower. Shown only once the server has said the feature is on.
-import { REGIMENT_SIZE, regimentCapacityForTier, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentCapacityForTier, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
 
+const trainLabel = `${Math.max(1, Math.round(REGIMENT_TRAIN_MS / 60_000))} min`;
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const minutesLeft = (atMs: number | undefined, serverNowMs: number): string => {
@@ -54,7 +55,7 @@ export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me" | 
     : state.manpower < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower`
     : "";
   const train = capacity > 0
-    ? `<button type="button" class="hud-v2-minor${why ? " hud-v2-minor-off" : ""}" data-v2-regiment-train="${town.x},${town.y}"${why ? " disabled" : ""} title="${esc(why || `Train a regiment: ${REGIMENT_SIZE} manpower, 45 min`)}">Train regiment<span class="hud-v2-minor-why">${esc(why || `${REGIMENT_SIZE} manpower · 45 min`)}</span></button>`
+    ? `<button type="button" class="hud-v2-minor${why ? " hud-v2-minor-off" : ""}" data-v2-regiment-train="${town.x},${town.y}"${why ? " disabled" : ""} title="${esc(why || `Train a regiment: ${REGIMENT_SIZE} manpower, ${trainLabel}`)}">Train regiment<span class="hud-v2-minor-why">${esc(why || `${REGIMENT_SIZE} manpower · ${trainLabel}`)}</span></button>`
     : `<span class="v2t-stat-n">${esc(why)}</span>`;
   const flags = ownFlags(state);
   const rows = here.map((regiment) => regimentRow(regiment, flags, serverNow)).join("");

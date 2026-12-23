@@ -22,7 +22,8 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
 `deploy/env/staging.env`; off in production.
 
 - **Train.** On a garrisoned town of yours (the town screen's Regiments card):
-  100 manpower from the pool, ready in 45 minutes, one in training per town.
+  100 manpower from the pool, ready in 1 minute on staging (the 45-minute
+  starting value below, cut for testing), one in training per town.
   Capacity per town: Settlement 0, Town 1, City 2, Great City 3, Monumental
   City 4. Training ones count. Bounded at 40 per House.
 - **Wait.** A trained regiment stays in its town and never lapses.

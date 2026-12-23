@@ -12,7 +12,8 @@ export const regimentsEnabled = (): boolean => process.env["REGIMENTS_ENABLED"] 
 export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
 /** Manpower one regiment takes from the pool and brings to a flag. */
 export const REGIMENT_SIZE = 100;
-export const REGIMENT_TRAIN_MS = 45 * 60_000;
+/** Staging-test value (owner 2026-12-23: 1 minute, to try it quickly); the plan doc starts at 45 minutes. */
+export const REGIMENT_TRAIN_MS = 60_000;
 /** Marching time per tile (Chebyshev distance) from the home town to the flag. */
 export const REGIMENT_MARCH_MS_PER_TILE = 60_000;
 /** Hard bound on one House's regiments, above any capacity a real empire reaches. */
