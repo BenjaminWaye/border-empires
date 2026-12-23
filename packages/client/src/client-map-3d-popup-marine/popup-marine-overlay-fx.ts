@@ -34,13 +34,8 @@ import { landingMarinePose } from "../client-dock-landing/client-dock-landing.js
 // that took a tile standing on it for the hold window, which then defends
 // it in any fight there.
 //
-// Infantry models are true-3D only (see client-map-3d/client-map-3d.ts's
-// isTrue3DRendererActive() gate). Dock landings share their boat/ramp/infantry
-// animation with client-dock-landing-2d.ts; other battles have no canvas
-// infantry animation (the garrison gets a 2D marker instead, see
-// client-map-2d-capture-hold-overlay.ts); see AGENTS.md's renderer-parity note and the PR
-// description for why that's a documented scope decision, not a
-// regression.
+// Canvas draws squads as dots for dock landings and garrison posts using
+// the same timeline. Capture holds have their own canvas marker.
 import { Matrix4, Quaternion, Scene, Vector3, type Texture } from "three";
 import { marineModelFor, type SquadGear } from "./popup-marine-gear.js";
 import { createMarinePools } from "./popup-marine-pools.js";
@@ -233,7 +228,7 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
           const basePose = computeBattlePose(b, side, i, nowMs, entryLocalX, entryLocalZ, perpX, perpZ, fwdX, fwdZ, battleVictim?.index, garrisonStart);
           const clampedPose = { ...basePose, localX: clampLocal(basePose.localX), localZ: clampLocal(basePose.localZ) };
           const pose = side === 0 ? landingMarinePose(clampedPose, b.landing, i, nowMs, b.hashSeed) : clampedPose;
-          writeOne(side, color, gear, tileX, tileY, tileZ, pose);
+          writeOne(side, color, gear, tileX, tileY + (pose.lift ?? 0), tileZ, pose);
           // A marine that is dead/collapsed this frame has stopped shooting.
           const down = pose.fallT > 0 || pose.scale <= 0;
           shots.push(
@@ -281,7 +276,7 @@ export function createPopupMarineOverlayFx(scene: Scene, envMap?: Texture) {
           const basePose = computeSkirmishPose(b, side, i, nowMs, entryLocalX, entryLocalZ, perpX, perpZ, fwdX, fwdZ, skirmishVictim?.index, garrisonStart);
           const clampedPose = { ...basePose, localX: clampLocal(basePose.localX), localZ: clampLocal(basePose.localZ) };
           const pose = side === 0 ? landingMarinePose(clampedPose, b.landing, i, nowMs, b.hashSeed) : clampedPose;
-          writeOne(side, color, gear, tileX, tileY, tileZ, pose);
+          writeOne(side, color, gear, tileX, tileY + (pose.lift ?? 0), tileZ, pose);
           const down = pose.fallT > 0 || pose.scale <= 0;
           shots.push(
             side,

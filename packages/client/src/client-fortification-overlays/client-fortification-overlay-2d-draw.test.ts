@@ -1,6 +1,7 @@
+import * as terrain from "../client-constants.js";
 import { describe, expect, it, vi } from "vitest";
 import type { Tile } from "../client-types.js";
-import { drawFortificationOverlay2D } from "./client-fortification-overlay-2d-draw.js";
+import { drawFortificationOverlay2D, drawTileFortificationOverlays2D } from "./client-fortification-overlay-2d-draw.js";
 
 const image = { complete: true, naturalWidth: 64 } as unknown as HTMLImageElement;
 const HOUR = 3_600_000;
@@ -22,6 +23,7 @@ const fakeCtx = () => {
     strokeRect: vi.fn(),
     fillRect: vi.fn(),
     translate: vi.fn(),
+    scale: vi.fn(),
     rotate: vi.fn()
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, raw: ctx };
@@ -110,4 +112,17 @@ describe("drawFortificationOverlay2D fort construction", () => {
     expect(raw.clip).not.toHaveBeenCalled();
     expect(raw.fillRect).not.toHaveBeenCalled();
   });
+});
+
+it("puts the canvas garrison on the tallest mound at both detail levels", () => {
+  const hill = vi.spyOn(terrain, "isHillsTile").mockReturnValue(true);
+  const tile: Tile = { x: 10, y: 20, terrain: "LAND", ownershipState: "SETTLED", ownerId: "me" };
+  for (const [size, u, v] of [[40, 0.36, 0.416], [80, 0.58, 0.356]] as const) {
+    const { ctx, raw } = fakeCtx();
+    drawTileFortificationOverlays2D(ctx, tile, 10, 20, size, deps, () => undefined);
+    expect(raw.translate.mock.calls[0]?.[0]).toBeCloseTo(10 + size * u);
+    expect(raw.translate.mock.calls[0]?.[1]).toBeCloseTo(20 + size * v);
+    expect(raw.fillRect).toHaveBeenCalled();
+  }
+  hill.mockRestore();
 });
