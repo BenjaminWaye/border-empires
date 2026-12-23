@@ -40,6 +40,9 @@ var commits := {}
 ## (holdAttackForSiege): {target, until}; target -> resolvesAt last announced.
 var held: Array = []
 var _announced := {}
+## commandId -> target of the attacks sent, and the last refusal: {code, target}.
+var _sent := {}
+var _refused := {}
 var _clock := 0.0
 
 
@@ -48,6 +51,29 @@ func setup(hub: Orders) -> void:
 	session = hub.session
 	world = hub.world
 	hub.add_child(self)
+	session.raw.connect(_on_raw)
+
+
+func _on_raw(type: String, body: Dictionary) -> void:
+	var id := String(body.get("commandId", ""))
+	if type == "ERROR":
+		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1))}
+	if type in ["ERROR", "ACTION_ACCEPTED", "COMBAT_START"]:
+		_sent.erase(id)
+
+
+## The server's refusal in the web's words (explainActionFailureFromServer):
+## an attack its flag can't pay says when the flag will have enough.
+func explain(message: String) -> String:
+	if String(_refused.get("code", "")) != "INSUFFICIENT_MUSTER":
+		return message
+	var target := int(_refused["target"])
+	var needed := MusterFill.needed_in(message)
+	var near := owned_near(target, target) if target >= 0 and needed > 0 else {}
+	if near.is_empty():
+		return MusterFill.blocked_text(needed, "")
+	var flag := int(near["flag"])
+	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0))))
 
 
 ## attackFloorForPlayer: a frontier tile costs FRONTIER_ATTACK_MUSTER_COST,
@@ -221,6 +247,9 @@ func _park(from: int, target: int, closest: Dictionary) -> void:
 		return
 	if needs_new:
 		session.tile_command("SET_MUSTER", place, {"mode": "HOLD"})
+	elif not nearby.is_empty() and MusterFill.paused(session.tile(flag).get("muster", {})):
+		# A flag that stopped short or finished its orders draws nothing: the attack is its new order, so Stay resumes the fill.
+		session.tile_command("SET_MUSTER", flag, {"mode": "HOLD", "focus": "NONE"})
 	var requested := now if needs_new else (-1.0 if not nearby.is_empty() else float(placing.get(place, -1.0)))
 	pending.append({"target": target, "from": from, "flag": flag, "queuedAt": now, "requestedAt": requested, "lastAmount": available_at(flag), "lastProgressAt": now, "fitFor": 0})
 	session.send("WATCH_MUSTER", {"x": flag % world.width, "y": flag / world.width})
@@ -292,7 +321,7 @@ func _fire(from: int, target: int) -> void:
 	var commit := commit_for(target)
 	if commit > 0:
 		extra["commitManpower"] = commit
-	session.advance("ATTACK", from, target, extra)
+	_sent[session.advance("ATTACK", from, target, extra)] = target
 
 
 ## processPendingMusterAttacks.

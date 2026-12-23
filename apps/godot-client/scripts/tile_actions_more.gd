@@ -162,7 +162,11 @@ func _muster_rows(index: int, state: Dictionary) -> Array:
 	var skipped: Variant = muster.get("unfundableTarget")
 	if not muster.has("focus") and not (not marching and float(muster.get("spendCap", 0)) > 0.0) and skipped is Dictionary and next_cap > cap and float(skipped.get("required", 0)) <= float(session.player.get("manpowerCap", 0)):
 		out.append(_row("muster_expand_cap", "Grow Flag", "Holds %d MP" % next_cap, "muster"))
-	out.append(_row("muster_clear", "Disband Flag", "Returns %d MP" % staged, "muster"))
+	# The server caps the refund at the pool's ceiling, so say what actually comes back.
+	var refund := MusterFill.disband_refund(staged, float(session.player.get("manpower", 0)), float(session.player.get("manpowerCap", 0)))
+	var disband := _row("muster_clear", "Disband Flag", MusterFill.disband_cost(staged, refund), "muster")
+	disband["description"] = MusterFill.disband_detail(staged, refund)
+	out.append(disband)
 	return out
 
 
@@ -196,7 +200,8 @@ func _with_marches(index: int, state: Dictionary, rows: Array) -> Array:
 		var row := _row("march_new:%d" % int(fresh["index"]), "Attack" if out.is_empty() else "Attack from a new flag", "From a new flag" if out.is_empty() else "", "muster")
 		row["description"] = "Raises a muster flag at %s, a %d-tile route away, which musters troops then marches here." % [orders.state.at(int(fresh["index"])), int(fresh["distance"])]
 		out.append(row)
-	return out + rows.filter(func(row: Dictionary) -> bool: return row["id"] != "attack")
+	# The region row's "No bordering origin tile" would contradict the march beside it.
+	return out + rows.filter(func(row: Dictionary) -> bool: return row["id"] != "attack" and not (row["id"] == "attack_connected_region" and bool(row["disabled"]) and String(row["reason"]) == TileActionAttack.NO_ORIGIN))
 
 
 static func _flag_mode_text(muster: Dictionary) -> String:

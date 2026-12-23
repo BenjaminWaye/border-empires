@@ -31,7 +31,9 @@ const SHOWN_WHEN_LOCKED := ["build_hydrogarden", "build_hydrogarden_plot"]
 ## behind research), sorted the web's way.
 static func rows_for_tile(session: LiveSession, index: int) -> Array:
 	var state := BuildCatalogState.new(session)
-	return _present(state, _raw(state, index), index)
+	var rows := _present(state, _raw(state, index), index)
+	BuildCatalogSlots.gate(state, rows, index)
+	return rows
 
 
 ## The Town screen's list: the town tile's rows, each aimed at the plot the
@@ -40,6 +42,7 @@ static func rows_for_tile(session: LiveSession, index: int) -> Array:
 static func rows_for_town(session: LiveSession, town: int) -> Array:
 	var state := BuildCatalogState.new(session)
 	var rows := _present(state, _raw(state, town), town)
+	BuildCatalogSlots.gate(state, rows, town)
 	var candidates := _plot_rows(state, town)
 	for row: Dictionary in rows:
 		if row["disabled"] or not BuildCatalogState.structure(String(row["structure"])).get("requiresTownOrSupport", false):
@@ -53,9 +56,8 @@ static func rows_for_town(session: LiveSession, town: int) -> Array:
 				break
 		if row["target"] == town:
 			# Never a silent Place: no plot can take this building.
-			var why := BuildCatalogTown.open_plot_reason(state, town)
 			row["disabled"] = true
-			row["reason"] = why if why != "" else BuildCatalogTown.PLOTS_TAKEN
+			row["reason"] = BuildCatalogTown.no_plot_reason(state, town, String(row["structure"]))
 	return rows
 
 

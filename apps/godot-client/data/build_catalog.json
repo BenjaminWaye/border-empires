@@ -4097,6 +4097,13 @@
   "relayBeaconManpower": 100,
   "structureBuildMs": 60000,
   "afcReplacementCost": 20,
+  "townUpgradeGold": {
+   "TOWN": 20,
+   "CITY": 40,
+   "GREAT_CITY": 80,
+   "METROPOLIS": 160
+  },
+  "censusHallUpgradeMult": 0.5,
   "townToken": "\u0001TOWN\u0001"
  }
 }

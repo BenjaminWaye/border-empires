@@ -46,6 +46,11 @@ var _march_line: Label
 var _march_notes: Label
 ## The march preview's defender breakdown carried the siege row: 1, 0, or -1 before it lands.
 var _march_besieged := -1
+## Worked out once as the March sheet opens: route steps (-1: none), the claims on the way with their prices, the Integrity line.
+var _route_steps := 0
+var _claims: Array = []
+var _claim_prices: Array = []
+var _integrity := ""
 
 
 func setup(hub: Orders) -> void:
@@ -94,8 +99,10 @@ func open_march(flag: int, target: int) -> void:
 	_march_odds = -1.0
 	_march_besieged = -1
 	_commit = _march_floor()
-	# client-march-win-chance-preview.ts: the server scores the march's target.
-	session.send("ATTACK_PREVIEW", {"fromX": flag % world.width, "fromY": flag / world.width, "toX": target % world.width, "toY": target / world.width, "march": true, "requestId": "march:%d" % target})
+	_read_march()
+	# client-march-win-chance-preview.ts: the server scores the march's target, unless nothing can reach it.
+	if _route_steps >= 0:
+		session.send("ATTACK_PREVIEW", {"fromX": flag % world.width, "fromY": flag / world.width, "toX": target % world.width, "toY": target / world.width, "march": true, "requestId": "march:%d" % target})
 	_paint()
 
 
@@ -123,6 +130,22 @@ func _refresh_march() -> void:
 		_march_notes.visible = _march_notes.text != ""
 
 
+## The route, claims and Integrity change of the march (client-arrow-gesture-confirm-sheet.ts).
+func _read_march() -> void:
+	_route_steps = OrdersMarchRoute.steps_to(session, world, orders.state.bridges, _flag, _target)
+	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
+	var sea_at := func(x: int, y: int) -> bool: return OrdersMarchRoute.unseen_sea(session, world, y * world.width + x)
+	_claims = MarchNotes.claim_tiles(_point(_flag), _point(_target), Vector2i(world.width, world.height), tile_at, sea_at)
+	_claim_prices = _claims.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
+	_integrity = MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), _claims + _fights() + [_point(_target)])
+
+
+## The enemy tiles the arrow crosses.
+func _fights() -> Array:
+	var owner_at := func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", ""))
+	return MarchNotes.fight_tiles(_point(_flag), _point(_target), session.self_id, owner_at)
+
+
 ## floorForTarget: a garrisoned target's fort requirement, else the generic attack cost.
 func _march_floor() -> int:
 	if String(session.tile(_target).get("ownershipState", "")) == "SETTLED":
@@ -139,6 +162,8 @@ func _march_odds_model() -> MarchOdds:
 ## estimate shows at once; the server's march odds replace its base once they
 ## land. The claim-cost line follows (claimCostNote).
 func _march_win_line() -> String:
+	if _route_steps < 0:
+		return MarchTruth.ODDS_UNKNOWN
 	var state := session.tile(_target)
 	var owner := String(state.get("ownerId", ""))
 	if owner == "" or owner == session.self_id:
@@ -157,17 +182,15 @@ func _point(index: int) -> Vector2i:
 
 
 func _claim_note() -> String:
-	var tiles: Array = MarchNotes.claim_tiles(_point(_flag), _point(_target), Vector2i(world.width, world.height), func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x))
-	var prices: Array = tiles.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
-	return MarchNotes.claim_line(prices, float(orders.state.route.expand_cost(_target)))
+	return MarchNotes.claim_line(_claim_prices, float(orders.state.route.expand_cost(_target)))
 
 
-## marchSheetNote: nearby-war growth, launch-tile risk, flag fill time.
+## The march's draw on the pool, Integrity after it, then marchSheetNote: nearby-war growth, launch-tile risk, flag fill time.
 func _march_note() -> String:
-	var owner_at := func(x: int, y: int) -> String: return String(session.tile(y * world.width + x).get("ownerId", ""))
-	var fights := MarchNotes.fight_tiles(_point(_flag), _point(_target), session.self_id, owner_at)
+	if _route_steps < 0:
+		return ""
 	var points: Array = [_point(_flag)]
-	points.append_array(fights)
+	points.append_array(_fights())
 	points.append(_point(_target))
 	var towns: Array = []
 	for index: int in session.own_towns:
@@ -176,7 +199,11 @@ func _march_note() -> String:
 	var grows: bool = MarchNotes.CITADEL_RESERVES in session.player.get("domainIds", [])
 	var growth := MarchNotes.growth_line(towns, points, grows)
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
-	return MarchNotes.sheet_note(session.self_id, session.tile(_flag).get("muster", {}), float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth)
+	var muster: Dictionary = session.tile(_flag).get("muster", {})
+	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
+	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth)
+	var lines := [MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
+	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
 
 
 ## Rival Houses with land in sight within 10 tiles of the flag
@@ -271,8 +298,8 @@ func confirm() -> void:
 		_go.call()
 
 
-func _actions(go_text: String, ready: bool, confirm: Callable) -> void:
-	_go = confirm if ready else Callable()
+## `gate` ({} or MarchTruth.go_gate) holds the button behind its reason and override.
+func _actions(go_text: String, ready: bool, confirm: Callable, gate := {}) -> void:
 	var row := HudKit.row(8)
 	var cancel := HudKit.button("Cancel", false)
 	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -281,8 +308,17 @@ func _actions(go_text: String, ready: bool, confirm: Callable) -> void:
 	var go := HudKit.button(go_text, true)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.disabled = not ready
-	go.pressed.connect(confirm)
 	row.add_child(go)
+	_go = confirm if ready else Callable()
+	if not gate.is_empty():
+		var hold := OrdersGoGate.new(go)
+		hold.update(gate)
+		_body.add_child(hold)
+		_go = func() -> void:
+			if hold.allows_go():
+				confirm.call()
+	if _go.is_valid():
+		go.pressed.connect(_go)
 	_body.add_child(row)
 
 
@@ -440,4 +476,4 @@ func _paint_march() -> void:
 	_actions("Go", true, func() -> void:
 		session.tile_command("SET_MUSTER", _flag, {"mode": "MARCH", "targetX": _target % world.width, "targetY": _target / world.width, "commitManpower": _commit})
 		orders.hud.toast("March sent: %d manpower from (%d, %d) to (%d, %d)" % [_commit, _flag % world.width, _flag / world.width, _target % world.width, _target / world.width], "", "info")
-		close())
+		close(), MarchTruth.go_gate(_route_steps))

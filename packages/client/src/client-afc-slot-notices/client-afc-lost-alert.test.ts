@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { announceLostAfcs, lostAfcTitle } from "./client-afc-lost-alert.js";
-import { AFC_FREE_REBUILD_MESSAGE } from "./client-afc-slot-notices.js";
+import { AFC_REPLACEMENT_MESSAGE } from "./client-afc-slot-notices.js";
 
 const afcTile = (x: number, ownerId: string): Tile =>
   ({ x, y: 2, terrain: "LAND", ownerId, ownershipState: "SETTLED", afc: { ownerId, status: "active" } }) as Tile;
@@ -28,9 +28,11 @@ describe("lost AFC alert", () => {
     state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "p1", ownershipState: "SETTLED" } as Tile);
     const pushFeed = vi.fn();
     announceLostAfcs(state, ["1,2"], pushFeed);
-    expect(state.captureAlert).toMatchObject({ detail: AFC_FREE_REBUILD_MESSAGE });
+    expect(state.captureAlert).toMatchObject({ detail: AFC_REPLACEMENT_MESSAGE });
+    expect(AFC_REPLACEMENT_MESSAGE).toContain("costs 20 coin");
+    expect(AFC_REPLACEMENT_MESSAGE).not.toContain("free");
     // The feed line keeps the coordinates.
-    expect(pushFeed).toHaveBeenCalledWith(`Lost your AFC at (1, 2). ${AFC_FREE_REBUILD_MESSAGE}`, "combat", "warn");
+    expect(pushFeed).toHaveBeenCalledWith(`Lost your AFC at (1, 2). ${AFC_REPLACEMENT_MESSAGE}`, "combat", "warn");
   });
 
   it("promises no rebuild when no land is left to build on", () => {
