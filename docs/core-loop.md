@@ -59,7 +59,7 @@ flowchart LR
 
 | Verb | What the player does | Main systems (sections below) |
 |---|---|---|
-| **Scout** | Push back the fog and find the next prize: a waystation, town, dock or resource cluster | Explore (scout drone, §3), vision, watchtowers, waystations (§7.1) |
+| **Scout** | Push back the fog and find the next prize: a waystation, town, dock or resource cluster | Explore (scout drone, §3), vision, waystations (§7.1) |
 | **Push reach** | Move the border: build a beacon on a garrisoned edge tile, or cross a gap to a town or dock | Reach, Relay Beacons, Expand To (§2, §4.1) |
 | **Develop** | Turn ground into power: garrison, fill slots, build, grow and upgrade towns | Garrisoning, slots, structures, towns, roads (§2, §5) |
 | **Research** | Choose what the empire gets better at | Tech, domains (§3) |
@@ -334,8 +334,8 @@ auto-garrisons and anchors its own reach. The path tiles behind it stay
 FRONTIER until reach covers them; they are lost only if cut off from supply.
 
 The feedback at this scale is the beacon's disk filling in all at once, the
-border jumping outward, a waystation or watchtower popping when you land on
-one, and resource tiles lighting up.
+border jumping outward, a waystation popping when you land on one, and
+resource tiles lighting up.
 
 **What limits it:** your manpower pool, your 3 development slots
 (`DEVELOPMENT_PROCESS_LIMIT`, up to +4 from domains). Beacons, garrisons and
@@ -478,8 +478,9 @@ to expansion and war.
 
 ## 7. Conflict loop
 
-1. **Scout:** vision is small by default (radius 1, +1 on hills). Watchtowers,
-   waystations, beacons and observatories extend it.
+1. **Scout:** vision is small by default (radius 1, +1 on hills). Waystations,
+   beacons and observatories extend it (world-generated Watchtower sites were
+   removed on 2026-12-23).
 2. **Build military:** forts on exposed garrisoned tiles, siege buildings behind
    your front line (they can go on ungarrisoned frontier too), and observatories
    for vision and protection from enemy abilities. These are the *defense* and
@@ -544,7 +545,7 @@ loop at a named point.
 | **Military buildings** | **Core, in the conflict loop** | War is the second source of land. Forts and siege set how much taking land costs, and they compete with economic buildings for MP and slots | Structures → Attack/defense |
 | **Aether abilities** | **Supporting (tactical layer)** | Each is unlocked by a tech and limited only by the casting Aether Tower's shots (3 per tower per 24h, 6 with Resonance Governor). They change *how* you fight or scout (Aether Bridge crosses water, Aether Wall blocks, Reveal Empire, terrain shaping; Siphon, which needs an Observatory within 30 tiles, zeroes the output of enemy town and resource tiles in a 3×3 area for 60 min) but spend nothing from the core economy. Nothing in the core loop stops without them | Tech → abilities → Attack/scouting |
 | **Waystations** | **Core (reward for expanding)** | About one per 400 tiles, world-generated. Claiming its tile makes the Survey Rig available to activate; pressing **Activate** grants one random reward and removes the rig and hovering prompt (AI captures collect automatically): a 5-minute look at the nearest unseen town, a +5,000 population burst to the nearest town you own (coin instead if you own none), a free tier-1 tech (coin if none are left), a resource site on that tile, coin, or a manpower grant (`runtime-waystation-activation.ts`). They are a direct reason to push reach toward a particular spot | Reach → Waystations → Slots / Towns / Tech |
-| **Monuments** | **Core as a late-game sink, supporting through their abilities** | Six globally unique buildings that cost 4,600 MP, which makes them the biggest manpower sink in the game. Unlike economic or military buildings, they give *abilities*: Imperial Exchange Levy (takes 100% of a target's gold, 24h cooldown), Sovereign Siege Engine's Worldbreaker Shot (free, once every 24h: a 3x3 crater that destroys every building in it and takes 5M population from each town, destroying any it empties — the only way to destroy a town), Aegis Dome's Aegis Lock (blocks attacks for 15 min, 60 min cooldown), Astral Dock Launch (1,000 gold, 24h satellite). Census Directorate and Titanium Levy feed manpower instead | Manpower → Monuments → abilities |
+| **Monuments** | **Core as a late-game sink, supporting through their abilities** | Six globally unique buildings that cost 4,600 MP, which makes them the biggest manpower sink in the game. Unlike economic or military buildings, they give *abilities*: Imperial Exchange Levy (takes 100% of a target's gold, 24h cooldown), Sovereign Siege Engine's Worldbreaker Shot (free, once every 24h: a 3x3 crater that destroys every building in it and takes 5M population from each town, destroying any it empties — the only way to destroy a town — and ending growth for good in any that survive; firing reveals the engine to every House, which keeps it on the map in fog for the rest of the game), Aegis Dome's Aegis Lock (blocks attacks for 15 min, 60 min cooldown), Astral Dock Launch (1,000 gold, 24h satellite). Census Directorate and Titanium Levy feed manpower instead | Manpower → Monuments → abilities |
 | **Sky Dock** | **Supporting (ability structure, not a monument)** | Works like a monument ability but isn't unique and has no stages: 150 MP (doubling per copy), and it needs a powered Aether Tower. Its Bombard hits tiles up to 30 away | Tech → Sky Dock → Attack |
 | **Diplomacy** | **Supporting (social layer)**, with one exception | Fealty and truces decide *who* you fight and when, not how you grow. A liege and its sworn House can't attack each other, and breaking a truce locks you out of truces for 24h. The exception: **Diplomatic Dominance** is a victory path, so for a player going for it, diplomacy moves into the season loop | Choice of attack target; the Victory path |
 

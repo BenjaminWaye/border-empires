@@ -20,7 +20,8 @@ player sees.
     `client-map-3d-natural-wonders/`.
   - 4 "icon" stories were the SVG gallery narrowed to one file name.
   - `WatchtowerMinimapMarker` and `PersistentAlertLocators` redrew client
-    canvas code by hand.
+    canvas code by hand. (The remaining watchtower stories went with the
+    watchtower sites on 2026-12-23.)
 - **Unused assets:**
   - `voidcrystal-colossus.glb` (and its converter script) and `fishing1.glb`
     had no loader.

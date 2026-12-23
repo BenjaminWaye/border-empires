@@ -166,7 +166,7 @@ const heightKey = (kind: StructureKind, hint: StructureResourceHint): string => 
 const FALLBACK_STRUCTURE_HEIGHT = 0.5;
 
 // `contactShadows` is a shared overlay owned by the caller (client-map-3d.ts)
-// and passed in rather than created here, so structures, towns, watchtowers,
+// and passed in rather than created here, so structures, towns, waystations,
 // resources, and deposits all decal into the same InstancedMesh instead of
 // each overlay module preallocating its own MAX_VISIBLE_TILES buffer. See the
 // comment in client-map-3d-contact-shadow.ts for why that sharing matters.

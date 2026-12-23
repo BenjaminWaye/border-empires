@@ -44,7 +44,6 @@ const createContext = (tiles: Map<string, DomainTileState>, flips: TerritoryFlip
   respawnPlayerOnUnownedLand: () => false,
   respawnIfEliminated: () => {},
   ensureGrossIncomeSettlementForPlayer: () => false,
-  maybeActivateWatchtower: () => {},
   maybeActivateWaystation: () => {},
   maybeDrainClaimContinuation: () => {},
   isTileBeyondReach: () => false,

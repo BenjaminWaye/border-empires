@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { SimulationRuntime } from "./runtime/runtime.js";
+import { SimulationRuntime } from "../runtime/runtime.js";
 
 // Regression: visibleTileProjection (backing SubscribePlayer, i.e. every
 // login and every reconnect, plus the post-season full-visibility export)
-// never included watchtowerJson/waystationJson at all -- unlike every
+// never included waystationJson at all -- unlike every
 // sibling overlay field (naturalWonderJson, fortJson, etc.),
-// which are all truthy-guarded but present. Watchtower/Waystation sites
+// which are all truthy-guarded but present. Waystation sites
 // therefore never reached the client via this path: a dormant site tile
 // that had never been touched by a live TILE_DELTA_BATCH was invisible to a
 // freshly-logged-in or reconnecting client even though the sim held it in
@@ -24,32 +24,7 @@ const makePlayer = (id: string) => ({
   allies: new Set<string>()
 });
 
-describe("SimulationRuntime exportVisibleStateForPlayer — watchtower/waystation snapshot parity", () => {
-  it("includes watchtowerJson for a tile with a dormant watchtower site", () => {
-    const runtime = new SimulationRuntime({
-      now: () => 1_000,
-      initialPlayers: new Map([["player-1", makePlayer("player-1")]]),
-      initialState: {
-        tiles: [
-          {
-            x: 5,
-            y: 5,
-            terrain: "LAND",
-            ownerId: "player-1",
-            ownershipState: "SETTLED",
-            watchtower: { activated: false }
-          }
-        ],
-        activeLocks: []
-      }
-    });
-
-    const exported = runtime.exportVisibleStateForPlayer("player-1");
-    const tile = exported.tiles.find((entry) => entry.x === 5 && entry.y === 5);
-
-    expect(tile?.watchtowerJson).toBe(JSON.stringify({ activated: false }));
-  });
-
+describe("SimulationRuntime exportVisibleStateForPlayer — waystation snapshot parity", () => {
   it("includes waystationJson for a tile with a dormant waystation site", () => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,
@@ -116,7 +91,7 @@ describe("SimulationRuntime exportVisibleStateForPlayer — watchtower/waystatio
     expect(checkpointTile?.waystation).toEqual(waystation);
   });
 
-  it("omits watchtowerJson/waystationJson for a tile with neither site (unchanged from before this fix)", () => {
+  it("omits waystationJson for a tile without a site (unchanged from before this fix)", () => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,
       initialPlayers: new Map([["player-1", makePlayer("player-1")]]),
@@ -129,7 +104,6 @@ describe("SimulationRuntime exportVisibleStateForPlayer — watchtower/waystatio
     const exported = runtime.exportVisibleStateForPlayer("player-1");
     const tile = exported.tiles.find((entry) => entry.x === 5 && entry.y === 5);
 
-    expect(tile && "watchtowerJson" in tile).toBe(false);
     expect(tile && "waystationJson" in tile).toBe(false);
   });
 });

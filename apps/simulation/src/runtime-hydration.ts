@@ -190,7 +190,6 @@ const createTilesFromInitialStateUncleared = (
       ...((tile.prospectSignature ?? seededTile?.prospectSignature) ? { prospectSignature: tile.prospectSignature ?? seededTile?.prospectSignature } : {}),
       ...(tile.dockId ? { dockId: tile.dockId } : {}),
       ...(tile.naturalWonder ? { naturalWonder: tile.naturalWonder } : {}),
-      ...(tile.watchtower ? { watchtower: tile.watchtower } : {}),
       ...(tile.waystation ? { waystation: tile.waystation } : {}),
       ...(tile.ownerId ? { ownerId: tile.ownerId } : {}),
       ...(tile.ownershipState ? { ownershipState: tile.ownershipState } : {}),

@@ -152,7 +152,7 @@ export const isMusterAdvanceCommandId = (commandId: unknown): commandId is strin
  * in client-network.ts's COMBAT_RESULT handler) flip ownership at the real
  * resolution instead, exactly like a manual attack. */
 export const handleMusterAdvanceCombatStart = (
-  state: OutgoingMusterAttackState,
+  state: OutgoingMusterAttackState & Partial<Pick<ClientState, "tiles">>,
   keyFor: (x: number, y: number) => string,
   msg: Record<string, unknown>
 ): boolean => {
@@ -191,7 +191,7 @@ export const handleMusterAdvanceCombatStart = (
  * tick. Returns false for any other ACTION_ACCEPTED so the caller falls
  * through to the normal (manually-dispatched) handling. */
 export const handleMusterAdvanceExpandAccepted = (
-  state: OutgoingMusterAttackState,
+  state: OutgoingMusterAttackState & Partial<Pick<ClientState, "tiles">>,
   keyFor: (x: number, y: number) => string,
   msg: Record<string, unknown>
 ): boolean => {

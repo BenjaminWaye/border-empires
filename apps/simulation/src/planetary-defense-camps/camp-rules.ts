@@ -48,7 +48,6 @@ export const releasedPlanetaryDefenseTile = (tile: DomainTileState): DomainTileS
   ...(tile.dockId ? { dockId: tile.dockId } : {}),
   ...(tile.town ? { town: tile.town } : {}),
   ...(tile.naturalWonder ? { naturalWonder: tile.naturalWonder } : {}),
-  ...(tile.watchtower ? { watchtower: tile.watchtower } : {}),
   ...(tile.waystation ? { waystation: tile.waystation } : {}),
   ...(tile.economicStructure ? { economicStructure: tile.economicStructure } : {})
 });

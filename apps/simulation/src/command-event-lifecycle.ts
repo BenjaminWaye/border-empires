@@ -69,12 +69,14 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   // A launch's camp lead look and its expiry flush (scout-drone/scout-drone-camp-lead.ts).
   "scout-camp-lead:",
   "scout-camp-lead-expire:",
-  // Waystation VISION look expiry flush (runtime-watchtower-reveal-tick.ts).
+  // Waystation VISION look expiry flush (temporary-reveal-tick/temporary-reveal-tick.ts).
   "waystation-vision-expire:",
   // AI envoy look expiry flush (ai-envoy-reveal/ai-envoy-reveal.ts); the look itself is "system-runtime:ai-envoy:".
   "envoy-contact-expire:",
   // Worldbreaker Shot target look expiry flush (sovereign-siege-engine-strike/worldbreaker-reveal.ts).
   "worldbreaker-shot-expire:",
+  // The look every other House gets at the engine that fired (one id per House).
+  "worldbreaker-engine-reveal:",
   // Reach-border follow-ups (runtime-reach-border-apply.ts, runtime-reach-contested-flush.ts)
   // and the muster ticker (runtime-muster-tick/). Each wraps the id of whatever caused it, so
   // a client only ever resubmits the inner id, never one of these. With 60 AI Houses they were

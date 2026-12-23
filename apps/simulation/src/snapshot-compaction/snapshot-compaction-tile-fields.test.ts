@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { RecoveredSimulationState } from "../event-recovery/event-recovery.js";
 import { mapTile } from "../runtime-snapshot-sections.js";
+import { createTilesFromInitialState } from "../runtime-hydration.js";
+import { stripRetiredTileFields } from "../retired-tile-fields/retired-tile-fields.js";
 import { buildWorldgenBaselineIndex, compactSnapshotForStorage, expandSnapshotFromStorage } from "./snapshot-compaction.js";
 
 type RecoveredTile = RecoveredSimulationState["tiles"][number];
@@ -22,11 +24,23 @@ describe("snapshot compaction keeps runtime-mutated tile state across a restart"
     expect(tile?.waystation).toEqual(activated);
   });
 
-  it("keeps an activated watchtower activated", async () => {
-    const baseline: RecoveredTile[] = [{ x: 0, y: 0, terrain: "LAND", watchtower: { activated: false } }];
-    const activated = { activated: true, activatedByPlayerId: "player-1", revealUntil: 123_456 };
-    const [tile] = await restart(baseline, [{ ...baseline[0]!, ownerId: "player-1", ownershipState: "FRONTIER", watchtower: activated }]);
-    expect(tile?.watchtower).toEqual(activated);
+  // Regression (watchtower removal, 2026-12-23): a v1 snapshot saved while
+  // world-generated Watchtower sites existed has `watchtower` in its overlay
+  // rows and in the worldgen baseline it expands on. It must still load, keep
+  // the rest of the tile, and come out with no watchtower.
+  it("loads a snapshot saved with retired watchtower fields and drops the watchtower", async () => {
+    const legacyBaselineTile = { x: 0, y: 0, terrain: "LAND" as const, watchtower: { activated: false } };
+    const legacyOverlayRow = { x: 0, y: 0, ownerId: "player-1", ownershipState: "FRONTIER", watchtower: { activated: true, activatedByPlayerId: "player-1" } };
+    const stored = { formatVersion: 1, tileOverlay: [legacyOverlayRow], activeLocks: [], commandEvents: [] };
+    const baseline = stripRetiredTileFields([legacyBaselineTile]).tiles;
+    const expanded = expandSnapshotFromStorage(stored, baseline).initialState;
+    const tile = createTilesFromInitialState(expanded, new Map(), false).get("0,0");
+    expect(tile?.ownerId).toBe("player-1");
+    expect(tile?.ownershipState).toBe("FRONTIER");
+    expect(tile && "watchtower" in tile).toBe(false);
+    // Unstripped baseline (e.g. a v0 snapshot's full tiles): hydration still drops it.
+    const unstripped = expandSnapshotFromStorage(stored, [legacyBaselineTile]).initialState;
+    expect("watchtower" in (createTilesFromInitialState(unstripped, new Map(), false).get("0,0") ?? {})).toBe(false);
   });
 
   it("keeps a depleted salvage field depleted (regression: restart regenerated the worldgen resource)", async () => {
@@ -59,7 +73,6 @@ describe("snapshot compaction keeps runtime-mutated tile state across a restart"
       ownershipState: "SETTLED",
       frontierDecayAt: 5,
       frontierDecayKind: "ENCIRCLEMENT",
-      watchtower: { activated: true, activatedByPlayerId: "player-1" },
       waystation: { activated: true, activatedByPlayerId: "player-1", grantedEffect: "GOLD", grantedGold: 50 },
       muster: { ownerId: "player-1", amount: 10, mode: "HOLD", updatedAt: 1 }
     });

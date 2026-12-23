@@ -110,7 +110,7 @@ static func scout_parts(s: HudScreenChronicle, card: Dictionary) -> Array:
 		return []
 	var sites: Dictionary = card["sites"]
 	var parts: Array = []
-	for pair: Array in [["towns", "town", "towns"], ["docks", "dock", "docks"], ["waystations", "waystation", "waystations"], ["watchtowers", "watchtower", "watchtowers"]]:
+	for pair: Array in [["towns", "town", "towns"], ["docks", "dock", "docks"], ["waystations", "waystation", "waystations"]]:
 		var n := int(card.get(pair[0], 0)) if HudScreenTownsData.number(card.get(pair[0])) else 0
 		if n > 0:
 			parts.append([_plural(n, pair[1]), _tiles(sites.get(pair[2]))])

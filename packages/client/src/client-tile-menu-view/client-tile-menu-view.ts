@@ -213,12 +213,14 @@ export const menuOverviewForTile = (
           maxPopulation: Math.round(tile.town.maxPopulation),
           ...(nextTierPopulation !== undefined ? { nextTierPopulation } : {}),
           populationTierLabel: displayTownPopulationTierLabel(tile.town.populationTier),
-          growthText: !effectiveFed
+          growthText: tile.town.growthEndedByWorldbreaker
+            ? deps.townNextGrowthEtaLabel(townForGrowth)
+            : !effectiveFed
             ? "Growth paused — town is unfed"
             : growthRatePending
               ? "Growth rate loading…"
               : `${deps.populationPerMinuteLabel(tile.town.populationGrowthPerMinute ?? 0)} — ${deps.townNextGrowthEtaLabel(townForGrowth, { explainUnfed: tile.ownerId === deps.state.me })}`,
-          growthTone: !effectiveFed ? "warn" : growthRatePending ? "neutral" : "positive",
+          growthTone: !effectiveFed || tile.town.growthEndedByWorldbreaker ? "warn" : growthRatePending ? "neutral" : "positive",
           goldPerDayLabel: goldPerDay.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
           manpowerCapLabel: tierManpower.cap.toLocaleString(),
           manpowerRegenLabel: `+${Math.round(manpowerPerBatch(tierManpower.regenPerMinute))} per batch base regen`,

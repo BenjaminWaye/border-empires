@@ -85,7 +85,7 @@ export const createClientMapFacade = (deps: MapFacadeDeps) => {
   let miniMapLastTilesRevision = Number.NaN;
   let miniMapLastColorKey = "";
   // Offscreen cache for the minimap's camera-independent content (owner tints, fog, docks,
-  // town/watchtower markers) — the expensive part. Recomputed only on tile/replay churn
+  // town/waystation markers) — the expensive part. Recomputed only on tile/replay churn
   // (throttled), never on a camera/zoom-only change, so panning/zooming stays cheap.
   const miniMapContentEl = document.createElement("canvas");
   const miniMapContentCtx = miniMapContentEl.getContext("2d");

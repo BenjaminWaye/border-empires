@@ -4,15 +4,20 @@ import { SCOUT_DRONE_VISION_RADIUS, SCOUT_FINDING_SITES_MAX_TILES, type ScoutFin
 import { revealedResourceValueForPlayer } from "../tech-domain-bridge/tech-resource-reveal.js";
 
 // What a scout drone saw on its way out (docs/explore-scout-plan.md §4):
-// towns, docks, unclaimed waystations, dormant watchtowers, resource tiles,
+// towns, docks, unclaimed waystations, resource tiles,
 // Planetary Defense tiles and other empires. Each tile counts once per
-// flight. The viewer's own and allied land is skipped, so the report lists
-// only what is new to them. The vision square is the drone's radius-3 box.
+// flight. Only tiles this flight's own reveal showed the viewer for the first
+// time count, and their own and allied land is skipped, so the report lists
+// only what is new to them (Playtest Run 7: it "found" the neighbour next door
+// on every flight). The reveal knows the terrain, so hills, mountains, forest
+// and landmarks revealed with the tile beside them need no rules here.
 // Each find group also keeps where it was (capped), so the Chronicle can jump to it.
 
 export type ScoutFindings = {
-  /** Walks the drone's vision square at a step; returns what it found there that this flight had not seen yet. */
+  /** The drone is over a tile and its reveal has moved there: returns what that newly found. */
   readonly observe: (x: number, y: number, viewer: DomainPlayer) => ScoutFind[];
+  /** This flight's reveal showed the viewer a tile they had never explored; the next `observe` looks at it. */
+  readonly noteFirstSighting: (tileKey: string) => void;
   readonly seenTileCount: () => number;
   readonly counts: () => ScoutReportFindings;
 };
@@ -37,15 +42,16 @@ export const createScoutFindings = (
   tiles: () => ReadonlyMap<string, DomainTileState>,
   width: number,
   height: number,
-  isExplored?: ScoutExploredLookup
+  /** Count only tiles passed to noteFirstSighting. False without explored memory: everything in the vision square. */
+  newGroundOnly = false
 ): ScoutFindings => {
-  // Bounded by the flight: at most (2r+1)^2 tiles per outbound step.
+  // Tiles in the drone's vision square along the flight, and any its reveal showed beyond it.
   const seen = new Set<string>();
-  // Cells (y*width+x) the viewer had not explored when the drone first saw them; a subset of `seen`.
-  const unexploredAtSight: number[] = [];
-  let viewerId: string | undefined;
-  const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
-  const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: {} };
+  // First sightings the next `observe` looks at, and how many the flight has had.
+  let pending: string[] = [];
+  let firstSightings = 0;
+  const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+  const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], planetaryDefense: [], resources: {}, empires: {} };
   const empires = new Set<string>();
   const resourceCounts = new Map<string, number>();
   const r = SCOUT_DRONE_VISION_RADIUS;
@@ -55,76 +61,76 @@ export const createScoutFindings = (
   const consider = (rank: number, x: number, y: number): void => {
     if (!focus || rank <= focus.rank) focus = { x, y, rank };
   };
-  const newlyExploredCount = (lookup: ScoutExploredLookup): number => {
-    const id = viewerId;
-    return id === undefined ? 0 : unexploredAtSight.filter((cell) => lookup(id, cell % width, Math.floor(cell / width))).length;
+  const inspect = (key: string, viewer: DomainPlayer, found: ScoutFind[]): void => {
+    const tile = tiles().get(key);
+    if (!tile) return;
+    const { x: tx, y: ty } = tile;
+    const owner = tile.ownerId;
+    if (owner && (owner === viewer.id || viewer.allies.has(owner))) return;
+    if (owner?.startsWith("barbarian-")) {
+      // One pop for Planetary Defense ground per flight, not one per tile.
+      if (result.planetaryDefenseTiles === 0) found.push({ kind: "defense", x: tx, y: ty });
+      result.planetaryDefenseTiles += 1;
+      keep(sites.planetaryDefense, tx, ty);
+      consider(6, tx, ty);
+    } else if (owner) {
+      if (!empires.has(owner)) {
+        empires.add(owner);
+        result.empiresSighted.push(owner);
+        consider(5, tx, ty);
+        found.push({ kind: "empire", x: tx, y: ty });
+      }
+      keepKeyed(sites.empires, owner, tx, ty);
+    }
+    if (tile.town) {
+      result.towns += 1;
+      keep(sites.towns, tx, ty);
+      consider(0, tx, ty);
+      found.push({ kind: "town", x: tx, y: ty });
+    }
+    if (tile.dockId) {
+      result.docks += 1;
+      keep(sites.docks, tx, ty);
+      consider(1, tx, ty);
+      found.push({ kind: "dock", x: tx, y: ty });
+    }
+    if (tile.waystation) {
+      result.waystations += 1;
+      keep(sites.waystations, tx, ty);
+      consider(2, tx, ty);
+      found.push({ kind: "waystation", x: tx, y: ty });
+    }
+    const resource = revealedResourceValueForPlayer(tile.resource, viewer);
+    if (resource) {
+      result.resourceTiles += 1;
+      consider(4, tx, ty);
+      resourceCounts.set(resource, (resourceCounts.get(resource) ?? 0) + 1);
+      keepKeyed(sites.resources, resource, tx, ty);
+      found.push({ kind: "resource", x: tx, y: ty, resource });
+    }
   };
   return {
     observe: (x, y, viewer) => {
       const found: ScoutFind[] = [];
       for (let dy = -r; dy <= r; dy += 1) {
         for (let dx = -r; dx <= r; dx += 1) {
-          const tx = wrap(x + dx, width);
-          const ty = wrap(y + dy, height);
-          const key = `${tx},${ty}`;
+          const key = `${wrap(x + dx, width)},${wrap(y + dy, height)}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          viewerId = viewer.id;
-          if (isExplored && !isExplored(viewer.id, tx, ty)) unexploredAtSight.push(ty * width + tx);
-          const tile = tiles().get(key);
-          if (!tile) continue;
-          const owner = tile.ownerId;
-          if (owner && (owner === viewer.id || viewer.allies.has(owner))) continue;
-          if (owner?.startsWith("barbarian-")) {
-            // One pop for Planetary Defense ground per flight, not one per tile.
-            if (result.planetaryDefenseTiles === 0) found.push({ kind: "defense", x: tx, y: ty });
-            result.planetaryDefenseTiles += 1;
-            keep(sites.planetaryDefense, tx, ty);
-            consider(6, tx, ty);
-          } else if (owner) {
-            if (!empires.has(owner)) {
-              empires.add(owner);
-              result.empiresSighted.push(owner);
-              consider(5, tx, ty);
-              found.push({ kind: "empire", x: tx, y: ty });
-            }
-            keepKeyed(sites.empires, owner, tx, ty);
-          }
-          if (tile.town) {
-            result.towns += 1;
-            keep(sites.towns, tx, ty);
-            consider(0, tx, ty);
-            found.push({ kind: "town", x: tx, y: ty });
-          }
-          if (tile.dockId) {
-            result.docks += 1;
-            keep(sites.docks, tx, ty);
-            consider(1, tx, ty);
-            found.push({ kind: "dock", x: tx, y: ty });
-          }
-          if (tile.waystation) {
-            result.waystations += 1;
-            keep(sites.waystations, tx, ty);
-            consider(2, tx, ty);
-            found.push({ kind: "waystation", x: tx, y: ty });
-          }
-          if (tile.watchtower && !tile.watchtower.activated) {
-            result.watchtowers += 1;
-            keep(sites.watchtowers, tx, ty);
-            consider(3, tx, ty);
-            found.push({ kind: "watchtower", x: tx, y: ty });
-          }
-          const resource = revealedResourceValueForPlayer(tile.resource, viewer);
-          if (resource) {
-            result.resourceTiles += 1;
-            consider(4, tx, ty);
-            resourceCounts.set(resource, (resourceCounts.get(resource) ?? 0) + 1);
-            keepKeyed(sites.resources, resource, tx, ty);
-            found.push({ kind: "resource", x: tx, y: ty, resource });
-          }
+          if (!newGroundOnly) inspect(key, viewer, found);
         }
       }
+      for (const key of pending) {
+        seen.add(key);
+        inspect(key, viewer, found);
+      }
+      pending = [];
       return found;
+    },
+    noteFirstSighting: (tileKey) => {
+      if (!newGroundOnly) return;
+      pending.push(tileKey);
+      firstSightings += 1;
     },
     seenTileCount: () => seen.size,
     counts: () => ({
@@ -135,7 +141,6 @@ export const createScoutFindings = (
         towns: sites.towns.map((t) => ({ ...t })),
         docks: sites.docks.map((t) => ({ ...t })),
         waystations: sites.waystations.map((t) => ({ ...t })),
-        watchtowers: sites.watchtowers.map((t) => ({ ...t })),
         planetaryDefense: sites.planetaryDefense.map((t) => ({ ...t })),
         resources: copyKeyed(sites.resources),
         empires: copyKeyed(sites.empires)
@@ -143,10 +148,9 @@ export const createScoutFindings = (
       // Every tile the drone saw, out and home: the report card's "+N Tiles" (review 2026-11-21: a client-side
       // count of newly discovered tiles mixed in other reveals and reset on reload).
       tilesSeen: seen.size,
-      // Of those, the tiles this flight explored for the first time: the same count the Cartographer
-      // achievement adds, so "+N Tiles" and its counter agree (playtest 2026-11-26: +160 vs 901 to 929).
-      // Rechecked at landing: a step a slow tick skipped is never revealed, so it explored nothing.
-      ...(isExplored ? { tilesExplored: newlyExploredCount(isExplored) } : {}),
+      // The tiles this flight explored for the first time: the same count the Cartographer achievement
+      // adds, so "+N Tiles" and its counter agree (playtest 2026-11-26: +160 vs 901 to 929).
+      ...(newGroundOnly ? { tilesExplored: firstSightings } : {}),
       ...(focus ? { focusX: focus.x, focusY: focus.y } : {})
     })
   };

@@ -9,7 +9,7 @@ import { resetScoutReportsShownHere } from "./client-scout-drone-seen-reports.js
 // Player report 2026-11-21: logging back in after a drone run showed no report. The server keeps the report on
 // the player and resends it until some device says it was seen (SCOUT_REPORT_SEEN): players switch between
 // desktop and phone (owner). A report that arrives while the page is hidden or loading waits to be seen.
-const wireReport = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], id: "explore-7", landedAt: 50_000 };
+const wireReport = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], id: "explore-7", landedAt: 50_000 };
 const message = { type: "SCOUT_DRONE", flight: null, report: wireReport };
 
 const mapState = () => {

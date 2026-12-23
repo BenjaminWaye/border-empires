@@ -113,10 +113,10 @@ New `packages/client/src/client-map-2d-afc-overlay.ts` (or a directory
 form matching the newer per-file convention, e.g.
 `client-map-2d-afc-overlay/client-map-2d-afc-overlay.ts` — check which
 convention this file family currently prefers before creating it),
-mirroring `client-map-2d-watchtower-overlay.ts` exactly: a pure
+mirroring `client-map-2d-watchtower-overlay.ts` (deleted with the watchtower sites on 2026-12-23; `client-map-2d-waystation-overlay.ts` has the same shape) exactly: a pure
 `drawAfc2D(ctx, tile, px, py, size, nowMs)` canvas-vector function (no new
 image assets — reuse the "riveted industrial" visual language already
-established for watchtower, in the AFC's own brass/blackened-iron palette
+established for the watchtower, in the AFC's own brass/blackened-iron palette
 described in `client-map-3d-fabrication-complex.ts`'s header comment).
 Scope for 2D: draw one distinct AFC glyph so the tile reads as "not a
 plain town" — matching this repo's established precedent (see the
@@ -128,7 +128,7 @@ renderer-parity rule.
 
 Wire the call into both existing per-tile draw passes in
 `client-runtime-loop.ts` (lines ~456 and ~1036 today — re-locate at
-execution time, these shift), gated the same way watchtower/waystation
+execution time, these shift), gated the same way waystations
 are: `if (t && vis === "visible" && t.terrain === "LAND" && t.afc && !isTrue3DRendererActive()) drawAfc2D(...)`,
 appended onto the existing shared line rather than a new one, for the
 same already-oversized-file reason as `client-map-3d.ts`.
@@ -152,7 +152,7 @@ AFC tile-overview UI backlog item (separate, not this task).
   only docks 8; an unknown tech id in `modules` doesn't throw and docks
   nothing for that slot.
 - A `client-map-2d-afc-overlay.test.ts` matching the existing
-  `client-map-2d-watchtower-overlay`-style test shape (check for one if
+  `client-map-2d-waystation-overlay`-style test shape (check for one if
   it exists as a template) proving `drawAfc2D` is a no-op when `tile.afc`
   is absent and draws when present, without needing to assert exact pixel
   output.

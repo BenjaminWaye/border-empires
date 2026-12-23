@@ -10,11 +10,11 @@ import { chronicleScoutFindClick, decodeScoutFindTiles, scoutReportFindsHtml } f
 // A scout report used to name its finds in one line with a single Show to the
 // drone's target, so the town, waystation and grain it found could not be reached.
 
-const base = { kind: "SCOUT_REPORT" as const, id: "scout-1", occurredAt: 500, x: 467, y: 251, docks: 0, watchtowers: 0, planetaryDefenseTiles: 0, empiresSighted: [] as string[] };
+const base = { kind: "SCOUT_REPORT" as const, id: "scout-1", occurredAt: 500, x: 467, y: 251, docks: 0, planetaryDefenseTiles: 0, empiresSighted: [] as string[] };
 const card: PersonalActivityCard = {
   ...base, towns: 1, waystations: 1, resourceTiles: 2,
   resourcesSighted: [{ resource: "FARM", count: 2 }],
-  sites: { towns: [{ x: 470, y: 250 }], docks: [], waystations: [{ x: 465, y: 252 }], watchtowers: [], planetaryDefense: [], resources: { FARM: [{ x: 466, y: 249 }, { x: 466, y: 250 }] }, empires: {} }
+  sites: { towns: [{ x: 470, y: 250 }], docks: [], waystations: [{ x: 465, y: 252 }], planetaryDefense: [], resources: { FARM: [{ x: 466, y: 249 }, { x: 466, y: 250 }] }, empires: {} }
 };
 const names = (): string | undefined => undefined;
 

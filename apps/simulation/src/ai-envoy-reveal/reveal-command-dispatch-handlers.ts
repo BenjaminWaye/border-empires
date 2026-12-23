@@ -5,13 +5,13 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 import { isTileVisibleToPlayer, type MusterVisibilityDeps } from "../runtime-muster-tick/muster-visibility.js";
 import type { RuntimeCommandDispatchHandlers } from "../runtime-command-dispatch.js";
-import type { WatchtowerRevealRuntimeInput } from "../runtime-watchtower-reveal-tick.js";
+import type { TemporaryRevealRuntimeInput } from "../temporary-reveal-tick/temporary-reveal-tick.js";
 import type { VisibilityCoverageTracker } from "../visibility-coverage-cache.js";
 import { handleActivateWaystationCommand } from "../waystation-activation/waystation-activation-command.js";
 import { handleAiEnvoyRevealCommand } from "./ai-envoy-reveal.js";
 
 export type RevealCommandDispatchDeps = {
-  watchtowerRevealContext: () => WatchtowerRevealRuntimeInput;
+  temporaryRevealContext: () => TemporaryRevealRuntimeInput;
   /** Players, tiles, the dock network and vision coverage (runtime state). */
   state: MusterVisibilityDeps & { visibilityCoverage: VisibilityCoverageTracker };
   emitPlayerStateUpdate: (command: Pick<CommandEnvelope, "commandId" | "playerId">) => void;
@@ -23,12 +23,12 @@ export const revealCommandDispatchHandlers = (
 ): Pick<RuntimeCommandDispatchHandlers, "handleActivateWaystationCommand" | "handleAiEnvoyRevealCommand"> => ({
   handleActivateWaystationCommand: (command) =>
     handleActivateWaystationCommand(
-      { ...deps.watchtowerRevealContext(), visibilityCoverage: deps.state.visibilityCoverage, emitPlayerStateUpdate: deps.emitPlayerStateUpdate },
+      { ...deps.temporaryRevealContext(), visibilityCoverage: deps.state.visibilityCoverage, emitPlayerStateUpdate: deps.emitPlayerStateUpdate },
       command,
       deps.activateWaystationAt
     ),
   handleAiEnvoyRevealCommand: (command) => {
-    const reveal = deps.watchtowerRevealContext();
+    const reveal = deps.temporaryRevealContext();
     handleAiEnvoyRevealCommand({
       now: reveal.now,
       players: deps.state.players,
@@ -36,7 +36,7 @@ export const revealCommandDispatchHandlers = (
       isTileVisibleToPlayer: (playerId, x, y) => isTileVisibleToPlayer(deps.state, playerId, x, y),
       visibilityCoverage: deps.state.visibilityCoverage,
       visionTransitionCallbacks: reveal.visionTransitionCallbacks,
-      pendingReveals: reveal.pendingWatchtowerReveals,
+      pendingReveals: reveal.pendingTemporaryReveals,
       emitEvent: reveal.emitEvent
     }, command);
   }

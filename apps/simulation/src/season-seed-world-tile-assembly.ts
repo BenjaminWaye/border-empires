@@ -1,6 +1,6 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { Tile, TileKey } from "@border-empires/shared";
-import { prospectSignatureAt, type ClusterDefinition, type NaturalWonderSiteState, type TownDefinition, type WatchtowerSiteState, type WaystationSiteState } from "@border-empires/game-domain";
+import { prospectSignatureAt, type ClusterDefinition, type NaturalWonderSiteState, type TownDefinition, type WaystationSiteState } from "@border-empires/game-domain";
 import type { GeneratedDockState } from "./season-seed-world.js";
 
 /**
@@ -8,7 +8,7 @@ import type { GeneratedDockState } from "./season-seed-world.js";
  * cooperative-yield async (season-seed-world-async.ts) world builders — both
  * ran an identical inline copy of this loop body, so it's extracted once
  * here rather than duplicated (and grown again for every new per-tile
- * structure, like watchtowers).
+ * structure, like waystations).
  */
 export type SeasonSeedTileAssemblyDeps = {
   clusterByTile: ReadonlyMap<TileKey, string>;
@@ -16,7 +16,6 @@ export type SeasonSeedTileAssemblyDeps = {
   docksByTile: ReadonlyMap<TileKey, GeneratedDockState>;
   townsByTile: ReadonlyMap<TileKey, TownDefinition>;
   ownership: ReadonlyMap<TileKey, string>;
-  watchtowersByTile: ReadonlyMap<TileKey, WatchtowerSiteState>;
   waystationsByTile: ReadonlyMap<TileKey, WaystationSiteState>;
   naturalWondersByTile: ReadonlyMap<TileKey, NaturalWonderSiteState>;
   worldWidth: number;
@@ -37,7 +36,6 @@ export const buildSeasonSeedTile = (
   const dock = deps.docksByTile.get(tk);
   const town = deps.townsByTile.get(tk);
   const ownerId = deps.ownership.get(tk);
-  const watchtower = deps.watchtowersByTile.get(tk);
   const waystation = deps.waystationsByTile.get(tk);
   const site = deps.naturalWondersByTile.get(tk);
   const naturalWonder = site ? relicStateFromSite(site) : undefined;
@@ -51,7 +49,6 @@ export const buildSeasonSeedTile = (
       ? { prospectSignature: prospectSignatureAt(x, y, deps.clustersById.values(), deps.worldWidth, deps.worldHeight) }
       : {}),
     ...(dock ? { dockId: dock.dockId } : {}),
-    ...(watchtower ? { watchtower: { activated: watchtower.activated, ...(watchtower.activatedByPlayerId ? { activatedByPlayerId: watchtower.activatedByPlayerId } : {}) } } : {}),
     ...(waystation ? { waystation: { activated: waystation.activated, ...(waystation.activatedByPlayerId ? { activatedByPlayerId: waystation.activatedByPlayerId } : {}) } } : {}),
     ...(naturalWonder ? { naturalWonder: { ...naturalWonder } } : {}),
     ...(ownerId ? { ownerId, ownershipState: "SETTLED" as const } : {}),

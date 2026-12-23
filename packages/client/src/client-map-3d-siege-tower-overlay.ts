@@ -174,8 +174,8 @@ export const createSiegeTowerOverlay = (
       // Opaque tower/cradle/lens pieces cast AND receive a real sun shadow
       // (same convention as client-map-3d-town-overlay.ts etc. -- the shared
       // structure builder covers everything else). The additive glow lances
-      // (spec.glow: halo/beam/beamCore/sky) are unlit decals like the
-      // watchtower's alert ring and must not shadow-cast or receive.
+      // (spec.glow: halo/beam/beamCore/sky) are unlit decals and must not
+      // shadow-cast or receive.
       mesh.castShadow = !spec.glow;
       mesh.receiveShadow = !spec.glow;
       mesh.count = 0;

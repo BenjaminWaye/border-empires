@@ -21,7 +21,7 @@ a time.
 - **Scout is the first of the five player verbs, but it has no action.**
   `docs/core-loop.md` §0 lists Scout as verb 1. Today vision comes only from
   ownership and structures: radius 1 around the reach border, plus
-  watchtowers, waystations, beacons, observatories and Survey Sweep, which
+  waystations, beacons, observatories and Survey Sweep, which
   spends an Aether Tower shot. The player never chooses to look somewhere.
 - **Expand To is used as a paid peek.** Expand To into unexplored land costs
   manpower (10 MP and up, more the further from home, `expandManpowerCostAt`) and 7.5s per
@@ -105,12 +105,16 @@ awake for some minutes after being seen). That is out of scope here.
 Showing discoveries only as revealed map isn't enough: the player would have
 to hunt for what changed. On landing the drone files a report.
 
-- It lists only what matters: towns, docks, waystations, watchtowers,
+- It lists only what matters: towns, docks, waystations,
   resource tiles by type, Planetary Defense tiles and rival borders. For
   example: *"Scout returned: 1 town, 1 dock, 2 waystations, 4 food tiles,
   Planetary Defense (6 tiles)."*
 - Each line can be tapped to move the camera there. A town or dock line
   offers its next action, such as *"Expand To path: 5 tiles, 50 MP"*.
+  Owner, 2026-12-23 (Playtest Run 7): the report and the pops in flight count only finds on ground the player had
+  not explored before the flight, and that the drone could see (mountains and forest block its sight as they do any other).
+  Flying over the same ground again finds nothing. A known House is still listed when more of its land turns up on
+  new ground.
   Built (2026-11-20): the report carries `sites`, up to 24 tiles per find
   group, and each find in the Chronicle row is a link that moves the camera
   to it and rings its tiles for 8 s on both map renderers

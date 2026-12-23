@@ -70,7 +70,7 @@ describe("AI_ENVOY_REVEAL", () => {
     expect(seen.some((event) => event.eventType === "TILE_DELTA_BATCH" && event.commandId.startsWith("system-runtime:ai-envoy:"))).toBe(true);
 
     now += AI_ENVOY_REVEAL_TTL_MS;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(visible()).toEqual(before);
     expect(seen.some((event) => event.eventType === "TILE_DELTA_BATCH" && event.commandId.startsWith("envoy-contact-expire:envoy:ai-1:"))).toBe(true);
     // A view command: never written to the command log.

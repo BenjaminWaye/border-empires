@@ -87,7 +87,7 @@ const toRuntimeExportTile = (
   if (tile.town?.name) entry.townName = tile.town.name;
   if (tile.town?.populationTier) entry.townPopulationTier = tile.town.populationTier;
   // Every overlay from the shared table (TILE_OVERLAY_WIRE_FIELDS): this list
-  // was once hand-written and left out watchtowers and waystations.
+  // was once hand-written and left out waystations.
   for (const { camel } of TILE_OVERLAY_WIRE_FIELDS) {
     if (camel === "waystationJson" && waystationRewardHiddenFromViewer(tile.waystation, undefined)) continue;
     const json = cached[camel];

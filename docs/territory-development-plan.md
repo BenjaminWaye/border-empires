@@ -212,8 +212,7 @@ output should also fall with distance inside the reach; whether the booster's
 - **Worldgen (implemented, worldgen v13).** Clusters are placed before towns
   (`season-seed-world.ts` and `season-seed-world-async.ts`), so a pass runs
   once every worldgen town is placed (after `normalizeTownPlacements()` and
-  the mountain-ring interior towns, which add towns, before watchtowers and
-  waystations): `applyStrategicReachGuarantee`
+  the mountain-ring interior towns, which add towns, before waystations): `applyStrategicReachGuarantee`
   (`apps/simulation/src/season-seed-world-strategic-reach.ts`) calls
   `ensureStrategicClustersInReach`
   (`packages/game-domain/src/server-worldgen-strategic-reach.ts`). Every

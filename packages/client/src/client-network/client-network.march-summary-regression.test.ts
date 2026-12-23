@@ -13,12 +13,13 @@ let seq = 0;
 const stepId = (target: Pt): string => `territory-auto:muster-march:me:${target.x},${target.y}:1000:${++seq}`;
 const later = (): number => Date.now() + 10_000;
 
-/** An EXPAND step as the gateway sends it: ACTION_ACCEPTED naming the flag (no COMBAT_START), then COMBAT_RESULT. */
+/** An EXPAND step as the gateway sends it: ACTION_ACCEPTED naming the flag (no COMBAT_START), then FRONTIER_RESULT and no COMBAT_RESULT. */
+const claimed = (ws: FakeWebSocket, commandId: string, origin: Pt, target: Pt, manpower = 10): void =>
+  send(ws, { type: "FRONTIER_RESULT", commandId, actionType: "EXPAND", origin, target, manpowerDelta: -manpower });
 const expandStep = (ws: FakeWebSocket, flag: Pt, origin: Pt, target: Pt, manpower = 10): void => {
   const commandId = stepId(target);
   send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin, target, resolvesAt: later(), transitEndsAt: later(), musterOrigin: flag });
-  send(ws, { type: "COMBAT_RESULT", commandId, attackType: "EXPAND", attackerWon: true, manpowerDelta: -manpower, origin, target,
-    changes: [{ ...target, ownerId: "me", ownershipState: "FRONTIER" }] });
+  claimed(ws, commandId, origin, target, manpower);
 };
 /** An ATTACK step: COMBAT_START naming the flag, then COMBAT_RESULT. */
 const attackStart = (ws: FakeWebSocket, flag: Pt, origin: Pt, target: Pt): string => {
@@ -61,6 +62,16 @@ describe("a march's summary over the real network path", () => {
     expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (8, 5). +3 tiles · −320 manpower", severity: "success" });
   });
 
+  it("doesn't hold up a march whose last claim has landed", () => {
+    const { state, ws } = setup();
+    state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 6, 5) }));
+    const commandId = stepId({ x: 6, y: 5 });
+    send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin: { x: 5, y: 5 }, target: { x: 6, y: 5 }, resolvesAt: Date.now(), musterOrigin: { x: 4, y: 5 } });
+    claimed(ws, commandId, { x: 5, y: 5 }, { x: 6, y: 5 });
+    flagUpdate(ws, { x: 4, y: 5 }, reached(6, 5));
+    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · −10 manpower" });
+  });
+
   it("credits two flags marching on the same target only with their own steps", () => {
     const { state, ws } = setup();
     state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 9, 5) }));
@@ -85,6 +96,20 @@ describe("a march's summary over the real network path", () => {
     expect(state.feed[0]).toMatchObject({ text: "Took (8, 5). +1 tile · −10 manpower" });
   });
 
+  it("never guesses the march of a claim launched from its own flag tile, which names no flag", () => {
+    const { state, ws } = setup();
+    state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 8, 5) }));
+    state.tiles.set("20,20", owned(20, 20, { ownershipState: "SETTLED", muster: flagOf("ADVANCE") }));
+    const commandId = stepId({ x: 21, y: 20 });
+    const origin = { x: 20, y: 20 };
+    const target = { x: 21, y: 20 };
+    send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin, target, resolvesAt: later() });
+    flagUpdate(ws, origin, undefined); // disbanded before its claim lands
+    claimed(ws, commandId, origin, target);
+    flagUpdate(ws, { x: 4, y: 5 }, reached(8, 5));
+    expect(state.feed[0]).toMatchObject({ text: "Took (8, 5)." });
+  });
+
   it("drops a step resolving after its march was cancelled instead of crediting another flag", () => {
     const { state, ws } = setup();
     state.tiles.set("4,5", owned(4, 5, { ownershipState: "SETTLED", muster: flagOf("MARCH", 8, 5) }));
@@ -92,8 +117,7 @@ describe("a march's summary over the real network path", () => {
     const commandId = stepId({ x: 6, y: 5 });
     send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin: { x: 5, y: 5 }, target: { x: 6, y: 5 }, resolvesAt: later(), transitEndsAt: later(), musterOrigin: { x: 4, y: 5 } });
     flagUpdate(ws, { x: 4, y: 5 }, flagOf("HOLD", 8, 5)); // the player cancels the march
-    send(ws, { type: "COMBAT_RESULT", commandId, attackType: "EXPAND", attackerWon: true, manpowerDelta: -10, origin: { x: 5, y: 5 }, target: { x: 6, y: 5 },
-      changes: [{ x: 6, y: 5, ownerId: "me", ownershipState: "FRONTIER" }] });
+    claimed(ws, commandId, { x: 5, y: 5 }, { x: 6, y: 5 });
     flagUpdate(ws, { x: 4, y: 9 }, reached(8, 9));
     expect(state.feed[0]).toMatchObject({ text: "Took (8, 9)." });
   });

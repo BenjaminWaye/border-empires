@@ -1,3 +1,4 @@
+import type { Post } from "../client-garrison-post/post.js";
 import type { BattleChoreography } from "../client-map-3d-popup-marine/popup-marine-choreography.js";
 import type { BattlePresentation } from "@border-empires/shared";
 import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-garrison.js";
@@ -36,6 +37,7 @@ export type BattleOverlayRenderEntry = {
   // offset/perp/fire-schedule identical across the transition.
   hashSeed: number;
   // Target tile is capture-held: its garrison defends (popup-marine-garrison.ts).
+  defenderPost?: Post;
   defenderGarrison?: GarrisonFacing;
 } & SquadGearFields & { landing?: DockLanding };
 
@@ -66,6 +68,7 @@ export type BattleOverlaySkirmishEntry = {
   // syncBattleOverlayFx for where this is computed.
   holdApproachUntilElapsed?: number;
   // See BattleOverlayRenderEntry.defenderGarrison.
+  defenderPost?: Post;
   defenderGarrison?: GarrisonFacing;
 } & SquadGearFields & { landing?: DockLanding };
 

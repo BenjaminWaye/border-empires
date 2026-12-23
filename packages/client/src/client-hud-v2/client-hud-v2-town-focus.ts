@@ -124,7 +124,8 @@ const confirmHtml = (card: TownFocusCard, extras: TownFocusCardExtras): string =
 };
 
 const statusLine = (card: TownFocusCard, extras: TownFocusCardExtras): string => {
-  const text = card.unfed ? `This town is unfed: it earns no Coin and does not grow until it is fed.`
+  const text = card.growthEnded ? `A Worldbreaker Shot ended growth here for good${card.unfed ? ", and it is unfed: no Coin until it is fed" : "; Coin and MP still change"}.`
+    : card.unfed ? `This town is unfed: it earns no Coin and does not grow until it is fed.`
     : card.growthPaused ? `Growth is paused here; Coin and MP still change.`
     : card.lockedInMs > 0 ? `Focus set for this refill${previewed(card, extras) ? "<br>Preview only" : ""}`
     : previewed(card, extras) ? `Confirm switches within a minute<br>and locks it until your next refill`

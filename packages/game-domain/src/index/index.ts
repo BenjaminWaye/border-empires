@@ -17,7 +17,6 @@ export * from "../server-worldgen-natural-wonders.js";
 export * from "../server-worldgen-terrain.js";
 export * from "../server-worldgen-strategic-reach.js";
 export * from "../server-worldgen-towns.js";
-export * from "../server-worldgen-watchtowers.js";
 export * from "../server-worldgen-waystations.js";
 export * from "../structure-modifier-catalog/structure-modifier-catalog.js";
 export * from "../town-names.js";
@@ -189,7 +188,6 @@ export type DomainTileState = {
   resource?: Tile["resource"] | undefined;
   prospectSignature?: ProspectSignature | undefined;
   dockId?: string | undefined;
-  watchtower?: { activated: boolean; activatedByPlayerId?: string | undefined; revealUntil?: number | undefined } | undefined;
   waystation?: WaystationTileState | undefined;
   ownerId?: string | undefined;
   ownershipState?: Tile["ownershipState"] | undefined;
@@ -248,6 +246,7 @@ export type DomainTileState = {
             | "forcedAncillarificationCooldownUntil"
             | "colonialIncubationGrantedTo"
             | "incubationBurstGrantedTo"
+            | "growthEndedByWorldbreaker"
             | "nearbyWarPausedUntil"
             | "nearbyWarLastAt"
             | "growthModifiers"

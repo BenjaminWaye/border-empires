@@ -144,7 +144,7 @@ import { refreshResourceSlotCachesForPlayer as refreshResourceSlotCachesForPlaye
 import { foodDormantEconomicStructureKeysFromDormancy } from "../snapshot-economy-helpers.js";
 import { flushRadiusYieldRefresh } from "../radius-yield-refresh/radius-yield-refresh.js";
 import { createRuntimeVisibilityCoverage } from "./runtime-visibility-coverage-factory.js";
-import { type FogMemory, fogMemoryForPlayer, createRuntimeFogMemoryStores, rememberingCoverageEdge, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
+import { type FogMemory, fogMemoryForPlayer, createRuntimeFogMemoryStores, rememberingCoverageEdge, rememberTileInSight, restoreRuntimeSnapshotSidecars, runtimeSnapshotSidecarExports } from "./runtime-snapshot-sidecars.js";
 import { createVisionFootprintTableForRuntime } from "../vision-footprint-table.js";
 import { VisionTransitionAccumulator } from "../runtime-vision-transition.js";
 import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai/planner-world-view.js";
@@ -382,11 +382,10 @@ import {
 } from "../runtime-tile-index-maintenance.js";
 import { RuntimeOwnerTileIndexes } from "../runtime-owner-tile-indexes/runtime-owner-tile-indexes.js";
 import {
-  activateWatchtowerAt as activateWatchtowerAtImpl,
-  tickWatchtowerReveals as tickWatchtowerRevealsImpl,
-  type PendingWatchtowerReveal,
-  type WatchtowerRevealRuntimeInput
-} from "../runtime-watchtower-reveal-tick.js";
+  tickTemporaryReveals as tickTemporaryRevealsImpl,
+  type PendingTemporaryReveal,
+  type TemporaryRevealRuntimeInput
+} from "../temporary-reveal-tick/temporary-reveal-tick.js";
 import { revealCommandDispatchHandlers } from "../ai-envoy-reveal/reveal-command-dispatch-handlers.js";
 import { activateWaystationAt as activateWaystationAtImpl } from "../runtime-waystation-activation.js";
 import type { EmpireStorageCap } from "../runtime-empire-storage.js";
@@ -404,7 +403,6 @@ import {
 import { tickTerritoryAutomation as tickTerritoryAutomationImpl } from "../runtime-territory-automation-tick/runtime-territory-automation-tick.js";
 import { runAutoImproveForPlayer } from "../runtime-auto-improve/runtime-auto-improve.js";
 import { createTerritoryAutomationCommandIdGenerator } from "../runtime-territory-automation-tick/territory-automation-command-id.js";
-import { dormantOwnedActivatables } from "../runtime-territory-automation-tick/dormant-claim-sweep.js";
 import {
   seedEligibleFrontierQueueForOwner as seedEligibleFrontierQueueForOwnerImpl,
   seedGrownTownSupportRingForTownTile as seedGrownTownSupportRingForTownTileImpl,
@@ -538,8 +536,8 @@ export class SimulationRuntime {
   private readonly visionFootprintTable = createVisionFootprintTableForRuntime(WORLD_WIDTH, WORLD_HEIGHT, () => this.state.tiles, () => this.terrainEpoch); // see vision-footprint-table.ts
   private readonly visionTransitions = new VisionTransitionAccumulator(); // fog-of-war vision edges; see runtime-vision-transition.ts
   private readonly fog = createRuntimeFogMemoryStores(); // per-player fog memory (explored tiles + what stood on them), saved in snapshots; see runtime-snapshot-sidecars.ts
-  // Watchtower "flicker" reveals in flight — see runtime-watchtower-reveal-tick.ts. Self-draining, bounded, never persisted.
-  private readonly pendingWatchtowerReveals: PendingWatchtowerReveal[] = [];
+  // Temporary looks in flight (waystation, envoy, Worldbreaker Shot) — see temporary-reveal-tick/temporary-reveal-tick.ts. Self-draining, bounded, never persisted.
+  private readonly pendingTemporaryReveals: PendingTemporaryReveal[] = [];
   private readonly plannerPlayerTopologyVersionByPlayer = new Map<string, number>();
   private readonly plannerPlayerTopologyDirtyTilesByPlayer = new Map<string, Set<string>>();
   // The AI planner's per-player memory and planning entry point; see ai/runtime-automation-advisor.ts.
@@ -723,7 +721,6 @@ export class SimulationRuntime {
   private readonly jobQueue: RuntimeJobQueue;
   private readonly replayCache: RuntimeReplayCache;
   private readonly nextTerritoryAutomationCommandId = createTerritoryAutomationCommandIdGenerator();
-  private dormantClaimSweepDone = false;
   private readonly waypointDrainScheduler = new WaypointDrainScheduler({ isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, now: () => this.now() });
   private readonly scheduleAfter: (delayMs: number, task: () => void) => void;
   private scheduledTasksFrozen = false;
@@ -1105,11 +1102,11 @@ export class SimulationRuntime {
     }, nowMs);
   }
 
-  private watchtowerRevealContext(): WatchtowerRevealRuntimeInput {
+  private temporaryRevealContext(): TemporaryRevealRuntimeInput {
     return {
       now: this.now,
       tiles: this.state.tiles,
-      pendingWatchtowerReveals: this.pendingWatchtowerReveals,
+      pendingTemporaryReveals: this.pendingTemporaryReveals,
       visibilityCoverage: this.state.visibilityCoverage,
       visionTransitionCallbacks: this.visionTransitions.callbacks,
       replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId),
@@ -1118,10 +1115,10 @@ export class SimulationRuntime {
     };
   }
 
-  private activateReachClaimedTile(tileKey: string, playerId: string, commandId: string): void { const tile = this.state.tiles.get(tileKey); if (!tile) return; this.activateWatchtowerAt(tileKey, tile.x, tile.y, playerId, commandId); this.activateWaystationAt(tileKey, tile.x, tile.y, playerId, commandId); } private activateWatchtowerAt(targetKey: string, x: number, y: number, playerId: string, commandId: string): void { activateWatchtowerAtImpl(this.watchtowerRevealContext(), targetKey, x, y, playerId, commandId); } private activateWaystationAt(targetKey: string, x: number, y: number, playerId: string, commandId: string, automatic = true): void { activateWaystationAtImpl({ now: this.now, tiles: this.state.tiles, players: this.state.players, visibilityCoverage: this.state.visibilityCoverage, visionTransitionCallbacks: this.visionTransitions.callbacks, scheduleRevealExpiry: (reveal) => { this.pendingWatchtowerReveals.push(reveal); }, replaceTileState: (tileKey, tile, commandId2) => this.replaceTileState(tileKey, tile, commandId2), emitEvent: (event) => this.emitEvent(event), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), refreshManpower: (id) => { const p = this.state.players.get(id); if (p) this.refreshManpowerOnly(p); }, playerManpowerCap: (id) => { const p = this.state.players.get(id); return p ? this.playerManpowerCap(p) : 0; }, progressionContext: () => this.progressionCommandContext() }, targetKey, x, y, playerId, commandId, automatic); }
+  private activateReachClaimedTile(tileKey: string, playerId: string, commandId: string): void { const tile = this.state.tiles.get(tileKey); if (!tile) return; this.activateWaystationAt(tileKey, tile.x, tile.y, playerId, commandId); } private activateWaystationAt(targetKey: string, x: number, y: number, playerId: string, commandId: string, automatic = true): void { activateWaystationAtImpl({ now: this.now, tiles: this.state.tiles, players: this.state.players, visibilityCoverage: this.state.visibilityCoverage, visionTransitionCallbacks: this.visionTransitions.callbacks, scheduleRevealExpiry: (reveal) => { this.pendingTemporaryReveals.push(reveal); }, replaceTileState: (tileKey, tile, commandId2) => this.replaceTileState(tileKey, tile, commandId2), emitEvent: (event) => this.emitEvent(event), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), refreshManpower: (id) => { const p = this.state.players.get(id); if (p) this.refreshManpowerOnly(p); }, playerManpowerCap: (id) => { const p = this.state.players.get(id); return p ? this.playerManpowerCap(p) : 0; }, progressionContext: () => this.progressionCommandContext() }, targetKey, x, y, playerId, commandId, automatic); }
 
-  tickWatchtowerReveals(nowMs: number = this.now()): void {
-    tickWatchtowerRevealsImpl(this.watchtowerRevealContext(), nowMs);
+  tickTemporaryReveals(nowMs: number = this.now()): void {
+    tickTemporaryRevealsImpl(this.temporaryRevealContext(), nowMs);
     this.scoutDrones.tick(nowMs); // moves each scout drone's reveal along its flight; lands finished ones
   }
 
@@ -1171,7 +1168,6 @@ export class SimulationRuntime {
 
   async tickTerritoryAutomation(nowMs: number = this.now(), yieldToEventLoop?: () => Promise<void>): Promise<void> {
     resolveOverduePendingSettlements({ pendingSettlementsByTile: this.pendingSettlementsByTile, nowMs, summaryForPlayer: (id) => this.summaryForPlayer(id), resolve: (record) => this.resolvePendingSettlement(record) });
-    if (!this.dormantClaimSweepDone) { this.dormantClaimSweepDone = true; const sweepOwners = new Set<string>(); for (const { tileKey, ownerId } of dormantOwnedActivatables(this.state.tiles)) { this.activateReachClaimedTile(tileKey, ownerId, `dormant-claim-sweep:${tileKey}`); sweepOwners.add(ownerId); } for (const playerId of sweepOwners) this.emitPlayerStateUpdate({ commandId: `dormant-claim-sweep:${playerId}`, playerId }); }
     await tickTerritoryAutomationImpl({
       nowMs,
       players: this.state.players,
@@ -1405,7 +1401,7 @@ export class SimulationRuntime {
       respawnPlayerOnUnownedLand: (playerId, commandId) => this.respawnPlayerOnUnownedLand(playerId, commandId),
       respawnIfEliminated: (playerId, commandId) => this.respawnIfEliminated(playerId, commandId),
       ensureGrossIncomeSettlementForPlayer: (playerId, commandId) => this.ensureGrossIncomeSettlementForPlayer(playerId, commandId),
-      maybeActivateWatchtower: (targetKey, x, y, playerId, commandId) => this.activateWatchtowerAt(targetKey, x, y, playerId, commandId), maybeActivateWaystation: (targetKey, x, y, playerId, commandId) => this.activateWaystationAt(targetKey, x, y, playerId, commandId),
+      maybeActivateWaystation: (targetKey, x, y, playerId, commandId) => this.activateWaystationAt(targetKey, x, y, playerId, commandId),
       maybeDrainClaimContinuation: (targetKey, x, y, playerId) => tryDrainClaimContinuationImpl(this.claimContinuationCommandContext(), playerId, targetKey, x, y),
       isPlayerTileInOwnReach: (playerId, x, y) => this.isPlayerTileInReach(playerId, x, y), isTileBeyondReach: (playerId, x, y) => isTileBeyondReachImpl({ isPlayerTileInReach: (pid, tx, ty) => this.isPlayerTileInReach(pid, tx, ty), gatherReachAnchors: () => this.gatherReachAnchors(), isLandTile: this.isLandTileQuery }, playerId, x, y), canAutoSettleCapturedAnchor: (playerId) => canAutoSettleCapturedAnchorImpl(autoSettleDeps, playerId), isTownAutoSettleAllowed: (playerId) => { const player = this.state.players.get(playerId); return player !== undefined && isAutoSettleAllowed(player.autoSettle, "towns"); }, autoSettleCapturedAnchor: (playerId, targetKey, target, commandId) => autoSettleCapturedAnchorImpl(autoSettleDeps, playerId, targetKey, target, commandId),
       applyBreachToNeighbors: BREAKTHROUGH_ENABLED
@@ -1889,7 +1885,7 @@ export class SimulationRuntime {
     };
   }
 
-  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ ...this.fog, players: this.state.players, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
+  fogMemoryFor(playerId: string): FogMemory { return fogMemoryForPlayer({ ...this.fog, tiles: this.state.tiles, players: this.state.players, activityLogs: this.activityLogs, playerSummaries: this.playerSummaries, causes: this.playerStateUpdateContext() }, playerId); } // per subscribe reply (simulation-service.ts)
   exportSnapshotSections(): SimulationSnapshotSections {
     return snapshotSectionsForRuntime(this.exportContext());
   }
@@ -2664,7 +2660,7 @@ export class SimulationRuntime {
       players: this.state.players,
       tiles: this.state.tiles, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,
       now: this.now, scheduleAfter: (delayMs, task) => this.scheduleAfter(delayMs, task),
-      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => this.watchtowerRevealContext(),
+      emitEvent: (event) => this.emitEvent(event), worldbreakerRevealContext: () => ({ ...this.temporaryRevealContext(), rememberTile: (viewerId, tileKey) => rememberTileInSight(this.fog.rememberedTiles, this.state, viewerId, tileKey), noteFiredEngine: (tileKey) => this.fog.firedSiegeEngines.note(tileKey) }),
       ownedLandWithinRange: (playerId, x, y, range) => this.ownedLandWithinRange(playerId, x, y, range),
       pickReadyOwnedObservatoryForTarget: (playerId, targetX, targetY, now) => this.observatoryShots.pickForTarget(playerId, targetX, targetY, now),
       spendObservatoryShot: (tileKey, now, commandId, playerId) => this.observatoryShots.spend(tileKey, now, commandId, playerId),
@@ -2994,7 +2990,7 @@ export class SimulationRuntime {
    * muster during accumulation).
    */
   private consumeOriginMuster(originKey: string, playerId: string, amount: number): void {
-    consumeOriginMusterImpl(this.watchtowerRevealContext(), originKey, playerId, amount);
+    consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount);
   }
 
   private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }
@@ -3040,7 +3036,7 @@ export class SimulationRuntime {
       handlePurgeSiphonCommand: (command) => handlePurgeSiphonCommandImpl(this.abilityCommandContext(), command),
       handleCancelSiphonCommand: (command) => handleCancelSiphonCommandImpl(this.abilityCommandContext(), command),
       ...buildMapCommandDispatchHandlers(() => this.mapCommandContext()),
-      ...revealCommandDispatchHandlers({ watchtowerRevealContext: () => this.watchtowerRevealContext(), state: this.state, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd), activateWaystationAt: (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false) }),
+      ...revealCommandDispatchHandlers({ temporaryRevealContext: () => this.temporaryRevealContext(), state: this.state, emitPlayerStateUpdate: (cmd) => this.emitPlayerStateUpdate(cmd), activateWaystationAt: (key, x, y, playerId, commandId) => this.activateWaystationAt(key, x, y, playerId, commandId, false) }),
       ...scoutDroneCommandDispatchHandlers(() => this.scoutDrones),
       handleUpgradeTownTierCommand: (command) => handleUpgradeTownTierCommandImpl(this.progressionCommandContext(), command),
       handleSyncAllianceCommand: (command) => this.handleSyncAllianceCommand(command),

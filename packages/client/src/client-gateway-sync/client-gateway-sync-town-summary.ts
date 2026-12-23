@@ -63,7 +63,8 @@ export const isRenderableTownSummary = (town: PartialTownSummary | undefined): t
       isValidTownType(town.type) &&
       isValidTownPopulationTier(town.populationTier) &&
       isFiniteNumber(town.population) &&
-      town.population >= MIN_RENDERABLE_TOWN_POPULATION &&
+      // A Worldbreaker Shot can leave a real town with a handful of people, and it never grows back.
+      (town.population >= MIN_RENDERABLE_TOWN_POPULATION || (town.growthEndedByWorldbreaker === true && town.population > 0)) &&
       isFiniteNumber(town.maxPopulation) &&
       // Tolerate missing private/economy fields — foreign towns under reveal
       // legitimately omit them. Just sanity-check the ones we DO receive.

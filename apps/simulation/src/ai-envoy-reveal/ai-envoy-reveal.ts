@@ -4,7 +4,7 @@
 // player gets a short look at that House's border around the tile where they
 // met it (shared ai-envoy.ts).
 // It is the waystation VISION look's mechanism (a temporary reveal that
-// expires with the watchtower pulses), with the contact rule checked here:
+// expires with the other temporary looks), with the contact rule checked here:
 // the tile must still belong to that House and be in the player's vision
 // right now, so an envoy only ever widens a border the player already sees.
 import type { DomainTileState } from "@border-empires/game-domain";
@@ -12,7 +12,7 @@ import { AI_ENVOY_REVEAL_RADIUS, AI_ENVOY_REVEAL_TTL_MS } from "@border-empires/
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 
 import { isAiControlledActor } from "../runtime-player-factory.js";
-import type { PendingWatchtowerReveal } from "../runtime-watchtower-reveal-tick.js";
+import type { PendingTemporaryReveal } from "../temporary-reveal-tick/temporary-reveal-tick.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "../visibility-coverage-cache.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
@@ -44,7 +44,7 @@ export type AiEnvoyRevealContext = {
   isTileVisibleToPlayer: (playerId: string, x: number, y: number) => boolean;
   visibilityCoverage: Pick<VisibilityCoverageTracker, "addTemporaryRevealCells">;
   visionTransitionCallbacks: VisibilityTransitionCallbacks;
-  pendingReveals: PendingWatchtowerReveal[];
+  pendingReveals: PendingTemporaryReveal[];
   emitEvent: (event: SimulationEvent) => void;
   counters?: AiEnvoyRevealCounters;
 };

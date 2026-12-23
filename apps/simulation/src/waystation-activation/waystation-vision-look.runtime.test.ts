@@ -73,11 +73,11 @@ describe("waystation VISION reward", () => {
     expect(sees(runtime, RIVAL_TOWN)).toBe(true);
 
     now += WAYSTATION_VISION_REVEAL_TTL_MS - 1;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(sees(runtime, RIVAL_TOWN)).toBe(true);
 
     now += 1;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(sees(runtime, RIVAL_TOWN)).toBe(false);
     // The expiry flushes the FOG edges itself, so the client freezes the town as remembered land now.
     expect(seen.some((event) => event.eventType === "TILE_DELTA_BATCH" && event.commandId.startsWith("waystation-vision-expire:14,20:"))).toBe(true);

@@ -77,7 +77,7 @@ describe("createFortOverlay variant wiring", () => {
 // SIEGE_BATTERY renders as a single armored siege machine (black-iron hull,
 // brass trim, forward cannon, rotating aether targeting head) built by the
 // dedicated client-map-3d-siege-machine-overlay.ts module and parented under
-// a "siege-machine-overlay" group — not the old watchtower/catapult pieces.
+// a "siege-machine-overlay" group — not the old tower/catapult pieces.
 describe("createFortOverlay siege battery machine", () => {
   const MACHINE_GROUP = "siege-machine-overlay";
 
@@ -130,7 +130,9 @@ describe("createFortOverlay breached fort", () => {
     const layout = overlay.addInstance(0, 0, 0, "FORT", "CLOSED", 0, 0, undefined, undefined, false, 9);
     overlay.commit();
     expect(layout?.direction).toBeDefined();
-    const stone = instancedMeshesIn(scene).filter((mesh) => (mesh.material as MeshStandardMaterial).color.getHexString() === "aea99c" && mesh.count > 0);
+    const stone = instancedMeshesIn(scene).filter((mesh) =>
+      mesh.material instanceof MeshStandardMaterial && mesh.material.color.getHexString() === "aea99c" && mesh.count > 0
+    );
     const walls = stone.filter((mesh) => mesh.geometry instanceof BoxGeometry && mesh.geometry.parameters.width !== 1 && Math.max(mesh.geometry.parameters.width, mesh.geometry.parameters.depth) > 0.5);
     // Three whole walls plus the smashed one's two stubs.
     expect(walls.reduce((total, mesh) => total + mesh.count, 0)).toBe(5);

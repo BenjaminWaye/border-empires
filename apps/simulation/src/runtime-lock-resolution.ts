@@ -60,12 +60,6 @@ export type RuntimeLockResolutionContext = {
   respawnIfEliminated: (playerId: string, commandId: string) => void;
   ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean;
   applyBreachToNeighbors?: ((capturedTile: DomainTileState, attackerId: string) => DomainTileState[]) | undefined;
-  // Activates a dormant watchtower (see server-worldgen-watchtowers.ts / the
-  // Tile.watchtower feature) the first time a player expands onto its tile:
-  // grants that player a one-time 10-second vision pulse over the
-  // surrounding area, then reverts to normal fog-of-war. No-op if the tile
-  // has no watchtower or it was already activated.
-  maybeActivateWatchtower: (targetKey: string, x: number, y: number, playerId: string, commandId: string) => void;
   // Activates a dormant waystation (see server-worldgen-waystations.ts / the
   // Tile.waystation feature) the first time a player expands onto its tile:
   // grants one reward. No-op if the tile has no waystation or it
