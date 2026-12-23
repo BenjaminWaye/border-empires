@@ -428,41 +428,76 @@ catalogue entries carry `waystationDrop: true`).
 ### The Void Legion (Void plate)
 
 The Void plate look is a soldier of its own (2026-12-23, owner request: the
-recoloured standard marine was too subtle): a Void Legion trooper in matte
-black plate lit by aether-cyan (#5fd8ff) seams, with an angular helmet whose
-V-shaped visor slit glows, a swept-back crest, sloped pauldrons with an
-aether rim and a swept-back fin, a backpack emitter ring with two radiator
-vanes, bracers and greaves with light seams, and an energy rifle ringed by
-three glowing coils. No gold. The House colour is on the breastplate, the
-pauldrons and their fins, the crest and the thigh plates.
+recoloured standard marine was too subtle; refined the same day to "AAA"):
+a Void Legion trooper in matte black plate edged in polished gunmetal trim,
+with recessed panel lines and a few thin aether-cyan (#5fd8ff) lights. The
+helmet has a faceplate under an overhanging brow, a thin visor slit, a swept
+crest and a comm unit on the right. The pauldrons are sloped, with a recessed
+top panel and an aether rim under each; only the left one carries a swept fin.
+The breastplate has a hexagonal aether core over two layered abdominal plates
+and a belt with a buckle. Both hands wear armoured gauntlets. The knees have
+caps, each greave one light seam, and the boots are armoured. The compact pack
+has an emitter ring and two radiator vanes. The energy rifle has a chamfered
+receiver, a top rail and sight, a hexagonal barrel shroud ringed by three
+thin coils, a light line down each flank, a power cell, and a foregrip that
+the left gauntlet closes on. The matte undersuit shows between the plates.
+No gold. The House colour is on the breastplate, the pauldrons and fin, the
+crest, the bracers, the pack's vanes and the thigh plates. The bracers and
+vanes face the high battle camera, so a side reads at gameplay distance.
 
 - Models: `packages/client/public/models/popup-marine-void-legion-24bone.glb`
-  (about 6,800 triangles, 0.65 MB) and, for a House with a Titanium Weapons
-  Factory, `popup-marine-void-legion-titan-24bone.glb` (about 6,400
-  triangles, 1.4 MB). The titanium one is built on the heavy armour and keeps
-  its bulk and bare titanium edging, so a rival still reads the factory.
+  (about 7,000 triangles, 0.83 MB) and, for a House with a Titanium Weapons
+  Factory, `popup-marine-void-legion-titan-24bone.glb` (about 6,700
+  triangles, 1.33 MB). The titanium one is built on the heavy armour. It
+  keeps that armour's bulk and its titanium edging, dulled to worn titanium,
+  so a rival still reads the factory.
 - Built by `packages/client/scripts/bake-popup-marine-void-legion-model.py`
-  (`--titan` for the second): a faceted kit (`void_legion_parts.py`,
-  `void_legion_kit.py`) built onto the checked-in standard marine or heavy
-  armour, every piece rigid on one bone, the base's rifle cut at the fist and
-  replaced. `splice_marine_mesh.py` puts the new mesh into the base `.glb`,
-  so the rig and clips are the base's, unchanged: no retarget, and the asset
-  test checks the clips match the base exactly.
+  (`--titan` for the second) onto the checked-in standard marine or heavy
+  armour:
+  - The pieces are in `void_legion_parts.py` and `void_legion_rifle.py`.
+  - The shell tools are in `void_legion_kit.py`. Every hard edge is
+    chamfered, and dense body regions get 18-sided casings: boxes with every
+    edge chamfered.
+  - `void_legion_finish.py` drops the base faces hidden inside the armour,
+    and the remesh webs that joined the hands to the hips and tore into
+    spikes in the clips.
+  - It skins each plate to the body, using the body's own weights, smoothed
+    by position. A plate bends with the joint under it as one hard piece and
+    moves with the light laid on it. The helmet and rifle are rigid. Each
+    vertex has at most four bones, and the weights sum to 1.
+  - It bakes ambient occlusion, edge wear on the trim, and the split between
+    matte plate and polished trim into the existing colour and surface mask.
+    The mask's metal channel also sets roughness, so the marine shader needs
+    nothing new.
+  - The left palm's place on the rifle, and which way is up, are read off the
+    base's own aiming clips.
+  - `splice_marine_mesh.py` puts the new mesh into the base `.glb`. The rig
+    and clips are the base's, unchanged, so there is no retarget.
+- The asset tests check four things:
+  - the clips match the base's exactly;
+  - the skinning is sane;
+  - no edge stretches more than 8% of the height in any clip (the torn webs
+    stretched 14%);
+  - both the matte and the polished bands are present.
 - Not a Meshy sculpt: Meshy refused new tasks on the owner's plan when this
   was made, so no Meshy credits were used. A Meshy sculpt can replace it
   later through the Lancet guard's pipeline.
-- Same height, hit area, clips and soldier count as the standard marine. The
-  black plate is the surface mask's bare metal and the lights its glow, so the
-  marine shader needed nothing new.
-- Known flaws at close range: the rigid pauldrons, bracers and thigh plates
-  cut into the body a little at the extremes of the run and kneel; the left
-  hand is the standard marine's.
+- Same height, hit area, clips and soldier count as the standard marine.
+- Known flaws at close range:
+  - The armour is hard-surface modelling, not a sculpt, so its forms are
+    built from faceted primitives.
+  - The undersuit between the plates is the base marine's smooth remesh.
+  - The gauntlets are casings over the base's fists, not modelled fingers.
+  - Where the cull cuts the base body, a few jagged undersuit edges show
+    between the plates.
+  - The kneel's lower legs sit under the stage floor, so they were not
+    inspected.
 - Lore reviewed; no canon change.
 
 Review story: `Map/Combat/Popup Marines/Void Legion` (beside the standard
 marine, the Lancet guard and the heavy armour).
 
-![The Void Legion beside the standard marine, the old Void plate and the Lancet guard](design/cosmetics/ancillaries-void-legion.png)
+![The Void Legion before and after the refinement: close-ups, the run and kneel extremes, and a skirmish at battle-camera distance](design/cosmetics/ancillaries-void-legion.png)
 
 ## Set skins
 

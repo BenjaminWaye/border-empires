@@ -7,8 +7,9 @@ export const VOID_LEGION_SOLDIER_ENTRY: ClientChangelogEntry = {
   title: "Void plate ancillaries are now Void Legion troopers",
   why: "The Void plate look was the standard soldier recoloured, and it was hard to tell apart in battle.",
   changes: [
-    "Ancillaries wearing Void plate now look like Void Legion troopers: matte black armour with glowing aether-cyan lights, an angular helmet with a glowing visor slit, finned shoulder plates and a backpack emitter.",
-    "They carry an energy rifle with glowing coils.",
-    "Your House colour still shows on their shoulders, chest and thighs. If your House runs a Titanium Weapons Factory, they still wear heavy armour with bare titanium edging."
+    "Ancillaries wearing Void plate now look like Void Legion troopers: matte black armour edged in polished trim, with recessed panel lines and a few thin aether-cyan lights. They wear a helmet with a glowing visor slit, sloped shoulder plates, armoured gauntlets and a backpack emitter.",
+    "Their armour bends with the body as they run and kneel, instead of cutting into it.",
+    "They carry an energy rifle with glowing coils and hold it with both hands.",
+    "Your House colour shows on their chest, shoulders, forearms and thighs, so you can tell sides apart in battle. If your House runs a Titanium Weapons Factory, they still wear heavy armour with titanium edging."
   ]
 };

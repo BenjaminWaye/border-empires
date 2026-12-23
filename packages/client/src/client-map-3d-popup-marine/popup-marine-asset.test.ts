@@ -225,31 +225,42 @@ describe.each([
   });
 });
 
-// The Void Legion (bake-popup-marine-void-legion-model.py): a kit built onto
-// the standard marine and the heavy armour, spliced into their .glb files so
-// their rigs and clips are kept as they are.
+// The Void Legion (bake-popup-marine-void-legion-model.py): armour built
+// onto the standard marine and the heavy armour, skinned to their rigs and
+// spliced into their .glb files so their rigs and clips are kept as they are.
 describe.each([
   ["popup-marine-void-legion-24bone.glb", "popup-marine-titan-24bone.glb"],
   ["popup-marine-void-legion-titan-24bone.glb", "popup-marine-heavy-24bone.glb"]
 ])("%s surface and rig", (file, base) => {
-  const shares = (gltf: GLTF): { metal: number; glow: number; plate: number } => {
+  const shares = (gltf: GLTF): { armour: number; polished: number; matte: number; glow: number; plate: number } => {
     const geometry = skinnedMeshOf(gltf).geometry;
     const mask = geometry.getAttribute(MARINE_SURFACE_MASK_ATTRIBUTE);
     const color = geometry.getAttribute("color");
-    let metal = 0;
-    let glow = 0;
-    let plate = 0;
+    const count = { armour: 0, polished: 0, matte: 0, glow: 0, plate: 0 };
     for (let i = 0; i < mask.count; i++) {
-      if (mask.getX(i) > 0.5) metal++;
-      else if (mask.getY(i) > 0.5) glow++;
-      else if (color.getX(i) > 0.8) plate++;
+      const x = mask.getX(i);
+      if (x > 0.25) count.armour++;
+      if (x > 0.9) count.polished++;
+      else if (x > 0.25 && x < 0.6) count.matte++;
+      if (mask.getY(i) > 0.5) count.glow++;
+      // House plates are 0.95 grey times the baked occlusion; the undersuit 0.07.
+      else if (x < 0.25 && color.getX(i) > 0.5) count.plate++;
     }
-    return { metal: metal / mask.count, glow: glow / mask.count, plate: plate / mask.count };
+    return {
+      armour: count.armour / mask.count,
+      polished: count.polished / mask.count,
+      matte: count.matte / mask.count,
+      glow: count.glow / mask.count,
+      plate: count.plate / mask.count
+    };
   };
 
-  it("is mostly black plate, with aether lights and House-colour plates", async () => {
-    const { metal, glow, plate } = shares(await parseModel(file));
-    expect(metal).toBeGreaterThan(0.5);
+  it("is mostly black armour, matte plate edged in polished trim, with aether lights and House-colour plates", async () => {
+    const { armour, polished, matte, glow, plate } = shares(await parseModel(file));
+    expect(armour).toBeGreaterThan(0.5);
+    // The roughness variation rides on the mask: both bands must be there.
+    expect(polished).toBeGreaterThan(0.05);
+    expect(matte).toBeGreaterThan(0.05);
     expect(glow).toBeGreaterThan(0.005);
     expect(plate).toBeGreaterThan(0.01);
   });
@@ -264,5 +275,81 @@ describe.each([
       expect(clip.tracks.map((t) => t.name)).toEqual(source.tracks.map((t) => t.name));
       clip.tracks.forEach((track, i) => expect(Array.from(track.values)).toEqual(Array.from(source.tracks[i]!.values)));
     }
+  });
+
+  it("skins every vertex to at most four real bones, with weights summing to 1", async () => {
+    const gltf = await parseModel(file);
+    const json = gltf.parser.json as { meshes: { primitives: { attributes: Record<string, number> }[] }[] };
+    for (const mesh of json.meshes) {
+      for (const primitive of mesh.primitives) expect(primitive.attributes).not.toHaveProperty("JOINTS_1");
+    }
+    const skinned = skinnedMeshOf(gltf);
+    const index = skinned.geometry.getAttribute("skinIndex");
+    const weight = skinned.geometry.getAttribute("skinWeight");
+    const boneCount = skinned.skeleton.bones.length;
+    let worst = 0;
+    for (let i = 0; i < weight.count; i++) {
+      let sum = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = weight.getComponent(i, k);
+        expect(w).toBeGreaterThanOrEqual(0);
+        if (w > 0) expect(index.getComponent(i, k)).toBeLessThan(boneCount);
+        sum += w;
+      }
+      worst = Math.max(worst, Math.abs(sum - 1));
+    }
+    expect(worst).toBeLessThan(1e-3);
+  });
+
+  // The remesh under the armour had webs joining the hands to the hips; once
+  // the arms moved they tore into long dark spikes. No edge may stretch far.
+  it("does not tear in any clip", async () => {
+    const gltf = await parseModel(file);
+    const skinned = skinnedMeshOf(gltf);
+    const position = skinned.geometry.getAttribute("position");
+    const indices = skinned.geometry.getIndex()!;
+    const posed = (): Float32Array => {
+      gltf.scene.updateMatrixWorld(true);
+      skinned.skeleton.update();
+      const out = new Float32Array(position.count * 3);
+      const v = new Vector3();
+      for (let i = 0; i < position.count; i++) {
+        skinned.getVertexPosition(i, v);
+        v.applyMatrix4(skinned.matrixWorld);
+        out.set([v.x, v.y, v.z], i * 3);
+      }
+      return out;
+    };
+    const lengths = (co: Float32Array): Float32Array => {
+      const out = new Float32Array(indices.count);
+      for (let t = 0; t < indices.count; t += 3) {
+        for (let e = 0; e < 3; e++) {
+          const a = indices.getX(t + e) * 3;
+          const b = indices.getX(t + ((e + 1) % 3)) * 3;
+          out[t + e] = Math.hypot(co[a]! - co[b]!, co[a + 1]! - co[b + 1]!, co[a + 2]! - co[b + 2]!);
+        }
+      }
+      return out;
+    };
+    // Edge lengths as modelled (the bind pose, in the mesh's own units). The
+    // posed mesh is in world units: per frame, the median ratio (nearly every
+    // edge is rigid) gives the scale between the two.
+    const rest = lengths(position.array as Float32Array);
+    const height = new Box3().setFromBufferAttribute(position as never).getSize(new Vector3()).y;
+    const mixer = new AnimationMixer(gltf.scene);
+    let worst = 0;
+    for (const clip of gltf.animations) {
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      for (const f of [0.1, 0.35, 0.6, 0.85]) {
+        mixer.setTime(clip.duration * f);
+        const now = lengths(posed());
+        const ratios = Array.from(now, (l, i) => l / (rest[i]! || 1)).sort((p, q) => p - q);
+        const scale = ratios[ratios.length >> 1]!;
+        for (let i = 0; i < now.length; i++) worst = Math.max(worst, now[i]! / scale - rest[i]!);
+      }
+    }
+    // Kept: about 0.03-0.06 of the height. Torn: 0.14.
+    expect(worst / height).toBeLessThan(0.08);
   });
 });
