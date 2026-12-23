@@ -53,6 +53,7 @@ import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
 import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
+import { WATCHTOWERS_REMOVED_ENTRY } from "./client-changelog-watchtowers-removed.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -110,4 +111,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   LAST_AFC_PRICE_ENTRY,
   MARCH_LAST_STRIKE_ENTRY,
   WORLDBREAKER_AFTERMATH_ENTRY,
+  WATCHTOWERS_REMOVED_ENTRY,
 ];

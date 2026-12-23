@@ -1,7 +1,7 @@
 import { isRedesignedRelic } from "@border-empires/shared";
 import { drawRelicHint2D } from "./client-relic-overlay/relic-map-hints.js";
 // The per-tile 2D feature overlays both of client-runtime-loop.ts's tile draw
-// loops ran identically (watchtower, waystation, AFC, natural wonder, and the
+// loops ran identically (waystation, AFC, natural wonder, and the
 // capture-hold garrison). Extracted so the loops make one call each instead
 // of repeating the same chain, and so client-runtime-loop.ts (far over the
 // 500-line cap) didn't grow when the capture-hold garrison was added.
@@ -13,7 +13,6 @@ import { harbourFacingAt } from "./client-harbour-slipways/client-harbour-slipwa
 import { drawCaptureHoldGarrison2D } from "./client-map-2d-capture-hold-overlay.js";
 import { drawWarScars2D } from "./client-capture-aftermath/client-map-2d-war-scars.js";
 import { drawNaturalWonderOverlay2D, naturalWonderOverlayForTile } from "./client-map-2d-natural-wonder-overlay.js";
-import { drawWatchtower2D } from "./client-map-2d-watchtower-overlay.js";
 import { drawWaystation2D, drawWaystationOpening2D } from "./client-map-2d-waystation-overlay.js";
 import type { WaystationOpenFxEntry } from "./client-waystation-holo-crates/holo-crate-open-fx.js";
 import { isTrue3DRendererActive } from "./client-renderer-mode.js";
@@ -66,7 +65,6 @@ export const drawTileFeatureOverlays2D = (
   if (!t || vis !== "visible" || isTrue3DRendererActive()) return;
   // Battle scars (shared war-scars.ts) lie under everything else on the tile.
   if (t.terrain === "LAND" && t.warScarUntil !== undefined) drawWarScars2D(deps.ctx, t, px, py, size, Date.now());
-  if (t.terrain === "LAND" && t.watchtower) drawWatchtower2D(deps.ctx, t, px, py, size, nowMs);
   if (t.terrain === "LAND" && t.waystation) drawWaystation2D(deps.ctx, t, px, py, size, nowMs);
   else if (t.terrain === "LAND" && deps.waystationOpenFxByKey?.size) drawWaystationOpening2D(deps.ctx, deps.waystationOpenFxByKey.get(tileKey), px, py, size, nowMs, Date.now());
   if (t.terrain === "LAND" && t.afc) drawAfcTile2D(deps.ctx, t, px, py, size, nowMs, deps.afcModuleDeliveryLandedAt.get(tileKey), deps.afcJoinDrop);

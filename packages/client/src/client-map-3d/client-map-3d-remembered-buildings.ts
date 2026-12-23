@@ -1,6 +1,6 @@
 // Buildings on a tile remembered under fog: seen before, out of sight now.
 // The client keeps the tile as it was the last time it was witnessed (the
-// FOG delta freezes it), so its town, structures, fort, dock, watchtower,
+// FOG delta freezes it), so its town, structures, fort, dock,
 // waystation, Aether Fabrication Complex (with its docked modules) and raw resource site are drawn where they stood -- but standing still: no spinning
 // parts, no smoke or steam, no build in progress, no owner-only badges. They
 // sit under the fogged mist, which hazes every building material above the
@@ -14,7 +14,6 @@ import { fishingWaterDirection } from "../client-food-tile-placement.js";
 import { forestTreeKeepSlot } from "../client-map-3d-forest-structure-gate.js";
 import type { TownOverlay } from "../client-map-3d-town-overlay.js";
 import type { DockOverlay } from "../client-map-3d-dock-overlay.js";
-import type { WatchtowerOverlay } from "../client-map-3d-watchtower-overlay.js";
 import type { WaystationOverlay } from "../client-map-3d-waystation-overlay.js";
 import type { AfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
 import { isAfcModelHiddenForJoinDrop, type AfcJoinDropState } from "../client-afc-join-drop/client-afc-join-drop-state.js";
@@ -31,7 +30,6 @@ import {
 export type RememberedBuildingLayers = {
   readonly townOverlay: Pick<TownOverlay, "addInstance">;
   readonly dockOverlay: Pick<DockOverlay, "addInstance">;
-  readonly watchtowerOverlay: Pick<WatchtowerOverlay, "addInstance">;
   readonly waystationOverlay: Pick<WaystationOverlay, "addInstance">;
   readonly afcOverlay: Pick<AfcOverlayGroup, "addAfc">;
   /** Economic structures, district buildings and Aether Towers; its contact shadows serve every layer here. */
@@ -87,10 +85,6 @@ export const addRememberedBuildingsForTile = (
   if (townTier) {
     layers.townOverlay.addInstance(x, z, surfaceY, townTier, wx, wy, true);
     shadows.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);
-  }
-  if (tile.watchtower) {
-    layers.watchtowerOverlay.addInstance(x, z, surfaceY, wx, wy, tile.watchtower, true);
-    shadows.addShadow(x, z, surfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES);
   }
   if (tile.waystation) {
     layers.waystationOverlay.addInstance(x, z, surfaceY, wx, wy, tile.waystation, true);

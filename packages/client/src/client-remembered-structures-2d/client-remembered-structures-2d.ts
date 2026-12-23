@@ -1,6 +1,6 @@
 // 2D buildings on a tile remembered under fog: seen before, out of sight now.
 // Drawn as last seen -- town, fort/siege camp/Relay Beacon, Aether Tower,
-// watchtower, waystation, AFC -- faded so they read as memory, and standing
+// waystation, AFC -- faded so they read as memory, and standing
 // still: animations run off a stopped clock and no build in progress is
 // shown. 2D counterpart of client-map-3d-remembered-buildings.ts.
 // Resources are drawn here too -- the installation built on one (a mine,
@@ -13,7 +13,6 @@ import { tileHasTownIdentity } from "../client-town-identity.js";
 import { drawTileFortificationOverlays2D } from "../client-fortification-overlays/client-fortification-overlay-2d-draw.js";
 import type { FortificationOpening, FortificationOverlayDeps, FortificationOverlayKind } from "../client-fortification-overlays/client-fortification-overlays.js";
 import { drawAetherTowerSprite2D, type AetherTowerSprite2DDeps } from "../client-aether-tower-sprite-2d/client-aether-tower-sprite-2d.js";
-import { drawWatchtower2D } from "../client-map-2d-watchtower-overlay.js";
 import { drawWaystation2D } from "../client-map-2d-waystation-overlay.js";
 import { drawAfc2D } from "../client-map-2d-afc-overlay.js";
 import { isAfcHiddenForJoinDrop, type AfcJoinDropState } from "../client-afc-join-drop/client-afc-join-drop-state.js";
@@ -60,7 +59,6 @@ export const drawRememberedStructures2D = (
   drawTileFortificationOverlays2D(ctx, tile, px, py, size, deps.fortificationDeps, deps.fortificationOverlayImageFor, Date.now(), true);
   if (tile.observatory) drawAetherTowerSprite2D(deps.aetherTowerSprite, tile.observatory, tile.ownerId, px, py, size);
   // Without its reveal window: the reveal ring is live state, timed off the wall clock.
-  if (tile.watchtower) drawWatchtower2D(ctx, { x: tile.x, y: tile.y, watchtower: { activated: tile.watchtower.activated } }, px, py, size, STOPPED_CLOCK_MS);
   if (tile.waystation) drawWaystation2D(ctx, tile, px, py, size, STOPPED_CLOCK_MS, true);
   if (tile.afc && !isAfcHiddenForJoinDrop(deps.afcJoinDrop, tile.x, tile.y)) drawAfc2D(ctx, tile, px, py, size, STOPPED_CLOCK_MS);
   ctx.restore();

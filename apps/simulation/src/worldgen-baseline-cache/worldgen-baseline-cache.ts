@@ -2,6 +2,7 @@ import type { SimulationSeasonState } from "@border-empires/sim-protocol";
 import { type Terrain, upgradeLegacyStructureNames, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { generateSeasonWorld, type SimulationMapStyle, type SimulationRulesetId } from "../season-worldgen/season-worldgen.js";
 import type { SeaRouteTerrainReader } from "../dock-network/dock-sea-routes.js";
+import { stripRetiredTileFields } from "../retired-tile-fields/retired-tile-fields.js";
 
 // Memoise worldgen baselines per (rulesetId, worldSeed) so the snapshot
 // store can compact saves and rehydrate loads without paying the 200k-tile
@@ -48,6 +49,15 @@ export const resolveDockRouteBackfillReader = async (
       )
     : undefined;
 
+// Reads a persisted `worldgen_baselines` row. Seasons generated before a
+// system was removed still carry its tile fields (e.g. watchtower sites);
+// they are dropped here, with a log line saying how many tiles had them.
+export const parseStoredWorldgenBaseline = (tilesJson: string, cacheKey: string, log: Pick<Console, "info">): WorldgenTiles => {
+  const { tiles, strippedTileCount } = stripRetiredTileFields(upgradeLegacyStructureNames(JSON.parse(tilesJson) as WorldgenTiles));
+  if (strippedTileCount > 0) log.info({ cacheKey, strippedTileCount }, "worldgen baseline: dropped retired tile fields");
+  return tiles;
+};
+
 export const createWorldgenBaselineCache = async (options: {
   sqlitePath?: string;
   rulesetId?: SimulationRulesetId;
@@ -78,7 +88,7 @@ export const createWorldgenBaselineCache = async (options: {
       .get(cacheKey) as { tiles_json: string } | undefined;
     if (!row) return undefined;
     try {
-      return upgradeLegacyStructureNames(JSON.parse(row.tiles_json) as WorldgenTiles);
+      return parseStoredWorldgenBaseline(row.tiles_json, cacheKey, log);
     } catch (err) {
       log.error({ err, cacheKey }, "worldgen_baselines row corrupt — falling back to cold generation");
       return undefined;

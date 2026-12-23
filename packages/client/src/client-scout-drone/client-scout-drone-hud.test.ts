@@ -13,7 +13,7 @@ import { SCOUT_REPORT_CARD_MS, renderScoutDroneHud, scoutDroneReadyToOffer, scou
 /** Same selector as the compact tip lift rule; client-scout-drone-dock-layout.test.ts pins the CSS side. */
 const IN_FLIGHT_PILL = '#scout-drone-pill:not(.is-offer)[style*="flex"]';
 
-const report = { targetX: 12, targetY: 4, focusX: 15, focusY: 7, towns: 1, docks: 3, waystations: 2, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: ["rival"], at: 1_000 };
+const report = { targetX: 12, targetY: 4, focusX: 15, focusY: 7, towns: 1, docks: 3, waystations: 2, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: ["rival"], at: 1_000 };
 
 const baseState = () => {
   const state = createInitialState();
@@ -40,7 +40,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(SCOUT_FIND_ICONS.defense).toContain(FIST_SILHOUETTE_PATH);
     expect(scoutFindPopText("defense", 3)).toBe("+3 Insurgents");
     expect(scoutFindPopText("town", 2)).toBe("+2 Towns");
-    expect(scoutFindPopText("watchtower", 2)).toBe("+2 Towers");
+    expect(scoutFindPopText("waystation", 2)).toBe("+2 Waystations");
   });
 
   it("gives resources without an icon a shared gem chip, never a bare dot", () => {
@@ -160,7 +160,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
   it("steps through the report's own sites when no finds were spotted on this client", () => {
     const state = baseState();
     state.scoutDroneFinds = undefined;
-    const sites = { towns: [], docks: [{ x: 40, y: 41 }, { x: 42, y: 43 }], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: {} };
+    const sites = { towns: [], docks: [{ x: 40, y: 41 }, { x: 42, y: 43 }], waystations: [], planetaryDefense: [], resources: {}, empires: {} };
     state.scoutDroneReport = { ...report, sites, at: 40_000 };
     const focus = vi.fn();
     renderScoutDroneHud(state, { send: vi.fn(() => true), rerender: vi.fn(), focus, now: () => 40_500 });

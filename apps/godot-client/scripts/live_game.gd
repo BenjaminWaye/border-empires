@@ -77,7 +77,7 @@ func setup(main: Node) -> void:
 	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
 	ChargeBubble.attach(self)  # sealed-charges bubble, docked orb, crest pointer (charge_*.gd)
 	AmbientLayers.attach(self)  # smoke, border dust, expand crews, tints, range rings, badges (ambient_*.gd)
-	WldLayers.attach(self)  # map layer M65-M79: watchtowers, waystations, harbours, support plots, fog wash...
+	WldLayers.attach(self)  # map layer M65-M79: waystations, harbours, support plots, fog wash...
 	BldSites.attach(self)  # map layer M57-M64: AFC modules, forts, siege, Aether Tower, Umbrite rig
 	_refresh_figures()
 

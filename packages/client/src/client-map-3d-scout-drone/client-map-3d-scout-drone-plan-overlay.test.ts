@@ -116,7 +116,7 @@ describe("createScoutPlanOverlay", () => {
   it("stands a pin over a find framed from the report card while the card is up", () => {
     const state = createInitialState();
     state.scoutFindFocus = { x: 12, y: 10 };
-    state.scoutDroneReport = { targetX: 12, targetY: 10, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 0 };
+    state.scoutDroneReport = { targetX: 12, targetY: 10, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 0 };
     const scene = new Scene();
     const overlay = createScoutPlanOverlay(scene, { state, sceneFor });
     overlay.sync(5_000);

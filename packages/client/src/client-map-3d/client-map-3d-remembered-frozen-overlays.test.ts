@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { InstancedMesh, Scene, type Object3D } from "three";
-import { createWatchtowerOverlay } from "../client-map-3d-watchtower-overlay.js";
 import { createWaystationOverlay } from "../client-map-3d-waystation-overlay.js";
 import { createSiegeMachineOverlay } from "../client-map-3d-siege-machine-overlay.js";
 import { AFC_MODULE_FAMILY_TECH_IDS, createAfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
@@ -14,17 +13,6 @@ const matricesOf = (root: Object3D): number[] => {
 };
 
 describe("frozen overlay instances (remembered under fog)", () => {
-  it("watchtower: no gear spin or reveal pulse", () => {
-    const scene = new Scene();
-    const overlay = createWatchtowerOverlay(scene, 4);
-    overlay.addInstance(0, 0, 0, 3, 4, { activated: true, revealUntil: Number.MAX_SAFE_INTEGER }, true);
-    overlay.commit();
-    overlay.update(1000);
-    const before = matricesOf(scene);
-    overlay.update(7000);
-    expect(matricesOf(scene)).toEqual(before);
-  });
-
   it("waystation: no vane spin", () => {
     const scene = new Scene();
     const overlay = createWaystationOverlay(scene, 4);

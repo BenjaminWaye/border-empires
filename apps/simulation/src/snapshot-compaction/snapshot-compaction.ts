@@ -55,10 +55,11 @@ const MUTABLE_TILE_FIELDS = [
   "economicStructure",
   "sabotage",
   "afc",
-  // Worldgen seeds watchtowers/waystations dormant; activation must survive a
-  // restart or the site reloads dormant and pays its one-shot reward again
-  // (see dormant-claim-sweep.ts: this re-rolled +1000 manpower per deploy).
-  "watchtower",
+  // Worldgen seeds waystations dormant; activation must survive a restart or
+  // the site reloads dormant and pays its one-shot reward again (a since-removed
+  // boot sweep re-rolled +1000 manpower per deploy this way). The retired
+  // `watchtower` field is no longer listed: a stored overlay that still has it
+  // is ignored on load (retired-tile-fields.ts).
   "waystation",
   // Player/runtime state with no worldgen value: without these a restart
   // silently deleted muster flags (and the manpower staged in them) and

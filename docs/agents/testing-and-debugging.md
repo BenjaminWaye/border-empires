@@ -124,7 +124,7 @@ Personal economy still uses the player's visible export. Live admin reveals
 retain their existing rich tile payload for server-side combat previews. `viewport-detail/` in
 the gateway services camera chunk subscriptions with bounded detail queries,
 coalesces rapid panning, and drops responses from a previous season or identity.
-The overview preserves minimap town, dock, watchtower, waystation and relic markers. Both map
+The overview preserves minimap town, dock, waystation and relic markers. Both map
 renderers and the minimap consume the same tile stream.
 
 For regressions, run the simulation's `full-visibility-source.test.ts` and the

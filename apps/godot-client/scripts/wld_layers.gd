@@ -1,15 +1,14 @@
 class_name WldLayers
 extends RefCounted
 ## Map layer rows M65-M79 of docs/web-ui-map.md that live play adds on top of
-## LiveGame: watchtowers, waystations and frontier deposits (WldSites),
+## LiveGame: waystations and frontier deposits (WldSites),
 ## harbour quays and slipways (WldHarbour), the selected town's support plots
 ## (WldTownSupport), and the remembered-land wash (WldFogWash). The Insurgent mark is
 ## CombatMapInsignia (combat helper).
 ##
 ## Test flag `--wld-inject=<kind>:x,y` feeds the real server tile shapes
 ## (TILE_DELTA_BATCH) for a site the local world does not have near the
-## player: watchtower (dormant at x,y; lit and flaring at x+2,y), waystation
-## (sealed at x,y) and fog (FOG on the known tiles within 5 of x,y); select
+## player: waystation (sealed at x,y) and fog (FOG on the known tiles within 5 of x,y); select
 ## sets the map selection to x,y without opening a panel (support plots);
 ## calm closes the House-recovery dialog so test shots see the map.
 
@@ -34,9 +33,6 @@ static func inject(game: LiveGame, spec: String) -> void:
 		var y := int(at[1])
 		var tiles: Array = []
 		match parts[0]:
-			"watchtower":
-				tiles.append({"x": x, "y": y, "watchtowerJson": JSON.stringify({"activated": false})})
-				tiles.append({"x": x + 2, "y": y, "watchtowerJson": JSON.stringify({"activated": true, "revealUntil": session.now_ms() + 120000.0})})
 			"waystation":
 				tiles.append({"x": x, "y": y, "waystationJson": JSON.stringify({"activated": false})})
 			"roads":

@@ -14,7 +14,7 @@ import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge
 // The server keeps at most 1000 structure and 1000 resource tiles per player (remembered-tiles-store.ts).
 const REMEMBERED_TILES_MAX = 2_000;
 
-const REMEMBERED_FIELDS = ["resource", "town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "watchtower", "waystation", "afc", "naturalWonder"] as const satisfies readonly (keyof Tile)[];
+const REMEMBERED_FIELDS = ["resource", "town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "waystation", "afc", "naturalWonder"] as const satisfies readonly (keyof Tile)[];
 
 const holdsRememberedContent = (tile: Tile): boolean => REMEMBERED_FIELDS.some((field) => Boolean(tile[field]));
 

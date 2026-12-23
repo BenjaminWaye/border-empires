@@ -192,9 +192,9 @@ describe("createServerWorldgenNaturalWonders", () => {
   });
 
   it("keeps every relic's whole 3x3 footprint plain, unoccupied land", () => {
-    const deps = { ...buildDeps(), watchtowersByTile: new Map<TileKey, unknown>(), waystationsByTile: new Map<TileKey, unknown>() };
+    const deps = { ...buildDeps(), waystationsByTile: new Map<TileKey, unknown>() };
     for (let y = 0; y < WORLD_HEIGHT; y += 3) for (let x = 0; x < WORLD_WIDTH; x += 4) deps.clusterByTile.set(key(x, y), "c");
-    deps.watchtowersByTile.set(key(17, 20), {}); deps.waystationsByTile.set(key(46, 30), {});
+    deps.waystationsByTile.set(key(17, 20), {}); deps.waystationsByTile.set(key(46, 30), {});
     for (let seed = 1; seed <= 25; seed += 1) {
       createServerWorldgenNaturalWonders(deps).generateNaturalWonders(seed);
       expect(deps.naturalWondersByTile.size).toBeGreaterThan(0);
@@ -203,7 +203,7 @@ describe("createServerWorldgenNaturalWonders", () => {
         for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
           const x = (cx + dx + WORLD_WIDTH) % WORLD_WIDTH, y = (cy + dy + WORLD_HEIGHT) % WORLD_HEIGHT, k = key(x, y);
           expect(terrainAt(x, y)).toBe("LAND");
-          expect(deps.clusterByTile.has(k) || deps.watchtowersByTile.has(k) || deps.waystationsByTile.has(k)).toBe(false);
+          expect(deps.clusterByTile.has(k) || deps.waystationsByTile.has(k)).toBe(false);
           if (dx !== 0 || dy !== 0) expect(deps.naturalWondersByTile.has(k)).toBe(false);
         }
       }

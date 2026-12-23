@@ -13,15 +13,15 @@ pnpm --filter @border-empires/storybook test             # structure guardrails
 
 The sidebar is organised by what the player sees, and the folders under
 `src/` mirror it: a story's `title` starts with its folder path in Title Case
-(`src/map/structures/watchtower/Watchtower2D.stories.ts` →
-`Map/Structures/Watchtower/2D`). A feature's 2D and 3D renderers sit next to
+(`src/map/structures/waystation/Waystation2D.stories.ts` →
+`Map/Structures/Waystation/2D`). A feature's 2D and 3D renderers sit next to
 each other, so a missing renderer is visible at a glance.
 
 | Folder | Sidebar | What goes there |
 |---|---|---|
 | `map/terrain` | Map/Terrain | Heightfield, water, rivers, hills, forest, mountains |
 | `map/resources` | Map/Resources | Deposits, farmland, fishing, prospect clues |
-| `map/structures` | Map/Structures | Town, fort, watchtower, waystation, relay beacon, other buildings, construction |
+| `map/structures` | Map/Structures | Town, fort, waystation, relay beacon, other buildings, construction |
 | `map/afc` | Map/AFC | Fabrication Complex, the module gallery, delivery and drop FX |
 | `map/natural-wonders/relics` | Map/Natural Wonders/Relics | Relic core and lifecycle |
 | `map/overlays` | Map/Overlays | Ownership, reach, frontier supply, roads, incursion breach, … |

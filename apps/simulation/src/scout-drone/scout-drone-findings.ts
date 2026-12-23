@@ -4,7 +4,7 @@ import { SCOUT_DRONE_VISION_RADIUS, SCOUT_FINDING_SITES_MAX_TILES, type ScoutFin
 import { revealedResourceValueForPlayer } from "../tech-domain-bridge/tech-resource-reveal.js";
 
 // What a scout drone saw on its way out (docs/explore-scout-plan.md §4):
-// towns, docks, unclaimed waystations, dormant watchtowers, resource tiles,
+// towns, docks, unclaimed waystations, resource tiles,
 // Planetary Defense tiles and other empires. Each tile counts once per
 // flight. The viewer's own and allied land is skipped, so the report lists
 // only what is new to them. The vision square is the drone's radius-3 box.
@@ -44,8 +44,8 @@ export const createScoutFindings = (
   // Cells (y*width+x) the viewer had not explored when the drone first saw them; a subset of `seen`.
   const unexploredAtSight: number[] = [];
   let viewerId: string | undefined;
-  const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
-  const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: {} };
+  const result: ScoutReportFindings = { towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+  const sites: ScoutFindingSites = { towns: [], docks: [], waystations: [], planetaryDefense: [], resources: {}, empires: {} };
   const empires = new Set<string>();
   const resourceCounts = new Map<string, number>();
   const r = SCOUT_DRONE_VISION_RADIUS;
@@ -108,12 +108,6 @@ export const createScoutFindings = (
             consider(2, tx, ty);
             found.push({ kind: "waystation", x: tx, y: ty });
           }
-          if (tile.watchtower && !tile.watchtower.activated) {
-            result.watchtowers += 1;
-            keep(sites.watchtowers, tx, ty);
-            consider(3, tx, ty);
-            found.push({ kind: "watchtower", x: tx, y: ty });
-          }
           const resource = revealedResourceValueForPlayer(tile.resource, viewer);
           if (resource) {
             result.resourceTiles += 1;
@@ -135,7 +129,6 @@ export const createScoutFindings = (
         towns: sites.towns.map((t) => ({ ...t })),
         docks: sites.docks.map((t) => ({ ...t })),
         waystations: sites.waystations.map((t) => ({ ...t })),
-        watchtowers: sites.watchtowers.map((t) => ({ ...t })),
         planetaryDefense: sites.planetaryDefense.map((t) => ({ ...t })),
         resources: copyKeyed(sites.resources),
         empires: copyKeyed(sites.empires)

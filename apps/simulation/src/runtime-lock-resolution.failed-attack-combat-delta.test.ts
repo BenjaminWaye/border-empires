@@ -60,7 +60,6 @@ describe("resolveLock failed-attack combat-only delta", () => {
       respawnPlayerOnUnownedLand: () => false,
       respawnIfEliminated: () => {},
       ensureGrossIncomeSettlementForPlayer: () => false,
-      maybeActivateWatchtower: () => {},
     maybeActivateWaystation: () => {},
       maybeDrainClaimContinuation: () => {},
       isTileBeyondReach: () => false,

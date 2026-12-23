@@ -11,7 +11,6 @@ const overlays = {
   siegeBattery: { ownerId: "player-1", status: "active" },
   economicStructure: { ownerId: "player-1", type: "TITANIUM_SMELTER", status: "active" },
   sabotage: { ownerId: "player-2", endsAt: 10_000, outputMultiplier: 0.5 },
-  watchtower: { activated: true, activatedByPlayerId: "player-1" },
   waystation: { activated: false },
   muster: { ownerId: "player-1", amount: 10, mode: "HOLD", updatedAt: 0 },
   afc: { ownerId: "player-1", status: "active", activatedAt: 0 }
@@ -41,6 +40,17 @@ const loadedTile = { x: 10, y: 10, terrain: "LAND" as const, ownerId: "player-1"
 const bareTile = { x: 10, y: 10, terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const };
 
 describe("event recovery keeps every tile overlay", () => {
+  // Regression (watchtower removal, 2026-12-23): stored snapshots and
+  // TILE_DELTA_BATCH events from before world-generated Watchtower sites were
+  // removed carry `watchtower` / `watchtowerJson`. Recovery must replay them
+  // without error and leave no watchtower on the tile.
+  it("drops a retired watchtower from a snapshotted tile and from a replayed delta", () => {
+    const legacyTile = { ...bareTile, watchtower: { activated: false } };
+    const recovered = recoverTile(baseState(legacyTile), { watchtowerJson: JSON.stringify({ activated: true, activatedByPlayerId: "player-1" }) });
+    expect(recovered.ownerId).toBe("player-1");
+    expect("watchtower" in recovered).toBe(false);
+  });
+
   // Regression: cloneRecoveredTile hand-listed overlays and had no muster
   // line, so every restart (snapshot -> accumulator -> finalize) dropped
   // every active muster flag the snapshot had saved.

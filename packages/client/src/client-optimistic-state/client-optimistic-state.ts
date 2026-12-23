@@ -21,7 +21,7 @@ type OptimisticStateDeps = {
 // the gateway's town fields) deletes on an explicit wire clear.
 const CLEARABLE_OVERLAY_KEYS = [
   "muster", "fort", "observatory", "siegeBattery", "economicStructure",
-  "sabotage", "watchtower", "waystation", "naturalWonder", "afc",
+  "sabotage", "waystation", "naturalWonder", "afc",
   "town", "townType", "townName", "townPopulationTier"
 ] as const satisfies ReadonlyArray<keyof Tile>;
 

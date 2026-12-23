@@ -25,7 +25,7 @@ export type AiEnvoyVoice = (typeof AI_ENVOY_VOICES)[number];
 export const AI_ENVOY_ANSWERS = ["ACCEPTED", "REFUSED", "LATER"] as const;
 export type AiEnvoyAnswer = (typeof AI_ENVOY_ANSWERS)[number];
 
-/** The look an envoy grants at the House's border: the watchtower pulse's radius, for the waystation look's time. */
+/** The look an envoy grants at the House's border: the waystation VISION look's radius and time. */
 export const AI_ENVOY_REVEAL_RADIUS = 5;
 export const AI_ENVOY_REVEAL_TTL_MS = 5 * 60_000;
 /** Houses remembered per player per Sector Contest: above any sector's House count, so the cap never drops a real one. */

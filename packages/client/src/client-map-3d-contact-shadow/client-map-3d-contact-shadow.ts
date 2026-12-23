@@ -1,4 +1,4 @@
-// Ground occupants — structures, towns, watchtowers, resources, deposits —
+// Ground occupants — structures, towns, waystations, resources, deposits —
 // sit on the terrain with nothing connecting them to it: there is no shadow
 // map, no `aoMap`, and no ground decal anywhere in the renderer, so
 // everything on the map reads as pasted on top of its tile rather than
@@ -47,7 +47,7 @@ const SURFACE_LIFT_Y = 0.012;
 // nearly all of them. The result was correct-by-construction and invisible in
 // practice: the decal for the *previous* fix (client-map-3d-structure-overlay
 // coverage in the last PR) never actually reached the screen, which is why
-// extending its coverage to towns/watchtowers/resources changed nothing that
+// extending its coverage to towns/waystations/resources changed nothing that
 // could be seen either.
 //
 // A real contact shadow darkens whatever ground color is under it — sitting
@@ -94,7 +94,7 @@ export type ContactShadowOverlay = {
 // past the opaque footprint sitting on top of it.
 
 // Generic single-tile occupants (economic/civic/industrial structures,
-// watchtowers, relay beacons, barbarian totems, shard sites, resource
+// waystations, relay beacons, barbarian totems, shard sites, resource
 // deposits): all comfortably under 0.7 tiles wide by their own geometry, so
 // a little short of the tile edge grounds the silhouette without bleeding
 // onto a neighbouring tile.

@@ -5,8 +5,8 @@ import { AFC_DELIVERY_2D_PULSE_MS } from "./client-afc-module-delivery/client-af
 
 /**
  * 2D (non-3D-renderer) Automated Fabrication Complex (AFC) overlay — the
- * sibling of drawWatchtower2D (client-map-2d-watchtower-overlay.ts), kept
- * in its own file for the same reason (see that file's doc comment).
+ * sibling of drawWaystation2D (client-map-2d-waystation-overlay.ts), kept
+ * in its own file so the oversized 2D render loops only need one call site.
  *
  * The true-3D renderer (client-map-3d-fabrication-complex.ts) shows a full
  * procedural reactor spanning 9 tiles with 8 individually-modeled docking

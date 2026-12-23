@@ -17,13 +17,13 @@ const manhattanWrap = (ax: number, ay: number, bx: number, by: number, width: nu
 };
 
 export const createServerWorldgenNaturalWonders = (deps: ServerWorldgenNaturalWondersDeps): ServerWorldgenNaturalWondersRuntime => {
-  const { seeded01, naturalWondersByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, regionTypeAtLocal, landBiomeAt, grassShadeAt, key, docksByTile, clusterByTile, clustersById, townsByTile, watchtowersByTile, waystationsByTile } = deps;
+  const { seeded01, naturalWondersByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, regionTypeAtLocal, landBiomeAt, grassShadeAt, key, docksByTile, clusterByTile, clustersById, townsByTile, waystationsByTile } = deps;
 
   const isVacantLandTile = (x: number, y: number): boolean => {
     if (terrainAt(x, y) !== "LAND") return false;
     const tileKey = key(x, y);
     return !docksByTile.has(tileKey) && !clusterByTile.has(tileKey) && !townsByTile.has(tileKey) && !naturalWondersByTile.has(tileKey) &&
-      !watchtowersByTile?.has(tileKey) && !waystationsByTile?.has(tileKey);
+      !waystationsByTile?.has(tileKey);
   };
 
   // A relic model covers its tile and all 8 neighbours (the landmark

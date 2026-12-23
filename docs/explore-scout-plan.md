@@ -21,7 +21,7 @@ a time.
 - **Scout is the first of the five player verbs, but it has no action.**
   `docs/core-loop.md` §0 lists Scout as verb 1. Today vision comes only from
   ownership and structures: radius 1 around the reach border, plus
-  watchtowers, waystations, beacons, observatories and Survey Sweep, which
+  waystations, beacons, observatories and Survey Sweep, which
   spends an Aether Tower shot. The player never chooses to look somewhere.
 - **Expand To is used as a paid peek.** Expand To into unexplored land costs
   manpower (10 MP and up, more the further from home, `expandManpowerCostAt`) and 7.5s per
@@ -105,7 +105,7 @@ awake for some minutes after being seen). That is out of scope here.
 Showing discoveries only as revealed map isn't enough: the player would have
 to hunt for what changed. On landing the drone files a report.
 
-- It lists only what matters: towns, docks, waystations, watchtowers,
+- It lists only what matters: towns, docks, waystations,
   resource tiles by type, Planetary Defense tiles and rival borders. For
   example: *"Scout returned: 1 town, 1 dock, 2 waystations, 4 food tiles,
   Planetary Defense (6 tiles)."*

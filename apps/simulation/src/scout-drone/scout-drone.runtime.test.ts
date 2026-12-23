@@ -64,11 +64,11 @@ describe("Explore in the runtime", () => {
     // Over (28, 20): radius-3 vision reaches (30, 20).
     const over28 = flight!.steps.find((step) => step.x === 28)!;
     now = over28.at;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(visibleKeys(runtime).has("30,20")).toBe(true);
 
     now = flight!.landsAt;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(visibleKeys(runtime).has("30,20")).toBe(false);
     const landed = seen.filter((event) => event.eventType === "PLAYER_MESSAGE" && event.messageType === "SCOUT_DRONE").at(-1);
     const payload = landed?.eventType === "PLAYER_MESSAGE" ? (JSON.parse(landed.payloadJson) as ScoutDronePayload) : undefined;
@@ -104,10 +104,10 @@ describe("Explore in the runtime", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     const flight = flights[0]!.flight!;
     now = flight.steps.find((step) => step.x === 28)!.at;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(entered.has("30,20")).toBe(true);
     now = flight.landsAt;
-    runtime.tickWatchtowerReveals(now);
+    runtime.tickTemporaryReveals(now);
     expect(left.has("30,20")).toBe(true);
     // One id per flight, not per step: the gateway dedupes, looks up and
     // persists by commandId, so a fresh id per step flooded its dedupe set.
@@ -138,7 +138,7 @@ describe("Explore in the runtime", () => {
     // Step by step to the landing, so every tick sees only what is new.
     for (const step of steps) {
       now = step.at;
-      runtime.tickWatchtowerReveals(now);
+      runtime.tickTemporaryReveals(now);
     }
     const towns = finds.flatMap((find) => (find.payload.finds as Array<{ kind: string; x: number; y: number }>).filter((f) => f.kind === "town"));
     expect(towns).toEqual([{ kind: "town", x: 25, y: 20 }]);

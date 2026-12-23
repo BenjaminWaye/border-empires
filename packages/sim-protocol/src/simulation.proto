@@ -227,7 +227,10 @@ message TileDelta {
   // ownership_state, terrain) rather than a proto enum.
   string visibility_state = 25;
   uint64 breach_shock_until = 26;
-  optional string watchtower_json = 27;
+  // 27 was watchtower_json: world-generated Watchtower sites were removed
+  // from the game (owner decision 2026-12-23).
+  reserved 27;
+  reserved "watchtower_json";
   optional string natural_wonder_json = 28;
   // One-shot combat-broadcast payload (JSON: attackerOwnerId, defenderOwnerId,
   // attackerWon, originX, originY, at; optional presentation/gear/shield).
@@ -246,7 +249,7 @@ message TileDelta {
   string reach_owner_id = 30;
   // Waystation site (server-worldgen-waystations.ts / Tile.waystation).
   // Dormant until a player expands onto its tile, then permanently
-  // activated -- unlike watchtower_json there is no expiry field.
+  // activated; there is no expiry field.
   optional string waystation_json = 31;
   // Automated Fabrication Complex (Phase 6, docs/manifest-tree-mapping-plan.md).
   optional string afc_json = 33;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import Fastify from "fastify";
 import type { AdminPlayerRow, CurrentSeasonSummary } from "@border-empires/sim-protocol";
-import { WATCHTOWERS_ENABLED, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 
 import { registerAdminWorldRoute, resolveWorldSizeStatus } from "./register-admin-world-route.js";
 
@@ -44,7 +44,6 @@ describe("GET /admin/world", () => {
       width: WORLD_WIDTH,
       height: WORLD_HEIGHT,
       tileCount: WORLD_WIDTH * WORLD_HEIGHT,
-      watchtowersEnabled: WATCHTOWERS_ENABLED,
       isDefaultSize: WORLD_WIDTH === 640 && WORLD_HEIGHT === 320
     });
     expect(body.season).toMatchObject({ seasonId: "season-32", width: WORLD_WIDTH, height: WORLD_HEIGHT, aiPlayers: 2, townCount: 190 });

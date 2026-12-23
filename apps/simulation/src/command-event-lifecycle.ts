@@ -69,7 +69,7 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   // A launch's camp lead look and its expiry flush (scout-drone/scout-drone-camp-lead.ts).
   "scout-camp-lead:",
   "scout-camp-lead-expire:",
-  // Waystation VISION look expiry flush (runtime-watchtower-reveal-tick.ts).
+  // Waystation VISION look expiry flush (temporary-reveal-tick/temporary-reveal-tick.ts).
   "waystation-vision-expire:",
   // AI envoy look expiry flush (ai-envoy-reveal/ai-envoy-reveal.ts); the look itself is "system-runtime:ai-envoy:".
   "envoy-contact-expire:",

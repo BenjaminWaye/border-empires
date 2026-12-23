@@ -81,21 +81,16 @@ describe("createTilesFromInitialState", () => {
     expect(tile?.economicStructure).toEqual(economicStructure);
   });
 
-  // Regression: createTilesFromInitialState whitelists which tile fields
-  // survive hydration from a RecoveredSimulationState (used both by
-  // event-recovery boot/checkpoint restore and by any caller that seeds a
-  // runtime with initialState.tiles). watchtower/waystation were both
-  // missing from that whitelist -- unlike every sibling site field
-  // (naturalWonder, fort, etc.) -- so a Watchtower/Waystation
-  // site present in a persisted snapshot was silently dropped on every sim
-  // restart, even after the season-worldgen persistence bug that dropped
-  // the same two fields at generation time (PR #2005) was fixed.
-  it("hydrates watchtower from a recovered snapshot", () => {
-    const watchtower = { activated: false };
-    const state = minimalState([{ ...baseTile, ownerId: "p1", ownershipState: "SETTLED" as const, watchtower }]);
-    const result = createTilesFromInitialState(state, new Map(), false);
+  // Regression (watchtower removal, 2026-12-23): worlds saved before
+  // world-generated Watchtower sites were removed still carry a `watchtower`
+  // field on their tiles. Loading one must keep the rest of the tile and drop
+  // the watchtower, never copy it into the runtime.
+  it("drops a retired watchtower field from a recovered snapshot tile", () => {
+    const legacyTile = { ...baseTile, ownerId: "p1", ownershipState: "SETTLED" as const, watchtower: { activated: true, activatedByPlayerId: "p1" } };
+    const result = createTilesFromInitialState(minimalState([legacyTile]), new Map(), false);
     const tile = result.get("1,2");
-    expect(tile?.watchtower).toEqual(watchtower);
+    expect(tile?.ownerId).toBe("p1");
+    expect(tile && "watchtower" in tile).toBe(false);
   });
 
   it("hydrates waystation from a recovered snapshot", () => {

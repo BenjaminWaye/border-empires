@@ -2,7 +2,6 @@ declare const process: {
   env: {
     WORLD_WIDTH?: string;
     WORLD_HEIGHT?: string;
-    WATCHTOWERS_ENABLED?: string;
   };
 };
 
@@ -19,5 +18,3 @@ const worldDimensionFromEnv = (raw: string | undefined, fallback: number): numbe
 };
 export const WORLD_WIDTH = worldDimensionFromEnv(process.env["WORLD_WIDTH"], DEFAULT_WORLD_WIDTH);
 export const WORLD_HEIGHT = worldDimensionFromEnv(process.env["WORLD_HEIGHT"], DEFAULT_WORLD_HEIGHT);
-// Set WATCHTOWERS_ENABLED=false to generate no watchtower sites at all.
-export const WATCHTOWERS_ENABLED = process.env["WATCHTOWERS_ENABLED"] !== "false";

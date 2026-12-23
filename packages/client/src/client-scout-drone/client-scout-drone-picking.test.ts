@@ -248,7 +248,7 @@ describe("a closing tap never starts a scout plan", () => {
 
   it("only closes the landing report card", () => {
     const state = pickingState();
-    state.scoutDroneReport = { targetX: 9, targetY: 9, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
+    state.scoutDroneReport = { targetX: 9, targetY: 9, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
     expect(handleScoutDronePickClick(state, 20, 20, deps(), 2_000)).toBe(true);
     expect(state.scoutDronePicking.active).toBe(false);
     expect(state.scoutDroneReport).toBeUndefined();

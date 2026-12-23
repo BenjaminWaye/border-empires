@@ -72,7 +72,7 @@ describe("Explore pill never covers an open panel", () => {
 
   it("holds the landing report back while a panel is open, unseen, until it closes", () => {
     const state = baseState();
-    state.scoutDroneReport = { targetX: 2, targetY: 2, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 500, viewed: false };
+    state.scoutDroneReport = { targetX: 2, targetY: 2, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 500, viewed: false };
     screen.id = "manifest";
     renderScoutDroneHud(state, deps());
     expect(document.getElementById("scout-report-card")?.style.display ?? "none").toBe("none");

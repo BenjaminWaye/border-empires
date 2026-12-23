@@ -73,10 +73,10 @@ describe("Worldbreaker Shot reveal", () => {
     expect(crater).toBeDefined();
     expect(crater?.townJson ?? "").toBe("");
 
-    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
+    runtime.tickTemporaryReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
     expect(visibleXs().has(50)).toBe(true);
 
-    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    runtime.tickTemporaryReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
     expect(visibleXs().has(50)).toBe(false);
     expect(events.some((e) => e.eventType === "TILE_DELTA_BATCH" && e.commandId.startsWith("worldbreaker-shot-expire:"))).toBe(true);
   });
@@ -130,9 +130,9 @@ describe("Worldbreaker Shot reveal", () => {
 
     now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
     land();
-    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
+    runtime.tickTemporaryReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
     for (const id of others) expect(seesEngine(id)).toBe(true);
-    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    runtime.tickTemporaryReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
     for (const id of others) expect(seesEngine(id)).toBe(false);
     // The engine's owner still sees it.
     expect(seesEngine("player-1")).toBe(true);
@@ -162,7 +162,7 @@ describe("Worldbreaker Shot reveal", () => {
 
     now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
     land();
-    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    runtime.tickTemporaryReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
     expect(remembersEngine(runtime)).toBe(true);
     expect(remembersEngine(await reboot())).toBe(true);
   });
