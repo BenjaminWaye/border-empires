@@ -34,10 +34,10 @@ describe("the shop's live pictures", () => {
     document.body.innerHTML = "";
   });
 
-  it("draws the flag and the guard, and the aether-age looks' two pairs, in the House colour on the pitch", async () => {
+  it("draws the flag and the guard, the aether-age looks' two pairs and the Void Legion set's two pictures, in the House colour on the pitch", async () => {
     const { shop, mounted } = mountShop();
     await shop.open();
-    expect(mounted.map((m) => m.kind).sort()).toEqual(["flag", "guard", "look-flags", "look-guards"]);
+    expect(mounted.map((m) => m.kind).sort()).toEqual(["flag", "guard", "look-flags", "look-guards", "set-diorama", "set-flags"]);
     expect(mounted.every((m) => m.color === "#2e86c1" && !m.disposed)).toBe(true);
   });
 
@@ -46,10 +46,10 @@ describe("the shop's live pictures", () => {
     await shop.open();
     document.querySelector<HTMLElement>("[data-shop-claim]")?.click();
     // The confirm step has no pictures: all are stopped, none started.
-    expect(mounted).toHaveLength(4);
+    expect(mounted).toHaveLength(6);
     expect(mounted.every((m) => m.disposed)).toBe(true);
     document.querySelector<HTMLElement>("[data-shop-back]")?.click();
-    expect(mounted).toHaveLength(8);
+    expect(mounted).toHaveLength(12);
     document.querySelector<HTMLElement>("[data-shop-close]")?.click();
     expect(mounted.every((m) => m.disposed)).toBe(true);
   });

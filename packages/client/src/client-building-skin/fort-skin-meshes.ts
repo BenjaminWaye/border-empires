@@ -23,22 +23,22 @@ const VOID_LEGION_TIERS: Readonly<Record<FortTier, TierLook>> = {
   PALISADE: {
     wall: { color: "#1c1a18", roughness: 0.7, metalness: 0.3 },
     tower: { color: "#24211e", roughness: 0.66, metalness: 0.35 },
-    light: VOID_LEGION_CYAN, strength: 1.4, halo: 0.35
+    light: VOID_LEGION_CYAN, strength: 1.1, halo: 0.35
   },
   FORT: {
     wall: { color: "#15181d", roughness: 0.38, metalness: 0.8 },
     tower: { color: "#1d2129", roughness: 0.28, metalness: 0.88 },
-    light: VOID_LEGION_CYAN, strength: 2.4, halo: 0.55
+    light: VOID_LEGION_CYAN, strength: 1.8, halo: 0.6
   },
   TITANIUM_BASTION: {
     wall: { color: "#39424d", roughness: 0.3, metalness: 0.9 },
     tower: { color: "#4a5561", roughness: 0.24, metalness: 0.92 },
-    light: VOID_LEGION_CYAN, strength: 2.6, halo: 0.6
+    light: VOID_LEGION_CYAN, strength: 2.0, halo: 0.6
   },
   THUNDER_BASTION: {
     wall: { color: "#0b0c10", roughness: 0.26, metalness: 0.9 },
     tower: { color: "#12141a", roughness: 0.2, metalness: 0.94 },
-    light: VOID_LEGION_CORE, strength: 3.2, halo: 0.8
+    light: VOID_LEGION_CORE, strength: 2.6, halo: 0.8
   }
 };
 

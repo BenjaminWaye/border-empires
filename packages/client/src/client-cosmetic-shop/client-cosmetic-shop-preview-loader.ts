@@ -17,5 +17,9 @@ export const loadShopPreview = (kind: ShopLivePreview): Promise<ShopPreviewMount
       return import("./client-cosmetic-shop-flag-preview.js").then(
         (m) => (slot, color) => m.mountFlagPreview(slot, color, ["flag-aether-circuit", "flag-warp-chevron"])
       );
+    case "set-diorama":
+      return import("./client-cosmetic-shop-set-preview.js").then((m) => (slot, color) => m.mountSetPreview(slot, color));
+    case "set-flags":
+      return import("./client-cosmetic-shop-flag-preview.js").then((m) => (slot, color) => m.mountFlagPreview(slot, color, ["default", "flag-void-legion"]));
   }
 };

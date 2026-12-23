@@ -70,7 +70,7 @@ const towerBoxes = (d: FortDimensions): SkinBox[] => {
     { size: [S * 1.06, 0.007, S * 1.06], at: [0, top - 0.074, 0], shade: 0, glow: 1 },
     { size: [S * 1.12, 0.034, S * 1.12], at: [0, -top + 0.017, 0], shade: FOOT },
     // A lit beacon cap on the crown.
-    { size: [S * 0.32, 0.018, S * 0.32], at: [0, top + 0.009, 0], shade: 0, glow: 1.2 }
+    { size: [S * 0.22, 0.014, S * 0.22], at: [0, top + 0.007, 0], shade: 0, glow: 0.5 }
   ];
   // A tall light slit down the middle of each face.
   for (const [x, z, sx, sz] of [[S / 2, 0, 0.01, 0.012], [-S / 2, 0, 0.01, 0.012], [0, S / 2, 0.012, 0.01], [0, -S / 2, 0.012, 0.01]] as const) {
