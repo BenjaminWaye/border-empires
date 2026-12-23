@@ -37,16 +37,8 @@ describe("createMarineMaterial", () => {
     expect(shader.fragmentShader).toContain("radiance *= vSurfaceMask.x;");
   });
 
-  it("gives each waystation look its own program, restyling only the dark kit and keeping the mask's metal", () => {
+  it("gives the chrome look its own program, restyling only the dark kit and keeping the mask's metal", () => {
     const envMap = new Texture();
-    const voidPlate = createMarineMaterialFor("voidPlate", envMap);
-    // Matte: reflects nothing, so it needs no environment map.
-    expect(voidPlate.envMap).toBeNull();
-    const voidShader = compile(voidPlate);
-    expect(voidShader.vertexShader).not.toContain("attribute vec3 _mask;");
-    expect(voidShader.vertexShader).toContain("vLookRest = position;");
-    expect(voidShader.fragmentShader).toContain("gLookKit = gLookPaint");
-    expect(voidShader.fragmentShader).toContain("totalEmissiveRadiance += vec3(0.22, 0.78, 1.0) * 1.8 * gLookLights;");
     const chrome = createMarineMaterialFor("chromeTitan", envMap);
     expect(chrome.envMap).toBe(envMap);
     const chromeShader = compile(chrome);
@@ -55,8 +47,23 @@ describe("createMarineMaterial", () => {
     const fragment = chromeShader.fragmentShader;
     expect(fragment.indexOf("gLookKit = gLookPaint")).toBeLessThan(fragment.indexOf("vSurfaceMask.x);"));
     expect(fragment).toContain("float lookReflects = clamp(vSurfaceMask.x + gLookKit");
-    const keys = new Set([voidPlate, chrome, createMarineMaterialFor("heavy"), createMarineMaterialFor("chrome")].map((m) => m.customProgramCacheKey()));
-    expect(keys.size).toBe(4);
+    const keys = new Set([chrome, createMarineMaterialFor("heavy"), createMarineMaterialFor("chrome")].map((m) => m.customProgramCacheKey()));
+    expect(keys.size).toBe(3);
+  });
+
+  // The Void Legion is its own bake (bake-popup-marine-void-legion-model.py):
+  // its black plate is the mask's bare metal and its lights the mask's glow,
+  // so it wears the plain masked material, no look patch.
+  it("dresses the Void Legion in its own bake's masked material", () => {
+    const envMap = new Texture();
+    for (const model of ["voidPlate", "voidPlateTitan"] as const) {
+      const material = createMarineMaterialFor(model, envMap);
+      expect(material.envMap).toBe(envMap);
+      const shader = compile(material);
+      expect(shader.vertexShader).toContain("attribute vec3 _mask;");
+      expect(shader.fragmentShader).toContain("totalEmissiveRadiance += vColor.rgb");
+      expect(shader.fragmentShader).not.toContain("gLook");
+    }
   });
 
   it("leaves the bake's own materials unchanged", () => {

@@ -412,16 +412,54 @@ catalogue entries carry `waystationDrop: true`).
   |---|---|---|
   | Crests | The HUD emblem and the muster flag atlas, stitched in pale thread, before the Prism crests in the atlas (`client-house-crest-aether-art.ts`) | The same emblem; drawn in white on your own besieged pennant |
   | Standards | Cloth livery designs 2 (Aether circuit: narrower side bands and a glowing cyan circuit trace along the hem) and 3 (Warp chevron: a chrome chevron with a sweeping glint, silver trim), in `muster-banner-waystation-designs.ts`. No regalia, and no more of the owner colour hidden than the standard livery | A trace or chevron mark on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
-  | Ancillaries | New model keys `voidPlate`, `voidPlateTitan`, `chrome`, `chromeTitan`, baked from the existing standard and heavy models: only the dark kit is restyled, in `popup-marine-look.ts` (matte black with aether seams and visor, or polished chrome). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
+  | Ancillaries | Model keys `voidPlate`, `voidPlateTitan` (the Void Legion, models of their own, below) and `chrome`, `chromeTitan` (the standard and heavy bakes with only the dark kit restyled as polished chrome in `popup-marine-look.ts`). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
 
 - **In the shop.** An "Aether-age looks" section (`client-cosmetic-shop-looks.ts`)
   with one live picture of the two standards and one of the two soldiers, then
   a tile per look, bought through the same confirm and checkout as crests.
   Settings → Account lists every owned look in its slot.
-- **Known gaps.** On the heavy armour Void plate differs only a little from the
-  plain heavy kit. The two live pictures have no still fallback without WebGL.
+- **Known gaps.** The two live pictures have no still fallback without WebGL.
 - **Not a loot box.** Nothing random is ever sold: the random drop is free,
   and a bought look is always the look you chose.
+
+### The Void Legion (Void plate)
+
+The Void plate look is a soldier of its own (2026-12-23, owner request: the
+recoloured standard marine was too subtle): a Void Legion trooper in matte
+black plate lit by aether-cyan (#5fd8ff) seams, with an angular helmet whose
+V-shaped visor slit glows, a swept-back crest, sloped pauldrons with an
+aether rim and a swept-back fin, a backpack emitter ring with two radiator
+vanes, bracers and greaves with light seams, and an energy rifle ringed by
+three glowing coils. No gold. The House colour is on the breastplate, the
+pauldrons and their fins, the crest and the thigh plates.
+
+- Models: `packages/client/public/models/popup-marine-void-legion-24bone.glb`
+  (about 6,800 triangles, 0.65 MB) and, for a House with a Titanium Weapons
+  Factory, `popup-marine-void-legion-titan-24bone.glb` (about 6,400
+  triangles, 1.4 MB). The titanium one is built on the heavy armour and keeps
+  its bulk and bare titanium edging, so a rival still reads the factory.
+- Built by `packages/client/scripts/bake-popup-marine-void-legion-model.py`
+  (`--titan` for the second): a faceted kit (`void_legion_parts.py`,
+  `void_legion_kit.py`) built onto the checked-in standard marine or heavy
+  armour, every piece rigid on one bone, the base's rifle cut at the fist and
+  replaced. `splice_marine_mesh.py` puts the new mesh into the base `.glb`,
+  so the rig and clips are the base's, unchanged: no retarget, and the asset
+  test checks the clips match the base exactly.
+- Not a Meshy sculpt: Meshy refused new tasks on the owner's plan when this
+  was made, so no Meshy credits were used. A Meshy sculpt can replace it
+  later through the Lancet guard's pipeline.
+- Same height, hit area, clips and soldier count as the standard marine. The
+  black plate is the surface mask's bare metal and the lights its glow, so the
+  marine shader needed nothing new.
+- Known flaws at close range: the rigid pauldrons, bracers and thigh plates
+  cut into the body a little at the extremes of the run and kneel; the left
+  hand is the standard marine's.
+- Lore reviewed; no canon change.
+
+Review story: `Map/Combat/Popup Marines/Void Legion` (beside the standard
+marine, the Lancet guard and the heavy armour).
+
+![The Void Legion beside the standard marine, the old Void plate and the Lancet guard](design/cosmetics/ancillaries-void-legion.png)
 
 ## Ownership and selection
 

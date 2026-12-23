@@ -59,12 +59,21 @@ export const LANCET_TITAN_POPUP_MARINE_MODEL_URL = "/models/popup-marine-lancet-
 // rifle on a Meshy sculpt of a riveted-steel garrison trooper, built by
 // packages/client/scripts/bake-popup-marine-planetary-defense-model.py.
 export const PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL = "/models/popup-marine-planetary-defense-24bone.glb";
+// The Void Legion: the waystation "ancillaries-void-plate" look -- black
+// plate lit by aether seams, an angular visored helmet, finned pauldrons, a
+// backpack emitter and an energy rifle, built onto the standard marine (and,
+// for a House with a Titanium Weapons Factory, onto the heavy armour) by
+// packages/client/scripts/bake-popup-marine-void-legion-model.py.
+export const VOID_LEGION_POPUP_MARINE_MODEL_URL = "/models/popup-marine-void-legion-24bone.glb";
+export const VOID_LEGION_TITAN_POPUP_MARINE_MODEL_URL = "/models/popup-marine-void-legion-titan-24bone.glb";
 const MODEL_URL_BY_BAKE: Record<MarineBakeKey, string> = {
   standard: ACTIVE_POPUP_MARINE_MODEL_URL,
   heavy: HEAVY_POPUP_MARINE_MODEL_URL,
   lancet: LANCET_POPUP_MARINE_MODEL_URL,
   lancetTitan: LANCET_TITAN_POPUP_MARINE_MODEL_URL,
-  planetaryDefense: PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL
+  planetaryDefense: PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL,
+  voidPlate: VOID_LEGION_POPUP_MARINE_MODEL_URL,
+  voidPlateTitan: VOID_LEGION_TITAN_POPUP_MARINE_MODEL_URL
 };
 
 // Kept only as documented, easy revert targets: models this file used before

@@ -36,7 +36,7 @@ export const WAYSTATION_LOOK_COSMETICS = [
     slot: "ancillaries",
     waystationDrop: true,
     label: "Void plate",
-    description: "House ancillaries in matte black void plate with aether-blue visor lights."
+    description: "House ancillaries as Void Legion troopers: matte black plate, aether-cyan visor and lights, energy rifles."
   },
   {
     id: "ancillaries-chrome",

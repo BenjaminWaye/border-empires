@@ -42,20 +42,21 @@ export type SquadGear = Partial<Record<WeaponsFactoryKind, boolean>> & { skin?: 
 /** The soldier models a squad can wear: the standard marine, the heavy
  * armour of an empire running a Titanium Weapons Factory, the paid Lancet
  * guard look, that guard in titanium plate, the Planetary Defense sentry,
- * and the two waystation looks (Void plate, Chrome vanguard), each on the
- * standard marine and on the heavy armour. The waystation looks bake no
- * model of their own: they are the standard or heavy bake in another
- * material (marineModelBake, marineModelLook; popup-marine-look.ts). */
+ * and the two waystation looks, each also in titanium plate: the Void Legion
+ * (its own bake, popup-marine-void-legion-24bone.glb) and the Chrome
+ * vanguard, which bakes no model of its own: it is the standard or heavy
+ * bake in another material (marineModelBake, marineModelLook;
+ * popup-marine-look.ts). */
 export const MARINE_MODEL_KEYS = [
   "standard", "heavy", "lancet", "lancetTitan", "planetaryDefense", "voidPlate", "voidPlateTitan", "chrome", "chromeTitan"
 ] as const;
 export type MarineModelKey = (typeof MARINE_MODEL_KEYS)[number];
 
 /** The baked models; every other model key wears one of these. */
-export type MarineBakeKey = Exclude<MarineModelKey, "voidPlate" | "voidPlateTitan" | "chrome" | "chromeTitan">;
+export type MarineBakeKey = Exclude<MarineModelKey, "chrome" | "chromeTitan">;
 
-/** A waystation ancillaries look: a material over the standard or heavy bake. */
-export type MarineLook = "voidPlate" | "chrome";
+/** A waystation ancillaries look worn as a material over the standard or heavy bake. */
+export type MarineLook = "chrome";
 
 const BAKE_BY_MODEL: Record<MarineModelKey, MarineBakeKey> = {
   standard: "standard",
@@ -63,8 +64,8 @@ const BAKE_BY_MODEL: Record<MarineModelKey, MarineBakeKey> = {
   lancet: "lancet",
   lancetTitan: "lancetTitan",
   planetaryDefense: "planetaryDefense",
-  voidPlate: "standard",
-  voidPlateTitan: "heavy",
+  voidPlate: "voidPlate",
+  voidPlateTitan: "voidPlateTitan",
   chrome: "standard",
   chromeTitan: "heavy"
 };
@@ -73,11 +74,8 @@ const BAKE_BY_MODEL: Record<MarineModelKey, MarineBakeKey> = {
 export const marineModelBake = (model: MarineModelKey): MarineBakeKey => BAKE_BY_MODEL[model];
 
 /** The material look a model key wears over its bake, or undefined for the bake's own. */
-export const marineModelLook = (model: MarineModelKey): MarineLook | undefined => {
-  if (model === "voidPlate" || model === "voidPlateTitan") return "voidPlate";
-  if (model === "chrome" || model === "chromeTitan") return "chrome";
-  return undefined;
-};
+export const marineModelLook = (model: MarineModelKey): MarineLook | undefined =>
+  model === "chrome" || model === "chromeTitan" ? "chrome" : undefined;
 
 /** One empty slot per model, for the overlays that pool soldiers by model.
  * Each look gets its own pool, so its material never touches another

@@ -18,12 +18,8 @@ import { MeshStandardMaterial, type Texture } from "three";
 import { applyBuildingEnvMap } from "../client-map-3d-building-envmap/client-map-3d-building-envmap.js";
 import { marineModelLook, marineModelSurfaceMasked, type MarineLook, type MarineModelKey } from "./popup-marine-gear.js";
 import {
-  MARINE_LOOK_VERTEX_BODY,
-  MARINE_LOOK_VERTEX_DECLARATIONS,
   marineLookColorPatch,
-  marineLookEmissivePatch,
   marineLookFragmentDeclarations,
-  marineLookGlowColor,
   marineLookMetalnessPatch,
   marineLookReflectionShare,
   marineLookReflects,
@@ -50,21 +46,19 @@ const after = (chunk: string, ...lines: string[]): [string, string] => [
 
 /** Patches the shader for a bake's surface mask (`masked`) and/or a waystation look. */
 const applySurfacePatch = (material: MeshStandardMaterial, masked: boolean, look: MarineLook | undefined): void => {
-  const glow = marineLookGlowColor(look);
   const vertex: [string, string][] = [
     after(
       "common",
       masked ? `attribute vec3 ${MARINE_SURFACE_MASK_ATTRIBUTE};` : "",
-      "varying vec3 vSurfaceMask;",
-      look ? MARINE_LOOK_VERTEX_DECLARATIONS : ""
+      "varying vec3 vSurfaceMask;"
     ),
-    after("begin_vertex", `vSurfaceMask = ${masked ? MARINE_SURFACE_MASK_ATTRIBUTE : "vec3(0.0)"};`, look ? MARINE_LOOK_VERTEX_BODY : "")
+    after("begin_vertex", `vSurfaceMask = ${masked ? MARINE_SURFACE_MASK_ATTRIBUTE : "vec3(0.0)"};`)
   ];
   const fragment: [string, string][] = [
     after("common", "varying vec3 vSurfaceMask;", look ? marineLookFragmentDeclarations() : ""),
     after(
       "color_fragment",
-      look ? marineLookColorPatch(look, masked) : "",
+      look ? marineLookColorPatch(look) : "",
       `diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * mix(vec3(1.0), diffuse, ${TEAM_TINT_IN_METAL.toFixed(2)}), vSurfaceMask.x);`
     ),
     after(
@@ -77,11 +71,7 @@ const applySurfacePatch = (material: MeshStandardMaterial, masked: boolean, look
       look ? marineLookRoughnessPatch(look) : "",
       `roughnessFactor = mix(roughnessFactor, ${METAL_ROUGHNESS.toFixed(2)}, vSurfaceMask.x);`
     ),
-    after(
-      "emissivemap_fragment",
-      look ? marineLookEmissivePatch(look) : "",
-      `totalEmissiveRadiance += ${glow} * ${GLOW_STRENGTH.toFixed(2)} * vSurfaceMask.y;`
-    ),
+    after("emissivemap_fragment", `totalEmissiveRadiance += vColor.rgb * ${GLOW_STRENGTH.toFixed(2)} * vSurfaceMask.y;`),
     // Environment light only on the bare metal (and a reflective look's kit), not the painted plates.
     look
       ? after("lights_fragment_maps", `float lookReflects = ${marineLookReflectionShare(look)};`, "iblIrradiance *= lookReflects;", "radiance *= lookReflects;")

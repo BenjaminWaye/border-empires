@@ -27,7 +27,9 @@ const MODELS = [
   "popup-marine-heavy-24bone.glb",
   "popup-marine-lancet-24bone.glb",
   "popup-marine-lancet-titan-24bone.glb",
-  "popup-marine-planetary-defense-24bone.glb"
+  "popup-marine-planetary-defense-24bone.glb",
+  "popup-marine-void-legion-24bone.glb",
+  "popup-marine-void-legion-titan-24bone.glb"
 ] as const;
 
 // The height the bake script normalises the rig to (TARGET_HEIGHT there).
@@ -167,7 +169,12 @@ describe("popup-marine-planetary-defense-24bone.glb surface", () => {
 
 // Both sculpts came out of Meshy's A-pose with empty hands, so both bakes
 // graft the standard marine's rifle on and retarget its clips.
-describe.each(["popup-marine-heavy-24bone.glb", "popup-marine-planetary-defense-24bone.glb"])("%s rifle and clips", (file) => {
+describe.each([
+  "popup-marine-heavy-24bone.glb",
+  "popup-marine-planetary-defense-24bone.glb",
+  "popup-marine-void-legion-24bone.glb",
+  "popup-marine-void-legion-titan-24bone.glb"
+])("%s rifle and clips", (file) => {
   it("holds a rifle in its right hand, reaching well past the gauntlet", async () => {
     const skinned = skinnedMeshOf(await parseModel(file));
     const geometry = skinned.geometry;
@@ -214,6 +221,48 @@ describe.each(["popup-marine-heavy-24bone.glb", "popup-marine-planetary-defense-
       const ratio = (await headHeight(file, clipName, t)) / (await headHeight("popup-marine-titan-24bone.glb", clipName, t));
       expect(ratio, `${clipName} @ ${t}s`).toBeGreaterThan(0.94);
       expect(ratio, `${clipName} @ ${t}s`).toBeLessThan(1.08);
+    }
+  });
+});
+
+// The Void Legion (bake-popup-marine-void-legion-model.py): a kit built onto
+// the standard marine and the heavy armour, spliced into their .glb files so
+// their rigs and clips are kept as they are.
+describe.each([
+  ["popup-marine-void-legion-24bone.glb", "popup-marine-titan-24bone.glb"],
+  ["popup-marine-void-legion-titan-24bone.glb", "popup-marine-heavy-24bone.glb"]
+])("%s surface and rig", (file, base) => {
+  const shares = (gltf: GLTF): { metal: number; glow: number; plate: number } => {
+    const geometry = skinnedMeshOf(gltf).geometry;
+    const mask = geometry.getAttribute(MARINE_SURFACE_MASK_ATTRIBUTE);
+    const color = geometry.getAttribute("color");
+    let metal = 0;
+    let glow = 0;
+    let plate = 0;
+    for (let i = 0; i < mask.count; i++) {
+      if (mask.getX(i) > 0.5) metal++;
+      else if (mask.getY(i) > 0.5) glow++;
+      else if (color.getX(i) > 0.8) plate++;
+    }
+    return { metal: metal / mask.count, glow: glow / mask.count, plate: plate / mask.count };
+  };
+
+  it("is mostly black plate, with aether lights and House-colour plates", async () => {
+    const { metal, glow, plate } = shares(await parseModel(file));
+    expect(metal).toBeGreaterThan(0.5);
+    expect(glow).toBeGreaterThan(0.005);
+    expect(plate).toBeGreaterThan(0.01);
+  });
+
+  it("keeps its base's skeleton and clips exactly", async () => {
+    const [own, original] = await Promise.all([parseModel(file), parseModel(base)]);
+    const bones = (gltf: GLTF): string[] => skinnedMeshOf(gltf).skeleton.bones.map((b) => b.name);
+    expect(bones(own)).toEqual(bones(original));
+    for (const clip of own.animations) {
+      const source = original.animations.find((c) => c.name === clip.name)!;
+      expect(source, clip.name).toBeDefined();
+      expect(clip.tracks.map((t) => t.name)).toEqual(source.tracks.map((t) => t.name));
+      clip.tracks.forEach((track, i) => expect(Array.from(track.values)).toEqual(Array.from(source.tracks[i]!.values)));
     }
   });
 });

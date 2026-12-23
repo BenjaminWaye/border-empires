@@ -56,6 +56,7 @@ import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warn
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 import { WAYSTATION_LOOKS_ENTRY } from "./client-changelog-waystation-looks.js";
+import { VOID_LEGION_SOLDIER_ENTRY } from "./client-changelog-void-legion-soldier.js";
 import { CREST_INSIGNIA_ENTRY } from "./client-changelog-crest-insignia.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
@@ -118,4 +119,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   GILDED_CRESTS_ENTRY,
   WAYSTATION_LOOKS_ENTRY,
   CREST_INSIGNIA_ENTRY,
+  VOID_LEGION_SOLDIER_ENTRY,
 ];
