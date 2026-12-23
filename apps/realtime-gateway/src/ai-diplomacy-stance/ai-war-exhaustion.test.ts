@@ -5,7 +5,7 @@ import { manpowerPerBatch, nextManpowerRefillAtMs } from "@border-empires/shared
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
 import { computeAiDiplomacyStance, type AiDiplomacyStanceInput } from "./ai-diplomacy-stance.js";
-import { buildAiDiplomacyStanceInput, hasOtherExpansionInTiles } from "./ai-diplomacy-stance-input.js";
+import { buildAiDiplomacyStanceInput, GROWTH_ROOM_TILES, hasOtherExpansionInTiles } from "./ai-diplomacy-stance-input.js";
 import { REFILL_SOON_MS, warExhaustion, type WarExhaustionInput } from "./ai-war-exhaustion.js";
 
 const spent: WarExhaustionInput = { manpower: 50, manpowerCap: 1000, musterManpower: 0 };
@@ -49,7 +49,7 @@ describe("warExhaustion", () => {
 
 const stanceInput = (ai: Partial<AiDiplomacyStanceInput["ai"]>, requester: Partial<AiDiplomacyStanceInput["requester"]> = {}): AiDiplomacyStanceInput => ({
   aiName: "Milo",
-  ai: { ...spent, score: 100, foodStock: 500, foodNetPerMinute: 5, ...ai },
+  ai: { ...spent, score: 100, ...ai },
   requester: { score: 100, manpowerCap: 1000, ...requester },
   bordersTouch: true,
   requesterBrokeTruceWithAi: false
@@ -69,10 +69,6 @@ describe("computeAiDiplomacyStance exhaustion gates", () => {
     expect(computeAiDiplomacyStance(stanceInput({ hasOtherExpansion: false }, { fightingStrength: 800 })).kind).toBe("WARY");
   });
 
-  it("still seeks peace when starving, whatever the army state", () => {
-    expect(computeAiDiplomacyStance(stanceInput({ hasOtherExpansion: false, foodStock: 0, foodNetPerMinute: -1 }, { fightingStrength: 20 })).kind).toBe("SEEKING_PEACE");
-  });
-
   it("still seeks peace when genuinely spent against a strong rival with room to grow", () => {
     expect(computeAiDiplomacyStance(stanceInput({ hasOtherExpansion: true }, { fightingStrength: 800 })).kind).toBe("SEEKING_PEACE");
   });
@@ -82,8 +78,19 @@ type Tile = PlayerSubscriptionSnapshot["tiles"][number];
 const tile = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...extra });
 
 describe("hasOtherExpansionInTiles", () => {
-  it("finds neutral land inside the AI's reach next to its territory, diagonals included", () => {
-    expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1" })], "ai-1")).toBe(true);
+  // A column of AI land at x=5, so each row has its own neighbour at x=6.
+  const column = (length: number): Tile[] => Array.from({ length }, (_, y) => tile(5, y + 5, { ownerId: "ai-1" }));
+  const beside = (length: number, extra: Partial<Tile>): Tile[] => Array.from({ length }, (_, y) => tile(6, y + 5, extra));
+
+  it("needs several plain tiles in reach to call it room to grow", () => {
+    const few = GROWTH_ROOM_TILES - 1;
+    expect(hasOtherExpansionInTiles([...column(few), ...beside(few, { reachOwnerId: "ai-1" })], "ai-1")).toBe(false);
+    expect(hasOtherExpansionInTiles([...column(few + 1), ...beside(few + 1, { reachOwnerId: "ai-1" })], "ai-1")).toBe(true);
+  });
+
+  it("counts one free town or resource in reach as room, diagonals included", () => {
+    expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1", resource: "FARM" })], "ai-1")).toBe(true);
+    expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(6, 6, { reachOwnerId: "ai-1", townJson: "{}" })], "ai-1")).toBe(true);
   });
 
   it("ignores neutral land outside its reach, water and rival ground", () => {
@@ -95,8 +102,9 @@ describe("hasOtherExpansionInTiles", () => {
     ], "ai-1")).toBe(false);
   });
 
-  it("counts barbarian ground as room to grow", () => {
-    expect(hasOtherExpansionInTiles([tile(5, 5, { ownerId: "ai-1" }), tile(5, 6, { ownerId: "barbarian-1" })], "ai-1")).toBe(true);
+  it("counts barbarian ground like plain land: a stray tile is not room, a camp is", () => {
+    expect(hasOtherExpansionInTiles([...column(1), ...beside(1, { ownerId: "barbarian-1" })], "ai-1")).toBe(false);
+    expect(hasOtherExpansionInTiles([...column(GROWTH_ROOM_TILES), ...beside(GROWTH_ROOM_TILES, { ownerId: "barbarian-1" })], "ai-1")).toBe(true);
   });
 
   it("is unknown, not boxed in, when a neutral neighbour carries no terrain", () => {

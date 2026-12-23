@@ -9,7 +9,12 @@
 // exhausted and accepted almost every truce. Mustered manpower now counts as
 // the AI's own fighting strength. Whether a spent army actually seeks peace
 // with this rival is decided in ai-war-exhaustion.ts.
+//
+// Hunger is no reason for peace (owner, 2026-12-23): a FOOD shortage makes the
+// newest food users dormant but doesn't spend the army, and the planner
+// already goes after a rival's farmland when food is short.
 
+import type { AiFrontState } from "./ai-last-front.js";
 import { warExhaustion, type RivalStrength, type WarExhaustionInput } from "./ai-war-exhaustion.js";
 
 export type AiDiplomacyStanceKind = "DISTRUSTFUL" | "SEEKING_PEACE" | "OUTMATCHED" | "WINNING" | "INDIFFERENT" | "WARY";
@@ -19,10 +24,6 @@ export type AiDiplomacyStanceInput = {
   ai: WarExhaustionInput & {
     /** Leaderboard score; undefined when the snapshot carried no self entry. */
     score: number | undefined;
-    foodSlotDeficit?: number;
-    foodStock: number;
-    /** Production minus upkeep, per minute. */
-    foodNetPerMinute: number;
   };
   requester: RivalStrength & {
     score: number | undefined;
@@ -34,6 +35,8 @@ export type AiDiplomacyStanceInput = {
   requesterLandWorthTaking?: boolean;
   /** The AI's army covers its current wars plus one more (ai-war-fronts.ts); undefined = unknown, treated as yes. */
   aiCanOpenFront?: boolean;
+  /** Whether a truce with the requester would close the AI's last open front (ai-last-front.ts). */
+  front: AiFrontState;
   /** The requester broke a truce with this AI earlier this season. */
   requesterBrokeTruceWithAi: boolean;
 };
@@ -46,8 +49,6 @@ export type AiDiplomacyStance = {
   acceptsAlliance: boolean;
 };
 
-/** Food lasting less than this many minutes at the current deficit reads as a food crisis. */
-export const FOOD_CRISIS_MINUTES = 10;
 /** One side counts as clearly stronger once its strength is this multiple of the other's. */
 export const DOMINANCE_RATIO = 1.25;
 
@@ -82,14 +83,10 @@ export const computeAiDiplomacyStance = (input: AiDiplomacyStanceInput): AiDiplo
   const requesterRatio = aiStrength && requesterStrength ? requesterStrength / aiStrength : 1;
 
   const exhausted = warExhaustion(input.ai, input.requester, input.bordersTouch) === "EXHAUSTED";
-  const starving = input.ai.foodSlotDeficit !== undefined ? input.ai.foodSlotDeficit > 0 :
-    input.ai.foodStock <= 0
-      ? input.ai.foodNetPerMinute < 0
-      : input.ai.foodNetPerMinute < 0 && input.ai.foodStock / -input.ai.foodNetPerMinute < FOOD_CRISIS_MINUTES;
-  if (exhausted || starving) {
+  if (exhausted) {
     return {
       kind: "SEEKING_PEACE",
-      reason: exhausted ? `${name} is looking for peace: their armies are spent.` : `${name} is looking for peace: their food is running out.`,
+      reason: `${name} is looking for peace: their armies are spent.`,
       acceptsTruce: true,
       // A desperate AI only binds itself to someone at least as strong.
       acceptsAlliance: requesterRatio >= 1

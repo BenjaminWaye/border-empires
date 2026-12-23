@@ -7,7 +7,7 @@ import { bordersTouchInTiles, musterManpowerFromTiles } from "./ai-diplomacy-sta
 
 const baseInput = (overrides: Partial<AiDiplomacyStanceInput> = {}, ai: Partial<AiDiplomacyStanceInput["ai"]> = {}): AiDiplomacyStanceInput => ({
   aiName: "Milo",
-  ai: { manpower: 800, manpowerCap: 1000, musterManpower: 0, score: 100, foodStock: 500, foodNetPerMinute: 5, ...ai },
+  ai: { manpower: 800, manpowerCap: 1000, musterManpower: 0, score: 100, ...ai },
   requester: { score: 100, manpowerCap: 1000 },
   bordersTouch: true,
   requesterBrokeTruceWithAi: false,
@@ -50,16 +50,6 @@ describe("computeAiDiplomacyStance", () => {
     expect(computeAiDiplomacyStance(baseInput({}, { manpower: 50, musterManpower: 600 })).kind).toBe("WARY");
   });
 
-  it("seeks peace when its food will run out within minutes", () => {
-    const stance = computeAiDiplomacyStance(baseInput({}, { foodStock: 20, foodNetPerMinute: -5 }));
-    expect(stance).toEqual(expect.objectContaining({ kind: "SEEKING_PEACE", acceptsTruce: true }));
-    expect(stance.reason).toContain("food");
-  });
-
-  it("uses current FOOD capacity ahead of retired stockpile projections", () => {
-    expect(computeAiDiplomacyStance(baseInput({}, { foodSlotDeficit: 1, foodStock: 10000 })).kind).toBe("SEEKING_PEACE");
-    expect(computeAiDiplomacyStance(baseInput({}, { foodSlotDeficit: 0, foodStock: 0, foodNetPerMinute: -100 })).kind).toBe("WARY");
-  });
   it("only allies with a desperate AI's equal or better", () => {
     const spent = { manpower: 0 };
     expect(computeAiDiplomacyStance(baseInput({ requester: { score: 100, manpowerCap: 1000 } }, spent)).acceptsAlliance).toBe(true);
