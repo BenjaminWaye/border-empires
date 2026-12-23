@@ -56,7 +56,7 @@ import {
 } from "@border-empires/shared";
 
 import type { AutomationPlannerTile } from "./automation-command-planner-types.js";
-import { choosePalisadeRemoval } from "./build/palisade-removal.js";
+import { choosePalisadeRemoval, type PalisadeRemovalOptions } from "./build/palisade-removal.js";
 import {
   chooseManuallyDisabledToReenable,
   chooseSurplusProducerToDisable,
@@ -417,8 +417,8 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
   resourceSlotHeadroom: ResourceSlotHeadroom | undefined = undefined,
   /** Lazily: would a Relay Beacon site exist with one more FOOD slot? */
   beaconWaitingOnFood: (() => boolean) | undefined = undefined,
-  /** A removal can start now (needs a free development slot). */
-  canRemovePalisade = false
+  /** Omitted: Palisades are left alone. */
+  palisadeRemoval: PalisadeRemovalOptions | undefined = undefined
 ): { reliefTarget: FoodSlotReliefPlan | undefined; exhausted: boolean; reenableTarget: FoodSlotReenableTarget | undefined } => {
   const demand = foodSlotDemand ?? 0;
   const supply = foodSlotSupply ?? 0;
@@ -446,7 +446,12 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
       (reenable.beacons || reenable.consumers
         ? chooseManuallyDisabledToReenable(ownedTiles, playerId, reenable, resourceSlotHeadroom, Date.now())
         : undefined);
-    return { reliefTarget: undefined, exhausted, reenableTarget };
+    // One free slot isn't enough to switch a consumer back on (see above), so
+    // while one waits, stale Palisades keep going until it is.
+    const consumerWaits = palisadeRemoval !== undefined && !reenableTarget && supply - demand === 1 &&
+      chooseManuallyDisabledToReenable(ownedTiles, playerId, { beacons: false, consumers: true }, resourceSlotHeadroom, Date.now()) !== undefined;
+    const stale = consumerWaits ? choosePalisadeRemoval(ownedTiles, playerId, tilesByKey, palisadeRemoval) : undefined;
+    return { reliefTarget: stale?.kind === "remove" ? { x: stale.x, y: stale.y, kind: "remove_palisade" } : undefined, exhausted, reenableTarget };
   }
   // Expansion first. Free relief (gives up nothing that is producing) is
   // always allowed, including at exactly-full FOOD. Costly relief only runs in
@@ -461,13 +466,13 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
   const beacon = surplus ? undefined : lowValueBeaconCandidate(ownedTiles, playerId, tilesByKey);
   const consumers = surplus || beacon?.free ? undefined : foodConsumerCandidates(ownedTiles, playerId, foodDormantEconomicStructureKeys);
   const freeRelief = surplus ?? (beacon?.free ? beacon.plan : undefined) ?? consumers?.dormant;
-  const palisade = freeRelief ? undefined : choosePalisadeRemoval(ownedTiles, playerId, tilesByKey);
-  // Its slot is already on the way: switch nothing off meanwhile.
-  if (palisade?.kind === "removing") return { reliefTarget: undefined, exhausted, reenableTarget: undefined };
+  const palisade = freeRelief || !palisadeRemoval ? undefined : choosePalisadeRemoval(ownedTiles, playerId, tilesByKey, palisadeRemoval);
+  // Its slot is on the way: switch nothing off meanwhile.
+  if (palisade?.kind === "wait") return { reliefTarget: undefined, exhausted, reenableTarget: undefined };
   const inDeficit = forceRelief || supply < demand;
   const reliefTarget =
     freeRelief ??
-    (palisade && canRemovePalisade ? { x: palisade.x, y: palisade.y, kind: "remove_palisade" as const } : undefined) ??
+    (palisade ? { x: palisade.x, y: palisade.y, kind: "remove_palisade" as const } : undefined) ??
     (inDeficit || beaconWaitingOnFood?.() === true
       ? consumers?.any ?? beacon?.plan ?? chooseTownToAbandon(ownedTiles, playerId)
       : undefined);

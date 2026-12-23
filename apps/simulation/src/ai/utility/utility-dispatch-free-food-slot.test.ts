@@ -103,6 +103,8 @@ describe("runUtilityPolicy FREE_FOOD_SLOT dispatch", () => {
   it("takes a stale Palisade down with REMOVE_STRUCTURE, as it can't be switched off", () => {
     const result = runUtilityPolicy(buildState({ foodSlotReliefTarget: { x: 9, y: 2, kind: "remove_palisade" } }));
     expect(result.command).toMatchObject({ type: "REMOVE_STRUCTURE", payloadJson: JSON.stringify({ x: 9, y: 2 }) });
+    const atOneFree = runUtilityPolicy(buildState({ foodSlotsExhausted: false, foodSlotReliefTarget: { x: 9, y: 2, kind: "remove_palisade" } }));
+    expect(atOneFree.command?.type).toBe("REMOVE_STRUCTURE");
   });
 
   it("produces no command when there's no relief target and no reenable target", () => {

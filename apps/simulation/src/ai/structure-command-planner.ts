@@ -432,7 +432,7 @@ export const chooseBestFortBuild = (
     if (tile.ownerId !== player.id || tile.ownershipState !== "SETTLED" || tile.terrain !== "LAND") continue;
     if (tile.fort || !tileOpenForStructure(tile)) continue;
     if (!structureVisibleOnTile("FORT", player.id, tile, tilesByKey)) continue;
-    const score = defenceSiteScore(player.id, tile, tilesByKey);
+    const score = defenceSiteScore(player.id, tile, tilesByKey, "FORT");
     if (!best || score > best.score) best = { tile, score };
   }
   return best && best.score >= FORT_MIN_SITE_SCORE ? best.tile : undefined;

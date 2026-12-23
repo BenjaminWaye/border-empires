@@ -31,7 +31,7 @@ const bordersAnyOwner = (tile: StructurePlannerTile, ownerIds: ReadonlySet<strin
 export const PALISADE_MIN_SITE_SCORE = 48;
 
 /**
- * Best garrison to fortify. A fortification may share a tile with any
+ * Best garrison for a Palisade. A fortification may share a tile with any
  * building except a siege engine (runtime-structure-command-handlers.ts), so
  * `allowSharedTile` admits tiles with an economic structure or observatory.
  */
@@ -47,7 +47,7 @@ export const bestDefenceSite = (
     if (tile.fort || tile.siegeBattery) continue;
     if (!options.allowSharedTile && (tile.observatory || tile.economicStructure)) continue;
     if (!structureVisibleOnTile("FORT", player.id, tile, tilesByKey)) continue;
-    const score = defenceSiteScore(player.id, tile, tilesByKey);
+    const score = defenceSiteScore(player.id, tile, tilesByKey, "PALISADE");
     if (!best || score > best.score) best = { tile, score };
   }
   return best && best.score >= options.minScore ? best.tile : undefined;

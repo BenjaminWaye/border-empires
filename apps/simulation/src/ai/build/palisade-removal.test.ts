@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { AutomationPlannerTile } from "../automation-command-planner-types.js";
 import { foodSlotReliefFromPlannerInput } from "../food-slot-relief.js";
+import { mergePlannerTileDelta } from "../planner-tile-delta-merge.js";
 import { toPlannerTileView } from "../planner-world-view-slice.js";
-import { choosePalisadeRemoval, PALISADE_REMOVAL_CLEARANCE } from "./palisade-removal.js";
+import { choosePalisadeRemoval, PALISADE_REMOVAL_CLEARANCE, type PalisadeRemovalOptions } from "./palisade-removal.js";
 
 const AI = "ai-1";
 type Overrides = Partial<AutomationPlannerTile>;
@@ -17,9 +18,9 @@ const world = (changes: Record<string, Overrides>) => {
   }
   return { owned: tiles.filter((tile) => tile.ownerId === AI), byKey: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])) };
 };
-const choose = (changes: Record<string, Overrides>) => {
+const choose = (changes: Record<string, Overrides>, options: Partial<PalisadeRemovalOptions> = {}) => {
   const { owned, byKey } = world(changes);
-  return choosePalisadeRemoval(owned, AI, byKey);
+  return choosePalisadeRemoval(owned, AI, byKey, { developmentSlotFree: true, ...options });
 };
 
 describe("choosePalisadeRemoval", () => {
@@ -46,15 +47,21 @@ describe("choosePalisadeRemoval", () => {
   });
 
   it("takes down one at a time", () => {
-    expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: { ...PALISADE, status: "removing" } } })).toEqual({ kind: "removing" });
+    expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: { ...PALISADE, status: "removing" } } })).toEqual({ kind: "wait" });
+  });
+
+  it("waits for a development slot, and passes over one the simulation just refused", () => {
+    expect(choose({ "20,20": { fort: PALISADE } }, { developmentSlotFree: false })).toEqual({ kind: "wait" });
+    const blockedActionKeys = new Map([["REMOVE_STRUCTURE:18,18", "STRUCTURE_REMOVE_INVALID"]]);
+    expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: PALISADE } }, { blockedActionKeys })).toEqual({ kind: "remove", x: 20, y: 20 });
   });
 });
 
 describe("FOOD relief with a stale Palisade", () => {
   const factory: Overrides = { economicStructure: { ownerId: AI, type: "MANUFACTORY", status: "active" } };
-  const relief = (changes: Record<string, Overrides>, supply: number, demand: number, canRemove = true) => {
+  const relief = (changes: Record<string, Overrides>, supply: number, demand: number, developmentSlotFree = true) => {
     const { owned, byKey } = world(changes);
-    return foodSlotReliefFromPlannerInput(owned, AI, undefined, byKey, supply, demand, false, 0, 0, undefined, undefined, canRemove).reliefTarget;
+    return foodSlotReliefFromPlannerInput(owned, AI, undefined, byKey, supply, demand, false, 0, 0, undefined, undefined, { developmentSlotFree }).reliefTarget;
   };
 
   // Regression: relief switched off Manufactories while stale Palisades kept their FOOD slots.
@@ -71,8 +78,14 @@ describe("FOOD relief with a stale Palisade", () => {
     expect(relief({ "20,20": { fort: { ...PALISADE, status: "removing" } }, "12,12": factory }, 5, 6)).toBeUndefined();
   });
 
-  it("falls back to the Manufactory when no removal can start", () => {
-    expect(relief({ "20,20": { fort: PALISADE }, "12,12": factory }, 5, 6, false)).toEqual({ x: 12, y: 12, kind: "disable" });
+  it("switches nothing off while the removal waits for a development slot", () => {
+    expect(relief({ "20,20": { fort: PALISADE }, "12,12": factory }, 5, 6, false)).toBeUndefined();
+  });
+
+  it("goes on at one free slot while a switched-off Manufactory waits for a second", () => {
+    const off: Overrides = { economicStructure: { ownerId: AI, type: "MANUFACTORY", status: "inactive", inactiveReason: "manual" } };
+    expect(relief({ "20,20": { fort: PALISADE }, "12,12": off }, 7, 6)).toEqual({ x: 20, y: 20, kind: "remove_palisade" });
+    expect(relief({ "20,20": { fort: PALISADE }, "12,12": off }, 8, 6)).toBeUndefined();
   });
 });
 
@@ -80,5 +93,11 @@ describe("planner tile view", () => {
   it("carries the fort's variant, so a Palisade can be told from a Fort", () => {
     const view = toPlannerTileView({ x: 1, y: 1, terrain: "LAND", ownerId: AI, fort: { ownerId: AI, status: "active", variant: "PALISADE" } });
     expect(view.fort).toEqual(PALISADE);
+  });
+
+  // Regression: live tile updates dropped the variant, so a Palisade built after the worker started was never recognised.
+  it("keeps the variant through a live tile update", () => {
+    const merged = mergePlannerTileDelta({ x: 1, y: 1, terrain: "LAND" }, { x: 1, y: 1, fortJson: JSON.stringify({ ...PALISADE, status: "removing" }) });
+    expect(merged?.fort).toEqual({ ...PALISADE, status: "removing" });
   });
 });

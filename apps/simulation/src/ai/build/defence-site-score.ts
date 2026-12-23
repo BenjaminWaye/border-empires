@@ -19,11 +19,18 @@ export const FORT_MIN_SITE_SCORE = 70;
 export const PALISADE_COVER_PENALTY = 48;
 export const FORT_COVER_PENALTY = 96;
 
-const coverPenalty = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup): number => {
+/** One being built or upgraded counts as standing, so the next build doesn't go right beside it. */
+const asStanding = (tile: StructurePlannerTile | undefined): StructurePlannerTile | undefined =>
+  tile?.fort?.status === "under_construction" ? { ...tile, fort: { ...tile.fort, status: "active" } } : tile;
+
+const coverPenalty = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup, building: "PALISADE" | "FORT"): number => {
   if (tile.town || tile.dockId) return 0;
   // No clock: planner tiles carry no disabledUntil, so a briefly disabled fort still counts as cover.
-  const cover = fortPerimeterSourceVariant(playerId, tile.x, tile.y, (x, y) => tilesByKey.get(`${x},${y}`), 0);
-  return cover === undefined ? 0 : cover === "PALISADE" ? PALISADE_COVER_PENALTY : FORT_COVER_PENALTY;
+  const cover = fortPerimeterSourceVariant(playerId, tile.x, tile.y, (x, y) => asStanding(tilesByKey.get(`${x},${y}`)), 0);
+  if (cover === undefined) return 0;
+  if (cover !== "PALISADE") return FORT_COVER_PENALTY;
+  // A Fort is worth building beside a Palisade: it is far stronger, and AIs don't upgrade Palisades.
+  return building === "FORT" ? 0 : PALISADE_COVER_PENALTY;
 };
 
 /**
@@ -31,7 +38,7 @@ const coverPenalty = (playerId: string, tile: StructurePlannerTile, tilesByKey: 
  * first, then thin necks (≤3 land sides) and hostile sides, less what a
  * neighbouring fortification already covers.
  */
-export const defenceSiteScore = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup): number => {
+export const defenceSiteScore = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup, building: "PALISADE" | "FORT"): number => {
   let adjacentLandCount = 0;
   let hostileAdjacency = 0;
   let neutralAdjacency = 0;
@@ -48,5 +55,5 @@ export const defenceSiteScore = (playerId: string, tile: StructurePlannerTile, t
   if (tile.resource) score += 80;
   if (adjacentLandCount <= 3) score += 70;
   if (tile.dockId && adjacentLandCount <= 3) score += 110;
-  return score + hostileAdjacency * 24 + neutralAdjacency * (tile.dockId ? 10 : 4) - coverPenalty(playerId, tile, tilesByKey);
+  return score + hostileAdjacency * 24 + neutralAdjacency * (tile.dockId ? 10 : 4) - coverPenalty(playerId, tile, tilesByKey, building);
 };

@@ -104,11 +104,13 @@ every refill on economy and lost garrisons to a stronger human neighbour:
 - **Cover** (`build/defence-site-score.ts`): a site already inside another own
   fortification's perimeter scores 48 less (Palisade) or 96 less (Fort tiers),
   so a straight border gets a Palisade every other tile and ground a Fort
-  covers gets none. Towns and docks are exempt.
+  covers gets none. One under construction counts. Palisade cover doesn't
+  lower a Fort's score. Towns and docks are exempt.
 - **Stale Palisades** (`build/palisade-removal.ts`): when FOOD is full, food
   relief removes a Palisade with no other owner within 3 tiles
-  (`REMOVE_STRUCTURE`, one at a time, needs a development slot) before it
-  switches off a working building. Never on a town, dock or AFC tile, or where
+  (`REMOVE_STRUCTURE`, one at a time) before it switches off a working
+  building, and waits if every development slot is busy. It goes on at one
+  free slot while a switched-off building needs a second to come back. Never on a town, dock or AFC tile, or where
   a surrounding tile is missing from the planner view. Count them with
   `sim_ai_command_total{type="REMOVE_STRUCTURE"}`.
 - **Scoring** (`utility/decisions.ts`): a threat satisfies `BUILD_DEFENSE`'s

@@ -56,7 +56,7 @@ export type UtilityDispatchState<TTile extends AutomationPlannerTile> = {
   relayBeaconBuild: ReturnType<typeof chooseBestRelayBeaconBuild> | undefined;
   /** False when the next beacon's cost can't be paid (defaults true) — feeds WAIT's reason. */
   relayBeaconAffordable?: boolean;
-  /** FOOD-slot relief target: a structure to reversibly disable (SET_CONVERTER_STRUCTURE_ENABLED, never demolish) — a low-value beacon, or a FOOD-consuming structure as fallback — or, once neither exists (or disabling a beacon can't help — see food-slot-relief.ts), a beacon or town to abandon (UNCAPTURE_TILE). See food-slot-relief.ts. */
+  /** FOOD-slot relief target: a structure to reversibly disable (SET_CONVERTER_STRUCTURE_ENABLED, never demolish) — a low-value beacon, a stale Palisade to remove (REMOVE_STRUCTURE), or a FOOD-consuming structure as fallback — or, once neither exists (or disabling a beacon can't help — see food-slot-relief.ts), a beacon or town to abandon (UNCAPTURE_TILE). See food-slot-relief.ts. */
   foodSlotReliefTarget: FoodSlotReliefPlan | undefined;
   /** FOOD slots are fully exhausted (supply <= 0 relative to demand). */
   foodSlotsExhausted: boolean;
@@ -188,7 +188,8 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
     hasRelayBeaconBuild: Boolean(state.relayBeaconBuild),
     relayBeaconSiteValue: state.relayBeaconBuild?.siteValue ?? 0,
     beaconBoostActive: state.beaconBoostActive,
-    foodSlotsExhausted: state.foodSlotsExhausted,
+    // A stale Palisade also goes at one free slot, when a switched-off building needs a second (food-slot-relief.ts).
+    foodSlotsExhausted: state.foodSlotsExhausted || state.foodSlotReliefTarget?.kind === "remove_palisade",
     hasFoodSlotReliefCandidate: Boolean(state.foodSlotReliefTarget),
     hasFoodSlotReenableCandidate: Boolean(state.foodSlotReenableTarget),
     // Preplan handles tech selection; CHOOSE_TECH always scores 0 in the main planner.

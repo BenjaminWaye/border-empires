@@ -9,6 +9,7 @@
 // so it is removed (REMOVE_STRUCTURE: free, 30s, one development slot).
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 
+import { actionAdmissionKey } from "../ai-rejection-cooldown.js";
 import type { AutomationPlannerTile } from "../automation-command-planner-types.js";
 
 /**
@@ -18,8 +19,22 @@ import type { AutomationPlannerTile } from "../automation-command-planner-types.
  */
 export const PALISADE_REMOVAL_CLEARANCE = 3;
 
-/** `removing`: one is already coming down, so its slot is on the way and nothing else need be given up. */
-export type PalisadeRemoval = { kind: "remove"; x: number; y: number } | { kind: "removing" };
+/**
+ * `wait`: one is already coming down, or a stale one is only waiting for a
+ * development slot. Its FOOD slot is on the way, so nothing else need be given up.
+ */
+export type PalisadeRemoval = { kind: "remove"; x: number; y: number } | { kind: "wait" };
+
+export type PalisadeRemovalOptions = {
+  /** A removal takes a development slot, like a build. */
+  developmentSlotFree: boolean;
+  /** Commands the simulation just refused (ai-rejection-cooldown.ts): those Palisades are passed over. */
+  blockedActionKeys?: ReadonlyMap<string, string> | undefined;
+};
+
+const removalBlocked = (tile: { x: number; y: number }, blocked: ReadonlyMap<string, string> | undefined): boolean =>
+  blocked !== undefined && blocked.size > 0 &&
+  blocked.has(actionAdmissionKey({ type: "REMOVE_STRUCTURE", payloadJson: JSON.stringify({ x: tile.x, y: tile.y }) }));
 
 const farFromOthers = <TTile extends AutomationPlannerTile>(tile: TTile, playerId: string, tilesByKey: ReadonlyMap<string, TTile>): boolean => {
   for (let dy = -PALISADE_REMOVAL_CLEARANCE; dy <= PALISADE_REMOVAL_CLEARANCE; dy += 1) {
@@ -41,19 +56,22 @@ const farFromOthers = <TTile extends AutomationPlannerTile>(tile: TTile, playerI
 export const choosePalisadeRemoval = <TTile extends AutomationPlannerTile>(
   ownedTiles: readonly TTile[],
   playerId: string,
-  tilesByKey: ReadonlyMap<string, TTile> | undefined
+  tilesByKey: ReadonlyMap<string, TTile> | undefined,
+  options: PalisadeRemovalOptions
 ): PalisadeRemoval | undefined => {
   if (!tilesByKey) return undefined;
   let best: TTile | undefined;
   for (const tile of ownedTiles) {
     const fort = tile.fort;
     if (fort?.ownerId !== playerId || fort.variant !== "PALISADE") continue;
-    if (fort.status === "removing") return { kind: "removing" };
+    if (fort.status === "removing") return { kind: "wait" };
     // "active" only: an upgrade under way is about to swap the FOOD slot for TITANIUM.
     if (fort.status !== "active" || tile.ownershipState !== "SETTLED") continue;
     if (tile.town || tile.dockId || tile.afc) continue;
     if (best && (tile.x > best.x || (tile.x === best.x && tile.y > best.y))) continue;
+    if (removalBlocked(tile, options.blockedActionKeys)) continue;
     if (farFromOthers(tile, playerId, tilesByKey)) best = tile;
   }
-  return best ? { kind: "remove", x: best.x, y: best.y } : undefined;
+  if (!best) return undefined;
+  return options.developmentSlotFree ? { kind: "remove", x: best.x, y: best.y } : { kind: "wait" };
 };
