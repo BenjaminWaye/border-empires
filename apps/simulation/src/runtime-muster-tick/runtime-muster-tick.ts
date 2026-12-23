@@ -75,6 +75,8 @@ export type MusterTickInput = {
   isTileExploredByPlayer?: ((playerId: string, x: number, y: number) => boolean) | undefined;
   // The owner of the town the player remembers on the tile, as they last saw it (RememberedTilesStore).
   rememberedTownOwner?: ((playerId: string, x: number, y: number) => string | undefined) | undefined;
+  // Standing regiments are on (REGIMENTS_ENABLED): human flags fill only from regiments, never the pool (muster-fill-pause.ts).
+  regimentsOnly?: boolean | undefined;
 };
 
 export type MusterTickContext = Omit<MusterTickInput, "nowMs" | "musterTilesByOwner">;
@@ -232,7 +234,7 @@ export const tickMuster = (input: MusterTickInput): void => {
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
       if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
       activeMusterCount++;
-      if (!isMusterFillPaused(tile.muster, player)) fillingMusterCount++;
+      if (!isMusterFillPaused(tile.muster, player, input.regimentsOnly === true)) fillingMusterCount++;
     }
     if (activeMusterCount === 0) continue;
 
@@ -278,7 +280,7 @@ export const tickMuster = (input: MusterTickInput): void => {
       // A spending limit on the flag's orders (MusterState.spendCap) stops the refill below its cap.
       const headroom = Math.max(0, (tile.muster.mode === "MARCH" ? flagCap : musterStageLimit(flagCap, tile.muster.spendCap)) - tile.muster.amount);
       // A stopped / awaiting-orders flag doesn't refill until it gets new orders (muster-fill-pause.ts).
-      const fillPaused = isMusterFillPaused(tile.muster, player);
+      const fillPaused = isMusterFillPaused(tile.muster, player, input.regimentsOnly === true);
       if (fillPaused) incrementMusterFillPaused();
       const rawRatePerMin = fillPaused ? 0 : (MUSTER_BASE_RATE_PER_MIN / Math.max(1, fillingMusterCount)) * depotMult * wonderMusterRateMult;
       // AI flags may only draw pool manpower above the build floor (see

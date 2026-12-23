@@ -38,6 +38,12 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   the flag's cap is raised to hold it the way committing manpower raises it.
   The regiment is then gone: losses come out of the flag as today, and nothing
   regenerates.
+- **Flags fill only from regiments** (owner 2026-12-23, "Regiments only").
+  While regiments are on, a human's flag never refills from the pool: it holds
+  what regiments bring it, so every attack is prepared by training and sending
+  them (`isMusterFillPaused`, `muster-fill-pause.ts`). AI flags still fill from
+  the pool, because the AI doesn't train regiments yet. Expanding still pays
+  from the pool.
 - **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.

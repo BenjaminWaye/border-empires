@@ -16,6 +16,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
 type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile">;
@@ -36,7 +37,7 @@ type FlagStatusState = Pick<ClientState, "me" | "tiles">;
 export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number): string => {
   const muster = tile.muster;
   if (!muster) return "";
-  return musterStatusText({
+  const status = musterStatusText({
     mode: muster.mode,
     amount: staged,
     x: tile.x,
@@ -58,6 +59,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
+  return muster.ownerId === state.me && flagsFillFromRegimentsOnly() ? `${status} Fills only from regiments.` : status;
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";

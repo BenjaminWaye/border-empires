@@ -8,11 +8,16 @@ import type { MusterState } from "@border-empires/shared";
 // Human flags only (`isAi === false`, like isHumanFlagOwner): an AI planner gives its flags new orders on its own and
 // budgets its staging around the refill, so its flags keep filling as before.
 
+// Standing regiments (owner 2026-12-23, "Regiments only"): while REGIMENTS_ENABLED is on, a human's flags hold only
+// what regiments bring them (and refunds/commits already on the flag) -- they never refill from the pool. AI flags
+// still fill: the AI doesn't train regiments yet.
+
 /** True when tickMuster should not refill this flag from the pool. */
 export const isMusterFillPaused = (
   muster: Pick<MusterState, "marchStopped" | "awaitingOrders">,
-  owner: { isAi?: boolean | undefined }
-): boolean => owner.isAi === false && (muster.marchStopped !== undefined || muster.awaitingOrders !== undefined);
+  owner: { isAi?: boolean | undefined },
+  regimentsOnly = false
+): boolean => owner.isAi === false && (regimentsOnly || muster.marchStopped !== undefined || muster.awaitingOrders !== undefined);
 
 // Fixed-size process counter for the paused-fill skip, appended to /metrics by metrics-prometheus.ts (same pattern
 // as muster-march-metrics.ts): one count per paused flag per accrual pass, so a pause that never fires (or fires for
