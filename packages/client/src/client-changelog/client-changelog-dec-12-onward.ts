@@ -50,6 +50,7 @@ import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.
 import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.js";
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
 import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
+import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
 
@@ -108,4 +109,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   BUILDING_INVESTMENT_ENTRY,
   LAST_AFC_PRICE_ENTRY,
   MARCH_LAST_STRIKE_ENTRY,
+  WORLDBREAKER_AFTERMATH_ENTRY,
 ];

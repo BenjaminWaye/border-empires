@@ -33,7 +33,8 @@ const buildRuntime = (nowRef: { value: number }, extraTiles: TileFixture[] = [])
     scheduleAfter: (delayMs, task) => { if (delayMs === SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS) pending.push(task); },
     initialPlayers: new Map([
       ["player-1", buildPlayer("player-1", { points: 20_000, manpower: 10_000 })],
-      ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })]
+      ["player-2", buildPlayer("player-2", { isAi: true, manpower: 100 })],
+      ["player-3", buildPlayer("player-3", { manpower: 100 })]
     ]) as never,
     initialState: { tiles: [...ownTiles, ...enemyRow, ...extraTiles] as never, activeLocks: [] }
   });
@@ -109,5 +110,31 @@ describe("Worldbreaker Shot reveal", () => {
     now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
     land();
     expect(visibleXs().has(50)).toBe(false);
+  });
+
+  // Owner ask 2026-12-23: firing gives the engine away to every other House.
+  it("shows every other House the engine that fired until the look expires", async () => {
+    const now = { value: 1_000 };
+    const { runtime, events, fire, land } = buildRuntime(now);
+    const seesEngine = (playerId: string): boolean =>
+      runtime.exportVisibleStateForPlayer(playerId).tiles.some((t) => t.x === 0 && t.y === 0 && Boolean(t.economicStructureJson));
+    const others = ["player-2", "player-3"];
+    for (const id of others) expect(seesEngine(id)).toBe(false);
+
+    await fire("strike", 50, 50);
+    for (const id of others) {
+      expect(seesEngine(id)).toBe(true);
+      // An (empty) batch addressed to that House flushes the new tiles to it.
+      expect(events).toContainEqual(expect.objectContaining({ eventType: "TILE_DELTA_BATCH", playerId: id, commandId: `worldbreaker-engine-reveal:strike:${id}` }));
+    }
+
+    now.value += SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS;
+    land();
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS - 1);
+    for (const id of others) expect(seesEngine(id)).toBe(true);
+    runtime.tickWatchtowerReveals(now.value + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS);
+    for (const id of others) expect(seesEngine(id)).toBe(false);
+    // The engine's owner still sees it.
+    expect(seesEngine("player-1")).toBe(true);
   });
 });

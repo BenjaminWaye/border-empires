@@ -72,6 +72,9 @@ export type TownWireSummary = TownFocusFields & {
   colonialIncubationGrantedTo?: string;
   // Owner that already received this town's one Incubation Engine population burst (built or chartered).
   incubationBurstGrantedTo?: string;
+  // Hit by a Worldbreaker Shot and survived: its population never grows again
+  // this season, whoever owns it.
+  growthEndedByWorldbreaker?: boolean;
   nearbyWarPausedUntil?: number;
   nearbyWarLastAt?: number;
   growthModifiers?: Array<{ label: "Recently captured" | "Nearby war" | "Long time peace"; deltaPerMinute: number }>;

@@ -1,4 +1,5 @@
 import {
+  SOVEREIGN_SIEGE_ENGINE_STRIKE_ENGINE_REVEAL_RADIUS,
   SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS,
   SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_RADIUS,
   SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS
@@ -45,6 +46,40 @@ export const grantWorldbreakerReveal = (
   // The fanout sends the newly visible tiles on a TILE_DELTA_BATCH: an empty one flushes them now.
   input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [] });
   return reveal;
+};
+
+/**
+ * Firing gives the engine away (owner ask 2026-12-23): every other House gets
+ * a live look at it from the moment the shot is accepted until REVEAL_TTL
+ * after impact, so they see it charge and know where to strike back. Same
+ * temporary mechanism as the shooter's look, one entry per House; kept if the
+ * shot fizzles, since the whole world was already told of it.
+ */
+export const grantWorldbreakerEngineReveal = (
+  input: WorldbreakerRevealInput,
+  playerIds: Iterable<string>,
+  casterId: string,
+  engineX: number,
+  engineY: number,
+  now: number,
+  commandId: string
+): void => {
+  const expiresAt = now + SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS + SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS;
+  for (const playerId of playerIds) {
+    if (playerId === casterId) continue;
+    const cellKeys = input.visibilityCoverage.addTemporaryRevealCells(
+      playerId,
+      engineX,
+      engineY,
+      SOVEREIGN_SIEGE_ENGINE_STRIKE_ENGINE_REVEAL_RADIUS,
+      input.visionTransitionCallbacks
+    );
+    // The Insurgents have no sight to add to.
+    if (cellKeys.length === 0) continue;
+    // The House is part of the key so each expiry flush gets its own command id.
+    input.pendingWatchtowerReveals.push({ kind: "worldbreaker-shot", tileKey: `${simulationTileKey(engineX, engineY)}:${playerId}`, playerId, expiresAt, cellKeys });
+    input.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `worldbreaker-engine-reveal:${commandId}:${playerId}`, playerId, tileDeltas: [] });
+  }
 };
 
 /** A shot that fizzled (its engine was lost while it charged) takes its look back at once. */

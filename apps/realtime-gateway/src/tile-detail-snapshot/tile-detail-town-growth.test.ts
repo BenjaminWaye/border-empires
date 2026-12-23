@@ -55,4 +55,8 @@ describe("snapshotTownGrowth", () => {
   it("reports 0 growth with no modifiers for an unfed town", () => {
     expect(snapshotTownGrowth({ ...input({ populationGrowthPerMinute: 3.21 }), isFed: false })).toEqual({ populationGrowthPerMinute: 0, growthModifiers: [] });
   });
+
+  it("reports 0 growth for a town a Worldbreaker Shot hit, whatever was stamped", () => {
+    expect(snapshotTownGrowth(input({ populationGrowthPerMinute: 3.21, growthEndedByWorldbreaker: true }))).toEqual({ populationGrowthPerMinute: 0, growthModifiers: [] });
+  });
 });
