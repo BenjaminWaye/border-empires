@@ -45,7 +45,8 @@ describe("scout drone runtime", () => {
     h.explore(9, 10, "me", "c1");
     const flight = h.runtime.flightFor("me")!;
     h.advanceTo(flight.steps[3]!.at);
-    expect(h.reveals.slice(-2)).toEqual(["-me@2,10r3", `+me@${flight.steps[3]!.x},10r3`]);
+    // One late tick: every tile passed is revealed in turn.
+    expect(h.reveals).toEqual(["+me@2,10r3", ...[1, 2, 3].flatMap((i) => [`-me@${flight.steps[i - 1]!.x},10r3`, `+me@${flight.steps[i]!.x},10r3`])]);
     expect(h.liveReveals()).toBe(1);
     h.advanceTo(flight.landsAt);
     expect(h.liveReveals()).toBe(0);

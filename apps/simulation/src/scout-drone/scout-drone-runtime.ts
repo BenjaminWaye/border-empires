@@ -208,12 +208,18 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
     deps.emitPlayerMessage({ commandId, playerId }, withCharges);
   };
 
+  /** The flight whose reveal is being added: only what that shows for the first time is its find, not other new vision. */
+  let revealing: ActiveFlight | undefined;
   const moveReveal = (active: ActiveFlight, to: { x: number; y: number } | undefined): void => {
     if (active.revealAt) {
       deps.visibilityCoverage().removeTemporaryReveal(active.playerId, active.revealAt.x, active.revealAt.y, SCOUT_DRONE_VISION_RADIUS, deps.visionTransitionCallbacks());
     }
     active.revealAt = to;
-    if (to) deps.visibilityCoverage().addTemporaryReveal(active.playerId, to.x, to.y, SCOUT_DRONE_VISION_RADIUS, deps.visionTransitionCallbacks());
+    if (to) {
+      revealing = active;
+      deps.visibilityCoverage().addTemporaryReveal(active.playerId, to.x, to.y, SCOUT_DRONE_VISION_RADIUS, deps.visionTransitionCallbacks());
+      revealing = undefined;
+    }
     // The fanout only drains vision edges on a TILE_DELTA_BATCH. Without one
     // here the revealed tiles waited for an unrelated batch, and the next
     // move's leave edges cancelled the unsent enter edges, so land under the
@@ -337,6 +343,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
         const step = flight.steps[i]!;
         const rivalId = worlds.rivalAt(active.playerId, step.x, step.y);
         if (rivalId) alertRival(active, nowMs, { rivalId, x: step.x, y: step.y });
+        // Every step passed is revealed, so a tick that covers two never reports what the map doesn't show.
+        if (active.revealAt?.x !== step.x || active.revealAt.y !== step.y) moveReveal(active, { x: step.x, y: step.y });
         if (owner) found.push(...active.findings.observe(step.x, step.y, owner));
         // The guided flight shows its camp once the drone is over it on the way out, never at launch.
         if (active.campLead && i <= flight.turnIndex && campLeads.arriveIfOver(active.playerId, active.campLead, step, active.commandId)) active.campLead = undefined;
@@ -416,7 +424,7 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       if (!campLead && stops.length > charges.available(actor.id, now)) return refuseNoCharges(command);
       // One charge per stop it will actually reach: a route cut short at a rival border costs less.
       if (!campLead) charges.spendFlight(actor.id, flight.waypoints?.length ?? 1, now);
-      const active: ActiveFlight = { playerId: actor.id, commandId: command.commandId, flight, lastStepIndex: -1, revealAt: undefined, findings: createScoutFindings(deps.tiles, deps.worldWidth, deps.worldHeight, deps.isExplored), alertedRivals: new Set(), bordersSeen: new Set(), homeReroutes: 0, homeRouteKept: false, campLead };
+      const active: ActiveFlight = { playerId: actor.id, commandId: command.commandId, flight, lastStepIndex: -1, revealAt: undefined, findings: createScoutFindings(deps.tiles, deps.worldWidth, deps.worldHeight, Boolean(deps.isExplored)), alertedRivals: new Set(), bordersSeen: new Set(), homeReroutes: 0, homeRouteKept: false, campLead };
       flights.set(actor.id, active);
       advance(active, now);
       send(actor.id, command.commandId, { type: SCOUT_DRONE_MESSAGE_TYPE, flight });
@@ -467,7 +475,10 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       for (const [key, at] of lastReportActivityAt) if (nowMs - at >= SCOUT_REPORT_ACTIVITY_MIN_INTERVAL_MS) lastReportActivityAt.delete(key);
     },
     sendTo,
-    onTileSighted: townRefill.onTileSighted,
+    onTileSighted: (playerId, tileKey, firstSighting) => {
+      if (firstSighting && revealing?.playerId === playerId) revealing.findings.noteFirstSighting(tileKey);
+      townRefill.onTileSighted(playerId, tileKey, firstSighting);
+    },
     flightFor: (playerId) => flights.get(playerId)?.flight,
     gauge: () => ({
       activeFlights: flights.size,

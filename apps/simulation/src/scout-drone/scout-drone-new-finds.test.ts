@@ -51,7 +51,8 @@ describe("scout reports count only new finds", () => {
       land(12, 10, { resource: "FARM" }),
       land(12, 11, { ownerId: "rival" })
     ];
-    const findings = createScoutFindings(() => new Map(tiles.map((t) => [`${t.x},${t.y}`, t])), 100, 60, (_id, x) => x < 12);
+    const findings = createScoutFindings(() => new Map(tiles.map((t) => [`${t.x},${t.y}`, t])), 100, 60, true);
+    for (let y = 7; y <= 13; y += 1) for (const x of [12, 13]) findings.noteFirstSighting(`${x},${y}`);
     const popped = findings.observe(10, 10, player("me"));
     expect(popped).toEqual([{ kind: "resource", x: 12, y: 10, resource: "FARM" }, { kind: "empire", x: 12, y: 11 }]);
     expect(findings.counts()).toMatchObject({
@@ -65,13 +66,26 @@ describe("scout reports count only new finds", () => {
     });
   });
 
-  it("still counts a new town that was revealed a step early, with the tile beside it", () => {
-    const explored = new Set<string>();
-    const tiles = new Map([["14,10", land(14, 10, { town })]]);
-    const findings = createScoutFindings(() => tiles, 100, 60, (_id, x, y) => explored.has(`${x},${y}`));
-    expect(findings.observe(10, 10, player("me"))).toEqual([]);
-    for (let y = 7; y <= 13; y += 1) for (let x = 7; x <= 14; x += 1) explored.add(`${x},${y}`); // x 14: the landmark peek
-    expect(findings.observe(11, 10, player("me"))).toEqual([{ kind: "town", x: 14, y: 10 }]);
-    expect(findings.counts()).toMatchObject({ towns: 1, tilesExplored: 56 });
+  it("leaves out what the player's own land revealed while the drone was out", () => {
+    const h = harness([...homeRow(), land(9, 12, { town })], undefined, undefined, { trackExplored: true });
+    h.explore(9, 10, "me", "c1");
+    // The player's new border sees the town first; the drone then flies past it.
+    h.explored.add("me@9,12");
+    h.runtime.onTileSighted("me", "9,12", true);
+    const flight = h.runtime.flightFor("me")!;
+    for (const step of flight.steps) h.advanceTo(step.at);
+    h.advanceTo(flight.landsAt);
+    expect(lastPayload(h).report).toMatchObject({ towns: 0 });
+    expect(finds(h)).toBe(0);
+  });
+
+  it("reveals every step a slow tick passes, so all it reports is on the map", () => {
+    const h = harness([...homeRow(), land(8, 13, { resource: "FARM" })], undefined, undefined, { trackExplored: true });
+    h.explore(9, 10, "me", "c1");
+    h.advanceTo(h.runtime.flightFor("me")!.landsAt);
+    expect(lastPayload(h).report).toMatchObject({ resourceTiles: 1 });
+    expect(h.explored.has("me@8,13")).toBe(true);
+    fly(h, "c2");
+    expect(lastPayload(h).report).toMatchObject({ ...nothing, tilesExplored: 0 });
   });
 });
