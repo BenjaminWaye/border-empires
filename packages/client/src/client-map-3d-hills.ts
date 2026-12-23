@@ -1,3 +1,4 @@
+import type { Post, SummitAt } from "./client-garrison-post/post.js";
 import {
   BufferAttribute,
   BufferGeometry,
@@ -88,6 +89,7 @@ export type HillTerrainRebuildInputs = {
 
 export type HillTerrain = {
   readonly mesh: Mesh;
+  readonly summitAt: SummitAt;
   readonly rebuild: (inputs: HillTerrainRebuildInputs) => void;
   readonly dispose: () => void;
 };
@@ -176,7 +178,11 @@ export const createHillTerrain = (scene: Scene, maxTiles: number, sharedMaterial
   skirtMesh.castShadow = false;
   scene.add(skirtMesh);
 
+  // One entry per emitted hill, bounded by the maxTiles geometry budget.
+  const summits = new Map<string, Post>();
+  const summitAt: SummitAt = (x, y) => summits.get(`${x},${y}`);
   const rebuild = (inputs: HillTerrainRebuildInputs): void => {
+    summits.clear();
     const { camX, camY, halfW, halfH, worldWidth, worldHeight, tileKindAt, isExploredAt, isHillsAt, roadDirsAt, forestZoneAt } = inputs;
     const forestAt = (cx: number, cz: number): number => forestZoneAt?.(wrap(cx, worldWidth), wrap(cz, worldHeight)) ?? 0;
     const exploredAt = isExploredAt ?? ((): boolean => true);
@@ -311,6 +317,9 @@ export const createHillTerrain = (scene: Scene, maxTiles: number, sharedMaterial
         if (isHole(wx - 1, wy)) emitHillSkirtEdge(tileX, tileZ + 1, cBL.e, cBL.r, cBL.g, cBL.b, tileX, tileZ, cTL.e, cTL.r, cTL.g, cTL.b);
         if (isHole(wx + 1, wy)) emitHillSkirtEdge(tileX + 1, tileZ, cTR.e, cTR.r, cTR.g, cTR.b, tileX + 1, tileZ + 1, cBR.e, cBR.r, cBR.g, cBR.b);
 
+        let bestY = -Infinity;
+        let localX = 0;
+        let localZ = 0;
         const base = vertCount;
         for (let b = 0; b <= SUBDIV; b += 1) {
           for (let a = 0; a <= SUBDIV; a += 1) {
@@ -342,6 +351,12 @@ export const createHillTerrain = (scene: Scene, maxTiles: number, sharedMaterial
             positions[p + 0] = tileX + 0.5 + u;
             positions[p + 1] = groundY + peak * bumpHeight;
             positions[p + 2] = tileZ + 0.5 + v;
+            // Keep the entire footing inside this tile, excluding seam vertices.
+            if (a > 0 && b > 0 && a < SUBDIV && b < SUBDIV && positions[p + 1]! > bestY) {
+              bestY = positions[p + 1]!;
+              localX = u;
+              localZ = v;
+            }
             colors[p + 0] = cr;
             colors[p + 1] = cg;
             colors[p + 2] = cb;
@@ -358,6 +373,7 @@ export const createHillTerrain = (scene: Scene, maxTiles: number, sharedMaterial
             vertCount += 1;
           }
         }
+        summits.set(`${wx},${wy}`, { localX, localZ, surfaceY: bestY });
         for (let b = 0; b < SUBDIV; b += 1) {
           for (let a = 0; a < SUBDIV; a += 1) {
             const rowStride = SUBDIV + 1;
@@ -435,7 +451,7 @@ export const createHillTerrain = (scene: Scene, maxTiles: number, sharedMaterial
     skirtMaterial.dispose();
   };
 
-  return { mesh, rebuild, dispose };
+  return { mesh, rebuild, dispose, summitAt };
 };
 
 /**
