@@ -1,10 +1,13 @@
 import { afcModuleFixtureTile } from "../runtime/runtime.test-helpers.js";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   process.env.MUSTER_SYSTEM_ENABLED = "true";
-  process.env.REGIMENTS_ENABLED = "true";
 });
+// The regiments switch is read when used; set it only while this file runs, so it can't leak into other files
+// that share the test worker.
+beforeAll(() => vi.stubEnv("REGIMENTS_ENABLED", "true"));
+afterAll(() => vi.unstubAllEnvs());
 
 import type { MusterState } from "@border-empires/shared";
 import { SimulationRuntime } from "../runtime/runtime.js";

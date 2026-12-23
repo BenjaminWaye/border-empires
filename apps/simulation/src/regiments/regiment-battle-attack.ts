@@ -20,6 +20,7 @@ import {
   regimentsEnabled,
   wrapX,
   wrapY,
+  type FrontierCombatPreview,
   type RegimentBattleInput,
   type RegimentBattleUnit
 } from "@border-empires/shared";
@@ -51,8 +52,8 @@ export type RegimentBattleAttackInput = {
   commit: number;
   /** The tile's attack floor (requiredMusterForTarget). */
   base: number;
-  /** atkEff / defEff from today's modifier stack. */
-  edge: number;
+  /** Today's modifier stack for the attack; its atkEff / defEff is the battle's edge. Only built for a battle. */
+  preview: () => FrontierCombatPreview;
   targetHasActiveFort: boolean;
   enabled?: boolean;
   random?: () => number;
@@ -88,7 +89,7 @@ export const regimentBattleDefenders = (
 };
 
 /** The battle for an attack on garrisoned land, or undefined when it keeps today's single roll. */
-export const regimentBattleForAttack = (input: RegimentBattleAttackInput): RegimentBattleResult | undefined => {
+export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { result: RegimentBattleResult; preview: FrontierCombatPreview; attackerWon: boolean; winChance: number } | undefined => {
   if (!(input.enabled ?? regimentsEnabled())) return undefined;
   const { defender, target } = input;
   if (!defender || !target || target.ownershipState !== "SETTLED" || target.ownerId !== defender.id) return undefined;
@@ -96,18 +97,20 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): Regim
   const militia = Math.round(input.base * REGIMENT_MILITIA_SHARE);
   const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y, militia);
   if (!defenders) return undefined;
+  const preview = input.preview();
   const battle: RegimentBattleInput = {
     attackerStrength: input.commit,
     defenders,
     frontage: REGIMENT_BATTLE_BASE_FRONTAGE + (input.targetHasActiveFort ? 1 : 0),
-    edge: input.edge
+    edge: preview.atkEff / Math.max(0.01, preview.defEff)
   };
   const outcome = fightRegimentBattle(battle, input.random);
   const regimentLosses: Record<string, number> = {};
   for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
-  return {
+  const winChance = regimentBattleWinChance(battle, 100, input.random);
+  const result: RegimentBattleResult = {
     attackerWon: outcome.attackerWon,
-    winChance: regimentBattleWinChance(battle, 100, input.random),
+    winChance,
     rounds: outcome.rounds.length,
     attackerStart: input.commit,
     attackerLoss: outcome.attackerLoss,
@@ -117,4 +120,5 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): Regim
     regimentIds: defenders.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.id),
     militiaLoss: outcome.defenderLosses[MILITIA_UNIT_ID] ?? 0
   };
+  return { result, preview, attackerWon: outcome.attackerWon, winChance };
 };

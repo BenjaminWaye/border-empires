@@ -16,6 +16,7 @@ import {
   isCommitOddsEligibleTarget,
   isUndefendedFrontierTile,
   rollFrontierCombat,
+  buildFrontierCombatPreview,
   shieldDefenseMultiplier,
   targetOutpostMult,
   WORLD_HEIGHT,
@@ -308,11 +309,10 @@ const resolveAttackCombat = (
   const commitMultiplier = isCommitEligible ? commitOddsMultiplier(lock.manpowerCost, base) : 1;
   // Near a town or AFC of the defender's, with regiments on, the attack is a battle between regiments instead
   // (regiment-battle-attack.ts); the modifier stack becomes the battle's edge, and no shield flag is matched.
-  const preview = rollFrontierCombat(targetForCombat, "ATTACK", undefined, combatModifiers);
   const battle = isCommitEligible
-    ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId: lock.playerId, defender, target: previousTarget, x: lock.targetX, y: lock.targetY, commit: lock.manpowerCost, base, edge: preview.atkEff / Math.max(0.01, preview.defEff), targetHasActiveFort })
+    ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId: lock.playerId, defender, target: previousTarget, x: lock.targetX, y: lock.targetY, commit: lock.manpowerCost, base, preview: () => buildFrontierCombatPreview(targetForCombat, combatModifiers), targetHasActiveFort })
     : undefined;
-  if (battle) return { ...preview, attackerWon: battle.attackerWon, winChance: battle.winChance, battle };
+  if (battle) return { ...battle.preview, attackerWon: battle.attackerWon, winChance: battle.winChance, battle: battle.result };
   // docs/muster-fronts-proposal.md §4: a shield flag (HOLD-mode, within
   // SHIELD_RADIUS_TILES, or any mode on its own tile) matches the attacker's
   // commitment up to what it holds, dividing shieldDefenseMultiplier back into

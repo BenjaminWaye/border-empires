@@ -1,9 +1,10 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.hoisted(() => {
-  process.env.REGIMENTS_ENABLED = "true";
-});
+// The regiments switch is read when used; set it only while this file runs, so it can't leak into other files
+// that share the test worker.
+beforeAll(() => vi.stubEnv("REGIMENTS_ENABLED", "true"));
+afterAll(() => vi.unstubAllEnvs());
 
 const { buildLockedCombatResolution } = await import("../runtime-combat-support.js");
 const { CombatLockIndex } = await import("../combat-lock-index/combat-lock-index.js");
@@ -83,7 +84,7 @@ describe("attacks near a town are battles between regiments", () => {
   });
 
   it("fights no battle while regiments are off, or against barbarians", () => {
-    const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, base: 60, edge: 1, targetHasActiveFort: false };
+    const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, base: 60, preview: () => ({ atkEff: 1, defEff: 1 }) as never, targetHasActiveFort: false };
     expect(regimentBattleForAttack({ ...base, attackerId: ATTACKER, target: world(true).get("5,5"), enabled: false })).toBeUndefined();
     expect(regimentBattleForAttack({ ...base, attackerId: "barbarian-1", target: world(true).get("5,5"), enabled: true })).toBeUndefined();
   });
