@@ -49,6 +49,7 @@ import { TRUCE_ONE_CLOCK_ENTRY } from "./client-changelog-truce-one-clock.js";
 import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.js";
 import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.js";
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
+import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
@@ -108,6 +109,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AWAY_DIPLOMACY_ALERT_ENTRY,
   SECOND_LIEGE_WARNING_ENTRY,
   BUILDING_INVESTMENT_ENTRY,
+  LAST_AFC_PRICE_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
   WAYSTATION_LOOKS_ENTRY,

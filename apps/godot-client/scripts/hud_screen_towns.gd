@@ -59,12 +59,7 @@ func build(body: VBoxContainer) -> void:
 		_count = rows.size()
 		host.refresh()
 	if rows.is_empty():
-		var none := HudKit.label("No towns yet", HudKit.body_regular_font, 14, HudKit.MUTED)
-		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var pad := MarginContainer.new()
-		pad.add_theme_constant_override("margin_top", 18)
-		pad.add_child(none)
-		body.add_child(pad)
+		body.add_child(HudScreenTownsEmpty.view(self))
 		return
 	var phone := host.is_phone()
 	var inner := host.body_width() + 4.0 if phone else minf(820.0, host.body_width() - 42.0)

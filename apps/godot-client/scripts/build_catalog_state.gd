@@ -277,16 +277,18 @@ func free_slots(resource: String) -> int:
 
 
 ## additionalResourceSlotRequirements with the Aether Tower's progressive
-## CRYSTAL cost and the AFC slot waivers; `current` nets an in-place upgrade.
-func slot_needs(type: String, current := "") -> Array:
+## CRYSTAL cost and the AFC slot waivers; `current` nets an in-place upgrade;
+## `ahead` counts the {observatories, forts} queued before it (BuildCatalogSlots).
+func slot_needs(type: String, current := "", ahead := {}) -> Array:
 	var needs: Array = []
 	if type == "OBSERVATORY":
-		if owned("OBSERVATORY_LIVE") >= int(afc_effect("observatoryCrystalSlotWaiverCount")):
-			needs.append({"resource": "CRYSTAL", "count": owned("OBSERVATORY_LIVE") + 1})
+		var before := owned("OBSERVATORY_LIVE") + int(ahead.get("observatories", 0))
+		if before >= int(afc_effect("observatoryCrystalSlotWaiverCount")):
+			needs.append({"resource": "CRYSTAL", "count": before + 1})
 	else:
 		for need: Variant in structure(type).get("slots", []):
 			if need is Dictionary:
-				if String(need.get("resource", "")) == "TITANIUM" and type in FORT_TYPES and current == "" and owned("FORT") < int(afc_effect("fortTitaniumSlotWaiverCount")):
+				if String(need.get("resource", "")) == "TITANIUM" and type in FORT_TYPES and current == "" and owned("FORT") + int(ahead.get("forts", 0)) < int(afc_effect("fortTitaniumSlotWaiverCount")):
 					continue
 				needs.append(need)
 	if current == "":
@@ -306,17 +308,22 @@ func has_slots(type: String, current := "") -> bool:
 	return slot_reason(type, current) == ""
 
 
-## missingResourceSlotReason / resourceSlotReasonText.
+## missingResourceSlotReason.
 func slot_reason(type: String, current := "") -> String:
 	for need: Dictionary in slot_needs(type, current):
 		var free := free_slots(String(need["resource"]))
 		var count := int(need["count"])
 		if free < count:
-			var deficit := " · %d short" % -free if free < 0 else ""
-			if count <= 1:
-				return "Need a free %s slot%s" % [need["resource"], deficit]
-			return "Need %d free %s slots%s" % [count, need["resource"], deficit] if deficit != "" else "Need %d free %s slots (have %d)" % [count, need["resource"], maxi(0, free)]
+			return slot_text(String(need["resource"]), count, free)
 	return ""
+
+
+## resourceSlotReasonText.
+static func slot_text(resource: String, count: int, free: int) -> String:
+	var deficit := " · %d short" % -free if free < 0 else ""
+	if count <= 1:
+		return "Need a free %s slot%s" % [resource, deficit]
+	return "Need %d free %s slots%s" % [count, resource, deficit] if deficit != "" else "Need %d free %s slots (have %d)" % [count, resource, maxi(0, free)]
 
 
 func tile(index: int) -> Dictionary:
@@ -356,8 +363,9 @@ func ring(index: int, radius: int) -> Array:
 	return out
 
 
-func _grown_own_town(state: Dictionary) -> bool:
-	return (state.has("town") or state.has("townName")) and String(state.get("ownerId", "")) == me() and String(state.get("ownershipState", "")) == "SETTLED" and tier_of(state) != "SETTLEMENT" and tier_of(state) != ""
+func _grown_own_town(state: Dictionary, as_tier := "") -> bool:
+	var tier := as_tier if as_tier != "" else tier_of(state)
+	return (state.has("town") or state.has("townName")) and String(state.get("ownerId", "")) == me() and String(state.get("ownershipState", "")) == "SETTLED" and tier != "SETTLEMENT" and tier != ""
 
 
 ## supportedOwnedTownsForTile: our grown towns whose ring holds `index` (the first by x, y).
@@ -381,13 +389,15 @@ func supported_docks(index: int) -> int:
 
 
 ## assignedTownForSupportTile: the nearest grown town of ours (ties by x, then y).
-func assigned_town(index: int) -> int:
+## `as_tier` {town index: tier} reads a town as if already at that tier.
+func assigned_town(index: int, as_tier := {}) -> int:
 	var best := -1
 	var best_key := Vector3i(99, 0, 0)
 	for entry: Array in ring(index, 2):
 		var state := tile(entry[0])
 		var distance := maxi(absi(entry[1]), absi(entry[2]))
-		if not _grown_own_town(state) or distance > ring_radius(tier_of(state)):
+		var tier := String(as_tier.get(entry[0], tier_of(state)))
+		if not _grown_own_town(state, tier) or distance > ring_radius(tier):
 			continue
 		var key := Vector3i(distance, xy(entry[0]).x, xy(entry[0]).y)
 		if key < best_key:

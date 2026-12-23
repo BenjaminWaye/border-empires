@@ -277,6 +277,15 @@ first visible button starting with each label, `--act=tip` opens the first
 tip pin, `--act=envoy` asks for first-contact cards for every House in view,
 and `--act=envoy-replay:<file.json>` shows a saved AI_ENVOY card.
 
+Who is whose liege always comes from the oath the server recorded
+(`social_fealty.gd`), never from current sizes. A new truce offer's time left
+is worked out in one place (`social_truce_offers.gd`) for the offer pop-up,
+Diplomacy, the notices and the Chronicle.
+
+`tests/run_tests.gd` also runs the web-parity checks: `social_parity_test.gd`
+(fealty, truces, letters), `town_parity_test.gd` (upgrades, plots, losses) and
+`march_parity_test.gd` (marches, flags, AFC).
+
 Not ported yet: the muster attack gate (a manual attack waiting on a flag to fill),
 dragging a march target, the free AFC call-down and AFC module redeploy, buying cosmetics (needs the platform store),
 another House's profile, the galaxy layer, sign-in with Google, Apple,

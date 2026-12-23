@@ -187,6 +187,8 @@ try {
         relayBeaconManpower: S.relayBeaconManpowerCost(S.RELAY_BEACON_FIRST_TIER_COUNT),
         structureBuildMs: S.STRUCTURE_BUILD_MS,
         afcReplacementCost: S.AFC_REPLACEMENT_COST,
+        townUpgradeGold: S.TOWN_TIER_UPGRADE_GOLD_COST,
+        censusHallUpgradeMult: S.CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT,
         townToken: TOWN
       }
     };

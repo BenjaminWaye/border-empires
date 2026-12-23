@@ -9,6 +9,8 @@ extends RefCounted
 
 const PLOT_NEEDS_GARRISON := "Garrison a tile next to this town first"
 const PLOTS_TAKEN := "No open build plot next to this town"
+const NO_PLOT := "No open plot can take this"
+const NO_PLOT_RESOURCE := "No open plot can take this: all are resource tiles"
 ## [action, structure, label, one-per-town types (empty: stacks), slot-gated, cost effect key]
 const SUPPORT := [
 	["build_manufactory", "MANUFACTORY", "Build Manufactory", [], true, "MANUFACTORY"],
@@ -72,16 +74,28 @@ static func open_plot_reason(state: BuildCatalogState, town: int) -> String:
 	return PLOTS_TAKEN
 
 
+## Why no plot of `town` can take a building of `type` (gateTownPlotBuilds).
+static func no_plot_reason(state: BuildCatalogState, town: int, type: String) -> String:
+	var why := open_plot_reason(state, town)
+	if why != "":
+		return why
+	var open := plots(state, town).filter(func(plot: Dictionary) -> bool: return plot["state"] == "open")
+	if open.is_empty():
+		return PLOTS_TAKEN
+	var excludes := bool(BuildCatalogState.structure(type).get("excludesResourceTiles", false))
+	return NO_PLOT_RESOURCE if excludes and open.all(func(plot: Dictionary) -> bool: return String(state.tile(plot["index"]).get("resource", "")) != "") else NO_PLOT
+
+
 ## townBuildPlots: [{index, state: built|building|open|locked}] in ring order;
-## empty for a Settlement.
+## empty for a Settlement. A plot with a build or garrison queued on it is
+## "building"; tiles in an AFC's or relic's footprint are no plots.
 static func plots(state: BuildCatalogState, town: int) -> Array:
 	var tier := state.tier_of(state.tile(town))
 	if tier == "" or tier == "SETTLEMENT":
 		return []
 	var busy := {}
-	for pending: Variant in state.session.player.get("pendingSettlements", []):
-		if pending is Dictionary and pending.has("x") and pending.has("y"):
-			busy[state.at(int(pending["x"]), int(pending["y"]))] = true
+	for entry: Variant in BuildCatalogSlots.queued(state.session) + _listed(state, "pendingSettlements") + _listed(state, "autoSettlementQueue"):
+		busy[BuildCatalogSlots.entry_index(state, entry)] = true
 	var out: Array = []
 	for entry: Array in state.ring(town, BuildCatalogState.ring_radius(tier)):
 		var tile := state.tile(entry[0])
@@ -90,16 +104,15 @@ static func plots(state: BuildCatalogState, town: int) -> Array:
 		var owner := String(tile.get("ownerId", ""))
 		if owner != "" and owner != state.me():
 			continue
-		if state.assigned_town(entry[0]) != town:
+		var at := state.xy(entry[0])
+		if HudScreenTownsData._landmark_near(state.session, at.x, at.y) or state.assigned_town(entry[0]) != town:
 			continue
 		var built: Variant = null
 		for key: String in ["observatory", "siegeBattery", "economicStructure"]:
 			if tile.get(key) is Dictionary and built == null:
 				built = tile[key]
 		var mark := "locked"
-		if owner == state.me() and tile.get("afc") is Dictionary:
-			mark = "built"
-		elif owner == state.me() and built is Dictionary:
+		if owner == state.me() and built is Dictionary:
 			mark = "building" if String(built.get("status", "active")) == "under_construction" else "built"
 		elif busy.has(entry[0]):
 			mark = "building"
@@ -107,6 +120,11 @@ static func plots(state: BuildCatalogState, town: int) -> Array:
 			mark = "open"
 		out.append({"index": entry[0], "state": mark})
 	return out
+
+
+static func _listed(state: BuildCatalogState, key: String) -> Array:
+	var list: Variant = state.session.player.get(key)
+	return list if list is Array else []
 
 
 func _slot_or(type: String) -> String:

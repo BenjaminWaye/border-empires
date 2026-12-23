@@ -66,18 +66,53 @@ static func spawn_label(key: Variant) -> String:
 	return "(%d, %d)" % [int(parts[0]), int(parts[1])] if parts.size() == 2 and parts[0].strip_edges().is_valid_int() and parts[1].strip_edges().is_valid_int() else ""
 
 
-## empireFellMessage: `captor` is the name of who took the land, or "".
-static func fell_message(record: Dictionary, captor: String) -> String:
+## fellAgoText (client-empire-fell-message.ts): "5h ago", "just now", or "" when
+## the time is missing or ahead of the server clock.
+static func fell_ago(at: Variant, now: float) -> String:
+	if not (at is float or at is int) or not is_finite(float(at)) or now < 0.0 or float(at) > now + 60000.0:
+		return ""
+	var ms := maxf(0.0, now - float(at))
+	if ms < 60000.0:
+		return "just now"
+	var minutes := maxi(1, roundi(ms / 60000.0))
+	if minutes < 60:
+		return "%dm ago" % minutes
+	if minutes < 1440:
+		return "%dh ago" % (minutes / 60) if minutes % 60 == 0 else "%dh %dm ago" % [minutes / 60, minutes % 60]
+	var hours := roundi(ms / 3600000.0)
+	return "%dd ago" % (hours / 24) if hours % 24 == 0 else "%dd %dh ago" % [hours / 24, hours % 24]
+
+
+## landlessCauseText: who took the most and when, on the Redeploy card; "" when neither is known.
+static func cause_text(cause: Variant, captor: String, now: float) -> String:
+	if not (cause is Dictionary) or cause.get("withdrawn") == true:
+		return ""
+	var ago := fell_ago(cause.get("fellAt"), now)
+	if captor != "":
+		return "Your empire fell to %s%s." % [captor, " " + ago if ago != "" else ""]
+	return "Fell %s." % ago if ago != "" else ""
+
+
+## empireFellMessage: `captor` is the name of who took the land, or ""; `now`
+## is the server clock, for how long ago it was (-1: say no time).
+static func fell_message(record: Dictionary, captor: String, now := -1.0) -> String:
 	var at := spawn_label(record.get("spawnTileKey"))
 	var new_start := "You've been given a new start at %s." % at if at != "" else "You've been given a new start."
 	if record.get("withdrawn") == true:
 		return "You withdrew your House. %s" % new_start
-	return "Your empire fell to %s. %s" % [captor, new_start] if captor != "" else "Your empire fell. %s" % new_start
+	# A notice rebuilt after a restart carries the Redeploy press, not the knock-out.
+	var ago := "" if record.get("fellAtUnknown") == true else fell_ago(record.get("at"), now)
+	return "Your empire fell%s%s. %s" % [" to %s" % captor if captor != "" else "", " " + ago if ago != "" else "", new_start]
 
 
 func _captor(record: Variant) -> String:
 	var id := String(record.get("fellToPlayerId", "")) if record is Dictionary else ""
-	return "" if id == "" else flow.name_of(id)
+	return "" if id == "" else known_name(id, flow.name_of(id))
+
+
+## A player we have no name for is left out rather than shown by raw id.
+static func known_name(id: String, named: String) -> String:
+	return "" if named == id else named
 
 
 func landless() -> bool:
@@ -121,9 +156,8 @@ func _process(_delta: float) -> void:
 	_box.visible = _landless_since >= 0.0 and now - _landless_since >= LANDLESS_DELAY_S
 	if _box.visible:
 		var cause: Variant = session.player.get("landlessCause")
-		var captor := "" if not (cause is Dictionary) or cause.get("withdrawn") == true else _captor(cause)
-		_cause.text = "Your empire fell to %s." % captor if captor != "" else ""
-		_cause.visible = captor != ""
+		_cause.text = cause_text(cause, _captor(cause), session.now_ms())
+		_cause.visible = _cause.text != ""
 		_redeploy.disabled = now - _redeploy_at < REDEPLOY_RETRY_S
 		var view := get_viewport_rect().size
 		var width := clampf(_box.get_combined_minimum_size().x, minf(view.x * 0.92, 280.0), minf(view.x * 0.92, 420.0))
@@ -169,7 +203,7 @@ func _render_notice() -> void:
 	var title_size := int(clampf(view.x * 0.04, 36, 54))
 	if String(notice.get("reasonCode", "")) == "eliminated":
 		body.add_child(FlowKit.wrap(FlowKit.text("New start" if notice.get("withdrawn") == true else "Your empire fell", FlowKit.cinzel, title_size, Color("fbfdf9"), -0.05)))
-		body.add_child(_line(fell_message(notice, _captor(notice)), 17))
+		body.add_child(_line(fell_message(notice, _captor(notice), session.now_ms()), 17))
 		var show := FlowKit.panel_button("Show on map", func() -> void:
 			_center()
 			_close_notice())

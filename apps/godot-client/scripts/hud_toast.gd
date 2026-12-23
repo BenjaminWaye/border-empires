@@ -51,6 +51,8 @@ func _init() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_text)
 	add_child(column)
+	# The text only knows its height once it has wrapped to the card's width: fit the card again then.
+	minimum_size_changed.connect(func() -> void: size.y = 0.0, CONNECT_DEFERRED)
 
 
 func show_text(text: String, title := "", kind := "") -> void:

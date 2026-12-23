@@ -24,7 +24,10 @@ func fill(list: VBoxContainer, phone: bool, now: float) -> void:
 	var headline := HudScreenChronicleAway.headline(s, s.timeline)
 	if headline != null:
 		list.add_child(headline)
-	list.add_child(s.pad(_summary(), [14, 0 if headline != null else 10, 14, 0]))
+	var lapsed := HudScreenChronicleLapsed.block(s, s.timeline)
+	if lapsed != null:
+		list.add_child(lapsed)
+	list.add_child(s.pad(_summary(), [14, 0 if headline != null or lapsed != null else 10, 14, 0]))
 	var rivals: Array = HudScreenBase.as_array(s.timeline.get("rivals"))
 	if not rivals.is_empty():
 		list.add_child(_filters(rivals, phone))
