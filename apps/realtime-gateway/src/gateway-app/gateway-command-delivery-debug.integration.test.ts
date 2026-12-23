@@ -96,11 +96,13 @@ describe("gateway command delivery debug bundle", () => {
       originY: 191,
       targetX: 326,
       targetY: 192,
-      attackerWon: true
+      attackerWon: true,
+      manpowerDelta: -10
     });
     await expect(waitForMessage(socket, "frontier result", (message) => message.type === "FRONTIER_RESULT")).resolves.toMatchObject({
       type: "FRONTIER_RESULT",
-      commandId: "cmd-debug-1"
+      commandId: "cmd-debug-1",
+      manpowerDelta: -10
     });
 
     const debugResponse = await app.app.inject({

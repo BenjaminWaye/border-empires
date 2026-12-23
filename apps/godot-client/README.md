@@ -284,7 +284,8 @@ Diplomacy, the notices and the Chronicle.
 
 `tests/run_tests.gd` also runs the web-parity checks: `social_parity_test.gd`
 (fealty, truces, letters), `town_parity_test.gd` (upgrades, plots, losses) and
-`march_parity_test.gd` (marches, flags, AFC).
+`march_parity_test.gd` (marches, flags, AFC), plus `march_late_result_test.gd`
+(a march that ends before its last strike's result arrives).
 
 Not ported yet: the muster attack gate (a manual attack waiting on a flag to fill),
 dragging a march target, the free AFC call-down and AFC module redeploy, buying cosmetics (needs the platform store),

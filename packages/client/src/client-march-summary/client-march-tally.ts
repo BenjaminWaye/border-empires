@@ -5,7 +5,8 @@
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { combatResultLostOrigin } from "../client-alerts/client-alerts.js";
-import { isMarchStrikeCommandId, takeMarchStrikeFlag } from "./client-march-strike-flags.js";
+import { dropHeldMarchEnds, heldMarchEndFor, settleHeldStrike } from "./client-march-held-end.js";
+import { forgetMarchStrikeStarts, isMarchStrikeCommandId, takeMarchStrikeStart, type MarchStrikeStart } from "./client-march-strike-flags.js";
 
 export type MarchTally = {
   targetX: number | undefined;
@@ -54,12 +55,12 @@ const isMarchingFlag = (state: TallyState, key: string): boolean => {
 };
 
 /**
- * The flag a MARCH strike came from: the one its start message named, else `knownFlagKey` (a step with no travel
- * time launches from the flag tile, which names it). With neither, only a player with exactly one marching flag
- * can be sure; otherwise the strike is not counted.
+ * The flag a MARCH strike came from: the one its start message named, else its launch tile (a step with no travel
+ * time launches from the flag tile). With no start seen, `knownFlagKey`; with neither, only a player with exactly
+ * one marching flag can be sure, otherwise the strike is not counted.
  */
-export const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, commandId: string): string | undefined => {
-  const named = takeMarchStrikeFlag(state, commandId) ?? knownFlagKey;
+const marchFlagForStrike = (state: TallyState, knownFlagKey: string | undefined, start: MarchStrikeStart | undefined): string | undefined => {
+  const named = start?.flagKey ?? start?.launchKey ?? knownFlagKey;
   if (named !== undefined) return named;
   let only: string | undefined;
   for (const [key, tile] of state.tiles) {
@@ -70,32 +71,17 @@ export const marchFlagForStrike = (state: TallyState, knownFlagKey: string | und
   return only;
 };
 
-/** Adds one MARCH strike's result to its flag's tally. Each commandId counts once (a reconnect may resend it). */
-export const recordMarchStrike = (
-  state: TallyState,
-  knownFlagKey: string | undefined,
-  msg: Record<string, unknown>,
-  targetTileBefore: Tile | undefined
-): void => {
-  if (!isMarchStrikeCommandId(msg.commandId)) return;
-  const flagKey = marchFlagForStrike(state, knownFlagKey, msg.commandId);
-  // Its flag stopped marching (or never was): the result belongs to no march, and never to another flag's.
-  if (!flagKey || !isMarchingFlag(state, flagKey)) return;
-  const muster = state.tiles.get(flagKey)?.muster;
-  const tallies = talliesFor(state);
-  let tally = tallies.get(flagKey);
-  // A new order on the same flag starts a new march.
-  if (tally && (tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY)) tally = undefined;
-  if (!tally) {
-    tally = { targetX: muster?.targetX, targetY: muster?.targetY, won: 0, lost: 0, manpowerSpent: 0, towns: 0, afcs: 0, flagLost: false, strikeIds: new Set() };
-    tallies.set(flagKey, tally);
-  }
-  if (tally.strikeIds.has(msg.commandId)) return;
-  tally.strikeIds.add(msg.commandId);
+export const newMarchTally = (targetX: number | undefined, targetY: number | undefined): MarchTally =>
+  ({ targetX, targetY, won: 0, lost: 0, manpowerSpent: 0, towns: 0, afcs: 0, flagLost: false, strikeIds: new Set() });
+
+/** Each commandId counts once (a reconnect may resend it). */
+const addStrike = (state: TallyState, tally: MarchTally, flagKey: string, commandId: string, msg: Record<string, unknown>, targetBefore: Tile | undefined): void => {
+  if (tally.strikeIds.has(commandId)) return;
+  tally.strikeIds.add(commandId);
   if (msg.attackerWon === true) {
     tally.won += tilesWon(msg, state.me);
-    if (targetTileBefore?.town && targetTileBefore.ownerId !== state.me) tally.towns += 1;
-    if (targetTileBefore?.afc && targetTileBefore.afc.ownerId !== state.me) tally.afcs += 1;
+    if (targetBefore?.town && targetBefore.ownerId !== state.me) tally.towns += 1;
+    if (targetBefore?.afc && targetBefore.afc.ownerId !== state.me) tally.afcs += 1;
   }
   if (combatResultLostOrigin(msg)) {
     tally.lost += 1;
@@ -104,4 +90,51 @@ export const recordMarchStrike = (
     if (origin && `${origin.x},${origin.y}` === flagKey) tally.flagLost = true;
   }
   if (typeof msg.manpowerDelta === "number" && msg.manpowerDelta < 0) tally.manpowerSpent += -msg.manpowerDelta;
+};
+
+/** Adds one MARCH strike's result to its flag's tally, or to its march's held end (client-march-held-end.ts). */
+export const recordMarchStrike = (
+  state: TallyState,
+  knownFlagKey: string | undefined,
+  msg: Record<string, unknown>,
+  targetTileBefore: Tile | undefined
+): void => {
+  if (!isMarchStrikeCommandId(msg.commandId)) return;
+  const start = takeMarchStrikeStart(state, msg.commandId);
+  // The capture's tile update can beat this result: the target then already reads as ours, its town no prize.
+  const targetBefore = targetTileBefore && targetTileBefore.ownerId !== state.me ? targetTileBefore : start?.targetBefore ?? targetTileBefore;
+  const held = heldMarchEndFor(state, msg.commandId);
+  if (held) {
+    addStrike(state, held.tally, held.flagKey, msg.commandId, msg, targetBefore);
+    settleHeldStrike(held, msg.commandId);
+    return;
+  }
+  // Its march was reported without it: too late to count, and not the flag's next march's.
+  if (start?.claimed) return;
+  const flagKey = marchFlagForStrike(state, knownFlagKey, start);
+  // Its flag stopped marching (or never was): the result belongs to no march, and never to another flag's.
+  if (!flagKey || !isMarchingFlag(state, flagKey)) return;
+  const muster = state.tiles.get(flagKey)?.muster;
+  const tallies = talliesFor(state);
+  let tally = tallies.get(flagKey);
+  // A new order on the same flag starts a new march.
+  if (tally && (tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY)) tally = undefined;
+  if (!tally) tallies.set(flagKey, (tally = newMarchTally(muster?.targetX, muster?.targetY)));
+  addStrike(state, tally, flagKey, msg.commandId, msg, targetBefore);
+};
+
+/**
+ * A FRONTIER_RESULT: a march step that claimed open ground. The gateway answers those with this and no
+ * COMBAT_RESULT, and only when they land (combat-resolved-payloads.ts). Any other claim is ignored.
+ */
+export const recordMarchClaim = (state: TallyState, msg: Record<string, unknown>): void => {
+  const target = point(msg.target);
+  recordMarchStrike(state, undefined, { ...msg, attackerWon: true }, target && state.tiles.get(`${target.x},${target.y}`));
+};
+
+/** A new season: nothing of the old one's marches may be counted or announced. */
+export const resetMarchTracking = (state: object): void => {
+  dropHeldMarchEnds(state);
+  forgetMarchStrikeStarts(state);
+  talliesByState.delete(state);
 };

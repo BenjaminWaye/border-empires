@@ -5,17 +5,29 @@ extends Node
 ## tile update takes the flag out of MARCH its totals are said once: a win as
 ## a map marker and a Chronicle line, a march that stopped short, lost ground
 ## or lost its flag on the warn card too. A lost AFC takes the error card,
-## which a march never covers.
+## which a march never covers. Results and tile updates come on two sockets
+## with no order between them, so a march that ends while a strike of its own
+## is due but unreported waits up to HOLD_MS for that result
+## (client-march-held-end.ts).
 
 const MAX_TRACKED := 256
+## A strike due this soon counts as due; one this long overdue was dropped by the server.
+const DUE_SOON_MS := 2000.0
+const OVERDUE_MS := 10000.0
+const HOLD_MS := 3000
 
 var session: LiveSession
 var state: OrdersState
 ## mark(index, label) pins the map marker; card(text, title, tone) shows the alert card.
 var _mark: Callable
 var _card: Callable
-## Strike commandId -> flag tile, from the strike's start message.
-var _strike_flags := {}
+## Strike commandId -> {flag, launch, due, before, claimed} from its start message: the
+## flag it named (-1 for a step with no travel, whose launch tile is the flag),
+## when its result is due, what stood on its target, and whether an ended march
+## is waiting for it (or gave up on it), so no later march may count it.
+var _strikes := {}
+## Ended marches waiting for results: {index, before, tally, end, waiting, until}.
+var _held: Array[Dictionary] = []
 ## Flag tile -> MarchTally.
 var _tallies := {}
 ## Flag tile -> {aim, stopped, reached, owner} for our marching flags, as of the last update.
@@ -82,24 +94,31 @@ func _note_afc(index: int) -> void:
 func _on_raw(type: String, body: Dictionary) -> void:
 	_live = type in ["TILE_DELTA", "TILE_DELTA_BATCH"]
 	if type in ["ACTION_ACCEPTED", "COMBAT_START"] and MarchTally.is_strike(body.get("commandId")):
-		var flag := state.index_of(body.get("musterOrigin"))
-		if flag >= 0:
-			_strike_flags[String(body["commandId"])] = flag
-			while _strike_flags.size() > MAX_TRACKED:
-				_strike_flags.erase(_strike_flags.keys()[0])
+		_strikes[String(body["commandId"])] = {
+			"flag": state.index_of(body.get("musterOrigin")), "launch": state.index_of(body.get("origin")),
+			"due": float(body.get("resolvesAt", 0)), "before": _prize(state.index_of(body.get("target"))), "claimed": false,
+		}
+		while _strikes.size() > MAX_TRACKED:
+			_strikes.erase(_strikes.keys()[0])
 	elif type == "COMBAT_RESULT" and MarchTally.is_strike(body.get("commandId")):
 		_record(body)
+	elif type == "FRONTIER_RESULT" and MarchTally.is_strike(body.get("commandId")):
+		# A step that claimed open ground gets this and no COMBAT_RESULT, and only when it lands.
+		_record(body.merged({"attackerWon": true}))
 
 
-## marchFlagForStrike: the flag its start named, else the launch tile when a
-## flag of ours stands there (a step with no travel), else our only marching
-## flag; -1 when none is sure.
-func _flag_for(body: Dictionary) -> int:
-	var id := String(body["commandId"])
-	if _strike_flags.has(id):
-		var named: int = _strike_flags[id]
-		_strike_flags.erase(id)
-		return named
+## What a strike on `index` could take, as it stands now.
+func _prize(index: int) -> Dictionary:
+	var tile := session.tile(index)
+	return {"ownerId": String(tile.get("ownerId", "")), "town": tile.get("town"), "afc": tile.get("afc")}
+
+
+## marchFlagForStrike: the flag its start named, else its launch tile (a step
+## with no travel launches from the flag). With no start seen, the launch tile
+## when a flag of ours stands there, else our only marching flag; -1 when none is sure.
+func _flag_for(body: Dictionary, start: Dictionary) -> int:
+	if not start.is_empty():
+		return int(start["flag"]) if int(start["flag"]) >= 0 else int(start["launch"])
 	var origin := state.index_of(body.get("origin"))
 	if not _own_muster(origin).is_empty():
 		return origin
@@ -108,7 +127,22 @@ func _flag_for(body: Dictionary) -> int:
 
 
 func _record(body: Dictionary) -> void:
-	var flag := _flag_for(body)
+	var id := String(body["commandId"])
+	var start: Dictionary = _strikes.get(id, {})
+	_strikes.erase(id)
+	# The capture's tile update can beat this result: the target then already reads as ours, its town no prize.
+	var before := _prize(state.index_of(body.get("target")))
+	if start.has("before") and before["ownerId"] == session.self_id:
+		before = start["before"]
+	for held: Dictionary in _held:
+		if held["waiting"].has(id):
+			(held["tally"] as MarchTally).add(body, session.self_id, _point(held["index"]), before)
+			held["waiting"].erase(id)
+			return
+	# Its march was reported without it: too late to count, and not the flag's next march's.
+	if bool(start.get("claimed", false)):
+		return
+	var flag := _flag_for(body, start)
 	# Its flag stopped marching (or never was): never credit another flag's march.
 	if flag < 0 or not _is_marching(flag):
 		return
@@ -118,7 +152,7 @@ func _record(body: Dictionary) -> void:
 		tally = MarchTally.new()
 		tally.target = aim
 		_tallies[flag] = tally
-	tally.add(body, session.self_id, _point(flag), session.tile(state.index_of(body.get("target"))))
+	tally.add(body, session.self_id, _point(flag), before)
 
 
 ## marchEndFor: how the march recorded in `before` stands now.
@@ -157,11 +191,45 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 	if not _live:
 		return
 	# Marches first: a lost AFC's error card must be the one left showing.
-	if not bad.is_empty() and Time.get_ticks_msec() >= _error_until:
-		var title := String(bad[0]["title"])
-		_card.call(String(bad[0]["detail"]), "%s (+%d more)" % [title, bad.size() - 1] if bad.size() > 1 else title, "warn")
+	_warn(bad)
 	if not lost.is_empty():
 		_announce_afcs(lost)
+
+
+## One card for however many marches went badly; never over a lost AFC's.
+func _warn(bad: Array) -> void:
+	if bad.is_empty() or Time.get_ticks_msec() < _error_until:
+		return
+	var title := String(bad[0]["title"])
+	_card.call(String(bad[0]["detail"]), "%s (+%d more)" % [title, bad.size() - 1] if bad.size() > 1 else title, "warn")
+
+
+## Announces the held marches whose results are in, or have run out of time.
+## Runs a frame after the result, so the strike's own toast never covers it.
+func _process(_delta: float) -> void:
+	if _held.is_empty():
+		return
+	var ready := _held.filter(func(held: Dictionary) -> bool: return held["waiting"].is_empty() or Time.get_ticks_msec() >= int(held["until"]))
+	var bad: Array = []
+	for held: Dictionary in ready:
+		_held.erase(held)
+		var tally: MarchTally = held["tally"]
+		var said := _report(held["index"], held["before"], tally, "flag_lost" if tally.flag_lost else String(held["end"]))
+		if bool(said.get("bad", false)):
+			bad.append(said)
+	_warn(bad)
+
+
+## Claims, for a march that just ended, its flag's strikes that are due but have no result yet; each once.
+func _claim_awaited(index: int) -> Array:
+	var now := session.now_ms()
+	var awaited := _strikes.keys().filter(func(id: String) -> bool:
+		var start: Dictionary = _strikes[id]
+		var flag: int = start["flag"] if int(start["flag"]) >= 0 else int(start["launch"])
+		return not start["claimed"] and flag == index and float(start["due"]) <= now + DUE_SOON_MS and float(start["due"]) >= now - OVERDUE_MS)
+	for id: String in awaited:
+		_strikes[id]["claimed"] = true
+	return awaited
 
 
 ## Says how one march ended; {} while it still marches or has nothing to say.
@@ -175,7 +243,18 @@ func _close_march(index: int) -> Dictionary:
 			_tallies.erase(index)
 		return {}
 	_tallies.erase(index)
-	if not _live or (end == "ended" and (tally == null or not tally.saw_strikes())):
+	if not _live:
+		return {}
+	var awaited := _claim_awaited(index)
+	if not awaited.is_empty():
+		_held.append({"index": index, "before": before, "tally": tally if tally != null else MarchTally.new(), "end": end, "waiting": awaited, "until": Time.get_ticks_msec() + HOLD_MS})
+		return {}
+	return _report(index, before, tally, end)
+
+
+## The Chronicle line and marker of an ended march; {} when it has nothing to say.
+func _report(index: int, before: Dictionary, tally: MarchTally, end: String) -> Dictionary:
+	if end == "ended" and (tally == null or not tally.saw_strikes()):
 		return {}
 	var said := (tally if tally != null else MarchTally.new()).summary(_point(index), before["aim"], end)
 	var focus: Vector2i = said["focus"]
