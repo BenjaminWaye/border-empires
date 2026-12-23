@@ -6,7 +6,9 @@ import type { PostFlag } from "./post-flag.js";
 import type { Post } from "./post.js";
 
 export function createPostBatch(scene: Scene, capacity: number) {
-  const mesh = new InstancedMesh(postModel(), new MeshStandardMaterial({ vertexColors: true, flatShading: true }), capacity);
+  const detailed = postModel();
+  const simplified = postModel(true);
+  const mesh = new InstancedMesh(detailed, new MeshStandardMaterial({ vertexColors: true, flatShading: true }), capacity);
   const flag = postFlagGeometry(capacity);
   const cloth = new InstancedMesh(flag.geometry, flag.material, capacity);
   const color = new Color();
@@ -33,6 +35,8 @@ export function createPostBatch(scene: Scene, capacity: number) {
     },
     commit() {
       if (!mesh.count) return;
+      // Bound repeated model detail when zoomed out over densely held land.
+      mesh.geometry = mesh.count > 600 ? simplified : detailed;
       for (const attribute of [mesh.instanceMatrix, cloth.instanceColor!, flag.indices]) {
         attribute.clearUpdateRanges();
         attribute.addUpdateRange(0, mesh.count * attribute.itemSize);
@@ -43,9 +47,11 @@ export function createPostBatch(scene: Scene, capacity: number) {
       for (const layer of layers) {
         scene.remove(layer);
         layer.dispose();
-        layer.geometry.dispose();
+        if (layer === cloth) layer.geometry.dispose();
         layer.material.dispose();
       }
+      detailed.dispose();
+      simplified.dispose();
     }
   };
 }

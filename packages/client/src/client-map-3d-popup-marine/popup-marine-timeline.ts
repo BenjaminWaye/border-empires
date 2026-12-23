@@ -1,3 +1,4 @@
+import { postExitPose } from "../client-garrison-post/post-exit.js";
 // Pure timing/pose math for the true-3D pop-up-marine battle overlay. No
 // three.js import here on purpose: this module is exercised by plain vitest
 // (node environment, no WebGL/DOM) so the pose math itself can be unit
@@ -307,9 +308,8 @@ const computeBattlePoseBase = (
       stance: moving ? "run" : firingStance,
       localX: lineupX * (1 - localT) + firingX * localT,
       localZ: lineupZ * (1 - localT) + firingZ * localT,
-      yaw: post && moving ? facingYaw(firingX - lineupX, firingZ - lineupZ) : yaw,
-      scale: post ? clamp01(localT * 8) : 1,
-      ...(post?.surfaceY !== undefined ? { lift: (post.surfaceY - b.tgtSurfaceY) * (1 - localT) } : {}),
+      yaw, scale: 1,
+      ...(post ? postExitPose(post, firingX, firingZ, localT, yaw, b.tgtSurfaceY) : {}),
       crouchT: 1, fallT: 0, flash: 0
     };
   }

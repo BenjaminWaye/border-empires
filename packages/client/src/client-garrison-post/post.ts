@@ -26,3 +26,10 @@ export function postFor(tile: Tile | undefined, summitAt?: SummitAt): Post | und
   if (!hasPost(tile)) return undefined;
   return summitAt?.(tile.x, tile.y) ?? flatPost(tile.x, tile.y);
 }
+
+/** Use the rendered summit unless a raised farm bed covers it. */
+export function postAboveGround(post: Post, standY: number, farmLift: number): Post {
+  return post.surfaceY !== undefined && farmLift > 0
+    ? { ...post, surfaceY: Math.max(post.surfaceY, standY) }
+    : post;
+}

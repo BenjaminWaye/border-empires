@@ -1,3 +1,5 @@
+import { postExitPose } from "./post-exit.js";
+
 import { forestTreeKeepSlot } from "../client-map-3d-forest-structure-gate.js";
 import { LAYOUTS, tileHash } from "../client-map-3d-forest.js";
 import { InstancedMesh, Matrix4, MeshStandardMaterial, Scene } from "three";
@@ -5,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createHillTerrain } from "../client-map-3d-hills.js";
 import { computeBattlePose, computeSkirmishPose, LINEUP_MS, MARCH_MS } from "../client-map-3d-popup-marine/popup-marine-timeline.js";
 import type { Tile } from "../client-types.js";
-import { flatPost, postFor } from "./post.js";
+import { flatPost, postAboveGround, postFor } from "./post.js";
 import { createPostBatch } from "./post-3d.js";
 
 const tile: Tile = { x: 10, y: 20, ownerId: "house", ownershipState: "SETTLED", terrain: "LAND" };
@@ -90,4 +92,38 @@ describe("garrison posts", () => {
       expect(at(battle.clashAt - 1).localX).toBeGreaterThan(0);
     }
   });
+});
+
+it("leaves a post through its ramp before turning toward an attack from behind", () => {
+  const post = { localX: -0.2, localZ: -0.2, surfaceY: 0.3 };
+  expect(postExitPose(post, 0.2, -0.35, 0.125, Math.PI, 0.1)).toMatchObject({
+    localX: -0.2, yaw: 0, scale: 0.5
+  });
+  const door = postExitPose(post, 0.2, -0.35, 0.25, Math.PI, 0.1);
+  expect(door.localZ).toBeCloseTo(-0.1);
+  expect(postExitPose(post, 0.2, -0.35, 1, Math.PI, 0.1)).toMatchObject({
+    localX: 0.2, localZ: -0.35, yaw: Math.PI, scale: 1
+  });
+});
+
+
+it("retains the summit location and clears a raised farm bed", () => {
+  const post = { localX: 0.1, localZ: 0.2, surfaceY: 0.25 };
+  expect(postAboveGround(post, 0.4, 0)).toEqual(post);
+  expect(postAboveGround(post, 0.4, 0.079)).toEqual({ ...post, surfaceY: 0.4 });
+});
+
+it("uses fewer triangles in dense garrison coverage", () => {
+  const scene = new Scene();
+  const batch = createPostBatch(scene, 601);
+  const model = scene.children.find((child): child is InstancedMesh => child instanceof InstancedMesh)!;
+  const detailed = model.geometry.index!.count;
+  for (let i = 0; i < 601; i++) batch.add(0, 0, 0, flatPost(i, 0));
+  batch.commit();
+  expect(model.geometry.index!.count).toBeLessThan(detailed / 2);
+  batch.clear();
+  batch.add(0, 0, 0, flatPost(0, 0));
+  batch.commit();
+  expect(model.geometry.index!.count).toBe(detailed);
+  batch.dispose();
 });

@@ -1,3 +1,6 @@
+import { registerActiveBattleFromTileDelta } from "./client-battle-overlay.js";
+import { flatPost } from "../client-garrison-post/post.js";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { syncBattleOverlayFx } from "../client-map-3d-capture-overlays.js";
@@ -380,4 +383,14 @@ it("retains the defending survivor snapshot after the target changes owners", ()
   const { fx, tick } = createFx();
   syncBattleOverlayFx(state, keyFor, heightfield, () => "#ff0000", fx, 1234, 0, 0);
   expect(tick.mock.calls[0]?.[1][0]).toMatchObject({ defenderGarrison: { survivorIndex: 3 } });
+});
+
+it("retains the defender post in a resolved render entry after capture changes the tile owner", () => {
+  const state = createState({ tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "attacker", ownershipState: "FRONTIER" }]]) });
+  registerActiveBattleFromTileDelta(state, keyFor, { x: 5, y: 5, combatJson: JSON.stringify({
+    attackerOwnerId: "attacker", defenderOwnerId: "victim", attackerWon: true, originX: 4, originY: 5
+  }) }, 1000, undefined, "victim");
+  const { fx, tick } = createFx();
+  syncBattleOverlayFx(state, keyFor, heightfield, () => "#fff", fx, 1234, 0, 0);
+  expect(tick.mock.calls[0]?.[1][0]).toMatchObject({ defenderPost: flatPost(5, 5) });
 });

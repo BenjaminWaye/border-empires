@@ -1,5 +1,5 @@
 import { postFlag, type PostAppearance } from "./client-garrison-post/post-flag.js";
-import { postFor, type SummitAt } from "./client-garrison-post/post.js";
+import { postAboveGround, postFor, type SummitAt } from "./client-garrison-post/post.js";
 // Per-tile fortification-layer meshes for the true-3D renderer (siege tower,
 // fort/Palisade/siege battery, Relay Beacon), extracted from client-map-3d.ts's
 // terrain rebuild loop. The 2D counterpart is drawTileFortificationOverlays2D.
@@ -43,7 +43,7 @@ export type FortificationInstanceDeps = {
   wrapY: (y: number) => number;
 };
 
-export type FortificationInstanceSite = { summitAt?: SummitAt; x: number; z: number; surfaceY: number; wx: number; wy: number };
+export type FortificationInstanceSite = { summitAt?: SummitAt; farmLift?: number; x: number; z: number; surfaceY: number; wx: number; wy: number };
 
 export const addFortificationInstancesForTile = (
   tile: Tile,
@@ -59,7 +59,7 @@ export const addFortificationInstancesForTile = (
   const post = remembered ? undefined : postFor(tile, site.summitAt);
   if (post && overlays.fortOverlay.posts) {
     const flag = postFlag(deps.state, tile.ownerId, deps.effectiveOverlayColor);
-    overlays.fortOverlay.posts.add(x, z, surfaceY, post, flag);
+    overlays.fortOverlay.posts.add(x, z, surfaceY, postAboveGround(post, surfaceY, site.farmLift ?? 0), flag);
   }
   const siegeTowerVariant = tile.siegeBattery?.variant === "SIEGE_TOWER" || tile.siegeBattery?.variant === "DREAD_TOWER" ? tile.siegeBattery.variant : undefined;
   const beaconStill = remembered || tile.economicStructure?.status === "inactive";

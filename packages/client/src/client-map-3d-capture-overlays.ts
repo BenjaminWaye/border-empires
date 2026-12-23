@@ -1,4 +1,4 @@
-import { postFor, type SummitAt } from "./client-garrison-post/post.js";
+import { flatPost, postAboveGround, postFor, type SummitAt } from "./client-garrison-post/post.js";
 import { battleChoreographyFor } from "./client-map-3d-popup-marine/popup-marine-choreography.js";
 import { dockLandingFor, fitLandingWithin, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
@@ -58,7 +58,10 @@ export function syncBattleOverlayFx(
 ): void {
   const standY = (x: number, y: number): number =>
     Math.max(heightfield.elevationAt(x, y), heightfield.cornerYAt(x, y)) + standLiftAt(x, y);
-  const { entries, skirmishes, garrisons } = collectBattleRenderEntries(state, keyFor, playerColorFor, standY, originX, originY, nowMs, summitAt);
+  const { entries, skirmishes, garrisons } = collectBattleRenderEntries(state, keyFor, playerColorFor, standY, originX, originY, nowMs, (x, y) => {
+    const post = summitAt?.(x, y);
+    return post && postAboveGround(post, standY(x, y), standLiftAt(x, y));
+  });
   if (entries.length === 0 && skirmishes.length === 0 && garrisons.length === 0) { battleOverlayFx.clear(); return; }
   battleOverlayFx.tick(nowMs, entries, skirmishes, siegeTowerTargets, garrisons);
 }
@@ -102,7 +105,9 @@ export function collectBattleRenderEntries(
     const aligned = candidate && (state.skirmishSeenAt.has(keyFor(battle.targetX, battle.targetY)) ? candidate : { ...candidate, startAt: battle.clashAt - candidate.approachMs });
     const landing = aligned && (state.dockLandings?.remember(keyFor(battle.targetX, battle.targetY), keyFor(battle.originX, battle.originY), aligned, nowMs, true) ?? aligned);
     entries.push({
-      ...postFields(keyFor(battle.targetX, battle.targetY)),
+      ...(battle.defenderHadPost ? {
+        defenderPost: summitAt?.(battle.targetX, battle.targetY) ?? flatPost(battle.targetX, battle.targetY)
+      } : {}),
       ...(landing ? { landing } : {}),
       srcWorldX: srcDx + TILE_CENTER_OFFSET,
       srcWorldZ: srcDy + TILE_CENTER_OFFSET,
