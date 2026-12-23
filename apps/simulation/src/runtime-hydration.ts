@@ -262,6 +262,8 @@ const parseRecoveredCombatResolution = (combatResolutionJson?: string): LockedCo
         defenderGoldLoss: typeof parsed.defenderGoldLoss === "number" ? parsed.defenderGoldLoss : 0,
         targetRecentlyPillaged: parsed.targetRecentlyPillaged === true,
         ...(parsed.defendedFrontier === true ? { defendedFrontier: true } : {}),
+        // A battle between regiments fought at roll time: its losses are applied at resolution.
+        ...(parsed.regimentBattle && typeof parsed.regimentBattle === "object" ? { regimentBattle: parsed.regimentBattle } : {}),
         ...(attackerGear ? { attackerGear } : {}),
         ...(defenderGear ? { defenderGear } : {})
       };

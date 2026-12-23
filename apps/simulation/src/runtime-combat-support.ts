@@ -31,7 +31,7 @@ import { findShieldForDefender, shieldMatchAmount } from "./runtime-shield-flags
 import * as wonderEffects from "./runtime-natural-wonders.js"; import { simulationTileKey } from "./seed-state/seed-state.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import { isTownInCaptureShock } from "./runtime-structure-rules/runtime-structure-rules.js";
-import type { LockRecord, LockedCombatResolution, RuntimePlayer, SimulationTileWireDelta, StrategicResourceKey } from "./runtime-types.js";
+import type { LockRecord, LockedCombatResolution, RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import type { CombatManpowerLoss } from "./combat-manpower-log/combat-manpower-log.js";
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import {
@@ -47,6 +47,8 @@ import {
 } from "./runtime-weapons-factory-mults.js";
 import { CombatLockIndex, type CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 import { isPlanetaryDefenseOwner, planetaryDefenseCaptureFields } from "./planetary-defense-camps/camp-rules.js";
+import { previewSettledCapturePlunder } from "./runtime-settled-capture-plunder.js";
+import { regimentBattleForAttack, type RegimentBattleResult } from "./regiments/regiment-battle-attack.js";
 
 export type RuntimeCombatSupportContext = {
   ownedTownKeys?: (playerId: string) => Iterable<string>;
@@ -227,6 +229,7 @@ const GUARANTEED_CAPTURE_COMBAT_PREVIEW: FrontierCombatPreview & { attackerWon: 
 
 
 export type ShieldConsumption = { tileKey: string; x: number; y: number; matched: number };
+type AttackCombat = FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption; battle?: RegimentBattleResult };
 
 const resolveAttackCombat = (
   ctx: RuntimeCombatSupportContext,
@@ -234,7 +237,7 @@ const resolveAttackCombat = (
   previousTarget: DomainTileState | undefined,
   defenderOwnerId: string | undefined,
   defender: RuntimePlayer | undefined
-): FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption } => {
+): AttackCombat => {
   const outpostMult = attackerOutpostMult(ctx, lock.playerId, lock.targetX, lock.targetY);
   const attacker = ctx.players.get(lock.playerId); const dockAttackMult = wonderEffects.dockAttackMultiplierForOrigin(attacker, ctx.tiles.get(lock.originKey), lock.playerId);
   const targetHasActiveFort = targetHasActiveFortFor(ctx, previousTarget, defenderOwnerId, lock.targetKey);
@@ -303,6 +306,13 @@ const resolveAttackCombat = (
   const isCommitEligible = isCommitOddsEligibleTarget(previousTarget, ctx.now()) && lock.playerId !== "barbarian-1";
   const base = previousTarget ? requiredMusterForTarget({ ...previousTarget, fort: targetHasActiveFort ? previousTarget.fort : undefined }, attacker, defender) : 1;
   const commitMultiplier = isCommitEligible ? commitOddsMultiplier(lock.manpowerCost, base) : 1;
+  // Near a town or AFC of the defender's, with regiments on, the attack is a battle between regiments instead
+  // (regiment-battle-attack.ts); the modifier stack becomes the battle's edge, and no shield flag is matched.
+  const preview = rollFrontierCombat(targetForCombat, "ATTACK", undefined, combatModifiers);
+  const battle = isCommitEligible
+    ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId: lock.playerId, defender, target: previousTarget, x: lock.targetX, y: lock.targetY, commit: lock.manpowerCost, base, edge: preview.atkEff / Math.max(0.01, preview.defEff), targetHasActiveFort })
+    : undefined;
+  if (battle) return { ...preview, attackerWon: battle.attackerWon, winChance: battle.winChance, battle };
   // docs/muster-fronts-proposal.md §4: a shield flag (HOLD-mode, within
   // SHIELD_RADIUS_TILES, or any mode on its own tile) matches the attacker's
   // commitment up to what it holds, dividing shieldDefenseMultiplier back into
@@ -323,7 +333,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
   const previousTarget = ctx.tiles.get(lock.targetKey);
   const defenderOwnerId = previousTarget?.ownerId;
   const defender = defenderOwnerId ? ctx.players.get(defenderOwnerId) : undefined;
-  const combat: FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption } =
+  const combat: AttackCombat =
     lock.actionType === "EXPAND" || isUndefendedFrontierTile(previousTarget, ctx.now())
       ? GUARANTEED_CAPTURE_COMBAT_PREVIEW
       : resolveAttackCombat(ctx, lock, previousTarget, defenderOwnerId, defender);
@@ -345,6 +355,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
   // commitment to shape the odds).
   const manpowerLoss = lock.actionType !== "ATTACK"
     ? 0
+    : combat.battle ? combat.battle.attackerLoss
     : targetWasSettled || isCaptureHoldActive(previousTarget, ctx.now())
       ? lock.manpowerCost
       : attackManpowerLoss(lock.manpowerCost, combat.attackerWon, combat.atkEff, combat.defEff);
@@ -404,6 +415,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     defenderGoldLoss: plunder?.defenderGoldLoss ?? 0,
     targetRecentlyPillaged,
     ...(combat.shield ? { shield: combat.shield } : {}),
+    ...(combat.battle ? { regimentBattle: combat.battle } : {}),
     ...(defendedFrontier ? { defendedFrontier: true } : {}),
     ...(attackerGear ? { attackerGear } : {}),
     ...(defenderGear ? { defenderGear } : {})
@@ -421,41 +433,7 @@ const capturedOwnershipState = (
     ? planetaryDefenseCaptureFields({ targetKey: tileKey, previousTarget: previous, sourceCampId: undefined, campCount: ctx.planetaryDefenseCampCount() }).ownershipState
     : "FRONTIER";
 
-export const BARBARIAN_CAPTURE_PLUNDER_GOLD = 10;
-
-// Plunder is gold-only by design (see AGENTS.md-adjacent design discussion): capturing a
-// resource tile does not steal strategic resources, only a share of the defender's gold.
-// `strategic` stays empty here — it used to be seeded with a hardcoded `{ FOOD: 1 }` for
-// FARM/FISH tiles that was never actually transferred to the attacker, which made the
-// client display a fake "plundered 1 FOOD" that had no effect on either player's stockpile.
-export const previewSettledCapturePlunder = (input: {
-  defender: DomainPlayer;
-  defenderTileCountBeforeCapture: number;
-  target: DomainTileState;
-}): { gold: number; share: number; defenderGoldLoss: number; strategic: Partial<Record<StrategicResourceKey, number>> } => {
-  const strategic: Partial<Record<StrategicResourceKey, number>> = {};
-
-  if (input.defender.id === "barbarian-1") {
-    return { gold: BARBARIAN_CAPTURE_PLUNDER_GOLD, share: 0, defenderGoldLoss: BARBARIAN_CAPTURE_PLUNDER_GOLD, strategic };
-  }
-
-  const share = 1 / Math.max(1, input.defenderTileCountBeforeCapture);
-  const defenderGoldShare = Math.max(0, input.defender.points * share);
-  const storedYieldGold = input.target.town ? 1 : 0;
-  const gold = Math.round((defenderGoldShare + storedYieldGold) * 100) / 100;
-  return { gold, share, defenderGoldLoss: defenderGoldShare, strategic };
-};
-
-export const applySettledCapturePlunder = (input: {
-  attacker: DomainPlayer;
-  defender: DomainPlayer;
-  gold: number;
-  defenderGoldLoss: number;
-}): void => {
-  if (input.gold <= 0) return;
-  input.defender.points = Math.max(0, input.defender.points - input.defenderGoldLoss);
-  input.attacker.points += input.gold;
-};
+export { BARBARIAN_CAPTURE_PLUNDER_GOLD, applySettledCapturePlunder, previewSettledCapturePlunder } from "./runtime-settled-capture-plunder.js";
 
 export { attackManpowerLoss };
 

@@ -3,10 +3,12 @@
 // 500-line budget): one module-level value, replaced whole by every push. No
 // push has arrived on a server without the feature, so the town screen shows
 // no Regiments card there.
-import { parseRegimentsPayload, type RegimentState } from "@border-empires/shared";
+import { parseRegimentsPayload, type RegimentBattleReport, type RegimentState } from "@border-empires/shared";
 
 export type ClientRegiments = {
   regiments: RegimentState[];
+  /** The House's latest battles between regiments, newest first. */
+  battles: RegimentBattleReport[];
   /** Server clock minus local clock when the push arrived, to count down ETAs. */
   clockOffsetMs: number;
 };
@@ -17,7 +19,7 @@ let current: ClientRegiments | undefined;
 export const applyRegimentsMessage = (msg: Record<string, unknown>, localNowMs = Date.now()): boolean => {
   const payload = parseRegimentsPayload(msg);
   if (!payload) return false;
-  current = payload.enabled ? { regiments: payload.regiments, clockOffsetMs: payload.serverNow - localNowMs } : undefined;
+  current = payload.enabled ? { regiments: payload.regiments, battles: payload.battles ?? [], clockOffsetMs: payload.serverNow - localNowMs } : undefined;
   return true;
 };
 

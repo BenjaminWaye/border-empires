@@ -50,6 +50,39 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.
 
+**Battles between regiments** (owner 2026-12-23, option C; shared
+`regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).
+An attack on garrisoned land within 3 tiles of one of the defender's towns or
+AFCs is a battle instead of one roll. The defenders are:
+- the home's free **militia**, 0.6× the tile's attack floor, raised fresh for
+  each battle;
+- every regiment waiting at a home within 3 tiles, nearest first.
+
+Bare garrisoned land with no town or AFC in range keeps today's roll.
+- **Rounds.** Each side loses 10% of the other side's fighting strength, times
+  the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
+  hills, river, Garrisoned, Town, tech), a luck roll per side for the whole
+  battle (0.1–1.9) and a small roll each round (0.75–1.25).
+- **Morale** falls with losses as a share of the side's whole starting
+  strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
+- **Frontage.** The defender fields 2 units (the militia counts as one; 3 behind
+  a fort), the attacker 100 strength more than that; the rest wait as reserves.
+- **Costs.** The attacker's flag pays only its casualties, and the survivors
+  stay on it. Defending regiments lose strength, and one at 0 is destroyed.
+  Nothing regenerates yet.
+- **Reports.** Both Houses get an alert with the rounds and each side's losses
+  (the last 5 battles ride on the REGIMENTS push, memory only).
+- **Tuning** (scratch grid search, 2026-12-23): at the attack floor against the
+  militia alone, plain land wins 41% (today 37%), a town 20% (29%), a town
+  behind a Palisade 1% (18%), and behind a Fort 0% (6%). At double the floor,
+  a town falls 72% of the time (today 45%). Two regiments in a town stop small
+  attacks, and a Fort town is close to untakeable with flags.
+- **Not covered yet:**
+  - The attack sheet's odds and the gateway preview still show today's roll.
+  - The AI trains no regiments, though its towns raise militia.
+  - Barbarians fight as today.
+  - Battles have no map marker in 2D or 3D.
+
 **Trying it locally.** `pnpm dev:regiments-test` boots a fresh local world
 (seed profile `regiments-test`: season-20ai with player-1 already holding a
 City, an active AFC, a muster flag and 3,000 manpower; see

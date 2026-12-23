@@ -3,6 +3,7 @@
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
 import type { PopulationTier } from "../types.js";
+import { parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
 
 declare const process: { env: { REGIMENTS_ENABLED?: string } };
 
@@ -54,6 +55,8 @@ export type RegimentsPayload = {
   enabled: boolean;
   serverNow: number;
   regiments: RegimentState[];
+  /** The House's latest battles between regiments, newest first (regiment-battle.ts). */
+  battles?: RegimentBattleReport[];
 };
 
 export const regimentCapacityForTier = (tier: PopulationTier | undefined): number => (tier ? REGIMENT_CAPACITY_BY_TIER[tier] : 0);
@@ -121,5 +124,6 @@ const parseRegiment = (raw: unknown): RegimentState | undefined => {
 export const parseRegimentsPayload = (msg: Record<string, unknown>): RegimentsPayload | undefined => {
   if (msg.type !== REGIMENTS_MESSAGE_TYPE || typeof msg.enabled !== "boolean" || !isFiniteNumber(msg.serverNow) || !Array.isArray(msg.regiments)) return undefined;
   const regiments = msg.regiments.map(parseRegiment).filter((r): r is RegimentState => r !== undefined);
-  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments };
+  const battles = Array.isArray(msg.battles) ? msg.battles.map(parseRegimentBattleReport).filter((b): b is RegimentBattleReport => b !== undefined) : [];
+  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments, ...(battles.length ? { battles } : {}) };
 };

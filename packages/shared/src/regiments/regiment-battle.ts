@@ -1,0 +1,135 @@
+// Battles between regiments (owner 2026-12-23, "Let's try this", option C; docs/standing-regiments-plan.md §0).
+// An attack on garrisoned land near one of the defender's towns or AFCs is fought in rounds instead of one roll:
+// the town's free militia and the regiments stationed nearby defend it. Bare garrisoned land with no town, AFC or
+// regiment within REGIMENT_GARRISON_RADIUS_TILES keeps today's single roll.
+//
+// Each round both sides lose a share of the other side's fighting strength, times a luck roll
+// per side for the whole battle (0.1-1.9) times a smaller one each round (0.75-1.25), with the usual
+// combat modifiers folded into one edge (the attacker's effective power over the defender's: forts, hills, river,
+// Garrisoned, Town, tech). Morale falls with losses, measured against the side's whole starting strength, so
+// reserves give a side staying power. The first side at 0 morale (or 0 strength) breaks; after
+// REGIMENT_BATTLE_MAX_ROUNDS the attacker gives up. Frontage limits how much fights at once, so a bigger army
+// can't simply win: the defender fields its militia and REGIMENT_BATTLE_BASE_FRONTAGE units (one more behind a
+// fort), the attacker one regiment's worth more than that.
+//
+// Tuned (2026-12-23, scratch grid search) so a battle against the militia alone at the attack floor lands near
+// today's roll: plain garrisoned land 37% today / ~42%, a town 29% / ~21%, behind a Palisade 18% / ~2%, a Fort 6% /
+// ~0%. Doubling the commitment pays more than today (a town 45% / ~72%), and a fort holds better.
+
+export const REGIMENT_GARRISON_RADIUS_TILES = 3;
+export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
+export const REGIMENT_BATTLE_MORALE_PER_LOSS = 1;
+export const REGIMENT_BATTLE_MAX_ROUNDS = 10;
+export const REGIMENT_BATTLE_BASE_FRONTAGE = 2;
+/** One regiment's strength (REGIMENT_SIZE), as the attacker's frontage unit; kept here so this file imports nothing. */
+export const REGIMENT_BATTLE_FRONT_UNIT = 100;
+/** The militia's share of the tile's attack floor (requiredMusterForTarget). */
+export const REGIMENT_MILITIA_SHARE = 0.6;
+/** How strongly the combat modifiers count in a battle (edge ** this). */
+export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
+/** Width of each side's battle-long luck roll, centred on 1. */
+export const REGIMENT_BATTLE_LUCK_WIDTH = 1.8;
+export const REGIMENT_BATTLE_REPORTS_KEPT = 5;
+export const MILITIA_UNIT_ID = "militia";
+
+export type RegimentBattleUnit = { id: string; strength: number };
+
+export type RegimentBattleInput = {
+  attackerStrength: number;
+  /** The militia first (MILITIA_UNIT_ID), then the stationed regiments nearest first. */
+  defenders: readonly RegimentBattleUnit[];
+  /** Defending units that fight at once; the militia is one of them. */
+  frontage: number;
+  /** The attacker's effective power over the defender's (atkEff / defEff); 1 is even. */
+  edge: number;
+};
+
+export type RegimentBattleRound = { attacker: number; defender: number; attackerMorale: number; defenderMorale: number };
+
+export type RegimentBattleOutcome = {
+  attackerWon: boolean;
+  broke: "ATTACKER" | "DEFENDER" | "NONE";
+  rounds: RegimentBattleRound[];
+  attackerLoss: number;
+  /** Strength each defending unit lost, by id. */
+  defenderLosses: Record<string, number>;
+};
+
+const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+export const fightRegimentBattle = (input: RegimentBattleInput, random: () => number = Math.random): RegimentBattleOutcome => {
+  const units = input.defenders.map((unit) => ({ id: unit.id, start: unit.strength, left: unit.strength }));
+  const defenderStart = units.reduce((sum, unit) => sum + unit.start, 0);
+  const attackerStart = input.attackerStrength;
+  const frontage = Math.max(1, input.frontage);
+  const attackerFront = (frontage + 1) * REGIMENT_BATTLE_FRONT_UNIT;
+  const k = Math.max(0.01, input.edge) ** REGIMENT_BATTLE_EDGE_POWER;
+  // Each side's luck for the whole battle (its commanders, the weather), on top of each round's die.
+  const attackerLuck = 1 - REGIMENT_BATTLE_LUCK_WIDTH / 2 + random() * REGIMENT_BATTLE_LUCK_WIDTH;
+  const defenderLuck = 1 - REGIMENT_BATTLE_LUCK_WIDTH / 2 + random() * REGIMENT_BATTLE_LUCK_WIDTH;
+  let attacker = attackerStart;
+  let attackerMorale = 1;
+  let defenderMorale = 1;
+  const rounds: RegimentBattleRound[] = [];
+  let broke: RegimentBattleOutcome["broke"] = "NONE";
+  if (attackerStart <= 0) broke = "ATTACKER";
+  else if (defenderStart <= 0) broke = "DEFENDER";
+  for (let round = 0; broke === "NONE" && round < REGIMENT_BATTLE_MAX_ROUNDS; round += 1) {
+    const front = units.filter((unit) => unit.left > 0).slice(0, frontage);
+    const defending = front.reduce((sum, unit) => sum + unit.left, 0);
+    const attacking = Math.min(attacker, attackerFront);
+    const toDefender = Math.min(defending, REGIMENT_BATTLE_ROUND_LOSS * attacking * k * attackerLuck * (0.75 + random() / 2));
+    const toAttacker = Math.min(attacker, (REGIMENT_BATTLE_ROUND_LOSS * defending / k) * defenderLuck * (0.75 + random() / 2));
+    for (const unit of front) unit.left = Math.max(0, unit.left - toDefender * (unit.left / defending));
+    attacker -= toAttacker;
+    attackerMorale -= (toAttacker / attackerStart) * REGIMENT_BATTLE_MORALE_PER_LOSS;
+    defenderMorale -= (toDefender / defenderStart) * REGIMENT_BATTLE_MORALE_PER_LOSS;
+    rounds.push({ attacker: round1(attacker), defender: round1(units.reduce((sum, unit) => sum + unit.left, 0)), attackerMorale: Math.max(0, round1(attackerMorale * 100)), defenderMorale: Math.max(0, round1(defenderMorale * 100)) });
+    const defenderOut = defenderMorale <= 0 || units.every((unit) => unit.left <= 0);
+    const attackerOut = attackerMorale <= 0 || attacker <= 0;
+    if (defenderOut && attackerOut) broke = defenderMorale < attackerMorale ? "DEFENDER" : "ATTACKER";
+    else if (defenderOut) broke = "DEFENDER";
+    else if (attackerOut) broke = "ATTACKER";
+  }
+  const defenderLosses: Record<string, number> = {};
+  for (const unit of units) if (unit.start - unit.left > 0) defenderLosses[unit.id] = round1(unit.start - unit.left);
+  return { attackerWon: broke === "DEFENDER", broke, rounds, attackerLoss: round1(attackerStart - attacker), defenderLosses };
+};
+
+/** The attacker's chance to win, by sampling the battle; for the result's shown odds. */
+export const regimentBattleWinChance = (input: RegimentBattleInput, samples = 100, random: () => number = Math.random): number => {
+  let wins = 0;
+  for (let i = 0; i < samples; i += 1) if (fightRegimentBattle(input, random).attackerWon) wins += 1;
+  return wins / samples;
+};
+
+/** What a House is told about a battle it fought (REGIMENTS push, newest first). */
+export type RegimentBattleReport = {
+  id: string;
+  at: number;
+  x: number;
+  y: number;
+  /** "ATTACKER" when this House attacked. */
+  side: "ATTACKER" | "DEFENDER";
+  won: boolean;
+  rounds: number;
+  attackerStart: number;
+  attackerLoss: number;
+  defenderStart: number;
+  defenderLoss: number;
+  militia: number;
+  regiments: number;
+  /** Regiments this House lost outright (strength 0). */
+  regimentsLost: number;
+};
+
+const isNum = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+export const parseRegimentBattleReport = (raw: unknown): RegimentBattleReport | undefined => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== "string" || (r.side !== "ATTACKER" && r.side !== "DEFENDER") || typeof r.won !== "boolean") return undefined;
+  const fields = ["at", "x", "y", "rounds", "attackerStart", "attackerLoss", "defenderStart", "defenderLoss", "militia", "regiments", "regimentsLost"] as const;
+  if (!fields.every((field) => isNum(r[field]))) return undefined;
+  return r as unknown as RegimentBattleReport;
+};

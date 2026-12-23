@@ -652,7 +652,6 @@ export class SimulationRuntime {
   // shrinks this map by itself; it only changes what's available to defend
   // a tile the next time a rival anchor contests it.
   private reachBorder: Map<string, string> = new Map();
-  // Standing regiments MVP, staging only (regiments/regiments-runtime.ts); ticked and pushed alongside the side tickers.
   private readonly regiments = createRegimentsRuntime({
     enabled: regimentsEnabled(), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
     applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
@@ -1391,6 +1390,7 @@ export class SimulationRuntime {
       isTileShieldedByAegisLock: (actorId, targetX, targetY) =>
         this.isTileShieldedByAegisLock(actorId, targetX, targetY),
       consumeOriginMuster: (originKey, playerId, amount) => this.consumeOriginMuster(originKey, playerId, amount),
+      onRegimentBattle: ({ lock, defenderId, battle, attackerWon }) => this.regiments.applyBattle({ attackerId: lock.playerId, defenderId, x: lock.targetX, y: lock.targetY, at: this.now(), battle, attackerWon }),
       applyLockedManpowerDelta: (player, manpowerDelta) => this.applyLockedManpowerDelta(player, manpowerDelta),
       applySettledCapturePlunder: (input) => this.applySettledCapturePlunder(input),
       playerManpowerCap: (player) => this.playerManpowerCap(player),

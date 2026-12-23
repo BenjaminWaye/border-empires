@@ -15,6 +15,7 @@ import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain"
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import {
   REGIMENTS_MESSAGE_TYPE,
+  REGIMENT_BATTLE_REPORTS_KEPT,
   REGIMENT_PLAYER_MAX,
   REGIMENT_SIZE,
   REGIMENT_TRAIN_MS,
@@ -22,12 +23,14 @@ import {
   regimentMarchMs,
   regimentQueueEnd,
   regimentsAtTown,
+  type RegimentBattleReport,
   type RegimentState,
   type RegimentsPayload
 } from "@border-empires/shared";
 import { fittedCapLevelField } from "../runtime-muster-cap-upgrade-command.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
+import type { RegimentBattleResult } from "./regiment-battle-attack.js";
 
 export type RegimentsRuntimeDeps = {
   readonly enabled: boolean;
@@ -50,6 +53,8 @@ export type RegimentsRuntime = {
   readonly handleTrainCommand: (command: CommandEnvelope) => void;
   readonly handleSendCommand: (command: CommandEnvelope) => void;
   readonly tick: (nowMs: number) => void;
+  /** A battle between regiments resolved (runtime-lock-resolution.ts): the defender's regiments lose strength, both Houses get a report. */
+  readonly applyBattle: (input: { attackerId: string; defenderId: string; x: number; y: number; at: number; battle: RegimentBattleResult; attackerWon: boolean }) => void;
   /** Live-subscribe push of the House's regiments. */
   readonly sendTo: (playerId: string) => void;
 };
@@ -84,9 +89,13 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     deps.emitEvent({ eventType: "COMMAND_REJECTED", commandId: command.commandId, playerId: command.playerId, code, message });
   const resolve = (command: CommandEnvelope): void => deps.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 
+  // Each House's latest battle reports, newest first. Memory only (not snapshotted): a report is news, and a
+  // restart only loses the last few. Bounded by REGIMENT_BATTLE_REPORTS_KEPT per House.
+  const battlesByPlayer = new Map<string, RegimentBattleReport[]>();
   const push = (player: DomainPlayer, commandId: string): void => {
     if (!deps.enabled || player.isAi) return;
-    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []) };
+    const battles = battlesByPlayer.get(player.id);
+    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []), ...(battles?.length ? { battles: structuredClone(battles) } : {}) };
     deps.emitPlayerMessage({ commandId, playerId: player.id }, payload);
   };
 
@@ -225,6 +234,32 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       for (const [playerId, player] of deps.players()) {
         if (tickPlayer(player, nowMs) && deps.isPlayerSubscribed(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
       }
+    },
+    applyBattle: ({ attackerId, defenderId, x, y, at, battle, attackerWon }) => {
+      if (!deps.enabled) return;
+      const defender = deps.players().get(defenderId);
+      let regimentsLost = 0;
+      if (defender?.regiments) {
+        const kept: RegimentState[] = [];
+        for (const regiment of defender.regiments) {
+          const loss = battle.regimentLosses[regiment.id] ?? 0;
+          if (loss > 0) regiment.size = Math.round((regiment.size - loss) * 10) / 10;
+          if (regiment.size < 1) regimentsLost += 1;
+          else kept.push(regiment);
+        }
+        if (kept.length > 0) defender.regiments = kept;
+        else delete defender.regiments;
+      }
+      const defenderLoss = Math.round((battle.militiaLoss + Object.values(battle.regimentLosses).reduce((sum, loss) => sum + loss, 0)) * 10) / 10;
+      const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length };
+      const record = (playerId: string, report: RegimentBattleReport): void => {
+        battlesByPlayer.set(playerId, [report, ...(battlesByPlayer.get(playerId) ?? [])].slice(0, REGIMENT_BATTLE_REPORTS_KEPT));
+        const player = deps.players().get(playerId);
+        if (player && deps.isPlayerSubscribed(playerId)) push(player, `regiment-battle:${playerId}:${at}`);
+      };
+      const id = `battle:${x},${y}:${at}`;
+      record(attackerId, { id, side: "ATTACKER", won: attackerWon, regimentsLost: 0, ...shared });
+      record(defenderId, { id, side: "DEFENDER", won: !attackerWon, regimentsLost, ...shared });
     },
     sendTo: (playerId) => {
       const player = deps.players().get(playerId);

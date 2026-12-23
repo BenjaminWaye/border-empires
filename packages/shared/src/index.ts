@@ -104,6 +104,7 @@ export * from "./place-name-policy/place-name-policy.js";
 export * from "./island-names/island-names.js";
 export * from "./house-charges/house-charges.js";
 export * from "./regiments/regiments.js";
+export * from "./regiments/regiment-battle.js";
 export * from "./season-awards/season-awards.js";
 export * from "./afc-founder/afc-founder.js";
 export * from "./house-charges/house-charge-art.js";

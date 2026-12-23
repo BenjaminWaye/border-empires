@@ -1,0 +1,120 @@
+// When an attack on garrisoned land becomes a battle between regiments (owner 2026-12-23, option C; shared
+// regiments/regiment-battle.ts). Called while the attack's combat is rolled at launch
+// (runtime-combat-support.ts resolveAttackCombat). The defender fights when one of its towns or AFCs lies within
+// REGIMENT_GARRISON_RADIUS_TILES of the target: that home raises a free militia (REGIMENT_MILITIA_SHARE of the
+// tile's attack floor, fresh for each battle), and every regiment waiting at a home in range joins it, nearest
+// first. With none in range, the attack keeps today's single roll. Only while REGIMENTS_ENABLED is on, and never for
+// barbarians on either side. The battle's losses are applied when the attack resolves (runtime-lock-resolution.ts,
+// regiments-runtime.ts applyBattle).
+import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import {
+  MILITIA_UNIT_ID,
+  REGIMENT_BATTLE_BASE_FRONTAGE,
+  REGIMENT_GARRISON_RADIUS_TILES,
+  REGIMENT_MILITIA_SHARE,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+  fightRegimentBattle,
+  regimentBattleWinChance,
+  regimentHomeAt,
+  regimentsEnabled,
+  wrapX,
+  wrapY,
+  type RegimentBattleInput,
+  type RegimentBattleUnit
+} from "@border-empires/shared";
+import { simulationTileKey } from "../seed-state/seed-state.js";
+
+/** A battle fought at launch; its losses are applied when the attack resolves. */
+export type RegimentBattleResult = {
+  attackerWon: boolean;
+  winChance: number;
+  rounds: number;
+  attackerStart: number;
+  attackerLoss: number;
+  defenderStart: number;
+  militia: number;
+  /** Strength each defending regiment lost, by regiment id (the militia is not a regiment). */
+  regimentLosses: Record<string, number>;
+  regimentIds: string[];
+  militiaLoss: number;
+};
+
+export type RegimentBattleAttackInput = {
+  tiles: ReadonlyMap<string, DomainTileState>;
+  attackerId: string;
+  defender: DomainPlayer | undefined;
+  target: DomainTileState | undefined;
+  x: number;
+  y: number;
+  /** The attacker's commitment: its strength. */
+  commit: number;
+  /** The tile's attack floor (requiredMusterForTarget). */
+  base: number;
+  /** atkEff / defEff from today's modifier stack. */
+  edge: number;
+  targetHasActiveFort: boolean;
+  enabled?: boolean;
+  random?: () => number;
+};
+
+const distance = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+
+/** The defender's units for a battle at the target, or undefined when no town or AFC of its own is in range. */
+export const regimentBattleDefenders = (
+  tiles: ReadonlyMap<string, DomainTileState>,
+  defender: DomainPlayer,
+  x: number,
+  y: number,
+  militia: number
+): RegimentBattleUnit[] | undefined => {
+  const r = REGIMENT_GARRISON_RADIUS_TILES;
+  let homeInRange = false;
+  for (let dy = -r; dy <= r && !homeInRange; dy += 1) {
+    for (let dx = -r; dx <= r; dx += 1) {
+      if (regimentHomeAt(tiles.get(simulationTileKey(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT))), defender.id)) {
+        homeInRange = true;
+        break;
+      }
+    }
+  }
+  if (!homeInRange) return undefined;
+  const regiments = (defender.regiments ?? [])
+    .filter((regiment) => regiment.status === "STATIONED" && regiment.size > 0)
+    .filter((regiment) => distance(regiment.homeX, regiment.homeY, x, y) <= r)
+    .filter((regiment) => regimentHomeAt(tiles.get(simulationTileKey(regiment.homeX, regiment.homeY)), defender.id) !== undefined)
+    .sort((a, b) => distance(a.homeX, a.homeY, x, y) - distance(b.homeX, b.homeY, x, y));
+  return [{ id: MILITIA_UNIT_ID, strength: militia }, ...regiments.map((regiment) => ({ id: regiment.id, strength: regiment.size }))];
+};
+
+/** The battle for an attack on garrisoned land, or undefined when it keeps today's single roll. */
+export const regimentBattleForAttack = (input: RegimentBattleAttackInput): RegimentBattleResult | undefined => {
+  if (!(input.enabled ?? regimentsEnabled())) return undefined;
+  const { defender, target } = input;
+  if (!defender || !target || target.ownershipState !== "SETTLED" || target.ownerId !== defender.id) return undefined;
+  if (input.attackerId.startsWith("barbarian") || defender.id.startsWith("barbarian") || input.commit <= 0) return undefined;
+  const militia = Math.round(input.base * REGIMENT_MILITIA_SHARE);
+  const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y, militia);
+  if (!defenders) return undefined;
+  const battle: RegimentBattleInput = {
+    attackerStrength: input.commit,
+    defenders,
+    frontage: REGIMENT_BATTLE_BASE_FRONTAGE + (input.targetHasActiveFort ? 1 : 0),
+    edge: input.edge
+  };
+  const outcome = fightRegimentBattle(battle, input.random);
+  const regimentLosses: Record<string, number> = {};
+  for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
+  return {
+    attackerWon: outcome.attackerWon,
+    winChance: regimentBattleWinChance(battle, 100, input.random),
+    rounds: outcome.rounds.length,
+    attackerStart: input.commit,
+    attackerLoss: outcome.attackerLoss,
+    defenderStart: defenders.reduce((sum, unit) => sum + unit.strength, 0),
+    militia,
+    regimentLosses,
+    regimentIds: defenders.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.id),
+    militiaLoss: outcome.defenderLosses[MILITIA_UNIT_ID] ?? 0
+  };
+};

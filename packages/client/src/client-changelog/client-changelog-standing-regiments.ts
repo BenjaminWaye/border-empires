@@ -14,6 +14,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Send it to any of your muster flags: it marches a minute a tile and its 100 joins the flag",
     "Your muster flags no longer fill from your manpower pool: only regiments fill them, so train and send regiments before you attack",
     "From a flag: Call Regiment brings the nearest waiting one, Call All brings them all, and Train Regiment queues one at the nearest town or AFC with room",
+    "Attacks on garrisoned land near a town or AFC are now battles: the town's militia and the regiments waiting nearby fight it out over several rounds",
+    "In a battle you lose only your casualties: the rest stay on the flag. Defending regiments lose strength, and a broken one is gone",
+    "Both sides get a report of each battle",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]
