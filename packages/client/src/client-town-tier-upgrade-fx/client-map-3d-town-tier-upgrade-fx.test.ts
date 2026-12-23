@@ -12,8 +12,8 @@ describe("addTownInstanceWithGrowth", () => {
     const overlay = { addInstance: vi.fn() };
     addTownInstanceWithGrowth(overlay, upgrade, 1, 2, 0.3, "CITY", 5, 6, 10_500, 20_000);
     expect(overlay.addInstance).toHaveBeenCalledTimes(2);
-    expect(overlay.addInstance).toHaveBeenNthCalledWith(1, 1, 2, 0.3, "TOWN", 5, 6, false, { mode: TOWN_GROW_SINK, startSeconds: 19.5 });
-    expect(overlay.addInstance).toHaveBeenNthCalledWith(2, 1, 2, 0.3, "CITY", 5, 6, false, { mode: TOWN_GROW_RISE, startSeconds: 19.5 });
+    expect(overlay.addInstance).toHaveBeenNthCalledWith(1, 1, 2, 0.3, "TOWN", 5, 6, false, { mode: TOWN_GROW_SINK, startSeconds: 19.5 }, "default");
+    expect(overlay.addInstance).toHaveBeenNthCalledWith(2, 1, 2, 0.3, "CITY", 5, 6, false, { mode: TOWN_GROW_RISE, startSeconds: 19.5 }, "default");
   });
 
   it("draws a plain town once the transition is over, or for a tier it does not lead to", () => {
@@ -21,8 +21,15 @@ describe("addTownInstanceWithGrowth", () => {
     addTownInstanceWithGrowth(overlay, upgrade, 1, 2, 0.3, "CITY", 5, 6, 10_000 + TOWN_GROWTH_TRANSITION_MS, 20_000);
     addTownInstanceWithGrowth(overlay, upgrade, 1, 2, 0.3, "GREAT_CITY", 5, 6, 10_500, 20_000);
     addTownInstanceWithGrowth(overlay, undefined, 1, 2, 0.3, "CITY", 5, 6, 10_500, 20_000);
-    expect(overlay.addInstance.mock.calls.every((call) => call.length === 6)).toBe(true);
+    expect(overlay.addInstance.mock.calls.every((call) => call[7] === undefined)).toBe(true);
     expect(overlay.addInstance).toHaveBeenCalledTimes(3);
+  });
+
+  it("draws both tiers of an upgrade in the owner's building skin", () => {
+    const overlay = { addInstance: vi.fn() };
+    addTownInstanceWithGrowth(overlay, upgrade, 1, 2, 0.3, "CITY", 5, 6, 10_500, 20_000, "void-legion");
+    addTownInstanceWithGrowth(overlay, undefined, 1, 2, 0.3, "CITY", 5, 6, 10_500, 20_000, "void-legion");
+    expect(overlay.addInstance.mock.calls.map((call) => call[8])).toEqual(["void-legion", "void-legion", "void-legion"]);
   });
 });
 

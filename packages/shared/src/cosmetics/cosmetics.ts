@@ -1,7 +1,9 @@
 import { CREST_COSMETICS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
+import { SET_COSMETICS, SET_PRODUCTS } from "./set-cosmetics.js";
 import { WAYSTATION_LOOK_COSMETICS, WAYSTATION_LOOK_PRODUCTS } from "./waystation-cosmetics.js";
 
 export { PAID_CREST_PRICE_USD_CENTS, PAID_CREST_PRODUCTS } from "./crest-cosmetics.js";
+export { SET_PRODUCTS, VOID_LEGION_SET_PRICE_USD_CENTS } from "./set-cosmetics.js";
 export {
   WAYSTATION_COSMETIC_DROP_CHANCE,
   WAYSTATION_COSMETIC_DROPS_PER_CONTEST,
@@ -21,8 +23,9 @@ export {
 
 // Colour scheme and beacon slots are added here when their cosmetics are
 // built; nothing else in the plumbing is per slot. `crest` is the House
-// emblem's charge (crest-cosmetics.ts).
-export const COSMETIC_SLOTS = ["musterFlag", "ancillaries", "crest"] as const;
+// emblem's charge (crest-cosmetics.ts). `buildings` is a set skin's look for
+// the House's towns and forts (set-cosmetics.ts).
+export const COSMETIC_SLOTS = ["musterFlag", "ancillaries", "crest", "buildings"] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
 export type CosmeticDefinition = {
@@ -37,7 +40,7 @@ export type CosmeticDefinition = {
    * and is owned only once AccountCosmeticsService.grant gives it.
    */
   readonly free?: boolean;
-  /** Can turn up as a bonus when a player opens a waystation (waystation-cosmetics.ts). Also sold. */
+  /** Can turn up as a bonus when a player opens a waystation (waystation-cosmetics.ts). Also sold, on its own or in a set. */
   readonly waystationDrop?: boolean;
 };
 
@@ -55,19 +58,22 @@ export const COSMETIC_CATALOG = [
     description: "House ancillaries in the long coat and hooded helm of a high-noble guard: black faceplate, white sight slit, slim lancet rifle."
   },
   ...WAYSTATION_LOOK_COSMETICS,
-  ...CREST_COSMETICS
+  ...CREST_COSMETICS,
+  ...SET_COSMETICS
 ] as const satisfies readonly CosmeticDefinition[];
 
 export type CosmeticId = (typeof COSMETIC_CATALOG)[number]["id"];
 export type MusterFlagCosmeticId = Extract<(typeof COSMETIC_CATALOG)[number], { slot: "musterFlag" }>["id"];
 export type AncillariesCosmeticId = Extract<(typeof COSMETIC_CATALOG)[number], { slot: "ancillaries" }>["id"];
 export type CrestCosmeticId = Extract<(typeof COSMETIC_CATALOG)[number], { slot: "crest" }>["id"];
+export type BuildingsCosmeticId = Extract<(typeof COSMETIC_CATALOG)[number], { slot: "buildings" }>["id"];
 
 /** What a player shows to everyone. A missing slot means the default look. */
 export type PlayerCosmeticSelection = {
   musterFlag?: MusterFlagCosmeticId;
   ancillaries?: AncillariesCosmeticId;
   crest?: CrestCosmeticId;
+  buildings?: BuildingsCosmeticId;
 };
 
 const DEFINITION_BY_ID: ReadonlyMap<string, CosmeticDefinition> = new Map(COSMETIC_CATALOG.map((entry) => [entry.id, entry]));
@@ -140,7 +146,8 @@ export const isEmptyCosmeticSelection = (selection: PlayerCosmeticSelection): bo
 // Owner request, 2026-12-15: each paid House crest is sold on its own for
 // USD 0.99 (PAID_CREST_PRODUCTS in crest-cosmetics.ts). Owner decision,
 // 2026-12-21: each waystation cosmetic is also sold for USD 0.99
-// (waystation-cosmetics.ts).
+// (waystation-cosmetics.ts). Owner decision, 2026-12-23: set skins, sold
+// only as a whole set (set-cosmetics.ts); Void Legion first, USD 7.99.
 export type CosmeticProduct = {
   /** Stable id: sent by the payment provider's webhook. Never rename. */
   readonly id: string;
@@ -169,6 +176,7 @@ export const COSMETIC_PRODUCTS = [
     grants: ["flag-high-noble", "ancillaries-lancet-guard"],
     title: "Count"
   },
+  ...SET_PRODUCTS,
   ...PAID_CREST_PRODUCTS,
   ...WAYSTATION_LOOK_PRODUCTS
 ] as const satisfies readonly CosmeticProduct[];

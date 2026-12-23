@@ -683,7 +683,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     const activeFrontierAttackClaimKeys = activeFrontierAttackClaimTargetKeys(deps.state, deps.keyFor, Date.now());
     const townPlacement = {
       townOverlay, villageEffects, captureAftermathFx, contactShadowOverlay,
-      upgrades: deps.state.townTierUpgradeFxByKey,
+      upgrades: deps.state.townTierUpgradeFxByKey, looks: deps.state.playerCosmetics,
       demoTierAt: (x: number, y: number) => isTownDemoTile(x, y, window.camX, window.camY),
       spawnCaptureText: (x: number, z: number, y: number, text: string) => {
         // The rebuild window becomes the scene origin after this pass.

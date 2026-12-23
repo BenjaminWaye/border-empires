@@ -22,6 +22,8 @@ import { CONSTRUCTION_PHASES, type ConstructionSite } from "./client-constructio
 import { createLazyConstructionPresentation } from "./client-map-3d-construction/client-map-3d-construction-presentation.js";
 import { FORT_CONSTRUCTION_LAYOUT } from "./client-map-3d-construction/client-map-3d-construction-layout.js";
 import { fortBreachLayout, type BreachBlock, type BreachDimensions, type FortBreachLayout } from "./client-map-3d-fort-breach/client-map-3d-fort-breach.js";
+import type { BuildingSkin } from "./client-building-skin/building-skin.js";
+import { createFortSkinLayer } from "./client-building-skin/fort-skin-layer.js";
 
 // Fort 3D overlay: stone, wood, and the two metal fort-ladder variants
 // (TITANIUM_BASTION, THUNDER_BASTION) each get a 4-wall + 4-corner-tower
@@ -31,6 +33,10 @@ import { fortBreachLayout, type BreachBlock, type BreachDimensions, type FortBre
 // a rotating aether targeting head, built by
 // client-map-3d-siege-machine-overlay.ts. RELAY_BEACON has its own dedicated
 // overlay (client-map-3d-relay-beacon-overlay.ts).
+//
+// A fort tier whose owner shows a building skin is drawn through that skin's
+// own meshes instead (client-building-skin/fort-skin-layer.ts): the same
+// boxes and transforms, with the skin's armour detail and light.
 
 const TILE_HALF = 0.46;
 
@@ -89,7 +95,9 @@ export type FortOverlay = {
     /** Remembered under fog: the siege machine's head holds still. */
     frozen?: boolean,
     /** Fort tiers only: draw the fort breached (see client-map-3d-fort-breach.ts), laid out from this seed. */
-    breachSeed?: number
+    breachSeed?: number,
+    /** Fort tiers only: the owner's building skin. */
+    skin?: BuildingSkin
   ) => FortBreachLayout | undefined;
   /** True once a phase boundary passed that changes what a construction site laid out in the last rebuild shows. */
   readonly constructionBoundaryPassed: () => boolean;
@@ -182,7 +190,8 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
   const composeBlock = (worldX: number, worldZ: number, surfaceY: number, b: BreachBlock): Matrix4 =>
     matrix.compose(position.set(worldX + b.x, surfaceY + b.y, worldZ + b.z), rotation.setFromEuler(euler.set(b.tilt, b.yaw, 0, "YXZ")), scale.set(b.sx, b.sy, b.sz));
 
-  type KindMeshes = ReturnType<typeof buildKindMeshes>;
+  /** One tier's pieces, default or skinned: only their instance transforms and counts are written here. */
+  type KindMeshes = Record<"wallN" | "wallS" | "wallE" | "wallW" | "towers" | "blocks", InstancedMesh>;
   type Counters = { wallN: number; wallS: number; wallE: number; wallW: number; towers: number; blocks: number };
   const emptyCounters = (): Counters => ({ wallN: 0, wallS: 0, wallE: 0, wallW: 0, towers: 0, blocks: 0 });
   const stoneCounters = emptyCounters();
@@ -190,8 +199,18 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
   const titaniumCounters = emptyCounters();
   const thunderCounters = emptyCounters();
 
+  const skinned = createFortSkinLayer(
+    scene,
+    { wallLength: WALL_LENGTH, wallHeight: WALL_HEIGHT, wallThickness: WALL_THICKNESS, towerSide: TOWER_SIDE, towerHeight: TOWER_HEIGHT },
+    blockGeometry,
+    { tiles: maxTiles, blocks: MAX_BREACH_BLOCKS },
+    buildingEnvironmentTexture,
+    emptyCounters
+  );
+
   const clear = (): void => {
     for (const counters of [stoneCounters, woodCounters, titaniumCounters, thunderCounters]) Object.assign(counters, emptyCounters());
+    for (const entry of skinned.entries()) Object.assign(entry.counters, emptyCounters());
     siegeMachine.clear();
     presentation.clear();
   };
@@ -268,14 +287,18 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     facingRad?: number,
     construction?: FortConstruction,
     frozen = false,
-    breachSeed?: number
+    breachSeed?: number,
+    skin: BuildingSkin = "default"
   ): FortBreachLayout | undefined => {
     const skipDirs = OPEN_DIRECTIONS[opening];
     const heightFraction = construction && !construction.keepStanding ? construction.site.visibleBands / CONSTRUCTION_PHASES : 1;
     const isFortTier = kind === "FORT" || kind === "TITANIUM_BASTION" || kind === "THUNDER_BASTION" || kind === "PALISADE";
     if (construction && isFortTier) presentation.addSite(worldX, worldZ, surfaceY, construction.site, TOWER_HEIGHT, FORT_CONSTRUCTION_LAYOUT);
     const breach = isFortTier && breachSeed !== undefined && !construction ? fortBreachLayout(BREACH_DIMENSIONS, breachSeed, skipDirs) : undefined;
-    if (kind === "FORT") {
+    if (skin !== "default" && kind !== "SIEGE_BATTERY" && isFortTier) {
+      const entry = skinned.entryFor(skin, kind);
+      addFortPieces(entry.meshes, entry.counters, worldX, worldZ, surfaceY, skipDirs, heightFraction, breach);
+    } else if (kind === "FORT") {
       addFortPieces(stone, stoneCounters, worldX, worldZ, surfaceY, skipDirs, heightFraction, breach);
     } else if (kind === "TITANIUM_BASTION") {
       addFortPieces(titanium, titaniumCounters, worldX, worldZ, surfaceY, skipDirs, heightFraction, breach);
@@ -321,6 +344,8 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     commitKind(wood, woodCounters);
     commitKind(titanium, titaniumCounters);
     commitKind(thunder, thunderCounters);
+    for (const entry of skinned.entries()) commitKind(entry.meshes, entry.counters);
+    skinned.syncVisibility();
     siegeMachine.commit();
     presentation.commit();
   };
@@ -334,6 +359,7 @@ export const createFortOverlay = (scene: Scene, maxTiles: number, buildingEnviro
     );
     siegeMachine.dispose();
     presentation.dispose();
+    skinned.dispose();
     wallAlongXGeometry.dispose();
     wallAlongZGeometry.dispose();
     towerGeometry.dispose();

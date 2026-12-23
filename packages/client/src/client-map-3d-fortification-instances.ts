@@ -1,7 +1,9 @@
 // Per-tile fortification-layer meshes for the true-3D renderer (siege tower,
 // fort/Palisade/siege battery, Relay Beacon), extracted from client-map-3d.ts's
 // terrain rebuild loop. The 2D counterpart is drawTileFortificationOverlays2D.
+import type { PlayerCosmeticSelection } from "@border-empires/shared";
 import type { Tile } from "./client-types.js";
+import { buildingSkinFor } from "./client-building-skin/building-skin.js";
 import { constructionSiteForRebuild } from "./client-construction-afc-offset/client-construction-afc-offset.js";
 import { isFortWreckedByCapture } from "./client-capture-aftermath/client-capture-aftermath.js";
 import type { CaptureAftermathFx3D } from "./client-capture-aftermath/client-map-3d-capture-aftermath-fx.js";
@@ -34,6 +36,8 @@ export type FortificationInstanceDeps = {
     tiles: Map<string, Tile>;
     tilesRevision: number;
     siegeAimOverrides: Map<string, { targetX: number; targetY: number; expiresAt: number }>;
+    /** Every House's shown cosmetics: a fort is drawn in its owner's building skin. */
+    playerCosmetics?: ReadonlyMap<string, PlayerCosmeticSelection>;
   };
   keyFor: (x: number, y: number) => string;
   wrapX: (x: number) => number;
@@ -81,7 +85,8 @@ export const addFortificationInstancesForTile = (
   // A fort just captured with its tile stands breached while the capturing troops hold it.
   const breachSeed = !remembered && isFortWreckedByCapture(tile) ? wx * 73 + wy * 151 + ((tile.captureHoldUntil ?? 0) % 997) : undefined;
   const siegeFrozen = fortKind === "SIEGE_BATTERY" && (tile.siegeBattery?.status === "under_construction" || tile.siegeBattery?.status === "removing");
-  const breach = overlays.fortOverlay.addInstance(x, z, surfaceY, fortKind, opening, wx, wy, facingRad, fortConstruction, remembered || siegeFrozen, breachSeed);
+  const skin = buildingSkinFor(deps.state.playerCosmetics, tile.ownerId);
+  const breach = overlays.fortOverlay.addInstance(x, z, surfaceY, fortKind, opening, wx, wy, facingRad, fortConstruction, remembered || siegeFrozen, breachSeed, skin);
   if (breach && breachSeed !== undefined) overlays.captureAftermathFx?.addFortBreachGround(x, z, surfaceY, breach.facing, breachSeed);
   // LARGE: fort walls run WALL_LENGTH = 0.86 tiles (client-map-3d-fort-overlay.ts) — same reasoning as towns.
   overlays.contactShadowOverlay.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);

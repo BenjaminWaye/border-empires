@@ -71,22 +71,49 @@ float marbleLedgeLight(float y) {
 }
 `;
 
-const COLOR_PATCH = /* glsl */ `
+/** The marble's stone and vein colours (linear RGB). `veinGlow` above 0 lights the black marble's veins (a set skin's light seams). */
+export type MarblePalette = {
+  readonly slate: readonly [number, number, number];
+  readonly slateVein: readonly [number, number, number];
+  readonly black: readonly [number, number, number];
+  readonly blackVein: readonly [number, number, number];
+  readonly veinGlow: number;
+};
+
+/** Charcoal marble veined pale, black marble shot with gold: the default look. */
+export const DEFAULT_MARBLE_PALETTE: MarblePalette = {
+  slate: [0.13, 0.135, 0.145],
+  slateVein: [0.55, 0.54, 0.5],
+  black: [0.03, 0.032, 0.036],
+  blackVein: [0.62, 0.45, 0.2],
+  veinGlow: 0
+};
+
+const vec3 = (c: readonly [number, number, number]): string => `vec3(${c.map(glslFloat).join(", ")})`;
+
+const colorPatch = (palette: MarblePalette): string => /* glsl */ `
 #include <color_fragment>
 float marbleCloud = marbleFbm(vMarblePos * 14.0);
+float marbleGlowVein = 0.0;
 {
   // The towns' darkest stone becomes black marble; the rest, charcoal.
   float darkStone = 1.0 - smoothstep(0.13, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));
   float vein = marbleVein(vMarblePos, 38.0, 10.0);
   float hairline = marbleVein(vMarblePos * 1.9 + 3.1, 52.0, 26.0);
-  vec3 slate = vec3(0.13, 0.135, 0.145) * (0.85 + 0.3 * marbleCloud);
-  slate = mix(slate, vec3(0.55, 0.54, 0.5), vein * 0.6 + hairline * 0.3);
-  vec3 black = vec3(0.03, 0.032, 0.036) * (0.8 + 0.5 * marbleCloud);
-  black = mix(black, vec3(0.62, 0.45, 0.2), vein * 0.75 + hairline * 0.4);
+  vec3 slate = ${vec3(palette.slate)} * (0.85 + 0.3 * marbleCloud);
+  slate = mix(slate, ${vec3(palette.slateVein)}, vein * 0.6 + hairline * 0.3);
+  vec3 black = ${vec3(palette.black)} * (0.8 + 0.5 * marbleCloud);
+  black = mix(black, ${vec3(palette.blackVein)}, vein * 0.75 + hairline * 0.4);
+  marbleGlowVein = clamp(vein * 0.75 + hairline * 0.4, 0.0, 1.0) * darkStone;
   diffuseColor.rgb = mix(slate, black, darkStone);
   vec3 marbleNormal = normalize(vMarbleNormal);
   if (abs(marbleNormal.y) < 0.5) diffuseColor.rgb *= marbleLedgeLight(vMarbleLocal.y);
 }
+`;
+
+const glowPatch = (palette: MarblePalette): string => /* glsl */ `
+#include <emissivemap_fragment>
+totalEmissiveRadiance += marbleGlowVein * ${vec3(palette.blackVein)} * ${glslFloat(palette.veinGlow)};
 `;
 
 const ROUGHNESS_PATCH = /* glsl */ `
@@ -97,16 +124,25 @@ roughnessFactor = clamp(0.22 + 0.1 * (marbleCloud - 0.5), 0.0, 1.0);
 /** Patches `material` (a vertex-coloured MeshStandardMaterial or one of its
  * subclasses) with the marble finish. `ledges` are the heights, in the
  * piece's own frame, of the ledges walls rise from: shade pools just above
- * each, and the wall below each is polished bright along its top edge. */
-export const applyMarbleFinish = (material: MeshStandardMaterial, ledges: readonly number[]): void => {
-  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
+ * each, and the wall below each is polished bright along its top edge.
+ * `palette`/`paletteKey`: another stone (a set skin's), keyed for the shader cache. */
+export const applyMarbleFinish = (
+  material: MeshStandardMaterial,
+  ledges: readonly number[],
+  palette: MarblePalette = DEFAULT_MARBLE_PALETTE,
+  paletteKey = "default"
+): void => {
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer) => {
+    previous.call(material, shader, renderer);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${VERTEX_DECLARATIONS}`)
       .replace("#include <begin_vertex>", VERTEX_PATCH);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${fragmentDeclarations(ledges)}`)
-      .replace("#include <color_fragment>", COLOR_PATCH)
+      .replace("#include <color_fragment>", colorPatch(palette))
       .replace("#include <roughnessmap_fragment>", ROUGHNESS_PATCH);
+    if (palette.veinGlow > 0) shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", glowPatch(palette));
   };
-  material.customProgramCacheKey = () => `muster-banner-marble:${ledges.join(",")}`;
+  material.customProgramCacheKey = () => `muster-banner-marble:${ledges.join(",")}:${paletteKey}`;
 };

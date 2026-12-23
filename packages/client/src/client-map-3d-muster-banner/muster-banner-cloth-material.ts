@@ -56,7 +56,8 @@ export const BANNER_DESIGN_INDEX = {
   default: 0,
   "flag-high-noble": 1,
   "flag-aether-circuit": 2,
-  "flag-warp-chevron": 3
+  "flag-warp-chevron": 3,
+  "flag-void-legion": 4
 } as const satisfies Record<MusterFlagDesign, number>;
 
 /** The shader clock wraps every this many seconds, so float precision never degrades. */

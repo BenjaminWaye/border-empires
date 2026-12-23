@@ -13,6 +13,7 @@ import { resolvedMapResource3D } from "../client-resource-networks/network-resou
 import { fishingWaterDirection } from "../client-food-tile-placement.js";
 import { forestTreeKeepSlot } from "../client-map-3d-forest-structure-gate.js";
 import type { TownOverlay } from "../client-map-3d-town-overlay.js";
+import { buildingSkinFor } from "../client-building-skin/building-skin.js";
 import type { DockOverlay } from "../client-map-3d-dock-overlay.js";
 import type { WatchtowerOverlay } from "../client-map-3d-watchtower-overlay.js";
 import type { WaystationOverlay } from "../client-map-3d-waystation-overlay.js";
@@ -85,7 +86,7 @@ export const addRememberedBuildingsForTile = (
   }
   const townTier = townIdentityForTile(tile)?.populationTier;
   if (townTier) {
-    layers.townOverlay.addInstance(x, z, surfaceY, townTier, wx, wy, true);
+    layers.townOverlay.addInstance(x, z, surfaceY, townTier, wx, wy, true, undefined, buildingSkinFor(context.state.playerCosmetics, tile.ownerId));
     shadows.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);
   }
   if (tile.watchtower) {
