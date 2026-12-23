@@ -14,6 +14,7 @@
     "rewrite:restart": "./scripts/restart-rewrite-stack.sh",
     "rewrite:restart:20ai": "./scripts/restart-rewrite-stack-20ai.sh",
     "rewrite:restart:20ai:seed": "./scripts/restart-rewrite-stack-20ai-seed.sh",
+    "dev:regiments-test": "./scripts/dev-regiments-test.sh",
     "ai:labeling:batch": "node ./scripts/build-ai-labeling-batch.mjs",
     "ai:labeling:local": "node ./scripts/run-ai-labeling-local.mjs",
     "ai:labeling:sample": "node ./scripts/sample-ai-labeling-records.mjs",

@@ -41,6 +41,13 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.
 
+**Trying it locally.** `pnpm dev:regiments-test` boots a fresh local world
+(seed profile `regiments-test`: season-20ai with player-1 already holding a
+City, an active AFC, a muster flag and 3,000 manpower; see
+`apps/simulation/src/seed-state/regiments-test-kit.ts`) with regiments on.
+Open `http://localhost:5173/?devPlayerId=player-1`. Plain season-20ai is no
+good for this: player-1 starts on one Settlement with no AFC.
+
 Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
 as a resource (§4), a march limited to reach, marching
 columns on the map (neither renderer draws regiments; the card shows times),

@@ -14,7 +14,8 @@ export default defineConfig({
     include: [
       "**/season-seed-world-ring-interiors.test.ts",
       "**/season-seed-world-dock-coverage.test.ts",
-      "**/house-charges-seeded-world.test.ts"
+      "**/house-charges-seeded-world.test.ts",
+      "**/regiments-test-kit.test.ts"
     ],
     fileParallelism: false,
     server: {
