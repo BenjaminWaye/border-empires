@@ -24,7 +24,7 @@ export const musterFactsFor = (
   const size = musterStagedAndCap(tile, state);
   if (!size) return [];
   return [
-    { label: "Muster", value: `${size.staged} / ${size.cap} manpower`, ...(size.staged >= size.cap ? { tone: "good" as const } : {}) },
+    { label: "Muster", value: Number.isFinite(size.cap) ? `${size.staged} / ${size.cap} manpower` : `${size.staged} manpower`, ...(size.staged >= size.cap ? { tone: "good" as const } : {}) },
     { label: "Order", value: musterOrder(tile.muster) }
   ];
 };

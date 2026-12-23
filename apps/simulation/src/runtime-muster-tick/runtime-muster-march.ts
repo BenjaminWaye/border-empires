@@ -8,9 +8,10 @@ import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
+import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
 import { countSiegeAttackVectors, isMarchSiegeTarget, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget } from "./muster-march-siege.js";
 
 /**
@@ -81,7 +82,7 @@ export type MarchFireOptions = {
 
 const musterFlagCapFor = (input: MusterTickInput, playerId: string, musterTile: DomainTileState): number => {
   const player = input.players.get(playerId);
-  return musterFlagCap(player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER, musterTile.muster?.capLevel);
+  return flagCapForOwner(player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER, musterTile.muster?.capLevel, player ?? {}, input.regimentsOnly === true);
 };
 
 export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, options: MarchFireOptions = {}): boolean => {

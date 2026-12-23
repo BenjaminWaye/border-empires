@@ -30,10 +30,23 @@ export const waitingRegimentsFor = (flag: Tile): RegimentState[] =>
 const countdown = regimentTimeLeft;
 
 /** Your regiments marching to `flag`, soonest first. */
-export const onTheWayTo = (flag: Tile): RegimentState[] =>
+export const onTheWayTo = (flag: { x: number; y: number }): RegimentState[] =>
   (clientRegiments()?.regiments ?? [])
     .filter((regiment) => regiment.status === "MARCHING" && regiment.targetX === flag.x && regiment.targetY === flag.y)
     .sort((a, b) => (a.arrivesAt ?? 0) - (b.arrivesAt ?? 0));
+
+/**
+ * "2 regiments on the way, first in 6s." for the flag's status lines (the flag menu, the Flags tracker); "" when
+ * none is marching to it. Owner 2026-12-23: "Still nothing that says that regiments are marching towards the flag
+ * after pressing call regiments". `now` is server time.
+ */
+export const regimentsOnTheWayNote = (flag: { x: number; y: number }, now = Date.now() + serverClock.offsetMs()): string => {
+  const onWay = onTheWayTo(flag);
+  const first = onWay[0];
+  if (!first) return "";
+  const eta = countdown((first.arrivesAt ?? now) - now);
+  return onWay.length === 1 ? `1 regiment on the way, arrives in ${eta}.` : `${onWay.length} regiments on the way, first in ${eta}.`;
+};
 
 /** When each of your training regiments is ready (queued orders count too). */
 const trainingReadyAts = (): number[] =>
@@ -88,7 +101,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     id: CALL_REGIMENT_ACTION,
     label: "Call Regiment",
     cost: nearest
-      ? `${waiting.length} waiting · ${minutes(marchMs(nearest, tile))}${nextReady ? ` · next in ${nextReady}` : ""}`
+      ? `${waiting.length} waiting · ${minutes(marchMs(nearest, tile))}${onWay.length > 0 ? ` · ${onWay.length} on the way` : nextReady ? ` · next in ${nextReady}` : ""}`
       : onWayText ?? (nextReady ? `Ready in ${nextReady}` : "None waiting"),
     detail: [
       onWayDetail,

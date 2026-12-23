@@ -6,7 +6,10 @@ import { musterFlagStatus } from "../client-muster-tile-actions.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { REGIMENTS_FLAG_FILL_NOTE } from "./client-regiments-flag-note.js";
+import { REGIMENTS_FLAG_FILL_NOTE, ownFlagCap } from "./client-regiments-flag-note.js";
+import { musterFactsFor } from "../client-hud-v2/client-hud-v2-muster-facts.js";
+import { buildMusterActions } from "../client-muster-tile-actions.js";
+import { musterBadgeForFlag } from "../client-muster-flag-badge/client-muster-flag-badge.js";
 
 // Owner 2026-12-23, "Regiments only": with regiments on, flags never refill from the pool, so the lines that quoted a
 // pool refill time say the flag fills only from regiments.
@@ -46,4 +49,22 @@ describe("flag lines with regiments on", () => {
     regimentsOn();
     expect(musterFlagStatus(flag, state, 20)).toBe("Holding 20 manpower at (5, 5). Fills only from regiments.");
   });
+
+  // Owner 2026-12-23: "Remove the flag capacity it doesn't make sense there is no capacity to a flag when we have
+  // regiments."
+  it("shows a flag's manpower with no cap, and offers no Grow Flag", () => {
+    const { state, flag } = flagState();
+    state.manpowerCap = 1_170;
+    regimentsOn();
+    expect(ownFlagCap(1_170, 0)).toBe(Number.POSITIVE_INFINITY);
+    const big: Tile = { ...flag, muster: { ...flag.muster!, amount: 1_300, unfundableTarget: { x: 6, y: 5, required: 900 } } };
+    state.tiles.set("5,5", big);
+    expect(musterFactsFor(big, state)[0]).toMatchObject({ label: "Muster", value: "1300 manpower" });
+    expect(buildMusterActions(big, state).map((action) => action.id)).not.toContain("muster_expand_cap");
+    // No capacity ring on the map (2D and 3D share this badge): there is nothing to fill toward.
+    expect(musterBadgeForFlag(state, "5,5", big, undefined)).toBeUndefined();
+    resetClientRegiments();
+    expect(musterFactsFor(big, state)[0]?.value).toMatch(/ \/ \d+ manpower$/);
+  });
 });
+

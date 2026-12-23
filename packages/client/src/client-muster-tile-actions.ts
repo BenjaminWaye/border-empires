@@ -1,4 +1,5 @@
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -16,7 +17,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
-import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments/client-regiments-flag-actions.js";
+import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
@@ -26,7 +27,7 @@ type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "mu
 export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged: number; cap: number } | undefined => {
   const muster = tile.muster;
   if (!muster) return undefined;
-  const cap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
+  const cap = Math.floor(ownFlagCap(state.manpowerCap, muster.capLevel));
   const fillsTo = musterFillCeiling(muster, cap);
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
@@ -60,7 +61,8 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
-  return muster.ownerId === state.me && flagsFillFromRegimentsOnly() ? `${status} Fills only from regiments.` : status;
+  if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
+  return [status, regimentsOnTheWayNote(tile) || "Fills only from regiments."].join(" ");
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
@@ -110,7 +112,9 @@ export const buildMusterActions = (
     out.push({
       id: "muster_hold",
       label: "Stage Muster",
-      detail: `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`,
+      detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
+        ? `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`
+        : "Raise a flag here, then send regiments to it. Then pick a target with Attack…, or give it Orders.",
       ...avail()
     });
   } else {
@@ -142,7 +146,7 @@ export const buildMusterActions = (
       id: "muster_orders",
       label: "Orders",
       cost: musterOrderName(muster.mode, muster.focus),
-      detail: `${status} (${staged}/${cap} staged)`,
+      detail: Number.isFinite(cap) ? `${status} (${staged}/${cap} staged)` : status,
       flagMenu: true,
       ...avail()
     });

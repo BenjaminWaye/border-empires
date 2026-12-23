@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { dispatchRegimentFlagAction, regimentFlagActions } from "./client-regiments-flag-actions.js";
+import { dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
 import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 
 // Owner 2026-12-23: with flags filling only from regiments, the flag had no way to get them.
@@ -95,6 +95,16 @@ describe("a flag's regiment actions", () => {
     const [call] = regimentFlagActions(flag, state, 1_000);
     expect(call).toMatchObject({ cost: "2 on the way · first in 2m 45s", disabled: true, disabledReason: "None left to call" });
     expect(call?.detail).toBe("2 regiments are marching here: the first arrives in 2m 45s, the last in 3m 45s.");
+  });
+
+  // Owner 2026-12-23: "Still nothing that says that regiments are marching towards the flag after pressing call
+  // regiments" -- with some still waiting, and on the flag's status lines.
+  it("says regiments are on the way even while others still wait", () => {
+    const { state, flag } = setup();
+    push([regiment("w", 8), { ...regiment("m", 8, "MARCHING"), targetX: 10, targetY: 0, arrivesAt: 7_000 }]);
+    expect(regimentFlagActions(flag, state, 1_000)[0]?.cost).toBe("1 waiting · 4s · 1 on the way");
+    expect(regimentsOnTheWayNote(flag, 1_000)).toBe("1 regiment on the way, arrives in 6s.");
+    expect(regimentsOnTheWayNote({ x: 99, y: 0 }, 1_000)).toBe("");
   });
 });
 

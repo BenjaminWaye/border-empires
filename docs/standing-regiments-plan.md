@@ -46,6 +46,12 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   from the pool. The flag's menu has Call Regiment (the nearest waiting one),
   Call All, and Train Regiment (queued at the nearest town or AFC with room),
   in `client-regiments-flag-actions.ts`.
+- **No flag cap** (owner 2026-12-23: "there is no capacity to a flag when we
+  have regiments"). While regiments are on, a human's flag holds whatever
+  regiments bring it: screens show the amount alone, Grow Flag is gone, and a
+  flag on orders waits for more regiments rather than skipping a target as too
+  big (`musterFlagCapFor`, `muster-fill-pause.ts`; client `ownFlagCap`). AI
+  flags keep their cap.
 - **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
   arrives, it goes back to its town (at once), or is lost with it.

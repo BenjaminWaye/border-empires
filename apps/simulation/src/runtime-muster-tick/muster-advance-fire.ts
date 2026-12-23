@@ -1,6 +1,7 @@
 import { besiegingLockAt } from "../muster-siege-guard/muster-siege-guard.js";
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_MAX_CONCURRENT_ACTIONS, advanceFlagCommitForTarget, musterCapLevelToFit, musterFlagCap, musterStageLimit } from "@border-empires/shared";
+import { MUSTER_MAX_CONCURRENT_ACTIONS, advanceFlagCommitForTarget, musterCapLevelToFit, musterStageLimit } from "@border-empires/shared";
+import { musterFlagCapFor } from "./muster-fill-pause.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
@@ -125,7 +126,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // (above its musterFlagCap) is skipped, and reported in `unfundable`.
   const player = input.players.get(playerId);
   const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
-  const flagCap = musterFlagCap(manpowerCap, musterTile.muster?.capLevel);
+  const flagCap = musterFlagCapFor(manpowerCap, musterTile.muster?.capLevel, player ?? {}, input.regimentsOnly === true);
   // The most the flag may stage: its cap, or the spending limit set with its orders.
   const stageLimit = musterStageLimit(flagCap, musterTile.muster?.spendCap);
   const picked = nearest

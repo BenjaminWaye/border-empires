@@ -15,6 +15,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Your muster flags no longer fill from your manpower pool: only regiments fill them, so train and send regiments before you attack",
     "From a flag: Call Regiment brings the nearest waiting one, Call All brings them all, and Train Regiment queues one at the nearest town or AFC with room",
     "The flag stays open after Train Regiment or Call, so you can press them again, and Call Regiment shows when your next regiment is ready",
+    "A flag has no cap while regiments are on: it holds whatever regiments bring it, and Grow Flag is gone",
+    "The flag and the Flags list say when regiments are on the way: \"1 regiment on the way, arrives in 6s\"",
     "Attacks on garrisoned land near a town or AFC are now battles: the town's militia and the regiments waiting nearby fight it out over several rounds",
     "In a battle you lose only your casualties: the rest stay on the flag. Defending regiments lose strength, and a broken one is gone",
     "Both sides get a report of each battle",
