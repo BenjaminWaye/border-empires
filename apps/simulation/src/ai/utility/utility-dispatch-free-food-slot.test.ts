@@ -84,7 +84,7 @@ const buildState = (
 };
 
 describe("runUtilityPolicy FREE_FOOD_SLOT dispatch", () => {
-  it("disables the food-slot-relief target (SET_CONVERTER_STRUCTURE_ENABLED, reversible) — never REMOVE_STRUCTURE", () => {
+  it("disables the food-slot-relief target (SET_CONVERTER_STRUCTURE_ENABLED, reversible) — not REMOVE_STRUCTURE", () => {
     const result = runUtilityPolicy(buildState({ foodSlotReliefTarget: { x: 7, y: 8, kind: "disable" } }));
     expect(result.command).toMatchObject({
       type: "SET_CONVERTER_STRUCTURE_ENABLED",
@@ -98,6 +98,11 @@ describe("runUtilityPolicy FREE_FOOD_SLOT dispatch", () => {
       type: "UNCAPTURE_TILE",
       payloadJson: JSON.stringify({ x: 3, y: 4 })
     });
+  });
+
+  it("takes a stale Palisade down with REMOVE_STRUCTURE, as it can't be switched off", () => {
+    const result = runUtilityPolicy(buildState({ foodSlotReliefTarget: { x: 9, y: 2, kind: "remove_palisade" } }));
+    expect(result.command).toMatchObject({ type: "REMOVE_STRUCTURE", payloadJson: JSON.stringify({ x: 9, y: 2 }) });
   });
 
   it("produces no command when there's no relief target and no reenable target", () => {

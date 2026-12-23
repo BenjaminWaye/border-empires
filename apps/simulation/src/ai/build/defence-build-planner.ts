@@ -90,6 +90,9 @@ export const chooseBestDefenceBuild = (
   const palisade = FORT_TIER_LADDER.PALISADE;
   if (freeSlotsShortfall(palisade.variant, "FOOD", options.freeFoodSlots)) return undefined;
   if (!canAffordManpower(player, palisade.variant, palisade.manpower)) return undefined;
-  const site = bestDefenceSite(player, sites, tilesByKey, { allowSharedTile: true, minScore: PALISADE_MIN_SITE_SCORE });
+  // The last free FOOD slot is only for a town or dock: spent on open ground, one lost farm is a shortage.
+  const spare = options.freeFoodSlots === undefined ? undefined : options.freeFoodSlots - 1;
+  const eligible = freeSlotsShortfall(palisade.variant, "FOOD", spare) ? sites.filter((tile) => tile.town || tile.dockId) : sites;
+  const site = bestDefenceSite(player, eligible, tilesByKey, { allowSharedTile: true, minScore: PALISADE_MIN_SITE_SCORE });
   return site ? { x: site.x, y: site.y, variant: palisade.variant } : undefined;
 };

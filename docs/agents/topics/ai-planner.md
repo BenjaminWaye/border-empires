@@ -99,8 +99,18 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   opened reserve and how many FOOD slots defence can take. A Palisade may
   share a tile with an economic structure, as the runtime allows. Its
   rejection cools `BUILD_DEFENSE`. A calm AI never builds Palisades and keeps
-  attacking first. A Palisade tile is not upgraded to a Fort by the AI yet
-  (planner tiles don't carry the fort's variant).
+  attacking first. A Palisade tile is not upgraded to a Fort by the AI yet.
+  The last free FOOD slot only goes to a Palisade on a town or dock.
+- **Cover** (`build/defence-site-score.ts`): a site already inside another own
+  fortification's perimeter scores 48 less (Palisade) or 96 less (Fort tiers),
+  so a straight border gets a Palisade every other tile and ground a Fort
+  covers gets none. Towns and docks are exempt.
+- **Stale Palisades** (`build/palisade-removal.ts`): when FOOD is full, food
+  relief removes a Palisade with no other owner within 3 tiles
+  (`REMOVE_STRUCTURE`, one at a time, needs a development slot) before it
+  switches off a working building. Never on a town, dock or AFC tile, or where
+  a surrounding tile is missing from the planner view. Count them with
+  `sim_ai_command_total{type="REMOVE_STRUCTURE"}`.
 - **Scoring** (`utility/decisions.ts`): a threat satisfies `BUILD_DEFENSE`'s
   enemy gate even when the frontier scan saw no enemy, floors its pressure
   term, adds the WAR boost, and, only while a defence build exists,

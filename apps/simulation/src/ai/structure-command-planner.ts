@@ -1,5 +1,5 @@
 import { hydroworksSiteBoostsGardens, uncoveredHydrogardens } from "./build/hydroworks-placement.js";
-import { isNetworkResource, RESOURCE_NETWORKS, SALVAGE_ARMS_BONUS_MAX, SALVAGE_ARMS_BONUS_PER_SITE, structureStacksPerTown } from "@border-empires/shared";
+import { type FortVariant, isNetworkResource, RESOURCE_NETWORKS, SALVAGE_ARMS_BONUS_MAX, SALVAGE_ARMS_BONUS_PER_SITE, structureStacksPerTown } from "@border-empires/shared";
 import { hasAiBuildTech, hasAiTierTech } from "./ai-build-unlocks.js";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
 import {
@@ -74,7 +74,7 @@ export type StructurePlannerTile = LandmarkTile & {
     supportCurrent?: number | undefined;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS" | undefined;
   } | null | undefined;
-  fort?: { ownerId?: string | undefined; status?: string | undefined } | null | undefined;
+  fort?: { ownerId?: string | undefined; status?: string | undefined; variant?: FortVariant | undefined } | null | undefined;
   observatory?: { ownerId?: string | undefined; status?: string | undefined } | null | undefined;
   siegeBattery?: { ownerId?: string | undefined; status?: string | undefined; variant?: string | undefined } | null | undefined;
   economicStructure?: {

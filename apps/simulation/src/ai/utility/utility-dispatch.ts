@@ -338,6 +338,8 @@ const executeClass = <TTile extends AutomationPlannerTile>(
         if (target.kind === "abandon_town") {
           return buildPlannerCommand(context, "UNCAPTURE_TILE", { x: target.x, y: target.y });
         }
+        // A stale Palisade can't be switched off, only taken down (build/palisade-removal.ts).
+        if (target.kind === "remove_palisade") return buildPlannerCommand(context, "REMOVE_STRUCTURE", { x: target.x, y: target.y });
         return buildPlannerCommand(context, "SET_CONVERTER_STRUCTURE_ENABLED", {
           x: target.x,
           y: target.y,

@@ -10,7 +10,7 @@ import type { AiTacticalView } from "./ai-tactical-view.js";
 
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
-import { type EconomicStructureType, type ExpandPriceAnchor, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
+import { type EconomicStructureType, type ExpandPriceAnchor, type FortVariant, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
 import type { DecisionClass } from "./utility/decisions.js";
 import type { FrontierOriginExplanation } from "./planner-candidate-index.js";
 import type { NeedVector } from "./build/build-need-vector.js";
@@ -97,7 +97,7 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   } | null | undefined;
-  fort?: { ownerId?: string; status?: string } | null | undefined;
+  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined } | null | undefined;
   observatory?: { ownerId?: string; status?: string } | null | undefined;
   siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null | undefined;
   economicStructure?: { ownerId?: string; type?: EconomicStructureType; status?: string; inactiveReason?: string | undefined; refineryField?: RefineryFieldAssignment | undefined } | null | undefined;

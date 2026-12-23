@@ -1,6 +1,8 @@
 // Exposure score for fortifying an owned garrison; shared by the Fort-tier
 // chooser (structure-command-planner.ts) and the Palisade fallback
 // (defence-build-planner.ts).
+import { fortPerimeterSourceVariant } from "@border-empires/shared";
+
 import { forEachFrontierNeighbor } from "../../frontier-topology.js";
 import type { StructurePlannerTile, TileLookup } from "../structure-command-planner.js";
 
@@ -8,8 +10,26 @@ import type { StructurePlannerTile, TileLookup } from "../structure-command-plan
 export const FORT_MIN_SITE_SCORE = 70;
 
 /**
+ * What standing under another fortification's perimeter takes off a site's
+ * score. A Palisade covers its neighbours for 1.12x and costs two hostile
+ * sides, enough to leave gaps along a straight border; the Fort tiers cover
+ * for 1.5x or more, so ground they reach needs none of its own. Towns and docks
+ * pay nothing: they are worth a fort whatever stands next to them.
+ */
+export const PALISADE_COVER_PENALTY = 48;
+export const FORT_COVER_PENALTY = 96;
+
+const coverPenalty = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup): number => {
+  if (tile.town || tile.dockId) return 0;
+  // No clock: planner tiles carry no disabledUntil, so a briefly disabled fort still counts as cover.
+  const cover = fortPerimeterSourceVariant(playerId, tile.x, tile.y, (x, y) => tilesByKey.get(`${x},${y}`), 0);
+  return cover === undefined ? 0 : cover === "PALISADE" ? PALISADE_COVER_PENALTY : FORT_COVER_PENALTY;
+};
+
+/**
  * How exposed and valuable an owned garrison is: towns, docks and resources
- * first, then thin necks (≤3 land sides) and hostile sides.
+ * first, then thin necks (≤3 land sides) and hostile sides, less what a
+ * neighbouring fortification already covers.
  */
 export const defenceSiteScore = (playerId: string, tile: StructurePlannerTile, tilesByKey: TileLookup): number => {
   let adjacentLandCount = 0;
@@ -28,5 +48,5 @@ export const defenceSiteScore = (playerId: string, tile: StructurePlannerTile, t
   if (tile.resource) score += 80;
   if (adjacentLandCount <= 3) score += 70;
   if (tile.dockId && adjacentLandCount <= 3) score += 110;
-  return score + hostileAdjacency * 24 + neutralAdjacency * (tile.dockId ? 10 : 4);
+  return score + hostileAdjacency * 24 + neutralAdjacency * (tile.dockId ? 10 : 4) - coverPenalty(playerId, tile, tilesByKey);
 };
