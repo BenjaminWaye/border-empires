@@ -4,7 +4,7 @@ import { getLightingSettings } from "../client-lighting-tuner/client-lighting-tu
 // Shared one-liner for every structure/decoration overlay that builds its own
 // InstancedMeshes directly instead of going through the shared
 // client-map-3d-structure-builder.ts choke point (relay beacon, aether
-// tower, resource deposits/rigs, forts, watchtowers, docks, resource-overlay
+// tower, resource deposits/rigs, forts, docks, resource-overlay
 // piece props) -- each of those needed the exact same wiring
 // client-map-3d-structure-builder.ts's makeSlot already does for the
 // families that DO go through it. See client-map-3d-atmosphere.ts's

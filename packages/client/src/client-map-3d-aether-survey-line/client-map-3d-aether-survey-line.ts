@@ -401,7 +401,7 @@ export const createReachOverlay3D = (scene: Scene, maxTiles: number): ReachOverl
   // fires, so without this the ring/core only ever advanced when the
   // camera moved. Matches the same per-frame `update()` pattern every other
   // animated overlay in client-map-3d.ts already uses
-  // (relayBeaconOverlay.update(nowMs), watchtowerOverlay.update(nowMs), ...).
+  // (relayBeaconOverlay.update(nowMs), waystationOverlay.update(nowMs), ...).
   // Positions/visibility/ownerColor are untouched here -- those only change
   // when the underlying reach data changes, which addPylon/addLineSegment
   // already handle. The only animated line state is the viewer's own

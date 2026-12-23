@@ -1,6 +1,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { RememberedTileWire } from "@border-empires/sim-protocol";
 
+import { withoutRetiredTileFields } from "../retired-tile-fields/retired-tile-fields.js";
 import { TILE_OVERLAY_KEYS, overlayJsonFieldsFromTile, overlaySubstructuresFrom, townWireFields, type TileOverlays } from "../tile-overlay-fields/tile-overlay-fields.js";
 
 /**
@@ -197,7 +198,10 @@ export class RememberedTilesStore {
     for (const entry of entries as readonly unknown[]) {
       if (!isRecord(entry) || typeof entry.playerId !== "string" || entry.playerId.length === 0) continue;
       if (!Number.isInteger(entry.x) || !Number.isInteger(entry.y) || typeof entry.terrain !== "string") continue;
-      const { playerId, ...record } = entry as RememberedTilesSnapshotEntry;
+      const { playerId, ...stored } = entry as RememberedTilesSnapshotEntry;
+      // Memory saved before a system was removed can hold only that (e.g. a watchtower site): nothing left to draw.
+      const record = withoutRetiredTileFields(stored);
+      if (!hasRememberableContent(record)) continue;
       this.put(playerId, `${record.x},${record.y}`, record);
     }
   }

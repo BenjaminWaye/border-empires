@@ -1,5 +1,5 @@
 // Periodic Aether Tower shield work, run from simulation-service.ts's 1s
-// watchtower ticker (at most once a second, each run's cost bounded): Siphon's tower-comes-back-online end
+// temporary-reveal ticker (at most once a second, each run's cost bounded): Siphon's tower-comes-back-online end
 // (SiphonModeLifecycle.sweepShieldReturns) and the per-player AETHER_SHIELDS
 // push (aether-shield-broadcast.ts). Both exist because a tower's cooldown
 // running out, or its power coming and going, changes whether it shields
@@ -10,7 +10,7 @@ import { collectShieldingTowers, type ObservatoryDormancyCheck, type Observatory
 import { AetherShieldBroadcaster, type AetherShieldsPayload } from "./aether-shield-broadcast.js";
 
 // Under the 1s ticker period on purpose: the caller's Date.now() lands a
-// variable few ms into each interval callback (after the watchtower tick), so
+// variable few ms into each interval callback (after the temporary-reveal tick), so
 // consecutive runs can be measured as e.g. 996ms apart. A floor equal to the
 // period would then skip every such run and stretch the cadence to 2s.
 export const AETHER_SHIELD_TICK_MIN_INTERVAL_MS = 900;

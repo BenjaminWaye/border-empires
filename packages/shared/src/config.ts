@@ -12,31 +12,24 @@ declare const process: {
 // texture is. Chosen to keep roughly the same total tile count as the old
 // 450x450 square (202,500) so map size/performance/gameplay pacing don't
 // shift as a side effect of the aspect-ratio fix.
-export { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WATCHTOWERS_ENABLED, WORLD_HEIGHT, WORLD_WIDTH } from "./world-size.js";
+export { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from "./world-size.js";
 export const CHUNK_SIZE = 64;
 export const PLAYER_BASE_VISION = 1;
 // Lowered from 4 so the hills vision bonus (below) is a meaningful,
 // visible incentive to hold hilly ground — 1 base + 1 hills bonus = 2.
 export const VISION_RADIUS = 1;
-// Watchtower sites: world-generated scouting structures, spread out across
-// the map. `WATCHTOWER_TARGET_COEFFICIENT` is tuned so a default 450x450
-// world (worldScale = 0.2025) yields ~50 sites.
-export const WATCHTOWER_TARGET_MIN_COUNT = 25;
-export const WATCHTOWER_TARGET_COEFFICIENT = 247;
-export const WATCHTOWER_REVEAL_RADIUS = 5;
-export const WATCHTOWER_REVEAL_TTL_MS = 10_000;
-// Waystation sites: denser than watchtowers (~1 per 400 tiles), placed with a
+// Waystation sites: world-generated frontier outposts (~1 per 400 tiles), placed with a
 // fixed minimum spacing between centers rather than a coefficient scaled off
 // world area. Activating one (by expanding/settling onto it) grants ONE
 // randomly-chosen effect -- see
 // runtime-waystation-activation.ts.
 export const WAYSTATION_TARGET_TILES_PER_SITE = 400;
 export const WAYSTATION_TARGET_SPACING_TILES = 18;
-// Same vision-reveal radius as a watchtower. The VISION effect is a one-time
+// The VISION effect is a one-time
 // look: live sight for WAYSTATION_VISION_REVEAL_TTL_MS, then the area drops to
 // remembered fog (explored memory keeps it on the map). It was permanent until
 // 2026-11-23: a player kept live sight of a rival town indefinitely.
-export const WAYSTATION_REVEAL_RADIUS = WATCHTOWER_REVEAL_RADIUS;
+export const WAYSTATION_REVEAL_RADIUS = 5;
 export const WAYSTATION_VISION_REVEAL_TTL_MS = 5 * 60_000;
 // When the VISION effect is picked, search this far (flat squared-distance,
 // non-toroidal) from the waystation's own (x, y) for the nearest tile
@@ -52,7 +45,7 @@ export const WAYSTATION_RESOURCE_SLOT_BONUS = 1;
 // A FRONTIER tile's own standing vision -- flat and permanent, regardless of
 // the owner's effective vision radius (tech/observatory bonuses don't scale
 // it). Replaced the earlier one-time EXPAND/ATTACK discovery pulse (radius 3,
-// 10s TTL, same mechanic as a Watchtower's activation pulse): that pulse
+// 10s TTL): that pulse
 // gave a temporary burst then vision snapped back to nothing beyond the
 // tile itself, which read as territory going dark right after you took it.
 // A flat +1 is smaller but never expires. Still well under the Relay

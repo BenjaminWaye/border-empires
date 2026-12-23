@@ -183,7 +183,6 @@ export interface SnapshotState {
   aetherWalls?: ActiveAetherWall[];
   docks?: Dock[];
   towns?: TownDefinition[];
-  watchtowerSites?: WatchtowerSiteState[];
   firstSpecialSiteCaptureClaimed?: TileKey[];
   clusters?: ClusterDefinition[];
   clusterTiles?: [TileKey, string][];
@@ -219,7 +218,6 @@ export interface SnapshotTerritorySection {
   terrainShapes?: [TileKey, TerrainShapeState][];
   docks?: Dock[];
   towns?: TownDefinition[];
-  watchtowerSites?: WatchtowerSiteState[];
   firstSpecialSiteCaptureClaimed?: TileKey[];
   clusters?: ClusterDefinition[];
   clusterTiles?: [TileKey, string][];
@@ -290,13 +288,6 @@ export interface TownDefinition {
   isSettlement?: boolean;
   terrainProfile?: TownTerrainProfileId;
   coastal?: boolean;
-}
-
-export interface WatchtowerSiteState {
-  tileKey: TileKey;
-  activated: boolean;
-  activatedByPlayerId?: string;
-  revealUntil?: number;
 }
 
 export interface WaystationSiteState {

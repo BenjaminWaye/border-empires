@@ -321,6 +321,6 @@ func test_message(step: String, index: int) -> void:
 		"sel_scout_report":
 			_on_raw("SCOUT_DRONE", {"flight": {"launchedAt": now - 66_000.0, "landsAt": now - 10.0, "targetX": float(x - 11), "targetY": float(y - 5), "turnIndex": 0, "steps": [{"x": float(x), "y": float(y), "at": now - 66_000.0}]}, "charges": charges})
 			_on_raw("SCOUT_CHARGE_GRANTED", {"charges": charges, "x": float(x - 3), "y": float(y - 1)})
-			body["report"] = {"id": "godot-test", "targetX": float(x - 11), "targetY": float(y - 5), "towns": 2.0, "docks": 1.0, "waystations": 0.0, "watchtowers": 1.0, "resourceTiles": 4.0, "resourcesSighted": [{"resource": "FISH", "count": 3.0}, {"resource": "GEMS", "count": 1.0}], "planetaryDefenseTiles": 2.0, "empiresSighted": ["ai-13"], "tilesExplored": 46.0, "sites": {"towns": [{"x": float(x - 3), "y": float(y - 1)}, {"x": float(x - 9), "y": float(y - 4)}]}}
+			body["report"] = {"id": "godot-test", "targetX": float(x - 11), "targetY": float(y - 5), "towns": 2.0, "docks": 1.0, "waystations": 1.0, "resourceTiles": 4.0, "resourcesSighted": [{"resource": "FISH", "count": 3.0}, {"resource": "GEMS", "count": 1.0}], "planetaryDefenseTiles": 2.0, "empiresSighted": ["ai-13"], "tilesExplored": 46.0, "sites": {"towns": [{"x": float(x - 3), "y": float(y - 1)}, {"x": float(x - 9), "y": float(y - 4)}]}}
 			_on_raw("SCOUT_DRONE", body)
 	session.afc.take("SCOUT_DRONE", {"charges": charges})

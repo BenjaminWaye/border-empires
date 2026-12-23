@@ -18,7 +18,7 @@ const SWIRL_BASE_Y := 0.62
 const SWIRL_PERIOD_S := 5.0
 const RESOURCE_OF := {"FERROUS_DUST": "titanium", "REFRACTIVE_GROUND": "crystal", "BLACKWOOD_CANOPY": "umbrite"}
 const COUNTS := {"FERROUS_DUST": Vector2i(4, 6), "REFRACTIVE_GROUND": Vector2i(1, 2)}
-const FEATURES := ["town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "resource", "watchtower", "waystation", "naturalWonder"]
+const FEATURES := ["town", "dockId", "fort", "observatory", "siegeBattery", "economicStructure", "resource", "waystation", "naturalWonder"]
 const NETWORK_RESOURCES := ["LUXURY_BIOTA", "PRECURSOR_SALVAGE"]
 const M := 0xFFFFFFFF
 

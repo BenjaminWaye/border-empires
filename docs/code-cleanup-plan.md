@@ -31,7 +31,7 @@ behaviour-preserving; #2375 also fixes the two bugs listed under the table.
   That function's hand-written overlay list had no `muster` line, so active
   muster flags disappeared on every deploy unless a later event touched the
   tile. Muster set by a replayed event was dropped too, at finalize.
-- **Watchtowers and waystations were missing from the full-world export.**
+- **Watchtowers (since removed, 2026-12-23) and waystations were missing from the full-world export.**
   `toRuntimeExportTile` (`runtime-state-export.ts`) left them out of
   `exportState()` / `exportStateAsync()`. That export becomes the player
   snapshot for full-visibility logins (season ended, admin spectator), so

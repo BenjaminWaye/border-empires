@@ -343,7 +343,7 @@ func _siege(card: Dictionary) -> String:
 
 func _scout(card: Dictionary) -> String:
 	var parts: Array = []
-	for pair: Array in [["towns", "town"], ["docks", "dock"], ["waystations", "waystation"], ["watchtowers", "watchtower"]]:
+	for pair: Array in [["towns", "town"], ["docks", "dock"], ["waystations", "waystation"]]:
 		if _n(card.get(pair[0])) > 0:
 			parts.append(plural(_n(card.get(pair[0])), pair[1]))
 	var sighted: Array = HudScreenBase.as_array(card.get("resourcesSighted"))

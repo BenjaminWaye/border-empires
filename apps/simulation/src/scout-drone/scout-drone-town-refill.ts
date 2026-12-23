@@ -10,7 +10,7 @@ import type { ScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 //
 // "Found" is the town tile's first sighting this season: the explored-tile memory's 0→1 edge
 // (ExploredTilesStore.mark, fed by VisibilityCoverageCache's onFirstSeen), so every coverage-tracked
-// reveal counts -- the drone, territory and reach sight, waystation and watchtower looks -- and the
+// reveal counts -- the drone, territory and reach sight, waystation and envoy looks -- and the
 // "paid once" record is the explored memory itself, already saved in every snapshot. A town seen again
 // (re-reveal, restart) is already explored and pays nothing; no new persisted state.
 //

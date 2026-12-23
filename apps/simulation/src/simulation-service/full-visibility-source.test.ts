@@ -88,7 +88,7 @@ describe("shared revealed-map overview", () => {
     const tile: State["tiles"][number] = {
       x: 2, y: 3, terrain: "LAND", ownerId: "p1", reachOwnerId: "p2", ownershipState: "SETTLED",
       townType: "MARKET", townName: "Harbour", townPopulationTier: "CITY", dockId: "dock-1",
-      watchtowerJson: '{"activated":true}', waystationJson: '{"activated":false}',
+      waystationJson: '{"activated":false}',
       naturalWonderJson: '{"relicVersion":1}', townJson: '{"goldPerMinute":999}'
     };
     const overview = buildMapOverviewTiles([tile])[0];

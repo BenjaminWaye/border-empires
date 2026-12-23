@@ -5,14 +5,14 @@ import { techEntryById } from "./tech-domain-bridge/tech-domain-bridge.js";
 import { grantFreeTech, type TechGrantContext } from "./tech-grant-side-effects/tech-grant-side-effects.js";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "./visibility-coverage-cache.js";
-import type { PendingWatchtowerReveal } from "./runtime-watchtower-reveal-tick.js";
+import type { PendingTemporaryReveal } from "./temporary-reveal-tick/temporary-reveal-tick.js";
 import type { PersonalImpactWaystationActivated } from "./personal-impact-log/personal-impact-log.js";
 import { grantWaystationGold, grantWaystationManpower, waystationResultDetailFields } from "./runtime-waystation-rewards.js";
 
 export type WaystationVisibilityCoverage = Pick<VisibilityCoverageTracker, "addTemporaryRevealCells" | "isVisible">;
 
-/** A VISION look to expire later: the runtime queues it with the watchtower pulses (runtime-watchtower-reveal-tick.ts). */
-export type WaystationVisionReveal = Omit<PendingWatchtowerReveal, "kind"> & { kind: "waystation-vision" };
+/** A VISION look to expire later: the runtime queues it with the other temporary looks (temporary-reveal-tick/temporary-reveal-tick.ts). */
+export type WaystationVisionReveal = Omit<PendingTemporaryReveal, "kind"> & { kind: "waystation-vision" };
 
 export type WaystationActivationInput = {
   now: () => number;
@@ -230,7 +230,7 @@ const lowestBalanceWaystationResource = (player: DomainPlayer): SlotResource => 
  * effects, chosen uniformly at random via the injected `random`
  * (defaults to Math.random) --
  *  0. VISION: a one-time look (a temporary reveal that expires after
- *     WAYSTATION_VISION_REVEAL_TTL_MS, like a watchtower's pulse) centered on
+ *     WAYSTATION_VISION_REVEAL_TTL_MS) centered on
  *     the nearest unseen town within range, or the waystation's own tile;
  *  1. POPULATION: a population burst to the player's nearest owned town;
  *  2. TECH: a random unowned tier-1 tech, granted outright -- or GOLD if the

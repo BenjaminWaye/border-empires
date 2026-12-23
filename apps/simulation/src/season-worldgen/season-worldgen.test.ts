@@ -112,15 +112,15 @@ describe("season worldgen", () => {
     expect(barbarianTiles.every((tile) => !tile.town && !tile.dockId)).toBe(true);
   });
 
-  it("carries watchtower and waystation sites placed by the generator into the recovered tiles", async () => {
+  it("carries waystation sites placed by the generator into the recovered tiles", async () => {
     const generated = await generateSeasonWorld("seasonal-default", 12345, { mapStyle: "islands" });
 
-    const watchtowerTiles = generated.initialState.tiles.filter((tile) => tile.watchtower);
     const waystationTiles = generated.initialState.tiles.filter((tile) => tile.waystation);
 
-    // toRecoveredTile() previously whitelisted fields without watchtower/waystation,
+    // toRecoveredTile() previously whitelisted fields without waystation,
     // silently dropping every placed site before it reached initialState.tiles.
-    expect(watchtowerTiles.length).toBeGreaterThan(0);
     expect(waystationTiles.length).toBeGreaterThan(0);
+    // World-generated Watchtower sites were removed on 2026-12-23.
+    expect(generated.initialState.tiles.some((tile) => "watchtower" in tile)).toBe(false);
   });
 });

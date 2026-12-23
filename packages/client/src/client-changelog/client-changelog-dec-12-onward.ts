@@ -54,6 +54,7 @@ import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-af
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
+import { WATCHTOWERS_REMOVED_ENTRY } from "./client-changelog-watchtowers-removed.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 import { WAYSTATION_LOOKS_ENTRY } from "./client-changelog-waystation-looks.js";
@@ -118,6 +119,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MARCH_LAST_STRIKE_ENTRY,
   SCOUT_NEW_FINDS_ENTRY,
   WORLDBREAKER_AFTERMATH_ENTRY,
+  WATCHTOWERS_REMOVED_ENTRY,
   PAID_CRESTS_ENTRY,
   GILDED_CRESTS_ENTRY,
   WAYSTATION_LOOKS_ENTRY,

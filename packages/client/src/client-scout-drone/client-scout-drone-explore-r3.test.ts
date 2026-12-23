@@ -97,7 +97,7 @@ describe("closing the report card", () => {
     state.authSessionReady = true;
     state.mapPrep = null;
     state.changelog.open = false;
-    state.scoutDroneReport = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
+    state.scoutDroneReport = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
     renderScoutDroneHud(state, { send: vi.fn(() => true), rerender: vi.fn(), focus: vi.fn(), now: () => 2_000 });
     const card = document.getElementById("scout-report-card")!;
     card.getBoundingClientRect = () => ({ left: 100, top: 600, right: 300, bottom: 680, width: 200, height: 80, x: 100, y: 600, toJSON: () => ({}) });
@@ -125,7 +125,7 @@ describe("report links pin the reported place", () => {
     const state = linkState();
     // The mid-flight find is the first tile seen: right on the player's border.
     state.scoutDroneFinds = { launchedAt: 1, all: [{ kind: "empire", x: 3, y: 1 }] };
-    const report = { targetX: 3, targetY: 0, sites: { towns: [{ x: 4, y: 0 }], docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: { rival: [{ x: 3, y: 1 }, { x: 3, y: 5 }] } } };
+    const report = { targetX: 3, targetY: 0, sites: { towns: [{ x: 4, y: 0 }], docks: [], waystations: [], planetaryDefense: [], resources: {}, empires: { rival: [{ x: 3, y: 1 }, { x: 3, y: 5 }] } } };
     expect(scoutReportChipPlaces(state, report, { kind: "town" }, "empire")).toEqual([{ x: 3, y: 5 }]);
     // A town the player has taken since is not a place to show.
     expect(scoutReportChipPlaces(state, report, { kind: "town" }, "town")).toEqual([]);

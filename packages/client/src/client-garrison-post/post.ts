@@ -6,7 +6,7 @@ export type SummitAt = (x: number, y: number) => Post | undefined;
 export function hasPost(tile: Tile | undefined): tile is Tile {
   return !!tile && tile.terrain === "LAND" && !!tile.ownerId && tile.ownershipState === "SETTLED"
     && !tile.fogged && !tile.capital && !tile.town && !tile.townType && !tile.townName && !tile.afc
-    && !tile.dock && !tile.dockId && !tile.watchtower && !tile.waystation && !tile.naturalWonder
+    && !tile.dock && !tile.dockId && !tile.waystation && !tile.naturalWonder
     && !tile.fort && !tile.siegeBattery && !tile.observatory && !tile.economicStructure
     && tile.optimisticPending !== "structure_build";
 }

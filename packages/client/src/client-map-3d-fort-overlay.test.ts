@@ -77,7 +77,7 @@ describe("createFortOverlay variant wiring", () => {
 // SIEGE_BATTERY renders as a single armored siege machine (black-iron hull,
 // brass trim, forward cannon, rotating aether targeting head) built by the
 // dedicated client-map-3d-siege-machine-overlay.ts module and parented under
-// a "siege-machine-overlay" group — not the old watchtower/catapult pieces.
+// a "siege-machine-overlay" group — not the old tower/catapult pieces.
 describe("createFortOverlay siege battery machine", () => {
   const MACHINE_GROUP = "siege-machine-overlay";
 

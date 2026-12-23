@@ -61,7 +61,6 @@ export const scoutReportChips = (report: ScoutDroneLandingReport): Chip[] => {
   if (report.towns > 0) chips.push({ kind: "town", count: report.towns, label: plural(FIND_LABEL.town, report.towns), find: { kind: "town" }, ...(paid > 0 ? { paid } : {}) });
   if (report.docks > 0) chips.push({ kind: "dock", count: report.docks, label: plural(FIND_LABEL.dock, report.docks), find: { kind: "dock" } });
   if (report.waystations > 0) chips.push({ kind: "waystation", count: report.waystations, label: plural(FIND_LABEL.waystation, report.waystations), find: { kind: "waystation" } });
-  if (report.watchtowers > 0) chips.push({ kind: "watchtower", count: report.watchtowers, label: plural(FIND_LABEL.watchtower, report.watchtowers), find: { kind: "watchtower" } });
   // Each resource sighted gets its own chip, named, so no count is a vague catch-all (review 2026-11-21);
   // a resource without its own icon shows the gem. Older servers send only a total.
   const sighted = report.resourcesSighted ?? [];

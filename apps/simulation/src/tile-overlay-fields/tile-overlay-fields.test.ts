@@ -15,7 +15,6 @@ const EXPECTED_KEYS = [
   "siegeBattery",
   "economicStructure",
   "sabotage",
-  "watchtower",
   "waystation",
   "muster",
   "afc"
@@ -28,7 +27,6 @@ const EXPECTED_PROTO_FIELDS = [
   "siege_battery_json",
   "economic_structure_json",
   "sabotage_json",
-  "watchtower_json",
   "waystation_json",
   "muster_json",
   "afc_json"
@@ -47,7 +45,6 @@ const fullyLoadedTile: DomainTileState = {
   siegeBattery: { ownerId: "p1", status: "active" },
   economicStructure: { ownerId: "p1", type: "TITANIUM_SMELTER", status: "active" },
   sabotage: { ownerId: "p2", endsAt: 1000, outputMultiplier: 0.5 },
-  watchtower: { activated: true, activatedByPlayerId: "p1" },
   waystation: { activated: false },
   muster: { ownerId: "p1", amount: 10, mode: "HOLD", updatedAt: 0 },
   afc: { ownerId: "p1", status: "active", activatedAt: 0 }

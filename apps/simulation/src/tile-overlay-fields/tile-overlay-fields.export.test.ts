@@ -7,8 +7,8 @@ import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 
 // Regression: the full-world export (exportState / exportStateAsync -- what a
 // season-ended or spectator full-visibility login is built from) hand-listed
-// overlay fields and left out watchtowerJson and waystationJson, so watchtowers
-// and waystations vanished from the map in that view.
+// overlay fields and left out waystationJson, so waystations vanished from
+// the map in that view.
 const loadedTile: DomainTileState = {
   x: 20,
   y: 20,
@@ -21,7 +21,6 @@ const loadedTile: DomainTileState = {
   siegeBattery: { ownerId: "player-1", status: "active" },
   economicStructure: { ownerId: "player-1", type: "TITANIUM_SMELTER", status: "active" },
   sabotage: { ownerId: "player-2", endsAt: 10_000, outputMultiplier: 0.5 },
-  watchtower: { activated: true, activatedByPlayerId: "player-1" },
   waystation: { activated: false },
   muster: { ownerId: "player-1", amount: 10, mode: "HOLD", updatedAt: 0 },
   afc: { ownerId: "player-1", status: "active", activatedAt: 0 }

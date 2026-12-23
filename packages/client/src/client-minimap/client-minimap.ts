@@ -57,7 +57,7 @@ export const drawMiniMap = (options: {
     fogDisabled: boolean;
     tiles: Map<string, Tile>;
     // Bumped on any visually relevant tile change (see tileRevisionRelevantChange
-    // in client-tile-merge.ts) -- e.g. a waystation/watchtower flipping
+    // in client-tile-merge.ts) -- e.g. a waystation flipping
     // `activated`, which never changes tiles.size. Without this, the content
     // layer's dirty check only fired on tile count or replay-index changes, so
     // a captured waystation's minimap dot kept showing its pre-capture bright
@@ -70,7 +70,7 @@ export const drawMiniMap = (options: {
   miniMapEl: HTMLCanvasElement;
   miniMapCtx: CanvasRenderingContext2D;
   // Offscreen layer holding everything that doesn't depend on the camera/zoom (owner tints,
-  // fog, docks, town/watchtower markers). Recomputing this is the expensive part (several
+  // fog, docks, town/waystation markers). Recomputing this is the expensive part (several
   // full tile-map scans plus a per-pixel fog pass); it's cached here and only redrawn per
   // contentCache's own throttle, never on every camera/zoom-changed frame.
   miniMapContentEl: HTMLCanvasElement;
@@ -287,7 +287,6 @@ export const drawMiniMap = (options: {
     }
 
     cctx.save();
-    const pingPhase = 0.5 + 0.5 * Math.sin(options.nowMs / 240);
     // Only relics inside the frame get a badge: no arrows pinned to the edge, whose presses landed on the player's own land.
     const drawRelicHint = (hint: import("@border-empires/shared").RelicMapHint): void => {
       const wrappedX = wrapCoordNearBoxCenter(hint.x, box.x0, box.w, WORLD_WIDTH);
@@ -309,34 +308,12 @@ export const drawMiniMap = (options: {
     };
     for (const hint of options.state.relicMapHints?.values() ?? []) drawRelicHint(hint);
 
-    // Watchtowers: a dim marker while dormant, and — for ~10s right after a
-    // player expands onto one — a bright expanding pulse ring over the
-    // revealed 10x10-ish area (matches the 3D flicker; see
-    // client-map-3d-watchtower-overlay.ts).
+    // Redesigned relics without a live hint still get their RELIC marker.
     for (const tile of options.state.tiles.values()) {
       if (tile.naturalWonder?.relicVersion === 1 && (options.state.relicMapHints?.get(`${tile.x},${tile.y}`)?.kind ?? "RESOURCE") === "RESOURCE") drawRelicHint({ x: tile.x, y: tile.y, kind: "RELIC" });
-      if (!tile.watchtower) continue;
-      if (!effectiveFogDisabled(options.state) && tile.fogged && !tile.watchtower.activated) continue;
-      if (!inBox(tile.x, tile.y)) continue;
-      const tx = pxOf(tile.x + 0.5);
-      const ty = pyOf(tile.y + 0.5);
-      const revealing = typeof tile.watchtower.revealUntil === "number" && tile.watchtower.revealUntil > options.nowMs;
-      // Brass/amber palette to match the steampunk 3D lantern beacon.
-      cctx.fillStyle = tile.watchtower.activated ? "rgba(255, 190, 110, 0.95)" : "rgba(150, 120, 80, 0.75)";
-      cctx.beginPath();
-      cctx.arc(tx, ty, 2 * markerScale, 0, Math.PI * 2);
-      cctx.fill();
-      if (revealing) {
-        cctx.strokeStyle = `rgba(255, 179, 71, ${0.5 + pingPhase * 0.35})`;
-        cctx.lineWidth = 1.4;
-        cctx.beginPath();
-        cctx.arc(tx, ty, (5 + pingPhase * 3) * markerScale, 0, Math.PI * 2);
-        cctx.stroke();
-      }
     }
 
-    // Waystations: a static marker (no timer, so no pulse ring, unlike a
-    // watchtower's post-activation flicker) -- bright cyan while dormant
+    // Waystations: a static marker (no timer, so no pulse ring) -- bright cyan while dormant
     // (inviting capture), dim cyan/grey once activated (matches the 3D
     // lens; see client-map-3d-waystation-overlay.ts).
     for (const tile of options.state.tiles.values()) {

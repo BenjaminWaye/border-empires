@@ -15,7 +15,6 @@ import type {
   NaturalWonderSiteState,
   TerrainShapeState,
   TownDefinition,
-  WatchtowerSiteState,
   WaystationSiteState
 } from "./server-shared-types.js";
 
@@ -127,23 +126,6 @@ export interface ServerWorldgenTownsRuntime {
   isFarEnoughFromTowns: (x: number, y: number, minSpacing: number, ignoreTileKey?: TileKey) => boolean;
 }
 
-export interface ServerWorldgenWatchtowersDeps {
-  seeded01: (x: number, y: number, seed: number) => number;
-  watchtowersByTile: Map<TileKey, WatchtowerSiteState>;
-  WORLD_WIDTH: number;
-  WORLD_HEIGHT: number;
-  terrainAt: (x: number, y: number) => Tile["terrain"];
-  key: (x: number, y: number) => TileKey;
-  docksByTile: Map<TileKey, Dock>;
-  clusterByTile: Map<TileKey, string>;
-  townsByTile: Map<TileKey, TownDefinition>;
-}
-
-export interface ServerWorldgenWatchtowersRuntime {
-  generateWatchtowers: (seed: number) => void;
-  canPlaceWatchtowerAt: (x: number, y: number) => boolean;
-}
-
 export interface ServerWorldgenWaystationsDeps {
   seeded01: (x: number, y: number, seed: number) => number;
   waystationsByTile: Map<TileKey, WaystationSiteState>;
@@ -154,7 +136,6 @@ export interface ServerWorldgenWaystationsDeps {
   docksByTile: Map<TileKey, Dock>;
   clusterByTile: Map<TileKey, string>;
   townsByTile: Map<TileKey, TownDefinition>;
-  watchtowersByTile: Map<TileKey, WatchtowerSiteState>;
 }
 
 export interface ServerWorldgenWaystationsRuntime {
@@ -177,7 +158,6 @@ export interface ServerWorldgenNaturalWondersDeps {
   clustersById: Map<string, ClusterDefinition>;
   townsByTile: Map<TileKey, TownDefinition>;
   /** Seed-placed landmarks a relic footprint must not cover. */
-  watchtowersByTile?: ReadonlyMap<TileKey, unknown>;
   waystationsByTile?: ReadonlyMap<TileKey, unknown>;
 }
 

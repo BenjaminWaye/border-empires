@@ -9,7 +9,6 @@ export const SCOUT_FIND_LABEL: Record<ScoutFindKind, string> = {
   town: "Town",
   dock: "Dock",
   waystation: "Waystation",
-  watchtower: "Tower",
   resource: "Resources",
   empire: "Empire",
   defense: "Insurgents"

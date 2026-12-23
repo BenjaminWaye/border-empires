@@ -11,7 +11,6 @@ const layers = () => {
   return {
     townOverlay: { addInstance: vi.fn() },
     dockOverlay: { addInstance: vi.fn() },
-    watchtowerOverlay: { addInstance: vi.fn() },
     waystationOverlay: { addInstance: vi.fn() },
     afcOverlay: { addAfc: vi.fn() },
     buildings: {
@@ -48,17 +47,15 @@ const context = (tiles: Map<string, Tile>, dockEndpointKeys = new Set<string>(),
 const site = { x: 1, z: 2, surfaceY: 0.3, flatOverlayY: 0.2, wx: 5, wy: 5, tileKey: "5,5" };
 
 describe("remembered buildings on fogged 3D tiles", () => {
-  it("draws the town, watchtower, waystation and dock standing still", () => {
+  it("draws the town, waystation and dock standing still", () => {
     const target = layers();
     const tile: Tile = {
       x: 5, y: 5, terrain: "LAND", dockId: "d1",
       town: { type: "MARKET", populationTier: "CITY" } as NonNullable<Tile["town"]>,
-      watchtower: { activated: false, revealUntil: Number.MAX_SAFE_INTEGER },
       waystation: { activated: false } as NonNullable<Tile["waystation"]>
     };
     addRememberedBuildingsForTile(tile, site, target, context(new Map([["5,5", tile]])));
     expect(target.townOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, "CITY", 5, 5, true, undefined, "default");
-    expect(target.watchtowerOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, 5, 5, tile.watchtower, true);
     expect(target.waystationOverlay.addInstance).toHaveBeenCalledWith(1, 2, 0.3, 5, 5, tile.waystation, true);
     expect(target.dockOverlay.addInstance).toHaveBeenCalledTimes(1);
   });

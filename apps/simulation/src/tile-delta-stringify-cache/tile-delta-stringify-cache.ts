@@ -46,7 +46,6 @@ export type TileLastEmittedRefs = {
   economicStructureRef: unknown;
   sabotageRef: unknown;
   naturalWonderRef: unknown;
-  watchtowerRef: unknown;
   waystationRef: unknown;
   musterRef: unknown;
   afcRef: unknown;
@@ -67,8 +66,6 @@ interface Entry {
   sabotageRef: unknown;
   naturalWonderJson: string | undefined;
   naturalWonderRef: unknown;
-  watchtowerJson: string | undefined;
-  watchtowerRef: unknown;
   waystationJson: string | undefined;
   waystationRef: unknown;
   musterJson: string | undefined;
@@ -85,7 +82,6 @@ export type AllSubstructureJson = {
   economicStructureJson: string | undefined;
   sabotageJson: string | undefined;
   naturalWonderJson: string | undefined;
-  watchtowerJson: string | undefined;
   waystationJson: string | undefined;
   musterJson: string | undefined;
   afcJson: string | undefined;
@@ -100,7 +96,6 @@ const NO_SUBSTRUCTURE_JSON: AllSubstructureJson = Object.freeze({
   economicStructureJson: undefined,
   sabotageJson: undefined,
   naturalWonderJson: undefined,
-  watchtowerJson: undefined,
   waystationJson: undefined,
   musterJson: undefined,
   afcJson: undefined
@@ -146,7 +141,6 @@ export class TileDeltaStringifyCache {
         economicStructureJson: undefined, economicStructureRef: undefined,
         sabotageJson: undefined, sabotageRef: undefined,
         naturalWonderJson: undefined, naturalWonderRef: undefined,
-        watchtowerJson: undefined, watchtowerRef: undefined,
         waystationJson: undefined, waystationRef: undefined,
         musterJson: undefined, musterRef: undefined,
         afcJson: undefined, afcRef: undefined
@@ -182,10 +176,6 @@ export class TileDeltaStringifyCache {
       entry.naturalWonderRef = tile.naturalWonder;
       entry.naturalWonderJson = tile.naturalWonder ? JSON.stringify(tile.naturalWonder) : undefined;
     }
-    if (tile.watchtower !== entry.watchtowerRef) {
-      entry.watchtowerRef = tile.watchtower;
-      entry.watchtowerJson = tile.watchtower ? JSON.stringify(tile.watchtower) : undefined;
-    }
     if (tile.waystation !== entry.waystationRef) {
       entry.waystationRef = tile.waystation;
       entry.waystationJson = tile.waystation ? JSON.stringify(tile.waystation) : undefined;
@@ -207,7 +197,6 @@ export class TileDeltaStringifyCache {
       economicStructureJson: entry.economicStructureJson,
       sabotageJson: entry.sabotageJson,
       naturalWonderJson: entry.naturalWonderJson,
-      watchtowerJson: entry.watchtowerJson,
       waystationJson: entry.waystationJson,
       musterJson: entry.musterJson,
       afcJson: entry.afcJson
@@ -315,7 +304,6 @@ export class TileDeltaStringifyCache {
     if (tile.sabotage !== last.sabotageRef) { (delta as Record<string, unknown>).sabotageJson = fullDelta.sabotageJson; hasFieldChanges = true; }
     if (tile.muster !== last.musterRef) { (delta as Record<string, unknown>).musterJson = fullDelta.musterJson; hasFieldChanges = true; }
     if (tile.naturalWonder !== last.naturalWonderRef) { (delta as Record<string, unknown>).naturalWonderJson = fullDelta.naturalWonderJson; hasFieldChanges = true; }
-    if (tile.watchtower !== last.watchtowerRef) { (delta as Record<string, unknown>).watchtowerJson = fullDelta.watchtowerJson; hasFieldChanges = true; }
     if (tile.waystation !== last.waystationRef) { (delta as Record<string, unknown>).waystationJson = fullDelta.waystationJson; hasFieldChanges = true; }
     if (tile.afc !== last.afcRef) { (delta as Record<string, unknown>).afcJson = fullDelta.afcJson; hasFieldChanges = true; }
 
@@ -375,7 +363,6 @@ export class TileDeltaStringifyCache {
       economicStructureRef: tile.economicStructure,
       sabotageRef: tile.sabotage,
       naturalWonderRef: tile.naturalWonder,
-      watchtowerRef: tile.watchtower,
       waystationRef: tile.waystation,
       musterRef: tile.muster,
       afcRef: tile.afc,

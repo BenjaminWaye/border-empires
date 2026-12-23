@@ -55,7 +55,6 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
       ...(previousTarget?.prospectSignature ? { prospectSignature: previousTarget.prospectSignature } : {}),
       ...(previousTarget?.dockId ? { dockId: previousTarget.dockId } : {}),
       ...(previousTarget?.naturalWonder ? { naturalWonder: previousTarget.naturalWonder } : {}),
-      ...(previousTarget?.watchtower ? { watchtower: previousTarget.watchtower } : {}),
       ...(previousTarget?.waystation ? { waystation: previousTarget.waystation } : {}),
       ...(townAftermath.town ? { town: townAftermath.town } : {}),
       ...capturedFields,
@@ -140,14 +139,13 @@ export function applyWinningTileCapture(context: RuntimeLockResolutionContext, l
     if (willAutoSettle) context.autoSettleCapturedAnchor(lock.playerId, lock.targetKey, resolvedTarget, lock.commandId);
     if (resolvedTarget.ownershipState === "FRONTIER") context.extendFortPatrolGrace(lock.targetKey, context.now() + FORT_PATROL_GRACE_MS);
     else context.clearFortPatrolGrace(lock.targetKey);
-    // Watchtower/waystation activation is keyed off "does this player now own
-    // a dormant one", not the action type that won them the tile -- both are
+    // Waystation activation is keyed off "does this player now own a dormant
+    // one", not the action type that won them the tile -- waystations are
     // world-generated without regard to prior ownership, so an ATTACK-won
     // capture (e.g. of barbarian-held frontier land) can carry one just as
-    // easily as an EXPAND onto neutral land. Both activation functions are
-    // one-shot no-ops if the tile has none or it's already activated, so
-    // calling them unconditionally here is safe.
-    context.maybeActivateWatchtower(lock.targetKey, lock.targetX, lock.targetY, lock.playerId, lock.commandId);
+    // easily as an EXPAND onto neutral land. Activation is a one-shot no-op
+    // if the tile has none or it's already activated, so calling it
+    // unconditionally here is safe.
     context.maybeActivateWaystation(lock.targetKey, lock.targetX, lock.targetY, lock.playerId, lock.commandId);
     if (lock.actionType === "EXPAND") {
       if (resolvedTarget.ownershipState === "FRONTIER") {

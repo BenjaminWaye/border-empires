@@ -21,7 +21,7 @@ export const createSeasonNaturalWondersRuntime = (
   clusterByTile: Map<TileKey, string>,
   clustersById: Map<string, ClusterDefinition>,
   townsByTile: Map<TileKey, TownDefinition>,
-  landmarks: { watchtowersByTile: ReadonlyMap<TileKey, unknown>; waystationsByTile: ReadonlyMap<TileKey, unknown> }
+  landmarks: { waystationsByTile: ReadonlyMap<TileKey, unknown> }
 ) =>
   createServerWorldgenNaturalWonders({
     seeded01: terrainRuntime.seeded01,
@@ -37,6 +37,5 @@ export const createSeasonNaturalWondersRuntime = (
     clusterByTile,
     clustersById,
     townsByTile,
-    watchtowersByTile: landmarks.watchtowersByTile,
     waystationsByTile: landmarks.waystationsByTile
   });

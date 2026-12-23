@@ -118,7 +118,7 @@ export type Tile = {
       deltaGoldPerMinute: number;
     }>;
   };
-  watchtower?: { activated: boolean; activatedByPlayerId?: string; revealUntil?: number } | null; waystation?: WaystationTileState | null; // Watchtower site (server-worldgen-watchtowers.ts; revealUntil = ~10s post-activation flicker window) and Waystation site (server-worldgen-waystations.ts; permanent activation, no revealUntil -- grantedEffect/detail fields read by client-waystation-activation/'s result popup).
+  waystation?: WaystationTileState | null; // Waystation site (server-worldgen-waystations.ts; permanent activation, no revealUntil -- grantedEffect/detail fields read by client-waystation-activation/'s result popup).
   naturalWonder?: import("@border-empires/shared").NaturalWonderState | null;
   town?: ClientTownWireSummary;
   fort?: ClientTileFort;

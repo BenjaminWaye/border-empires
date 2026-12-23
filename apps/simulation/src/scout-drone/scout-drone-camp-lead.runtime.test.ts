@@ -101,14 +101,14 @@ describe("guide camp lead in the runtime", () => {
 
     // Long enough for the drone to be over the camp and home again.
     clock.now += 30 * 60_000;
-    runtime.tickWatchtowerReveals(clock.now);
+    runtime.tickTemporaryReveals(clock.now);
     const visible = visibleKeys(runtime);
     expect(visible.has("40,22")).toBe(true);
     expect(visible.has("41,23")).toBe(true);
 
     // Hours on, the camp still stands and the look holds.
     clock.now += 3 * 60 * 60_000;
-    runtime.tickWatchtowerReveals(clock.now);
+    runtime.tickTemporaryReveals(clock.now);
     expect(visibleKeys(runtime).has("40,22")).toBe(true);
 
     runtime.submitCommand({ commandId: "camp-done", sessionId: "session-1", playerId: "player-1", clientSeq: 2, issuedAt: clock.now, type: "SCOUT_CAMP_LEAD_DONE", payloadJson: "{}" });

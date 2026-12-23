@@ -45,7 +45,6 @@ type NormalizedGatewayTileUpdate = {
   economicStructure?: Tile["economicStructure"] | undefined;
   sabotage?: Tile["sabotage"] | undefined;
   naturalWonder?: Tile["naturalWonder"] | undefined;
-  watchtower?: Tile["watchtower"] | undefined;
   waystation?: Tile["waystation"] | undefined;
   muster?: Tile["muster"] | undefined;
   afc?: Tile["afc"] | undefined;
@@ -79,7 +78,6 @@ const GATEWAY_OVERLAY_PARSERS = {
   siegeBatteryJson: (json: string | undefined): NormalizedGatewayTileUpdate => ({ siegeBattery: parseGatewayStructureJson<Tile["siegeBattery"]>(json) }),
   economicStructureJson: (json: string | undefined): NormalizedGatewayTileUpdate => ({ economicStructure: parseGatewayStructureJson<Tile["economicStructure"]>(json) }),
   sabotageJson: (json: string | undefined): NormalizedGatewayTileUpdate => ({ sabotage: parseGatewayStructureJson<Tile["sabotage"]>(json) }),
-  watchtowerJson: (json: string | undefined): NormalizedGatewayTileUpdate => ({ watchtower: parseGatewayStructureJson<NonNullable<Tile["watchtower"]>>(json) }),
   waystationJson: (json: string | undefined): NormalizedGatewayTileUpdate => {
     const waystation = parseGatewayStructureJson<NonNullable<Tile["waystation"]>>(json);
     // Activated records describe the reward. Only dormant waystations occupy the map.

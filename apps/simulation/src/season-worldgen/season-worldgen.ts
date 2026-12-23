@@ -56,7 +56,6 @@ const toRecoveredTile = (tile: DomainTileState): RecoveredSimulationState["tiles
   ...(tile.siegeBattery ? { siegeBattery: tile.siegeBattery } : {}),
   ...(tile.economicStructure ? { economicStructure: tile.economicStructure } : {}),
   ...(tile.sabotage ? { sabotage: tile.sabotage } : {}),
-  ...(tile.watchtower ? { watchtower: tile.watchtower } : {}),
   ...(tile.waystation ? { waystation: tile.waystation } : {})
 });
 

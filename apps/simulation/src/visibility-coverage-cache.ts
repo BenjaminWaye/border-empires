@@ -239,10 +239,10 @@ export class VisibilityCoverageTracker {
 
   /**
    * Adds a one-off, non-territory vision source for a single viewer (e.g. a
-   * watchtower's temporary reveal pulse). Unlike tileOwnershipChanged this is
+   * waystation VISION look). Unlike tileOwnershipChanged this is
    * not tracked by radiusBySource — the caller is responsible for calling
    * removeTemporaryReveal with the exact same (x, y, radius) once the effect
-   * expires (see runtime.ts's pendingWatchtowerReveals / tickWatchtowerReveals).
+   * expires (see runtime.ts's pendingTemporaryReveals / tickTemporaryReveals).
    */
   addTemporaryReveal(viewerId: string, x: number, y: number, radius: number, callbacks?: VisibilityTransitionCallbacks): void {
     if (this.isBarbarian(viewerId)) return;
@@ -252,7 +252,7 @@ export class VisibilityCoverageTracker {
   /**
    * addTemporaryReveal that returns the exact cells it covered, for a reveal
    * that lasts long enough for a mountain edit to land in between (a
-   * waystation VISION look, a watchtower pulse). Remove it with
+   * waystation VISION look, an AI envoy's look). Remove it with
    * removeTemporaryRevealCells on the returned list, never by (x, y, radius).
    */
   addTemporaryRevealCells(viewerId: string, x: number, y: number, radius: number, callbacks?: VisibilityTransitionCallbacks): string[] {

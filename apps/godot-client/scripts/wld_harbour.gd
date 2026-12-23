@@ -93,7 +93,7 @@ func slipway_fit(index: int) -> String:
 	for key: String in ["town", "townName", "naturalWonder", "afc", "dockId"]:
 		if state.has(key):
 			return ""
-	for key: String in ["fort", "observatory", "siegeBattery", "economicStructure", "watchtower", "waystation"]:
+	for key: String in ["fort", "observatory", "siegeBattery", "economicStructure", "waystation"]:
 		if state.get(key) is Dictionary:
 			return "shrunk"
 	return "shrunk" if String(state.get("resource", "")) != "" else "full"

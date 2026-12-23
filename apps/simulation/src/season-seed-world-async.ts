@@ -29,13 +29,11 @@ import {
   type NaturalWonderSiteState,
   type TerrainShapeState,
   type TownDefinition,
-  type WatchtowerSiteState,
   type WaystationSiteState,
   createServerWorldgenClusters,
   createServerWorldgenDocks,
   createServerWorldgenIslandConnectivity,
   createServerWorldgenTowns,
-  createServerWorldgenWatchtowers,
   createServerWorldgenWaystations,
   assignMissingTownNames
 } from "@border-empires/game-domain";
@@ -114,7 +112,6 @@ export const createSeasonSeedWorldAsync = async (
   const townsByTile = new Map<TileKey, TownDefinition>();
   const docksByTile = new Map<TileKey, GeneratedDockState>();
   const dockById = new Map<string, GeneratedDockState>();
-  const watchtowersByTile = new Map<TileKey, WatchtowerSiteState>();
   const waystationsByTile = new Map<TileKey, WaystationSiteState>();
   const naturalWondersByTile = new Map<TileKey, NaturalWonderSiteState>();
   const terrainShapesByTile = new Map<TileKey, TerrainShapeState>();
@@ -204,17 +201,6 @@ export const createSeasonSeedWorldAsync = async (
     clusterResourceType: terrainRuntime.clusterResourceType,
     generateRiverPaths
   });
-  const watchtowersRuntime = createServerWorldgenWatchtowers({
-    seeded01: terrainRuntime.seeded01,
-    watchtowersByTile,
-    WORLD_WIDTH,
-    WORLD_HEIGHT,
-    terrainAt,
-    key,
-    docksByTile: docksByTile as Map<TileKey, never>,
-    clusterByTile,
-    townsByTile
-  });
   const waystationsRuntime = createServerWorldgenWaystations({
     seeded01: terrainRuntime.seeded01,
     waystationsByTile,
@@ -224,10 +210,9 @@ export const createSeasonSeedWorldAsync = async (
     key,
     docksByTile: docksByTile as Map<TileKey, never>,
     clusterByTile,
-    townsByTile,
-    watchtowersByTile
+    townsByTile
   });
-  const naturalWondersRuntime = createSeasonNaturalWondersRuntime(terrainRuntime, naturalWondersByTile, docksByTile, clusterByTile, clustersById, townsByTile, { watchtowersByTile, waystationsByTile });
+  const naturalWondersRuntime = createSeasonNaturalWondersRuntime(terrainRuntime, naturalWondersByTile, docksByTile, clusterByTile, clustersById, townsByTile, { waystationsByTile });
   let worldSeed = seed;
   let islandSummary = { sizes: [] as number[], significantCount: 0, largestShare: 1 };
   let acceptedFairSpawnSites: FairSpawnSite[] | undefined;
@@ -254,7 +239,6 @@ export const createSeasonSeedWorldAsync = async (
         docksByTile: docksByTile as Map<TileKey, unknown>, townsRuntime, POPULATION_MAX
       }, { clusterByTile, clustersById, townsByTile, docksByTile, habitat: terrainRuntime });
       townsRuntime.assignMissingTownNamesForWorld();
-      watchtowersRuntime.generateWatchtowers(worldSeed);
       waystationsRuntime.generateWaystations(worldSeed);
     });
     await onYield?.();
@@ -310,7 +294,7 @@ export const createSeasonSeedWorldAsync = async (
     WORLD_WIDTH, WORLD_HEIGHT, worldSeed, terrainAt, isSpawnableLand: (x, y) => landBiomeAt(x, y) === "GRASS", wrapX, wrapY, key,
     chebyshevDistance, seeded01: terrainRuntime.seeded01, fairSpawnSites,
     townsByTile, docksByTile, ownership, clusterByTile, clustersById,
-    watchtowersByTile, waystationsByTile, naturalWondersByTile,
+    waystationsByTile, naturalWondersByTile,
     createSettlementTown, townTypeAt: townsRuntime.townTypeAt, minTownSpacing: townsRuntime.minTownSpacing
   });
 
@@ -343,7 +327,7 @@ export const createSeasonSeedWorldAsync = async (
   }));
   await onYield?.();
 
-    const tileAssemblyDeps = { clusterByTile, clustersById, docksByTile, townsByTile, ownership, watchtowersByTile, waystationsByTile, naturalWondersByTile, worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, terrainAt, landBiomeAt, townStateFromDefinition };
+    const tileAssemblyDeps = { clusterByTile, clustersById, docksByTile, townsByTile, ownership, waystationsByTile, naturalWondersByTile, worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, terrainAt, landBiomeAt, townStateFromDefinition };
   const tiles = new Map<string, DomainTileState>();
   for (let rowStart = 0; rowStart < WORLD_HEIGHT; rowStart += 50) {
     if (rowStart > 0) await onYield?.();

@@ -32,14 +32,12 @@ import {
   type ClusterDefinition,
   type TerrainShapeState,
   type TownDefinition,
-  type WatchtowerSiteState,
   type WaystationSiteState,
   createServerWorldgenClusters,
   createServerWorldgenDocks,
   createServerWorldgenIslandConnectivity,
   createServerWorldgenTerrain,
   createServerWorldgenTowns,
-  createServerWorldgenWatchtowers,
   createServerWorldgenWaystations,
   assignMissingTownNames
 } from "@border-empires/game-domain";
@@ -157,7 +155,7 @@ export const createSeasonSeedWorld = (
   const townsByTile = new Map<TileKey, TownDefinition>();
   const docksByTile = new Map<TileKey, GeneratedDockState>();
   const dockById = new Map<string, GeneratedDockState>();
-  const watchtowersByTile = new Map<TileKey, WatchtowerSiteState>(); const waystationsByTile = new Map<TileKey, WaystationSiteState>();
+  const waystationsByTile = new Map<TileKey, WaystationSiteState>();
   const naturalWondersByTile = new Map<TileKey, import("@border-empires/game-domain").NaturalWonderSiteState>();
   const terrainShapesByTile = new Map<TileKey, TerrainShapeState>();
   const ownership = new Map<TileKey, string>();
@@ -246,14 +244,10 @@ export const createSeasonSeedWorld = (
     clusterResourceType: terrainRuntime.clusterResourceType,
     generateRiverPaths
   });
-  const watchtowersRuntime = createServerWorldgenWatchtowers({
-    seeded01: terrainRuntime.seeded01, watchtowersByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key,
-    docksByTile: docksByTile as Map<TileKey, never>, clusterByTile, townsByTile
-  });
   const waystationsRuntime = createServerWorldgenWaystations({
     seeded01: terrainRuntime.seeded01, waystationsByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key,
-    docksByTile: docksByTile as Map<TileKey, never>, clusterByTile, townsByTile, watchtowersByTile });
-  const naturalWondersRuntime = createSeasonNaturalWondersRuntime(terrainRuntime, naturalWondersByTile, docksByTile, clusterByTile, clustersById, townsByTile, { watchtowersByTile, waystationsByTile });
+    docksByTile: docksByTile as Map<TileKey, never>, clusterByTile, townsByTile });
+  const naturalWondersRuntime = createSeasonNaturalWondersRuntime(terrainRuntime, naturalWondersByTile, docksByTile, clusterByTile, clustersById, townsByTile, { waystationsByTile });
   let worldSeed = seed; let islandSummary = { sizes: [] as number[], significantCount: 0, largestShare: 1 };
   let acceptedFairSpawnSites: FairSpawnSite[] | undefined;
   for (let iteration = 0; iteration < 16; iteration += 1) {
@@ -269,7 +263,7 @@ export const createSeasonSeedWorld = (
     settleRingInteriorsAndStrategicReach(worldSeed, style, { WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key, townsByTile, clusterByTile, docksByTile: docksByTile as Map<TileKey, unknown>, townsRuntime, POPULATION_MAX },
       { clusterByTile, clustersById, townsByTile, docksByTile, habitat: terrainRuntime });
     townsRuntime.assignMissingTownNamesForWorld();
-    watchtowersRuntime.generateWatchtowers(worldSeed); waystationsRuntime.generateWaystations(worldSeed);
+    waystationsRuntime.generateWaystations(worldSeed);
     islandSummary = islandSizeSummary(terrainRuntime.terrainAtRuntime, significantIslandTileThreshold);
     const islandDistributionAccepted =
       (minSignificantIslands === undefined || islandSummary.significantCount >= minSignificantIslands) &&
@@ -312,7 +306,7 @@ export const createSeasonSeedWorld = (
   const { spawnPositions, spawnPlayerAt } = createSeasonSeedPlayerSpawner({
     WORLD_WIDTH, WORLD_HEIGHT, worldSeed, terrainAt, isSpawnableLand: (x, y) => landBiomeAt(x, y) === "GRASS", wrapX, wrapY, key,
     chebyshevDistance, seeded01: terrainRuntime.seeded01, fairSpawnSites,
-    townsByTile, docksByTile, ownership, clusterByTile, clustersById, watchtowersByTile, waystationsByTile, naturalWondersByTile,
+    townsByTile, docksByTile, ownership, clusterByTile, clustersById, waystationsByTile, naturalWondersByTile,
     createSettlementTown, townTypeAt: townsRuntime.townTypeAt, minTownSpacing: townsRuntime.minTownSpacing
   });
 
@@ -338,7 +332,7 @@ export const createSeasonSeedWorld = (
     landmassAt: (x, y) => islandIdByTile.get(tileKey(x, y))
   });
 
-  const tileAssemblyDeps = { clusterByTile, clustersById, docksByTile, townsByTile, ownership, watchtowersByTile, waystationsByTile, naturalWondersByTile, worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, terrainAt, landBiomeAt, townStateFromDefinition };
+  const tileAssemblyDeps = { clusterByTile, clustersById, docksByTile, townsByTile, ownership, waystationsByTile, naturalWondersByTile, worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, terrainAt, landBiomeAt, townStateFromDefinition };
   const tiles = new Map<string, DomainTileState>();
   for (let y = 0; y < WORLD_HEIGHT; y += 1) {
     for (let x = 0; x < WORLD_WIDTH; x += 1) {

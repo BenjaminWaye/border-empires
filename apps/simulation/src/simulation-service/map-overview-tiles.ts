@@ -18,7 +18,6 @@ export const buildMapOverviewTiles = (
   ...(tile.dockId ? { dockId: tile.dockId } : {}),
   // Sparse world landmarks are needed by the minimap even offscreen. These
   // strings are already exported; forwarding them does not rebuild economies.
-  ...(tile.watchtowerJson ? { watchtowerJson: tile.watchtowerJson } : {}),
   ...(tile.waystationJson ? { waystationJson: tile.waystationJson } : {}),
   ...(tile.naturalWonderJson ? { naturalWonderJson: tile.naturalWonderJson } : {}),
   ...(tile.townType ? { townType: tile.townType } : {}),

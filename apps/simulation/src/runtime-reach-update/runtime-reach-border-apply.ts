@@ -362,7 +362,7 @@ export const applyReachAutoClaim = <
     emitEvent: (event: { eventType: "TILE_DELTA_BATCH"; commandId: string; playerId: string; tileDeltas: Array<TDelta & { ownerId?: string | undefined; ownershipState?: string | undefined; musterJson?: string }> }) => void;
     /**
      * Runs once per claimed tile AFTER the claim delta has been emitted, so a
-     * dormant waystation/watchtower on the tile activates and its own delta
+     * dormant waystation on the tile activates and its own delta
      * (carrying the activation result the client popup reads) lands after,
      * not before, the plain FRONTIER claim delta.
      */

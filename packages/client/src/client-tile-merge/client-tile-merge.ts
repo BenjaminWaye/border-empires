@@ -54,7 +54,6 @@ export type CommonTileFieldsUpdate = {
   razedWreck?: string | null | undefined;
   razedWreckUntil?: number | null | undefined;
   naturalWonder?: Tile["naturalWonder"];
-  watchtower?: Tile["watchtower"];
   waystation?: Tile["waystation"];
   town?: Tile["town"];
   fort?: Tile["fort"];
@@ -139,10 +138,6 @@ export const applyCommonTileFields = (
     else delete merged.naturalWonder;
   }
 
-  if ("watchtower" in normalizedUpdate) {
-    if (normalizedUpdate.watchtower) merged.watchtower = normalizedUpdate.watchtower;
-    else delete merged.watchtower;
-  }
 
   if ("waystation" in normalizedUpdate) {
     if (normalizedUpdate.waystation) merged.waystation = normalizedUpdate.waystation;

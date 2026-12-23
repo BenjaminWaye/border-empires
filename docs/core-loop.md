@@ -59,7 +59,7 @@ flowchart LR
 
 | Verb | What the player does | Main systems (sections below) |
 |---|---|---|
-| **Scout** | Push back the fog and find the next prize: a waystation, town, dock or resource cluster | Explore (scout drone, §3), vision, watchtowers, waystations (§7.1) |
+| **Scout** | Push back the fog and find the next prize: a waystation, town, dock or resource cluster | Explore (scout drone, §3), vision, waystations (§7.1) |
 | **Push reach** | Move the border: build a beacon on a garrisoned edge tile, or cross a gap to a town or dock | Reach, Relay Beacons, Expand To (§2, §4.1) |
 | **Develop** | Turn ground into power: garrison, fill slots, build, grow and upgrade towns | Garrisoning, slots, structures, towns, roads (§2, §5) |
 | **Research** | Choose what the empire gets better at | Tech, domains (§3) |
@@ -334,8 +334,8 @@ auto-garrisons and anchors its own reach. The path tiles behind it stay
 FRONTIER until reach covers them; they are lost only if cut off from supply.
 
 The feedback at this scale is the beacon's disk filling in all at once, the
-border jumping outward, a waystation or watchtower popping when you land on
-one, and resource tiles lighting up.
+border jumping outward, a waystation popping when you land on one, and
+resource tiles lighting up.
 
 **What limits it:** your manpower pool, your 3 development slots
 (`DEVELOPMENT_PROCESS_LIMIT`, up to +4 from domains). Beacons, garrisons and
@@ -478,8 +478,9 @@ to expansion and war.
 
 ## 7. Conflict loop
 
-1. **Scout:** vision is small by default (radius 1, +1 on hills). Watchtowers,
-   waystations, beacons and observatories extend it.
+1. **Scout:** vision is small by default (radius 1, +1 on hills). Waystations,
+   beacons and observatories extend it (world-generated Watchtower sites were
+   removed on 2026-12-23).
 2. **Build military:** forts on exposed garrisoned tiles, siege buildings behind
    your front line (they can go on ungarrisoned frontier too), and observatories
    for vision and protection from enemy abilities. These are the *defense* and
