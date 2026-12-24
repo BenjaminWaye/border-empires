@@ -4,7 +4,8 @@
  * into PlannerTileView structures. Extracted from ai-planner-worker.ts so
  * that file stays within the repo's file-line-limit gate (see AGENTS.md).
  */
-import type { EconomicStructureType, Terrain } from "@border-empires/shared";
+import type { EconomicStructureType, FortVariant, Terrain } from "@border-empires/shared";
+import { FORT_TIER_LADDER } from "@border-empires/shared";
 import type { PlannerTileView } from "./planner-world-view.js";
 
 export type SimulationTileDelta = {
@@ -75,6 +76,12 @@ export const parseOwnedStructure = (
   } catch {
     return undefined;
   }
+};
+
+/** A fort's tier from its record JSON: tells a Palisade from the Fort tiers (defence-site-score.ts, palisade-removal.ts). */
+export const parseFortVariant = (raw: string | undefined): { variant?: FortVariant } => {
+  const { variant } = parseSiegeVariant(raw);
+  return variant !== undefined && variant in FORT_TIER_LADDER ? { variant: variant as FortVariant } : {};
 };
 
 /** A siege engine's tier (`variant`) from its record JSON; the planner's siege coverage reads it. */

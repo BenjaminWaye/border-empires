@@ -447,7 +447,10 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     input.ownedStructureCounts?.RELAY_BEACON,
     ownedNetworkInstallationCount(input.ownedStructureCounts),
     resourceSlotHeadroomFrom(input.slotSupplyByResource, input.slotDemandByResource),
-    beaconWaitingOnFood
+    beaconWaitingOnFood,
+    input.sessionPrefix === "ai-runtime"
+      ? { developmentSlotFree: effectiveDevelopmentProcessCount < DEVELOPMENT_PROCESS_LIMIT, blockedActionKeys: input.blockedActionKeys }
+      : undefined
   );
   recordPhaseTiming("summarize_frontier", summarizeStartedAt);
   const result = runUtilityPolicy({
