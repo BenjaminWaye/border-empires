@@ -1,3 +1,4 @@
+import type { PostNeighborhood } from "./client-garrison-post/post-neighborhood.js";
 import { postFor, type SummitAt } from "./client-garrison-post/post.js";
 import { LAYOUTS, tileHash } from "./client-map-3d-forest.js";
 import { isNetworkResource, type ResourceType } from "@border-empires/shared";
@@ -19,11 +20,11 @@ export { standingTreeFilter } from "./client-forest-war/forest-war.js";
 // Which of a drawn forest tile's tree slots stand: war thinning, plus the
 // clearing an Umbrite deposit on the tile needs (client-map-3d-umbrite-deposit.ts).
 export const forestTreeKeepSlot = (
-  tile: Tile | undefined, resource: ResourceType | undefined, worldX: number, worldZ: number, summitAt?: SummitAt
+  tile: Tile | undefined, resource: ResourceType | undefined, worldX: number, worldZ: number, summitAt?: SummitAt, neighborhood?: PostNeighborhood
 ): ((slot: number) => boolean) | undefined => {
   const keep = standingTreeFilter(tile, worldX, worldZ);
   const standing = umbriteDepositDrawnOnTile(resource, tile, worldX, worldZ) ? umbriteDepositForestKeepSlot(worldX, worldZ, keep) : keep;
-  const post = postFor(tile, summitAt);
+  const post = neighborhood && postFor(tile, neighborhood, summitAt);
   if (!post) return standing;
   const layout = LAYOUTS[tileHash(worldX, worldZ, 7, LAYOUTS.length)]!;
   return (slot) => {

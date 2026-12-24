@@ -119,10 +119,30 @@ it("puts the canvas garrison on the tallest mound at both detail levels", () => 
   const tile: Tile = { x: 10, y: 20, terrain: "LAND", ownershipState: "SETTLED", ownerId: "me" };
   for (const [size, u, v] of [[40, 0.36, 0.416], [80, 0.58, 0.356]] as const) {
     const { ctx, raw } = fakeCtx();
-    drawTileFortificationOverlays2D(ctx, tile, 10, 20, size, deps, () => undefined);
+    drawTileFortificationOverlays2D(ctx, tile, 10, 20, size, {
+      ...deps, tiles: new Map([["11,20", { x: 11, y: 20, terrain: "LAND" as const }]])
+    }, () => undefined);
     expect(raw.translate.mock.calls[0]?.[0]).toBeCloseTo(10 + size * u);
     expect(raw.translate.mock.calls[0]?.[1]).toBeCloseTo(20 + size * v);
     expect(raw.fillRect).toHaveBeenCalled();
   }
   hill.mockRestore();
+});
+
+it("draws no bunker on inland or fort-covered garrisoned land", () => {
+  const tile: Tile = { x: 10, y: 20, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" };
+  const neutral: Tile = { x: 11, y: 20, terrain: "LAND" };
+  const fort: Tile = { x: 8, y: 20, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED",
+    fort: { ownerId: "me", status: "active", variant: "FORT" } };
+  const tiles = new Map<string, Tile>();
+  const draw = () => {
+    const { ctx, raw } = fakeCtx();
+    drawTileFortificationOverlays2D(ctx, tile, 0, 0, 100, { ...deps, tiles }, () => undefined);
+    return raw.translate.mock.calls.length;
+  };
+  expect(draw()).toBe(0);
+  tiles.set("11,20", neutral);
+  expect(draw()).toBe(1);
+  tiles.set("8,20", fort);
+  expect(draw()).toBe(0);
 });

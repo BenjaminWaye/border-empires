@@ -1,3 +1,4 @@
+import type { PostNeighborhood } from "./client-garrison-post/post-neighborhood.js";
 import { postFlag, type PostAppearance } from "./client-garrison-post/post-flag.js";
 import { postAboveGround, postFor, type SummitAt } from "./client-garrison-post/post.js";
 // Per-tile fortification-layer meshes for the true-3D renderer (siege tower,
@@ -35,7 +36,7 @@ export type FortificationInstanceOverlays = {
 
 export type FortificationInstanceDeps = {
   effectiveOverlayColor?: (id: string) => string;
-  state: PostAppearance & {
+  state: PostAppearance & PostNeighborhood & {
     tiles: Map<string, Tile>;
     tilesRevision: number;
     siegeAimOverrides: Map<string, { targetX: number; targetY: number; expiresAt: number }>;
@@ -60,7 +61,7 @@ export const addFortificationInstancesForTile = (
   remembered = false
 ): void => {
   const { x, z, surfaceY, wx, wy } = site;
-  const post = remembered ? undefined : postFor(tile, site.summitAt);
+  const post = remembered ? undefined : postFor(tile, deps.state, site.summitAt);
   if (post && overlays.fortOverlay.posts) {
     const flag = postFlag(deps.state, tile.ownerId, deps.effectiveOverlayColor);
     overlays.fortOverlay.posts.add(x, z, surfaceY, postAboveGround(post, surfaceY, site.farmLift ?? 0), flag);

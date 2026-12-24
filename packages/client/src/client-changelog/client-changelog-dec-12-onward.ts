@@ -70,6 +70,16 @@ import { COURT_REWORK_ENTRY } from "./client-changelog-court-rework.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
+  {
+    createdAt: 1798068135893,
+    introducedIn: "2026.12.24",
+    title: "Garrison bunkers now mark exposed borders",
+    why: "Keep developed territory readable and show where open borders need defenders.",
+    changes: [
+      "Tiny bunkers appear only where garrisoned land borders neutral or rival land.",
+      "Land protected by a fort perimeter uses the fort walls alone."
+    ]
+  },
   SIEGE_INSTALLATIONS_ENTRY,
   SIEGE_DETAIL_REVIEW_ENTRY,
   OPEN_ARTILLERY_ENTRY,

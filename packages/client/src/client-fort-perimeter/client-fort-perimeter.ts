@@ -31,9 +31,14 @@ export type FortPerimeterCoverageState = Pick<ClientState, "tiles" | "tilesRevis
 const wrapKey = (x: number, y: number): string =>
   `${((x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH},${((y % WORLD_HEIGHT) + WORLD_HEIGHT) % WORLD_HEIGHT}`;
 
-/** Pure scan of the known tiles; see fortPerimeterCoverage for the memoised entry point. */
-/** `dormantKeys` holds the local player's dormant structures ("x,y:fort"): a dormant fort defends nothing, so it gets no wall. */
-export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, nowMs: number, dormantKeys: ReadonlySet<string> = new Set()): FortPerimeterCoverage => {
+type FortPerimeterSnapshot = {
+  coverage: FortPerimeterCoverage;
+  nextDisabledExpiryAt: number;
+};
+
+/** Pure scan of known tiles and the next time a disabled fort resumes defense. */
+const scanFortPerimeter = (tiles: ReadonlyMap<string, Tile>, nowMs: number, dormantKeys: ReadonlySet<string>): FortPerimeterSnapshot => {
+  let nextDisabledExpiryAt = Infinity;
   const coverage = new Map<string, FortPerimeterCover>();
   const cover = (key: string, ownerId: string, variant: FortVariant): void => {
     const existing = coverage.get(key);
@@ -44,9 +49,13 @@ export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, n
     const fort = tile.fort;
     const ownerId = tile.ownerId;
     if (!fort || !ownerId || fort.ownerId !== ownerId || tile.fogged) continue;
-    if ((fort.disabledUntil ?? 0) > nowMs || dormantKeys.has(`${tile.x},${tile.y}:fort`)) continue;
+    if (dormantKeys.has(`${tile.x},${tile.y}:fort`)) continue;
     const variant = defendingFortVariant(fort);
     if (!variant) continue;
+    if (fort.disabledUntil !== undefined && fort.disabledUntil > nowMs) {
+      nextDisabledExpiryAt = Math.min(nextDisabledExpiryAt, fort.disabledUntil);
+      continue;
+    }
     cover(wrapKey(tile.x, tile.y), ownerId, variant);
     fortKeys.push(wrapKey(tile.x, tile.y));
     const radius = FORT_PERIMETER_BY_VARIANT[variant].radius;
@@ -59,36 +68,44 @@ export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, n
     }
   }
   for (const key of fortKeys) coverage.set(key, { ...coverage.get(key)!, fortHere: true });
-  return coverage;
+  return { coverage, nextDisabledExpiryAt };
 };
+
+export const computeFortPerimeterCoverage = (tiles: ReadonlyMap<string, Tile>, nowMs: number, dormantKeys: ReadonlySet<string> = new Set()): FortPerimeterCoverage =>
+  scanFortPerimeter(tiles, nowMs, dormantKeys).coverage;
 
 // One-entry memo: both renderers ask once per frame / rebuild. chunkFullCount
 // is in the key because chunk loads write state.tiles without bumping
 // tilesRevision (same reason as client-aether-tower-protection.ts).
-let coverageMemo: { tiles: ReadonlyMap<string, Tile>; revision: number; chunkCount: number; dormant: FortPerimeterCoverageState["dormantStructures"]; coverage: FortPerimeterCoverage } | undefined;
+let coverageMemo: { tiles: ReadonlyMap<string, Tile>; revision: number; chunkCount: number; dormant: FortPerimeterCoverageState["dormantStructures"]; snapshot: FortPerimeterSnapshot } | undefined;
 
-export const fortPerimeterCoverage = (state: FortPerimeterCoverageState): FortPerimeterCoverage => {
+export const fortPerimeterSnapshot = (state: FortPerimeterCoverageState): FortPerimeterSnapshot => {
   const memo = coverageMemo;
+  const nowMs = Date.now();
   if (
     memo &&
     memo.tiles === state.tiles &&
     memo.revision === state.tilesRevision &&
     memo.chunkCount === state.chunkFullCount &&
-    memo.dormant === state.dormantStructures
+    memo.dormant === state.dormantStructures &&
+    nowMs < memo.snapshot.nextDisabledExpiryAt
   ) {
-    return memo.coverage;
+    return memo.snapshot;
   }
   const dormantKeys = new Set(state.dormantStructures.map((entry) => entry.key));
-  const nowMs = Date.now();
-  const coverage = computeFortPerimeterCoverage(state.tiles, nowMs, dormantKeys);
+  const snapshot = scanFortPerimeter(state.tiles, nowMs, dormantKeys);
+  const { coverage } = snapshot;
   // Walls of a fort lost since the last scan fall over (client-fort-perimeter-collapse.ts).
   // A world reset (season, regeneration, snapshot replace) calls resetFortPerimeterCoverage first.
   if (memo && memo.tiles === state.tiles && !prefersReducedMotion()) {
-    fortPerimeterCollapses.record(lostFortPerimeterWalls(memo.coverage, coverage, state.tiles, fortPerimeterWallEdges), nowMs, (key) => coverage.has(key));
+    fortPerimeterCollapses.record(lostFortPerimeterWalls(memo.snapshot.coverage, coverage, state.tiles, fortPerimeterWallEdges), nowMs, (key) => coverage.has(key));
   }
-  coverageMemo = { tiles: state.tiles, revision: state.tilesRevision, chunkCount: state.chunkFullCount, dormant: state.dormantStructures, coverage };
-  return coverage;
+  coverageMemo = { tiles: state.tiles, revision: state.tilesRevision, chunkCount: state.chunkFullCount, dormant: state.dormantStructures, snapshot };
+  return snapshot;
 };
+
+export const fortPerimeterCoverage = (state: FortPerimeterCoverageState): FortPerimeterCoverage =>
+  fortPerimeterSnapshot(state).coverage;
 
 /**
  * The tile map was emptied and refilled with another world or a fresh

@@ -54,7 +54,8 @@ it("draws the tile owner's selected crest on canvas and drops it when cleared", 
     save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(),
     fillRect: vi.fn(), drawImage: vi.fn()
   };
-  const paint = () => drawPost(ctx as unknown as CanvasRenderingContext2D, tile, 0, 0, 100, state, colorFor);
+  const neighborhood = { tiles: new Map([["11,20", { x: 11, y: 20, terrain: "LAND" as const }]]) };
+  const paint = () => drawPost(ctx as unknown as CanvasRenderingContext2D, tile, 0, 0, 100, neighborhood, state, colorFor);
   try {
     paint();
     expect(lookup).toHaveBeenCalledWith("crest-stag", "#ffdc8c");

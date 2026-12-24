@@ -1,3 +1,4 @@
+import { fortPerimeterCoverage } from "./client-fort-perimeter/client-fort-perimeter.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InstancedMesh, Matrix4, Scene, Vector3 } from "three";
 import { createFortPerimeterWallOverlay3D } from "./client-map-3d-fort-perimeter-wall.js";
@@ -70,4 +71,24 @@ describe("3D fort perimeter wall collapse", () => {
     expect(fall(false).x).toBeLessThan(0);
     overlay.dispose();
   });
+});
+
+it("requests one rebuild when a disabled fort resumes perimeter defense", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  const scene = new Scene();
+  const overlay = createFortPerimeterWallOverlay3D(scene, 64);
+  const fortTile: Tile = { x: 10, y: 10, terrain: "LAND", ownerId: "house", ownershipState: "SETTLED",
+    fort: { ownerId: "house", status: "active", variant: "FORT", disabledUntil: NOW + 1000 } };
+  const borderTile: Tile = { x: 11, y: 10, terrain: "LAND", ownerId: "house", ownershipState: "SETTLED" };
+  const local = { ...state, tiles: new Map([["10,10", fortTile], ["11,10", borderTile]]) };
+  overlay.begin(local);
+  expect(fortPerimeterCoverage(local).has("11,10")).toBe(false);
+  expect(overlay.boundaryPassed()).toBe(false);
+  vi.setSystemTime(NOW + 1000);
+  expect(overlay.boundaryPassed()).toBe(true);
+  expect(fortPerimeterCoverage(local).has("11,10")).toBe(true);
+  overlay.begin(local);
+  expect(overlay.boundaryPassed()).toBe(false);
+  overlay.dispose();
 });
