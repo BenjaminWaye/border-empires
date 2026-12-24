@@ -29,8 +29,11 @@ export const SUING_REPEAT_COOLDOWN_MS = 24 * 60 * 60_000;
 export const COUNTER_ATTACK_STRENGTH_RATIO = 1;
 
 export type AiWarOutlook =
-  /** No reason to change course: not at war, not losing ground lately, or losing it slowly. */
-  | { kind: "STEADY" }
+  /**
+   * No reason to change course: not at war, not losing ground lately, or losing it slowly.
+   * `overrun`: losing it as fast as SUE_FOR_PEACE, but it paid this rival lately and won't pay again yet.
+   */
+  | { kind: "STEADY"; overrun?: true }
   /**
    * Has lost ground lately but is strong enough right now to take it back: it
    * won't sell peace to an attacker who grabbed land and ran low on manpower.
@@ -49,6 +52,10 @@ const strengthBy = (strength: number, refill: { nextRefillInMs?: number; nextRef
   const total = strength + (lands ? refill.nextRefillManpower ?? 0 : 0);
   return cap !== undefined && cap > 0 ? Math.min(Math.max(cap, strength), total) : total;
 };
+
+/** Losing ground too fast to stop: peace matters more to it than keeping a front open (ai-last-front.ts). */
+export const isOverrun = (outlook: AiWarOutlook | undefined): boolean =>
+  outlook?.kind === "SUE_FOR_PEACE" || (outlook?.kind === "STEADY" && outlook.overrun === true);
 
 export const aiWarOutlook = (input: {
   atWar: boolean;
@@ -97,7 +104,7 @@ export const aiWarOutlook = (input: {
 
   if (netLoss < RAPID_LOSS_TILES) return STEADY;
   const paidRecently = input.paidForPeaceAt !== undefined && input.now !== undefined && input.now - input.paidForPeaceAt < SUING_REPEAT_COOLDOWN_MS;
-  if (paidRecently) return STEADY;
+  if (paidRecently) return { kind: "STEADY", overrun: true };
   // A fading count holds about (half-life / ln 2) of fighting, so this is its rate.
   const tilesPerHour = (netLoss * Math.LN2) / (WAR_PACE_HALF_LIFE_MS / 3_600_000);
   return { kind: "SUE_FOR_PEACE", projectedLoss: Math.round(tilesPerHour * (WAR_OUTLOOK_HORIZON_MS / 3_600_000)) };

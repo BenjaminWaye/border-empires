@@ -54,8 +54,8 @@ Read before choosing an option; each cause points at the code an option touches.
   `ai-war-exhaustion.ts` counts the AI as exhausted at or below 20% of cap
   only when no refill lands within the hour (`REFILL_SOON`), the requester
   isn't also spent or weaker (`RIVAL_ALSO_SPENT`), and the shared border isn't
-  the AI's only room to grow (`BOXED_IN`). A starving AI (food deficit) is
-  `SEEKING_PEACE` toward everyone, whatever its manpower. Linnea (Warlike,
+  the AI's only room to grow (`BOXED_IN`). Until 2026-12-23
+  a starving AI (food deficit) was also `SEEKING_PEACE` toward everyone. Linnea (Warlike,
   contested border) still extended for nothing, so one of these paths fires
   more often than intended; find which before changing the discount.
 - **Envoy Accreditation counts any partner**: `afcEnvoyIncomeShare` in

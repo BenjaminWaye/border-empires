@@ -3,6 +3,7 @@
 // so a strong economy can buy off weak neighbours cheaply. A truce costs:
 //   - 2h between empires where the player hasn't attacked the AI in the last day
 //   - 12h for neighbours who attacked the AI in the last day, 24h at war, 48h if the AI is winning
+//   - 48h too when it would close a boxed-in AI's last open front (ai-last-front.ts), unless the AI is suing for peace
 //   - plus 1h per tile the player recently took from the AI (reparations)
 //   - scaled by attitude, and up 50% for every truce the player bought recently
 //     while taking the AI's land (peaceful renewals aren't surcharged)
@@ -55,7 +56,7 @@ import type { AiDiplomacyStanceKind } from "./ai-diplomacy-stance.js";
 import { AI_TEMPERAMENTS, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { joinNames } from "./ai-enemy-allies.js";
 import type { AiRetaliationReadiness } from "./ai-retaliation-readiness.js";
-import type { AiWarOutlook } from "./ai-war-outlook.js";
+import { isOverrun, type AiWarOutlook } from "./ai-war-outlook.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiSwornPrice, aiSwornRefusal } from "./ai-fealty-sworn-pricing.js";
 import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
@@ -142,6 +143,8 @@ export const aiDiplomacyPricing = (input: {
   temperament?: AiTemperament;
   /** The AI's read on the next couple of hours of war; STEADY when omitted. */
   outlook?: AiWarOutlook;
+  /** The truce would leave a boxed-in AI with no rival to attack (ai-last-front.ts). */
+  closesLastFront?: boolean;
   /** How many times stronger the AI is than the requester (ai-diplomacy-stance.ts aiToRequesterStrength); 1 when omitted. */
   aiToRequesterStrength?: number;
   /**
@@ -200,7 +203,9 @@ export const aiDiplomacyPricing = (input: {
     let truce24: number | null = null;
     let parts: TrucePriceParts | undefined;
     const suing = input.outlook?.kind === "SUE_FOR_PEACE" ? input.outlook : undefined;
-    if (war.aiLosing && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
+    // Keeping its last front open is worth as much to the AI as a war it is winning, unless it is being overrun.
+    const lastFront = input.closesLastFront === true && !isOverrun(input.outlook);
+    if (war.aiLosing && !lastFront && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
       // The loser pays: offer up to a capped sum to end a war it is losing.
       // Being overrun, it pays for the land it would otherwise lose.
       const hours = suing
@@ -212,7 +217,7 @@ export const aiDiplomacyPricing = (input: {
       );
       truce12 = -payment;
       truce24 = -payment;
-    } else if (war.aiLosing) {
+    } else if (war.aiLosing && !lastFront) {
       // A losing AI fresh from an attack still wants the war over, but the attacker pays for the ground it took.
       const reparationHours = freshAttack ? memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge * (input.requesterTruceCostMult ?? 1) : 0;
       truce12 = hoursToCoin(reparationHours, aiIncome);
@@ -228,11 +233,11 @@ export const aiDiplomacyPricing = (input: {
       // borders you: the neighbour price is for neighbours who attacked this AI in
       // the last day. Someone the AI raided pays the peace price.
       const attackedLately = memory.lastPlayerAttackAt !== undefined && input.now - memory.lastPlayerAttackAt < NEIGHBOUR_PRICE_WINDOW_MS;
-      const baseHours = war.atWar
+      const baseHours = lastFront ? TRUCE_HOURS.aiWinning : war.atWar
         ? war.aiWinning ? TRUCE_HOURS.aiWinning : TRUCE_HOURS.atWar
         : input.bordersTouch && attackedLately ? TRUCE_HOURS.neighboursAtPeace : TRUCE_HOURS.apartAtPeace;
       const reparationHours = memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge;
-      const desperation = input.stanceKind === "SEEKING_PEACE" && (input.bordersTouch || war.atWar) ? DESPERATE_DISCOUNT : 1;
+      const desperation = !lastFront && input.stanceKind === "SEEKING_PEACE" && (input.bordersTouch || war.atWar) ? DESPERATE_DISCOUNT : 1;
       // The repeat surcharge stops "take land, buy peace, repeat"; a House that
       // keeps renewing peace without taking the AI's land pays the same each time.
       const repeat = memory.tilesTakenFromAi >= 1 ? 1 + REPEAT_TRUCE_SURCHARGE * memory.truceDeals : 1;
@@ -251,6 +256,7 @@ export const aiDiplomacyPricing = (input: {
       parts = {
         base: base + (truce12 - (steps[3] ?? truce12)),
         baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : input.bordersTouch && attackedLately ? "attackedLately" : "peace",
+        ...(lastFront ? { lastFront: true as const } : {}),
         attitude: opinion.attitude,
         attitudeMultiplier,
         tilesTaken: memory.tilesTakenFromAi,
