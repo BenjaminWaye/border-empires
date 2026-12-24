@@ -69,6 +69,16 @@ for (const [kind, build] of Object.entries(builders)) {
       ]);
     });
 
+    it("keeps a crater when a later burn lands on its tile, but lets a newer crater replace it", async () => {
+      const { store, setNow } = await build();
+      setNow(10_000);
+      await store.insert([mark(1, 1_000, "crater")]);
+      await store.insert([mark(1, 2_000), mark(1, 3_000, "siege_engine")]);
+      expect(await store.listLive()).toEqual([mark(1, 1_000, "crater")]);
+      await store.insert([mark(1, 4_000, "crater")]);
+      expect(await store.listLive()).toEqual([mark(1, 4_000, "crater")]);
+    });
+
     it("never evicts a crater to make room: the oldest burns go instead", async () => {
       const { store, setNow, evicted } = await build(3);
       setNow(10_000);

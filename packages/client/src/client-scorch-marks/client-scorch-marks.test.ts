@@ -49,6 +49,13 @@ describe("client scorch marks", () => {
     expect(state.scorchMarks.has("9,9")).toBe(true);
   });
 
+  it("keeps a crater when a later burn lands on its tile", () => {
+    const state = createInitialScorchMarkState();
+    applyScorchMarks(state, [mark(2, 2, NOW - 5000, "crater")], NOW);
+    expect(applyScorchMarks(state, [mark(2, 2, NOW - 1000, "bombard")], NOW)).toBe(false);
+    expect([...liveScorchMarks(state, NOW)].map((m) => m.source)).toEqual(["crater"]);
+  });
+
   it("hashes each tile to a stable value in [0, 1)", () => {
     expect(scorchMarkHash(5, 7, 1)).toBe(scorchMarkHash(5, 7, 1));
     expect(scorchMarkHash(5, 7, 1)).not.toBe(scorchMarkHash(5, 7, 2));

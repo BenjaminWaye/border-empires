@@ -39,7 +39,8 @@ export const applyScorchMarks = (state: ScorchMarkState, rawMarks: unknown, nowM
     if (!mark || !isScorchMarkLive(mark, nowMs)) continue;
     const key = keyOf(mark);
     const existing = state.scorchMarks.get(key);
-    if (existing && existing.occurredAt >= mark.occurredAt) continue;
+    // A later burn on a crater's tile must not turn the season-long crater back into a 24 h burn.
+    if (existing && (existing.occurredAt >= mark.occurredAt || (isPermanentScorchMark(existing) && !isPermanentScorchMark(mark)))) continue;
     state.scorchMarks.delete(key);
     state.scorchMarks.set(key, mark);
     changed = true;

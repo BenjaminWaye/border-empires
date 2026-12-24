@@ -1,12 +1,13 @@
 // Scorch marks: the burnt ground a Sky Dock bombardment hit or a Sovereign
 // Siege Engine strike leaves behind. A Worldbreaker Shot also leaves a
 // "crater" mark on its target tile: the 3x3 hole it blasted, drawn centred
-// there. Purely cosmetic and visible to every player: burns for
-// SCORCH_MARK_LIFETIME_MS, a crater for the rest of the season (it never
-// expires and is never evicted by MAX_SCORCH_MARKS; isPermanentScorchMark). The simulation announces new marks to
-// everyone as a SCORCH_MARKS_MESSAGE_TYPE broadcast; the gateway keeps them
-// for the lifetime so a player who connects later still sees them, and
-// forgets them when a new season starts.
+// there. Purely cosmetic and visible to every player. A burn lasts
+// SCORCH_MARK_LIFETIME_MS; a crater lasts the rest of the season: it never
+// expires, MAX_SCORCH_MARKS never evicts it and a later burn on its tile
+// never replaces it (isPermanentScorchMark). The simulation announces new
+// marks to everyone as a SCORCH_MARKS_MESSAGE_TYPE broadcast; the gateway
+// keeps them so a player who connects later still sees them, and forgets
+// them when a new season starts.
 
 export const SCORCH_MARK_LIFETIME_MS = 24 * 60 * 60_000;
 export const SCORCH_MARKS_MESSAGE_TYPE = "SCORCH_MARKS";

@@ -33,6 +33,9 @@ export const readScorchMarksAnnouncement = (payload: Record<string, unknown>): S
 
 const tileKey = (mark: Pick<ScorchMark, "x" | "y">): string => `${mark.x},${mark.y}`;
 
+/** A later burn on a crater's tile must not turn the season-long crater back into a 24 h burn. */
+export const keepsCrater = (existing: ScorchMark, incoming: ScorchMark): boolean => isPermanentScorchMark(existing) && !isPermanentScorchMark(incoming);
+
 export class InMemoryScorchMarkStore implements ScorchMarkStore {
   private readonly marks = new Map<string, ScorchMark>();
   private readonly now: () => number;
@@ -49,7 +52,7 @@ export class InMemoryScorchMarkStore implements ScorchMarkStore {
     for (const mark of marks) {
       const key = tileKey(mark);
       const existing = this.marks.get(key);
-      if (existing && existing.occurredAt >= mark.occurredAt) continue;
+      if (existing && (existing.occurredAt >= mark.occurredAt || keepsCrater(existing, mark))) continue;
       // Re-insert so Map order stays oldest-first for eviction.
       this.marks.delete(key);
       this.marks.set(key, mark);

@@ -38,7 +38,7 @@ export class SqliteScorchMarkStore implements ScorchMarkStore {
     const upsert = this.db.prepare(
       `INSERT INTO scorch_marks (x, y, occurred_at, source) VALUES (?, ?, ?, ?)
        ON CONFLICT(x, y) DO UPDATE SET occurred_at = excluded.occurred_at, source = excluded.source
-       WHERE excluded.occurred_at > scorch_marks.occurred_at`
+       WHERE excluded.occurred_at > scorch_marks.occurred_at AND (scorch_marks.source != 'crater' OR excluded.source = 'crater')`
     );
     for (const mark of marks) upsert.run(mark.x, mark.y, mark.occurredAt, mark.source);
     this.prune();
