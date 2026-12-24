@@ -2,9 +2,11 @@ import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { type AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-stance-input.js";
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
+import { isOverrun } from "../ai-diplomacy-stance/ai-war-outlook.js";
 import { ATTITUDE_RANK } from "../ai-diplomacy-stance/ai-diplomacy-opinion.js";
 import { TRUCE_COOLDOWN_AFTER_ATTACK_MS } from "../ai-diplomacy-stance/ai-diplomacy-pricing.js";
 import { aiAsksForPeace } from "../ai-diplomacy-stance/ai-diplomacy-temperament.js";
+import { aiTruceCounters, type AiTruceCounters } from "../ai-truce-counters/ai-truce-counters.js";
 import type { SocialState } from "../social-state/social-state.js";
 import { extractAllianceRequestFromPayloads, extractTruceRequestFromPayloads, type SeededAiDiplomacyResponder } from "../seeded-ai-diplomacy-responder/seeded-ai-diplomacy-responder.js";
 
@@ -52,6 +54,8 @@ export type ProactiveAiDiplomacyDeps = {
   syncForcedTruce?: (playerId: string, targetPlayerId: string) => Promise<void>;
   fanout: (payloads: Map<string, unknown[]>) => void;
   recordEvent: (level: "info" | "warn" | "error", name: string, payload?: Record<string, unknown>) => void;
+  /** Defaults to the process's own (ai-truce-counters.ts). */
+  truceCounters?: AiTruceCounters;
   /**
    * True once the season has ended: there is no diplomacy left to do, and an
    * ended season's snapshot is the full map, too big to fetch every tick.
@@ -124,7 +128,13 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
       // unless it is being overrun with no reload that could stop it (ai-war-outlook.ts): then it sues at once.
       const freshlyAttacked = context.memory.lastPlayerAttackAt !== undefined && context.now - context.memory.lastPlayerAttackAt < TRUCE_COOLDOWN_AFTER_ATTACK_MS;
       const suing = evaluation.outlook.kind === "SUE_FOR_PEACE" && evaluation.opinion.war.aiLosing;
-      const peace = !evaluation.truceRefusal && (suing || (!freshlyAttacked && aiAsksForPeace(stance.kind, evaluation.temperament)));
+      const wantsPeace = !evaluation.truceRefusal && (suing || (!freshlyAttacked && aiAsksForPeace(stance.kind, evaluation.temperament)));
+      // It doesn't ask away its last open front (ai-last-front.ts), unless it is being overrun.
+      const withheld = wantsPeace && !isOverrun(evaluation.outlook) && evaluation.front === "LAST_FRONT";
+      const peace = wantsPeace && !withheld;
+      const count = (outcome: "offered" | "withheld_last_front"): void => (deps.truceCounters ?? aiTruceCounters).increment({
+        outcome, stance: stance.kind, front: evaluation.front, counterparty: deps.aiPlayerIds.has(targetId) ? "ai" : "human" });
+      if (withheld && !alliance) count("withheld_last_front");
       // A losing AI's price is negative: it puts that payment in its own offer (rechecked on accept, ai-offer-recheck.ts).
       const payment = peace && !alliance ? Math.max(0, -(evaluation.pricing.required.truce12 ?? 0)) : 0;
       if (!alliance && !peace) return;
@@ -140,6 +150,7 @@ export function createProactiveAiDiplomacy(deps: ProactiveAiDiplomacyDeps): { ti
         return;
       }
       deps.recordEvent("info", "gateway_ai_diplomacy_offer", { aiPlayerId: aiId, targetId, kind: alliance ? "alliance" : "truce", ...(payment > 0 ? { payment, suing } : {}) });
+      if (!alliance) count("offered");
       deps.fanout(result.payloadsByPlayerId);
       if (alliance) await deps.responder.maybeAutoRespondToSeededAiAlliance(extractAllianceRequestFromPayloads(result.payloadsByPlayerId, aiId));
       else await deps.responder.maybeAutoRespondToSeededAiTruce(extractTruceRequestFromPayloads(result.payloadsByPlayerId, aiId));

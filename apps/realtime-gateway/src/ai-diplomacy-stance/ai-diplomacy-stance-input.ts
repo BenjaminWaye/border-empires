@@ -1,5 +1,6 @@
 import { MANPOWER_BASE_CAP, WORLD_HEIGHT, WORLD_WIDTH, manpowerPerBatch, nextManpowerRefillAtMs, wrapX, wrapY } from "@border-empires/shared";
 import { requesterLandWorthTaking } from "./ai-conquest-worth.js";
+import { aiFrontState } from "./ai-last-front.js";
 import { canOpenAnotherFront, warFrontsInView } from "./ai-war-fronts.js";
 // Reads AiDiplomacyStanceInput off subscription snapshots. Kept apart from
 // the pure decision in ai-diplomacy-stance.ts so the rules can be tested
@@ -10,7 +11,7 @@ import type { AiDiplomacyStanceInput } from "./ai-diplomacy-stance.js";
 
 type SnapshotPlayer = NonNullable<PlayerSubscriptionSnapshot["player"]>;
 type SnapshotTile = Pick<PlayerSubscriptionSnapshot["tiles"][number], "x" | "y" | "ownerId" | "musterJson"> &
-  Partial<Pick<PlayerSubscriptionSnapshot["tiles"][number], "terrain" | "reachOwnerId" | "townJson" | "fortJson" | "resource">>;
+  Partial<Pick<PlayerSubscriptionSnapshot["tiles"][number], "terrain" | "reachOwnerId" | "townJson" | "fortJson" | "resource" | "dockId">>;
 export type AiDiplomacySnapshot = {
   playerId: string;
   tiles: readonly SnapshotTile[];
@@ -66,12 +67,18 @@ export const bordersAnyInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: st
   return false;
 };
 
+/** Plain and barbarian tiles the AI can get to that together count as room to grow. A first guess. */
+export const GROWTH_ROOM_TILES = 8;
+
 /**
- * True when the AI's territory touches (8-neighbour, as the frontier planner
- * steps) land it could still take without fighting another empire: neutral
- * LAND inside its own reach border, or barbarian ground. False means every
- * way out runs through a rival. undefined when no tile carries terrain, or
- * a neutral neighbour has none, so the snapshot can't vouch either way.
+ * True when the AI could still grow without fighting another empire: from its
+ * own land it can step (8-neighbour, as the frontier planner does), over free
+ * LAND inside its own reach border and barbarian ground, to one town,
+ * resource or dock there, or over GROWTH_ROOM_TILES of plain ground. Following the
+ * ground outward keeps a narrow neck with a plain behind it from reading as
+ * boxed in, while a stray tile or two still does. False means every way to
+ * grow runs through a rival. undefined when no tile carries terrain, or a
+ * neutral neighbour has none, so the snapshot can't vouch either way.
  */
 export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlayerId: string): boolean | undefined => {
   const byKey = new Map<string, SnapshotTile>();
@@ -82,23 +89,32 @@ export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlaye
   }
   if (!sawTerrain) return undefined;
   let sawUnknownNeutral = false;
-  for (const tile of tiles) {
-    if (tile.ownerId !== aiPlayerId) continue;
+  const room = new Set<SnapshotTile>();
+  /** Adds the free ground around a tile to `room`; true once there is enough. */
+  const spreadFrom = (tile: SnapshotTile): boolean => {
     for (let dx = -1; dx <= 1; dx += 1) {
       for (let dy = -1; dy <= 1; dy += 1) {
         if (dx === 0 && dy === 0) continue;
         const neighbor = byKey.get(tileKey(wrapX(tile.x + dx, WORLD_WIDTH), wrapY(tile.y + dy, WORLD_HEIGHT)));
-        if (!neighbor) continue;
-        if (neighbor.ownerId?.startsWith("barbarian-")) return true;
-        if (neighbor.ownerId) continue;
+        if (!neighbor || room.has(neighbor)) continue;
+        const barbarian = neighbor.ownerId?.startsWith("barbarian-") === true;
+        if (neighbor.ownerId && !barbarian) continue;
         // A neutral neighbour with no terrain (e.g. a tile first inserted by
         // a delta) can't be judged, so the answer becomes "unknown", never
         // a false "boxed in".
-        if (!neighbor.terrain) sawUnknownNeutral = true;
-        else if (neighbor.terrain === "LAND" && neighbor.reachOwnerId === aiPlayerId) return true;
+        if (!barbarian && !neighbor.terrain) sawUnknownNeutral = true;
+        else if (barbarian || (neighbor.terrain === "LAND" && neighbor.reachOwnerId === aiPlayerId)) {
+          if (neighbor.townJson || neighbor.resource || neighbor.dockId) return true;
+          room.add(neighbor);
+          if (room.size >= GROWTH_ROOM_TILES) return true;
+        }
       }
     }
-  }
+    return false;
+  };
+  for (const tile of tiles) if (tile.ownerId === aiPlayerId && spreadFrom(tile)) return true;
+  // A Set visits what is added while looping, so this walks the ground outward (at most GROWTH_ROOM_TILES tiles).
+  for (const tile of room) if (spreadFrom(tile)) return true;
   return sawUnknownNeutral ? undefined : false;
 };
 
@@ -130,12 +146,12 @@ export const buildAiDiplomacyStanceInput = (input: {
   now?: number;
   /** Whether the AI is at war with a player; omitted = fronts unknown. */
   aiAtWarWith?: (playerId: string) => boolean;
+  /** Whether the AI is allied or truced with a player; omitted = unknown. */
+  aiAtPeaceWith?: (playerId: string) => boolean;
 }): AiDiplomacyStanceInput | undefined => {
   const aiPlayer = input.aiSnapshot?.player;
   if (!input.aiSnapshot || !aiPlayer) return undefined;
   const tiles = input.aiSnapshot.tiles;
-  const foodProduction = aiPlayer.strategicProductionPerMinute?.FOOD ?? 0;
-  const foodUpkeep = aiPlayer.upkeepPerMinute?.food ?? 0;
   const manpowerCap = aiPlayer.manpowerCap > 0 ? aiPlayer.manpowerCap : MANPOWER_BASE_CAP;
   const hasOtherExpansion = hasOtherExpansionInTiles(tiles, input.aiPlayerId);
   const requesterPlayer = input.requesterSnapshot?.player;
@@ -153,10 +169,7 @@ export const buildAiDiplomacyStanceInput = (input: {
         ? { nextRefillInMs: nextManpowerRefillAtMs(input.aiPlayerId, input.now) - input.now, nextRefillManpower }
         : {}),
       ...(hasOtherExpansion !== undefined ? { hasOtherExpansion } : {}),
-      score: input.aiSnapshot.worldStatus?.leaderboard.selfOverall?.score,
-      ...(aiPlayer.resourceSlots ? { foodSlotDeficit: aiPlayer.resourceSlots.demand.FOOD - aiPlayer.resourceSlots.supply.FOOD } : {}),
-      foodStock: aiPlayer.strategicResources?.FOOD ?? 0,
-      foodNetPerMinute: foodProduction - foodUpkeep
+      score: input.aiSnapshot.worldStatus?.leaderboard.selfOverall?.score
     },
     requester: {
       score: input.requesterSnapshot?.worldStatus?.leaderboard.selfOverall?.score,
@@ -170,6 +183,7 @@ export const buildAiDiplomacyStanceInput = (input: {
         : {})
     },
     bordersTouch: bordersTouchInTiles(tiles, input.aiPlayerId, input.requesterId),
+    front: aiFrontState({ tiles, aiPlayerId: input.aiPlayerId, requesterId: input.requesterId, hasOtherExpansion, atPeaceWith: input.aiAtPeaceWith }),
     requesterLandWorthTaking: requesterLandWorthTaking(tiles, input.aiPlayerId, input.requesterId),
     ...(fronts !== undefined ? { aiCanOpenFront: canOpenAnotherFront(aiPlayer.manpower + musterManpower, manpowerCap, fronts) } : {}),
     requesterBrokeTruceWithAi: input.requesterBrokeTruceWithAi
