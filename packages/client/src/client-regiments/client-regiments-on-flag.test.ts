@@ -1,0 +1,41 @@
+// Owner 2026-12-23: "I want to see the health of each regiment on the flag".
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import { createInitialState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+import { musterFlagStatus } from "../client-muster-tile-actions.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+import { flagRegimentsDisband, flagRegimentsLine } from "./client-regiments-on-flag.js";
+
+const regiments = [
+  { id: "a", homeX: 2, homeY: 0, size: 100 },
+  { id: "b", homeX: 2, homeY: 0, size: 64 },
+  { id: "c", homeX: 2, homeY: 0, size: 100 }
+];
+
+describe("a flag's regiments", () => {
+  afterEach(() => resetClientRegiments());
+
+  it("lists each one's health", () => {
+    expect(flagRegimentsLine(regiments)).toBe("3 regiments here: 100 · 64 (lost 36) · 100");
+    expect(flagRegimentsLine([regiments[1]!])).toBe("1 regiment here: 64 (lost 36)");
+    expect(flagRegimentsLine(undefined)).toBe("");
+  });
+
+  it("says Disband walks them home, and what goes back to the pool", () => {
+    expect(flagRegimentsDisband(regiments, 300)).toEqual({
+      cost: "3 regiments go home",
+      detail: "Remove the flag. Its 3 regiments walk home at the strength they have left, and 36 manpower returns to your pool."
+    });
+    expect(flagRegimentsDisband(undefined, 300)).toBeUndefined();
+  });
+
+  it("shows on the flag", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
+    const state = createInitialState();
+    state.me = "me";
+    const flag: Tile = { x: 10, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 264, mode: "HOLD", updatedAt: 0, regiments } };
+    state.tiles.set("10,0", flag);
+    expect(musterFlagStatus(flag, state, 264)).toContain("3 regiments here: 100 · 64 (lost 36) · 100");
+  });
+});

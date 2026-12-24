@@ -284,9 +284,18 @@ whether the FOOD share should rise with count.
   with none on the way, warns on the flag and in the Flags list, turns its
   map alert red and toasts once as it runs out
   (`client-regiments/client-regiments-empty-flag.ts`).
+- **Regiments on a flag** (owner 2026-12-23: "I want to see the health of each
+  regiment on the flag"; built in the MVP, shared
+  `regiments/flag-regiments.ts`). A regiment that reaches a flag stays a
+  regiment there (`MusterState.regiments`), its strength counted in the
+  flag's manpower. An attack's losses come off the regiments it sent, front
+  of the line first, by strength; one worn below 1 is gone. The flag and the
+  Flags list show each one's health. A flag that is lost takes its
+  regiments with it.
 - **Disband** or **Send home** returns the regiments to their towns on foot,
-  at strength. Pool levy is refunded as today. A flag that goes stale sends
-  its regiments home.
+  at strength. Disband is built: only manpower not in a regiment goes back
+  to the pool (`regiments/flag-regiments-home.ts`). Pool levy is refunded as
+  today. Not built yet: a flag that goes stale sends its regiments home.
 - A marching column whose route is cut (land lost, reach lost) reroutes. With
   no route left it stops on the nearest own tile and asks for orders.
 

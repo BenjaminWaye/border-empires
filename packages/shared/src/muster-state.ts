@@ -64,6 +64,9 @@ export type MusterState = {
   // it is saving regiments for and how many it needs -- for land the defender's regiments guard, only a range
   // from the defence's rough size, so the player never learns the exact count.
   regimentWait?: import("./regiments/regiment-flag-sizing.js").RegimentWait | undefined;
+  // Regiments on: the regiments that marched to this flag, each with its own strength (regiments/flag-regiments.ts).
+  // Their strength is part of `amount`; an attack's losses come off the ones it sent, and Disband walks them home.
+  regiments?: import("./regiments/flag-regiments.js").FlagRegiment[] | undefined;
   // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
   // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again. A human

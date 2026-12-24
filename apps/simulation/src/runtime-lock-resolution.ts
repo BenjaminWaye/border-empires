@@ -41,7 +41,7 @@ export type RuntimeLockResolutionContext = {
   buildCaptureRevealTileDeltas: (playerId: string, centerX: number, centerY: number) => SimulationTileWireDelta[];
   buildLockedCombatResolution: (lock: LockRecord) => LockedCombatResolution | undefined;
   isTileShieldedByAegisLock: (actorId: string, targetX: number, targetY: number) => boolean;
-  consumeOriginMuster: (originKey: string, playerId: string, amount: number) => void;
+  consumeOriginMuster: (originKey: string, playerId: string, amount: number, committed?: number) => void;
   /** A battle between regiments resolved: the defender's regiments take their losses, both Houses get a report. */
   onRegimentBattle?: (input: { lock: LockRecord; defenderId: string; battle: NonNullable<LockedCombatResolution["regimentBattle"]>; attackerWon: boolean }) => void;
   applyLockedManpowerDelta: (player: DomainPlayer, manpowerDelta: number) => number;
@@ -241,7 +241,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
         // A battle between regiments costs the flag only its casualties; the survivors stay on it.
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? lock.manpowerCost);
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? lock.manpowerCost, lock.manpowerCost);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged

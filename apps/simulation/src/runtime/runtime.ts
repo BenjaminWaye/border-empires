@@ -1385,7 +1385,7 @@ export class SimulationRuntime {
       buildLockedCombatResolution: (lock) => this.buildLockedCombatResolution(lock),
       isTileShieldedByAegisLock: (actorId, targetX, targetY) =>
         this.isTileShieldedByAegisLock(actorId, targetX, targetY),
-      consumeOriginMuster: (originKey, playerId, amount) => this.consumeOriginMuster(originKey, playerId, amount),
+      consumeOriginMuster: (originKey, playerId, amount, committed) => this.consumeOriginMuster(originKey, playerId, amount, committed),
       onRegimentBattle: ({ lock, defenderId, battle, attackerWon }) => this.regiments.applyBattle({ attackerId: lock.playerId, defenderId, x: lock.targetX, y: lock.targetY, at: this.now(), battle, attackerWon }),
       applyLockedManpowerDelta: (player, manpowerDelta) => this.applyLockedManpowerDelta(player, manpowerDelta),
       applySettledCapturePlunder: (input) => this.applySettledCapturePlunder(input),
@@ -2989,8 +2989,8 @@ export class SimulationRuntime {
    * the muster system. The pool is untouched (it was already drained into the
    * muster during accumulation).
    */
-  private consumeOriginMuster(originKey: string, playerId: string, amount: number): void {
-    consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount);
+  private consumeOriginMuster(originKey: string, playerId: string, amount: number, committed?: number): void {
+    consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount, committed);
   }
 
   private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }

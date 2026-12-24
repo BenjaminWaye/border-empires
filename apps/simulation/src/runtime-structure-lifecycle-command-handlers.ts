@@ -20,6 +20,7 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { sendFlagRegimentsHome } from "./regiments/flag-regiments-home.js";
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
 import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
@@ -210,7 +211,9 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
     rejectCommand(context, command, "MUSTER_IN_FIGHT", "this flag's attack is still being fought; send it home once it resolves");
     return;
   }
-  creditManpower(flagOwner, target.muster.amount, context.playerManpowerCap(flagOwner));
+  // The flag's regiments walk home at their strength; only the rest goes back to the pool.
+  const carriedHome = sendFlagRegimentsHome(flagOwner, target.muster.regiments, target.x, target.y, context.now());
+  creditManpower(flagOwner, Math.max(0, target.muster.amount - carriedHome), context.playerManpowerCap(flagOwner));
   const updatedTile: DomainTileState = { ...target, muster: undefined };
   context.replaceTileState(targetKey, updatedTile, command.commandId);
   for (const playerId of new Set([command.playerId, flagOwner.id])) {

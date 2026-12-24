@@ -7,7 +7,7 @@ export type RuntimeLockResolutionShieldRevealContext = {
   tiles: Map<string, DomainTileState>;
   emitEvent: (event: SimulationEvent) => void;
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
-  consumeOriginMuster: (originKey: string, playerId: string, amount: number) => void;
+  consumeOriginMuster: (originKey: string, playerId: string, amount: number, committed?: number) => void;
 };
 
 /**

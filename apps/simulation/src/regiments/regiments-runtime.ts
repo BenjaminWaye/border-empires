@@ -5,7 +5,8 @@
 //     another trains there starts when that one is ready (its readyAt says when).
 //     Its manpower is taken when it is ordered.
 //   SEND_REGIMENT: a waiting regiment marches to one of the House's muster flags
-//     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival its manpower joins the flag.
+//     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival it joins the flag: its manpower adds to the flag's, and it
+//     stays a regiment there (MusterState.regiments, shared regiments/flag-regiments.ts) so its strength shows.
 // Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
 // it like houseCharges. A regiment whose town or AFC has been lost is lost with it,
 // unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
@@ -163,9 +164,9 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     resolve(command);
   };
 
-  /** The regiment's manpower joins its target flag; false when the flag is gone or no longer this House's. */
+  /** The regiment joins its target flag; false when the flag is gone or no longer this House's, or it is going home. */
   const reinforceFlag = (player: DomainPlayer, regiment: RegimentState): boolean => {
-    if (regiment.targetX === undefined || regiment.targetY === undefined) return false;
+    if (regiment.returning || regiment.targetX === undefined || regiment.targetY === undefined) return false;
     const key = simulationTileKey(regiment.targetX, regiment.targetY);
     const tile = deps.tiles().get(key);
     const muster = tile?.muster;
@@ -173,7 +174,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const amount = muster.amount + regiment.size;
     // Raise the flag's cap to hold the regiment, as committing manpower to it does, so the client shows the full amount.
     const { capLevel: _old, ...rest } = muster;
-    const updated: DomainTileState = { ...tile, muster: { ...rest, amount, updatedAt: deps.now(), ...fittedCapLevelField(deps.playerManpowerCap(player), muster.capLevel, amount) } };
+    const regiments = [...(muster.regiments ?? []), { id: regiment.id, homeX: regiment.homeX, homeY: regiment.homeY, size: regiment.size }];
+    const updated: DomainTileState = { ...tile, muster: { ...rest, amount, regiments, updatedAt: deps.now(), ...fittedCapLevelField(deps.playerManpowerCap(player), muster.capLevel, amount) } };
     const commandId = `regiment-arrive:${regiment.id}`;
     deps.replaceTileState(key, updated, commandId);
     deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: player.id, tileDeltas: [deps.tileDeltaFromState(updated)] });
@@ -187,6 +189,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     delete regiment.targetY;
     delete regiment.departedAt;
     delete regiment.arrivesAt;
+    delete regiment.returning;
   };
 
   /** Advances one House's regiments; true when any changed. */
@@ -198,6 +201,10 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const kept: RegimentState[] = [];
     for (const regiment of regiments) {
       const homeHeld = homeAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
+      if (regiment.pushPending) {
+        delete regiment.pushPending;
+        changed = true;
+      }
       if (regiment.status === "MARCHING") {
         if ((regiment.arrivesAt ?? 0) > nowMs) {
           kept.push(regiment);

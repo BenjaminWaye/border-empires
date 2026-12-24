@@ -52,6 +52,10 @@ export type RegimentState = {
   targetY?: number;
   departedAt?: number;
   arrivesAt?: number;
+  /** MARCHING home from a disbanded flag (its target is its home): it stations there, never joins a flag. */
+  returning?: true;
+  /** Set when something outside the regiment tick changed it (a flag disbanded); the next tick sends the House a push. */
+  pushPending?: true;
 };
 
 export type RegimentsPayload = {

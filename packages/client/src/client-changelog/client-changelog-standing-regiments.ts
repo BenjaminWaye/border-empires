@@ -28,6 +28,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Each regiment shows its strength and what it lost in battle: \"64 of 100 · lost 36\". Damaged regiments don't heal yet",
     "Train Regiment on a flag counts down on the button while regiments train: \"Ready in 45s\"",
     "A flag with no regiments says so: a warning on the flag and in the Flags list, a red map alert, and a toast when it runs out",
+    "Regiments stay regiments on a flag: the flag and the Flags list show each one's health, \"3 regiments here: 100 · 64 (lost 36) · 100\"",
+    "An attack's losses come off the regiments it sent, and Disband walks the flag's regiments home at the strength they have left",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]

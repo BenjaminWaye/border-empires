@@ -1,4 +1,4 @@
-import { MANPOWER_REFILL_WINDOW_MS, regimentWaitText, type RegimentWait } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
@@ -38,6 +38,8 @@ export type ManpowerPanelMusterFlag = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   /** Regiments on: the tile the flag saves regiments for, and roughly how many (MusterState.regimentWait). */
   regimentWait?: RegimentWait | undefined;
+  /** Regiments on: the regiments standing on the flag, each with its strength (MusterState.regiments). */
+  regiments?: FlagRegiment[] | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
   /** HOLD after the flag finished its orders; it keeps what it holds but stops refilling (MusterState.awaitingOrders). */

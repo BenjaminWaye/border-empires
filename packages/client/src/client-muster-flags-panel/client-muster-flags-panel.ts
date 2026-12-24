@@ -65,6 +65,7 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
       ...(tile.muster.routeBlockedBy !== undefined ? { routeBlockedBy: tile.muster.routeBlockedBy } : {}),
       ...(tile.muster.regimentWait !== undefined ? { regimentWait: tile.muster.regimentWait } : {}),
+      ...(tile.muster.regiments !== undefined ? { regiments: tile.muster.regiments } : {}),
       ...(tile.muster.marchStopped !== undefined ? { marchStopped: tile.muster.marchStopped } : {}),
       ...(tile.muster.awaitingOrders !== undefined ? { awaitingOrders: tile.muster.awaitingOrders } : {}),
       ...(tile.muster.clearing !== undefined ? { clearing: tile.muster.clearing } : {})
