@@ -11,3 +11,9 @@ it("lets the House insignia cover the whole crest button, not a small box inside
   const crestRule = /\.hud-v2-crest \{([^}]*)\}/.exec(css)?.[1] ?? "";
   expect(crestRule).not.toContain("--v2-ink-solid");
 });
+
+it("draws the selected crest's ring above the insignia that covers the button", () => {
+  const active = /\.hud-v2-crest-active \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  expect(active).toMatch(/outline: 2px solid/);
+  expect(active).not.toContain("inset");
+});

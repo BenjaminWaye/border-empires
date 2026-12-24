@@ -7,7 +7,6 @@ import {
   COSMETIC_CONSENT_TERMS,
   HOSTED_SECTOR_TERMS_VERSION,
   checkCosmeticConsent,
-  cosmeticOrderAmountCents,
   sellableCosmeticProduct,
   type CosmeticOrderState
 } from "@border-empires/shared";
@@ -20,6 +19,7 @@ import type { HostingStore } from "../hosting-store/hosting-store.js";
 import type { HostingAlert } from "../providers/providers.js";
 import { cosmeticConfirmationEmail } from "./cosmetic-email-content.js";
 import type { CosmeticOrderRecord, CosmeticOrderStore } from "./cosmetic-order-store.js";
+import { priceCosmeticOrder } from "./cosmetic-shop-pricing.js";
 import { OWNERSHIP_LOOKUP_TIMEOUT_MS, type CosmeticPaymentProvider } from "./cosmetic-shop-providers.js";
 
 /** A payment event about a cosmetic order, from the payment webhook. */
@@ -120,14 +120,12 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
     return false;
   };
 
-  /** The answer when the account already has a live order for the product, or undefined to go on. */
-  const existingOrderAnswer = (accountUid: string, productId: string): CosmeticShopResult<{ order: CosmeticOrderView }> | undefined => {
-    const existing = orders.liveOrderFor(accountUid, productId);
-    // A second press of Buy gets the same checkout back; a bought item cannot be bought again (Terms 7a).
-    if (existing?.state === "awaiting_payment" && existing.checkoutUrl) return { ok: true, order: view(existing) };
+  /** The answer when the account's live order for the product rules out a new one, or undefined to go on (no order, or an open checkout to price again). */
+  const blockingOrderAnswer = (existing: CosmeticOrderRecord | undefined): CosmeticShopResult<{ order: CosmeticOrderView }> | undefined => {
+    // A bought item cannot be bought again (Terms 7a).
+    if (existing && existing.state !== "awaiting_payment") return fail("ALREADY_OWNED", "You already own this.");
     // A press while the first one's checkout is still being made.
-    if (existing?.state === "awaiting_payment") return fail("PAYMENT_UNAVAILABLE", "Payment is being started. Try again in a moment.");
-    if (existing) return fail("ALREADY_OWNED", "You already own this.");
+    if (existing && !existing.checkoutUrl) return fail("PAYMENT_UNAVAILABLE", "Payment is being started. Try again in a moment.");
     return undefined;
   };
 
@@ -142,7 +140,7 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
       const checked = checkCosmeticConsent(consent);
       if (checked === "missing") return fail("CONSENT_REQUIRED", CONSENT_REQUIRED_MESSAGE);
       if (checked === "outdated") return fail("TERMS_OUTDATED", TERMS_OUTDATED_MESSAGE);
-      const before = existingOrderAnswer(account.uid, product.id);
+      const before = blockingOrderAnswer(orders.liveOrderFor(account.uid, product.id));
       if (before) return before;
       // Owned however it came, a waystation find included: nothing to sell. A set charges only its missing pieces.
       const owned = await ownedWithin(() => deps.ownedCosmetics(account.uid), deps.ownershipTimeoutMs ?? OWNERSHIP_LOOKUP_TIMEOUT_MS);
@@ -150,11 +148,22 @@ export const createCosmeticShopService = (deps: CosmeticShopDeps) => {
         deps.alert("cosmetic_ownership_unknown", { productId: product.id });
         return fail("PAYMENT_UNAVAILABLE", OWNERSHIP_UNKNOWN_MESSAGE);
       }
-      // Another press may have made the order while this one waited for the gateway.
-      const after = existingOrderAnswer(account.uid, product.id);
+      // Read again: another press may have made the order while this one waited for the gateway.
+      const existing = orders.liveOrderFor(account.uid, product.id);
+      const after = blockingOrderAnswer(existing);
       if (after) return after;
-      const amountCents = cosmeticOrderAmountCents(product, owned);
-      if (amountCents === undefined) return fail("ALREADY_OWNED", "You already own this.");
+      const price = priceCosmeticOrder(product, owned, orders.listForAccount(account.uid));
+      if (price.kind === "overlapping_checkout") {
+        return fail("PAYMENT_UNAVAILABLE", `Your open checkout for ${price.productName} includes part of this. Finish or close that payment first; nothing was charged.`);
+      }
+      // A second press of Buy gets the same checkout back, unless what the account owns changed since it was made.
+      if (existing && price.kind === "price" && price.amountCents === existing.amountCents) return { ok: true, order: view(existing) };
+      // Its price is out of date (a piece was found meanwhile): close it. Money that still arrives for it is refunded (markPaid).
+      if (existing && !orders.transition(existing.orderId, ["awaiting_payment"], { state: "cancelled", lastError: "repriced: ownership changed" }, deps.now())) {
+        return fail("PAYMENT_UNAVAILABLE", "Payment is being updated. Try again in a moment.");
+      }
+      if (price.kind === "owned") return fail("ALREADY_OWNED", "You already own this.");
+      const amountCents = price.amountCents;
 
       const now = deps.now();
       const orderId = `c-${deps.newId(12)}`;
