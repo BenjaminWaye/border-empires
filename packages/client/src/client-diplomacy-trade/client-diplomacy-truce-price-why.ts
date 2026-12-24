@@ -47,6 +47,6 @@ export const trucePriceWhy = (parts: TrucePriceParts | undefined, durationHours:
   const base = Math.max(0, price - shown.reduce((sum, [coin]) => sum + coin, 0));
   const mood = parts.attitudeMultiplier !== 1 ? ` (${ATTITUDE_LABEL[parts.attitude]} ×${parts.attitudeMultiplier})` : "";
   // A desperate AI waives the base: the price is then only what you added to it.
-  const items = [...(base > 0 ? [`${base} ${BASE_REASON[parts.baseReason]}${mood}`] : []), ...shown.map(([coin, why]) => `+${coin} ${why}`)];
+  const items = [...(base > 0 ? [`${base} ${parts.lastFront ? "to close their last front" : BASE_REASON[parts.baseReason]}${mood}`] : []), ...shown.map(([coin, why]) => `+${coin} ${why}`)];
   return ` Price: ${items.join(" · ")}.`;
 };

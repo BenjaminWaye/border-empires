@@ -7,15 +7,15 @@
 // state can never expand its way out even though expansion — claiming a new
 // FARM/FISH tile — is exactly what would fix the underlying shortage.
 //
-// Every structure tier is DISABLE, never
+// Every tier but the Palisade's (3b) is DISABLE, never
 // REMOVE_STRUCTURE/demolish: disabling (SET_CONVERTER_STRUCTURE_ENABLED,
 // enabled: false) frees the FOOD slot just as completely as demolition does
 // — a manually-disabled structure is excluded from demand contribution
 // entirely, see buildDemandContributors's `inactiveReason !== "manual"`
 // check — but is reversible (the AI, or a human, can flip it back on once
 // FOOD has headroom again) and keeps the build itself intact. Demolition has
-// no advantage over disabling here, so no structure tier ever
-// picks a REMOVE_STRUCTURE target.
+// no advantage over disabling here, so no other tier ever
+// picks a REMOVE_STRUCTURE target. A Palisade has no off switch.
 //
 // Order (expansion first — reach is what grows the empire; see
 // foodSlotReliefFromPlannerInput):
@@ -26,7 +26,8 @@
 //   2. a RELAY_BEACON whose whole reach other anchors already cover
 //      (chooseLowValueBeaconToDisable with redundantOnly);
 //   3. a FOOD-dormant consumer (chooseFoodConsumingStructureToDisable with
-//      dormantOnly).
+//      dormantOnly);
+//   3b. removing a Palisade the front has left behind (build/palisade-removal.ts).
 // Costly tiers, only in a real deficit or when a beacon site waits on a slot:
 //   4. any working FOOD-consuming structure;
 //   5. the beacon holding the least unique FOOD/valuable/plain land;
@@ -55,6 +56,7 @@ import {
 } from "@border-empires/shared";
 
 import type { AutomationPlannerTile } from "./automation-command-planner-types.js";
+import { choosePalisadeRemoval, type PalisadeRemovalOptions } from "./build/palisade-removal.js";
 import {
   chooseManuallyDisabledToReenable,
   chooseSurplusProducerToDisable,
@@ -67,7 +69,7 @@ const RELAY_BEACON_FOOD_SLOT_COST = structureSlotRequirements("RELAY_BEACON")
   .filter((req) => req.resource === "FOOD")
   .reduce((total, req) => total + req.count, 0);
 
-export type FoodSlotReliefPlan ={ x: number; y: number; kind: "disable" | "abandon_town" };
+export type FoodSlotReliefPlan = { x: number; y: number; kind: "disable" | "remove_palisade" | "abandon_town" };
 
 /** A manually-disabled RELAY_BEACON this player owns, worth flipping back on. */
 export type FoodSlotReenableTarget = { x: number; y: number };
@@ -414,7 +416,9 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
   ownedNetworkInstallationCount: number | undefined = undefined,
   resourceSlotHeadroom: ResourceSlotHeadroom | undefined = undefined,
   /** Lazily: would a Relay Beacon site exist with one more FOOD slot? */
-  beaconWaitingOnFood: (() => boolean) | undefined = undefined
+  beaconWaitingOnFood: (() => boolean) | undefined = undefined,
+  /** Omitted: Palisades are left alone. */
+  palisadeRemoval: PalisadeRemovalOptions | undefined = undefined
 ): { reliefTarget: FoodSlotReliefPlan | undefined; exhausted: boolean; reenableTarget: FoodSlotReenableTarget | undefined } => {
   const demand = foodSlotDemand ?? 0;
   const supply = foodSlotSupply ?? 0;
@@ -442,7 +446,12 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
       (reenable.beacons || reenable.consumers
         ? chooseManuallyDisabledToReenable(ownedTiles, playerId, reenable, resourceSlotHeadroom, Date.now())
         : undefined);
-    return { reliefTarget: undefined, exhausted, reenableTarget };
+    // One free slot isn't enough to switch a beacon or consumer back on (see
+    // above), so while one waits, stale Palisades keep going until it is.
+    const buildingWaits = palisadeRemoval !== undefined && !reenableTarget && supply - demand === 1 &&
+      chooseManuallyDisabledToReenable(ownedTiles, playerId, { beacons: reenableCost > 0, consumers: true }, resourceSlotHeadroom, Date.now()) !== undefined;
+    const stale = buildingWaits ? choosePalisadeRemoval(ownedTiles, playerId, tilesByKey, palisadeRemoval) : undefined;
+    return { reliefTarget: stale?.kind === "remove" ? { x: stale.x, y: stale.y, kind: "remove_palisade" } : undefined, exhausted, reenableTarget };
   }
   // Expansion first. Free relief (gives up nothing that is producing) is
   // always allowed, including at exactly-full FOOD. Costly relief only runs in
@@ -457,11 +466,19 @@ export const foodSlotReliefFromPlannerInput = <TTile extends AutomationPlannerTi
   const beacon = surplus ? undefined : lowValueBeaconCandidate(ownedTiles, playerId, tilesByKey);
   const consumers = surplus || beacon?.free ? undefined : foodConsumerCandidates(ownedTiles, playerId, foodDormantEconomicStructureKeys);
   const freeRelief = surplus ?? (beacon?.free ? beacon.plan : undefined) ?? consumers?.dormant;
+  const palisade = freeRelief || !palisadeRemoval ? undefined : choosePalisadeRemoval(ownedTiles, playerId, tilesByKey, palisadeRemoval);
   const inDeficit = forceRelief || supply < demand;
+  // Its slot is on the way: switch nothing off meanwhile. A stale one waiting
+  // for a development slot can wait hours, so a real deficit doesn't wait with
+  // it: it switches a building off (it comes back later), but abandons no town.
+  if (palisade?.kind === "removing" || (palisade?.kind === "no_development_slot" && !inDeficit)) {
+    return { reliefTarget: undefined, exhausted, reenableTarget: undefined };
+  }
   const reliefTarget =
     freeRelief ??
+    (palisade?.kind === "remove" ? { x: palisade.x, y: palisade.y, kind: "remove_palisade" as const } : undefined) ??
     (inDeficit || beaconWaitingOnFood?.() === true
-      ? consumers?.any ?? beacon?.plan ?? chooseTownToAbandon(ownedTiles, playerId)
+      ? consumers?.any ?? beacon?.plan ?? (palisade ? undefined : chooseTownToAbandon(ownedTiles, playerId))
       : undefined);
   return { reliefTarget, exhausted, reenableTarget: undefined };
 };

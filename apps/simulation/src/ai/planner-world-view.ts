@@ -2,7 +2,7 @@ import type { AiSurveyObjective } from "./ai-survey-objective.js";
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
-import type { EconomicStructureType, RefineryFieldAssignment, SlotResource, Terrain } from "@border-empires/shared";
+import type { EconomicStructureType, FortVariant, RefineryFieldAssignment, SlotResource, Terrain } from "@border-empires/shared";
 import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-counts.js";
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
@@ -38,7 +38,8 @@ export type PlannerTileView = AiTacticalTileFields & {
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   } | null;
-  fort?: { ownerId?: string; status?: string } | null;
+  /** variant: tells a Palisade (one FOOD slot) from the Fort tiers; read by build/defence-site-score.ts and build/palisade-removal.ts. */
+  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined } | null;
   observatory?: { ownerId?: string; status?: string } | null;
   /** variant: the siege tier, read by build/siege-aura-coverage.ts. */
   siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null;

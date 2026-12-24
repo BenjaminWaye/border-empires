@@ -50,7 +50,7 @@ export const toPlannerTileView = (tile: DomainTileState): PlannerTileView => ({
         }
       }
     : {}),
-  ...(tile.fort ? { fort: { ownerId: tile.fort.ownerId, status: tile.fort.status } } : {}),
+  ...(tile.fort ? { fort: { ownerId: tile.fort.ownerId, status: tile.fort.status, ...(tile.fort.variant ? { variant: tile.fort.variant } : {}) } } : {}),
   ...(tile.observatory ? { observatory: { ownerId: tile.observatory.ownerId, status: tile.observatory.status,
     ...(tile.observatory.cooldownUntil !== undefined ? { cooldownUntil: tile.observatory.cooldownUntil } : {}),
     ...(tile.observatory.siphon ? { siphon: { targetX: tile.observatory.siphon.targetX, targetY: tile.observatory.siphon.targetY } } : {}) } } : {}),
