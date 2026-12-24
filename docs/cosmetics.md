@@ -85,20 +85,67 @@ product includes. Pieces the account already owned are recorded as extra
 grants in `account_cosmetics_extra_grants`, so a refund of the order takes
 back only what the order gave.
 
-**The shop page ("The Court", web only).** Each product is sold with a story
-(`PITCHES` in `packages/client/src/client-cosmetic-shop/client-cosmetic-shop-html.ts`):
-for `title-count`, "Rise to Count", a before-and-after picture for the standard
-and the Lancet guard (`packages/client/public/shop/*-compare.webp`, cropped from
-the pictures below), the title drawn on the player's own House name, and the
-line that it commands nothing and wins nothing. The consent boxes and the Pay
-button are on a second step, after "Become a Count". The way in is **Rise to
-Count** on your own empire's profile and **Claim a title** beside your own
-name on the contest roster (`client-cosmetic-shop-entry.ts`: signed in, not a
-guest, not a Count, web builds with `VITE_WEB_SHOP=1` only). A Count sees a
-Count badge on their own profile instead. Settings has no shop button.
-Paid crests are sold from a **House crests** gallery below the Count's pitch
-(`client-cosmetic-shop-crests.ts`) and from the crest picker (see
-[Paid crests](#paid-crests)).
+**The shop page ("The Court", web only).** Reworked 2026-12-23 (owner: "the
+shop looks very crappy … the purchase experience feels kind of bad … there
+are images missing"). Code in `packages/client/src/client-cosmetic-shop/`;
+every state is in Storybook under UI/Panels/CourtShop.
+
+- **Frame.** A dialog in the aether-age HUD style (ink panel, brass keylines,
+  Cinzel headings, Space Mono prices; `client-cosmetic-shop.css`). The header
+  stays put and only the body scrolls, with `overscroll-behavior: contain`
+  and `touch-action: pan-y`; on phones (≤ 640px) the Court fills the screen.
+  Escape, the × button or a press on the backdrop closes it.
+- **Shelves** (`client-cosmetic-shop-catalogue.ts`): the Void Legion set as
+  the featured hero (its pieces with thumbnails, ticked when owned, and its
+  price, or the reduced price as **Complete the set**), the Count's title as
+  a wide card, then cards for the aether-age looks, the Prism crests and the
+  waystation crests. Each card shows a big picture, what it is, its price or
+  Owned / Arriving / Checkout open / Soon, and "Found in waystations" where
+  that applies. Nothing is bought from a shelf: a card opens its product's
+  page. Loading shows placeholder cards; a failed load says so and offers
+  Try again; while sales are shut a banner says buying opens soon.
+- **Pictures** (`client-cosmetic-shop-previews.ts`). Every product has one: a
+  crest is its insignia SVG in the buyer's House colour; every other look
+  has a still in `packages/client/public/shop/` (`look-<cosmetic id>.webp`,
+  `set-void-legion.webp`, and the Count's two `*-compare.webp` map shots),
+  rendered on a transparent ground from the map's own models by the
+  Storybook story Assets/ShopStills (regenerate there when a model changes).
+  The stills are drawn in red, like the Count's. Shelves use stills only, so
+  opening the Court opens no WebGL context; a product's page draws its live
+  3D picture (one, or two for the Count and the set) over the still in the
+  House colour, and the still stays where WebGL is missing or slow. A test
+  fails if any product has no picture or any still file is missing.
+- **A product's page** (`client-cosmetic-shop-detail.ts`): the big picture,
+  what it is, its description (the catalogue's words; the Count and the set
+  keep their stories in `client-cosmetic-shop-pitches.ts`: "Rise to Count",
+  the title drawn on the player's own House name on a roster, the line that
+  it commands nothing and wins nothing), what it includes with owned pieces
+  ticked, and the purchase box. The purchase box shows the price (struck
+  through full price when a set is partly owned), the two consent statements
+  in their exact contract words as large tick boxes under "Two quick
+  confirmations, needed for any digital item", and Pay, dimmed until both
+  are ticked. Pressing Pay locks the box ("Opening secure checkout…") and
+  every other way to buy until the checkout page opens or the order is
+  refused, so nothing is bought twice. A refusal is shown in the box in plain
+  words that say nothing was charged (`shopErrorMessage` in
+  `client-cosmetic-shop-outcome.ts`: ALREADY_OWNED, which also reloads the
+  shop; PAYMENT_UNAVAILABLE; SALES_CLOSED; EMAIL_NOT_VERIFIED; sign-in;
+  updated terms; no connection), with both boxes still ticked to try again.
+  Owned items show Owned and **Equip now** (Settings → Account for looks; the
+  Edit Name, Colour & Crest dialog for crests); paid items show progress; an
+  open checkout offers Continue payment at the amount that order charges.
+- **After payment.** Stripe returns to `/?shop=paid&order=<id>`: the Court
+  opens on a success page for that order's product, "Payment received" with
+  progress while the payment is confirmed and handed over (the shop looks
+  again every 4 seconds), then "… is yours" with **Equip now**. A cancelled
+  checkout opens the shelves with "Payment cancelled. Nothing was charged."
+
+The way in is **Rise to Count** on your own empire's profile and **Claim a
+title** beside your own name on the contest roster
+(`client-cosmetic-shop-entry.ts`: signed in, not a guest, not a Count, web
+builds with `VITE_WEB_SHOP=1` only). A Count sees a Count badge on their own
+profile instead. Settings has no shop button. Paid crests are also sold from
+the crest picker (see [Paid crests](#paid-crests)).
 
 **The title.** An account that owns everything a titled product grants holds
 its title (`accountTitleFor`); revoking one of the cosmetics (a refund) takes
@@ -384,12 +431,12 @@ Owner request, 2026-12-15: sell unique crests for USD 0.99 each.
   accounts; never in the apps, which show no prices):
   - **The crest picker** in Edit Name, Colour & Crest lists unowned paid
     crests after the others, dimmed, with a cyan "$0.99" pill. A
-    press closes the dialog and opens the Court on that crest's confirm step
+    press closes the dialog and opens the Court on that crest's page
     (`data-cosmetic-shop-open="<product id>"`). In the apps and for guests
     they are not listed at all.
-  - **The Court** shows a House crests gallery under the Count's pitch, each
-    crest on the buyer's own House colour, with its price, "Owned" or
-    "Arriving".
+  - **The Court** shows two crest shelves, Prism series and Waystation
+    crests, each crest on the buyer's own House colour, with its price,
+    "Owned" or "Arriving".
 - **Wearing it.** A bought crest appears in the picker like a free one. It
   still counts as the once-per-contest crest change: a House that already
   changed its crest this contest can buy one now and wear it from the next
@@ -448,11 +495,10 @@ look it was built on (`popup-marine-look.ts`) went with it.
   | Standards | Cloth livery designs 2 (Aether circuit: narrower side bands and a glowing cyan circuit trace along the hem) and 3 (Warp chevron: a chrome chevron with a sweeping glint, silver trim), in `muster-banner-waystation-designs.ts`. No regalia, and no more of the owner colour hidden than the standard livery | A trace or chevron mark on your own besieged pennant (`client-map-render-muster-pennant-marks.ts`) |
   | Ancillaries | Model keys `voidPlate`, `voidPlateTitan` (the Void Legion, models of their own, below). A squad with titanium always shows the titan version; Planetary Defense squads keep the sentry | The 2D map draws no soldiers, so nothing |
 
-- **In the shop.** An "Aether-age looks" section (`client-cosmetic-shop-looks.ts`)
-  with one live picture of the two standards and one of the two soldiers, then
-  a tile per look, bought through the same confirm and checkout as crests.
-  Settings → Account lists every owned look in its slot.
-- **Known gaps.** The two live pictures have no still fallback without WebGL.
+- **In the shop.** An "Aether-age looks" shelf: a card per look with its
+  still, and on its page a live picture of that one look in the House colour,
+  bought through the same page and checkout as crests. Settings → Account
+  lists every owned look in its slot.
 - **Not a loot box.** Nothing random is ever sold: the random drop is free,
   and a bought look is always the look you chose.
 
@@ -583,20 +629,19 @@ Legion**: matte black and dark gunmetal with glowing aether-cyan
 - **Cost.** A House showing the default look costs nothing. Each skin and
   tier on screen adds its own draw calls (a skinned fort tier: 6 solid and 5
   halo draws; a town tier: as a default tier), hidden when empty.
-- **In the shop.** A card after the Count's, in the set's own black and cyan
-  (`client-cosmetic-shop-set.css`), with a live diorama of a town, the
-  standard, a squad and a fort in the buyer's colour
-  (`client-cosmetic-shop-set-preview.ts`; soldiers at twice map scale so they
-  read) and a live comparison of the plain and Void Legion standards. The
-  Court now opens up to six small WebGL contexts at once (Count 2, looks 2,
-  set 2), each drawn only while on screen and freed on close. When some
-  pieces are owned, the card and the confirm step say how many and offer
-  **Complete the set** at the reduced price (`shopPriceCents`, with the same
-  share table). The page only displays this; the hosting service decides the
-  amount. An open checkout is continued at the amount that order charges.
+- **In the shop.** The featured hero of the Court's shelves, in the set's own
+  black and cyan, with a still of the diorama (`set-void-legion.webp`) and
+  its three pieces. Its page draws the live diorama of a town, the standard,
+  a squad and a fort in the buyer's colour (`client-cosmetic-shop-set-preview.ts`;
+  soldiers at twice map scale so they read) and a live comparison of the
+  plain and Void Legion standards: two small WebGL contexts, only on that
+  page, freed when it is left. When some pieces are owned, the hero and the
+  page say how many and offer **Complete the set** at the reduced price
+  (`shopPriceCents`, with the same share table). The page only displays
+  this; the hosting service decides the amount. An open checkout is
+  continued at the amount that order charges.
 - **Known gaps.** The siege machine (Siege Battery), the siege towers, town
-  district buildings and the 2D town and fort icons are not skinned. The live
-  pictures have no still fallback without WebGL.
+  district buildings and the 2D town and fort icons are not skinned.
 
 ## Ownership and selection
 

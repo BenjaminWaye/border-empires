@@ -1,5 +1,5 @@
-// The Court (the web shop) opened on its products, with the Void Legion set's
-// card and its live pictures: the shipped panel, over a stub shop API.
+// The Court (the web shop) opened on the Void Legion set's page, with its live
+// pictures: the shipped panel, over a stub shop API.
 import "@client/client-styles.js";
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import type { ShopApi } from "@client/client-cosmetic-shop/client-cosmetic-shop-api.js";
@@ -31,11 +31,10 @@ const render = (args: Args): HTMLElement => {
     pageIsLocal: true,
     whenAuthReady: async () => {}
   });
-  void shop.open().then(() => {
-    // Open on the set's card (the second product), `scroll` pixels into it.
-    const card = document.querySelector<HTMLElement>(".cosmetic-shop-card");
-    const set = document.querySelector<HTMLElement>(".shop-set");
-    if (card && set) card.scrollTop += set.getBoundingClientRect().top - card.getBoundingClientRect().top - 12 + args.scroll;
+  void shop.open(undefined, "set-void-legion").then(() => {
+    // `scroll` pixels down the set's page.
+    const scroller = document.querySelector<HTMLElement>("[data-shop-scroll]");
+    if (scroller) scroller.scrollTop = args.scroll;
     document.body.dataset.squadReady = "1";
   });
   return root;
