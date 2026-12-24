@@ -1,3 +1,4 @@
+import { applyRecoveredKnockOut } from "../knock-out-record/knock-out-record.js";
 import type { ResourceSupplyAgreement } from "@border-empires/shared";
 import { applyRecoveredResourceTrade } from "./event-recovery-resource-trades.js";
 import { applyRecoveredDiplomacy } from "./event-recovery-diplomacy.js";
@@ -302,6 +303,10 @@ export const applySimulationEventsToRecoveredAccumulator = (
     }
     if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "SOCIAL_STATE_SYNCED") {
       applyRecoveredDiplomacy(accumulator.players, event.playerId, event.payloadJson);
+      continue;
+    }
+    if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "PLAYER_RESPAWNED") {
+      applyRecoveredKnockOut(accumulator.players, event.playerId, event.payloadJson);
       continue;
     }
     if (event.eventType === "TILE_DELTA_BATCH") {

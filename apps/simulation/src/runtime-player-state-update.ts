@@ -68,8 +68,9 @@ export type LandlessCause = { fellToPlayerId?: string; fellAt?: number; withdraw
 
 /**
  * Who took a landless House's land, from its pending knock-out notice: `lastRespawnNoticeByPlayerId` only fills once
- * a Redeploy lands, so it would name the previous knock-out's captor. The notice is in memory only, and a House can
- * hold an `auth_recovery` one instead, so without an `eliminated` notice the persisted 24h flip log answers.
+ * a Redeploy lands, so it would name the previous knock-out's captor. A restart rebuilds that notice from the
+ * saved knock-out (knock-out-record.ts). A House can hold an `auth_recovery` one instead, or have fallen before the
+ * record was saved, so without an `eliminated` notice the persisted 24h flip log answers.
  * Sent on every landless update (empty when unknown) so the client never keeps an older one.
  */
 export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pendingRespawnNoticeFor" | "topCaptorOf">, playerId: string): LandlessCause => {
@@ -77,8 +78,7 @@ export const landlessCause = (context: Pick<RuntimePlayerStateUpdateContext, "pe
   const knockOut = pending?.reasonCode === "eliminated" ? pending : undefined;
   if (knockOut?.withdrawn) return { withdrawn: true };
   const fellToPlayerId = knockOut?.fellToPlayerId ?? context.topCaptorOf(playerId);
-  // When the knock-out happened, for the card's "5h ago" (Playtest Run 7: the card said who, never when). Only the
-  // in-memory notice knows it, so after a restart the card names the captor alone.
+  // When the knock-out happened, for the card's "5h ago" (Playtest Run 7: the card said who, never when).
   const fellAt = knockOut && !knockOut.fellAtUnknown && Number.isFinite(knockOut.at) ? { fellAt: knockOut.at } : {};
   return fellToPlayerId ? { fellToPlayerId, ...fellAt } : fellAt;
 };
