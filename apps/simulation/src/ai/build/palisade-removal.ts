@@ -15,15 +15,16 @@ import type { AutomationPlannerTile } from "../automation-command-planner-types.
 /**
  * No other owner's land may lie within this many tiles. Palisades are only
  * built touching a rival, so the gap keeps the AI from removing one and
- * building it again.
+ * building it again. No wider than DEFAULT_PLANNER_TILE_RADIUS: tiles further
+ * out are missing from the planner's view, or left there with an old owner.
  */
-export const PALISADE_REMOVAL_CLEARANCE = 3;
+export const PALISADE_REMOVAL_CLEARANCE = 2;
 
 /**
- * `wait`: one is already coming down, or a stale one is only waiting for a
- * development slot. Its FOOD slot is on the way, so nothing else need be given up.
+ * `removing`: one is already coming down (30s), so its FOOD slot is on the way.
+ * `no_development_slot`: a stale one can go once a development slot frees, which may take hours.
  */
-export type PalisadeRemoval = { kind: "remove"; x: number; y: number } | { kind: "wait" };
+export type PalisadeRemoval = { kind: "remove"; x: number; y: number } | { kind: "removing" } | { kind: "no_development_slot" };
 
 export type PalisadeRemovalOptions = {
   /** A removal takes a development slot, like a build. */
@@ -64,7 +65,7 @@ export const choosePalisadeRemoval = <TTile extends AutomationPlannerTile>(
   for (const tile of ownedTiles) {
     const fort = tile.fort;
     if (fort?.ownerId !== playerId || fort.variant !== "PALISADE") continue;
-    if (fort.status === "removing") return { kind: "wait" };
+    if (fort.status === "removing") return { kind: "removing" };
     // "active" only: an upgrade under way is about to swap the FOOD slot for TITANIUM.
     if (fort.status !== "active" || tile.ownershipState !== "SETTLED") continue;
     if (tile.town || tile.dockId || tile.afc) continue;
@@ -73,5 +74,5 @@ export const choosePalisadeRemoval = <TTile extends AutomationPlannerTile>(
     if (farFromOthers(tile, playerId, tilesByKey)) best = tile;
   }
   if (!best) return undefined;
-  return options.developmentSlotFree ? { kind: "remove", x: best.x, y: best.y } : { kind: "wait" };
+  return options.developmentSlotFree ? { kind: "remove", x: best.x, y: best.y } : { kind: "no_development_slot" };
 };

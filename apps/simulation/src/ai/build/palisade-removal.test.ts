@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AutomationPlannerTile } from "../automation-command-planner-types.js";
+import { planAutomationCommand } from "../automation-command-planner.js";
 import { foodSlotReliefFromPlannerInput } from "../food-slot-relief.js";
 import { mergePlannerTileDelta } from "../planner-tile-delta-merge.js";
 import { toPlannerTileView } from "../planner-world-view-slice.js";
@@ -47,11 +48,11 @@ describe("choosePalisadeRemoval", () => {
   });
 
   it("takes down one at a time", () => {
-    expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: { ...PALISADE, status: "removing" } } })).toEqual({ kind: "wait" });
+    expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: { ...PALISADE, status: "removing" } } })).toEqual({ kind: "removing" });
   });
 
   it("waits for a development slot, and passes over one the simulation just refused", () => {
-    expect(choose({ "20,20": { fort: PALISADE } }, { developmentSlotFree: false })).toEqual({ kind: "wait" });
+    expect(choose({ "20,20": { fort: PALISADE } }, { developmentSlotFree: false })).toEqual({ kind: "no_development_slot" });
     const blockedActionKeys = new Map([["REMOVE_STRUCTURE:18,18", "STRUCTURE_REMOVE_INVALID"]]);
     expect(choose({ "18,18": { fort: PALISADE }, "20,20": { fort: PALISADE } }, { blockedActionKeys })).toEqual({ kind: "remove", x: 20, y: 20 });
   });
@@ -78,14 +79,51 @@ describe("FOOD relief with a stale Palisade", () => {
     expect(relief({ "20,20": { fort: { ...PALISADE, status: "removing" } }, "12,12": factory }, 5, 6)).toBeUndefined();
   });
 
-  it("switches nothing off while the removal waits for a development slot", () => {
-    expect(relief({ "20,20": { fort: PALISADE }, "12,12": factory }, 5, 6, false)).toBeUndefined();
+  // Regression: waiting for a slot here could go on for hours while the AI starved.
+  it("switches a building off in a real deficit when every development slot is busy, but abandons no town", () => {
+    expect(relief({ "20,20": { fort: PALISADE }, "12,12": factory }, 5, 6, false)).toEqual({ x: 12, y: 12, kind: "disable" });
+    const town: Overrides = { town: { populationTier: "TOWN" } };
+    expect(relief({ "12,12": town, "14,14": town }, 5, 6, false)?.kind).toBe("abandon_town");
+    expect(relief({ "20,20": { fort: PALISADE }, "12,12": town, "14,14": town }, 5, 6, false)).toBeUndefined();
   });
 
   it("goes on at one free slot while a switched-off Manufactory waits for a second", () => {
     const off: Overrides = { economicStructure: { ownerId: AI, type: "MANUFACTORY", status: "inactive", inactiveReason: "manual" } };
     expect(relief({ "20,20": { fort: PALISADE }, "12,12": off }, 7, 6)).toEqual({ x: 20, y: 20, kind: "remove_palisade" });
     expect(relief({ "20,20": { fort: PALISADE }, "12,12": off }, 8, 6)).toBeUndefined();
+    const beaconOff: Overrides = { economicStructure: { ownerId: AI, type: "RELAY_BEACON", status: "inactive", inactiveReason: "manual" } };
+    const { owned, byKey } = world({ "20,20": { fort: PALISADE }, "12,12": beaconOff });
+    expect(foodSlotReliefFromPlannerInput(owned, AI, undefined, byKey, 7, 6, false, 9, 0, undefined, undefined, { developmentSlotFree: true }).reliefTarget?.kind).toBe("remove_palisade");
+  });
+});
+
+describe("planAutomationCommand with a stale Palisade", () => {
+  // A 5x5 holding with only the planner's radius-2 view around it, and FOOD full.
+  const plan = (overrides: { sessionPrefix?: "ai-runtime" | "system-runtime"; blocked?: boolean } = {}) => {
+    const tiles: AutomationPlannerTile[] = [];
+    for (let x = 18; x <= 26; x += 1) {
+      for (let y = 18; y <= 26; y += 1) {
+        const own = x >= 20 && x <= 24 && y >= 20 && y <= 24;
+        tiles.push({ x, y, terrain: own ? "LAND" : "SEA", ...(own ? { ownerId: AI, ownershipState: "SETTLED" } : {}), ...(x === 20 && y === 22 ? { fort: PALISADE } : {}) });
+      }
+    }
+    return planAutomationCommand({
+      playerId: AI, points: 0, manpower: 0, settledTileCount: 25, townCount: 0, incomePerMinute: 0,
+      hasActiveLock: false, activeDevelopmentProcessCount: 0, frontierTiles: [],
+      ownedTiles: tiles.filter((tile) => tile.ownerId === AI), tilesByKey: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])),
+      slotSupplyByResource: { FOOD: 6 }, slotDemandByResource: { FOOD: 6 },
+      ...(overrides.blocked ? { blockedActionKeys: new Map([["REMOVE_STRUCTURE:20,22", "STRUCTURE_REMOVE_INVALID"]]) } : {}),
+      clientSeq: 1, issuedAt: 1000, sessionPrefix: overrides.sessionPrefix ?? "ai-runtime"
+    });
+  };
+
+  it("removes it, on a coast at the edge of the planner's view too", () => {
+    expect(plan().command).toMatchObject({ type: "REMOVE_STRUCTURE", payloadJson: JSON.stringify({ x: 20, y: 22 }) });
+  });
+
+  it("leaves it when the simulation just refused, and for a player who isn't an AI House", () => {
+    expect(plan({ blocked: true }).command?.type).not.toBe("REMOVE_STRUCTURE");
+    expect(plan({ sessionPrefix: "system-runtime" }).command?.type).not.toBe("REMOVE_STRUCTURE");
   });
 });
 

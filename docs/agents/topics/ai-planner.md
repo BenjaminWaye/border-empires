@@ -107,9 +107,11 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   covers gets none. One under construction counts. Palisade cover doesn't
   lower a Fort's score. Towns and docks are exempt.
 - **Stale Palisades** (`build/palisade-removal.ts`): when FOOD is full, food
-  relief removes a Palisade with no other owner within 3 tiles
+  relief removes a Palisade with no other owner within 2 tiles (the planner's
+  view)
   (`REMOVE_STRUCTURE`, one at a time) before it switches off a working
-  building, and waits if every development slot is busy. It goes on at one
+  building, unless FOOD is short and
+  every development slot is busy. It goes on at one
   free slot while a switched-off building needs a second to come back. Never on a town, dock or AFC tile, or where
   a surrounding tile is missing from the planner view. Count them with
   `sim_ai_command_total{type="REMOVE_STRUCTURE"}`.
