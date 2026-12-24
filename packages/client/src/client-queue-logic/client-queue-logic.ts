@@ -1,4 +1,3 @@
-import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { createNextFrontierCommandIdentity } from "../client-frontier-command/client-frontier-command.js";
@@ -6,6 +5,7 @@ import { findClosestMuster, holdUnfundedPendingMusterAttack, isDockCrossingBetwe
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
+import { findNearestBarbarian } from "./client-nearest-barbarian.js";
 import { settleWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { pauseWaypointForManpowerIfNeeded, waypointStepTarget } from "./client-waypoint-manpower-pause.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
@@ -252,27 +252,6 @@ export const primarySettlementProgress = (
 };
 
 const BARBARIAN_TRACK_RADIUS = 5;
-
-const findNearestBarbarian = (
-  cx: number,
-  cy: number,
-  radius: number,
-  state: Pick<ClientState, "tiles">,
-  keyFor: (x: number, y: number) => string
-): { x: number; y: number } | undefined => {
-  for (let r = 0; r <= radius; r++) {
-    for (let dx = -r; dx <= r; dx++) {
-      for (let dy = -r; dy <= r; dy++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = wrapX(cx + dx, WORLD_WIDTH);
-        const y = wrapY(cy + dy, WORLD_HEIGHT);
-        const tile = state.tiles.get(keyFor(x, y));
-        if (tile?.ownerId === "barbarian-1") return { x, y };
-      }
-    }
-  }
-  return undefined;
-};
 
 // Walk the active waypoint plan one tile forward into the action queue.
 // Called when the action queue is empty so manual taps always take
