@@ -27,10 +27,11 @@ export const createStripeCosmeticCheckout = (api: StripeApi, config: { returnOri
         "payment_intent_data[metadata][cosmeticOrderId]": input.orderId,
         "line_items[0][quantity]": "1",
         "line_items[0][price_data][currency]": "usd",
-        "line_items[0][price_data][unit_amount]": String(input.product.priceUsdCents),
+        "line_items[0][price_data][unit_amount]": String(input.amountCents),
         // The price includes any tax, as for sectors (plan Q13; cosmetics are taxed the same way).
         "line_items[0][price_data][tax_behavior]": "inclusive",
-        "line_items[0][price_data][product_data][name]": input.product.name,
+        // Less than the full price only for a set the buyer partly owns: it completes the set.
+        "line_items[0][price_data][product_data][name]": input.amountCents < input.product.priceUsdCents ? `${input.product.name} (completing the set)` : input.product.name,
         "line_items[0][price_data][product_data][tax_code]": config.taxCode,
         "automatic_tax[enabled]": "true",
         billing_address_collection: "required",

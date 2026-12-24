@@ -52,14 +52,16 @@ describe("3D map rebuild triggers", () => {
     expect(map3DRebuildTriggersChanged(dormant, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
   });
 
-  it("rebuilds when the Diplomacy overlay is toggled or a stance changes while it's on", () => {
+  it("rebuilds garrison borders when alliances change even with the Diplomacy overlay off", () => {
     const state = createState();
     const off = captureMap3DRebuildTriggers(state, keyFor, true);
     state.allies = ["ally-1"];
-    expect(map3DRebuildTriggersChanged(off, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
+    const allied = captureMap3DRebuildTriggers(state, keyFor, true);
+    expect(map3DRebuildTriggersChanged(off, allied)).toBe(true);
+    expect(map3DRebuildTriggersChanged(allied, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
     state.showDiplomacyOverlay = true;
     const on = captureMap3DRebuildTriggers(state, keyFor, true);
-    expect(map3DRebuildTriggersChanged(off, on)).toBe(true);
+    expect(map3DRebuildTriggersChanged(allied, on)).toBe(true);
     state.activeTruces = [{ otherPlayerId: "rival", otherPlayerName: "Rival", startedAt: 0, endsAt: 1, createdByPlayerId: "me" }];
     expect(map3DRebuildTriggersChanged(on, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(true);
   });
@@ -184,4 +186,14 @@ describe("client-map-3d maybeRebuild reach trigger wiring", () => {
     const commitAt = block.indexOf("rebuildVisibleTerrain(builtWindow)");
     expect(block.indexOf("lastRebuild.triggers = triggersNow")).toBeGreaterThan(commitAt);
   });
+});
+
+
+it("refreshes garrison borders after chunk loads even without tile deltas", () => {
+  const state = createState();
+  const built = captureMap3DRebuildTriggers(state, keyFor, true);
+  state.chunkFullCount += 1;
+  expect(map3DRebuildTriggersChanged(built, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(true);
+  const refreshed = captureMap3DRebuildTriggers(state, keyFor, true);
+  expect(map3DRebuildTriggersChanged(refreshed, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
 });

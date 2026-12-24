@@ -65,7 +65,7 @@ describe.each(stores)("%s account cosmetics store", (_name, create) => {
     await store.grant("p1", "flag-high-noble", "admin");
     await store.grant("p1", "flag-aether-circuit", "waystation:s1:3,4");
     await store.grant("p1", "flag-aether-circuit", "waystation:s1:9,9"); // already owned: keeps the first reference
-    await store.grant("p2", "ancillaries-chrome", "waystation:s1:5,5");
+    await store.grant("p2", "ancillaries-void-plate", "waystation:s1:5,5");
     const grants = await store.listGrants("p1");
     expect(grants).toHaveLength(2);
     expect(grants).toEqual(expect.arrayContaining([

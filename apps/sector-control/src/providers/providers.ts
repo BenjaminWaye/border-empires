@@ -127,6 +127,8 @@ export type HostingAlertKind =
   | "galaxy_credit_abandoned"
   /** A cosmetic payment named no order we know, or arrived for one already closed (and was refunded). */
   | "cosmetic_payment_unknown"
+  /** The gateway could not say what an account owns, so a cosmetic order was refused before any checkout (nothing charged). */
+  | "cosmetic_ownership_unknown"
   /** A paid cosmetic could not be handed over by the gateway; the reconciler keeps trying until the 24-hour refund. */
   | "cosmetic_delivery_failing"
   /** A cosmetic was still not delivered 24 hours after payment and was refunded in full (Terms of Sale 7a). */

@@ -95,6 +95,8 @@ export type AccountCosmeticsService = {
   assignDefaultCrest: (playerId: string, crest: CrestCosmeticId) => Promise<boolean>;
   /** The title the account holds (accountTitleFor), for the roster and the public profile. */
   titleOf: (playerId: string) => Promise<AccountTitle | undefined>;
+  /** What the account was granted, however it came (free cosmetics left out): the web shop asks before taking payment. */
+  ownedBy: (playerId: string) => Promise<CosmeticId[]>;
   handleClientMessage: (
     playerId: string | undefined,
     message: { type: "REQUEST_COSMETICS" } | { type: "SET_COSMETIC"; slot: string; cosmeticId: string | null },
@@ -234,6 +236,8 @@ export const createAccountCosmeticsService = (deps: AccountCosmeticsServiceDeps)
         return false;
       }
     },
+
+    ownedBy: (playerId) => store.listOwned(playerId),
 
     async titleOf(playerId) {
       return accountTitleFor(await store.listOwned(playerId));

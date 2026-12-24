@@ -1,3 +1,4 @@
+import type { PostNeighborhood } from "./post-neighborhood.js";
 import { crestImage } from "../client-house-crest/client-crest-image.js";
 import { postFlag, type PostAppearance } from "./post-flag.js";
 import { isHillsTile } from "../client-constants.js";
@@ -14,9 +15,9 @@ export function canvasSummit(x: number, y: number, size: number): Post | undefin
 
 export function drawPost(
   ctx: CanvasRenderingContext2D, tile: Tile, px: number, py: number, size: number,
-  state?: PostAppearance, colorFor?: (id: string) => string
+  neighborhood: PostNeighborhood, state?: PostAppearance, colorFor?: (id: string) => string
 ) {
-  const post = postFor(tile, (x, y) => canvasSummit(x, y, size));
+  const post = postFor(tile, neighborhood, (x, y) => canvasSummit(x, y, size));
   if (!post) return;
   const flag = postFlag(state, tile.ownerId, colorFor);
   ctx.save();
