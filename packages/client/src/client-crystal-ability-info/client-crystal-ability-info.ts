@@ -126,7 +126,7 @@ export const crystalAbilityInfoForKey = (
     return {
       title: "Aether Bridge",
       detail: `Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles.`,
-      target: "Target coastal land reachable from one of your garrisoned coastal tiles.",
+      target: "Target coastal land reachable from one of your garrisoned coastal tiles. You can't land on a rival's land covered by their active Aether Tower.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,
       durationLabel: deps.formatCooldownShort(AETHER_BRIDGE_DURATION_MS)

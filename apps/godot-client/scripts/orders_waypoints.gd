@@ -82,7 +82,7 @@ func _wp_status(flags: Dictionary, place: int) -> Array:
 	if bool(flags.get("paused_mp", false)):
 		return ["Paused · needs manpower", true]
 	if bool(flags.get("paused_attack", false)):
-		return ["Waiting · the way there needs an attack", true]
+		return ["Waiting · approve the next attack", true]
 	if flags.has("blocked"):
 		return [WAYPOINT_BLOCKED.get(String(flags["blocked"]), "No way there yet"), true]
 	if flags.has("stalled"):
@@ -104,6 +104,12 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	var target := state.index_of(entry)
 	if target < 0:
 		return PackedInt32Array()
+	# A new or re-approved route: its attacks are what the player said yes to.
+	if not flags.has("approval") or float(entry.get("plannedAt", 0)) != float(flags.get("planned_at", 0)):
+		flags["planned_at"] = float(entry.get("plannedAt", 0))
+		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")))
+		flags["paused_attack"] = false
+		flags.erase("last")
 	if String(session.tile(target).get("ownerId", "")) == session.self_id:
 		_cancel_waypoint(entry, key)
 		return PackedInt32Array()
@@ -140,10 +146,14 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	var step: Dictionary = steps[0]
 	var hop := int(step["target"])
 	# Attacks on the way need the player's yes, given when Expand To was
-	# confirmed: the server keeps that plan's steps with the entry.
-	var approved := bool(entry.get("trackBarbarian", false)) or _plans_attack(entry)
-	flags["paused_attack"] = step["action"] == "ATTACK" and not approved
-	if bool(flags["paused_attack"]):
+	# confirmed. The one just sent keeps its yes while its flag fills.
+	var owner := String(session.tile(hop).get("ownerId", ""))
+	var parked := int(flags.get("last", -1)) != hop and not OrdersAttackApproval.covers(flags["approval"], String(step["action"]), owner, bool(entry.get("trackBarbarian", false)))
+	if parked and not bool(flags.get("paused_attack", false)):
+		var whose := "Insurgents" if owner.begins_with("barbarian-") else session.name_of(owner)
+		session._note("Waypoint waiting at %s: it needs another attack on %s. Approve or cancel it on its tile." % [state.at(hop), whose if whose != "" else "another empire"], "combat", hop)
+	flags["paused_attack"] = parked
+	if parked:
 		return _steps_of(plan)
 	var needed := maxi(int(step["manpowerCost"]), route.expand_cost(hop, int(step["origin"])))
 	flags["paused_mp"] = step["action"] == "EXPAND" and float(session.player.get("manpower", 0)) < needed
@@ -170,6 +180,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	if int(flags.get("stalled", hop)) != hop:
 		flags.erase("stalled")
 	state._claim_hold_until = now + 1500.0
+	OrdersAttackApproval.spend(flags["approval"], String(step["action"]))
 	_send_leg(step)
 	return _steps_of(plan)
 
@@ -189,12 +200,11 @@ func _send_leg(step: Dictionary) -> void:
 		session.advance("ATTACK", origin, hop)
 
 
-func _plans_attack(entry: Dictionary) -> bool:
-	var steps: Variant = entry.get("steps")
-	if steps is Array:
-		for step: Variant in steps:
-			if step is Dictionary and String(step.get("action", "")) == "ATTACK":
-				return true
+## Whether the waypoint on `index` waits for the player to approve an attack.
+func needs_approval(index: int) -> bool:
+	for entry: Variant in state.waypoints():
+		if state.index_of(entry) == index:
+			return bool(_wp.get(_wp_key(entry), {}).get("paused_attack", false))
 	return false
 
 

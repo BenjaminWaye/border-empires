@@ -6,7 +6,8 @@ import { findClosestMuster, holdUnfundedPendingMusterAttack, isDockCrossingBetwe
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
-import { pauseWaypointForManpowerIfNeeded } from "./client-waypoint-manpower-pause.js";
+import { settleWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { pauseWaypointForManpowerIfNeeded, waypointStepTarget } from "./client-waypoint-manpower-pause.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { parkUnreachableWaypoint } from "./client-waypoint-blocked.js";
@@ -286,6 +287,7 @@ export const topUpFromWaypoint = (
   const waypoint = state.waypoint[0];
   if (!waypoint) return false;
   if (waypoint.lastEnqueuedKey && isWaypointStepStillPending(state, waypoint.lastEnqueuedKey)) return false;
+  if (settleWaypointAttack(waypoint)) persistWaypointQueueForPlayer(state.me, state.waypoint);
 
   let target = waypoint.target;
   const targetTile = state.tiles.get(keyFor(target.x, target.y));
@@ -317,11 +319,10 @@ export const topUpFromWaypoint = (
   delete waypoint.blockedReason;
   const firstStep = plan.steps[0];
   if (!firstStep) return false;
-  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, expandManpowerCostForTarget(state, firstStep.target, firstStep.origin))) return false;
   const stepKey = keyFor(firstStep.target.x, firstStep.target.y);
-  // If the planner re-emits the exact step we just enqueued, ownership has not advanced yet. Two common causes: (a) FRONTIER_RESULT arrives
-  // before the TILE_DELTA that flips ownerId, so the next top-up sees a
-  // stale neutral tile; (b) the server is actively rejecting (e.g.,
+  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, expandManpowerCostForTarget(state, firstStep.target, firstStep.origin), waypointStepTarget(state, waypoint, stepKey))) return false;
+  // If the planner re-emits the exact step we just enqueued, ownership has not advanced yet. Two common causes: (a) FRONTIER_RESULT
+  // arrives before the TILE_DELTA that flips ownerId; (b) the server is actively rejecting (e.g.,
   // EXPAND_TARGET_OWNED). Tolerate a few ticks for (a) before halting
   // on (b) — the next top-up that sees fresh state advances naturally.
   if (waypoint.lastEnqueuedKey === stepKey) {

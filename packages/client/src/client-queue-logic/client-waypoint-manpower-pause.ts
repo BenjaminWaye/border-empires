@@ -1,7 +1,20 @@
 import type { WaypointStep } from "@border-empires/shared";
-import type { ClientWaypoint } from "../client-state/client-state.js";
+import { attackedOwnerName, waypointStepApproved } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 
 type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
+
+/** The next leg's target as the player sees it, and whether this very leg was already sent. */
+export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; alreadySent?: boolean };
+
+export const waypointStepTarget = (
+  state: Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard">,
+  waypoint: Pick<ClientWaypoint, "lastEnqueuedKey">,
+  stepKey: string
+): WaypointStepTarget => {
+  const ownerId = state.tiles.get(stepKey)?.ownerId;
+  return { ownerId, ownerName: attackedOwnerName(state, ownerId), alreadySent: waypoint.lastEnqueuedKey === stepKey };
+};
 
 /**
  * EXPAND steps are gated on the raw manpower pool (mirrors processActionQueue's
@@ -26,13 +39,14 @@ type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info"
  * caller should enqueue nothing and return).
  */
 export const pauseWaypointForManpowerIfNeeded = (
-  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attacksConfirmed" | "pausedForAttack" | "trackBarbarian">,
+  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attackApproval" | "pausedForAttack" | "trackBarbarian">,
   firstStep: Pick<WaypointStep, "action" | "manpowerMin" | "target">,
   manpower: number,
   pushFeed: PushFeed,
-  expandManpowerCost = 0
+  expandManpowerCost = 0,
+  target: WaypointStepTarget = {}
 ): boolean => {
-  if (pauseWaypointForUnapprovedAttack(waypoint, firstStep, pushFeed)) return true;
+  if (pauseWaypointForUnapprovedAttack(waypoint, firstStep, pushFeed, target)) return true;
   const needed = Math.max(firstStep.manpowerMin, expandManpowerCost);
   const short = firstStep.action === "EXPAND" && manpower < needed;
   if (short) {
@@ -54,19 +68,21 @@ export const pauseWaypointForManpowerIfNeeded = (
 };
 
 /**
- * Expand To asks before it attacks (Playtest Run 4 follow-up, client-waypoint-attack-confirm.ts), but the route is
- * re-planned every step: a barbarian or rival moving onto the path turns a leg into an ATTACK, and the attack queue
- * would raise a muster flag for it. Unless the player approved attacks on this route (or it chases a barbarian by
- * design), park the waypoint instead, telling the player once; it resumes when the path is clear again.
+ * Expand To asks before it attacks (client-waypoint-attack-confirm.ts), but the route is re-planned every step: a
+ * barbarian or rival moving onto the path, or an attack beaten back, turns the next leg into an ATTACK the player
+ * never agreed to. Park the waypoint instead, telling the player once; it resumes when the path is clear again or the
+ * player approves (approve_waypoint_attack). An attack already sent keeps its approval while its flag fills.
  */
 const pauseWaypointForUnapprovedAttack = (
-  waypoint: Pick<ClientWaypoint, "attacksConfirmed" | "pausedForAttack" | "trackBarbarian">,
+  waypoint: Pick<ClientWaypoint, "attackApproval" | "pausedForAttack" | "trackBarbarian">,
   firstStep: Pick<WaypointStep, "action" | "target">,
-  pushFeed: PushFeed
+  pushFeed: PushFeed,
+  target: WaypointStepTarget
 ): boolean => {
-  const blocked = firstStep.action === "ATTACK" && !waypoint.attacksConfirmed && !waypoint.trackBarbarian;
+  const blocked = !target.alreadySent && !waypointStepApproved(waypoint, firstStep, target.ownerId);
   if (blocked && !waypoint.pausedForAttack) {
-    pushFeed(`Waypoint waiting at (${firstStep.target.x}, ${firstStep.target.y}): the way there now needs an attack. Cancel it, or Expand To again to approve.`, "combat", "warn");
+    const whose = target.ownerName ? ` on ${target.ownerName}` : "";
+    pushFeed(`Waypoint waiting at (${firstStep.target.x}, ${firstStep.target.y}): it needs another attack${whose}. Approve or cancel it on its tile.`, "combat", "warn");
   }
   if (blocked) waypoint.pausedForAttack = true;
   else if (waypoint.pausedForAttack) waypoint.pausedForAttack = false;

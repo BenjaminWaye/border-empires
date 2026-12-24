@@ -55,6 +55,10 @@ export const injectWaypointActions = (view: TileMenuView, tile: Tile, state: Pic
   const activeWaypoint = state.waypoint[0];
   if (!alreadyInjected && activeWaypoint && activeWaypoint.target.x === tile.x && activeWaypoint.target.y === tile.y) {
     prependWaypointAction(view, { id: "cancel_waypoint", label: "Cancel Waypoint", detail: formatWaypointSummary(activeWaypoint.plan) });
+    // Parked on an attack nobody approved: the way to say yes sits above Cancel, or Cancel was the only answer offered.
+    if (activeWaypoint.pausedForAttack) {
+      prependWaypointAction(view, { id: "approve_waypoint_attack", label: "Approve attack", detail: formatWaypointSummary(activeWaypoint.plan) });
+    }
   }
   appendCancelAllWaypointsAction(view, state);
 };

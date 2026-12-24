@@ -1,7 +1,8 @@
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
 import { MUSTER_ATTACK_COST, MUSTER_BASE_RATE_PER_MIN } from "@border-empires/shared";
-import { CERTAIN_WIN_CHANCE, MARCH_LAUNCH_TILE_RISK, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
+import { CERTAIN_WIN_CHANCE, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
+import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
 import { musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
@@ -82,7 +83,7 @@ export const marchSheetNote = (
   const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
   const points = [origin, ...(fightTiles ?? []), target];
-  return sheetNoteLines(nearbyWarGrowthLine(state, points, keyFor), risky ? MARCH_LAUNCH_TILE_RISK : "", joinSheetNotes(fill, overfill));
+  return sheetNoteLines(nearbyWarGrowthLine(state, points, keyFor), risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : "", joinSheetNotes(fill, overfill));
 };
 
 /**

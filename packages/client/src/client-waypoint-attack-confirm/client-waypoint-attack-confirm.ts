@@ -3,7 +3,7 @@
 // "2 expand + 1 attack" was the only warning, so a click could start a war. Now Expand To asks first.
 import type { WaypointPlan } from "@border-empires/shared";
 import { showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
-import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
+import { attackedOwnerName } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 type NameState = Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard">;
@@ -14,7 +14,7 @@ export const waypointAttackedOwners = (plan: WaypointPlan, state: NameState, key
   for (const step of plan.steps) {
     if (step.action !== "ATTACK") continue;
     const ownerId = state.tiles.get(keyFor(step.target.x, step.target.y))?.ownerId;
-    const name = ownerId?.startsWith("barbarian-") ? "Insurgents" : playerDisplayNameForOwnerFromState(state, ownerId) ?? "another empire";
+    const name = attackedOwnerName(state, ownerId);
     if (!names.includes(name)) names.push(name);
   }
   return names;

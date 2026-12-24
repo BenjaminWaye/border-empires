@@ -117,14 +117,14 @@ static func fill_line(shortfall: float, rate_per_min: float, pool: float) -> Str
 
 ## marchSheetNote. `origin_muster`: the flag tile's muster dictionary ({} when none).
 ## `server_chance`: the march preview's base odds, or -1 while they load.
-static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String) -> String:
+static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "") -> String:
 	var mine := String(origin_muster.get("ownerId", "")) == me
 	var held := float(origin_muster.get("amount", 0)) if mine else 0.0
 	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", MUSTER_BASE_RATE_PER_MIN)), pool)
 	var risky := target_owner != "" and target_owner != me and (server_chance < 0.0 or server_chance < CERTAIN_WIN_CHANCE)
 	var overfill := overfill_line(manpower_cap, float(origin_muster.get("capLevel", 0)) if mine else 0.0, commit) if fill != "" else ""
 	var joined := " · ".join([fill, overfill].filter(func(line: String) -> bool: return line != ""))
-	return "\n".join([growth, MARCH_LAUNCH_TILE_RISK if risky else "", joined].filter(func(line: String) -> bool: return line != ""))
+	return "\n".join([growth, MARCH_LAUNCH_TILE_RISK + stakes if risky else "", joined].filter(func(line: String) -> bool: return line != ""))
 
 
 ## marchClaimCostNote: " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)".

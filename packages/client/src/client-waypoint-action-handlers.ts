@@ -17,6 +17,8 @@ import { dispatchDockCrossAction } from "./client-dock-navigator/client-dock-nav
 import type { ClientState } from "./client-state/client-state.js";
 import type { Tile } from "./client-types.js";
 import type { WaypointPlan } from "./client-waypoint-planner/client-waypoint-planner.js";
+import { approvalForPlan } from "./client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { approveWaypointAttack, newPlanStamp } from "./client-waypoint-attack-approval/client-waypoint-approve-action.js";
 import { confirmWaypointAttacks } from "./client-waypoint-attack-confirm/client-waypoint-attack-confirm.js";
 import { confirmWaypointReach, waypointEndsOutsideReach } from "./client-waypoint-reach-confirm/client-waypoint-reach-confirm.js";
 import { rivalReachNamesForUnclaimedTile } from "./client-tile-menu-status/client-tile-menu-reach-owners.js";
@@ -104,15 +106,15 @@ const setWaypointForSelected = (
   }
   if (params.clearQueueFirst) feedPrefix = clearAllWaypoints({ state, ...(sendGameMessage ? { sendGameMessage } : {}) });
   const trackBarbarian = selectedTile?.ownerId === "barbarian-1";
-  const planId = `plan-${state.me}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const plannedAt = Date.now();
+  const attackApproval = approvalForPlan(plan, state, keyFor);
+  const { planId, plannedAt } = newPlanStamp(state.me);
   state.waypoint.push({
     target: { x: selected.x, y: selected.y },
     plan,
     trackBarbarian,
     planId,
     plannedAt,
-    ...(plan.attackCount > 0 ? { attacksConfirmed: true } : {})
+    ...(attackApproval ? { attackApproval } : {})
   });
   persistWaypointQueueForPlayer(state.me, state.waypoint);
   sendGameMessage?.(
@@ -176,6 +178,13 @@ export const handleWaypointAction = (deps: WaypointHandlerDeps): boolean => {
   }
   // Your dock's Cross the sea: open the far dock's sheet (client-dock-navigator.ts).
   if (dispatchDockCrossAction(actionId, selected, state, (tile) => deps.openTileMenu?.(tile))) {
+    renderHud();
+    return true;
+  }
+
+  if (actionId === "approve_waypoint_attack" && selected) {
+    hideTileActionMenu();
+    approveWaypointAttack(selected, { state, keyFor, pushFeed, processActionQueue, renderHud, ...(sendGameMessage ? { sendGameMessage } : {}) });
     renderHud();
     return true;
   }

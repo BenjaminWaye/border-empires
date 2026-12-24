@@ -133,7 +133,7 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
     ${sideHtml(input.you, input.breakdown?.attacker, true)}
     ${sideHtml(input.them, input.breakdown?.defender, false)}
-    <div class="v2b-panel">
+    <div class="v2b-panel" data-v2-scroll="battle">
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>

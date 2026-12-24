@@ -8,6 +8,7 @@
 // requiredMusterWithCommit so a flag holding only the floor isn't mistaken
 // for one that can fund the full commitment (the server's resolveMusterSource
 // would reject that as INSUFFICIENT_MUSTER).
+import { spendWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { isCommitOddsEligibleTarget } from "@border-empires/shared";
 import { attackFloorForPlayer } from "./client-attack-floor.js";
 import { attackSyncLog } from "../client-debug/client-debug.js";
@@ -121,6 +122,7 @@ export const noteWaypointStepEnqueued = (
   stepKey: string
 ): void => {
   waypoint.lastEnqueuedKey = stepKey;
+  spendWaypointAttack(waypoint, step);
   // A different step than the one it halted on: the route moved on (client-waypoint-halt.ts).
   if (waypoint.stalledKey !== undefined && waypoint.stalledKey !== stepKey) delete waypoint.stalledKey;
   const isFinalAttack = step.action === "ATTACK" && step.target.x === waypoint.target.x && step.target.y === waypoint.target.y;
