@@ -92,7 +92,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
           ? {
               ...(existing.ownerId ? { ownerId: existing.ownerId } : {}),
               ...(garrison ? { defenderGarrison: garrison } : {}),
-              defenderHadPost: hasPost(existing),
+              defenderHadPost: !!update.combatJson && hasPost(existing, state),
               ...(existing.town ? { town: existing.town } : {}),
               ...(existing.townPopulationTier ? { townPopulationTier: existing.townPopulationTier } : {}),
               ...(existing.ownershipState ? { ownershipState: existing.ownershipState } : {}),
