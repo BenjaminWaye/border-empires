@@ -1,8 +1,9 @@
 // Scorch marks: the burnt ground a Sky Dock bombardment hit or a Sovereign
 // Siege Engine strike leaves behind. A Worldbreaker Shot also leaves a
 // "crater" mark on its target tile: the 3x3 hole it blasted, drawn centred
-// there. Purely cosmetic and visible to every
-// player for SCORCH_MARK_LIFETIME_MS. The simulation announces new marks to
+// there. Purely cosmetic and visible to every player: burns for
+// SCORCH_MARK_LIFETIME_MS, a crater for the rest of the season (it never
+// expires and is never evicted by MAX_SCORCH_MARKS; isPermanentScorchMark). The simulation announces new marks to
 // everyone as a SCORCH_MARKS_MESSAGE_TYPE broadcast; the gateway keeps them
 // for the lifetime so a player who connects later still sees them, and
 // forgets them when a new season starts.
@@ -45,6 +46,9 @@ export const parseScorchMark = (raw: unknown): ScorchMark | undefined => {
   return { x: entry.x, y: entry.y, occurredAt: entry.occurredAt, source };
 };
 
+/** A Worldbreaker crater stays for the rest of the season; only a new season clears it. */
+export const isPermanentScorchMark = (mark: { readonly source?: ScorchMarkSource }): boolean => mark.source === "crater";
+
 /** True while a mark should still be shown at `nowMs`. */
-export const isScorchMarkLive = (mark: Pick<ScorchMark, "occurredAt">, nowMs: number): boolean =>
-  nowMs - mark.occurredAt < SCORCH_MARK_LIFETIME_MS;
+export const isScorchMarkLive = (mark: Pick<ScorchMark, "occurredAt"> & { readonly source?: ScorchMarkSource }, nowMs: number): boolean =>
+  isPermanentScorchMark(mark) || nowMs - mark.occurredAt < SCORCH_MARK_LIFETIME_MS;

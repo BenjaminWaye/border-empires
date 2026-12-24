@@ -4,8 +4,9 @@ import type { ScorchMarkStore, ScorchMarkStoreOptions } from "./scorch-mark-stor
 
 // Durable twin of InMemoryScorchMarkStore, so scorch marks survive a gateway
 // restart or deploy within their 24 h lifetime. Same bounds: one row per
-// tile, rows older than the lifetime deleted on every write, and at most
-// MAX_SCORCH_MARKS rows kept (oldest first out).
+// tile, burns older than the lifetime deleted on every write, and at most
+// MAX_SCORCH_MARKS rows kept (oldest burns first out). Worldbreaker craters
+// ('crater' rows) stay for the season: only clear() removes them.
 
 type Row = { x: number; y: number; occurred_at: number; source: string };
 
@@ -45,7 +46,7 @@ export class SqliteScorchMarkStore implements ScorchMarkStore {
 
   async listLive(): Promise<ScorchMark[]> {
     const cutoff = this.now() - SCORCH_MARK_LIFETIME_MS;
-    const rows = this.db.prepare(`SELECT x, y, occurred_at, source FROM scorch_marks WHERE occurred_at >= ? ORDER BY occurred_at ASC`).all(cutoff) as Row[];
+    const rows = this.db.prepare(`SELECT x, y, occurred_at, source FROM scorch_marks WHERE occurred_at >= ? OR source = 'crater' ORDER BY occurred_at ASC`).all(cutoff) as Row[];
     return rows.map((row) => ({ x: row.x, y: row.y, occurredAt: row.occurred_at, source: parseScorchMarkSource(row.source) }));
   }
 
@@ -54,11 +55,14 @@ export class SqliteScorchMarkStore implements ScorchMarkStore {
   }
 
   private prune(): void {
-    this.db.prepare(`DELETE FROM scorch_marks WHERE occurred_at < ?`).run(this.now() - SCORCH_MARK_LIFETIME_MS);
+    this.db.prepare(`DELETE FROM scorch_marks WHERE occurred_at < ? AND source != 'crater'`).run(this.now() - SCORCH_MARK_LIFETIME_MS);
     const { total } = this.db.prepare(`SELECT COUNT(*) AS total FROM scorch_marks`).get() as { total: number };
     const excess = total - this.maxMarks;
     if (excess <= 0) return;
-    this.db.prepare(`DELETE FROM scorch_marks WHERE rowid IN (SELECT rowid FROM scorch_marks ORDER BY occurred_at ASC LIMIT ?)`).run(excess);
-    this.onEvicted(excess);
+    const result = this.db
+      .prepare(`DELETE FROM scorch_marks WHERE rowid IN (SELECT rowid FROM scorch_marks WHERE source != 'crater' ORDER BY occurred_at ASC LIMIT ?)`)
+      .run(excess);
+    const evicted = Number(result.changes);
+    if (evicted > 0) this.onEvicted(evicted);
   }
 }

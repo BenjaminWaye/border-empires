@@ -1,10 +1,12 @@
-import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, SCORCH_MARKS_MESSAGE_TYPE, parseScorchMark, type ScorchMark } from "@border-empires/shared";
+import { MAX_SCORCH_MARKS, SCORCH_MARKS_MESSAGE_TYPE, isPermanentScorchMark, isScorchMarkLive, parseScorchMark, type ScorchMark } from "@border-empires/shared";
 
 // Gateway-side memory of scorched ground (packages/shared/src/scorch-marks/),
 // so a player who connects after a bombardment still sees the burn for its
 // 24 h lifetime. One mark per tile: scorching a tile again refreshes it.
-// Bounded twice over: marks expire after SCORCH_MARK_LIFETIME_MS, and at most
-// MAX_SCORCH_MARKS are kept (oldest evicted first, reported via onEvicted).
+// Bounded twice over: burns expire after SCORCH_MARK_LIFETIME_MS, and at most
+// MAX_SCORCH_MARKS are kept (oldest burns evicted first, reported via
+// onEvicted). Worldbreaker craters are kept for the season: never expired,
+// never evicted, cleared with everything else at a new season.
 
 export type ScorchMarkStore = {
   insert: (marks: readonly ScorchMark[]) => Promise<void>;
@@ -69,15 +71,16 @@ export class InMemoryScorchMarkStore implements ScorchMarkStore {
   }
 
   private prune(): void {
-    const cutoff = this.now() - SCORCH_MARK_LIFETIME_MS;
+    const now = this.now();
     for (const [key, mark] of this.marks) {
-      if (mark.occurredAt < cutoff) this.marks.delete(key);
+      if (!isScorchMarkLive(mark, now)) this.marks.delete(key);
     }
     let evicted = 0;
-    // Map iteration is insertion order, and insert() re-inserts refreshed marks, so the first key is the oldest.
-    while (this.marks.size > this.maxMarks) {
-      const oldest = this.marks.keys().next().value as string;
-      this.marks.delete(oldest);
+    // Map iteration is insertion order, and insert() re-inserts refreshed marks, so the first burn met is the oldest.
+    for (const [key, mark] of this.marks) {
+      if (this.marks.size <= this.maxMarks) break;
+      if (isPermanentScorchMark(mark)) continue;
+      this.marks.delete(key);
       evicted += 1;
     }
     if (evicted > 0) this.onEvicted(evicted);

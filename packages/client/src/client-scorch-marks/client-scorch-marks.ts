@@ -1,9 +1,9 @@
-import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, isScorchMarkLive, parseScorchMark, type ScorchMark } from "@border-empires/shared";
+import { MAX_SCORCH_MARKS, SCORCH_MARK_LIFETIME_MS, isPermanentScorchMark, isScorchMarkLive, parseScorchMark, type ScorchMark } from "@border-empires/shared";
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 
 // Client memory of scorched ground (packages/shared/src/scorch-marks/): every
 // Sky Dock bombardment hit and Sovereign Siege Engine strike leaves a burn
-// every player sees for 24 h. Live marks arrive as a SCORCH_MARKS broadcast;
+// every player sees for 24 h; a Worldbreaker crater stays for the season. Live marks arrive as a SCORCH_MARKS broadcast;
 // marks burnt while this client was away are backfilled from the gateway on
 // every INIT. Drawn by both map renderers (client-map-3d-scorch-marks/ and
 // the 2D field-fx pass). One mark per tile, at most MAX_SCORCH_MARKS kept.
@@ -23,8 +23,11 @@ const prune = (state: ScorchMarkState, nowMs: number): void => {
   for (const [key, mark] of state.scorchMarks) {
     if (!isScorchMarkLive(mark, nowMs)) state.scorchMarks.delete(key);
   }
-  // Map order is oldest-first because applyScorchMarks re-inserts refreshed marks.
-  while (state.scorchMarks.size > MAX_SCORCH_MARKS) state.scorchMarks.delete(state.scorchMarks.keys().next().value as string);
+  // Map order is oldest-first because applyScorchMarks re-inserts refreshed marks; craters are never evicted.
+  for (const [key, mark] of state.scorchMarks) {
+    if (state.scorchMarks.size <= MAX_SCORCH_MARKS) break;
+    if (!isPermanentScorchMark(mark)) state.scorchMarks.delete(key);
+  }
 };
 
 /** Adds untrusted marks (from a broadcast or the history fetch). Returns true when anything changed. */
@@ -51,8 +54,9 @@ export const liveScorchMarks = (state: ScorchMarkState, nowMs: number): Iterable
   return state.scorchMarks.values();
 };
 
-/** 1 for most of a mark's life, easing to 0 over its last SCORCH_MARK_FADE_MS. */
-export const scorchMarkStrength = (mark: Pick<ScorchMark, "occurredAt">, nowMs: number): number => {
+/** 1 for most of a mark's life, easing to 0 over its last SCORCH_MARK_FADE_MS; a crater stays at 1. */
+export const scorchMarkStrength = (mark: Pick<ScorchMark, "occurredAt"> & { readonly source?: ScorchMark["source"] }, nowMs: number): number => {
+  if (isPermanentScorchMark(mark)) return 1;
   const remaining = SCORCH_MARK_LIFETIME_MS - (nowMs - mark.occurredAt);
   if (remaining <= 0) return 0;
   return Math.min(1, remaining / SCORCH_MARK_FADE_MS);

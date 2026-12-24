@@ -51,6 +51,7 @@ import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
 import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
 import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
+import { WORLDBREAKER_CRATER_SEASON_ENTRY } from "./client-changelog-worldbreaker-crater-season.js";
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
@@ -126,4 +127,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CREST_INSIGNIA_ENTRY,
   VOID_LEGION_SOLDIER_ENTRY,
   VOID_LEGION_SET_ENTRY,
+  WORLDBREAKER_CRATER_SEASON_ENTRY,
 ];
