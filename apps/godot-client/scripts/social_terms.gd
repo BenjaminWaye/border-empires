@@ -243,7 +243,8 @@ static func price_why(parts: Variant, hours: int, price: Variant) -> String:
 		mood = " (%s ×%s)" % [ATTITUDES.get(String(parts.get("attitude", "")), ""), str(parts.get("attitudeMultiplier"))]
 	var items := PackedStringArray()
 	if base > 0:
-		items.append("%d %s%s" % [base, BASE_REASON.get(String(parts.get("baseReason", "peace")), "base"), mood])
+		var reason: String = "to close their last front" if parts.get("lastFront", false) else BASE_REASON.get(String(parts.get("baseReason", "peace")), "base")
+		items.append("%d %s%s" % [base, reason, mood])
 	for entry: Array in shown:
 		items.append("+%d %s" % [int(entry[0]), entry[1]])
 	return " Price: %s." % " · ".join(items)

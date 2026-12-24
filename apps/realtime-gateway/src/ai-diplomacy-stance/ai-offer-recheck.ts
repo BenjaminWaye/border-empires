@@ -5,6 +5,7 @@ import { type AllianceFealty, diplomacyTermsAreEmpty, emptyDiplomacyTerms, evalu
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "./ai-diplomacy-evaluation.js";
+import { isOverrun } from "./ai-war-outlook.js";
 import { aiIsLiegeOf, evaluationForFealtySide } from "./ai-fealty-side.js";
 
 /** How far past the agreed coin the AI's price may drift before it withdraws: prices follow live income. */
@@ -58,7 +59,9 @@ export const recheckAiOffer = async (
   // The AI paying for peace prices it off a fast-fading war pace, so its price drifts within minutes.
   // It stands by its own payment while it still counts as losing and can afford it (an
   // unaffordable payment fails as aiCannotPay above); 10% of a payment the player makes is no measure here.
+  // Not when its other fronts have closed since: it doesn't pay to close the last one.
+  const closesLastFront = evaluation.front === "LAST_FRONT" && !isOverrun(evaluation.outlook);
   const aiPaysOnly = playerTerms.ask.gold > 0 && diplomacyTermsAreEmpty({ give: playerTerms.give, ask: { gold: 0 } });
-  if (verdict.reason === "shortfall" && offer.kind === "truce" && !offer.extendsTruce && aiPaysOnly && evaluation.opinion.war.aiLosing) return undefined;
+  if (verdict.reason === "shortfall" && offer.kind === "truce" && !offer.extendsTruce && aiPaysOnly && evaluation.opinion.war.aiLosing && !closesLastFront) return undefined;
   return { reason: `${offer.aiName} withdrew its offer: those terms no longer suit it. Open a new deal to see its price.`, withdraw: true };
 };
