@@ -63,7 +63,7 @@ export type AiDiplomacyContext = AiDiplomacyGrudges & {
   /** Whether the AI is at war with a player: counts its fronts before it turns on a weak neighbour (ai-war-fronts.ts). */
   aiAtWarWith?: (playerId: string) => boolean;
   /** Whether the AI is allied or truced with a player: finds its last open front (ai-last-front.ts). */
-  aiAtPeaceWith?: (playerId: string) => boolean;
+  aiAtPeaceWith: (playerId: string) => boolean;
   /** The requester's tutorial guide is on its truce step: the AI welcomes them with a free truce (ai-guide-truce-welcome.ts). */
   requesterOnGuideTruceStep?: boolean;
   /** Set with requesterOnGuideTruceStep: the requester already made a truce with some AI this season. */

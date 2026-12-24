@@ -98,7 +98,7 @@ rival it can attack.**
   4. A **paid** truce stays available at the 48h `aiWinning` price, from anyone. Attitude,
      temperament and the Chancery upgrade still scale it.
 - The rule never looks at whether the other House is human.
-- Known gaps: rivals across a dock link aren't counted as fronts; a free offer sent earlier
+- Known gaps: rivals and free land across a dock link aren't counted; a free offer sent earlier
   stands until it expires; two last rivals offering in the same moment can both be accepted.
 - Counter for each refusal, by reason. `withheld_last_front` counts every turn an AI holds
   back, so read it as time spent in that state. An AI's own offer counts as `offered` only.
@@ -142,9 +142,9 @@ Changes:
   and 96 less under a Fort (1.5x). A straight border gets a Palisade every other tile. Towns
   and docks are exempt.
 - With FOOD full, relief removes a Palisade (`REMOVE_STRUCTURE`, one at a time) before it
-  switches off a working building. It must have no other owner within 3 tiles and not stand
+  switches off a working building. It must have no other owner within 2 tiles and not stand
   on a town, dock or AFC. This distance rule replaces an earlier "for some hours" timer, so
-  there is no new state to save. On the 2026-12-23 snapshot 230 of 1,047 active Palisades
+  there is no new state to save. On the 2026-12-23 snapshot 311 of 1,047 active Palisades
   qualified.
 - The last free FOOD slot only goes to a Palisade on a town or dock.
 - No new gauges: they need a scan of all owned land on the main thread. Removals show in

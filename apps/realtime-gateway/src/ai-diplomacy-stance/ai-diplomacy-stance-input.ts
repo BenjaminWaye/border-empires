@@ -73,8 +73,8 @@ export const GROWTH_ROOM_TILES = 8;
 /**
  * True when the AI could still grow without fighting another empire: from its
  * own land it can step (8-neighbour, as the frontier planner does), over free
- * LAND inside its own reach border and barbarian ground, to one free town,
- * resource or dock, or over GROWTH_ROOM_TILES of plain ground. Following the
+ * LAND inside its own reach border and barbarian ground, to one town,
+ * resource or dock there, or over GROWTH_ROOM_TILES of plain ground. Following the
  * ground outward keeps a narrow neck with a plain behind it from reading as
  * boxed in, while a stray tile or two still does. False means every way to
  * grow runs through a rival. undefined when no tile carries terrain, or a
@@ -104,7 +104,7 @@ export const hasOtherExpansionInTiles = (tiles: readonly SnapshotTile[], aiPlaye
         // a false "boxed in".
         if (!barbarian && !neighbor.terrain) sawUnknownNeutral = true;
         else if (barbarian || (neighbor.terrain === "LAND" && neighbor.reachOwnerId === aiPlayerId)) {
-          if (!barbarian && (neighbor.townJson || neighbor.resource || neighbor.dockId)) return true;
+          if (neighbor.townJson || neighbor.resource || neighbor.dockId) return true;
           room.add(neighbor);
           if (room.size >= GROWTH_ROOM_TILES) return true;
         }

@@ -89,12 +89,12 @@ describe("recheckAiOffer", () => {
 describe("recheckAiOffer on a truce extension", () => {
   // A losing AI (3 tiles down, fighting a minute ago) offered to pay 50 coin for peace.
   const aiPays = { give: { gold: 50 }, ask: { gold: 0 } };
-  const recheckPaid = (extendsTruce: boolean) =>
+  const recheckPaid = (extendsTruce: boolean, tiles?: PlayerSubscriptionSnapshot["tiles"]) =>
     recheckAiOffer(
       {
-        fetchAiSnapshot: async () => snapshotFor(AI_ID, 1_000, 2),
+        fetchAiSnapshot: async () => ({ ...snapshotFor(AI_ID, 1_000, 2), ...(tiles ? { tiles } : {}) }),
         requesterSnapshot: async () => snapshotFor(HUMAN_ID, 5_000, 1),
-        diplomacyContext: () => context({ tilesTakenFromAi: 3, lastCombatAt: NOW - 60_000 })
+        diplomacyContext: () => ({ ...context({ tilesTakenFromAi: 3, lastCombatAt: NOW - 60_000 }), aiAtPeaceWith: () => false })
       },
       { aiPlayerId: AI_ID, aiName: "Alden Vale", playerId: HUMAN_ID, kind: "truce", durationHours: 12, termsFromAi: aiPays, extendsTruce }
     );
@@ -102,6 +102,11 @@ describe("recheckAiOffer on a truce extension", () => {
   it("stands by paying for a new truce but not for an extension", async () => {
     await expect(recheckPaid(false)).resolves.toBeUndefined();
     await expect(recheckPaid(true)).resolves.toEqual(expect.objectContaining({ withdraw: true }));
+  });
+
+  it("doesn't pay to close its last front when the others have closed since", async () => {
+    const tiles = [{ x: 0, y: 0, ownerId: AI_ID, terrain: "LAND" }, { x: 1, y: 0, ownerId: HUMAN_ID, terrain: "LAND" }] as PlayerSubscriptionSnapshot["tiles"];
+    await expect(recheckPaid(false, tiles)).resolves.toEqual(expect.objectContaining({ withdraw: true }));
   });
 });
 

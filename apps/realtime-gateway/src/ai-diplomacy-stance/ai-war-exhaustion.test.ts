@@ -110,6 +110,10 @@ describe("hasOtherExpansionInTiles", () => {
     ], "ai-1")).toBe(false);
   });
 
+  it("counts a resource Insurgents hold as room", () => {
+    expect(hasOtherExpansionInTiles([...column(1), ...beside(1, { ownerId: "barbarian-1", resource: "FARM" })], "ai-1")).toBe(true);
+  });
+
   it("counts barbarian ground like plain land: a stray tile is not room, a camp is", () => {
     expect(hasOtherExpansionInTiles([...column(1), ...beside(1, { ownerId: "barbarian-1" })], "ai-1")).toBe(false);
     expect(hasOtherExpansionInTiles([...column(GROWTH_ROOM_TILES), ...beside(GROWTH_ROOM_TILES, { ownerId: "barbarian-1" })], "ai-1")).toBe(true);

@@ -13,6 +13,9 @@ describe("trucePriceWhy", () => {
   it("lists what the 12h price is made of", () => {
     expect(trucePriceWhy(parts, 12, 170)).toBe(" Price: 90 at war (Furious ×2) · +40 for 6 tiles you took · +40 for 1 earlier truce.");
   });
+  it("says when the price is for the AI's last front", () => {
+    expect(trucePriceWhy({ ...parts, base: 2880, baseReason: "peace", lastFront: true, attitudeMultiplier: 1, reparations: 0, repeat: 0 }, 12, 2880)).toBe(" Price: 2880 to close their last front.");
+  });
   it("scales to a 24h truce and still adds up to its price", () => {
     expect(trucePriceWhy(parts, 24, 255)).toBe(" Price: 135 at war (Furious ×2) · +60 for 6 tiles you took · +60 for 1 earlier truce.");
   });

@@ -256,6 +256,7 @@ export const aiDiplomacyPricing = (input: {
       parts = {
         base: base + (truce12 - (steps[3] ?? truce12)),
         baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : input.bordersTouch && attackedLately ? "attackedLately" : "peace",
+        ...(lastFront ? { lastFront: true as const } : {}),
         attitude: opinion.attitude,
         attitudeMultiplier,
         tilesTaken: memory.tilesTakenFromAi,

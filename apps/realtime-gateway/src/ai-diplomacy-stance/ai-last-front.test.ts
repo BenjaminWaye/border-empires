@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evaluateAiDiplomacy, type AiDiplomacyContext } from "./ai-diplomacy-evaluation.js";
 import { memory, NOW, HOUR } from "./ai-diplomacy-pricing-test-helpers.js";
 import type { AiDiplomacySnapshot } from "./ai-diplomacy-stance-input.js";
-import { openFronts } from "./ai-last-front.js";
+import { atPeaceLookup, openFronts } from "./ai-last-front.js";
 
 type Tile = PlayerSubscriptionSnapshot["tiles"][number];
 const tile = (x: number, y: number, extra: Partial<Tile> = {}): Tile => ({ x, y, terrain: "LAND", ...extra });
@@ -61,6 +61,7 @@ describe("the AI's last open front", () => {
     const result = evaluate();
     expect(result.front).toBe("LAST_FRONT");
     expect(result.pricing.required.truce12).toBe(FULL_PRICE);
+    expect(result.pricing.truceParts).toMatchObject({ base: FULL_PRICE, lastFront: true });
     expect(result.reason).toContain("only way Alden can still grow");
   });
 
@@ -131,6 +132,13 @@ describe("the AI's last open front", () => {
 
   it("still welcomes a new player on the guide's truce step", () => {
     expect(evaluate({ context: { requesterOnGuideTruceStep: true } }).pricing.required.truce12).toBe(0);
+  });
+});
+
+describe("atPeaceLookup", () => {
+  it("knows bonds of fealty and running truces", () => {
+    const atPeace = atPeaceLookup({ allies: ["friend"], activeTruces: [{ otherPlayerId: "truced" }] });
+    expect(["friend", "truced", "rival"].map(atPeace)).toEqual([true, true, false]);
   });
 });
 
