@@ -62,6 +62,7 @@ const COMMAND_TO_DECISION_CLASS: Partial<Record<CommandEnvelope["type"], Cooldow
   // exception.
   ATTACK: "ATTACK",
   UNCAPTURE_TILE: "FREE_FOOD_SLOT",
+  REMOVE_STRUCTURE: "FREE_FOOD_SLOT",
   SET_CONVERTER_STRUCTURE_ENABLED: "FREE_FOOD_SLOT",
   // Self-mapped tag (not a real DecisionClass) — see file header comment.
   UPGRADE_TOWN_TIER: "UPGRADE_TOWN_TIER"
