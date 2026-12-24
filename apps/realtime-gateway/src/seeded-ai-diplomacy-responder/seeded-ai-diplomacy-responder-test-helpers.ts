@@ -10,6 +10,7 @@ import type { AiDiplomacyContext } from "../ai-diplomacy-stance/ai-diplomacy-eva
 export const NOW = 10_000_000;
 export const quietContext = (overrides: Partial<AiDiplomacyContext["memory"]> = {}, context: Partial<AiDiplomacyContext> = {}): AiDiplomacyContext => ({
   requesterBrokeTruceWithAi: false,
+  aiAtPeaceWith: () => false,
   requesterTruceBreaksWithOthers: 0, requesterBrokeAllianceWithAi: false,
   memory: {
     tilesTakenFromAi: 0,

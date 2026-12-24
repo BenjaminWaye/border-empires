@@ -21,8 +21,8 @@ export type WarExhaustionInput = {
   /** Manpower that payout adds (capped at manpowerCap). */
   nextRefillManpower?: number;
   /**
-   * False when nothing but other empires borders the AI: no reachable neutral
-   * land and no barbarians next to its territory. undefined = unknown.
+   * False when the AI can only grow through other empires
+   * (hasOtherExpansionInTiles). undefined = unknown.
    */
   hasOtherExpansion?: boolean;
 };

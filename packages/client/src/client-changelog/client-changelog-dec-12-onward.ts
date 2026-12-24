@@ -61,6 +61,8 @@ import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
 import { WAYSTATION_LOOKS_ENTRY } from "./client-changelog-waystation-looks.js";
 import { VOID_LEGION_SOLDIER_ENTRY } from "./client-changelog-void-legion-soldier.js";
 import { CREST_INSIGNIA_ENTRY } from "./client-changelog-crest-insignia.js";
+import { AI_LAST_FRONT_ENTRY } from "./client-changelog-ai-last-front.js";
+import { AI_STALE_PALISADES_ENTRY } from "./client-changelog-ai-stale-palisades.js";
 import { VOID_LEGION_SET_ENTRY } from "./client-changelog-void-legion-set.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
@@ -127,5 +129,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CREST_INSIGNIA_ENTRY,
   VOID_LEGION_SOLDIER_ENTRY,
   VOID_LEGION_SET_ENTRY,
+  AI_LAST_FRONT_ENTRY,
+  AI_STALE_PALISADES_ENTRY,
   WORLDBREAKER_CRATER_SEASON_ENTRY,
 ];

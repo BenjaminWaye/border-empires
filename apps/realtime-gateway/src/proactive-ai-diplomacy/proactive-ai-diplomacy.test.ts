@@ -1,5 +1,6 @@
 import { createAiDiplomacyMemory } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
 import { describe, expect, it, vi } from "vitest";
+import { createAiTruceCounters } from "../ai-truce-counters/ai-truce-counters.js";
 import { createSocialState } from "../social-state/social-state.js";
 import { createProactiveAiDiplomacy, aiDiplomacyNeighbors } from "./proactive-ai-diplomacy.js";
 import type { AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-stance-input.js";
@@ -104,6 +105,25 @@ describe("proactive AI diplomacy", () => {
     expect(social.rejectTruce("human", request.id).ok).toBe(true);
     await coordinator.tick();
     expect(social.snapshotForPlayer("human").incomingTruceRequests).toHaveLength(0);
+  });
+  // Regression: boxed-in AIs asked their last open rival for a free truce, and every border went quiet (staging, 2026-12-23).
+  it("doesn't ask its last open rival for peace when outmatched, but does while another front is open", async () => {
+    for (const otherAtPeace of [true, false]) {
+      const { deps, social, snapshots } = setup(900, 0);
+      const land = { terrain: "LAND" as const };
+      snapshots["ai-1"]!.tiles = [{ x: 0, y: 0, ownerId: "ai-1", ...land }, { x: 1, y: 0, ownerId: "human", ...land }, { x: 0, y: 1, ownerId: "other", ...land }];
+      snapshots["ai-1"]!.worldStatus!.leaderboard.selfOverall = { id: "ai-1", tiles: 2, score: 100 };
+      snapshots.human!.worldStatus!.leaderboard.selfOverall = { id: "human", tiles: 1, score: 200 };
+      social.registerPlayer("other", "Other");
+      const truceCounters = createAiTruceCounters();
+      const coordinator = createProactiveAiDiplomacy({ ...deps, truceCounters, fetchSnapshot: async (id) => (id === "other" ? undefined : deps.fetchSnapshot(id)),
+        diplomacyContext: (requester, ai) => ({ ...deps.diplomacyContext(requester, ai), aiAtPeaceWith: (id) => id === "other" && otherAtPeace }) });
+      await coordinator.tick();
+      expect(social.snapshotForPlayer("human").incomingTruceRequests).toHaveLength(otherAtPeace ? 0 : 1);
+      expect(truceCounters.renderPrometheus()).toContain(otherAtPeace
+        ? 'gateway_ai_truce_total{outcome="withheld_last_front",stance="OUTMATCHED",front="LAST_FRONT",counterparty="human"} 1'
+        : 'gateway_ai_truce_total{outcome="offered",stance="OUTMATCHED",front="BOXED_IN",counterparty="human"} 1');
+    }
   });
   it("excludes allies and active truces from offer targets", async () => {
     const { coordinator, social } = setup(10);
