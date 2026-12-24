@@ -4,7 +4,8 @@ import { COSMETIC_ORDER_STATES, type CosmeticConsent, type CosmeticOrderState } 
 
 import { rallyApiOrigin } from "../client-rally-links/client-rally-links.js";
 
-export type ShopOrder = { orderId: string; productId: string; state: CosmeticOrderState; checkoutUrl?: string };
+/** `amountCents`: what the order charges (a partly owned set costs only its missing pieces). */
+export type ShopOrder = { orderId: string; productId: string; state: CosmeticOrderState; amountCents?: number; checkoutUrl?: string };
 export type ShopFailure = { ok: false; code: string; message: string };
 export type ShopResult<T> = ({ ok: true } & T) | ShopFailure;
 
@@ -17,6 +18,7 @@ const parseOrder = (value: unknown): ShopOrder | undefined => {
   if (typeof record.state !== "string" || !(COSMETIC_ORDER_STATES as readonly string[]).includes(record.state)) return undefined;
   return {
     orderId: record.orderId, productId: record.productId, state: record.state as CosmeticOrderState,
+    ...(typeof record.amountCents === "number" && Number.isInteger(record.amountCents) && record.amountCents > 0 ? { amountCents: record.amountCents } : {}),
     ...(typeof record.checkoutUrl === "string" ? { checkoutUrl: record.checkoutUrl } : {})
   };
 };

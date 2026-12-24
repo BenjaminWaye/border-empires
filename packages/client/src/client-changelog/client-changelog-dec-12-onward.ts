@@ -63,6 +63,10 @@ import { CREST_INSIGNIA_ENTRY } from "./client-changelog-crest-insignia.js";
 import { AI_LAST_FRONT_ENTRY } from "./client-changelog-ai-last-front.js";
 import { AI_STALE_PALISADES_ENTRY } from "./client-changelog-ai-stale-palisades.js";
 import { VOID_LEGION_SET_ENTRY } from "./client-changelog-void-legion-set.js";
+import { SHOP_OWNERSHIP_ENTRY } from "./client-changelog-shop-ownership.js";
+import { CREST_BUTTON_FILL_ENTRY } from "./client-changelog-crest-button-fill.js";
+import { CHROME_VANGUARD_WITHDRAWN_ENTRY } from "./client-changelog-chrome-vanguard-withdrawn.js";
+import { COURT_REWORK_ENTRY } from "./client-changelog-court-rework.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -140,4 +144,8 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   VOID_LEGION_SET_ENTRY,
   AI_LAST_FRONT_ENTRY,
   AI_STALE_PALISADES_ENTRY,
+  SHOP_OWNERSHIP_ENTRY,
+  CREST_BUTTON_FILL_ENTRY,
+  CHROME_VANGUARD_WITHDRAWN_ENTRY,
+  COURT_REWORK_ENTRY,
 ];

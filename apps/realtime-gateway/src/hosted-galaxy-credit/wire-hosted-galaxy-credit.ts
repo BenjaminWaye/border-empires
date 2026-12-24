@@ -7,6 +7,7 @@
 import type { CurrentSeasonSummary, SeasonArchiveRow } from "@border-empires/sim-protocol";
 
 import { createHostedCosmeticGrantVerifier, type HostedCosmeticGrantVerifier } from "../account-cosmetics/hosted-cosmetic-grant-route.js";
+import { createHostedCosmeticOwnershipVerifier, type HostedCosmeticOwnershipVerifier } from "../account-cosmetics/hosted-cosmetic-ownership-route.js";
 import type { GatewayAuthBindingStore } from "../auth-binding-store/auth-binding-store.js";
 import { createGalaxyArchiveSource, createHostedArchiveRows } from "./hosted-galaxy-archives.js";
 import { createHostedGalaxyCreditVerifier, type HostedGalaxyCreditRouteDeps } from "./hosted-galaxy-credit-route.js";
@@ -23,6 +24,8 @@ export type HostedGalaxyCreditWiring = {
   route?: Omit<HostedGalaxyCreditRouteDeps, "onEvent">;
   /** Checks the web shop's signed grant instructions with the same key (account-cosmetics/hosted-cosmetic-grant-route.ts). */
   cosmeticGrantVerifier?: HostedCosmeticGrantVerifier;
+  /** And its signed ownership questions, asked before the shop takes payment (account-cosmetics/hosted-cosmetic-ownership-route.ts). */
+  cosmeticOwnershipVerifier?: HostedCosmeticOwnershipVerifier;
 };
 
 export const lastEndedSeasonSequence = (summary: Pick<CurrentSeasonSummary, "status" | "seasonSequence">): number =>
@@ -56,7 +59,8 @@ export const wireHostedGalaxyCredit = async (deps: {
             store,
             lastEndedSeasonSequence: async () => lastEndedSeasonSequence(await deps.getCurrentSeasonSummary())
           },
-          cosmeticGrantVerifier: createHostedCosmeticGrantVerifier(deps.publicKey)
+          cosmeticGrantVerifier: createHostedCosmeticGrantVerifier(deps.publicKey),
+          cosmeticOwnershipVerifier: createHostedCosmeticOwnershipVerifier(deps.publicKey)
         }
       : {})
   };

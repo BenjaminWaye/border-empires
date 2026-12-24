@@ -1,388 +1,308 @@
-/* The Court: the web shop (client-cosmetic-shop-html.ts). A gilded frame, the
-   story with before-and-after pictures, one gold call to action. */
+/* The Court: the web shop's frame (client-cosmetic-shop-panel.ts). The aether-age
+   HUD's look (client-hud-v2.css): flat ink panels with brass keylines, Cinzel
+   headings, Space Mono prices, aether cyan for the Void Legion and gold for the
+   Count. The header stays put; only the body scrolls, on its own, so a phone
+   never gets stuck between the page and the map. */
 
 /* Above the contest lobby (#join-season-overlay, z-index 31), whose roster opens it too. */
 .hosted-sectors-panel.cosmetic-shop-panel {
   z-index: 40;
+  padding: 16px;
+  background: rgba(5, 7, 10, 0.72);
+  pointer-events: auto;
+  backdrop-filter: blur(3px);
 }
 
-.hosted-sectors-card.cosmetic-shop-card {
-  --shop-gold: #d4a73a;
-  --shop-gold-hi: #f3d27a;
+.cosmetic-shop-card {
+  --shop-ink: #0f0d0a;
+  --shop-panel: #14110d;
+  --shop-well: #1a1611;
+  --shop-line: #3a3125;
+  --shop-edge: #5a4828;
+  --shop-gold: #d9b25c;
+  --shop-gold-hi: #f0cf82;
+  --shop-text: #ece2cc;
+  --shop-muted: #a8997c;
+  --shop-cyan: #7fe6ff;
+  --shop-cyan-deep: #3fb6d8;
+  --shop-green: #8fd99a;
+  --shop-red: #e8907f;
+  --shop-display: var(--sp-font-display, "Cinzel", Georgia, serif);
+  --shop-body: var(--sp-font-body, "Spectral", Georgia, serif);
+  --shop-mono: var(--sp-font-mono, "Space Mono", ui-monospace, monospace);
+  position: relative;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  touch-action: pan-y;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 22px 22px 18px;
-  border: 1px solid var(--shop-gold);
+  width: min(1040px, 100%);
+  height: min(880px, calc(100dvh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--shop-edge);
+  border-radius: 10px;
   background:
-    radial-gradient(ellipse 120% 60% at 50% 0%, rgba(212, 167, 58, 0.18), transparent 70%),
-    var(--sp-panel-bg);
-  box-shadow:
-    inset 0 0 0 3px rgba(0, 0, 0, 0.35),
-    inset 0 0 0 4px rgba(212, 167, 58, 0.35),
-    0 18px 48px rgba(0, 0, 0, 0.55);
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(217, 178, 92, 0.1), transparent 70%),
+    linear-gradient(180deg, #17130e, var(--shop-ink));
+  box-shadow: inset 0 1px 0 rgba(240, 207, 130, 0.12), 0 24px 64px rgba(0, 0, 0, 0.6);
+  color: var(--shop-text);
+  font-family: var(--shop-body);
+  pointer-events: auto;
+}
+
+.cosmetic-shop-card:focus { outline: none; }
+
+.cosmetic-shop-card *,
+.cosmetic-shop-card *::before,
+.cosmetic-shop-card *::after { box-sizing: border-box; }
+
+.cosmetic-shop-card .shop-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 12px 22px;
+  border-bottom: 1px solid var(--shop-line);
+  background: rgba(15, 13, 10, 0.86);
 }
 
 .cosmetic-shop-card .shop-title {
   margin: 0;
-  color: var(--sp-parchment-muted);
-  font-size: 12px;
-  font-variant: small-caps;
-  letter-spacing: 0.18em;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-hero {
-  margin: 6px 0 14px;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-headline {
-  margin: 4px 0;
   color: var(--shop-gold-hi);
-  font-family: var(--sp-font-display);
-  font-size: 30px;
-  line-height: 1.1;
-  text-shadow: 0 0 18px rgba(212, 167, 58, 0.45);
+  font-family: var(--shop-display);
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.cosmetic-shop-card .shop-subhead {
-  margin: 0;
-  color: var(--sp-parchment-300);
-  font-style: italic;
+.cosmetic-shop-card .shop-tagline {
+  margin: 2px 0 0;
+  color: var(--shop-muted);
+  font-size: 13px;
 }
 
-.cosmetic-shop-card .shop-hero::after {
-  content: "";
-  display: block;
-  width: 60%;
-  height: 1px;
-  margin: 14px auto 0;
-  background: linear-gradient(90deg, transparent, var(--shop-gold), transparent);
+.cosmetic-shop-card .shop-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--shop-line);
+  border-radius: 8px;
+  background: var(--shop-well);
+  color: var(--shop-text);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.cosmetic-shop-card .shop-lede {
-  margin: 0 0 16px;
-  font-size: 16px;
-  text-align: center;
+.cosmetic-shop-card .shop-close:hover { border-color: var(--shop-gold); }
+
+.cosmetic-shop-card .shop-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
-.cosmetic-shop-card .shop-feature {
+.cosmetic-shop-card .shop-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
-  margin-bottom: 16px;
+  gap: 22px;
+  padding: 20px 22px 28px;
 }
 
-.cosmetic-shop-card .shop-feature.is-flipped > :first-child {
-  order: 2;
-}
-
-.cosmetic-shop-card .shop-feature h4 {
-  margin: 0 0 4px;
-  color: var(--shop-gold-hi);
-  font-family: var(--sp-font-display);
-  font-size: 18px;
-}
-
-.cosmetic-shop-card .shop-feature p {
+/* Words shared by every page. */
+.cosmetic-shop-card .shop-eyebrow {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  color: var(--shop-cyan);
+  font-family: var(--shop-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-.cosmetic-shop-card .shop-compare {
+.cosmetic-shop-card .shop-eyebrow.is-gold { color: var(--shop-gold); }
+
+.cosmetic-shop-card .shop-fineprint {
+  margin: 0;
+  color: var(--shop-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cosmetic-shop-card .shop-terms-link { color: var(--shop-gold-hi); }
+
+.cosmetic-shop-card .shop-banner {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(127, 230, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(127, 230, 255, 0.08);
+  color: var(--shop-text);
+  font-size: 14px;
+}
+
+/* State pills: price, owned, arriving, open checkout, soon. */
+.cosmetic-shop-card .shop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  color: var(--shop-text);
+  font: 700 12px/18px var(--shop-mono);
+  white-space: nowrap;
+}
+
+.cosmetic-shop-card .shop-pill.is-price { border-color: var(--shop-gold); color: var(--shop-gold-hi); }
+.cosmetic-shop-card .shop-pill.is-owned { border-color: rgba(143, 217, 154, 0.6); background: rgba(143, 217, 154, 0.1); color: var(--shop-green); }
+.cosmetic-shop-card .shop-pill.is-arriving,
+.cosmetic-shop-card .shop-pill.is-open { border-color: var(--shop-cyan-deep); color: var(--shop-cyan); }
+.cosmetic-shop-card .shop-pill.is-soon { color: var(--shop-muted); }
+.cosmetic-shop-card .shop-pill-was { color: var(--shop-muted); font-weight: 400; }
+
+/* Buttons: one main action per place. */
+.cosmetic-shop-card .shop-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 1px solid var(--shop-gold-hi);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f0cf82, #c99a3c 60%, #a87a26);
+  color: #1f1404;
+  font-family: var(--shop-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(217, 178, 92, 0.22);
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.cosmetic-shop-card .shop-cta:hover:not(:disabled) { filter: brightness(1.08); }
+.cosmetic-shop-card .shop-cta:active:not(:disabled) { transform: translateY(1px); }
+.cosmetic-shop-card .shop-cta:disabled { cursor: progress; filter: saturate(0.6) brightness(0.85); }
+
+.cosmetic-shop-card .shop-cta.is-cyan {
+  border-color: var(--shop-cyan);
+  background: linear-gradient(180deg, #17303a, #0a161c);
+  color: #e8fbff;
+  box-shadow: inset 0 0 14px rgba(127, 230, 255, 0.22), 0 0 18px rgba(127, 230, 255, 0.18);
+}
+
+.cosmetic-shop-card .shop-cta.is-quiet {
+  border-color: var(--shop-line);
+  background: var(--shop-well);
+  color: var(--shop-text);
+  box-shadow: none;
+}
+
+.cosmetic-shop-card :is(button, a, input):focus-visible {
+  outline: 2px solid var(--shop-cyan);
+  outline-offset: 2px;
+}
+
+/* A picture: a still (or a crest) in a lit frame; a live 3D picture covers it once drawn. */
+.cosmetic-shop-card .shop-art {
+  position: relative;
+  display: grid;
+  place-items: center;
   margin: 0;
   overflow: hidden;
-  border: 1px solid rgba(212, 167, 58, 0.55);
-  border-radius: 6px;
-  background: #0d150d;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--shop-line);
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 72%, rgba(127, 230, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #101820, #090c10);
 }
 
-.cosmetic-shop-card .shop-compare img {
+.cosmetic-shop-card .shop-art-still {
   display: block;
   width: 100%;
-  max-height: 280px;
-  object-fit: cover;
+  height: 100%;
+  padding: 8%;
+  object-fit: contain;
 }
 
-.cosmetic-shop-card .shop-compare figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  background: rgba(0, 0, 0, 0.55);
-  color: var(--sp-parchment-muted);
-  font-size: 11px;
+.cosmetic-shop-card .shop-art.is-crest {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.06), transparent 65%), linear-gradient(180deg, #121821, #0a0d12);
 }
 
-.cosmetic-shop-card .shop-compare figcaption .is-paid {
-  color: var(--shop-gold-hi);
-}
+.cosmetic-shop-card .shop-art-crest { display: block; width: 58%; aspect-ratio: 1; }
+.cosmetic-shop-card .shop-art-crest > svg { display: block; width: 100%; height: 100%; }
 
-/* A live 3D picture takes the still picture's place once it draws. */
-.cosmetic-shop-card .shop-compare[data-shop-live] {
-  position: relative;
-}
-
-.cosmetic-shop-card .shop-compare.is-live {
-  height: 260px;
-  background: radial-gradient(ellipse at 50% 80%, rgba(212, 167, 58, 0.16), rgba(0, 0, 0, 0.35) 70%);
-}
-
-.cosmetic-shop-card .shop-compare.is-live img {
-  display: none;
-}
-
-.cosmetic-shop-card .shop-stage-live {
+.cosmetic-shop-card .shop-art .shop-stage-live {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.cosmetic-shop-card .shop-compare.is-live figcaption {
-  position: absolute;
-  inset: auto 0 0;
-}
+.cosmetic-shop-card .shop-art.is-live .shop-art-still { visibility: hidden; }
 
-.cosmetic-shop-card .shop-roster {
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px solid rgba(212, 167, 58, 0.55);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.35);
-  list-style: none;
-  font-size: 15px;
-}
-
-.cosmetic-shop-card .shop-roster li {
-  padding: 7px 4px;
-  border-bottom: 1px solid rgba(242, 232, 211, 0.12);
-  color: var(--sp-parchment-muted);
-}
-
-.cosmetic-shop-card .shop-roster li:last-child {
-  border-bottom: 0;
-}
-
-.cosmetic-shop-card .shop-roster li.is-you {
-  color: var(--sp-parchment-100);
-  font-weight: 600;
-}
-
-/* The one action stays on screen while the story scrolls under it. */
-.cosmetic-shop-card .shop-footer {
-  position: sticky;
-  bottom: -18px;
-  margin: 0 -22px -18px;
-  padding: 12px 22px 14px;
-  border-top: 1px solid rgba(212, 167, 58, 0.35);
-  background: linear-gradient(180deg, rgba(26, 20, 13, 0.94), rgba(20, 16, 10, 0.99));
-}
-
-.cosmetic-shop-card .shop-done {
-  display: grid;
-  gap: 14px;
-}
-
-.cosmetic-shop-card .shop-error-state {
-  display: grid;
-  gap: 12px;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-skeleton {
-  display: grid;
-  gap: 12px;
-}
-
+/* Loading: placeholder cards in the shelves' shape. */
+.cosmetic-shop-card .shop-skeleton { display: grid; gap: 16px; }
+.cosmetic-shop-card .shop-skeleton > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .cosmetic-shop-card .shop-skeleton span {
   display: block;
-  height: 14px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(242, 232, 211, 0.06), rgba(242, 232, 211, 0.14), rgba(242, 232, 211, 0.06));
+  height: 220px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(236, 226, 204, 0.04), rgba(236, 226, 204, 0.1), rgba(236, 226, 204, 0.04));
   background-size: 200% 100%;
   animation: shop-skeleton-sweep 1.4s linear infinite;
 }
+.cosmetic-shop-card .shop-skeleton .is-hero { height: 300px; }
+.cosmetic-shop-card .shop-skeleton .is-wide { height: 140px; }
 
-.cosmetic-shop-card .shop-skeleton .is-head {
-  width: 60%;
-  height: 30px;
-  margin: 0 auto;
+@keyframes shop-skeleton-sweep { to { background-position: -200% 0; } }
+
+/* Could not load: what happened and one way forward. */
+.cosmetic-shop-card .shop-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 48px auto;
+  text-align: center;
 }
 
-.cosmetic-shop-card .shop-skeleton .is-picture {
-  height: 140px;
+.cosmetic-shop-card .shop-empty p { margin: 0 0 6px; color: var(--shop-muted); }
+
+.cosmetic-shop-card .shop-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--shop-red);
+  border-radius: 50%;
+  color: var(--shop-red);
+  font: 700 26px/1 var(--shop-mono);
 }
 
-@keyframes shop-skeleton-sweep {
-  to { background-position: -200% 0; }
+/* Phones: the Court takes the whole screen, inside the safe area. */
+@media (max-width: 640px) {
+  .hosted-sectors-panel.cosmetic-shop-panel { padding: 0; }
+
+  .cosmetic-shop-card {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .cosmetic-shop-card .shop-top { padding: 10px 10px 10px 16px; }
+  .cosmetic-shop-card .shop-title { font-size: 17px; }
+  .cosmetic-shop-card .shop-body { gap: 18px; padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cosmetic-shop-card .shop-skeleton span {
-    animation: none;
-  }
+  .cosmetic-shop-card .shop-skeleton span { animation: none; }
+  .cosmetic-shop-card .shop-cta { transition: none; }
 }
-
-/* Keyboard focus: a parchment ring that shows on the gold button too. */
-.cosmetic-shop-card :is(button, a, input):focus-visible {
-  outline: 2px solid var(--sp-parchment-100);
-  outline-offset: 2px;
-}
-
-.cosmetic-shop-card .shop-promise {
-  margin: 4px 0 14px;
-  color: var(--sp-parchment-300);
-  font-style: italic;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-cta {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  padding: 12px 16px;
-  border: 1px solid var(--shop-gold-hi);
-  border-radius: 6px;
-  background: linear-gradient(180deg, #f3d27a, #c08a24 55%, #9a6a16);
-  color: #241604;
-  font-family: var(--sp-font-display);
-  font-size: 18px;
-  cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(212, 167, 58, 0.3);
-}
-
-.cosmetic-shop-card .shop-cta:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-.cosmetic-shop-card .shop-cta:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.cosmetic-shop-card .shop-facts {
-  margin: 8px 0 0;
-  color: var(--sp-parchment-muted);
-  font-size: 11px;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-confirm {
-  display: grid;
-  gap: 10px;
-}
-
-.cosmetic-shop-card .shop-confirm .shop-headline {
-  font-size: 24px;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-back {
-  justify-self: start;
-  min-height: 44px;
-  padding: 4px 8px 4px 0;
-  border: 0;
-  background: none;
-  color: var(--shop-gold);
-  cursor: pointer;
-}
-
-.cosmetic-shop-card .shop-summary {
-  margin: 0;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-confirm-price {
-  margin: 0;
-  color: var(--shop-gold-hi);
-  font-family: var(--sp-font-display);
-  font-size: 22px;
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-consent {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 13px;
-}
-
-.cosmetic-shop-card .shop-terms-link {
-  color: var(--shop-gold-hi);
-}
-
-.cosmetic-shop-card .shop-status {
-  margin: 0;
-  color: var(--shop-gold-hi);
-  text-align: center;
-}
-
-.cosmetic-shop-card .shop-notice {
-  margin: 0 0 12px;
-}
-
-.cosmetic-shop-card .shop-error {
-  margin: 0;
-  color: var(--sp-ember-400);
-}
-
-@media (max-width: 520px) {
-  .cosmetic-shop-card .shop-feature {
-    grid-template-columns: 1fr;
-  }
-
-  .cosmetic-shop-card .shop-feature.is-flipped > :first-child {
-    order: 0;
-  }
-
-  .cosmetic-shop-card .shop-headline {
-    font-size: 26px;
-  }
-}
-
-/* House crests (client-cosmetic-shop-crests.ts): a gallery of paid crests as
-   insignia in the House colour, on flat tiles with 1px keylines, aether-cyan
-   corner ticks, tracked-caps names and a monospace price pill. */
-.shop-crests { display: grid; gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #1f2b38; }
-.shop-crest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
-.shop-crest {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 14px 6px 12px;
-  border: 1px solid #223142;
-  border-radius: 0;
-  background: #0d141c;
-  color: #dce6f0;
-  font: inherit;
-}
-.shop-crest::before,
-.shop-crest::after { content: ""; position: absolute; width: 9px; height: 9px; border: solid #7fe6ff; pointer-events: none; }
-.shop-crest::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
-.shop-crest::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
-button.shop-crest { cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
-button.shop-crest:hover, button.shop-crest:focus-visible { border-color: #7fe6ff; background: #111c27; }
-.shop-crest.is-owned { border-color: #7fe6ff; }
-.shop-crest-emblem { display: grid; place-items: center; width: 60px; height: 60px; }
-.shop-crest-emblem.is-large { width: 120px; height: 120px; }
-.shop-crest-name { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
-.shop-crest-badge {
-  padding: 1px 8px;
-  border: 1px solid #7fe6ff;
-  color: #7fe6ff;
-  font: 500 11px/16px ui-monospace, "JetBrains Mono", Menlo, monospace;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.shop-crest-badge.is-price { background: #7fe6ff; color: #0b0f14; }
-.shop-crest-badge.is-owned { background: transparent; }
-.shop-crest-hero { display: grid; place-items: center; gap: 10px; padding: 8px 0 4px; }
-.shop-crest-motion { margin: 0; max-width: 32ch; text-align: center; color: #93a4b6; }

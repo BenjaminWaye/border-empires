@@ -37,13 +37,6 @@ export const WAYSTATION_LOOK_COSMETICS = [
     waystationDrop: true,
     label: "Void plate",
     description: "House ancillaries as Void Legion troopers: matte black plate, aether-cyan visor and lights, energy rifles."
-  },
-  {
-    id: "ancillaries-chrome",
-    slot: "ancillaries",
-    waystationDrop: true,
-    label: "Chrome vanguard",
-    description: "House ancillaries in polished chrome plate."
   }
 ] as const;
 
@@ -56,6 +49,5 @@ const lookProduct = <Id extends LookId>(id: Id, name: string) =>
 export const WAYSTATION_LOOK_PRODUCTS = [
   lookProduct("flag-aether-circuit", "Aether circuit standard"),
   lookProduct("flag-warp-chevron", "Warp chevron standard"),
-  lookProduct("ancillaries-void-plate", "Void plate ancillaries"),
-  lookProduct("ancillaries-chrome", "Chrome vanguard ancillaries")
+  lookProduct("ancillaries-void-plate", "Void plate ancillaries")
 ] as const;

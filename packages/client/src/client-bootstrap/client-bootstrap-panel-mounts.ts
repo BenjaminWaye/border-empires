@@ -10,6 +10,7 @@ import { hostedSectorsEnabled, safeSessionStorage, signedInWithAccount } from ".
 import { mountHostedSectorsPanel } from "../client-hosted-sectors/client-hosted-sectors-mount.js";
 import { createShopApi } from "../client-cosmetic-shop/client-cosmetic-shop-api.js";
 import { mountCosmeticShopPanel, webShopEnabled } from "../client-cosmetic-shop/client-cosmetic-shop-panel.js";
+import { setProfileEditOpen } from "../client-hud/client-hud-profile-edit-overlay.js";
 import { mountSectorMapOverlay } from "../client-sector-map/client-sector-map-overlay.js";
 import { mountSectorMapLauncher } from "../client-sector-map/client-sector-map-launcher.js";
 import { canFundSectors, loadSectorList, registerOpenSectorListSource } from "../client-sector-list/client-sector-list-loader.js";
@@ -54,6 +55,11 @@ export const mountBootstrapSidePanels = (deps: { state: ClientState; firebaseAut
       openLooks: () => {
         state.activePanel = "settings";
         state.settingsSubPage = "account";
+        renderHud();
+      },
+      // A crest is worn from the Edit Name, Colour & Crest dialog (client-hud-v2-profile-crest.ts).
+      openCrest: () => {
+        setProfileEditOpen(true);
         renderHud();
       },
       navigate: (url) => window.location.assign(url),
