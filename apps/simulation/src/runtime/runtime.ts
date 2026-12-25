@@ -2955,7 +2955,7 @@ export class SimulationRuntime {
   private resolveLock(lock: LockRecord): void {
     this.deltaBuffer.begin();
     try { this.unsettleEncirclement.scope([lock.playerId], lock.commandId, () => resolveLockImpl(this.lockResolutionContext(), lock)); }
-    finally { this.deltaBuffer.flush(lock.commandId, lock.playerId, (e: SimulationEvent) => this.emitEvent(e)); }
+    finally { this.deltaBuffer.flush(lock.commandId, lock.playerId, (e: SimulationEvent) => this.emitEvent(e)); this.flushReachUpdatesForCommand(`reach-update:resolved:${lock.commandId}`); } // resolves on a timer: without this, reach moved by a capture waits for the next command from anyone
   }
 
   private applyEncirclementForExpand(targetKey: string, playerId: string, commandId: string, options?: { bfsCap?: number }): void { applyEncirclementForExpandImpl(this.encirclementApplicationContext(), targetKey, playerId, commandId, options); }

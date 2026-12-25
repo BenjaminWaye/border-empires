@@ -1,3 +1,5 @@
+import { TINY_FORTS_ENTRY } from "./client-changelog-tiny-forts.js";
+import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
 import { DEC_12_ONWARD_CHANGELOG } from "./client-changelog-dec-12-onward.js";
 import { COASTAL_LANDINGS_ENTRY } from "./client-changelog-coastal-landings.js";
@@ -482,18 +484,9 @@ const ALL_CLIENT_CHANGELOG_ENTRIES: ClientChangelogEntry[] = [
   { ...CHRONICLE_SHOW_ON_MAP_ENTRY, createdAt: 1795900882072, },
   ...NOV_29_ONWARD_CHANGELOG,
   ...DEC_12_ONWARD_CHANGELOG,
-  {
-    createdAt: 1798032282646,
-    introducedIn: "2026.12.23",
-    title: "Tiny forts mark garrisoned land",
-    why: "You can see where defenders are stationed even on open ground.",
-    changes: [
-      "Defenders run out of a tiny fort when attacked. On hills they take the highest ground.",
-      "The flag flies your House colour and crest. Houses without a crest use gold chevrons.",
-      "Building on the tile replaces the marker. It grants no extra defense."
-    ]
-  },
+  TINY_FORTS_ENTRY,
   MARCH_APPROVAL_ENTRY,
+  CAPTURED_BEACON_REACH_ENTRY,
 ];
 
 export const CLIENT_CHANGELOG_ENTRIES = recentClientChangelogEntries(ALL_CLIENT_CHANGELOG_ENTRIES);

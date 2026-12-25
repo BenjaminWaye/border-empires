@@ -12,6 +12,16 @@ export type DistrictDeltaInput = Pick<SimulationTileWireDelta, "x" | "y"> & {
   [K in Exclude<keyof SimulationTileWireDelta, "x" | "y">]?: SimulationTileWireDelta[K] | undefined;
 };
 
+// Scalar fields whose own-property presence with an undefined value is an explicit clear. Dropping the key turns
+// the clear into "unchanged" for whoever merges the delta: the simulation's cached login snapshot
+// (subscription-snapshot-cache.ts) then served a rival's vanished reach on every reload, and the fields that are
+// `optional` in simulation.proto never cleared on the client either. `resource` is left out because
+// tile-delta-visibility-filter.ts also blanks it to hide it; a real clear is sent as "" (withResourceCleared).
+const CLEARABLE_SCALAR_FIELDS = [
+  "ownerId", "ownershipState", "reachOwnerId", "frontierDecayAt", "frontierDecayKind", "breachShockUntil",
+  "captureHoldUntil", "warScarLevel", "warScarUntil", "razedWreckUntil", "razedWreck", "campId"
+] as const satisfies readonly (keyof SimulationTileWireDelta)[];
+
 const normalizeDelta = (input: DistrictDeltaInput): SimulationTileWireDelta => {
   const out: SimulationTileWireDelta = { x: input.x, y: input.y };
   const copy = <K extends keyof SimulationTileWireDelta>(key: K): void => {
@@ -19,11 +29,9 @@ const normalizeDelta = (input: DistrictDeltaInput): SimulationTileWireDelta => {
     if (value !== undefined) out[key] = value as Exclude<SimulationTileWireDelta[K], undefined>;
   };
   for (const key of Object.keys(input) as Array<keyof SimulationTileWireDelta>) copy(key);
-  // Undefined overlay/ownership fields are explicit clears, unlike absent
-  // optional scalar data. Preserve their own-property presence on sparse wire.
+  // Preserve the own-property presence of explicit clears on the sparse wire.
   for (const { camel } of TILE_OVERLAY_WIRE_FIELDS) if (camel in input) out[camel] = input[camel];
-  if ("ownerId" in input) out.ownerId = input.ownerId;
-  if ("ownershipState" in input) out.ownershipState = input.ownershipState;
+  for (const field of CLEARABLE_SCALAR_FIELDS) if (field in input && input[field] === undefined) out[field] = undefined;
   return out;
 };
 
