@@ -72,8 +72,11 @@ export const syncWaypointsOnInit = (state: OrderState, serverQueue: readonly Ser
       if (attackApproval) waypoint.attackApproval = attackApproval;
       continue;
     }
-    if (serverQueue && !entry && waypoint.attackApproval) waypoint.attackApproval = { ...waypoint.attackApproval, remaining: 0 };
+    // The server leaves the queue out when it is empty, so no queue means no entry.
+    if (!entry && waypoint.attackApproval) waypoint.attackApproval = { ...waypoint.attackApproval, remaining: 0 };
     send?.(waypointEnqueueFor(waypoint, state));
   }
+  // Or a reload would bring the old count back.
+  if (state.waypoint.length > 0) persistWaypointQueueForPlayer(state.me, state.waypoint);
   dropUncoveredAttackOrders(state);
 };

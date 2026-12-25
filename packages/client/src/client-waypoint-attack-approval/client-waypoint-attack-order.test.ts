@@ -9,7 +9,7 @@ import { moveWaypointToFront } from "../client-queue-reorder/client-queue-reorde
 import { topUpFromWaypoint } from "../client-queue-logic/client-queue-logic.js";
 import { createInitialState, type ClientState, type ClientWaypoint } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { waypointEnqueueFor } from "../client-waypoint-planner/client-waypoint-persistence.js";
+import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, waypointEnqueueFor } from "../client-waypoint-planner/client-waypoint-persistence.js";
 import { noteWaypointAttackAccepted, syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -126,9 +126,17 @@ describe("the approval across a dropped connection", () => {
   });
 
   it("asks again for a march the server no longer has", () => {
-    const state = world(march(13, 10));
-    syncWaypointsOnInit(state, [], send);
-    expect(state.waypoint[0]!.attackApproval!.remaining).toBe(0);
+    // The server leaves an empty queue out of the INIT.
+    for (const queue of [undefined, []]) {
+      const state = world(march(13, 10));
+      persistWaypointQueueForPlayer("me", state.waypoint);
+      syncWaypointsOnInit(state, queue, send);
+      expect(state.waypoint[0]!.attackApproval!.remaining).toBe(0);
+      // And a reload does not bring the yes back.
+      const next = world();
+      next.waypoint = restorePersistedWaypointQueueForPlayer("me", { state: next, keyFor });
+      expect(next.waypoint[0]!.attackApproval!.remaining).toBe(0);
+    }
   });
 
   it("holds a company that arrives while we are offline", () => {
