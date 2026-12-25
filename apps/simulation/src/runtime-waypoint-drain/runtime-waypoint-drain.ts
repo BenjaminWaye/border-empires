@@ -146,6 +146,12 @@ const drainPlanEntry = (
     entry.cursor = cursor + 1;
     return "advance";
   }
+  // The player approved an attack on the House that held this land when they said yes. Another one there now needs a new
+  // yes, which only the client can ask for: stall, so it re-plans on reconnect.
+  if (step.action === "ATTACK" && step.ownerId !== undefined && stepTargetTile?.ownerId !== step.ownerId) {
+    entry.stalled = true;
+    return "dispatched";
+  }
   // Defense-in-depth alongside the hasActiveLockForPlayer gate in
   // tryDrainWaypointQueue: a step's origin can still be an in-flight
   // EXPAND/ATTACK's target (still owned by nobody, or its previous owner)

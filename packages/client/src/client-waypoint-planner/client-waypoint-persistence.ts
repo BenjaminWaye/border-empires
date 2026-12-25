@@ -1,4 +1,4 @@
-import { approvalToSave, approvedSteps, parseWaypointAttackApproval, type WaypointAttackApproval } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { approvalAfterServerReplay, approvalToSave, approvedWireSteps, parseWaypointAttackApproval, type WaypointAttackApproval } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floor.js";
 import {
   COMBAT_LOCK_MS,
@@ -7,7 +7,6 @@ import {
   FRONTIER_CLAIM_COST,
   FRONTIER_CLAIM_MS,
   WAYPOINT_MAX_WIRE_STEPS,
-  wireStepsForPlan,
   type WaypointPlan,
   type WaypointStep,
   type WaypointWireStep
@@ -188,6 +187,15 @@ export const waypointCancelWirePayload = (target: { x: number; y: number }): Rec
 
 export const waypointCancelAllWirePayload = (): Record<string, unknown> => ({ type: "WAYPOINT_CANCEL_ALL" });
 
+/** The enqueue for a queued waypoint as it stands: every sender goes through here, so the server only ever gets approved attacks. */
+export const waypointEnqueueFor = (waypoint: ClientWaypoint, state: Pick<ClientState, "tiles" | "me">): Record<string, unknown> =>
+  waypointEnqueueWirePayload(waypoint.target, waypoint.trackBarbarian, {
+    ...(waypoint.planId ? { planId: waypoint.planId } : {}),
+    ...(waypoint.plannedAt !== undefined ? { plannedAt: waypoint.plannedAt } : {}),
+    steps: approvedWireSteps(waypoint, state),
+    ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {})
+  });
+
 /**
  * Re-sync the full server-durable waypoint queue to match state.waypoint's
  * current order: cancel everything server-side, then re-enqueue each target
@@ -198,20 +206,13 @@ export const waypointCancelAllWirePayload = (): Record<string, unknown> => ({ ty
  * actions, not a per-tick hot path.
  */
 export const syncWaypointQueueToServer = (
-  state: Pick<ClientState, "waypoint">,
+  state: Pick<ClientState, "waypoint" | "tiles" | "me">,
   sendGameMessage: ((payload: unknown) => boolean) | undefined
 ): void => {
   if (!sendGameMessage) return;
   sendGameMessage(waypointCancelAllWirePayload());
   for (const waypoint of state.waypoint.slice(0, WAYPOINT_QUEUE_CLIENT_CAP)) {
-    sendGameMessage(
-      waypointEnqueueWirePayload(waypoint.target, waypoint.trackBarbarian, {
-        ...(waypoint.planId ? { planId: waypoint.planId } : {}),
-        ...(waypoint.plannedAt !== undefined ? { plannedAt: waypoint.plannedAt } : {}),
-        steps: waypoint.plan.reachable ? wireStepsForPlan(approvedSteps(waypoint, waypoint.plan.steps ?? [])) : [],
-        ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {})
-      })
-    );
+    sendGameMessage(waypointEnqueueFor(waypoint, state));
   }
 };
 
@@ -313,10 +314,9 @@ export const restorePersistedWaypointQueueForPlayer = (
     // legacy target-only entry, or a session-only (not server-known) one.
     const serverEntry = entry.serverEntry;
     const resumedPlan = serverEntry && !serverEntry.stalled ? planFromServerSteps(serverEntry, deps) : undefined;
-    // The server only holds ATTACK steps the player approved when queuing (the enqueue follows the prompt).
-    // This tab's own record knows whose land; without it the approval is the attacks left in the server's steps.
-    const attackApproval = sessionApprovals.get(sessionKeyFor(entry.target.x, entry.target.y))
-      ?? (resumedPlan && resumedPlan.attackCount > 0 ? { remaining: resumedPlan.attackCount } : undefined);
+    // This tab's own record of what was approved, less what the server fought meanwhile; on another device, the server's.
+    const saved = sessionApprovals.get(sessionKeyFor(entry.target.x, entry.target.y));
+    const attackApproval = serverEntry ? approvalAfterServerReplay(saved, serverEntry, { tiles: deps.state.tiles, me: playerId }) : saved;
     restored.push({
       target: entry.target,
       plan: resumedPlan ?? planWaypoint(entry.target, { state: deps.state, keyFor: deps.keyFor, isInReach }),

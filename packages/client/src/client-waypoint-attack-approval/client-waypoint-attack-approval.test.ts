@@ -3,12 +3,14 @@
 // attack the re-planned route came up with: 12, against a House that had taken the land since.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WaypointWireStep } from "@border-empires/shared";
+import { enqueueRelayBeaconFrontierWaypoint } from "../client-adjacent-expand-claim/client-adjacent-expand-claim.js";
 import { selectBarButtons } from "../client-hud-v2/client-hud-v2-action-bar.js";
 import { topUpFromWaypoint } from "../client-queue-logic/client-queue-logic.js";
 import { createInitialState, type ClientState } from "../client-state/client-state.js";
 import type { Tile, TileMenuView } from "../client-types.js";
 import { handleWaypointAction } from "../client-waypoint-action-handlers.js";
 import { injectWaypointActions } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
+import { syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
 import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, syncWaypointQueueToServer } from "../client-waypoint-planner/client-waypoint-persistence.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -150,5 +152,131 @@ describe("the approval across a reload", () => {
     syncWaypointQueueToServer(state, send);
     const steps = send.mock.calls.flatMap(([payload]) => (payload as { steps?: WaypointWireStep[] }).steps ?? []);
     expect(steps.some((step) => step.action === "ATTACK")).toBe(false);
+  });
+});
+
+const muster = (state: ClientState): void => void state.pendingMusterAttacks.push({ targetX: 11, targetY: 10, fromX: 10, fromY: 10, musterTileKey: "10,10" } as never);
+const tick = (state: ClientState, times: number, send?: (payload: unknown) => boolean): void => { for (let i = 0; i < times; i += 1) topUpFromWaypoint(state, keyFor, noop, send); };
+type Enqueue = { type: string; steps?: WaypointWireStep[]; plannedAt?: number };
+const attackSteps = (payload: unknown): WaypointWireStep[] => ((payload as Enqueue).steps ?? []).filter((step) => step.action === "ATTACK");
+
+// Review of PR 3383: the yes has to hold on every path to a fight, not only the plain online one.
+describe("the approval through a slow or lost attack", () => {
+  it("offers Approve when the same tile is beaten back and needs another attack", () => {
+    const state = approved();
+    tick(state, 1);
+    drain(state);
+    tick(state, 8);
+    expect(drain(state)).toEqual([]);
+    expect(state.waypoint[0]!.pausedForAttack).toBe(true);
+  });
+
+  it("attacks the same tile again while the approval covers a second attack", () => {
+    const state = approved();
+    state.waypoint[0]!.attackApproval = { remaining: 2, ownerIds: ["ai-3"] };
+    tick(state, 1);
+    drain(state);
+    tick(state, 8);
+    expect(drain(state)).toEqual(["11,10"]);
+  });
+
+  it("keeps the attack approved, and never sends it twice, while its flag fills", () => {
+    const state = approved();
+    tick(state, 1);
+    drain(state);
+    muster(state);
+    tick(state, 20);
+    expect(drain(state)).toEqual([]);
+    expect(state.waypoint[0]).toMatchObject({ attackUnsettled: true, plan: { reachable: true } });
+    expect(state.waypoint[0]!.pausedForAttack).toBeFalsy();
+  });
+
+  it("lets the expansions behind a waiting march go first", () => {
+    const state = approved();
+    setOwner(state, 11, "ai-7");
+    state.tiles.set("9,9", { x: 9, y: 9, terrain: "LAND" } as Tile);
+    state.serverReach = new Set([...state.serverReach!, "9,9"]);
+    state.waypoint.push({ target: { x: 9, y: 9 }, plan: state.waypoint[0]!.plan });
+    tick(state, 2);
+    expect(drain(state)).toEqual(["9,9"]);
+    expect(state.waypoint.find((entry) => entry.target.x === 13)!.pausedForAttack).toBe(true);
+  });
+});
+
+describe("the House the yes named", () => {
+  it("asks again when another House takes the land while the question is open", () => {
+    const state = corridor();
+    act(state, "expand_here");
+    setOwner(state, 11, "ai-7");
+    confirm();
+    expect(state.waypoint).toHaveLength(0);
+    confirm();
+    expect(state.waypoint[0]!.attackApproval).toEqual({ remaining: 1, ownerIds: ["ai-7"] });
+  });
+
+  it("does not count a chase's fights with Insurgents against an approved attack", () => {
+    const state = approved();
+    Object.assign(state.waypoint[0]!, { trackBarbarian: true });
+    setOwner(state, 11, "barbarian-1");
+    setOwner(state, 13, "barbarian-1");
+    tick(state, 1);
+    expect(drain(state)).toEqual(["11,10"]);
+    expect(state.waypoint[0]!.attackApproval).toEqual({ remaining: 1, ownerIds: ["ai-3"] });
+  });
+});
+
+describe("one approval for this tab and the server's replay", () => {
+  const sends = () => {
+    const sent: unknown[] = [];
+    return { sent, send: (payload: unknown) => { sent.push(payload); return true; } };
+  };
+
+  it("takes a fought attack out of the server's copy", () => {
+    const state = approved();
+    const { sent, send } = sends();
+    tick(state, 1, send);
+    drain(state);
+    tick(state, 1, send);
+    expect(sent.at(-1)).toMatchObject({ type: "WAYPOINT_ENQUEUE", x: 13, y: 10 });
+    expect(attackSteps(sent.at(-1))).toEqual([]);
+  });
+
+  it("names the House on the attack it hands over", () => {
+    const state = corridor();
+    const { sent, send } = sends();
+    act(state, "expand_here", send);
+    confirm();
+    expect(attackSteps(sent.at(-1))).toEqual([expect.objectContaining({ ownerId: "ai-3" })]);
+  });
+
+  it("does not repeat an attack the server fought while the tab was away", () => {
+    const state = approved();
+    const steps: WaypointWireStep[] = [{ origin: { x: 10, y: 10 }, target: { x: 11, y: 10 }, action: "ATTACK", ownerId: "ai-3" }];
+    const entry = { x: 13, y: 10, queuedAt: 1, plannedAt: state.waypoint[0]!.plannedAt!, steps, cursor: 1 };
+    syncWaypointsOnInit(state, [entry], () => true);
+    expect(state.waypoint[0]!.attackApproval!.remaining).toBe(0);
+    // The same after a reload.
+    const next = corridor();
+    persistWaypointQueueForPlayer("me", approved().waypoint);
+    next.waypoint = restorePersistedWaypointQueueForPlayer("me", { state: next, keyFor }, [entry]);
+    expect(next.waypoint[0]!.attackApproval!.remaining).toBe(0);
+  });
+
+  it("keeps the approved House on another device, even after the land changes hands", () => {
+    const next = corridor();
+    setOwner(next, 11, "ai-7");
+    const steps: WaypointWireStep[] = [{ origin: { x: 10, y: 10 }, target: { x: 11, y: 10 }, action: "ATTACK", ownerId: "ai-3" }];
+    next.waypoint = restorePersistedWaypointQueueForPlayer("me", { state: next, keyFor }, [{ x: 13, y: 10, queuedAt: 1, steps, cursor: 0, stalled: true }]);
+    tick(next, 1);
+    expect(next.waypoint[0]!.pausedForAttack).toBe(true);
+  });
+
+  it("never sends an unapproved attack from the INIT backfill or a Relay Beacon", () => {
+    const state = corridor();
+    const { sent, send } = sends();
+    expect(enqueueRelayBeaconFrontierWaypoint(state, 13, 10, keyFor, send, () => false)).toBeUndefined();
+    syncWaypointsOnInit(state, [], send);
+    expect(sent.filter((payload) => (payload as Enqueue).type === "WAYPOINT_ENQUEUE")).toHaveLength(2);
+    expect(sent.flatMap(attackSteps)).toEqual([]);
   });
 });

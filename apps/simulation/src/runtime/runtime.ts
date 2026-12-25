@@ -792,7 +792,7 @@ export class SimulationRuntime {
       locksByTile: createLocksFromInitialState(options.initialState),
       visibilityCoverage: createRuntimeVisibilityCoverage({ players: () => this.state.players, summaryForPlayer: (id) => this.summaryForPlayer(id), footprintTable: this.visionFootprintTable, onFirstSeen: (viewerId, key) => this.scoutDrones.onTileSighted(viewerId, key, this.fog.exploredTiles.markKey(viewerId, key)), onCoverageEdge: rememberingCoverageEdge({ rememberedTiles: this.fog.rememberedTiles, tiles: () => this.state.tiles, players: () => this.state.players, next: this.planetaryDefenseCamps.onCoverageEdge }), tiles: () => this.state.tiles })
     });
-    this.pendingRespawnNoticeByPlayerId = pendingNoticesFromKnockOuts(this.state.players.values());
+    this.pendingRespawnNoticeByPlayerId = pendingNoticesFromKnockOuts(this.state.players.values(), this.state.tiles.values());
     if (this.afcUpgradeRuleset) for (const player of this.state.players.values()) player.afcUpgradeRuleset = this.afcUpgradeRuleset;
     this.siphonModeLifecycle = new SiphonModeLifecycle({ tiles: this.state.tiles, now: () => this.now(), replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
       isObservatoryShielding: (tile) => this.observatoryShots.isShielding(tile), players: this.state.players, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,

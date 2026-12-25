@@ -3,6 +3,7 @@
 import { expect, it, vi } from "vitest";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { applySimulationEventsToRecoveredState, type RecoveredSimulationState } from "../event-recovery/event-recovery.js";
+import { shouldPersistEvent } from "../simulation-persistence-queue/simulation-persistence-queue.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents, submitRedeployHouse } from "../runtime/runtime.test-helpers.js";
 
@@ -42,7 +43,7 @@ it("replays a knock-out that happened after the last snapshot", () => {
   const before = JSON.parse(JSON.stringify(runtime.exportSnapshotSections().initialState)) as RecoveredSimulationState;
   const seen: SimulationEvent[] = collectEvents(runtime);
   fall();
-  const booted = restart(applySimulationEventsToRecoveredState(before, seen));
+  const booted = restart(applySimulationEventsToRecoveredState(before, seen.filter(shouldPersistEvent)));
   expect(booted.fogMemoryFor("player-1").landlessCause).toEqual({ fellToPlayerId: "ai-4", fellAt: FELL_AT });
 });
 
@@ -62,5 +63,15 @@ it("keeps the knock-out's time on the landing, then forgets the record", async (
   const knockOutOf = (state: RecoveredSimulationState) => state.players?.find((player) => player.id === "player-1")?.knockOut;
   expect(knockOutOf(saved)).toEqual({ at: FELL_AT, fellToPlayerId: "ai-4" });
   expect(knockOutOf(booted.exportSnapshotSections().initialState as RecoveredSimulationState)).toBeUndefined();
-  expect(knockOutOf(applySimulationEventsToRecoveredState(saved, seen))).toBeUndefined();
+  expect(knockOutOf(applySimulationEventsToRecoveredState(saved, seen.filter(shouldPersistEvent)))).toBeUndefined();
+});
+
+// A record left on a House that has landed again would put the old captor and time on its next fall.
+it("drops the record of a House that holds land again", () => {
+  const { runtime, fall } = fallenRuntime();
+  fall();
+  const saved = JSON.parse(JSON.stringify(runtime.exportSnapshotSections().initialState)) as RecoveredSimulationState;
+  saved.tiles = saved.tiles.map((tile, index) => (index === 0 ? { ...tile, ownerId: "player-1", ownershipState: "SETTLED" } : tile));
+  const booted = restart(saved).exportSnapshotSections().initialState as RecoveredSimulationState;
+  expect(booted.players?.find((player) => player.id === "player-1")?.knockOut).toBeUndefined();
 });

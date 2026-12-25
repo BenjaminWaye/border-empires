@@ -201,7 +201,7 @@ func _march_note() -> String:
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
-	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes())
+	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
 	var lines := [MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
 	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
 

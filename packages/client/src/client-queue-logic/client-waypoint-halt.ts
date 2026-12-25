@@ -1,5 +1,6 @@
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
-import type { WaypointPlan } from "@border-empires/shared";
+import type { WaypointPlan, WaypointStep } from "@border-empires/shared";
+import { hasOwnAttackEnRoute } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
 /**
  * What happens when a waypoint's next step stops making progress.
@@ -37,6 +38,46 @@ export const isWaypointStepStillPending = (
   return state.actionQueue.some((entry) => `${entry.x},${entry.y}` === stepKey);
 };
 
+/** Moves the head waypoint to the back, so the ones behind it get a turn. */
+const rotateHead = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): void => {
+  waypoint.consecutiveRetries = 0;
+  state.waypoint.push(state.waypoint.shift()!);
+  deps.persistWaypointQueue(state.me, state.waypoint);
+};
+
+/** Whether a waypoint behind this one has a leg it could send now. */
+const othersCanGo = (state: ClientState, waypoint: ClientWaypoint): boolean =>
+  state.waypoint.some((other) => other !== waypoint && !other.pausedForAttack && !other.blockedReason && !other.attackUnsettled);
+
+/**
+ * True while the head waypoint's own approved attack is still under way: filling its flag, marching or fighting. Flags
+ * take minutes, so after a few ticks the waypoints behind it go first; it keeps its key, and so never sends twice.
+ */
+export const waypointAttackUnderWay = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): boolean => {
+  const key = waypoint.attackUnsettled ? waypoint.lastEnqueuedKey : undefined;
+  if (!key) return false;
+  const [x, y] = key.split(",").map(Number);
+  if (!hasOwnAttackEnRoute(state, x!, y!)) return false;
+  waypoint.consecutiveRetries = (waypoint.consecutiveRetries ?? 0) + 1;
+  if (waypoint.consecutiveRetries > MAX_CONSECUTIVE_WAYPOINT_RETRIES) {
+    waypoint.consecutiveRetries = 0;
+    if (othersCanGo(state, waypoint)) rotateHead(state, waypoint, deps);
+  }
+  return true;
+};
+
+/** Parked for an approval: only the head runs, so anything behind it that could go goes first. */
+export const letOthersPassParkedWaypoint = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): void => {
+  if (!waypoint.pausedForAttack || !state.waypoint.some((other) => !other.pausedForAttack && !other.blockedReason)) return;
+  delete waypoint.lastEnqueuedKey;
+  rotateHead(state, waypoint, deps);
+};
+
+/** A beaten-back attack goes again while the approval still covers one. A chase halts instead: its attacks aren't counted. */
+export const mayRepeatApprovedAttack = (waypoint: ClientWaypoint, step: Pick<WaypointStep, "action">): boolean =>
+  step.action === "ATTACK" && !waypoint.trackBarbarian && (waypoint.attackApproval?.remaining ?? 0) > 0 &&
+  (waypoint.consecutiveRetries ?? 0) >= MAX_CONSECUTIVE_WAYPOINT_RETRIES;
+
 /**
  * Records one no-progress tick for the active waypoint: bumps the retry
  * counter and, once it crosses the threshold, halts the waypoint and rotates
@@ -61,8 +102,6 @@ export const registerWaypointNoProgressTick = (
   // re-sends (lastEnqueuedKey still matches its step).
   if (state.waypoint.length > 1) {
     delete waypoint.lastEnqueuedKey;
-    waypoint.consecutiveRetries = 0;
-    state.waypoint.push(state.waypoint.shift()!);
-    deps.persistWaypointQueue(state.me, state.waypoint);
+    rotateHead(state, waypoint, deps);
   }
 };

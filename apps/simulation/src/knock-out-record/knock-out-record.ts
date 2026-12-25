@@ -30,13 +30,26 @@ export const applyRecoveredKnockOut = (
   player.knockOut = knockOutRecord(payload.fellAt, typeof payload.fellToPlayerId === "string" ? payload.fellToPlayerId : undefined, undefined);
 };
 
-/** Boot: the pending notices of Houses knocked out before the restart and still landless. */
+/**
+ * Boot: the pending notices of Houses knocked out before the restart and still landless. A House that holds land again
+ * drops its record, or its next fall would be announced with the old captor and time.
+ */
 export const pendingNoticesFromKnockOuts = (
-  players: Iterable<{ id: string; knockOut?: PlayerKnockOut }> | undefined
+  players: Iterable<{ id: string; knockOut?: PlayerKnockOut }>,
+  tiles: Iterable<{ ownerId?: string | undefined }>
 ): Map<string, PendingRespawnNoticeContext> => {
   const pending = new Map<string, PendingRespawnNoticeContext>();
-  for (const { id, knockOut } of players ?? []) {
+  const fallen = [...players].filter((player) => player.knockOut);
+  if (fallen.length === 0) return pending;
+  const landed = new Set<string>();
+  for (const { ownerId } of tiles) if (ownerId) landed.add(ownerId);
+  for (const player of fallen) {
+    const { id, knockOut } = player;
     if (!knockOut) continue;
+    if (landed.has(id)) {
+      delete player.knockOut;
+      continue;
+    }
     pending.set(id, {
       ...knockOut,
       reasonCode: "eliminated",

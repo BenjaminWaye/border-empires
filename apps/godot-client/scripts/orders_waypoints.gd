@@ -105,16 +105,23 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	if target < 0:
 		return PackedInt32Array()
 	# A new or re-approved route: its attacks are what the player said yes to.
-	if not flags.has("approval") or float(entry.get("plannedAt", 0)) != float(flags.get("planned_at", 0)):
+	if not flags.has("approval") or float(entry.get("plannedAt", 0)) > float(flags.get("planned_at", 0)):
 		flags["planned_at"] = float(entry.get("plannedAt", 0))
-		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")))
+		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")), int(entry.get("cursor", 0)))
 		flags["paused_attack"] = false
+		flags["retries"] = 0
 		flags.erase("last")
+		flags.erase("unsettled")
 	if String(session.tile(target).get("ownerId", "")) == session.self_id:
 		_cancel_waypoint(entry, key)
 		return PackedInt32Array()
 	# A leg already sent is still landing.
 	if flags.has("last") and _pending(int(flags["last"])):
+		return _steps_of(flags.get("plan", {}))
+	# An approved attack fills its flag for minutes: the others go meanwhile.
+	if bool(flags.get("unsettled", false)) and _parked_attack(int(flags["last"])):
+		if _others_can_go(key, true):
+			_rotate(key)
 		return _steps_of(flags.get("plan", {}))
 	if now < state._claim_hold_until:
 		return _steps_of(flags.get("plan", {}))
@@ -125,6 +132,10 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	flags["replan_at"] = now + 10000.0
 	var plan := route.plan(target)
 	flags["plan"] = plan
+	# The approved attack is over: the server's copy must not fight it again.
+	if bool(flags.get("unsettled", false)):
+		flags.erase("unsettled")
+		_resend(target, entry, plan, flags)
 	if not bool(plan["reachable"]):
 		if plan.get("blockReason") == "TARGET_BARRIER":
 			var water: bool = route._known_terrain(target) in ["SEA", "COASTAL_SEA"]
@@ -148,18 +159,26 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	# Attacks on the way need the player's yes, given when Expand To was
 	# confirmed. The one just sent keeps its yes while its flag fills.
 	var owner := String(session.tile(hop).get("ownerId", ""))
-	var parked := int(flags.get("last", -1)) != hop and not OrdersAttackApproval.covers(flags["approval"], String(step["action"]), owner, bool(entry.get("trackBarbarian", false)))
+	var chasing := bool(entry.get("trackBarbarian", false))
+	# The tile update can trail a win, so the leg just sent waits a few tries.
+	var just_sent := int(flags.get("last", -1)) == hop and int(flags.get("retries", 0)) < WAYPOINT_RETRIES
+	var parked := not just_sent and not OrdersAttackApproval.covers(flags["approval"], String(step["action"]), owner, chasing)
 	if parked and not bool(flags.get("paused_attack", false)):
 		var whose := "Insurgents" if owner.begins_with("barbarian-") else session.name_of(owner)
 		session._note("Waypoint waiting at %s: it needs another attack on %s. Approve or cancel it on its tile." % [state.at(hop), whose if whose != "" else "another empire"], "combat", hop)
 	flags["paused_attack"] = parked
 	if parked:
+		if _others_can_go(key):
+			flags.erase("last")
+			_rotate(key)
 		return _steps_of(plan)
 	var needed := maxi(int(step["manpowerCost"]), route.expand_cost(hop, int(step["origin"])))
 	flags["paused_mp"] = step["action"] == "EXPAND" and float(session.player.get("manpower", 0)) < needed
 	if bool(flags["paused_mp"]):
 		return _steps_of(plan)
-	if int(flags.get("last", -1)) == hop:
+	# Beaten back, with another attack still approved: it goes again.
+	var again: bool = step["action"] == "ATTACK" and not chasing and int(flags["approval"].get("remaining", 0)) > 0 and int(flags.get("retries", 0)) >= WAYPOINT_RETRIES
+	if int(flags.get("last", -1)) == hop and not again:
 		# Same leg again: ownership has not moved yet, or the server refuses it.
 		# Counted once the tile has had STALL_MS to change hands, since a busy
 		# client applies tile updates late.
@@ -180,7 +199,8 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	if int(flags.get("stalled", hop)) != hop:
 		flags.erase("stalled")
 	state._claim_hold_until = now + 1500.0
-	OrdersAttackApproval.spend(flags["approval"], String(step["action"]))
+	if OrdersAttackApproval.spend(flags["approval"], String(step["action"]), owner, chasing):
+		flags["unsettled"] = true
 	_send_leg(step)
 	return _steps_of(plan)
 
@@ -200,11 +220,47 @@ func _send_leg(step: Dictionary) -> void:
 		session.advance("ATTACK", origin, hop)
 
 
-## Whether the waypoint on `index` waits for the player to approve an attack.
-func needs_approval(index: int) -> bool:
+## The queued waypoint on `index`, or {}.
+func entry_on(index: int) -> Dictionary:
 	for entry: Variant in state.waypoints():
 		if state.index_of(entry) == index:
-			return bool(_wp.get(_wp_key(entry), {}).get("paused_attack", false))
+			return entry
+	return {}
+
+
+## Whether the waypoint on `index` waits for the player to approve an attack.
+func needs_approval(index: int) -> bool:
+	return bool(_wp.get(_wp_key(entry_on(index)), {}).get("paused_attack", false))
+
+
+## Another waypoint that isn't itself waiting for an approval or a way there.
+## `sending`: nor one whose own attack is still under way.
+func _others_can_go(key: String, sending := false) -> bool:
+	for entry: Variant in state.waypoints():
+		var other: Dictionary = _wp.get(_wp_key(entry), {})
+		if _wp_key(entry) != key and not bool(other.get("paused_attack", false)) and not other.has("blocked") and not (sending and bool(other.get("unsettled", false))):
+			return true
+	return false
+
+
+## syncSpentWaypointAttack: replaces the server's copy with what is still approved.
+func _resend(target: int, entry: Dictionary, plan: Dictionary, flags: Dictionary) -> void:
+	var left := plan.duplicate()
+	left["steps"] = OrdersAttackApproval.covered_steps(plan.get("steps", []), flags["approval"], bool(entry.get("trackBarbarian", false)))
+	var fields := route.enqueue_fields(target, left, entry)
+	flags["planned_at"] = float(fields["plannedAt"])
+	session.send("WAYPOINT_ENQUEUE", fields)
+
+
+## The attack on `index` is still held at the muster gate, filling its flag or
+## waiting out a fight.
+func _parked_attack(index: int) -> bool:
+	var gate: Variant = state.get_parent().get("gate") if state.get_parent() != null else null
+	if not gate is OrdersAttackGate:
+		return false
+	for held: Dictionary in gate.pending + gate.transits + gate.held:
+		if int(held.get("target", -1)) == index:
+			return true
 	return false
 
 

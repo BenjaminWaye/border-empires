@@ -1,19 +1,20 @@
 import type { WaypointStep } from "@border-empires/shared";
 import { attackedOwnerName, waypointStepApproved } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { MAX_CONSECUTIVE_WAYPOINT_RETRIES } from "./client-waypoint-halt.js";
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 
 type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
 
-/** The next leg's target as the player sees it, and whether this very leg was already sent. */
+/** The next leg's target as the player sees it, and whether this very leg was just sent (it may have won: the tile update can trail the result). */
 export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; alreadySent?: boolean };
 
 export const waypointStepTarget = (
   state: Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard">,
-  waypoint: Pick<ClientWaypoint, "lastEnqueuedKey">,
+  waypoint: Pick<ClientWaypoint, "lastEnqueuedKey" | "consecutiveRetries">,
   stepKey: string
 ): WaypointStepTarget => {
   const ownerId = state.tiles.get(stepKey)?.ownerId;
-  return { ownerId, ownerName: attackedOwnerName(state, ownerId), alreadySent: waypoint.lastEnqueuedKey === stepKey };
+  return { ownerId, ownerName: attackedOwnerName(state, ownerId), alreadySent: waypoint.lastEnqueuedKey === stepKey && (waypoint.consecutiveRetries ?? 0) < MAX_CONSECUTIVE_WAYPOINT_RETRIES };
 };
 
 /**

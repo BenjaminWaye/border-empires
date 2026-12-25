@@ -288,7 +288,10 @@ func run(index: int, id: String) -> bool:
 		"queue_front":
 			session.send("DEV_QUEUE_MOVE_TO_FRONT", {"tileKey": _key(index)})
 		"waypoint_approve":
-			orders.select.confirm.expand_to(index, func() -> void: session.send("WAYPOINT_ENQUEUE", orders.state.route.enqueue_fields(index)))
+			orders.select.confirm.expand_to(index, func(plan: Dictionary) -> void:
+				var queued: Dictionary = orders.state.expansions.entry_on(index)
+				if not queued.is_empty():  # cancelled or finished while the question was open
+					session.send("WAYPOINT_ENQUEUE", orders.state.route.enqueue_fields(index, plan, queued)))
 		"waypoint_cancel":
 			session.send("WAYPOINT_CANCEL", {"x": x, "y": y})
 		"muster_hold":

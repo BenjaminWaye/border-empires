@@ -23,6 +23,16 @@ static func run(check: Callable) -> void:
 	check.call(OrdersAttackApproval.covers(approval, "EXPAND", "", false), "claims always go")
 	check.call(OrdersAttackApproval.covers({}, "ATTACK", "barbarian-1", true) and not OrdersAttackApproval.covers({}, "ATTACK", "foe", true), "a chase hits only Insurgents freely")
 
+	check.call(OrdersAttackApproval.from_steps(steps, "me", owner_at, 2) == {"remaining": 0, "owners": []}, "an attack the server already fought is spent")
+	var named := [{"action": "ATTACK", "ownerId": "foe", "target": {"x": 11, "y": 10}}]
+	check.call(OrdersAttackApproval.from_steps(named, "me", func(_point: Dictionary) -> String: return "other") == {"remaining": 1, "owners": ["foe"]}, "the yes stays with the House it named")
+	var two := [{"action": "EXPAND"}, {"action": "ATTACK", "ownerId": "foe"}, {"action": "ATTACK", "ownerId": "foe"}]
+	var one := {"remaining": 1, "owners": ["foe"]}
+	check.call(OrdersAttackApproval.covered_steps(two, one, false).size() == 2 and one["remaining"] == 1, "the server gets only the approved attacks")
+	check.call(not OrdersAttackApproval.spend(one, "ATTACK", "barbarian-1", true) and OrdersAttackApproval.spend(one, "ATTACK", "foe", true), "a chase's fights with Insurgents spend nothing")
+	var risk: String = MarchNotes.MARCH_LAUNCH_TILE_RISK
+	check.call(MarchNotes.sheet_note("me", {}, 0.0, -1.0, 0.0, "", 1.0, "", "", true).contains(risk) and not MarchNotes.sheet_note("me", {}, 0.0, -1.0, 0.0, "", 1.0, "").contains(risk), "rival land on the way to an empty target is a risk too")
+
 	var depot := {"ownerId": "me", "economicStructure": {"type": "ANCILLARY_DEPOT", "ownerId": "me"}}
 	var forted := depot.duplicate(true)
 	forted["fort"] = {"ownerId": "me", "status": "active"}

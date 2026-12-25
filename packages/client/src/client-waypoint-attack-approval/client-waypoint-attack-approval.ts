@@ -2,7 +2,7 @@
 // and the route is re-planned every step: a quote of 1 attack ran to 12 against a House that had taken the target
 // since it was last seen (fix check 2026-12-24, pt-explorer). A yes now covers the quoted number of attacks on the
 // quoted owners; anything more parks the waypoint until the player approves again.
-import type { WaypointPlan, WaypointStep } from "@border-empires/shared";
+import { wireStepsForPlan, type WaypointPlan, type WaypointStep, type WaypointWireStep } from "@border-empires/shared";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import type { ClientState } from "../client-state/client-state.js";
 
@@ -44,12 +44,17 @@ export const waypointStepApproved = (
 
 type ApprovedWaypoint = { attackApproval?: WaypointAttackApproval; attackUnsettled?: boolean; trackBarbarian?: boolean };
 
-/** One approved attack was handed to the attack queue. */
-export const spendWaypointAttack = (waypoint: ApprovedWaypoint, step: Pick<WaypointStep, "action">): void => {
-  if (step.action !== "ATTACK" || !waypoint.attackApproval || waypoint.attackApproval.remaining <= 0) return;
+/** One approved attack was handed to the attack queue. A barbarian chase's fights with barbarians are free. */
+export const spendWaypointAttack = (waypoint: ApprovedWaypoint, step: Pick<WaypointStep, "action">, targetOwnerId: string | undefined): void => {
+  if (step.action !== "ATTACK" || (waypoint.trackBarbarian && isBarbarian(targetOwnerId))) return;
+  if (!waypoint.attackApproval || waypoint.attackApproval.remaining <= 0) return;
   waypoint.attackApproval = { ...waypoint.attackApproval, remaining: waypoint.attackApproval.remaining - 1 };
   waypoint.attackUnsettled = true;
 };
+
+/** Whether a route re-planned after the prompt still asks for no more than the prompt showed. */
+export const approvalCovers = (shown: WaypointAttackApproval | undefined, needed: WaypointAttackApproval | undefined): boolean =>
+  !needed || (shown !== undefined && needed.remaining <= shown.remaining && (needed.ownerIds ?? []).every((id) => !shown.ownerIds || shown.ownerIds.includes(id)));
 
 /** The attack handed over has left the queue: its approval is now spent for good. True once, when that needs saving. */
 export const settleWaypointAttack = (waypoint: ApprovedWaypoint): boolean => {
@@ -67,12 +72,53 @@ export const approvalToSave = (waypoint: ApprovedWaypoint): WaypointAttackApprov
     ? { ...waypoint.attackApproval, remaining: waypoint.attackApproval.remaining + 1 }
     : waypoint.attackApproval;
 
-/** The steps the server may replay while the player is away: up to the first attack the approval doesn't cover. */
-export const approvedSteps = <S extends Pick<WaypointStep, "action">>(waypoint: ApprovedWaypoint, steps: readonly S[]): S[] => {
-  if (waypoint.trackBarbarian) return [...steps];
-  let left = approvalToSave(waypoint)?.remaining ?? 0;
-  const end = steps.findIndex((step) => step.action === "ATTACK" && left-- <= 0);
-  return end < 0 ? [...steps] : steps.slice(0, end);
+/** The steps the server may replay while the player is away: up to the first attack the approval doesn't cover, each with whose land it is. */
+export const approvedWireSteps = (
+  waypoint: ApprovedWaypoint & { plan: Pick<WaypointPlan, "steps" | "reachable"> },
+  state: Pick<ClientState, "tiles" | "me">
+): WaypointWireStep[] => {
+  if (!waypoint.plan.reachable) return [];
+  const saved = approvalToSave(waypoint);
+  const budget: ApprovedWaypoint = { ...(waypoint.trackBarbarian ? { trackBarbarian: true } : {}), ...(saved ? { attackApproval: saved } : {}) };
+  const steps: WaypointWireStep[] = [];
+  for (const [index, wire] of wireStepsForPlan(waypoint.plan.steps).entries()) {
+    const step = waypoint.plan.steps[index]!;
+    const ownerId = state.tiles.get(`${step.target.x},${step.target.y}`)?.ownerId;
+    // An attack already won stays in: the server walks over our own land.
+    const won = step.action === "ATTACK" && ownerId === state.me;
+    if (!won && !waypointStepApproved(budget, step, ownerId)) break;
+    if (!won) spendWaypointAttack(budget, step, ownerId);
+    steps.push(step.action === "ATTACK" && ownerId && !won ? { ...wire, ownerId } : wire);
+  }
+  return steps;
+};
+
+/** The approval left in the server's copy: its attacks from the cursor on, minus those already won. */
+export const approvalFromServerSteps = (
+  entry: { steps?: WaypointWireStep[]; cursor?: number },
+  state: Pick<ClientState, "tiles" | "me">
+): WaypointAttackApproval | undefined => {
+  const attacks = (entry.steps ?? []).slice(Math.max(0, entry.cursor ?? 0)).filter((step) => step.action === "ATTACK" && state.tiles.get(`${step.target.x},${step.target.y}`)?.ownerId !== state.me);
+  if (attacks.length === 0) return undefined;
+  const ownerIds = attacks.flatMap((step) => (step.ownerId ? [step.ownerId] : []));
+  return { remaining: attacks.length, ...(ownerIds.length === attacks.length ? { ownerIds: [...new Set(ownerIds)] } : {}) };
+};
+
+/** This tab's approval, less the attacks the server fought while the tab was away. */
+export const approvalAfterServerReplay = (
+  mine: WaypointAttackApproval | undefined,
+  entry: { steps?: WaypointWireStep[]; cursor?: number },
+  state: Pick<ClientState, "tiles" | "me">
+): WaypointAttackApproval | undefined => {
+  const left = approvalFromServerSteps(entry, state);
+  if (!mine) return left;
+  // Without steps the server has nothing it could have fought.
+  return entry.steps ? { ...mine, remaining: Math.min(mine.remaining, left?.remaining ?? 0) } : mine;
+};
+
+export const newPlanStamp = (playerId: string): { planId: string; plannedAt: number } => {
+  const plannedAt = Date.now();
+  return { planId: `plan-${playerId}-${plannedAt}-${Math.random().toString(36).slice(2, 8)}`, plannedAt };
 };
 
 /** Reads a saved approval back; undefined for anything else, so the route asks again. */

@@ -78,7 +78,9 @@ export const marchSheetNote = (
   const held = muster?.ownerId === state.me ? muster.amount : 0;
   const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
-  const risky = Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE);
+  // An empty target can still have rival land in front of it: those fights cost a launch tile the same way.
+  const fightsOnTheWay = (fightTiles ?? []).some((tile) => tile.x !== target.x || tile.y !== target.y);
+  const risky = fightsOnTheWay || (Boolean(targetOwner && targetOwner !== state.me) && (winChance === undefined || winChance < CERTAIN_WIN_CHANCE));
   // The flag can fill past the commitment (first-15 r4, pt-predator): said with the fill time, while it still fills.
   const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).

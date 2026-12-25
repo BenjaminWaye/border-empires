@@ -299,3 +299,24 @@ describe("tryDrainWaypointQueue -- Expand To & Attack effort (commitManpower)", 
     expect(JSON.parse(dispatched[0]!.command.payloadJson)).toMatchObject({ commitManpower: 30 });
   });
 });
+
+// Review of PR 3383: the yes to an attack names a House; offline, nobody can be asked about another one.
+describe("an approved attack replayed offline", () => {
+  const attackOn = (holder: string) => {
+    const tiles = new Map([["1,1", tile(1, 1, { ownerId: PLAYER_ID })], ["2,1", tile(2, 1, { ownerId: holder })]]);
+    const steps = [{ origin: { x: 1, y: 1 }, target: { x: 2, y: 1 }, action: "ATTACK" as const, ownerId: "ai-3" }];
+    const made = makeContext([{ target: { x: 2, y: 1 }, queuedAt: 0, steps, cursor: 0 }], { tiles });
+    tryDrainWaypointQueue(made.context, PLAYER_ID);
+    return made;
+  };
+
+  it("goes when the approved House still holds the land", () => {
+    expect(attackOn("ai-3").dispatched).toHaveLength(1);
+  });
+
+  it("stalls for a new yes when another House took it", () => {
+    const { dispatched, summary } = attackOn("ai-7");
+    expect(dispatched).toHaveLength(0);
+    expect(summary.waypointQueue[0]).toMatchObject({ stalled: true, cursor: 0 });
+  });
+});
