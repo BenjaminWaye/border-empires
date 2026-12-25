@@ -184,6 +184,14 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 			return _steps_of(plan)
 		flags["retries"] = int(flags.get("retries", 0)) + 1
 		if int(flags["retries"]) > WAYPOINT_RETRIES:
+			if int(flags.get("attacking", -1)) == hop and not chasing:
+				# Ordered and never accepted (cancelled, refused, no flag free): a new yes, not another try.
+				flags["approval"]["remaining"] = 0
+				flags["retries"] = 0
+				for stale: String in ["attacking", "last"]:
+					flags.erase(stale)
+				_resend(entry, flags)
+				return _steps_of(plan)
 			flags["stalled"] = hop
 			if count > 1:
 				flags.erase("last")
@@ -250,14 +258,27 @@ func _sync(entry: Dictionary) -> void:
 	var key := _wp_key(entry)
 	var flags: Dictionary = _wp.get(key, {})
 	_wp[key] = flags
-	if not flags.has("approval") or float(entry.get("plannedAt", 0)) > float(flags.get("planned_at", 0)):
+	# So does a step the server walked while we were away: same plan, cursor on.
+	var planned := float(entry.get("plannedAt", 0))
+	var cursor := int(entry.get("cursor", 0))
+	var replayed: bool = planned == float(flags.get("planned_at", 0)) and cursor > int(flags.get("cursor", 0))
+	if not flags.has("approval") or planned > float(flags.get("planned_at", 0)) or replayed:
+		flags["cursor"] = cursor
 		flags["planned_at"] = float(entry.get("plannedAt", 0))
-		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")), int(entry.get("cursor", 0)))
+		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")), cursor)
 		flags["paused_attack"] = false
 		flags["retries"] = 0
-		for stale: String in ["last", "attacking", "sent", "parked_at"]:
+		for stale: String in (["last", "sent", "parked_at"] if replayed else ["last", "attacking", "sent", "parked_at"]):
 			flags.erase(stale)
 	var hop := int(flags.get("attacking", -1))
+	if hop >= 0 and _parked_attack(hop):
+		var holder := String(session.tile(hop).get("ownerId", ""))
+		if holder not in ["", session.self_id] and not OrdersAttackApproval.covers(flags["approval"], "ATTACK", holder, bool(entry.get("trackBarbarian", false))):
+			# Fought by the server meanwhile, or the land changed hands.
+			_drop_order(hop)
+			flags.erase("attacking")
+			flags.erase("last")
+			return
 	if hop < 0 or not session.actions.values().any(func(action: Dictionary) -> bool: return int(action["target"]) == hop and String(action.get("type", "ATTACK")) != "EXPAND"):
 		return
 	flags.erase("attacking")
@@ -265,13 +286,29 @@ func _sync(entry: Dictionary) -> void:
 	var chasing := bool(entry.get("trackBarbarian", false))
 	if not OrdersAttackApproval.spend(flags["approval"], "ATTACK", String(session.tile(hop).get("ownerId", "")), chasing):
 		return
-	# The one in flight is left out: once won, the server goes on from there.
+	_resend(entry, flags, hop)
+
+
+## The server's copy, cut to what is still approved. `hop`: the attack in
+## flight is left out; once won, the server goes on from there.
+func _resend(entry: Dictionary, flags: Dictionary, hop := -1) -> void:
+	var chasing := bool(entry.get("trackBarbarian", false))
 	var plan: Dictionary = flags.get("plan", {})
 	var left := plan.duplicate()
 	left["steps"] = OrdersAttackApproval.covered_steps(plan.get("steps", []).filter(func(step: Dictionary) -> bool: return int(step["target"]) != hop), flags["approval"], chasing)
 	var fields := route.enqueue_fields(state.index_of(entry), left, entry)
 	flags["planned_at"] = float(fields["plannedAt"])
+	flags["cursor"] = 0
 	session.send("WAYPOINT_ENQUEUE", fields)
+
+
+func _drop_order(index: int) -> void:
+	var gate: Variant = state.get_parent().get("gate") if state.get_parent() != null else null
+	if gate is OrdersAttackGate:
+		for orders: Array in [gate.pending, gate.transits, gate.held]:
+			for order: Dictionary in orders.duplicate():
+				if int(order.get("target", -1)) == index:
+					orders.erase(order)
 
 
 ## The attack on `index` is still held at the muster gate, filling its flag or

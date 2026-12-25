@@ -42,10 +42,10 @@ export const waypointStepApproved = (
   return !approval.ownerIds || (targetOwnerId !== undefined && approval.ownerIds.includes(targetOwnerId));
 };
 
-/** `sentAttackKey`: the tile of the last approved attack that was actually sent. */
+/** `sentAttackKey`: the tile of the last approved attack the server accepted. */
 type ApprovedWaypoint = { attackApproval?: WaypointAttackApproval; sentAttackKey?: string; trackBarbarian?: boolean };
 
-/** One approved attack was sent; true when it used up some of the approval. A barbarian chase's fights with barbarians are free. */
+/** The server accepted an approved attack; true when it used up some of the approval. A barbarian chase's fights with barbarians are free. */
 export const spendWaypointAttack = (waypoint: ApprovedWaypoint, targetOwnerId: string | undefined): boolean => {
   if (waypoint.trackBarbarian && isBarbarian(targetOwnerId)) return false;
   if (!waypoint.attackApproval || waypoint.attackApproval.remaining <= 0) return false;
@@ -59,7 +59,7 @@ export const approvalCovers = (shown: WaypointAttackApproval | undefined, needed
 
 /**
  * The steps the server may replay while the player is away: up to the first attack the approval doesn't cover, each with whose land it is.
- * The attack already sent is left out: if it wins, the next step's launch tile is ours and the server goes on from there.
+ * The attack already sent, or won, is left out: once that land is ours, the next step's launch tile is ours and the server goes on from there.
  */
 export const approvedWireSteps = (
   waypoint: ApprovedWaypoint & { plan: Pick<WaypointPlan, "steps" | "reachable"> },
@@ -72,12 +72,11 @@ export const approvedWireSteps = (
     const step = waypoint.plan.steps[index]!;
     const key = `${step.target.x},${step.target.y}`;
     const ownerId = state.tiles.get(key)?.ownerId;
-    // An attack already won stays in: the server walks over our own land.
-    const won = step.action === "ATTACK" && ownerId === state.me;
-    if (step.action === "ATTACK" && key === waypoint.sentAttackKey && !won) continue;
-    if (!won && !waypointStepApproved(budget, step, ownerId)) break;
-    if (!won && step.action === "ATTACK") spendWaypointAttack(budget, ownerId);
-    steps.push(step.action === "ATTACK" && ownerId && !won ? { ...wire, ownerId } : wire);
+    // A won one names no House, so left in, the server would attack whoever took the land since.
+    if (step.action === "ATTACK" && (key === waypoint.sentAttackKey || ownerId === state.me)) continue;
+    if (!waypointStepApproved(budget, step, ownerId)) break;
+    if (step.action === "ATTACK") spendWaypointAttack(budget, ownerId);
+    steps.push(step.action === "ATTACK" && ownerId ? { ...wire, ownerId } : wire);
   }
   return steps;
 };

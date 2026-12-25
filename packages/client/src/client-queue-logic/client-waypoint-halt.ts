@@ -1,5 +1,6 @@
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 import type { WaypointPlan, WaypointStep } from "@border-empires/shared";
+import { withdrawWaypointApproval } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
 import { hasOwnAttackEnRoute } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
 /**
@@ -18,6 +19,7 @@ import { hasOwnAttackEnRoute } from "../client-attack-en-route-gate/client-attac
 export const MAX_CONSECUTIVE_WAYPOINT_RETRIES = 4;
 
 export type WaypointHaltDeps = {
+  sendGameMessage?: ((payload: unknown) => boolean) | undefined;
   persistWaypointQueue: (playerId: string, queue: readonly ClientWaypoint[]) => void;
 };
 
@@ -46,8 +48,10 @@ const rotateHead = (state: ClientState, waypoint: ClientWaypoint, deps: Waypoint
 };
 
 const attackEnRoute = (state: ClientState, waypoint: ClientWaypoint): boolean => {
-  const [x, y] = (waypoint.lastEnqueuedKey ?? "").split(",").map(Number);
-  return x !== undefined && y !== undefined && hasOwnAttackEnRoute(state, x, y);
+  const key = waypoint.queuedAttackKey ?? waypoint.sentAttackKey;
+  if (!key) return false;
+  const [x, y] = key.split(",").map(Number);
+  return isWaypointStepStillPending(state, key) || hasOwnAttackEnRoute(state, x!, y!);
 };
 
 const waiting = (waypoint: ClientWaypoint): boolean => waypoint.pausedForAttack === true || waypoint.blockedReason !== undefined;
@@ -59,8 +63,17 @@ const waiting = (waypoint: ClientWaypoint): boolean => waypoint.pausedForAttack 
 export const waypointAttackUnderWay = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): boolean => {
   if (!attackEnRoute(state, waypoint)) {
     delete waypoint.underWayTicks;
+    if (!waypoint.queuedAttackKey) return false;
+    // Gone without the server ever accepting it. A few ticks' patience: orders change hands between the queues.
+    waypoint.lostOrderTicks = (waypoint.lostOrderTicks ?? 0) + 1;
+    if (waypoint.lostOrderTicks <= MAX_CONSECUTIVE_WAYPOINT_RETRIES) return true;
+    delete waypoint.lostOrderTicks;
+    const ownerId = state.tiles.get(waypoint.queuedAttackKey)?.ownerId;
+    if (ownerId && ownerId !== state.me && !(waypoint.trackBarbarian && ownerId.startsWith("barbarian-"))) withdrawWaypointApproval(state, waypoint, deps.sendGameMessage);
+    else delete waypoint.queuedAttackKey;
     return false;
   }
+  delete waypoint.lostOrderTicks;
   waypoint.underWayTicks = (waypoint.underWayTicks ?? 0) + 1;
   const othersCanGo = state.waypoint.some((other) => other !== waypoint && !waiting(other) && !attackEnRoute(state, other));
   if (waypoint.underWayTicks > MAX_CONSECUTIVE_WAYPOINT_RETRIES && othersCanGo) {
@@ -84,8 +97,7 @@ export const letOthersPassParkedWaypoint = (state: ClientState, waypoint: Client
 };
 
 /**
- * A beaten-back attack goes again while the approval still covers one. Only one that was sent: an attack the player
- * cancelled or the flag limit refused halts the waypoint, as does a chase, whose attacks aren't counted.
+ * A beaten-back attack goes again while the approval still covers one. A chase halts instead: its attacks aren't counted.
  */
 export const mayRepeatApprovedAttack = (waypoint: ClientWaypoint, step: Pick<WaypointStep, "action">): boolean =>
   step.action === "ATTACK" && !waypoint.trackBarbarian && waypoint.sentAttackKey !== undefined && waypoint.sentAttackKey === waypoint.lastEnqueuedKey &&

@@ -112,6 +112,21 @@ static func _drive(check: Callable) -> void:
 	live.player["waypointQueue"] = [again, live.player["waypointQueue"][1]]
 	state.expansions.drive(500000.0)
 	check.call(not state.expansions.needs_approval(row + 4), "approving it there counts at once")
+	# Away: the server walked the approved attack, and it was beaten back.
+	var fought := again.duplicate(true)
+	fought["cursor"] = 1
+	var before: int = attacks.call()
+	live.player["waypointQueue"] = [fought]
+	for i in 6:
+		state.expansions.drive(600000.0 + 20000.0 * i)
+	check.call(attacks.call() == before and state.expansions.needs_approval(row + 4), "an attack the server fought is not fought again")
+	# Ordered, but never accepted (cancelled, or no flag free).
+	var third: Dictionary = state.route.enqueue_fields(row + 4, state.route.plan(row + 4), again)
+	live.player["waypointQueue"] = [third]
+	for i in 12:
+		state.expansions.drive(900000.0 + 20000.0 * i)
+	check.call(attacks.call() == before + 1 and state.expansions.needs_approval(row + 4), "an order that never went asks again instead of repeating")
+	check.call(live.enqueued().get("steps", [0]).is_empty(), "and leaves the server's copy")
 	state.free()
 	live.client.free()
 	live.free()

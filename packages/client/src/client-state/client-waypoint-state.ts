@@ -30,10 +30,14 @@ export type ClientWaypoint = {
   // The attacks the player approved on this route (Expand To's "Attack on the way?", client-waypoint-attack-approval.ts).
   // A re-plan that needs any other ATTACK next parks the waypoint instead of attacking.
   attackApproval?: WaypointAttackApproval;
-  // Tile of the last approved attack sent for this route (client-waypoint-server-sync.ts).
+  // Tile of the attack ordered for this route and not yet accepted by the server (client-waypoint-server-sync.ts).
+  queuedAttackKey?: string;
+  // Tile of the last one it accepted.
   sentAttackKey?: string;
   // Ticks its attack has been filling a flag, marching or fighting (client-waypoint-halt.ts).
   underWayTicks?: number;
+  // Ticks an ordered attack has been missing without the server accepting it.
+  lostOrderTicks?: number;
   // When it was parked at the head of the queue (client-waypoint-halt.ts).
   parkedAt?: number;
   // Parked because the next leg is an unapproved ATTACK; resumes when the route is clear again or the player approves.

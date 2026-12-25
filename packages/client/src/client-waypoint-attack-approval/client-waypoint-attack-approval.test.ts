@@ -10,7 +10,7 @@ import { createInitialState, type ClientState } from "../client-state/client-sta
 import type { Tile, TileMenuView } from "../client-types.js";
 import { handleWaypointAction } from "../client-waypoint-action-handlers.js";
 import { injectWaypointActions } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
-import { noteWaypointAttackSent, syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
+import { noteWaypointAttackAccepted, syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
 import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, syncWaypointQueueToServer } from "../client-waypoint-planner/client-waypoint-persistence.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -40,9 +40,9 @@ const corridor = (): ClientState => {
 const act = (state: ClientState, actionId: string, send: (payload: unknown) => boolean = () => true) =>
   handleWaypointAction({ state, selected: { x: 13, y: 10 }, actionId, keyFor, pushFeed: noop, renderHud: noop, hideTileActionMenu: noop, showCaptureAlert: noop, processActionQueue: () => false, sendGameMessage: send });
 const confirm = (): void => document.querySelector<HTMLButtonElement>("[data-pact-go]")!.click();
-/** The step was sent, and it is over. */
+/** The server accepted the step, and it is over. */
 const drain = (state: ClientState, send?: (payload: unknown) => boolean): string[] => {
-  for (const { x, y } of state.actionQueue) if (state.tiles.get(keyFor(x, y))?.ownerId) noteWaypointAttackSent(state, x, y, send);
+  for (const { x, y } of state.actionQueue) if (state.tiles.get(keyFor(x, y))?.ownerId) noteWaypointAttackAccepted(state, x, y, send);
   const sent = state.actionQueue.map((entry) => keyFor(entry.x, entry.y));
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
@@ -229,14 +229,17 @@ describe("the approval through a slow or lost attack", () => {
     expect(drain(state)).toEqual(["11,10"]);
   });
 
-  it("does not order a cancelled attack again, and keeps its approval", () => {
-    const state = approved();
-    tick(state, 1);
-    state.actionQueue = [];
-    state.queuedTargetKeys.clear();
-    tick(state, 12);
-    expect(state.actionQueue).toEqual([]);
-    expect(state.waypoint[0]!.attackApproval!.remaining).toBe(1);
+  it("asks again after a cancelled attack, instead of ordering it anew, also with others in line", () => {
+    for (const others of [0, 1]) {
+      const state = approved();
+      if (others) state.waypoint.push({ target: { x: 9, y: 9 }, plan: state.waypoint[0]!.plan });
+      tick(state, 1);
+      state.actionQueue = [];
+      state.queuedTargetKeys.clear();
+      tick(state, 30);
+      expect(state.actionQueue).toEqual([]);
+      expect(state.waypoint.find((entry) => entry.target.x === 13)).toMatchObject({ pausedForAttack: true, attackApproval: { remaining: 0 } });
+    }
   });
 });
 

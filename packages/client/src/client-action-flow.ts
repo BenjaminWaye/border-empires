@@ -172,7 +172,7 @@ import type {
 import { debugTileLog, tileMatchesDebugKey, tileSyncDebugEnabled, verboseTileDebugEnabled } from "./client-debug/client-debug.js";
 import { createMusterWatchGuard } from "./client-muster-watch/client-muster-watch.js";
 import { retortTargetResourceForAction } from "./client-retort-target-resource.js";
-import { createAttackSender } from "./client-attack-commit/client-attack-sender.js";
+import { attackWireMessage } from "./client-attack-commit/client-attack-commit.js";
 import { launchAttacksWithEffort, type AttackLaunchDeps } from "./client-launch-attack-effort/client-launch-attack-effort.js";
 import { dispatchPactGatedAction } from "./client-pact-attack-gate/client-pact-attack-gate.js";
 import { announcePredictedCombatOutcome } from "./client-network/client-combat-result-notifications.js";
@@ -518,7 +518,9 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       sendGameMessage
     });
 
-  const sendAttackMessage = createAttackSender(state, ws, sendGameMessage);
+  // The muster-transit deferred send; carries the chosen effort (client-attack-commit.ts).
+  const sendAttackMessage = (fromX: number, fromY: number, toX: number, toY: number, commandId: string, clientSeq: number, commitManpower?: number): void =>
+    ws.send(JSON.stringify(attackWireMessage(state, { fromX, fromY, toX, toY, commandId, clientSeq, commitManpower })));
 
   const processActionQueue = (): boolean =>
     processActionQueueFromModule(state, {

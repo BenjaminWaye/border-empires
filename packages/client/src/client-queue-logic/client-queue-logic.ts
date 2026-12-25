@@ -1,3 +1,4 @@
+import { dropUncoveredAttackOrders } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { createNextFrontierCommandIdentity } from "../client-frontier-command/client-frontier-command.js";
@@ -262,7 +263,8 @@ export const topUpFromWaypoint = (
   const waypoint = state.waypoint[0];
   if (!waypoint) return false;
   if (waypoint.lastEnqueuedKey && isWaypointStepStillPending(state, waypoint.lastEnqueuedKey)) return false;
-  if (waypointAttackUnderWay(state, waypoint, { persistWaypointQueue: persistWaypointQueueForPlayer })) return false;
+  dropUncoveredAttackOrders(state);
+  if (waypointAttackUnderWay(state, waypoint, { persistWaypointQueue: persistWaypointQueueForPlayer, sendGameMessage })) return false;
 
   let target = waypoint.target;
   const targetTile = state.tiles.get(keyFor(target.x, target.y));

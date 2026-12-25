@@ -110,6 +110,8 @@ const commitManpowerForStep = (
     ? entry.commitManpower
     : undefined;
 
+const loggedLostOrigin = new WeakSet<ServerWaypointQueueEntry>();
+
 /**
  * Drain a single plan-carrying (steps[]/cursor) entry by one leg. Returns
  * "dispatched" once a live dispatch attempt has been made this call (whether
@@ -118,9 +120,10 @@ const commitManpowerForStep = (
  * legacy path already used. Returns "advance" when the cursor moved forward
  * without a dispatch (a mid-route step whose target this player already
  * owns) so the caller can immediately re-evaluate the same entry. Returns
- * "done" when the whole plan completed (the target is owned), "skip" when it
- * ran out before the target and the entry is held for the client,
- * or the entry was a frozen trackBarbarian plan this tick skipped entirely.
+ * "done" when the whole plan completed (the target is owned). Returns "skip"
+ * for an entry left in place for the client while the ones behind it go: its
+ * steps ran out before the target, its next launch tile isn't ours, it is
+ * stalled, or it is a frozen trackBarbarian plan.
  */
 const drainPlanEntry = (
   context: RuntimeWaypointDrainContext,
@@ -167,7 +170,9 @@ const drainPlanEntry = (
   // origin is actually owned.
   const originTile = context.tileAt(step.origin.x, step.origin.y);
   if (!originTile || originTile.ownerId !== playerId) {
-    console.log("[waypoint-diag] drain-defer-origin-not-owned", JSON.stringify({ playerId, target: entry.target, step: cursor, origin: step.origin, originOwnerId: originTile?.ownerId }));
+    // Once per entry: it can be held like this all night, checked every tick.
+    if (!loggedLostOrigin.has(entry)) console.log("[waypoint-diag] drain-defer-origin-not-owned", JSON.stringify({ playerId, target: entry.target, step: cursor, origin: step.origin, originOwnerId: originTile?.ownerId }));
+    loggedLostOrigin.add(entry);
     return "skip"; // a lost attack leaves the next step without a launch tile: the entries behind it still go
   }
   const nowMs = context.now();
@@ -265,7 +270,6 @@ export const tryDrainWaypointQueue = (context: RuntimeWaypointDrainContext, play
     return;
   }
   const summary = context.summaryForPlayer(playerId);
-  console.log("[waypoint-diag] drain-start", JSON.stringify({ playerId, queueLen: summary.waypointQueue.length, targets: summary.waypointQueue.map((e) => e.target) }));
   const maxAttempts = Math.min(summary.waypointQueue.length, DEV_QUEUE_SERVER_CAP);
   const deferred: ServerWaypointQueueEntry[] = [];
   const restoreDeferred = (): void => {

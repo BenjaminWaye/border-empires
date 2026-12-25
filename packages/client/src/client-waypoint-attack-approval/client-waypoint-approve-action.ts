@@ -32,6 +32,7 @@ export const approveWaypointAttack = (
     waypoint.pausedForAttack = false;
     waypoint.plan = plan;
     delete waypoint.sentAttackKey;
+    delete waypoint.queuedAttackKey;
     delete waypoint.lastEnqueuedKey;
     waypoint.consecutiveRetries = 0;
     Object.assign(waypoint, newPlanStamp(state.me, waypoint.plannedAt));
