@@ -415,4 +415,15 @@ describe("TileDeltaStringifyCache", () => {
     expect("resource" in first).toBe(true);
     expect(first.resource).toBeUndefined();
   });
+
+  it("keeps the explicit clears when another player's reveal already advanced the baseline", () => {
+    const cache = new TileDeltaStringifyCache();
+    const tile: DomainTileState = { x: 1, y: 1, terrain: "LAND" };
+    cache.setLastEmitted("1,1", tile, undefined);
+    const delta = cache.buildSparseDelta("1,1", tile, cache.getOrComputeAll("1,1", tile), { x: 1, y: 1, terrain: "LAND" }, undefined);
+    for (const field of ["ownerId", "ownershipState", "reachOwnerId", "frontierDecayAt", "frontierDecayKind"]) {
+      expect(Object.hasOwn(delta, field), field).toBe(true);
+    }
+    expect(delta.terrain).toBe("LAND");
+  });
 });
