@@ -14,4 +14,10 @@ describe("Worldbreaker Shot history card", () => {
     expect(text).toContain("Rho's Ash");
     expect(text).toContain((5_000_000).toLocaleString());
   });
+
+  // The shooter gets no popup, so this card is where they read that the town is gone.
+  it("says when the town was destroyed", () => {
+    const text = sovereignSiegeEngineStrikeRecordToFeedEntry({ ...record, townName: "Ash", populationLost: 5, targetOwnerName: "Rho", townDestroyed: true }).text;
+    expect(text).toBe("Vel wiped Rho's Ash off the map with the Worldbreaker Shot — 5 lives lost.");
+  });
 });

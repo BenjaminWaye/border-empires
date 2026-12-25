@@ -9,7 +9,7 @@ const fakeCtx = () => {
   const gradient = { addColorStop: vi.fn() };
   return {
     save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), arc: vi.fn(), stroke: vi.fn(),
-    createRadialGradient: vi.fn(() => gradient), globalAlpha: 1, globalCompositeOperation: "source-over", fillStyle: ""
+    createRadialGradient: vi.fn(() => gradient), createLinearGradient: vi.fn(() => gradient), globalAlpha: 1, globalCompositeOperation: "source-over", fillStyle: ""
   } as unknown as CanvasRenderingContext2D;
 };
 

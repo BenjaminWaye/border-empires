@@ -34,6 +34,7 @@ const createState = () => ({
   tileActionMenu: { visible: false, x: 0, y: 0, mode: "single", bulkKeys: [], currentTileKey: "", activeTab: "overview", scrollTopByTab: {}, renderSignature: "" },
   allies: [],
   dormantStructures: [],
+  scorchMarks: new Map(),
   aetherShieldTowers: undefined,
   techIds: [],
   techCatalog: [],
