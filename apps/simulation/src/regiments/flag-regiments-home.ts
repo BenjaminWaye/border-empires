@@ -25,3 +25,44 @@ export const sendFlagRegimentsHome = (player: DomainPlayer, regiments: readonly 
   player.regiments = [...(player.regiments ?? []), ...home];
   return flagRegimentsTotal(regiments);
 };
+
+/**
+ * A flag is going away (Disband, gone stale, an AI flag with nothing to attack, off allied ground, its tile
+ * abandoned or withdrawn from): its regiments walk home and the rest of its manpower goes back to the pool.
+ */
+export const returnFlagToHouse = (
+  player: DomainPlayer,
+  muster: { amount: number; regiments?: readonly FlagRegiment[] | undefined },
+  flagX: number,
+  flagY: number,
+  now: number,
+  credit: (player: DomainPlayer, amount: number) => void
+): void => {
+  const carriedHome = sendFlagRegimentsHome(player, muster.regiments, flagX, flagY, now);
+  credit(player, Math.max(0, muster.amount - carriedHome));
+};
+
+/** True when the House's flag at (x, y) holds the named regiment. */
+export const flagRegimentAt = (
+  tiles: ReadonlyMap<string, { muster?: { ownerId: string; regiments?: readonly FlagRegiment[] | undefined } | undefined }>,
+  playerId: string,
+  at: { x: number; y: number; regimentId: string }
+): boolean => {
+  const muster = tiles.get(`${at.x},${at.y}`)?.muster;
+  return muster?.ownerId === playerId && (muster.regiments?.some((r) => r.id === at.regimentId) ?? false);
+};
+
+/** Starts one of the flag's regiments home; returns the flag's new amount and regiments. */
+export const takeRegimentOffFlag = (
+  player: DomainPlayer,
+  muster: { amount: number; regiments?: readonly FlagRegiment[] | undefined },
+  regimentId: string,
+  flagX: number,
+  flagY: number,
+  now: number
+): { amount: number; regiments: FlagRegiment[] | undefined } => {
+  const leaving = (muster.regiments ?? []).filter((r) => r.id === regimentId);
+  const staying = (muster.regiments ?? []).filter((r) => r.id !== regimentId);
+  const carried = sendFlagRegimentsHome(player, leaving, flagX, flagY, now);
+  return { amount: Math.max(0, muster.amount - carried), regiments: staying.length ? staying : undefined };
+};

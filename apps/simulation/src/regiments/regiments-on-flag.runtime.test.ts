@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
-import { REGIMENT_MARCH_MS_PER_TILE, REGIMENT_SIZE, REGIMENT_TRAIN_MS, type FlagRegiment } from "@border-empires/shared";
+import { MUSTER_STALE_MS, REGIMENT_MARCH_MS_PER_TILE, REGIMENT_SIZE, REGIMENT_TRAIN_MS, type FlagRegiment } from "@border-empires/shared";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { consumeOriginMuster } from "../runtime-combat-resolution.js";
 
@@ -24,11 +24,11 @@ afterEach(() => {
   else process.env["REGIMENTS_ENABLED"] = previousFlag;
 });
 
-const build = (flag: DomainTileState, manpower?: number) => {
+const build = (flag: DomainTileState, manpower?: number, extra: DomainTileState[] = []) => {
   process.env["REGIMENTS_ENABLED"] = "true";
   let now = 1_000;
   const seen: SimulationEvent[] = [];
-  const runtime = new SimulationRuntime({ now: () => now, initialPlayers: new Map([["p1", humanPlayer("p1", manpower)]]), seedTiles: new Map(), initialState: { tiles: [town, flag], activeLocks: [] } });
+  const runtime = new SimulationRuntime({ now: () => now, initialPlayers: new Map([["p1", humanPlayer("p1", manpower)]]), seedTiles: new Map(), initialState: { tiles: [town, flag, ...extra], activeLocks: [] } });
   runtime.onEvent((event) => seen.push(event));
   let seq = 0;
   const submit = async (type: string, payload: Record<string, unknown>) => {
@@ -70,6 +70,29 @@ describe("regiments on a flag", () => {
     ]);
     t.runtime.tickSideTickers(t.advance(3 * REGIMENT_MARCH_MS_PER_TILE));
     expect(t.player()!.regiments!.map((regiment) => [regiment.id, regiment.status, regiment.size])).toEqual([["hurt", "STATIONED", 64], ["whole", "STATIONED", 100]]);
+  });
+
+  it("walk home when the flag goes stale", () => {
+    // Owner 2026-12-25: a flag that goes stale sends its regiments home, not into the pool.
+    // A second, fresh flag: the tick only looks at a House with a live flag.
+    const fresh: DomainTileState = { x: 11, y: 10, terrain: "LAND", ownerId: "p1", ownershipState: "SETTLED", muster: { ownerId: "p1", amount: 0, mode: "HOLD", setAt: MUSTER_STALE_MS, updatedAt: MUSTER_STALE_MS } };
+    const t = build(flagAt(200, [{ id: "hurt", homeX: 10, homeY: 10, size: 64 }, { id: "whole", homeX: 10, homeY: 10, size: 100 }]), 0, [fresh]);
+    t.runtime.tickMuster(t.advance(MUSTER_STALE_MS + 1));
+    expect(t.flagMuster()).toBeUndefined();
+    expect(t.player()!.regiments).toEqual([
+      expect.objectContaining({ id: "hurt", size: 64, status: "MARCHING", returning: true }),
+      expect.objectContaining({ id: "whole", size: 100, status: "MARCHING", returning: true })
+    ]);
+  });
+
+  it("can be sent home one at a time; the flag keeps the rest", async () => {
+    // Owner 2026-12-25: send one regiment home from the flag, not only all of them by Disband.
+    const t = build(flagAt(236, [{ id: "hurt", homeX: 10, homeY: 10, size: 64 }, { id: "whole", homeX: 10, homeY: 10, size: 100 }]), 0);
+    expect(await t.submit("SEND_REGIMENT", { regimentId: "hurt", x: 13, y: 10 })).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    expect(t.flagMuster()).toMatchObject({ amount: 172, regiments: [{ id: "whole", size: 100 }] });
+    expect(t.player()!.regiments).toEqual([expect.objectContaining({ id: "hurt", size: 64, status: "MARCHING", targetX: 10, targetY: 10, returning: true })]);
+    t.runtime.tickSideTickers(t.advance(3 * REGIMENT_MARCH_MS_PER_TILE));
+    expect(t.player()!.regiments!.map((regiment) => [regiment.id, regiment.status])).toEqual([["hurt", "STATIONED"]]);
   });
 
   it("survive a snapshot round trip", () => {

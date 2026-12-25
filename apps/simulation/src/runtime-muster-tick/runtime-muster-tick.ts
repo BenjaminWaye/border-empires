@@ -11,6 +11,7 @@ import { maybeMarchFire } from "./runtime-muster-march.js";
 import { musterSpeedMultiplier, outpostTileKeysForPlayer, type Position } from "./muster-depot-speed.js";
 import { musterPoolFloorFor } from "../ai-build-manpower-floor.js";
 import { creditManpower } from "../runtime-manpower-ceiling.js";
+import { returnFlagToHouse } from "../regiments/flag-regiments-home.js";
 import { aiFlagHasTargetInReach } from "./muster-ai-disband.js";
 import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
@@ -251,14 +252,14 @@ export const tickMuster = (input: MusterTickInput): void => {
 
       // Auto-clear stale musters, and AI flags with nothing left to attack
       // (war over by truce/alliance/enemy gone, and no barbarians in reach --
-      // see muster-ai-disband.ts), refunding the manpower to the pool.
+      // see muster-ai-disband.ts): its regiments walk home, the rest of its manpower goes back to the pool.
       const stale = tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS;
       const warOver = !stale && player.isAi === true && !aiFlagHasTargetInReach(input, tile, playerId);
       // A flag on an ally's land stays only while that land is still an ally's
       // and still connected to the flag owner's own (muster-allied-ground.ts).
       const offAlliedGround = !stale && !warOver && tile.ownerId !== playerId && !isSimulationMusterGround(input.tiles, player, tile);
       if (stale || warOver || offAlliedGround) {
-        creditManpower(player, tile.muster.amount, input.playerManpowerCap(player));
+        returnFlagToHouse(player, tile.muster, tile.x, tile.y, input.nowMs, (p, amount) => creditManpower(p, amount, input.playerManpowerCap(p)));
         const clearedTile: DomainTileState = { ...tile, muster: undefined };
         input.replaceTileState(tileKey, clearedTile);
         batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "", ...(offAlliedGround ? { forceVisibleForPlayerId: playerId } : {}) });

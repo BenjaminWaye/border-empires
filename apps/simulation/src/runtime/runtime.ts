@@ -655,7 +655,7 @@ export class SimulationRuntime {
     applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
     replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
-    isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, afterFlagReinforced: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now())
+    isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, afterFlagReinforced: (playerId) => this.musterTicker.tickMusterForPlayer(playerId, this.now()), flagAttacking: (tileKey) => this.state.locksByTile.originLocksAt(tileKey).length > 0
   });
   // ISLAND_NAMES push + House Charges upkeep (side-tickers/runtime-side-tickers.ts).
   private readonly sideTickers = createRuntimeSideTickers({

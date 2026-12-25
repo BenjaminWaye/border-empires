@@ -7,6 +7,7 @@
 //   SEND_REGIMENT: a waiting regiment marches to one of the House's muster flags
 //     (REGIMENT_MARCH_MS_PER_TILE a tile); on arrival it joins the flag: its manpower adds to the flag's, and it
 //     stays a regiment there (MusterState.regiments, shared regiments/flag-regiments.ts) so its strength shows.
+//     SEND_REGIMENT naming a regiment already on that flag sends it home instead (flag-regiments-home.ts).
 // Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
 // it like houseCharges. A regiment whose town or AFC has been lost is lost with it,
 // unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
@@ -33,6 +34,7 @@ import { fittedCapLevelField } from "../runtime-muster-cap-upgrade-command.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
+import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
 
 export type RegimentsRuntimeDeps = {
   readonly enabled: boolean;
@@ -49,6 +51,8 @@ export type RegimentsRuntimeDeps = {
   readonly isPlayerSubscribed: (playerId: string) => boolean;
   /** Re-stamps the player's flags after a regiment's manpower joined one (musterTicker.tickMusterForPlayer). */
   readonly afterFlagReinforced: (playerId: string) => void;
+  /** True while an attack launched from this flag tile is still being fought. */
+  readonly flagAttacking: (tileKey: string) => boolean;
 };
 
 export type RegimentsRuntime = {
@@ -150,6 +154,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const payload = parseSendPayload(command.payloadJson);
     if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
     const regiment = actor.regiments?.find((r) => r.id === payload.regimentId);
+    if (!regiment && flagRegimentAt(deps.tiles(), actor.id, payload)) return sendHomeFromFlag(command, actor, payload);
     if (!regiment) return reject(command, "REGIMENT_INVALID", "That regiment no longer exists");
     if (regiment.status !== "STATIONED") return reject(command, "REGIMENT_INVALID", regiment.status === "TRAINING" ? "That regiment is still training" : "That regiment is already marching");
     const flag = deps.tiles().get(simulationTileKey(payload.x, payload.y));
@@ -160,6 +165,18 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     regiment.targetY = payload.y;
     regiment.departedAt = now;
     regiment.arrivesAt = now + regimentMarchMs(regiment.homeX, regiment.homeY, payload.x, payload.y);
+    push(actor, command.commandId);
+    resolve(command);
+  };
+
+  const sendHomeFromFlag = (command: CommandEnvelope, actor: DomainPlayer, payload: SendPayload): void => {
+    const key = simulationTileKey(payload.x, payload.y);
+    if (deps.flagAttacking(key)) return reject(command, "MUSTER_IN_FIGHT", "This flag's attack is still being fought; send it home once it resolves");
+    const tile = deps.tiles().get(key);
+    if (!tile?.muster) return reject(command, "REGIMENT_INVALID", "That regiment is no longer on this flag");
+    const updated: DomainTileState = { ...tile, muster: { ...tile.muster, ...takeRegimentOffFlag(actor, tile.muster, payload.regimentId, payload.x, payload.y, deps.now()), updatedAt: deps.now() } };
+    deps.replaceTileState(key, updated, command.commandId);
+    deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [deps.tileDeltaFromState(updated)] });
     push(actor, command.commandId);
     resolve(command);
   };

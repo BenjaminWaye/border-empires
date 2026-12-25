@@ -11,13 +11,15 @@ import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { clientRegiments } from "./client-regiments-state.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import { regimentStrengthText } from "./client-regiments-strength.js";
+import { sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
 
 export const CALL_REGIMENT_ACTION = "muster_call_regiment" as const;
 export const CALL_ALL_REGIMENTS_ACTION = "muster_call_all_regiments" as const;
 export const TRAIN_REGIMENT_FOR_FLAG_ACTION = "muster_train_regiment" as const;
+export const SEND_REGIMENT_HOME_ACTION = "muster_send_regiment_home" as const;
 /** These are pressed several times in a row (owner 2026-12-23: "be able to press it multiple times"), so the flag
  * menu stays open after them; it re-renders in place when the server's REGIMENTS push lands. */
-export const REGIMENT_FLAG_ACTION_IDS: ReadonlySet<string> = new Set([CALL_REGIMENT_ACTION, CALL_ALL_REGIMENTS_ACTION, TRAIN_REGIMENT_FOR_FLAG_ACTION]);
+export const REGIMENT_FLAG_ACTION_IDS: ReadonlySet<string> = new Set([CALL_REGIMENT_ACTION, CALL_ALL_REGIMENTS_ACTION, TRAIN_REGIMENT_FOR_FLAG_ACTION, SEND_REGIMENT_HOME_ACTION]);
 
 type FlagRegimentState = Pick<ClientState, "me" | "tiles" | "manpower">;
 
@@ -153,6 +155,8 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
     ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
   });
+  const sendHome = sendWeakestHomeRow(tile.muster.regiments);
+  if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, label: "Send Weakest Home", ...sendHome, flagMenu: true, disabled: false });
   return out;
 };
 
@@ -167,6 +171,12 @@ export const dispatchRegimentFlagAction = (
     for (const regiment of actionId === CALL_REGIMENT_ACTION ? waiting.slice(0, 1) : waiting) {
       deps.sendGameMessage({ type: "SEND_REGIMENT", regimentId: regiment.id, x: flag.x, y: flag.y });
     }
+    return true;
+  }
+  if (actionId === SEND_REGIMENT_HOME_ACTION) {
+    // The server reads SEND_REGIMENT naming a regiment already on this flag as "send it home".
+    const weakest = weakestFlagRegiment(flag.muster?.regiments);
+    if (weakest) deps.sendGameMessage({ type: "SEND_REGIMENT", regimentId: weakest.id, x: flag.x, y: flag.y });
     return true;
   }
   if (actionId === TRAIN_REGIMENT_FOR_FLAG_ACTION) {

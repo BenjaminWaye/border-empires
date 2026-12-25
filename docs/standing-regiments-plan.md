@@ -295,7 +295,11 @@ whether the FOOD share should rise with count.
 - **Disband** or **Send home** returns the regiments to their towns on foot,
   at strength. Disband is built: only manpower not in a regiment goes back
   to the pool (`regiments/flag-regiments-home.ts`). Pool levy is refunded as
-  today. Not built yet: a flag that goes stale sends its regiments home.
+  today. A flag that goes stale, or is cleared any other way (an AI flag with
+  nothing to attack, off allied ground, its tile abandoned), sends its
+  regiments home too (`returnFlagToHouse`). **Send Weakest Home** on the flag
+  sends one regiment back (SEND_REGIMENT naming a regiment on that flag);
+  not while the flag's attack is being fought.
 - A marching column whose route is cut (land lost, reach lost) reroutes. With
   no route left it stops on the nearest own tile and asks for orders.
 

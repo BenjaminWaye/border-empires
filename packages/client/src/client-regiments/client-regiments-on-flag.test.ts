@@ -5,7 +5,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterFlagStatus } from "../client-muster-tile-actions.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { flagRegimentsDisband, flagRegimentsLine } from "./client-regiments-on-flag.js";
+import { flagRegimentsDisband, flagRegimentsLine, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
 
 const regiments = [
   { id: "a", homeX: 2, homeY: 0, size: 100 },
@@ -37,5 +37,12 @@ describe("a flag's regiments", () => {
     const flag: Tile = { x: 10, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 264, mode: "HOLD", updatedAt: 0, regiments } };
     state.tiles.set("10,0", flag);
     expect(musterFlagStatus(flag, state, 264)).toContain("3 regiments here: 100 · 64 (lost 36) · 100");
+  });
+
+  it("offers to send the weakest one home", () => {
+    // Owner 2026-12-25: send one regiment home from the flag.
+    expect(weakestFlagRegiment(regiments)?.id).toBe("b");
+    expect(sendWeakestHomeRow(regiments)?.cost).toBe("64 of 100 · to (2, 0)");
+    expect(sendWeakestHomeRow(undefined)).toBeUndefined();
   });
 });

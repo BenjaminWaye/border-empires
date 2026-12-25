@@ -30,6 +30,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag with no regiments says so: a warning on the flag and in the Flags list, a red map alert, and a toast when it runs out",
     "Regiments stay regiments on a flag: the flag and the Flags list show each one's health, \"3 regiments here: 100 · 64 (lost 36) · 100\"",
     "An attack's losses come off the regiments it sent, and Disband walks the flag's regiments home at the strength they have left",
+    "Send Weakest Home on a flag sends its most damaged regiment back to its town; the flag keeps the rest",
+    "A flag that goes stale or is cleared also walks its regiments home instead of dropping them into your pool",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]

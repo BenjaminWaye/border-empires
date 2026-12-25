@@ -29,3 +29,18 @@ export const flagRegimentsDisband = (regiments: readonly FlagRegiment[] | undefi
     detail: `Remove the flag. Its ${count} regiment${count === 1 ? " walks" : "s walk"} home at the strength ${count === 1 ? "it has" : "they have"} left${loose > 0 ? `, and ${loose} manpower returns to your pool` : ""}.`
   };
 };
+
+/** The flag's weakest regiment: the one Send Home sends (ties go to the last one called). */
+export const weakestFlagRegiment = (regiments: readonly FlagRegiment[] | undefined): FlagRegiment | undefined =>
+  regiments?.reduce<FlagRegiment | undefined>((weakest, regiment) => (!weakest || regiment.size <= weakest.size ? regiment : weakest), undefined);
+
+/** "Send Home" row text for the flag's weakest regiment; undefined when the flag has none. */
+export const sendWeakestHomeRow = (regiments: readonly FlagRegiment[] | undefined): { cost: string; detail: string } | undefined => {
+  const weakest = weakestFlagRegiment(regiments);
+  if (!weakest) return undefined;
+  const size = Math.round(weakest.size);
+  return {
+    cost: `${size} of ${REGIMENT_SIZE} · to (${weakest.homeX}, ${weakest.homeY})`,
+    detail: `Send the weakest regiment on this flag (${size} of ${REGIMENT_SIZE}) back to its home at (${weakest.homeX}, ${weakest.homeY}). The flag keeps the rest.`
+  };
+};
