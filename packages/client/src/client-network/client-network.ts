@@ -1384,7 +1384,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       return;
     }
     if (msg.type === "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT") {
-      applySovereignSiegeEngineStrikeAnnouncement(msg as Record<string, unknown>, { state, appendFeedEntry, requestViewRefresh });
+      applySovereignSiegeEngineStrikeAnnouncement(msg as Record<string, unknown>, { state, requestViewRefresh });
       renderHud();
       return;
     }

@@ -44,7 +44,7 @@ describe("first fog ring loads its natural terrain in 3D", () => {
     expect(features).toBeGreaterThan(fogBranchStart);
     const block = source.slice(features, source.indexOf("continue;", features));
     expect(block).toContain("mountainMassifs.addInstance(");
-    expect(block).toContain("shouldDrawForestInstance(forestTile, tile)");
+    expect(block).toContain("shouldDrawForestInstance(standingForest, tile)"); // forest, less any trees a Worldbreaker crater took
     expect(source).not.toContain("forest.addSparseLeafInstance("); // Single trees are real resource overlays.
     expect(block).not.toMatch(/if \((isFogRing|printAsFogged)\)/); // every fogged tile, not just some
   });

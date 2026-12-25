@@ -12,6 +12,10 @@ export const RENDER_ORDER = {
   // A running claim's plate (client-map-3d-frontier-claim-plate.ts): at the
   // tint's own height, so it needs its own slot to draw over the frontier tint every frame.
   frontierClaimPlate: 7.1,
+  // Burnt ground and Worldbreaker craters (client-map-3d-scorch-marks.ts): the
+  // ground itself is gone, so they cover the owner tint instead of showing
+  // through it as a purple smear. Under rivers and both fog layers.
+  scorchMarks: 7.2,
   // Wet river bank over the ownership fill, under the water (river-bank-strip).
   riverBank: 7.5,
   riverWater: 8,

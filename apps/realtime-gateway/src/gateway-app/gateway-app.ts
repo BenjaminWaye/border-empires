@@ -555,7 +555,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const galaxy = await wireGatewayGalaxy({ options, storeOptions: commandStoreFactoryOptions, simulationClient, authBindingStore, log: app.log, numberSectors: options.hostedSector === undefined });
   const { galaxyPlanetStore, hostedGalaxy, sectorNumbering, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
   const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
-  const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
+  const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions, (playerId) => profileOverrides.get(playerId)?.name ?? socialState.playerNameOf(playerId));
   const scorchMarks = await createScorchMarkGatewayIntegration({ ...commandStoreFactoryOptions, onPersistError: (error) => app.log.warn({ err: error }, "scorch mark persist failed"), onEvicted: (count) => app.log.warn({ count }, "scorch marks evicted by cap") });
   const emailAlerts = createEmailAlertService({
     authBindingStore,

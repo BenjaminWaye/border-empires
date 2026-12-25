@@ -1,5 +1,6 @@
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, NormalBlending, Object3D, PlaneGeometry, ShaderMaterial } from "three";
 import { LATTICE_HASH_GLSL } from "../client-map-3d-lattice-hash/client-map-3d-lattice-hash-glsl.js";
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import type { ScorchMark } from "@border-empires/shared";
 import { scorchMarkHash, scorchMarkStrength } from "../client-scorch-marks/client-scorch-marks.js";
 
@@ -146,7 +147,7 @@ export const createScorchMarkLayer3D = (parent: Object3D): ScorchMarkLayer3D => 
   const mesh = new InstancedMesh(geometry, material, MAX_SCORCH_DECALS);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
+  mesh.renderOrder = RENDER_ORDER.scorchMarks;
   mesh.count = 0;
   group.add(mesh);
   const matrix = new Matrix4();
