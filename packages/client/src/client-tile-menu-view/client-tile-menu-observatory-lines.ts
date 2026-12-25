@@ -27,7 +27,8 @@ export const ownTowerShotsLine = (observatory: NonNullable<Tile["observatory"]>,
   const remaining = aetherTowerShotsRemaining(observatory, maxShots, nowMs);
   const refillAt = aetherTowerNextRefillAt(observatory, nowMs);
   const refill = refillAt === undefined ? "" : ` · next back in ${formatCooldownShort(refillAt - nowMs)}`;
-  return `Shots: ${remaining} of ${maxShots} left${refill}. Each Aether ability cast from this tower spends one; a shot comes back 24h after it was used.`;
+  const lastShot = remaining === 1 ? " Firing the last shot drops its shield and opens it to hijack." : "";
+  return `Shots: ${remaining} of ${maxShots} left${refill}. Each Aether ability cast from this tower spends one; a shot comes back 24h after it was used.${lastShot}`;
 };
 
 export const observatoryOverviewLines = (tile: Tile, deps: ObservatoryOverviewDeps): string[] => {
