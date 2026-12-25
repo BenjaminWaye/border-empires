@@ -46,6 +46,9 @@ describe("3D map rebuild triggers", () => {
     state.scorchMarks.set("9,9", { x: 9, y: 9, occurredAt: 1, source: "bombard" });
     expect(map3DRebuildTriggersChanged(before, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
     state.scorchMarks.set("5,5", { x: 5, y: 5, occurredAt: 1, source: "crater" });
+    // Not drawn while its own tile is unknown, so nothing changes until the player learns of it.
+    expect(map3DRebuildTriggersChanged(before, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(false);
+    state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND" });
     expect(map3DRebuildTriggersChanged(before, captureMap3DRebuildTriggers(state, keyFor, true))).toBe(true);
   });
 
