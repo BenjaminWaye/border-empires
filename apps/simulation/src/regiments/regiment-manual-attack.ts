@@ -13,10 +13,10 @@ import { MUSTER_ATTACK_COST, regimentEffortRatio, regimentWaitFor, regimentWaitT
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { parseFrontierPayload } from "../runtime-command-parsers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
-import { regimentTileNeed, type RegimentSizingDeps } from "../runtime-muster-tick/muster-regiment-sizing.js";
+import { commitFromFlag, regimentTileNeed, type RegimentSizingDeps } from "../runtime-muster-tick/muster-regiment-sizing.js";
 
 export type RegimentManualAttackDeps = RegimentSizingDeps & {
-  resolveMusterSource: (playerId: string, originKey: string, required: number, preferred?: string) => { available: number } | undefined;
+  resolveMusterSource: (playerId: string, originKey: string, required: number, preferred?: string) => { sourceKey: string; available: number } | undefined;
   rejectCommand: (command: CommandEnvelope, code: string, message: string) => void;
   enabled?: boolean;
 };
@@ -32,13 +32,15 @@ export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, comman
   const floor = Math.max(1, deps.requiredMusterForTarget(target, command.playerId));
   const ratio = regimentEffortRatio(payload.commitManpower !== undefined ? (payload.commitManpower * MUSTER_ATTACK_COST) / floor : undefined);
   const need = regimentTileNeed(deps, target, command.playerId, ratio);
-  const commitManpower = need.manpower;
   const originKey = simulationTileKey(payload.fromX, payload.fromY);
   const preferred = payload.musterSourceX != null && payload.musterSourceY != null ? simulationTileKey(payload.musterSourceX, payload.musterSourceY) : undefined;
-  if (!deps.resolveMusterSource(command.playerId, originKey, commitManpower, preferred)) {
-    const held = deps.resolveMusterSource(command.playerId, originKey, 1, preferred)?.available ?? 0;
+  // The flag in reach the attack would draw on, and what its first N regiments hold (worn ones count as whole).
+  const source = deps.resolveMusterSource(command.playerId, originKey, 1, preferred);
+  const sourceRegiments = source ? deps.tiles.get(source.sourceKey)?.muster?.regiments : undefined;
+  const commitManpower = (source ? commitFromFlag(need, sourceRegiments) : undefined) ?? need.manpower;
+  if (!deps.resolveMusterSource(command.playerId, originKey, commitManpower, source?.sourceKey ?? preferred)) {
     const wait = regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
-    deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", regimentWaitText(wait, held));
+    deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", regimentWaitText(wait, sourceRegiments?.length ?? 0));
     return undefined;
   }
   const raw = JSON.parse(command.payloadJson) as Record<string, unknown>;

@@ -53,3 +53,10 @@ export const sendWeakestHomeRow = (regiments: readonly FlagRegiment[] | undefine
     detail: `Send ${hurt ? `the weakest regiment (${size} of ${REGIMENT_SIZE})` : "one regiment"} back to its home at ${home}. The flag keeps the rest.`
   };
 };
+
+/** The regiments standing on your flags: they still count against their home's capacity. */
+export const ownFlagRegiments = (state: { me: string; tiles?: ReadonlyMap<string, { muster?: { ownerId: string; regiments?: FlagRegiment[] | undefined } | undefined }> | undefined }): FlagRegiment[] => {
+  const out: FlagRegiment[] = [];
+  for (const tile of state.tiles?.values() ?? []) if (tile.muster?.ownerId === state.me && tile.muster.regiments) out.push(...tile.muster.regiments);
+  return out;
+};

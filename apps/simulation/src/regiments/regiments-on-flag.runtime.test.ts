@@ -103,6 +103,18 @@ describe("regiments on a flag", () => {
     expect(t.player()!.regiments!.map((regiment) => [regiment.id, regiment.status])).toEqual([["hurt", "STATIONED"]]);
   });
 
+  // Review 2026-12-25: player regiments come from the checkpoint, flags replay forward with their tiles, so a
+  // regiment that reached a flag after the checkpoint came back twice: on the flag and still marching there.
+  it("come back once after a restart, on the flag", () => {
+    const t = build(flagAt(100, [{ id: "dup", homeX: 10, homeY: 10, size: 100 }]));
+    const saved = t.runtime.exportSnapshotSections().initialState;
+    const marching = { id: "dup", homeX: 10, homeY: 10, size: 100, status: "MARCHING" as const, targetX: 13, targetY: 10, departedAt: 1_000, arrivesAt: 5_000 };
+    const keep = { id: "home", homeX: 10, homeY: 10, size: 100, status: "STATIONED" as const };
+    const players = saved.players!.map((player) => (player.id === "p1" ? { ...player, regiments: [marching, keep] } : player));
+    const restarted = new SimulationRuntime({ now: () => 2_000, seedTiles: new Map(), initialState: { ...saved, players } });
+    expect(restarted.exportState().players.find((player) => player.id === "p1")?.regiments?.map((regiment) => regiment.id)).toEqual(["home"]);
+  });
+
   it("survive a snapshot round trip", () => {
     const t = build(flagAt(164, [{ id: "hurt", homeX: 10, homeY: 10, size: 64 }, { id: "whole", homeX: 10, homeY: 10, size: 100 }]));
     const restarted = new SimulationRuntime({ now: () => 2_000, seedTiles: new Map(), initialState: t.runtime.exportSnapshotSections().initialState });

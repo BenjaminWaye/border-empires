@@ -27,6 +27,8 @@ import {
   regimentQueueEnd,
   regimentsAtTown,
   type RegimentBattleReport,
+  homedRegimentCount,
+  type FlagRegiment,
   type RegimentState,
   type RegimentsPayload
 } from "@border-empires/shared";
@@ -53,6 +55,8 @@ export type RegimentsRuntimeDeps = {
   readonly afterFlagReinforced: (playerId: string) => void;
   /** True while an attack launched from this flag tile is still being fought. */
   readonly flagAttacking: (tileKey: string) => boolean;
+  /** The tiles of the House's muster flags (ownerIndexes.musterTilesByOwner). */
+  readonly flagTileKeys: (playerId: string) => string[];
 };
 
 export type RegimentsRuntime = {
@@ -107,6 +111,38 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     deps.emitPlayerMessage({ commandId, playerId: player.id }, payload);
   };
 
+  /** The regiments standing on the House's flags (MusterState.regiments). */
+  const flagRegiments = (playerId: string): FlagRegiment[] =>
+    deps.flagTileKeys(playerId).flatMap((key) => {
+      const muster = deps.tiles().get(key)?.muster;
+      return muster?.ownerId === playerId ? (muster.regiments ?? []) : [];
+    });
+
+  /**
+   * A battle's losses for defending regiments that have since joined one of the House's flags (it was rolled at
+   * launch, so a defender could otherwise pull a regiment out and dodge them; review 2026-12-25).
+   */
+  const applyLossesOnFlags = (defender: DomainPlayer, losses: Readonly<Record<string, number>>, commandId: string): number => {
+    let lost = 0;
+    for (const key of deps.flagTileKeys(defender.id)) {
+      const tile = deps.tiles().get(key);
+      const muster = tile?.muster;
+      if (!tile || muster?.ownerId !== defender.id || !muster.regiments?.some((r) => (losses[r.id] ?? 0) > 0)) continue;
+      let taken = 0;
+      const regiments = muster.regiments.flatMap((regiment) => {
+        const loss = Math.min(regiment.size, losses[regiment.id] ?? 0);
+        taken += loss;
+        const size = Math.round((regiment.size - loss) * 10) / 10;
+        if (size < 1) lost += 1;
+        return size >= 1 ? [{ ...regiment, size }] : [];
+      });
+      const updated: DomainTileState = { ...tile, muster: { ...muster, amount: Math.max(0, muster.amount - taken), regiments: regiments.length ? regiments : undefined, updatedAt: deps.now() } };
+      deps.replaceTileState(key, updated, commandId);
+      deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: defender.id, tileDeltas: [deps.tileDeltaFromState(updated)] });
+    }
+    return lost;
+  };
+
   const actorFor = (command: CommandEnvelope): DomainPlayer | undefined => {
     if (!deps.enabled) {
       reject(command, "REGIMENTS_DISABLED", "Regiments are not enabled on this server");
@@ -128,8 +164,14 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (home.capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
     if (!home.active) return reject(command, "REGIMENT_INVALID", "This AFC is inactive");
     const here = regimentsAtTown(actor.regiments, payload.x, payload.y);
-    if (here.length >= home.capacity) return reject(command, "REGIMENT_INVALID", `This ${place} holds ${home.capacity} regiment${home.capacity === 1 ? "" : "s"} at most`);
-    if ((actor.regiments?.length ?? 0) >= REGIMENT_PLAYER_MAX) return reject(command, "REGIMENT_INVALID", "Your House has too many regiments");
+    // Its regiments on flags count too: they come home on Disband.
+    const onFlags = flagRegiments(actor.id);
+    const away = homedRegimentCount([], onFlags, payload.x, payload.y);
+    if (here.length + away >= home.capacity) {
+      const onFlagsNote = away > 0 ? `; ${away} of them ${away === 1 ? "is" : "are"} on flags` : "";
+      return reject(command, "REGIMENT_INVALID", `This ${place} holds ${home.capacity} regiment${home.capacity === 1 ? "" : "s"} at most${onFlagsNote}`);
+    }
+    if ((actor.regiments?.length ?? 0) + onFlags.length >= REGIMENT_PLAYER_MAX) return reject(command, "REGIMENT_INVALID", "Your House has too many regiments");
     deps.applyManpowerRegen(actor);
     if (actor.manpower < REGIMENT_SIZE) return reject(command, "INSUFFICIENT_MANPOWER", `A regiment needs ${REGIMENT_SIZE} manpower`);
     const now = deps.now();
@@ -277,6 +319,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         if (kept.length > 0) defender.regiments = kept;
         else delete defender.regiments;
       }
+      if (defender) regimentsLost += applyLossesOnFlags(defender, battle.regimentLosses, `regiment-battle:${x},${y}:${at}`);
       const defenderLoss = Math.round((battle.militiaLoss + Object.values(battle.regimentLosses).reduce((sum, loss) => sum + loss, 0)) * 10) / 10;
       const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length };
       const record = (playerId: string, report: RegimentBattleReport): void => {

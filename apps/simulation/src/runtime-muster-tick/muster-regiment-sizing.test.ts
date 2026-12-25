@@ -21,6 +21,7 @@ const owned = (x: number, y: number, muster?: Record<string, unknown>): TileInit
 const rival = (x: number, y: number, town = false, frontier = false): TileInit => ({
   x: x + BASE, y: y + BASE, terrain: "LAND", ownerId: "player-2", ownershipState: frontier ? "FRONTIER" : "SETTLED", ...(town ? { town: { type: "MARKET", populationTier: "CITY" } } : {})
 });
+const worn = (id: string, size: number) => ({ id, homeX: 10 + BASE, homeY: 10 + BASE, size });
 const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId: "player-1", amount, mode: "ADVANCE", updatedAt: 1_000, ...extra });
 
 // player-1 holds one flag tile; player-2's land lies east of it, with a city 3 tiles in when `townAt` is set.
@@ -70,6 +71,21 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(800, { town: true, rivalRegiments: 1, flagExtra: { commitManpower: 120 } });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([800]);
+  });
+
+  // Review 2026-12-25: a regiment that lost 15 on a frontier tile could never cover "1 regiment" (sized as 100),
+  // and damage never heals, so every flag that fought locked up.
+  it("sends a worn regiment as one regiment, at the strength it has", () => {
+    const runtime = world(85, { flagExtra: { regiments: [worn("a", 85)] } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([85]);
+  });
+
+  it("sends worn regiments as whole ones at guarded land", () => {
+    // Normal 2:1 against the militia: 2 regiments, here 90 + 70.
+    const runtime = world(160, { town: true, flagExtra: { regiments: [worn("a", 90), worn("b", 70)] } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([160]);
   });
 
   it("waits and reports only the rough size of the defence when it holds too few", () => {
@@ -141,11 +157,32 @@ describe("a player's own attack with regiments on", () => {
   });
 
   it("is refused with the rough need when the flag holds too few", async () => {
-    const runtime = world(150, { town: true, rivalRegiments: 2, flagExtra: { mode: "HOLD" } });
+    // Two regiments, one worn: "2 here" counts regiments, not manpower (it used to say 1, from 150 / 100).
+    const runtime = world(150, { town: true, rivalRegiments: 2, flagExtra: { mode: "HOLD", regiments: [worn("a", 100), worn("b", 50)] } });
     const rejected = attack(runtime);
     await Promise.resolve();
     expect(lockCosts(runtime)).toEqual([]);
-    expect(rejected).toEqual([{ code: "INSUFFICIENT_REGIMENTS", message: `Needs 6–8 regiments for (${11 + BASE}, ${10 + BASE}), defended. 1 here — call more or lower the effort.` }]);
+    expect(rejected).toEqual([{ code: "INSUFFICIENT_REGIMENTS", message: `Needs 6–8 regiments for (${11 + BASE}, ${10 + BASE}), defended. 2 here — call more or lower the effort.` }]);
+  });
+
+  // Review 2026-12-25: disbanding mid-attack walked the regiments home whole, and the attack's losses missed them.
+  it("refuses to disband a flag of regiments while its attack is being fought", async () => {
+    const runtime = world(100, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100)] } });
+    const rejected = attack(runtime, { commitManpower: 60 });
+    await Promise.resolve();
+    expect(lockCosts(runtime)).toEqual([100]);
+    runtime.submitCommand({ commandId: "disband", sessionId: "session-1", playerId: "player-1", clientSeq: 2, issuedAt: 1_000, type: "CLEAR_MUSTER", payloadJson: JSON.stringify({ x: 10 + BASE, y: 10 + BASE }) });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rejected).toContainEqual(expect.objectContaining({ code: "MUSTER_IN_FIGHT" }));
+    expect(musterAt(runtime)?.regiments).toEqual([worn("a", 100)]);
+  });
+
+  it("sends a worn regiment at its own strength", async () => {
+    const runtime = world(85, { flagExtra: { mode: "HOLD", regiments: [worn("a", 85)] } });
+    const rejected = attack(runtime, { commitManpower: 60 });
+    await Promise.resolve();
+    expect(rejected).toEqual([]);
+    expect(lockCosts(runtime)).toEqual([85]);
   });
 });
 

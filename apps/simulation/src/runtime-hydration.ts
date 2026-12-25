@@ -16,6 +16,7 @@ import { CombatLockIndex } from "./combat-lock-index/combat-lock-index.js";
 import { lockSourceFromCommandId } from "./runtime-types.js";
 import type { LockedCombatResolution, LockRecord, RuntimePlayer } from "./runtime-types.js";
 import { parseBattleWarGear } from "./runtime-weapons-factory-mults.js";
+import { flagRegimentKeys, regimentsOffFlags } from "./regiments/regiments-recovery.js";
 
 const isSyntheticSettlementTown = (
   town: DomainTileState["town"] | undefined,
@@ -48,8 +49,10 @@ export const createPlayersFromRecoveredState = (
   fallbackPlayers?: ReadonlyMap<string, RuntimePlayer>
 ): Map<string, RuntimePlayer> | undefined => {
   if (!initialState?.players || initialState.players.length === 0) return undefined;
+  const onFlags = flagRegimentKeys(initialState.tiles);
   return new Map(
     initialState.players.map((player) => {
+      const regiments = regimentsOffFlags(player.id, player.regiments, onFlags);
       const techIds = migrateRetiredTechIds(player.techIds ?? []);
       const domainIds = new Set(player.domainIds ?? []);
       return [
@@ -91,7 +94,7 @@ export const createPlayersFromRecoveredState = (
           ...(typeof player.redeploys === "number" && player.redeploys > 0 ? { redeploys: player.redeploys } : {}),
           ...(player.islandNames?.length ? { islandNames: player.islandNames.map((claim) => ({ ...claim })) } : {}),
           ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
-          ...(player.regiments?.length ? { regiments: structuredClone(player.regiments) } : {}),
+          ...(regiments.length ? { regiments: structuredClone(regiments) } : {}),
           ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
           ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
           ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),

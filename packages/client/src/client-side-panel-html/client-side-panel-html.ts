@@ -1,4 +1,4 @@
-import { MANPOWER_REFILL_WINDOW_MS, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
@@ -68,7 +68,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -126,7 +126,7 @@ const musterBaseStatusText = (
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
-    if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.amount);
+    if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE));
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;

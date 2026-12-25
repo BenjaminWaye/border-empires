@@ -4,7 +4,8 @@
 // TRAIN_REGIMENT. Training queues on the server (regimentQueueEnd), so Place can
 // be pressed again while one trains, up to the home's capacity. No local
 // change: the Regiments card updates from the server's REGIMENTS push.
-import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentsAtTown } from "@border-empires/shared";
+import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt } from "@border-empires/shared";
+import { ownFlagRegiments } from "./client-regiments-on-flag.js";
 import type { TileActionDef } from "../client-types.js";
 import { clientRegiments } from "./client-regiments-state.js";
 
@@ -15,11 +16,12 @@ const trainLabel = `${Math.max(1, Math.round(REGIMENT_TRAIN_MS / 60_000))} min`;
 type RegimentRowTile = Parameters<typeof regimentHomeAt>[0] & { x: number; y: number };
 
 /** The Build list's Regiment row for one of your towns or AFCs; none for any other tile or while the feature is off. */
-export const regimentBuildActions = (tile: RegimentRowTile, state: { me: string; manpower?: number }): TileActionDef[] => {
+export const regimentBuildActions = (tile: RegimentRowTile, state: { me: string; manpower?: number; tiles?: Parameters<typeof ownFlagRegiments>[0]["tiles"] }): TileActionDef[] => {
   const store = clientRegiments();
   const home = regimentHomeAt(tile, state.me);
   if (!store || !home) return [];
-  const here = regimentsAtTown(store.regiments, tile.x, tile.y).length;
+  // Its regiments on flags count too (they come home on Disband).
+  const here = homedRegimentCount(store.regiments, ownFlagRegiments(state), tile.x, tile.y);
   const place = home.kind === "afc" ? "AFC" : "town";
   const why =
     home.capacity <= 0 ? "Grow to a Town to raise regiments"

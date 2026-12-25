@@ -42,7 +42,9 @@ const setup = (options: { enabled?: boolean; manpower?: number; tier?: Populatio
     emitPlayerMessage: (_command, payload) => void pushes.push(payload),
     emitPlayerStateUpdate: () => undefined,
     isPlayerSubscribed: () => true,
-    afterFlagReinforced: (playerId) => void reinforced.push(playerId)
+    afterFlagReinforced: (playerId) => void reinforced.push(playerId),
+    flagAttacking: () => false,
+    flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : []))
   };
   const runtime = createRegimentsRuntime(deps);
   let seq = 0;
@@ -231,5 +233,28 @@ describe("regiments runtime", () => {
     expect(t.player.regiments).toEqual([{ id: "r1", homeX: 10, homeY: 10, size: 60, status: "STATIONED" }]);
     const payload = t.pushes.at(-1) as { battles?: Array<Record<string, unknown>> };
     expect(payload.battles?.[0]).toMatchObject({ side: "DEFENDER", won: false, x: 11, y: 10, defenderLoss: 176, regimentsLost: 1, attackerLoss: 120, rounds: 4 });
+  });
+
+  // Review 2026-12-25: a town could train past its capacity by sending each regiment to a flag, then Disband
+  // brought them all home (8 regiments in a Town that holds 1, all defending it).
+  it("counts a home's regiments on flags against its capacity", () => {
+    const t = setup({ tier: "TOWN" });
+    const flag = t.tiles.get(simulationTileKey(15, 12))!;
+    t.tiles.set(simulationTileKey(15, 12), { ...flag, muster: { ...flag.muster!, amount: 100, regiments: [{ id: "away", homeX: 10, homeY: 10, size: 100 }] } });
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID", message: "This town holds 1 regiment at most; 1 of them is on flags" });
+  });
+
+  // Review 2026-12-25: the battle is rolled at launch, so a defender could send a defending regiment to a flag
+  // before it resolved and dodge its losses.
+  it("a battle's losses still reach a defending regiment that joined a flag meanwhile", () => {
+    const t = setup();
+    const flag = t.tiles.get(simulationTileKey(15, 12))!;
+    t.tiles.set(simulationTileKey(15, 12), { ...flag, muster: { ...flag.muster!, amount: 140, regiments: [{ id: "r1", homeX: 10, homeY: 10, size: 100 }] } });
+    t.runtime.applyBattle({
+      attackerId: "p2", defenderId: "p1", x: 11, y: 10, at: 5, attackerWon: false,
+      battle: { attackerWon: false, winChance: 0.4, rounds: 4, attackerStart: 400, attackerLoss: 120, defenderStart: 136, militia: 36, regimentLosses: { r1: 30 }, regimentIds: ["r1"], militiaLoss: 10 }
+    });
+    expect(t.tiles.get(simulationTileKey(15, 12))?.muster).toMatchObject({ amount: 110, regiments: [{ id: "r1", size: 70 }] });
   });
 });

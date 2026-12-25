@@ -302,6 +302,15 @@ whether the FOOD share should rise with count.
   regiments home too (`returnFlagToHouse`). **Send Weakest Home** on the flag
   sends one regiment back (SEND_REGIMENT naming a regiment on that flag);
   not while the flag's attack is being fought.
+- Review fixes (2026-12-25): an attack in regiments commits the real strength
+  of the N regiments it sends, so worn ones still count as whole
+  (`commitFromFlag`, shared `flagRegimentsStrength`); a home's capacity and
+  REGIMENT_PLAYER_MAX count its regiments on flags (`homedRegimentCount`);
+  Disband is refused while a regiment flag's attack is fought; battle losses
+  reach defending regiments that moved onto a flag; on restart a player
+  regiment already on a flag is dropped (`regiments-recovery.ts`). Still
+  open: a regiment sent home after the last checkpoint is lost on restart
+  (player regiments are a snapshot value, not event-sourced).
 - A marching column whose route is cut (land lost, reach lost) reroutes. With
   no route left it stops on the nearest own tile and asks for orders.
 

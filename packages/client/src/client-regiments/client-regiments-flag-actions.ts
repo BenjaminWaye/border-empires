@@ -4,14 +4,14 @@
 // one at the nearest town or AFC with room (it still has to be called once trained). Each sends the same command the
 // Regiments card and the Build list do (SEND_REGIMENT, TRAIN_REGIMENT); nothing changes locally until the server's
 // REGIMENTS push.
-import { REGIMENT_SIZE, regimentHomeAt, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentMarchMs, type RegimentState } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { clientRegiments } from "./client-regiments-state.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import { regimentStrengthText } from "./client-regiments-strength.js";
-import { sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
+import { ownFlagRegiments, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
 
 export const CALL_REGIMENT_ACTION = "muster_call_regiment" as const;
 export const CALL_ALL_REGIMENTS_ACTION = "muster_call_all_regiments" as const;
@@ -86,10 +86,11 @@ type TrainHome = { x: number; y: number; label: string };
 /** The nearest town or AFC of yours that can train one more regiment now; undefined when none has room. */
 export const nearestTrainHome = (state: FlagRegimentState, flag: Tile): TrainHome | undefined => {
   const regiments = clientRegiments()?.regiments ?? [];
+  const onFlags = ownFlagRegiments(state);
   let best: (TrainHome & { distance: number }) | undefined;
   for (const tile of state.tiles.values()) {
     const home = regimentHomeAt(tile, state.me);
-    if (!home || !home.active || regimentsAtTown(regiments, tile.x, tile.y).length >= home.capacity) continue;
+    if (!home || !home.active || homedRegimentCount(regiments, onFlags, tile.x, tile.y) >= home.capacity) continue;
     const distance = Math.max(Math.abs(tile.x - flag.x), Math.abs(tile.y - flag.y));
     if (best && best.distance <= distance) continue;
     best = { x: tile.x, y: tile.y, label: home.kind === "afc" ? "AFC" : (tile.town?.name ?? "town"), distance };
@@ -132,7 +133,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     out.push({
       id: CALL_ALL_REGIMENTS_ACTION,
       label: `Call All ${waiting.length}`,
-      cost: `${waiting.length * REGIMENT_SIZE} MP · last in ${minutes(marchMs(slowest, tile))}`,
+      cost: `${waiting.length} regiments · last in ${minutes(marchMs(slowest, tile))}`,
       detail: `Send every waiting regiment to this flag. The last arrives in ${minutes(marchMs(slowest, tile))}.`,
       flagMenu: true,
       disabled: false

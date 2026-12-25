@@ -69,10 +69,11 @@ const DEFENCE_TEXT: Readonly<Record<RegimentDefence, string>> = { LIGHT: "lightl
 export const regimentNeedText = (wait: RegimentWait): string =>
   wait.upTo !== undefined && wait.upTo > wait.regiments ? `${wait.regiments}–${wait.upTo}` : wait.defence === "HEAVY" ? `${wait.regiments}+` : `${wait.regiments}`;
 
-export const regimentWaitText = (wait: RegimentWait, flagAmount: number): string => {
+/** `regimentsHere` is how many regiments the flag holds, hurt or not (a worn one still counts as one). */
+export const regimentWaitText = (wait: RegimentWait, regimentsHere: number): string => {
   const need = regimentNeedText(wait);
   const noun = need === "1" ? "regiment" : "regiments";
-  const here = Math.floor(Math.max(0, flagAmount) / REGIMENT_SIZE);
+  const here = Math.max(0, Math.floor(regimentsHere));
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
   // Effort only changes what guarded land needs; open land always takes whole regiments for its cost.
   const fix = wait.defence ? "call more or lower the effort" : "call more";

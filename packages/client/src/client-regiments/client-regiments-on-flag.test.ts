@@ -5,7 +5,8 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterFlagStatus } from "../client-muster-tile-actions.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { flagRegimentsDisband, flagRegimentsLine, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
+import { flagRegimentsDisband, flagRegimentsLine, ownFlagRegiments, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
+import { regimentBuildActions } from "./client-regiments-build-action.js";
 
 const regiments = [
   { id: "a", homeX: 2, homeY: 0, size: 100 },
@@ -46,5 +47,18 @@ describe("a flag's regiments", () => {
     expect(sendWeakestHomeRow([regiments[0]!])).toMatchObject({ label: "Send Regiment Home", cost: "to (2, 0)" });
     expect(sendWeakestHomeRow([regiments[0]!, regiments[2]!])).toMatchObject({ label: "Send One Home", cost: "to (2, 0)" });
     expect(sendWeakestHomeRow(undefined)).toBeUndefined();
+  });
+
+  // Review 2026-12-25: a town's regiments on flags still take its places.
+  it("count against their home's capacity in the Build list", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
+    const state = createInitialState();
+    state.me = "me";
+    state.manpower = 1_000;
+    const town: Tile = { x: 2, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "TOWN" } } as Tile;
+    state.tiles.set("2,0", town);
+    state.tiles.set("10,0", { x: 10, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, regiments: [regiments[0]!] } });
+    expect(ownFlagRegiments(state)).toHaveLength(1);
+    expect(regimentBuildActions(town, state)[0]).toMatchObject({ disabled: true, disabledReason: "Town is full · 1 of 1" });
   });
 });

@@ -5,7 +5,8 @@
 // marching with time to arrival. Training itself is in Build ▸ Military
 // (client-regiments-build-action.ts). Shown only once the server has said the
 // feature is on.
-import { regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
 import { regimentDamage, regimentStrengthText } from "../client-regiments/client-regiments-strength.js";
@@ -17,11 +18,11 @@ const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, 
 
 const minutesLeft = (atMs: number | undefined, serverNowMs: number): string => regimentTimeLeft((atMs ?? serverNowMs) - serverNowMs);
 
-type OwnFlag = { x: number; y: number; amount: number };
+type OwnFlag = { x: number; y: number; regiments: number };
 
 const ownFlags = (state: Pick<ClientState, "tiles" | "me">): OwnFlag[] => {
   const flags: OwnFlag[] = [];
-  for (const tile of state.tiles.values()) if (tile.muster && tile.muster.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, amount: Math.round(tile.muster.amount) });
+  for (const tile of state.tiles.values()) if (tile.muster && tile.muster.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, regiments: tile.muster.regiments?.length ?? 0 });
   return flags;
 };
 
@@ -30,7 +31,7 @@ const sendButtons = (regiment: RegimentState, flags: readonly OwnFlag[]): string
   return flags
     .map((flag) => {
       const eta = regimentTimeLeft(regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y));
-      return `<button type="button" class="hud-v2-minor" data-v2-regiment-send="${esc(regiment.id)}" data-target-key="${flag.x},${flag.y}" title="March to the flag at (${flag.x}, ${flag.y}); it holds ${flag.amount}">Send to (${flag.x}, ${flag.y})<span class="hud-v2-minor-why">${eta}</span></button>`;
+      return `<button type="button" class="hud-v2-minor" data-v2-regiment-send="${esc(regiment.id)}" data-target-key="${flag.x},${flag.y}" title="March to the flag at (${flag.x}, ${flag.y}); it holds ${flag.regiments === 1 ? "1 regiment" : `${flag.regiments} regiments`}">Send to (${flag.x}, ${flag.y})<span class="hud-v2-minor-why">${eta}</span></button>`;
     })
     .join("");
 };
@@ -51,11 +52,13 @@ export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me">, 
   if (!store || !home) return "";
   const capacity = home.capacity;
   const here = regimentsAtTown(store.regiments, town.x, town.y);
+  // Regiments raised here that stand on a flag still take a place (they come home on Disband).
+  const away = homedRegimentCount([], ownFlagRegiments(state), town.x, town.y);
   const serverNow = nowMs + store.clockOffsetMs;
   const hint = capacity <= 0 ? "Grow to a Town to raise regiments" : !home.active ? "AFC is inactive" : here.length === 0 ? "Train one in Build ▸ Military" : "";
   const flags = ownFlags(state);
   const rows = here.map((regiment) => regimentRow(regiment, here, flags, serverNow)).join("");
-  return `<div class="v2t-stat v2t-plots v2t-regiments"><span class="v2t-stat-k">REGIMENTS</span><span class="v2t-stat-v">${here.length} of ${capacity}</span>${rows}${hint ? `<span class="v2t-stat-n">${esc(hint)}</span>` : ""}</div>`;
+  return `<div class="v2t-stat v2t-plots v2t-regiments"><span class="v2t-stat-k">REGIMENTS</span><span class="v2t-stat-v">${here.length + away} of ${capacity}</span>${away > 0 ? `<span class="v2t-stat-n">${away} on ${away === 1 ? "a flag" : "flags"}</span>` : ""}${rows}${hint ? `<span class="v2t-stat-n">${esc(hint)}</span>` : ""}</div>`;
 };
 
 /** Handles a Send press on the Regiments card; false when `target` isn't one. */

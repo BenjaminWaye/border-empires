@@ -36,6 +36,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The flag's Orders sheet no longer shows the Spend slider: flags hold only the regiments you call",
     "Your flag's panel and the Flags list count regiments, not manpower, and shows their strength: \"Strength 100 · 64 (lost 36)\"",
     "Effort has a Light 1:1 option against guarded land: one regiment for each defender, cheaper but riskier",
+    "A worn regiment still counts as a whole one: a flag whose regiments lost strength no longer waits forever to attack",
+    "A flag's wait counts its regiments: \"2 here\", not manpower",
+    "A town's regiments on flags still take its places, so it can't train past what it holds",
+    "A flag of regiments can't be disbanded while its attack is being fought",
+    "A defending regiment moved onto a flag mid-battle still takes its losses",
+    "A regiment no longer comes back twice after a server restart",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"

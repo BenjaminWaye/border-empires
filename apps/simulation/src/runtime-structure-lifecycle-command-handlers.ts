@@ -207,7 +207,10 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
   // A flag on an ally's land stakes that tile on every attack it launches
   // (launchTileStakeHolder): it stays until the fight resolves, so neither
   // side can lift it mid-fight to dodge losing the tile.
-  if (target.ownerId !== flagOwner.id && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
+  // So does a flag of regiments on your own land: they would walk home whole and the attack's losses miss them
+  // (review 2026-12-25). Send Home is refused the same way (regiments-runtime.ts).
+  const stakes = target.ownerId !== flagOwner.id || Boolean(target.muster.regiments?.length);
+  if (stakes && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
     rejectCommand(context, command, "MUSTER_IN_FIGHT", "this flag's attack is still being fought; send it home once it resolves");
     return;
   }
