@@ -35,7 +35,8 @@ describe("a flag waiting for regiments", () => {
   it("shows the effort presets as ratios with regiments on, manpower without", () => {
     expect(advanceEffortPresetNote("normal")).toBe("60 MP");
     regimentsOn();
-    expect(["normal", "extra", "double"].map((key) => advanceEffortPresetNote(key as "normal"))).toEqual(["2:1", "3:1", "4:1"]);
+    expect(["light", "normal", "extra", "double"].map((key) => advanceEffortPresetNote(key as "normal"))).toEqual(["1:1", "2:1", "3:1", "4:1"]);
+    expect(describeAdvanceEffort("light")).toMatch(/1 regiment for each defender/);
     expect(describeAdvanceEffort("extra")).toMatch(/3 regiments for each defender/);
   });
 

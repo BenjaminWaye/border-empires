@@ -35,6 +35,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Old flags now clear even when every flag you have is old; before, they stayed up for good",
     "The flag's Orders sheet no longer shows the Spend slider: flags hold only the regiments you call",
     "Your flag's panel and the Flags list count regiments, not manpower, and shows their strength: \"Strength 100 · 64 (lost 36)\"",
+    "Effort has a Light 1:1 option against guarded land: one regiment for each defender, cheaper but riskier",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"

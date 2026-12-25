@@ -264,8 +264,9 @@ whether the FOOD share should rise with count.
   - Open garrisoned land, where no town or AFC of the defender is within
     `REGIMENT_GARRISON_RADIUS_TILES`: one regiment a tile, more only when
     the tile's own cost is higher (a fort).
-  - Guarded land: the flag's effort is a ratio. Normal sends 2 regiments for
-    every defending unit, Extra 3, Double 4, with the town's militia counting
+  - Guarded land: the flag's effort is a ratio. Light sends 1 regiment for
+    every defending unit (added 2026-12-25, owner: "why is there not 1:1?"),
+    Normal 2, Extra 3, Double 4, with the town's militia counting
     as one unit. The flag waits until it holds them all, then sends them
     together as one attack.
   - A waiting flag names the tile and the regiments it needs. For guarded
@@ -273,8 +274,9 @@ whether the FOOD share should rise with count.
     units), defended (3-4) or heavy (5+). Owner 2026-12-23: "Rough size",
     so the player never learns the defender's exact count. The Flags list
     shows it as "waiting for regiments".
-  - A manual Attack reads its Normal/Extra/Double as the same 2:1, 3:1 and
-    4:1, and the Attack sheet shows those ratios on garrisoned enemy land.
+  - A manual Attack reads its Light/Normal/Extra/Double as the same 1:1, 2:1,
+    3:1 and 4:1, and the Attack sheet shows those ratios on garrisoned enemy
+    land. Light is offered only with regiments on.
     When no flag within reach holds the regiments, the attack is refused
     with the same "Needs N regiments" sentence.
   - AI flags keep the tile's own cost.

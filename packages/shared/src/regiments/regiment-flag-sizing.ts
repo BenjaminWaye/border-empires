@@ -4,7 +4,7 @@
 //  - garrisoned land no regiment of the defender guards: one regiment at a time (more only when the tile's own
 //    cost is above one regiment's manpower, a fort);
 //  - land the defender's regiments guard (a town or AFC of theirs within REGIMENT_GARRISON_RADIUS_TILES,
-//    regiment-battle.ts): the flag's effort is a ratio, 2, 3 or 4 of its regiments for every unit defending
+//    regiment-battle.ts): the flag's effort is a ratio, 1, 2, 3 or 4 of its regiments (1:1 added 2026-12-25) for every unit defending
 //    the tile, the town's free militia counting as one. It waits until it holds them all, then sends them
 //    together as one attack.
 // The player is told why a flag waits, but only how big the defence roughly is (owner 2026-12-23: "Rough
@@ -12,18 +12,19 @@
 import { MUSTER_ATTACK_COST } from "../config.js";
 import { REGIMENT_SIZE } from "./regiments.js";
 
-/** The ratios a flag's effort picks between: Normal, Extra, Double. */
-export const REGIMENT_EFFORT_RATIOS = [2, 3, 4] as const;
+/** The ratios a flag's effort picks between: Light, Normal, Extra, Double. Normal (2:1) is the default. */
+export const REGIMENT_EFFORT_RATIOS = [1, 2, 3, 4] as const;
+const DEFAULT_RATIO = REGIMENT_EFFORT_RATIOS[1];
 
 /**
  * The ratio a flag's saved effort stands for. Its effort is still saved as a commitment over the generic
- * MUSTER_ATTACK_COST floor (Normal 60 or none, Extra 90, Double 120), so the flag keeps one meaning for it
+ * MUSTER_ATTACK_COST floor (Light 30, Normal 60 or none, Extra 90, Double 120), so the flag keeps one meaning for it
  * with regiments on or off.
  */
 export const regimentEffortRatio = (commitManpower: number | undefined): number => {
-  if (!commitManpower || !Number.isFinite(commitManpower)) return REGIMENT_EFFORT_RATIOS[0];
-  const ratio = REGIMENT_EFFORT_RATIOS[0] + Math.round((commitManpower / MUSTER_ATTACK_COST - 1) * 2);
-  return Math.min(REGIMENT_EFFORT_RATIOS[2], Math.max(REGIMENT_EFFORT_RATIOS[0], ratio));
+  if (!commitManpower || !Number.isFinite(commitManpower)) return DEFAULT_RATIO;
+  const ratio = DEFAULT_RATIO + Math.round((commitManpower / MUSTER_ATTACK_COST - 1) * 2);
+  return Math.min(REGIMENT_EFFORT_RATIOS[3], Math.max(REGIMENT_EFFORT_RATIOS[0], ratio));
 };
 
 /** Whole regiments that cover a tile's own attack cost: one for ordinary land. */

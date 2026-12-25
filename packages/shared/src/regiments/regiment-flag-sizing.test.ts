@@ -3,7 +3,9 @@ import { regimentDefenceBand, regimentEffortRatio, regimentNeedText, regimentWai
 
 describe("regiment flag sizing", () => {
   it("reads Normal, Extra and Double effort as 2:1, 3:1 and 4:1", () => {
-    expect([undefined, 60, 90, 120, 500].map(regimentEffortRatio)).toEqual([2, 2, 3, 4, 4]);
+    expect([undefined, 30, 60, 90, 120, 500].map(regimentEffortRatio)).toEqual([2, 1, 2, 3, 4, 4]);
+    // Below Light still reads as 1:1.
+    expect(regimentEffortRatio(5)).toBe(1);
   });
 
   it("covers a tile's own cost in whole regiments", () => {

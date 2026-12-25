@@ -58,7 +58,8 @@ describe("the Attack sheet with regiments on", () => {
   it("offers ratios, not manpower, at garrisoned enemy land, and says what it sends", () => {
     regimentsOn();
     const { presets, notes, slider } = openSheet("SETTLED");
-    expect(presets).toEqual(["2:1", "3:1", "4:1"]);
+    // Owner 2026-12-25: "why is there not 1:1?"
+    expect(presets).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(slider).toBeNull();
     expect(notes).toContain("Sends 1 regiment at open land · 2 for each defender where a town or AFC guards it (its militia counts as one)");
     expect(notes.some((line) => /from your pool/.test(line))).toBe(false);
@@ -74,6 +75,8 @@ describe("the Attack sheet with regiments on", () => {
   it("is unchanged with regiments off", () => {
     const { presets, notes } = openSheet("SETTLED");
     expect(presets.every((text) => /MP$/.test(text ?? ""))).toBe(true);
+    // No Light without regiments: it would commit less than the tile's own cost.
+    expect(presets).toHaveLength(3);
     expect(notes.some((line) => /from your pool/.test(line))).toBe(true);
   });
 
@@ -83,10 +86,10 @@ describe("the Attack sheet with regiments on", () => {
     expect(attackFlagHoldsNote(state, state.tiles.get("0,0"), state.tiles.get("1,0")!, 15)).toBe("");
   });
 
-  it("reads the ratio back as the server does: Normal 2, Extra 3, Double 4", () => {
-    expect([60, 90, 120].map((commit) => regimentAttackRatio(commit, 60))).toEqual([2, 3, 4]);
+  it("reads the ratio back as the server does: Light 1, Normal 2, Extra 3, Double 4", () => {
+    expect([30, 60, 90, 120].map((commit) => regimentAttackRatio(commit, 60))).toEqual([1, 2, 3, 4]);
     // A fort costs more, so the ratio is read against its own floor: Normal on a 120 fort is still 2.
-    expect([120, 180, 240].map((commit) => regimentAttackRatio(commit, 120))).toEqual([2, 3, 4]);
+    expect([60, 120, 180, 240].map((commit) => regimentAttackRatio(commit, 120))).toEqual([1, 2, 3, 4]);
   });
 
   it("shows the server's sentence when an attack is refused for want of regiments", () => {
