@@ -263,6 +263,23 @@ export const sendDevelopmentBuild = (
   deps.renderHud();
   return true;
 };
+
+/** How long an unanswered build holds the queue; past it a lost reply can't stall everything behind it. */
+const BUILD_REPLY_WAIT_MS = 10_000;
+
+/**
+ * The build last sent has had no answer yet, so the server's slot count doesn't include it. Any player update
+ * clears queuedDevelopmentDispatchPending, including the ones that answer the rest of a batch being queued, and
+ * each used to let one more build out against the old count until the server refused one.
+ */
+const sentBuildUnanswered = (state: Pick<ClientState, "lastDevelopmentAttempt" | "tiles">, nowMs: number): boolean => {
+  const attempt = state.lastDevelopmentAttempt;
+  const tile = attempt?.kind === "BUILD" ? state.tiles.get(attempt.tileKey) : undefined;
+  if (tile?.optimisticPending !== "structure_build") return false;
+  const sentAt = Math.max(...[tile.economicStructure, tile.fort, tile.observatory, tile.siegeBattery].map((structure) => structure?.startedAt ?? 0));
+  return nowMs - sentAt < BUILD_REPLY_WAIT_MS;
+};
+
 export const processDevelopmentQueue = (
   state: ClientState,
   deps: {
@@ -306,6 +323,7 @@ export const processDevelopmentQueue = (
     }
     return false;
   }
+  if (sentBuildUnanswered(state, Date.now())) return false;
   let started = false;
   while (state.developmentQueue.length > 0 && deps.developmentSlotSummary().available > 0) {
     // A garrison waiting for manpower keeps its place; the first entry behind

@@ -1,0 +1,62 @@
+// Playtest 2026-12-25: "I don't get to see how this will affect the town's stats" -- the plot pick showed what
+// Manufactories cost, never what they do to the town's coin.
+import { describe, expect, it } from "vitest";
+import { MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, manufactoryGoldProductionMultiplier, townModifierTotalsFromCounts } from "@border-empires/game-domain";
+import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
+import type { Tile } from "../client-types.js";
+import { coinPerMinuteWithManufactories, plotBuildEffectText } from "./client-hud-v2-town-plot-effect.js";
+
+type Town = NonNullable<Tile["town"]>;
+const PER_DAY = 1_440;
+const town = (extra: Partial<Town> = {}): Town => ({
+  name: "Aurispire", type: "FARMING", terrainProfile: "GRASS", coastal: false, populationTier: "METROPOLIS",
+  population: 10_000_000, maxPopulation: 20_000_000, baseGoldPerMinute: 0, goldPerMinute: 0, supportCurrent: 0, supportMax: 24,
+  isFed: true, connectedTownCount: 0, connectedTownBonus: 0, hasManufactory: false, manufactoryActive: false, manufactoryCount: 0,
+  hasIncubationEngine: false, incubationEngineActive: false, ...extra
+}) as Town;
+const hub = (extra: Partial<Town> = {}, tile: Partial<Tile> = {}): Tile =>
+  ({ x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: town(extra), ...tile });
+
+/** The server's formula (townGoldPerMinuteForPlayer), with `base` standing for everything Manufactories multiply. */
+const serverCoin = (base: number, copies: number, opts: { clearingHouse?: boolean; uplift?: number; focus?: number; sellOff?: number } = {}): number =>
+  (opts.focus ?? 1) * (base * manufactoryGoldProductionMultiplier(copies, opts.clearingHouse ?? false, opts.uplift ?? 1) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * copies + (opts.sellOff ?? 0));
+
+describe("town plot pick effect", () => {
+  it("projects the coin the server will compute once the Manufactories stand", () => {
+    const plain = town({ manufactoryCount: 9, hasManufactory: true, goldPerMinute: serverCoin(0.1, 9) });
+    expect(coinPerMinuteWithManufactories(plain, 3, 1)).toBeCloseTo(serverCoin(0.1, 12), 9);
+
+    const sellOff = 16 / PER_DAY;
+    const opts = { clearingHouse: true, uplift: 1.2, focus: TOWN_FOCUS_MULTIPLIERS.COMMERCE.coin, sellOff };
+    const full = town({
+      manufactoryCount: 2, hasManufactory: true, clearingHouseActive: true, focus: "COMMERCE", goldPerMinute: serverCoin(0.1, 2, opts),
+      // Two works selling off their slot, as the server lists them: their coin is not multiplied.
+      townModifierTotals: townModifierTotalsFromCounts({ UMBRITE_WORKS: 2 })
+    });
+    expect(coinPerMinuteWithManufactories(full, 4, 1.2)).toBeCloseTo(serverCoin(0.1, 6, opts), 9);
+  });
+
+  it("states the town's coin before and after, per day", () => {
+    // 100 coin/day base: each Manufactory adds 10% of it and a flat 8.
+    const tile = hub({ goldPerMinute: 100 / PER_DAY });
+    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 100 → 118/day (+18)");
+    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 3)).toBe("Town coin 100 → 154/day (+54)");
+  });
+
+  it("adds the gain to a dock town's own total", () => {
+    const tile = hub({ goldPerMinute: 100 / PER_DAY }, { dockId: "d1", yieldRate: { goldPerMinute: 150 / PER_DAY } });
+    expect(plotBuildEffectText({ domainIds: [] }, tile, "MANUFACTORY", 1)).toBe("Town coin 150 → 168/day (+18)");
+  });
+
+  it("promises no coin from an unfed town, and only the building's own figures while the town's coin is unknown", () => {
+    expect(plotBuildEffectText({ domainIds: [] }, hub({ isFed: false }), "MANUFACTORY", 3)).toBe("No coin from this town until it is fed");
+    const unknown = hub();
+    delete (unknown.town as Partial<Town>).goldPerMinute;
+    expect(plotBuildEffectText({ domainIds: [] }, unknown, "MANUFACTORY", 3)).toBe("Coin +24 · Coin production +30%");
+  });
+
+  it("totals other stacking buildings, and says nothing for one without a plain figure", () => {
+    expect(plotBuildEffectText({ domainIds: [] }, hub(), "ANCILLARY_DEPOT", 3)).toMatch(/^Manpower cap \+\d+$/);
+    expect(plotBuildEffectText({ domainIds: [] }, hub(), "CENSUS_HALL", 1)).toBe("");
+  });
+});

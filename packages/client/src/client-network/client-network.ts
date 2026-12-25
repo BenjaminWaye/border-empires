@@ -1,3 +1,4 @@
+import { recoverBusyDevelopmentAttempt } from "../client-busy-development-recovery/client-busy-development-recovery.js";
 import { applyPlayerResourceState, applyResourceTradeMessage } from "../client-diplomacy-trade/client-player-resource-state.js";
 import { announceRelicWakesForClient, applyRelicAndProgressionUpdate } from "../client-relic-overlay/relic-map-hints.js";
 import { handleIntelResult } from "./client-network-intel-result.js";
@@ -456,80 +457,16 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }, boundedDelayMs);
   };
 
-  // The server only ever sends the bare "development slots are busy" (see
-  // apps/simulation/src/runtime-structure-command-handlers.ts,
-  // runtime-structure-lifecycle-command-handlers.ts, runtime/runtime.ts) —
-  // it never includes a count, so there is nothing to parse out of the
-  // message. Getting this rejection at all means the client's own busy
-  // count was stale (it thought a slot was free), so clamp the local
-  // tracker up to the limit rather than trying to extract a number that
-  // was never there.
-  const syncBusyDevelopmentSlotStateFromError = (errorMessage: string): void => {
-    if (!errorMessage.includes("development slots are busy")) return;
-    state.activeDevelopmentProcessCount = Math.max(state.activeDevelopmentProcessCount ?? 0, state.developmentProcessLimit);
-  };
-
-  const alreadyQueuedBusyDevelopmentAction = (errorCode: string, errorTileKey: string): boolean => {
-    if (!errorTileKey) return false;
-    const queuedKind =
-      errorCode === "SETTLE_INVALID"
-        ? "SETTLE"
-        : errorCode.endsWith("_BUILD_INVALID") || errorCode === "STRUCTURE_REMOVE_INVALID"
-          ? "BUILD"
-          : undefined;
-    if (!queuedKind) return false;
-    return state.developmentQueue.some((entry) => entry.tileKey === errorTileKey && entry.kind === queuedKind);
-  };
-
-  const canRecoverBusySettlementWithoutAttempt = (errorTileKey: string): boolean =>
-    Boolean(errorTileKey) &&
-    (state.latestSettleTargetKey === errorTileKey || state.settleProgressByTile.has(errorTileKey) || state.queuedDevelopmentDispatchPending);
-
-  const maybeRecoverBusyDevelopmentAttempt = (errorCode: string, errorMessage: string, errorTileKey: string): boolean => {
-    if (!errorMessage.includes("development slots are busy")) return false;
-    if (errorCode !== "SETTLE_INVALID" && !errorCode.endsWith("_BUILD_INVALID") && errorCode !== "STRUCTURE_REMOVE_INVALID") return false;
-    syncBusyDevelopmentSlotStateFromError(errorMessage);
-    if (alreadyQueuedBusyDevelopmentAction(errorCode, errorTileKey)) return true;
-    const attempt = state.lastDevelopmentAttempt;
-    const tile = state.tiles.get(errorTileKey);
-    if (!attempt || attempt.tileKey !== errorTileKey) {
-      if (
-        errorCode !== "SETTLE_INVALID" ||
-        !canRecoverBusySettlementWithoutAttempt(errorTileKey) ||
-        !tile ||
-        tile.ownerId !== state.me ||
-        tile.ownershipState !== "FRONTIER"
-      ) {
-        return false;
+  const maybeRecoverBusyDevelopmentAttempt = (code: string, message: string, tileKey: string | undefined): boolean =>
+    recoverBusyDevelopmentAttempt(state, { code, message, tileKey }, {
+      clearOptimisticTileState: clearOptimisticTileStateSafely,
+      clearSettlementProgress: clearSettlementProgressSafely,
+      queue: {
+        pushFeed: pushFeedSafely,
+        renderHud: typeof renderHud === "function" ? renderHud : () => {},
+        ...(typeof sendGameMessage === "function" ? { sendGameMessage } : {})
       }
-      clearOptimisticTileState(errorTileKey, true);
-      clearSettlementProgressSafely(errorTileKey);
-      state.queuedDevelopmentDispatchPending = false;
-      return queueDevelopmentActionFromModule(
-        state,
-        { kind: "SETTLE", x: tile.x, y: tile.y, tileKey: errorTileKey, label: `Garrison at (${tile.x}, ${tile.y})` },
-        {
-          pushFeed: typeof pushFeed === "function" ? pushFeed : () => {},
-          renderHud: typeof renderHud === "function" ? renderHud : () => {},
-          sendGameMessage: typeof sendGameMessage === "function" ? sendGameMessage : undefined
-        }
-      );
-    }
-    const matchesOptimisticState =
-      attempt.kind === "SETTLE"
-        ? state.settleProgressByTile.has(errorTileKey)
-        : tile?.optimisticPending === (attempt.payload.type === "REMOVE_STRUCTURE" ? "structure_remove" : "structure_build");
-    if (!matchesOptimisticState) return false;
-    clearOptimisticTileState(errorTileKey, true);
-    if (attempt.kind === "SETTLE") clearSettlementProgressSafely(errorTileKey);
-    state.queuedDevelopmentDispatchPending = false;
-    state.lastDevelopmentAttempt = undefined;
-    return queueDevelopmentActionFromModule(state, attempt, {
-      pushFeed: typeof pushFeed === "function" ? pushFeed : () => {},
-      renderHud: typeof renderHud === "function" ? renderHud : () => {},
-      sendGameMessage: typeof sendGameMessage === "function" ? sendGameMessage : undefined
     });
-  };
 
   const settleAlreadySettlingRetried = new Set<string>(); // one-shot per tile: repeat "already settling" rejections spammed SETTLE_INVALID/COMMAND_RATE_LIMITED forever
   const maybeRecoverTransientSettlementAttempt = (errorCode: string, errorMessage: string, errorTileKey: string): boolean => {
@@ -1945,7 +1882,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
           }
         });
       }
-      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, errorTileKey)) return;
+      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, typeof msg.x === "number" && typeof msg.y === "number" ? errorTileKey : undefined)) return;
       const failureExplanationOptions = {
         ...(typeof msg.cooldownRemainingMs === "number" ? { cooldownRemainingMs: msg.cooldownRemainingMs } : {}),
         formatCooldownShort

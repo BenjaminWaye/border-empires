@@ -290,7 +290,10 @@ next open plot chosen (Cancel reads Done once one is built). The bar carries a
 the player's coin and manpower cover: the further it is pulled, the more plots
 are framed on the map -- the chosen one, then its nearest open plots
 (`townPlotPickSelection`) -- and the bar shows their total manpower (and coin)
-and Build N. A tap on another glowing plot moves the group's start. Desktop
+and Build N. Under the total it says what the builds do for the town, moving with
+the slider: "Town coin 320 → 365/day (+45)" for Manufactories, the building's
+own totals for the rest (`client-hud-v2-town-plot-effect.ts`, 2026-12-25).
+A tap on another glowing plot moves the group's start. Desktop
 opens the same pick from the town screen's "Place several…" (shown with two or
 more plots open and affordable), the slider at its most. Build N goes through
 `runTownPlotBuilds`, which builds on each plot without opening its tile menu
