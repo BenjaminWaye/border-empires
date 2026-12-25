@@ -251,6 +251,12 @@ static func _gift_oath(check: Callable) -> void:
 		"allianceRefusal": "Elin is at war with Kara and won't take the oath of a friend of theirs.",
 		"pricing": {"required": {"alliance": null, "aiSworn": 196}}}
 	var terms := {"give": {"gold": 195}, "ask": {"gold": 0}}
-	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Pleased is enough for an oath of fealty."), "a gift can win the oath of an AI that refuses only as liege")
+	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Pleased is enough for them to swear fealty to you. "), "a gift can win the oath of an AI that refuses only as liege")
+	var short := {"give": {"gold": 100}, "ask": {"gold": 0}}
+	check.call(String(SocialVerdict.gift("Elin", reply, short, {"gold": 500})["text"]).contains("About 96 more coin would make them Pleased, enough for them to swear fealty to you. "), "a smaller gift says how much more wins the AI's oath")
+	reply["pricing"] = {"required": {"alliance": null, "aiSworn": 1276}}
+	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("swear fealty to you for 1080 more coin."), "a bigger AI's remaining price is shown")
+	reply["pricing"] = {"required": {"alliance": null, "aiSworn": 0}}
+	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("They would swear fealty to you already, without a gift."), "a gift isn't sold to an AI that would already surrender")
 	reply["pricing"] = {"required": {"alliance": null, "aiSworn": null}}
 	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Gifts won't win their oath right now"), "a gift can't win an oath refused on both sides")

@@ -24,6 +24,18 @@ const FADE_NOTE = "Gifts count for up to +25 in all and lose half their effect e
 const nextTargetScore = (score: number): number | undefined =>
   score < ATTITUDE_MIN_SCORE.PLEASED ? ATTITUDE_MIN_SCORE.PLEASED : score < ATTITUDE_MIN_SCORE.FRIENDLY ? ATTITUDE_MIN_SCORE.FRIENDLY : undefined;
 
+/** What a gift does for the AI's own oath to the player, when it won't be their liege; undefined when it won't swear either. */
+const swornOathHint = (reply: DiplomacyStanceReply, score: number, reachesPleased: boolean, more: number | undefined): string | undefined => {
+  const price = reply.pricing?.required.aiSworn;
+  if (typeof price !== "number" || !reply.gift) return undefined;
+  // Losing a war to the player it kneels for nothing, whatever its opinion: a gift buys no oath.
+  if (price <= 0) return " They would swear fealty to you already, without a gift.";
+  // A bigger AI asks more than its goodwill: that part is still due once it is Pleased.
+  const rest = Math.max(0, price - (giftToReach(reply.gift, score, ATTITUDE_MIN_SCORE.PLEASED) ?? price));
+  const oath = `enough for them to swear fealty to you${rest > 0 ? ` for ${rest} more coin` : ""}.`;
+  return reachesPleased ? ` Pleased is ${oath}` : ` About ${more} more coin would make them Pleased, ${oath}`;
+};
+
 export const giftVerdict = (input: { targetName: string; reply: DiplomacyStanceReply | undefined; selection: TradeSelection; own: DiplomacyGoods }): TradeVerdict => {
   const { targetName, reply, own } = input;
   const give = input.selection.terms.give;
@@ -84,9 +96,10 @@ export const giftVerdict = (input: { targetName: string; reply: DiplomacyStanceR
       ? ` About ${more} more coin would make them Pleased, enough for an oath of fealty.`
       : "";
   // An alliance refusal opinion can't fix (bloc size, a recent fight, a broken truce) outranks the promise.
-  // Unless it refuses only as liege and would still swear to the player (it is at war with one of their Houses).
-  const wouldSwear = typeof reply.pricing?.required.aiSworn === "number";
-  const next = allianceHint && reply.allianceRefusal && !wouldSwear ? ` Gifts won't win their oath right now: ${reply.allianceRefusal}` : allianceHint;
+  // An AI that refuses only as liege may still swear to the player (it is at war with one of their Houses): say that side.
+  const next = allianceHint && reply.allianceRefusal
+    ? swornOathHint(reply, attitude.score, reachesPleased, more) ?? ` Gifts won't win their oath right now: ${reply.allianceRefusal}`
+    : allianceHint;
   return { tone: "good", text: `${targetName}'s opinion of you: +${gain} (${change}).${next} ${FADE_NOTE}`, canSend: true, sendLabel: SEND_LABEL };
 };
 

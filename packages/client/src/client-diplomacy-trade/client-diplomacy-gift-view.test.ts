@@ -47,13 +47,28 @@ describe("giftVerdict", () => {
   });
 
   // At war with one of the player's Houses, an AI won't be their liege but still swears to them.
-  it("still promises the oath when the AI refuses only as liege", () => {
-    const reply: DiplomacyStanceReply = {
-      ...elin,
-      allianceRefusal: "Elin is at war with Kara and won't take the oath of a friend of theirs.",
-      pricing: { required: { truce12: 0, truce24: 0, alliance: null, aiSworn: 196 }, aiHoldings: { gold: 50 } }
-    };
-    expect(verdict(giving(195), undefined, reply).text).toContain("Pleased is enough for an oath of fealty.");
+  const refusingAsLiege = (aiSworn: number | null, allianceRefusal = "Elin is at war with Kara and won't take the oath of a friend of theirs."): DiplomacyStanceReply => ({
+    ...elin,
+    allianceRefusal,
+    pricing: { required: { truce12: 0, truce24: 0, alliance: null, aiSworn }, aiHoldings: { gold: 50 } }
+  });
+
+  it("promises only the AI's own oath when it refuses to be liege", () => {
+    expect(verdict(giving(195), undefined, refusingAsLiege(196)).text).toContain("(Cautious → Pleased). Pleased is enough for them to swear fealty to you. Gifts count");
+    expect(verdict(giving(100), undefined, refusingAsLiege(196)).text).toContain("About 96 more coin would make them Pleased, enough for them to swear fealty to you. Gifts count");
+    expect(verdict(giving(195), undefined, refusingAsLiege(null)).text).toContain("Gifts won't win their oath right now: Elin is at war with Kara");
+  });
+
+  // Review of PR #3387: a bigger AI also asks coin for its size, which no opinion lifts.
+  it("says what a bigger AI still asks once it is Pleased", () => {
+    expect(verdict(giving(195), undefined, refusingAsLiege(196 + 1080)).text).toContain("Pleased is enough for them to swear fealty to you for 1080 more coin.");
+  });
+
+  // Review of PR #3387: an AI losing a war to the player kneels for nothing, so the gift wins no oath.
+  it("doesn't sell a gift to an AI that would already surrender", () => {
+    const { text } = verdict(giving(195), undefined, refusingAsLiege(0, "Elin won't bind itself by oath to an empire it fought within the last day."));
+    expect(text).toContain("They would swear fealty to you already, without a gift.");
+    expect(text).not.toContain("enough for");
   });
 
   it("won't send a gift that changes nothing", () => {
