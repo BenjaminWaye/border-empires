@@ -72,7 +72,7 @@ describe("REDEPLOY_HOUSE", () => {
     expect(owns(runtime, "player-1")).toBe(false);
     expect(respawned(seen, "player-1")).toBe(0);
     // Announced at once (the gateway's Empire Fell email, sent while the player may be offline) ...
-    expect(respawnPayloads(seen, "player-1")).toEqual([{ reason: "eliminated", awaitingRedeploy: true }]);
+    expect(respawnPayloads(seen, "player-1")).toEqual([{ reason: "eliminated", awaitingRedeploy: true, fellAt: 1_000 }]);
     // ... and the live PLAYER_UPDATE tells the client to show "Your empire fell" + Redeploy.
     expect(landlessUpdates(seen, "player-1").at(-1)).toBe(true);
   });
@@ -129,7 +129,7 @@ describe("REDEPLOY_HOUSE", () => {
   // Review of #3355: after a restart the knock-out's notice is gone and Redeploy makes a fresh one stamped with the
   // press, which the landed card read as "Your empire fell just now".
   it("marks a notice rebuilt after a restart as having no knock-out time", async () => {
-    // A runtime booted with the House already landless is the restart: its knock-out notice was in memory only.
+    // A runtime booted with the House already landless and no saved knock-out: it fell before the record existed.
     const runtime = buildRuntime(openGround());
     expect(owns(runtime, "player-1")).toBe(false);
 
@@ -154,7 +154,7 @@ describe("REDEPLOY_HOUSE", () => {
     expect(notice?.fellAtUnknown).toBeUndefined();
   });
 
-  // Review of #3152: the pending notice is in memory only, so a deploy wiped the captor line for the rest of the wait.
+  // Review of #3152: a House that fell before its knock-out was saved with the player has only the flip log after a deploy.
   it("names the captor from the persisted flip log after a restart, when no notice is pending", () => {
     const runtime = buildRuntime(openGround());
     const seen = collectEvents(runtime);

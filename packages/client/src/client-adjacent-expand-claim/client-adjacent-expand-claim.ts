@@ -1,4 +1,4 @@
-import { wireStepsForPlan, type WaypointBlockReason } from "@border-empires/shared";
+import type { WaypointBlockReason } from "@border-empires/shared";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import {
@@ -7,12 +7,13 @@ import {
   waypointQueueFullMessage
 } from "../client-alerts/client-alerts.js";
 import { showQueuePlaceMarker } from "../client-action-markers/client-action-markers.js";
+import { newPlanStamp } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import {
   WAYPOINT_QUEUE_CLIENT_CAP,
   persistWaypointQueueForPlayer,
-  waypointEnqueueWirePayload
+  waypointEnqueueFor
 } from "../client-waypoint-planner/client-waypoint-persistence.js";
 
 // Submits a plain adjacent-tile "expand here" click through the same
@@ -85,11 +86,10 @@ export const enqueueAdjacentExpandWaypoint = (
   }
   const plan = planWaypoint({ x, y }, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   if (!plan.reachable) return plan.blockReason ?? "NO_PATH";
-  const planId = `plan-${state.me}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const plannedAt = Date.now();
-  state.waypoint.push({ target: { x, y }, plan, planId, plannedAt });
+  const waypoint = { target: { x, y }, plan, ...newPlanStamp(state.me) };
+  state.waypoint.push(waypoint);
   persistWaypointQueueForPlayer(state.me, state.waypoint);
-  sendGameMessage(waypointEnqueueWirePayload({ x, y }, undefined, { planId, plannedAt, steps: wireStepsForPlan(plan.steps) }));
+  sendGameMessage(waypointEnqueueFor(waypoint, state));
   processActionQueue();
   if (state.capture && state.capture.target.x === x && state.capture.target.y === y) state.capture.silent = false;
   else announceQueuedBehindEarlierWaypoints(state, x, y);
@@ -141,11 +141,10 @@ export const enqueueRelayBeaconFrontierWaypoint = (
   // the entry is real and shows in the tile's progress tab.
   if (state.waypoint.length >= WAYPOINT_QUEUE_CLIENT_CAP) return "QUEUE_FULL";
   const targetKey = keyFor(x, y);
-  const planId = `plan-${state.me}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const plannedAt = Date.now();
-  state.waypoint.push({ target: { x, y }, plan, planId, plannedAt });
+  const waypoint = { target: { x, y }, plan, ...newPlanStamp(state.me) };
+  state.waypoint.push(waypoint);
   persistWaypointQueueForPlayer(state.me, state.waypoint);
-  sendGameMessage(waypointEnqueueWirePayload({ x, y }, undefined, { planId, plannedAt, steps: wireStepsForPlan(plan.steps) }));
+  sendGameMessage(waypointEnqueueFor(waypoint, state));
   state.autoSettleTargets.add(targetKey);
   state.autoBuildTargets.set(targetKey, "RELAY_BEACON");
   sendGameMessage({ type: "CLAIM_CONTINUATION_SET", x, y, structureType: "RELAY_BEACON" }); // server-durable continuation, see handleBuildAction in client-action-flow.ts

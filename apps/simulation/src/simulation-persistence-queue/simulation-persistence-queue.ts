@@ -126,9 +126,11 @@ const persistCommandStatus = async (
 };
 
 // Agreement transitions carry durable state that event recovery applies between checkpoints.
-const shouldPersistEvent = (event: SimulationEvent): boolean =>
-  event.eventType !== "PLAYER_MESSAGE" || event.messageType === "RESOURCE_SUPPLY_CHANGED" ||
-  event.messageType === "RESOURCE_SUPPLY_COIN_REFUNDED";
+/** The player messages a restart must replay (event-recovery.ts); the rest are live-only. PLAYER_RESPAWNED carries the knock-out record. */
+const PERSISTED_MESSAGE_TYPES: ReadonlySet<string> = new Set(["RESOURCE_SUPPLY_CHANGED", "RESOURCE_SUPPLY_COIN_REFUNDED", "PLAYER_RESPAWNED"]);
+
+export const shouldPersistEvent = (event: SimulationEvent): boolean =>
+  event.eventType !== "PLAYER_MESSAGE" || PERSISTED_MESSAGE_TYPES.has(event.messageType);
 
 export const createSimulationPersistenceQueue = (
   dependencies: SimulationPersistenceQueueDependencies

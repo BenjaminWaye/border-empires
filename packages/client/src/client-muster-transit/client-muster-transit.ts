@@ -124,7 +124,7 @@ export const armMusterTransit = (
 };
 
 type FireDueMusterTransitsState = MusterTransitMaps &
-  Pick<ClientState, "actionInFlight" | "actionAcceptedAck" | "combatStartAck" | "actionAcceptTimeoutHandledAt" | "actionStartedAt" | "actionCurrent" | "actionTargetKey">;
+  Pick<ClientState, "connection" | "actionInFlight" | "actionAcceptedAck" | "combatStartAck" | "actionAcceptTimeoutHandledAt" | "actionStartedAt" | "actionCurrent" | "actionTargetKey">;
 
 // Once fired, a flag's entry is only meant to live in "locked" phase
 // (musterTransitByCommand without a matching deferredAttackByCommand) until its
@@ -166,6 +166,8 @@ export const fireDueMusterTransits = (
     }
     if (now < transit.transitEndsAt) continue;
     if (state.actionInFlight) continue;
+    // A closed socket drops the send without a word: the company waits at the front until we are back.
+    if (state.connection === "disconnected" || state.connection === "connected") continue;
     state.deferredAttackByCommand.delete(attackKey);
     state.actionInFlight = true;
     state.actionAcceptedAck = false;
