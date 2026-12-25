@@ -42,7 +42,13 @@ describe("rival reach after its Relay Beacon is captured", () => {
     vi.useRealTimers();
   });
 
-  it("leaves the winner's cached login snapshot as soon as the fight resolves", async () => {
+  // Production filters every batch for each subscribed player in turn, and the loser's fog reveals share one global
+  // sparse-delta baseline with the winner, so who else is online (and in which order) matters.
+  it.each([
+    ["only the winner online", ["me"]],
+    ["the rival online, served first", ["rival", "me"]],
+    ["the rival online, served last", ["me", "rival"]]
+  ])("leaves the winner's cached login snapshot as soon as the fight resolves: %s", async (_label, subscribers) => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,
       initialPlayers: new Map([
@@ -61,8 +67,11 @@ describe("rival reach after its Relay Beacon is captured", () => {
     const fanout = createRuntimeTileDeltaFanout<SnapshotTile>(() => runtime as unknown as ReturnType<Parameters<typeof createRuntimeTileDeltaFanout<SnapshotTile>>[0]>);
     runtime.onEvent((event) => {
       if (event.eventType !== "TILE_DELTA_BATCH") return;
-      const mine = fanout.filter(event.tileDeltas as SnapshotTile[], "me", runtime.takeVisionTransitions());
-      snapshot = applyTileDeltasToSnapshot(snapshot, mine);
+      const transitions = runtime.takeVisionTransitions();
+      for (const playerId of subscribers) {
+        const filtered = fanout.filter(event.tileDeltas as SnapshotTile[], playerId, transitions);
+        if (playerId === "me") snapshot = applyTileDeltasToSnapshot(snapshot, filtered);
+      }
     });
     runtime.submitCommand({
       commandId: "take-beacon", sessionId: "s", playerId: "me", clientSeq: 1, issuedAt: 1_000, type: "ATTACK",
