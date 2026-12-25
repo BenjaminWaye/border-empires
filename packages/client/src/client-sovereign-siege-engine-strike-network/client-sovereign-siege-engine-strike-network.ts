@@ -50,7 +50,7 @@ export const applySovereignSiegeEngineStrikeAnnouncement = (msg: Record<string, 
 
   deps.state.sovereignSiegeEngineStrikeSeenIds.add(strikeId);
   deps.state.sovereignSiegeEngineStrikeAnnouncements.unshift({
-    strikeId, occurredAt, casterName, targetX, targetY, townName, populationTier, populationLost, targetOwnerName
+    strikeId, occurredAt, casterName, targetX, targetY, townName, populationTier, populationLost, targetOwnerName, townDestroyed
   });
   deps.state.sovereignSiegeEngineStrikeAnnouncements = deps.state.sovereignSiegeEngineStrikeAnnouncements.slice(0, 50);
   const queuedAt = Date.now();

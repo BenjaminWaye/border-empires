@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/html-vite";
 import { Color, Group } from "three";
+import { createAttackOverlay } from "@client/client-map-3d-attack-overlay.js";
 import { createForest } from "@client/client-map-3d-forest.js";
 import { createHeightfield } from "@client/client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { createOwnershipOverlay, DEFAULT_SETTLED_EDGE_GLOW } from "@client/client-map-3d-ownership-overlay.js";
@@ -16,7 +17,7 @@ const CENTER = 100;
 const HALF = 8;
 const OWNER = new Color("#7b68ee");
 
-type Args = { cameraDistance: number; cameraTilt: number; ageMinutes: number };
+type Args = { cameraDistance: number; cameraTilt: number; ageMinutes: number; underAttack: boolean };
 
 const render = (args: Args): HTMLElement => {
   const stage = createStage({ cameraDistance: args.cameraDistance, cameraTilt: args.cameraTilt, background: "#3a3e44" });
@@ -28,7 +29,7 @@ const render = (args: Args): HTMLElement => {
 
   const now = Date.now();
   const occurredAt = now - args.ageMinutes * 60_000;
-  const state = createInitialScorchMarkState();
+  const state = { ...createInitialScorchMarkState(), tiles: { has: () => true } };
   const rim = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: CENTER + dx, y: CENTER + dy, occurredAt, source: "siege_engine" }))).filter((mark) => mark.x !== CENTER || mark.y !== CENTER);
   applyScorchMarks(state, [...rim, { x: CENTER, y: CENTER, occurredAt, source: "crater" }], now);
 
@@ -53,7 +54,12 @@ const render = (args: Args): HTMLElement => {
   const scorch = createScorchMarkLayer3D(marks);
   scorch.sync(state.scorchMarks.values(), now, (x, y) => ({ sceneX: x - CENTER + 0.5, sceneZ: y - CENTER + 0.5, surfaceY: heightfield.elevationAt(x, y) + 0.012 }));
 
-  return wrapWithCleanup(stage, [scorch.dispose, forest.dispose, ownership.dispose, () => stage.scene.remove(heightfield.mesh, marks), heightfield.dispose]);
+  // An attack on the crater's own tile and one beside it must stay readable over the pit.
+  const attacks = createAttackOverlay(stage.scene, 2);
+  if (args.underAttack) for (const x of [0, 1]) attacks.addInstance(x + 0.5, 0.5, heightfield.elevationAt(CENTER + x, CENTER), performance.now() + 3_600_000);
+  attacks.commit();
+
+  return wrapWithCleanup(stage, [attacks.dispose, scorch.dispose, forest.dispose, ownership.dispose, () => stage.scene.remove(heightfield.mesh, marks), heightfield.dispose]);
 };
 
 const meta: Meta<Args> = {
@@ -63,7 +69,7 @@ const meta: Meta<Args> = {
     cameraTilt: { control: { type: "range", min: 0.2, max: 1.4, step: 0.05 } },
     ageMinutes: { control: { type: "range", min: 0, max: 60, step: 1 } }
   },
-  args: { cameraDistance: 9, cameraTilt: 0.95, ageMinutes: 0 },
+  args: { cameraDistance: 9, cameraTilt: 0.95, ageMinutes: 0, underAttack: false },
   render
 };
 
@@ -71,6 +77,7 @@ export default meta;
 type Story = StoryObj<Args>;
 export const Fresh: Story = {};
 export const Cooled: Story = { args: { ageMinutes: 60 } };
+export const UnderAttack: Story = { args: { ageMinutes: 60, underAttack: true } };
 
 const TILE_PX = 96;
 const render2D = (args: Args): HTMLElement => {

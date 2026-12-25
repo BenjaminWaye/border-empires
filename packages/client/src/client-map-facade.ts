@@ -43,7 +43,7 @@ import { knownTerrainAt } from "./client-tile-action-support/client-tile-action-
 import { diplomacyOverlayKey, diplomacyOwnerColor } from "./client-diplomacy-overlay/client-diplomacy-overlay.js";
 import { drawIncomingAttackTile } from "./client-map-render/client-map-render-incoming-attack-tile.js";
 import type { DockPair, EmpireVisualStyle, StrategicReplayEvent, Tile, TileVisibilityState } from "./client-types.js";
-import { craterClearsForestAt } from "./client-scorch-marks/crater-forest.js";
+import { treesOutsideCrater } from "./client-scorch-marks/crater-forest.js";
 import { isForestTileWithAfcLandingHold, terrainWithAfcLandingHold } from "./client-afc-join-drop/client-afc-join-drop-state.js";
 
 type MapFacadeDeps = {
@@ -292,7 +292,7 @@ export const createClientMapFacade = (deps: MapFacadeDeps) => {
     return prospectClueDrawFor(tile, tileVisibilityStateAt(wx, wy, tile) === "visible", retiredClues(state.techIds, state.techCatalog));
   };
   const drawForestOverlay = (wx: number, wy: number, px: number, py: number, size: number): void =>
-    drawForestOverlayOnCanvas(ctx, wx, wy, px, py, size, visibleProspectClueAt(wx, wy), (x, y) => isForestTileWithAfcLandingHold(state.afcJoinDrop, x, y), craterClearsForestAt(state, wx, wy) ? () => false : standingTreeFilter(state.tiles.get(keyFor(wx, wy)), wx, wy));
+    drawForestOverlayOnCanvas(ctx, wx, wy, px, py, size, visibleProspectClueAt(wx, wy), (x, y) => isForestTileWithAfcLandingHold(state.afcJoinDrop, x, y), treesOutsideCrater(state, wx, wy, standingTreeFilter(state.tiles.get(keyFor(wx, wy)), wx, wy)));
   const drawHillsOverlay = (wx: number, wy: number, px: number, py: number, size: number): void => {
     drawHillsOverlayOnCanvas(ctx, wx, wy, px, py, size);
   };

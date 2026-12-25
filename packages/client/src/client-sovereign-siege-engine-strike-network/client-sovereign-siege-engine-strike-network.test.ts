@@ -58,7 +58,7 @@ describe("Worldbreaker Shot announcement", () => {
       });
       // Everyone, the shooter included, still sees the shot and finds it in World Events.
       expect(state.sovereignSiegeEngineStrikeFxQueue).toHaveLength(1);
-      expect(state.sovereignSiegeEngineStrikeAnnouncements).toHaveLength(1);
+      expect(state.sovereignSiegeEngineStrikeAnnouncements).toEqual([expect.objectContaining({ casterName: "Ash", townDestroyed: true })]);
       return popups;
     };
     expect(newsFor("p-ash")).toEqual([]);

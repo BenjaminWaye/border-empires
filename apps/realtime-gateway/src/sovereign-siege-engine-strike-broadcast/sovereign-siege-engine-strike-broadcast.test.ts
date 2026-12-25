@@ -28,7 +28,21 @@ describe("Worldbreaker Shot announcement names", () => {
     expect(strike.handleSimulationEvent(event, (message) => sent.push(message), () => {})).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sent).toHaveLength(1);
+    const wire = JSON.stringify(sent[0]);
+    expect(wire).toContain("House Ash");
+    expect(wire).not.toContain(`"casterName":"${RAW_ID}"`);
     expect(await strike.store.listSince(0)).toEqual([expect.objectContaining({ casterId: RAW_ID, casterName: "House Ash", targetOwnerName: "House Sterncastle" })]);
+  });
+
+  it("names strikes that were logged with a raw id when the history is read", async () => {
+    const strike = await createSovereignSiegeEngineStrikeGatewayIntegration({}, (id) => (id === RAW_ID ? "House Ash" : id));
+    const { type: _type, ...record } = payload;
+    await strike.store.insert(record);
+    expect((await strike.store.listSince(0))[0]?.casterName).toBe("House Ash");
+  });
+
+  it("keeps a long one-word display name", () => {
+    expect(withDisplayNames(payload, () => "TheGreatNorthernEmpire").casterName).toBe("TheGreatNorthernEmpire");
   });
 
   it("never falls back to the raw id, keeps the simulation's name when it is the only one, and leaves unclaimed ground unnamed", () => {

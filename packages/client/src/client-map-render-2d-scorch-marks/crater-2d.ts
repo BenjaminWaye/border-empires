@@ -15,6 +15,8 @@ const MOLTEN_MS = 20 * 60_000;
 const EJECTA_CLODS = 70;
 const RUBBLE = 90;
 const CRACKS = 26;
+/** Below this radius in pixels, clods, rubble and cracks are smaller than a pixel: only the pit and its glow are drawn. */
+const DETAIL_MIN_RADIUS_PX = 24;
 const OUTLINE_POINTS = 72;
 
 /** Ledges from the rim down to the floor: size (of the radius), lit and shaded colours. */
@@ -56,7 +58,8 @@ export const drawCrater2D = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx
   ctx.beginPath();
   ctx.arc(sx, sy, radius * 1.4, 0, Math.PI * 2);
   ctx.fill();
-  for (let i = 0; i < EJECTA_CLODS; i += 1) {
+  const detailed = radius >= DETAIL_MIN_RADIUS_PX;
+  for (let i = 0; detailed && i < EJECTA_CLODS; i += 1) {
     const angle = hash(50 + i) * Math.PI * 2;
     const out = 0.95 + hash(150 + i) ** 2 * 0.6;
     const clod = radius * (0.012 + hash(250 + i) ** 2 * 0.04) * (1.6 - out * 0.6);
@@ -81,7 +84,7 @@ export const drawCrater2D = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx
   const floorY = sy + radius * 0.1;
 
   // Rubble that slid down the walls: a dark stone with its sunlit south edge.
-  for (let i = 0; i < RUBBLE; i += 1) {
+  for (let i = 0; detailed && i < RUBBLE; i += 1) {
     const angle = hash(1_200 + i) * Math.PI * 2;
     const dist = radius * (0.25 + hash(1_300 + i) * 0.62);
     const stone = radius * (0.006 + hash(1_400 + i) ** 3 * 0.024);
@@ -111,7 +114,7 @@ export const drawCrater2D = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx
   // Hairline cracks: short, kinked, pointing every way, brightest near the middle.
   ctx.lineCap = "round";
   ctx.lineWidth = Math.max(0.5, radius * 0.011);
-  for (let i = 0; i < CRACKS; i += 1) {
+  for (let i = 0; detailed && i < CRACKS; i += 1) {
     const place = hash(1_500 + i) * Math.PI * 2;
     const dist = Math.sqrt(hash(1_530 + i)) * 0.38;
     let x = sx + Math.cos(place) * dist * radius;

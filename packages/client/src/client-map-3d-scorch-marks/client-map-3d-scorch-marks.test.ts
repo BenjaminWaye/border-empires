@@ -42,6 +42,10 @@ describe("3D scorch mark decals", () => {
     const mesh = createScorchMarkLayer3D(new Group()).group.children[0] as InstancedMesh;
     expect(mesh.renderOrder).toBeGreaterThan(RENDER_ORDER.ownershipSettled);
     expect(mesh.renderOrder).toBeGreaterThan(RENDER_ORDER.ownershipFrontier);
+    // An attack, claim or settle on burnt ground must still show.
+    for (const live of [RENDER_ORDER.settle, RENDER_ORDER.frontierClaimPlate, RENDER_ORDER.defensibility, RENDER_ORDER.attack, RENDER_ORDER.siphonDrain]) {
+      expect(mesh.renderOrder).toBeLessThan(live);
+    }
     expect(mesh.renderOrder).toBeLessThan(RENDER_ORDER.riverWater);
     expect(mesh.renderOrder).toBeLessThan(RENDER_ORDER.fogDarkenSettled);
   });

@@ -13,7 +13,7 @@
 export const CRATER_GLSL = /* glsl */ `
 const float CRATER_DEPTH = 0.3;
 const float CRATER_RIM = 0.05;
-const int CRATER_STEPS = 14;
+const int CRATER_STEPS = 10;
 // Towards the map's sun (client-lighting-tuner-settings.ts offsets), x east, y south, z up.
 const vec3 CRATER_SUN = vec3(0.109, 0.814, 0.570);
 
@@ -21,17 +21,19 @@ const vec3 CRATER_SUN = vec3(0.109, 0.814, 0.570);
 float craterRadius(vec2 p) {
   return length(p) / (1.0 + 0.34 * (noise(p * 2.3 + 11.0) - 0.5) + 0.2 * (noise(p * 6.0 + 23.0) - 0.5));
 }
-float craterHeight(vec2 p) {
-  float r = craterRadius(p);
+// The walls and rim alone: what the view and sun rays are tested against, so each step stays cheap.
+float craterShape(vec2 p, float r) {
   float wall = smoothstep(0.16, 0.56, r);
   // Slumped ledges down the wall, broken so they never close into rings.
   wall += 0.05 * sin(wall * 19.0 + noise(p * 3.7) * 9.0) * wall * (1.0 - wall) * 4.0;
-  float rim = CRATER_RIM * smoothstep(0.42, 0.58, r) * (1.0 - smoothstep(0.58, 0.86, r)) * (0.5 + noise(p * 5.0 + 41.0));
-  return -CRATER_DEPTH * (1.0 - wall) + rim + 0.035 * (noise(p * 9.0 + 5.0) - 0.5) * (1.0 - smoothstep(0.7, 0.95, r));
+  float rim = CRATER_RIM * smoothstep(0.42, 0.58, r) * (1.0 - smoothstep(0.58, 0.86, r));
+  return -CRATER_DEPTH * (1.0 - wall) + rim;
 }
-// Fine rubble, for the shading only.
+float craterShape(vec2 p) { return craterShape(p, craterRadius(p)); }
+// With lumps and fine rubble, for the shading only.
 float craterSurface(vec2 p) {
-  return craterHeight(p) + 0.02 * (noise(p * 24.0) - 0.5) + 0.008 * (noise(p * 53.0) - 0.5);
+  float r = craterRadius(p);
+  return craterShape(p, r) + 0.035 * (noise(p * 9.0 + 5.0) - 0.5) * (1.0 - smoothstep(0.7, 0.95, r)) + 0.02 * (noise(p * 24.0) - 0.5) + 0.008 * (noise(p * 53.0) - 0.5);
 }
 // 0 on the borders between cells of cooled crust, growing towards their middles.
 float craterCrust(vec2 p) {
@@ -67,7 +69,7 @@ vec4 crater(vec2 p, vec3 toEye, float heat) {
   vec2 at = p;
   float above = 0.0;
   for (int i = 0; i < CRATER_STEPS; i += 1) {
-    float gap = z - craterHeight(at);
+    float gap = z - craterShape(at);
     if (gap <= 0.0) {
       // Back up to where the ray crossed the surface between the last two steps.
       float back = stepDown * (-gap) / max(above - gap, 1e-4);
@@ -86,10 +88,10 @@ vec4 crater(vec2 p, vec3 toEye, float heat) {
   // The sun's shadow, cast across the pit by its own rim.
   float lit = 1.0;
   vec2 sunSlope = CRATER_SUN.xy / CRATER_SUN.z;
-  float base = craterHeight(at);
-  for (int i = 1; i <= 5; i += 1) {
-    float up = 0.065 * float(i);
-    lit = min(lit, 1.0 - smoothstep(0.0, 0.04, craterHeight(at + sunSlope * up) - base - up));
+  float base = craterShape(at);
+  for (int i = 1; i <= 4 && base < -0.02; i += 1) {
+    float up = 0.08 * float(i);
+    lit = min(lit, 1.0 - smoothstep(0.0, 0.04, craterShape(at + sunSlope * up) - base - up));
   }
   float sun = max(dot(normal, CRATER_SUN), 0.0) * lit;
   float depth = clamp(-h / CRATER_DEPTH, 0.0, 1.0);
