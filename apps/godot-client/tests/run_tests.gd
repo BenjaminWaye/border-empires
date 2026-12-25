@@ -23,6 +23,7 @@ func _initialize() -> void:
 	MarchParityTest.run(_check)
 	MarchApprovalTest.run(_check)
 	MarchLateResultTest.run(_check)
+	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)
 	SocialParityTest.run(_check)
 	await SocialParityTest.run_live(self, _check)
