@@ -230,14 +230,19 @@ export const tickMuster = (input: MusterTickInput): void => {
     // and takes no share).
     let activeMusterCount = 0;
     let fillingMusterCount = 0;
+    let staleMusterCount = 0;
     for (const tileKey of musterKeys) {
       const tile = input.tiles.get(tileKey);
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
-      if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) continue;
+      if (tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS) {
+        staleMusterCount++;
+        continue;
+      }
       activeMusterCount++;
       if (!isMusterFillPaused(tile.muster, player, input.regimentsOnly === true)) fillingMusterCount++;
     }
-    if (activeMusterCount === 0) continue;
+    // A House whose flags are all stale still needs them cleared below (they used to linger for good).
+    if (activeMusterCount === 0 && staleMusterCount === 0) continue;
 
     const musterPoolFloor = musterPoolFloorFor(player);
     const batchCommandId = `muster-tick:${playerId}:${input.nowMs}`;

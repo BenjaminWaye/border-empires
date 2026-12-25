@@ -32,6 +32,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "An attack's losses come off the regiments it sent, and Disband walks the flag's regiments home at the strength they have left",
     "Send Weakest Home on a flag sends its most damaged regiment back to its town; the flag keeps the rest",
     "A flag that goes stale or is cleared also walks its regiments home instead of dropping them into your pool",
+    "Old flags now clear even when every flag you have is old; before, they stayed up for good",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]

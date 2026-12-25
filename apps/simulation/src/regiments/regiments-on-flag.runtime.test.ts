@@ -85,6 +85,14 @@ describe("regiments on a flag", () => {
     ]);
   });
 
+  it("walk home when the House's only flag goes stale", () => {
+    // A House whose flags were all stale used to keep them forever: the tick skipped Houses with no live flag.
+    const t = build(flagAt(164, [{ id: "hurt", homeX: 10, homeY: 10, size: 64 }, { id: "whole", homeX: 10, homeY: 10, size: 100 }]), 0);
+    t.runtime.tickMuster(t.advance(MUSTER_STALE_MS + 1));
+    expect(t.flagMuster()).toBeUndefined();
+    expect(t.player()!.regiments!.map((regiment) => [regiment.id, regiment.status])).toEqual([["hurt", "MARCHING"], ["whole", "MARCHING"]]);
+  });
+
   it("can be sent home one at a time; the flag keeps the rest", async () => {
     // Owner 2026-12-25: send one regiment home from the flag, not only all of them by Disband.
     const t = build(flagAt(236, [{ id: "hurt", homeX: 10, homeY: 10, size: 64 }, { id: "whole", homeX: 10, homeY: 10, size: 100 }]), 0);
