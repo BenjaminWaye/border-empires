@@ -1,10 +1,11 @@
+import { manifestGoldCost } from "@border-empires/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { manifestDetailHtml } from "../client-hud-v2/client-hud-v2-manifest.js";
+import { manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "../client-hud-v2/client-hud-v2-manifest.js";
 import { chooseTechFromUi, type PlayerActionDeps } from "../client-player-actions.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { TechInfo } from "../client-types.js";
-import { clearTechCommissionOnError, expireStaleTechCommission, TECH_COMMISSION_PENDING_TIMEOUT_MS } from "./client-tech-commission.js";
+import { clearTechCommissionOnError, expireStaleTechCommission, pendingTechCommissionId, TECH_COMMISSION_PENDING_TIMEOUT_MS } from "./client-tech-commission.js";
 
 const tooling: TechInfo = {
   id: "industrial-tooling",
@@ -107,10 +108,32 @@ describe("Manifest commission in flight", () => {
     expect(state.pendingTechUnlockId).toBe("");
   });
 
-  it("shows Commissioning… on the Manifest screen until the server confirms", () => {
-    const input = { techs: [tooling], owned: new Set<string>(), selectedId: tooling.id, closedLanes: new Set<string>(), gold: 100, choices: new Set([tooling.id]), afcTier: 0 };
-    expect(manifestDetailHtml({ ...input, pendingId: tooling.id })).toContain("Commissioning…");
-    expect(manifestDetailHtml({ ...input, pendingId: tooling.id })).not.toContain("data-v2-manifest-commission");
-    expect(manifestDetailHtml(input)).toContain(`data-v2-manifest-commission="${tooling.id}"`);
+  // Regression: a commission sat on "Commissioning…" for as long as a busy server took to answer (about 3 seconds).
+  it("shows a commission as done at once, and takes it back if the server refuses", () => {
+    const { state, commission } = setup();
+    const forge: TechInfo = { ...tooling, id: "masonry", name: "Titanium Forge Module" };
+    const input = (selectedId: string) => {
+      const pendingId = pendingTechCommissionId(state, Date.now());
+      return { techs: [tooling, forge], owned: ownedWithPending(state.techIds, pendingId), pendingId, selectedId, closedLanes: new Set<string>(), gold: 100, choices: new Set([tooling.id, forge.id]), afcTier: 0 };
+    };
+    commission();
+    expect(manifestDetailHtml(input(tooling.id))).toContain(">Commissioned</button>");
+    expect(manifestTreeHtml(input(tooling.id))).toContain("Industrial Tooling Module, commissioned");
+    // The header already counts it, at the raised price the server will charge next.
+    expect(manifestHeadRightHtml(input(tooling.id))).toContain("1 / 2");
+    expect(manifestHeadRightHtml(input(tooling.id))).toContain(`Next <b>${manifestGoldCost(1).toLocaleString("en-US")} Coin</b>`);
+    // Another Manifest can't be sent until the first is confirmed, and doesn't quote the old price.
+    expect(manifestDetailHtml(input(forge.id))).toContain("Confirming last order…");
+    expect(manifestDetailHtml(input(forge.id))).not.toContain("data-v2-manifest-commission");
+    clearTechCommissionOnError(state, "TECH_INVALID");
+    expect(manifestDetailHtml(input(tooling.id))).toContain(`data-v2-manifest-commission="${tooling.id}"`);
+  });
+
+  // Regression: on a phone the requirement sat under the unlock chips, scrolled out of the short detail card.
+  it("puts what a locked Manifest needs above its unlocks", () => {
+    const dossier: TechInfo = { ...tooling, id: "astral-dock", name: "Astral Dock Dossier", prereqIds: [tooling.id], requirements: { gold: 40, resources: {}, canResearch: false } };
+    const html = manifestDetailHtml({ techs: [tooling, dossier], owned: new Set<string>(), selectedId: dossier.id, closedLanes: new Set<string>(), gold: 100, choices: new Set([tooling.id]), afcTier: 0 });
+    expect(html.match(/Requires Industrial Tooling/g)).toHaveLength(1);
+    expect(html.indexOf("Requires Industrial Tooling")).toBeLessThan(html.indexOf("v2m-chips"));
   });
 });
