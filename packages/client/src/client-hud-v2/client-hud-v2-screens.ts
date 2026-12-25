@@ -159,10 +159,10 @@ const renderManifest = (deps: HudV2Deps): void => {
   const pendingId = pendingTechCommissionId(deps.state, Date.now());
   const netPerMinute = empireCoinIncome(deps.state).netPerMinute;
   const manufactory = manufactoryPointer();
-  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode, JSON.stringify(deps.state.resourceSlots.supply), JSON.stringify(deps.state.resourceSlots.demand), deps.state.domainIds.join(",")].join("|");
+  const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", pendingId, deps.state.pendingTechUnlockInDoubt, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode, JSON.stringify(deps.state.resourceSlots.supply), JSON.stringify(deps.state.resourceSlots.demand), deps.state.domainIds.join(",")].join("|");
   if (key === manifestKey) return;
   manifestKey = key;
-  const owned = ownedWithPending(deps.state.techIds, pendingId);
+  const owned = ownedWithPending(deps.state.techIds, deps.state.pendingTechUnlockInDoubt ? "" : pendingId);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
   const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, slotNeedsFor: clientManifestSlotNeeds(deps.state) };

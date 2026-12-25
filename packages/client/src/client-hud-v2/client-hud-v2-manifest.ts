@@ -193,7 +193,7 @@ export type ManifestInput = {
   choices: ReadonlySet<string>;
   /** Highest AFC upgrade tier the owned Manifests open. */
   afcTier: number;
-  /** The Manifest sent to the server and not yet confirmed, if any; `owned` already counts it (see ownedWithPending). */
+  /** The Manifest sent to the server and not yet confirmed, if any; `owned` already counts it unless it is in doubt (see ownedWithPending). */
   pendingId?: string;
   /** Net coin per minute; when set, an unaffordable Manifest says when coin covers it (in coin per day). */
   netPerMinute?: number;
@@ -231,9 +231,10 @@ export const manifestDiscountNote = (tech: Pick<TechInfo, "requirements">): stri
 
 export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId">): string => {
   const next = input.techs.find((t) => !input.owned.has(t.id));
+  const raised = input.pendingId !== undefined && input.owned.has(input.pendingId);
   // The catalog still holds the old price until the server confirms, so work out the raised one here.
-  const cost = next && input.pendingId ? manifestGoldCost(input.owned.size, next.requirements.goldDiscountFraction ?? 0) : nextManifestCost(input.techs, input.owned);
-  const note = next && !input.pendingId ? manifestDiscountNote(next) : undefined;
+  const cost = next && raised ? manifestGoldCost(input.owned.size, next.requirements.goldDiscountFraction ?? 0) : nextManifestCost(input.techs, input.owned);
+  const note = next && !raised ? manifestDiscountNote(next) : undefined;
   const count = input.techs.filter((t) => input.owned.has(t.id)).length;
   return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
 };
@@ -331,7 +332,9 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const affordable = manifestAffordable(tech, input.gold);
   const button = state === "owned"
     ? `<button type="button" class="v2s-btn" disabled>Commissioned</button>`
-    : state === "available" && input.pendingId
+    : input.pendingId === tech.id
+      ? `<button type="button" class="v2s-btn v2s-btn-primary" disabled aria-busy="true">Commissioning…</button>`
+      : input.pendingId && (state === "available" || (!missing && !tech.lockedReason))
       ? `<button type="button" class="v2s-btn" disabled aria-busy="true">Confirming last order…</button>`
       : state === "available"
         ? `<button type="button" class="v2s-btn v2s-btn-primary" data-v2-manifest-commission="${esc(tech.id)}"${affordable ? "" : " disabled"} title="${affordable ? "" : `Need ${cost.toLocaleString("en-US")} Coin`}">Commission · ${cost.toLocaleString("en-US")} Coin</button>`

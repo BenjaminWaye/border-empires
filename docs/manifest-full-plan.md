@@ -599,6 +599,7 @@ layout is pinned in `ability-gating.test.ts`.
 Tier 4, beside Stratospheric Dockyard Module and with the same requirements,
 because Tier 5 Manifests depended on it. Astral Dock Dossier and Counterphase
 Core Module now require both, so their total requirements are unchanged.
+`radar` alone no longer opens AFC Tier V; upgrades already taken stay.
 
 Aether copy rules:
 
