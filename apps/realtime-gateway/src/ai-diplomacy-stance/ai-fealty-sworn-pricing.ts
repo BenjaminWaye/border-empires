@@ -2,8 +2,10 @@
 // "Demand fealty", so the AI would be the sworn House and the requester its
 // liege (owner, 2026-11-29: every treaty is fealty). It starts from the AI's
 // price for being liege (ai-diplomacy-pricing.ts) and its refusals, except
-// that an AI losing a war to the requester may surrender: it skips the
-// "fought within the day", enemy's-friend, conquest and attitude refusals
+// two. Being at war with another House bound to the requester is no refusal:
+// Houses sworn to one liege may fight each other (owner 2026-12-25). And an
+// AI losing a war to the requester may surrender: it skips the "fought
+// within the day", conquest and attitude refusals
 // and asks nothing (a truce-breaker still gets no oath; owner 2026-11-30).
 // Near Diplomatic Dominance it then weighs survival against ambition
 // (ai-fealty-survival.ts). Last it weighs size, the garrisoned tiles fealty
@@ -23,8 +25,8 @@ export const AI_SWORN_TRIBUTE_HOURS = 12;
 /** Why the AI won't swear fealty to the requester, before size; undefined when it would. */
 export const aiSwornRefusal = (input: {
   aiName: string;
-  /** Why it won't be the requester's liege: the same refusals stand unless it is surrendering. */
-  liegeRefusal: string | undefined;
+  /** Why it won't be bound to the requester on either side: stands unless it is surrendering. */
+  eitherSideRefusal: string | undefined;
   /** Losing a war to the requester, who never broke a truce with it. */
   surrendering: boolean;
   aiLosingWar: boolean;
@@ -33,7 +35,7 @@ export const aiSwornRefusal = (input: {
   /** How many times the requester's size the AI is: aiSwornPrice refuses at FEALTY_SIZE_RATIO. */
   aiToRequesterSize?: number;
 }): string | undefined => {
-  if (!input.surrendering && input.liegeRefusal) return input.liegeRefusal;
+  if (!input.surrendering && input.eitherSideRefusal) return input.eitherSideRefusal;
   // Size alone settles it: no need to weigh realms (or say it can't) for a House twice the requester's size.
   if ((input.aiToRequesterSize ?? 1) >= FEALTY_SIZE_RATIO) return undefined;
   if (!input.fealtyRealm) return `${input.aiName} can't weigh up fealty right now. Try again shortly.`;
@@ -45,7 +47,7 @@ export type AiSwornPrice = { price: number | null; refusal?: string };
 
 export const aiSwornPrice = (input: {
   aiName: string;
-  /** The AI's price as liege, null when it refuses. */
+  /** The AI's price before size, null when it refuses either side. */
   alliance: number | null;
   allianceRefusal: string | undefined;
   /** A House losing a war kneels for nothing (still never to one half its size). */

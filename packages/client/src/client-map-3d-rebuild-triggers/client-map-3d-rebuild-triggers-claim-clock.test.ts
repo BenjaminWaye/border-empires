@@ -14,6 +14,7 @@ const createState = (overrides: Partial<ClientState>): ClientState =>
     capture: undefined,
     allies: [],
     dormantStructures: [],
+    scorchMarks: new Map(),
     tiles: new Map([["5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "enemy", ownershipState: "FRONTIER" }]]),
     ...overrides
   }) as unknown as ClientState;
