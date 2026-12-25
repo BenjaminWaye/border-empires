@@ -1,7 +1,7 @@
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import { advanceEffortPresetNote, describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
-import { trackerNeeds, type TrackerInput } from "../client-hud-v2/client-hud-v2-tracker.js";
+import { trackerHtml, trackerNeeds, type TrackerInput } from "../client-hud-v2/client-hud-v2-tracker.js";
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
@@ -37,5 +37,17 @@ describe("a flag waiting for regiments", () => {
     regimentsOn();
     expect(["normal", "extra", "double"].map((key) => advanceEffortPresetNote(key as "normal"))).toEqual(["2:1", "3:1", "4:1"]);
     expect(describeAdvanceEffort("extra")).toMatch(/3 regiments for each defender/);
+  });
+
+  // Owner 2026-12-25: the Flags list talks about regiments too.
+  it("counts a flag's regiments in the Flags list, with their strength and no fill bar", () => {
+    const flag = { x: 7, y: 7, amount: 164, mode: "HOLD" as const, regiments: [{ id: "a", homeX: 1, homeY: 1, size: 100 }, { id: "b", homeX: 1, homeY: 1, size: 64 }] };
+    const input = { buildSlots: { busy: 0, limit: 1 }, afcReady: 0, flags: [flag], flagCap: 1_000, manpowerCap: 1_000, building: [], queue: [], waypoints: [], slotsOpen: false, nowMs: 1_000 } as unknown as TrackerInput;
+    expect(trackerHtml(input)).toContain("164");
+    regimentsOn();
+    const html = trackerHtml(input);
+    expect(html).toContain(">2 regiments<");
+    expect(html).toContain("Strength 100 · 64 (lost 36).");
+    expect(html).not.toMatch(/manpower|hud-v2-tracker-bar/);
   });
 });
