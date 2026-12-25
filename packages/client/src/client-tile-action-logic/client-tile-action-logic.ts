@@ -1291,7 +1291,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       label: revealActive ? "Cancel Reveal Empire" : "Reveal Empire",
       ...tileActionAvailability(
         revealActive || (hasCapability && hasCapacity),
-        revealActive ? "Stop revealing this empire" : !hasCapability ? "Requires Augury Office" : !hasCapacity ? "Reveal capacity full" : "",
+        revealActive ? "Stop revealing this empire" : !hasCapability ? "Requires Augury Office" : !hasCapacity ? "Already revealing another empire (one at a time)" : "",
         revealActive ? "Cancel current reveal" : "Free • toggle, no cooldown"
       )
     });

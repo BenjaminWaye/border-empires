@@ -48,6 +48,8 @@ export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => 
   }
   const commission = target.closest<HTMLButtonElement>("[data-v2-manifest-commission]");
   if (commission && !commission.disabled) {
+    // Keep the card on this Manifest: with nothing picked it shows the first available one, which this no longer is.
+    screen.manifestSelectedId = commission.dataset.v2ManifestCommission ?? "";
     deps.actionFlow.chooseTech(commission.dataset.v2ManifestCommission);
     return true;
   }

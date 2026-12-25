@@ -595,6 +595,12 @@ now follows it, and the Hidden Hand domain gates on Augury Office.
 `packages/game-domain/data/tech-tree.json` is the source of truth; the
 layout is pinned in `ability-gating.test.ts`.
 
+**Update 2026-12-25:** Resonance Grid Module (`radar`) moved from Tier 5 to
+Tier 4, beside Stratospheric Dockyard Module and with the same requirements,
+because Tier 5 Manifests depended on it. Astral Dock Dossier and Counterphase
+Core Module now require both, so their total requirements are unchanged.
+`radar` alone no longer opens AFC Tier V; upgrades already taken stay.
+
 Aether copy rules:
 
 - The House knows Aether theory already.
