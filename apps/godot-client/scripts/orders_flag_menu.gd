@@ -17,6 +17,8 @@ const ORDER_PREVIEW_MAX_TILES := 12
 var orders: Orders
 var session: LiveSession
 var _open_at := -1
+## The tile the panel last showed; -1 after a tap, so the next look is a new selection.
+var _shown := -1
 
 
 func setup(hub: Orders) -> void:
@@ -24,14 +26,37 @@ func setup(hub: Orders) -> void:
 	session = hub.session
 
 
-## Gathers the flag rows behind the Flag button (first on the bar, as the
-## flag leads unless an attack does), unfolded when it was pressed.
-func fold(index: int, rows: Array) -> Array:
-	if index != _open_at:
-		_open_at = -1
+## A tap on the map: selecting a tile again, even the same one, starts afresh.
+func tapped() -> void:
+	_shown = -1
+
+
+## The panel is about to show `index` (`visible`: it is already up). Selecting
+## your own flag opens its menu when Flag is the gold button; a repaint never
+## reopens it once closed (client-hud-v2-tile-dock.ts).
+func showing(index: int, visible: bool) -> void:
+	if visible and index == _shown:
+		return
+	_shown = index
+	_open_at = -1
+	if _own_flag(index) and orders.game.actions.list(index).any(func(row: Dictionary) -> bool: return String(row["id"]) == "flag_menu" and String(row.get("role", "")) == "primary"):
+		_open_at = index
+
+
+func _own_flag(index: int) -> bool:
 	var muster: Variant = orders.state.flags.get(index)
-	if not (muster is Dictionary) or String(muster.get("ownerId", "")) != session.self_id:
+	return muster is Dictionary and String(muster.get("ownerId", "")) == session.self_id
+
+
+## Gathers the flag rows behind the Flag button (first on the bar, as the
+## flag leads unless an attack does), unfolded while the menu is open. Other
+## tiles are listed too (town plates, the tracker), so that never closes it.
+func fold(index: int, rows: Array) -> Array:
+	if not _own_flag(index):
+		if index == _open_at:
+			_open_at = -1
 		return rows
+	var muster: Dictionary = orders.state.flags[index]
 	var flag_rows: Array = []
 	var rest: Array = []
 	for row: Dictionary in rows:

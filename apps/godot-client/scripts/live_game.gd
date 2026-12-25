@@ -249,7 +249,14 @@ func refresh_hud() -> void:
 	host.hud.set_rivals(rivals.slice(0, 4))
 
 
+## A tap on the map: a new selection, where select() also repaints the panel.
+func tap(index: int) -> void:
+	orders.more.flag_menu.tapped()
+	select(index)
+
+
 func select(index: int) -> void:
+	orders.more.flag_menu.showing(index, bool(host.hud._tile.get_meta("wanted", false)))
 	var state := session.tile(index)
 	var info := world.describe(index)
 	var title: String = info["terrain"]
