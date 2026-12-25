@@ -23,6 +23,7 @@ static func run(check: Callable) -> void:
 	_truce_offers(check)
 	_lapsed(check)
 	_letters(check)
+	_gift_oath(check)
 
 
 static func _fealty(check: Callable) -> void:
@@ -242,3 +243,14 @@ static func _phone_dock(tree: SceneTree, state: SocialState, check: Callable) ->
 static func _frames(tree: SceneTree) -> void:
 	for i in 4:
 		await tree.process_frame
+
+
+## client-diplomacy-gift-view.test.ts: refusing only as liege doesn't stop gifts winning the AI's own oath.
+static func _gift_oath(check: Callable) -> void:
+	var reply := {"found": true, "ai": true, "attitude": {"level": "CAUTIOUS", "score": -10}, "gift": {"coinPerPoint": 10.0, "goodwillPoints": 0.0, "maxPoints": 25},
+		"allianceRefusal": "Elin is at war with Kara and won't take the oath of a friend of theirs.",
+		"pricing": {"required": {"alliance": null, "aiSworn": 196}}}
+	var terms := {"give": {"gold": 195}, "ask": {"gold": 0}}
+	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Pleased is enough for an oath of fealty."), "a gift can win the oath of an AI that refuses only as liege")
+	reply["pricing"] = {"required": {"alliance": null, "aiSworn": null}}
+	check.call(String(SocialVerdict.gift("Elin", reply, terms, {"gold": 500})["text"]).contains("Gifts won't win their oath right now"), "a gift can't win an oath refused on both sides")
