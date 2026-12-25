@@ -327,8 +327,6 @@ import {
   isTileShieldedByEnemyAegisDome as isTileShieldedByEnemyAegisDomeImpl,
   observatoryCastRadiusFor as observatoryCastRadiusForImpl,
   ownedLandWithinRange as ownedLandWithinRangeImpl,
-  revealCapacityForPlayer as revealCapacityForPlayerImpl,
-  revealTargetsForPlayer as revealTargetsForPlayerImpl,
   setAbilityCooldownUntil as setAbilityCooldownUntilImpl,
   wallSegments as wallSegmentsImpl,
   type AetherWallSegment
@@ -338,7 +336,6 @@ import { handleAetherLanceCommand as handleAetherLanceCommandImpl } from "../run
 import {
   handleCastAetherBridgeCommand as handleCastAetherBridgeCommandImpl,
   handleCastAetherWallCommand as handleCastAetherWallCommandImpl,
-  handleRevealEmpireCommand as handleRevealEmpireCommandImpl,
   handleRevealEmpireStatsCommand as handleRevealEmpireStatsCommandImpl,
   handleSurveySweepCommand as handleSurveySweepCommandImpl,
   type RuntimeAbilityCommandContext
@@ -422,6 +419,8 @@ import { createMusterTickRunner } from "../runtime-muster-tick/runtime-muster-ti
 import type { MusterAdvanceCooldowns, MusterTickContext } from "../runtime-muster-tick/runtime-muster-tick.js";
 import { buildMusterTickContext } from "../runtime-muster-tick/runtime-muster-tick-context.js";
 import { reconcileTownVisionBonus, seedTownVisionBonus } from "../runtime-town-vision/runtime-town-vision.js";
+import { restoreEmpireReveals } from "../empire-reveal/empire-reveal-coverage.js";
+import { handleRevealEmpireCommand as handleRevealEmpireCommandImpl } from "../empire-reveal/empire-reveal-command.js";
 import { reconcileOutpostVisionBonus, resyncPlayerOutpostVisionBonuses, seedOutpostVisionBonus } from "../runtime-outpost-vision.js";
 import { reconcileObservatoryVisionBonus, resyncPlayerObservatoryVisionBonuses, seedObservatoryVisionBonus } from "../runtime-observatory-vision.js";
 import { createStructureVisionWiring } from "../runtime-structure-vision-wiring.js";
@@ -709,7 +708,6 @@ export class SimulationRuntime {
   private readonly grownTownSupportRingByOwner: GrownTownSupportRingByOwner = new Map<string, Map<string, number>>();
   private readonly pendingRespawnNoticeByPlayerId: Map<string, PendingRespawnNoticeContext>;
   private readonly lastRespawnNoticeByPlayerId = new Map<string, PlayerRespawnNotice>();
-  private readonly revealTargetsByPlayer = new Map<string, Set<string>>();
   private readonly activeAetherBridgesByPlayer = new Map<string, ActiveAetherBridgeView[]>();
   private readonly activeAetherWallsByPlayer = new Map<string, ActiveAetherWallView[]>(); private readonly pendingAetherBridgeReachExpiry = new Map<string, { anchor: ReachAnchor; endsAt: number }>();
   private resourceSupply: RuntimeResourceSupply | undefined;
@@ -919,6 +917,7 @@ export class SimulationRuntime {
     } for (const tile of this.state.tiles.values()) wonderEffects.syncWatchtowerObservatory(tile); for (const playerId of this.state.players.keys()) wonderEffects.refreshPlayerWonders(playerId, this.settledTilesForPlayer(playerId), this.wonderCacheByPlayer, this.state.players);
     // Restore the persisted reach border, then reconcile it with the loaded anchors
     // (indexes above are now fully populated) -- see runtime-reach-border-restore.ts.
+    restoreEmpireReveals(this.state.players.values(), this.state.visibilityCoverage);
     this.planetaryDefenseCamps.bootVision();
     restoreRuntimeSnapshotSidecars({ ...this.fog, spawnPlacementIndex: this.spawnPlacementIndex, planetaryDefenseCamps: this.planetaryDefenseCamps }, options.initialState);
     restoreReachBorder({ persisted: options.initialState?.reachBorder, tiles: this.state.tiles, gatherReachAnchors: () => this.gatherReachAnchors(), isLandTile: this.isLandTileQuery, setReachBorder: (border) => { this.reachBorder = border; }, reachBorder: () => this.reachBorder, syncReachVision: (oldBorder, newBorder, changedKeys) => this.reachAnchorLifecycleDeps().syncReachVision(oldBorder, newBorder, changedKeys), applyReachAnchorActivation: (a, cid, o) => this.applyReachAnchorActivation(a, cid, o), runtimeLogInfo: (p, m) => runtimeLogInfo(p, m) });
@@ -2663,8 +2662,6 @@ export class SimulationRuntime {
       now: this.now,
       emitEvent: (event) => this.emitEvent(event),
       emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload),
-      revealTargetsForPlayer: (playerId) => this.revealTargetsForPlayer(playerId),
-      revealCapacityForPlayer: (player) => this.revealCapacityForPlayer(player),
       pickReadyOwnedObservatoryAny: (playerId, now) => this.observatoryShots.pickAny(playerId, now),
       pickReadyOwnedObservatoryForTarget: (playerId, targetX, targetY, now) => this.observatoryShots.pickForTarget(playerId, targetX, targetY, now),
       spendObservatoryShot: (tileKey, now, commandId, playerId) => this.observatoryShots.spend(tileKey, now, commandId, playerId),
@@ -2765,10 +2762,6 @@ export class SimulationRuntime {
       payloadJson: JSON.stringify(payload)
     });
   }
-
-  private revealTargetsForPlayer(playerId: string): Set<string> { return revealTargetsForPlayerImpl(this.revealTargetsByPlayer, playerId); }
-
-  private revealCapacityForPlayer(player: DomainPlayer): number { return revealCapacityForPlayerImpl(player, this.revealTargetsForPlayer(player.id).size); }
 
   private ownedLandWithinRange(playerId: string, x: number, y: number, range: number): boolean { return ownedLandWithinRangeImpl(this.state.tiles, playerId, x, y, range); }
 
@@ -3061,7 +3054,7 @@ export class SimulationRuntime {
       handleSetConverterStructureEnabledCommand: (command) => handleSetConverterStructureEnabledCommandImpl(this.economicStructureCommandContext(), command),
       handleSetConverterStructureModeCommand: (command) => handleSetConverterStructureModeCommandImpl(this.economicStructureCommandContext(), command),
       handleSetObservatoryEnabledCommand: (command) => handleSetObservatoryEnabledCommandImpl(this.economicStructureCommandContext(), command),
-      handleRevealEmpireCommand: (command) => handleRevealEmpireCommandImpl(this.abilityCommandContext(), command),
+      handleRevealEmpireCommand: (command) => handleRevealEmpireCommandImpl({ players: this.state.players, visibilityCoverage: this.state.visibilityCoverage, visionTransitionCallbacks: this.visionTransitions.callbacks, emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (cmd, payload) => this.emitPlayerMessage(cmd, payload) }, command),
       handleRevealEmpireStatsCommand: (command) => handleRevealEmpireStatsCommandImpl(this.abilityCommandContext(), command),
       handleSurveySweepCommand: (command) => handleSurveySweepCommandImpl(this.abilityCommandContext(), command),
       handleAetherLanceCommand: (command) => handleAetherLanceCommandImpl(this.abilityCommandContext(), command), handleAetherEmpCommand: (command) => handleAetherEmpCommandImpl(this.abilityCommandContext(), command),

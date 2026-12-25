@@ -61,6 +61,14 @@ describe("applyPlayerMessageToSnapshot", () => {
     expect(landed.player?.landlessCause).toEqual({});
   });
 
+  // A reload is served from this cached snapshot: without the merge the client forgets which House it reveals.
+  it("keeps the revealed House current from REVEAL_EMPIRE_UPDATE, and nothing else touches it", () => {
+    const revealed = applyPlayerMessageToSnapshot(snapshot(), { type: "REVEAL_EMPIRE_UPDATE", activeTargets: ["ai-3"], revealCapacity: 1 });
+    expect(revealed.player?.activeRevealTargets).toEqual(["ai-3"]);
+    expect(applyPlayerMessageToSnapshot(revealed, { type: "PLAYER_UPDATE", gold: 5 }).player?.activeRevealTargets).toEqual(["ai-3"]);
+    expect(applyPlayerMessageToSnapshot(revealed, { type: "REVEAL_EMPIRE_UPDATE", activeTargets: [] }).player?.activeRevealTargets).toEqual([]);
+  });
+
   it("merges resourceSlots from a PLAYER_UPDATE into the cached snapshot", () => {
     const updated = applyPlayerMessageToSnapshot(snapshot(), {
       type: "PLAYER_UPDATE",

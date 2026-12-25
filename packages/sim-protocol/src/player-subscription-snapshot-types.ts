@@ -158,6 +158,8 @@ export type PlayerSubscriptionSnapshot = {
     lostTiles?: Array<{ x: number; y: number; ownerId: string }>;
     /** What stood on explored tiles out of sight now, as last seen; stamped fresh on each reply (apps/simulation remembered-tiles-store.ts). */
     rememberedTiles?: RememberedTileWire[];
+    /** The House this player holds Reveal Empire on, or empty. Always sent, so a reload or restart cannot leave the client with a stale one. */
+    activeRevealTargets?: string[];
     // Quickforge wonder: ms timestamp of this player's last discounted
     // rush-buy (0/absent = never used this UTC day). Sent purely so the
     // client's rush-buy price preview can replicate the server's exact

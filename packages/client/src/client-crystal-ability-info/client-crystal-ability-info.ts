@@ -99,7 +99,7 @@ export const crystalAbilityInfoForKey = (
   if (key === "reveal_empire") {
     return {
       title: "Reveal Empire",
-      detail: "Reveals one hostile empire's territory until you cancel it. Only one empire can be actively revealed at a time.",
+      detail: "Shows every tile one hostile empire owns, live, until you cancel it. You can reveal one empire at a time; picking another switches to it.",
       target: "Tap any hostile tile owned by the empire you want to track.",
       costBits: []
     };
