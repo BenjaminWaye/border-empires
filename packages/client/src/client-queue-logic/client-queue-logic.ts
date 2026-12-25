@@ -5,7 +5,7 @@ import { findClosestMuster, holdUnfundedPendingMusterAttack, isDockCrossingBetwe
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
-import { findNearestBarbarian } from "./client-nearest-barbarian.js";
+import { retargetBarbarianChase } from "./client-nearest-barbarian.js";
 import { syncSpentWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
 import { settleWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { pauseWaypointForManpowerIfNeeded, waypointStepTarget } from "./client-waypoint-manpower-pause.js";
@@ -16,8 +16,7 @@ import { authoritativeIsInReach } from "../client-reach-authoritative/client-rea
 import { registerWaypointNoProgressTick, isWaypointStepStillPending, letOthersPassParkedWaypoint, mayRepeatApprovedAttack, waypointAttackUnderWay } from "./client-waypoint-halt.js"; import { settleProgressSetChanged } from "./client-settle-progress-diff.js"; import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
 import {
   persistWaypointQueueForPlayer,
-  waypointCancelWirePayload,
-  waypointEnqueueWirePayload
+  waypointCancelWirePayload
 } from "../client-waypoint-planner/client-waypoint-persistence.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -252,8 +251,6 @@ export const primarySettlementProgress = (
   return deps.activeSettlementProgressEntries()[0];
 };
 
-const BARBARIAN_TRACK_RADIUS = 5;
-
 // Walk the active waypoint plan one tile forward into the action queue.
 // Called when the action queue is empty so manual taps always take
 // priority. Re-plans against current state on every call so fog reveals,
@@ -279,21 +276,7 @@ export const topUpFromWaypoint = (
     return state.waypoint.length > 0;
   }
 
-  // Barbarian tracking: if the original tile is no longer barbarian-owned,
-  // scan for where it moved and retarget.
-  if (waypoint.trackBarbarian && targetTile?.ownerId !== "barbarian-1") {
-    const moved = findNearestBarbarian(target.x, target.y, BARBARIAN_TRACK_RADIUS, state, keyFor);
-    if (moved) {
-      const previousTarget = target;
-      waypoint.target = moved;
-      target = moved;
-      // The server mirror is keyed by target coordinates -- swap it too, or
-      // the durable entry keeps pointing at the barbarian's old position.
-      sendGameMessage?.(waypointCancelWirePayload(previousTarget));
-      sendGameMessage?.(waypointEnqueueWirePayload(moved, true));
-    }
-  }
-
+  target = retargetBarbarianChase(state, waypoint, keyFor, sendGameMessage);
   const plan = planWaypoint(target, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   waypoint.plan = plan;
   if (attackOver) syncSpentWaypointAttack(state, waypoint, sendGameMessage);
