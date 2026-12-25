@@ -21,7 +21,8 @@ import {
 } from "./runtime-command-parsers.js";
 import { simulationTileKey } from "./seed-state/seed-state.js";
 import { emitScorchMarks } from "./scorch-marks/scorch-marks-broadcast.js";
-import type { EconomicStructureType } from "@border-empires/shared";
+import { abandonedStructureFields } from "./capture-structures/capture-structures.js";
+import { razedWreckFieldsOnCapture, type EconomicStructureType } from "@border-empires/shared";
 import type { SimulationTileWireDelta } from "./runtime-types.js";
 import type { WorldbreakerRevealInput } from "./sovereign-siege-engine-strike/worldbreaker-reveal.js";
 
@@ -169,6 +170,11 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
         ownershipState: undefined,
         frontierDecayAt: undefined,
         frontierDecayKind: undefined,
+        // Razes what a capture razes, as Aether Lance does: Relay Beacons (a
+        // finished one leaves its wreck), siege engines and half-built
+        // structures. Other finished buildings stay for the next owner.
+        ...abandonedStructureFields(tile),
+        ...razedWreckFieldsOnCapture(tile, now),
         // Bombing out a tile's ownership destroys any muster flag staged on
         // it — the accumulated manpower is lost, not refunded.
         muster: undefined
