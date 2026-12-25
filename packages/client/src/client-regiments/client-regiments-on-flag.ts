@@ -34,13 +34,22 @@ export const flagRegimentsDisband = (regiments: readonly FlagRegiment[] | undefi
 export const weakestFlagRegiment = (regiments: readonly FlagRegiment[] | undefined): FlagRegiment | undefined =>
   regiments?.reduce<FlagRegiment | undefined>((weakest, regiment) => (!weakest || regiment.size <= weakest.size ? regiment : weakest), undefined);
 
-/** "Send Home" row text for the flag's weakest regiment; undefined when the flag has none. */
-export const sendWeakestHomeRow = (regiments: readonly FlagRegiment[] | undefined): { cost: string; detail: string } | undefined => {
+/**
+ * The Send Home row for the flag's weakest regiment; undefined when the flag has none. "Send Regiment Home" with
+ * one, "Send Weakest Home" when one is hurt, "Send One Home" when all are whole.
+ */
+export const sendWeakestHomeRow = (regiments: readonly FlagRegiment[] | undefined): { label: string; cost: string; detail: string } | undefined => {
   const weakest = weakestFlagRegiment(regiments);
-  if (!weakest) return undefined;
+  if (!weakest || !regiments) return undefined;
   const size = Math.round(weakest.size);
+  const hurt = size < REGIMENT_SIZE;
+  const home = `(${weakest.homeX}, ${weakest.homeY})`;
+  if (regiments.length === 1) {
+    return { label: "Send Regiment Home", cost: `to ${home}`, detail: `Send this flag's regiment back to its home at ${home}. The flag stays, empty.` };
+  }
   return {
-    cost: `${size} of ${REGIMENT_SIZE} · to (${weakest.homeX}, ${weakest.homeY})`,
-    detail: `Send the weakest regiment on this flag (${size} of ${REGIMENT_SIZE}) back to its home at (${weakest.homeX}, ${weakest.homeY}). The flag keeps the rest.`
+    label: hurt ? "Send Weakest Home" : "Send One Home",
+    cost: hurt ? `${size} of ${REGIMENT_SIZE} · to ${home}` : `to ${home}`,
+    detail: `Send ${hurt ? `the weakest regiment (${size} of ${REGIMENT_SIZE})` : "one regiment"} back to its home at ${home}. The flag keeps the rest.`
   };
 };

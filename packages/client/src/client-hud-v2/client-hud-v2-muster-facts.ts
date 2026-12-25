@@ -7,6 +7,8 @@ import type { Tile } from "../client-types.js";
 import { musterStagedAndCap } from "../client-muster-tile-actions.js";
 import { isOwnFlagOnFriendlyGround } from "../client-muster-allied-ground/client-muster-allied-ground.js";
 import type { TileFact } from "./client-hud-v2-tile-facts.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
 
 const musterOrder = (muster: NonNullable<Tile["muster"]>): string => {
   if (muster.mode === "HOLD") return "Hold";
@@ -21,6 +23,14 @@ export const musterFactsFor = (
 ): TileFact[] => {
   // Your flag on your (or an ally's) tile: a flag left on a tile a rival just took, or a stale flag owner, shows nothing.
   if (!tile?.muster || !isOwnFlagOnFriendlyGround(state, tile)) return [];
+  // With regiments on, the flag holds regiments, not pool manpower (owner 2026-12-25).
+  if (flagsFillFromRegimentsOnly()) {
+    const regiments = tile.muster.regiments;
+    return [
+      { label: "Flag", value: regimentCountText(regiments), ...(regiments?.length ? {} : { tone: "warn" as const }) },
+      { label: "Order", value: musterOrder(tile.muster) }
+    ];
+  }
   const size = musterStagedAndCap(tile, state);
   if (!size) return [];
   return [

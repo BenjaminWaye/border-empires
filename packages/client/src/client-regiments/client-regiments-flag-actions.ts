@@ -156,7 +156,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
   });
   const sendHome = sendWeakestHomeRow(tile.muster.regiments);
-  if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, label: "Send Weakest Home", ...sendHome, flagMenu: true, disabled: false });
+  if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, ...sendHome, flagMenu: true, disabled: false });
   return out;
 };
 

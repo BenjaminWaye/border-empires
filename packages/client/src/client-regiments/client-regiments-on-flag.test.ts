@@ -36,13 +36,15 @@ describe("a flag's regiments", () => {
     state.me = "me";
     const flag: Tile = { x: 10, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 264, mode: "HOLD", updatedAt: 0, regiments } };
     state.tiles.set("10,0", flag);
-    expect(musterFlagStatus(flag, state, 264)).toContain("3 regiments here: 100 · 64 (lost 36) · 100");
+    expect(musterFlagStatus(flag, state, 264)).toBe("Strength 100 · 64 (lost 36) · 100.");
   });
 
   it("offers to send the weakest one home", () => {
     // Owner 2026-12-25: send one regiment home from the flag.
     expect(weakestFlagRegiment(regiments)?.id).toBe("b");
-    expect(sendWeakestHomeRow(regiments)?.cost).toBe("64 of 100 · to (2, 0)");
+    expect(sendWeakestHomeRow(regiments)).toMatchObject({ label: "Send Weakest Home", cost: "64 of 100 · to (2, 0)" });
+    expect(sendWeakestHomeRow([regiments[0]!])).toMatchObject({ label: "Send Regiment Home", cost: "to (2, 0)" });
+    expect(sendWeakestHomeRow([regiments[0]!, regiments[2]!])).toMatchObject({ label: "Send One Home", cost: "to (2, 0)" });
     expect(sendWeakestHomeRow(undefined)).toBeUndefined();
   });
 });

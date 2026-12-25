@@ -43,23 +43,24 @@ describe("flag lines with regiments on", () => {
     expect(blockedAttackFillNote(state, 120)).toBe(REGIMENTS_FLAG_FILL_NOTE);
   });
 
-  it("the flag's status says it fills only from regiments", () => {
+  // Owner 2026-12-25: "talk about regiments instead of manpower"; the status repeated the tile's coordinates.
+  it("the flag's status talks about regiments, not manpower", () => {
     const { state, flag } = flagState();
-    expect(musterFlagStatus(flag, state, 20)).not.toContain("regiments");
+    expect(musterFlagStatus(flag, state, 20)).toBe("Holding 20 manpower at (5, 5).");
     regimentsOn();
-    expect(musterFlagStatus(flag, state, 20)).toBe("Holding 20 manpower at (5, 5). Fills only from regiments.");
+    expect(musterFlagStatus(flag, state, 20)).not.toMatch(/manpower|Fills only/);
   });
 
   // Owner 2026-12-23: "Remove the flag capacity it doesn't make sense there is no capacity to a flag when we have
   // regiments."
-  it("shows a flag's manpower with no cap, and offers no Grow Flag", () => {
+  it("counts a flag's regiments with no cap, and offers no Grow Flag", () => {
     const { state, flag } = flagState();
     state.manpowerCap = 1_170;
     regimentsOn();
     expect(ownFlagCap(1_170, 0)).toBe(Number.POSITIVE_INFINITY);
     const big: Tile = { ...flag, muster: { ...flag.muster!, amount: 1_300, unfundableTarget: { x: 6, y: 5, required: 900 } } };
     state.tiles.set("5,5", big);
-    expect(musterFactsFor(big, state)[0]).toMatchObject({ label: "Muster", value: "1300 manpower" });
+    expect(musterFactsFor(big, state)[0]).toMatchObject({ label: "Flag", value: "No regiments", tone: "warn" });
     expect(buildMusterActions(big, state).map((action) => action.id)).not.toContain("muster_expand_cap");
     // No capacity ring on the map (2D and 3D share this badge): there is nothing to fill toward.
     expect(musterBadgeForFlag(state, "5,5", big, undefined)).toBeUndefined();
