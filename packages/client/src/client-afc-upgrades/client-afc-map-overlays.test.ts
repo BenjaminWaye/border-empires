@@ -38,7 +38,7 @@ describe("AFC map signals in both renderers", () => {
     const canvas = document.querySelector("canvas")!;
     vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, toJSON: () => ({}) });
     const state = createInitialState(); state.authSessionReady = true; state.me = "p";
-    const tower = { x: 4, y: 0, terrain: "LAND", ownerId: "p", observatory: { ownerId: "p", status: "active", shotsUsedAt: [Date.now() - 2_000, Date.now() - 1_000] } } as const;
+    const tower = { x: 4, y: 0, terrain: "LAND" as const, ownerId: "p", observatory: { ownerId: "p", status: "active" as const, shotsUsedAt: [Date.now() - 2_000, Date.now() - 1_000] } };
     createAfcMapOverlays(canvas, state, () => {}).render([{ wx: 4, wy: 0, wk: "4,0", px: 40, py: 40, vis: "visible", t: tower }], { size: 10, project: () => ({ sx: 50, sy: 50 }) });
     expect(document.querySelector(".afc-map-signal")).toBeNull();
   });

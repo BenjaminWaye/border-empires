@@ -7,6 +7,6 @@ export const LAST_SHOT_LABEL_ENTRY: ClientChangelogEntry = {
   why: "The warning sat over your Aether Tower for hours, covered the map and could not be dismissed.",
   changes: [
     "Towers down to their last shot no longer carry a label on the map.",
-    "Tap the tower to see its shots left and the hijack warning."
+    "Tap the tower and open Details to see its shots left and the hijack warning."
   ]
 };
