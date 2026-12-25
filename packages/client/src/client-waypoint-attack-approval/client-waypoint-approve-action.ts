@@ -31,10 +31,10 @@ export const approveWaypointAttack = (
     if (attackApproval) waypoint.attackApproval = attackApproval;
     waypoint.pausedForAttack = false;
     waypoint.plan = plan;
-    delete waypoint.attackUnsettled;
+    delete waypoint.sentAttackKey;
     delete waypoint.lastEnqueuedKey;
     waypoint.consecutiveRetries = 0;
-    Object.assign(waypoint, newPlanStamp(state.me));
+    Object.assign(waypoint, newPlanStamp(state.me, waypoint.plannedAt));
     persistWaypointQueueForPlayer(state.me, state.waypoint);
     deps.sendGameMessage?.(waypointEnqueueFor(waypoint, state));
     deps.processActionQueue();

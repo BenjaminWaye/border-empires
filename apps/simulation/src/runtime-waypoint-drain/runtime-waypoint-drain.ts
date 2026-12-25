@@ -118,7 +118,8 @@ const commitManpowerForStep = (
  * legacy path already used. Returns "advance" when the cursor moved forward
  * without a dispatch (a mid-route step whose target this player already
  * owns) so the caller can immediately re-evaluate the same entry. Returns
- * "done" when the whole plan completed (cursor walked past the last step)
+ * "done" when the whole plan completed (the target is owned), "skip" when it
+ * ran out before the target and the entry is held for the client,
  * or the entry was a frozen trackBarbarian plan this tick skipped entirely.
  */
 const drainPlanEntry = (
@@ -128,7 +129,9 @@ const drainPlanEntry = (
 ): "dispatched" | "advance" | "done" | "skip" => {
   const steps = entry.steps!;
   const cursor = entry.cursor ?? 0;
-  if (cursor >= steps.length) return "done";
+  // The steps can end before the target: the client leaves out an attack the player didn't approve, and a last attack can
+  // be beaten back. Such an entry is held for the client, which would otherwise take it for one the server never got.
+  if (cursor >= steps.length) return context.tileAt(entry.target.x, entry.target.y)?.ownerId === playerId ? "done" : "skip";
   // trackBarbarian plans are frozen while offline: the moving-target
   // re-target logic is client-only (findNearestBarbarian in
   // client-queue-logic.ts) and has no offline equivalent that wouldn't
@@ -165,7 +168,7 @@ const drainPlanEntry = (
   const originTile = context.tileAt(step.origin.x, step.origin.y);
   if (!originTile || originTile.ownerId !== playerId) {
     console.log("[waypoint-diag] drain-defer-origin-not-owned", JSON.stringify({ playerId, target: entry.target, step: cursor, origin: step.origin, originOwnerId: originTile?.ownerId }));
-    return "dispatched";
+    return "skip"; // a lost attack leaves the next step without a launch tile: the entries behind it still go
   }
   const nowMs = context.now();
   const cmd = buildDrainCommand(
@@ -288,9 +291,8 @@ export const tryDrainWaypointQueue = (context: RuntimeWaypointDrainContext, play
         }
         if (outcome === "advance") continue; // re-evaluate same entry, next step
         // "dispatched": accepted, retryably rejected, or newly stalled.
-        // Every one of those keeps the entry (unless the accepted leg was
-        // the last step, handled by the next loop iteration seeing "done").
-        if ((current.cursor ?? 0) >= current.steps!.length) { restoreDeferred(); return; } // completed on this dispatch -- still one dispatch this call
+        // Every one of those keeps the entry; once its last leg has landed,
+        // the next call sees the target owned and drops it.
         deferred.push(current);
         restoreDeferred();
         return;

@@ -42,7 +42,7 @@ const appendCancelAllWaypointsAction = (
 };
 
 // Mutates view.actions/tabs to surface Cancel Waypoint when the tile is the
-// current waypoint target, and appends Cancel All Waypoints whenever the
+// a queued waypoint's target, and appends Cancel All Waypoints whenever the
 // queue is non-empty. A distant enemy tile used to get an "Expand To &
 // Attack" waypoint chain here too; that's now a march from a muster flag
 // (March Attack rows, client-march-attack-actions.ts), and a neutral target
@@ -52,8 +52,9 @@ export const injectWaypointActions = (view: TileMenuView, tile: Tile, state: Pic
   // (initial open + HUD re-render on every server tick), and March Attack
   // rows may since have been prepended above an injected Cancel Waypoint.
   const alreadyInjected = view.actions.some((action) => action.id === "cancel_waypoint" || action.id === "clear_waypoint_and_expand_here");
-  const activeWaypoint = state.waypoint[0];
-  if (!alreadyInjected && activeWaypoint && activeWaypoint.target.x === tile.x && activeWaypoint.target.y === tile.y) {
+  // The head, or one waiting for an approval: it lets the others go first, and still has to offer the answer.
+  const activeWaypoint = state.waypoint.find((entry, index) => (index === 0 || entry.pausedForAttack) && entry.target.x === tile.x && entry.target.y === tile.y);
+  if (!alreadyInjected && activeWaypoint) {
     prependWaypointAction(view, { id: "cancel_waypoint", label: "Cancel Waypoint", detail: formatWaypointSummary(activeWaypoint.plan) });
     // Parked on an attack nobody approved: the way to say yes sits above Cancel, or Cancel was the only answer offered.
     if (activeWaypoint.pausedForAttack) {

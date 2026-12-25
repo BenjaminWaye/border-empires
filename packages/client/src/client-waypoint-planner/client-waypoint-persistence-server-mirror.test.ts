@@ -63,8 +63,8 @@ describe("syncWaypointQueueToServer", () => {
 
     expect(sendGameMessage.mock.calls).toEqual([
       [{ type: "WAYPOINT_CANCEL_ALL" }],
-      [{ type: "WAYPOINT_ENQUEUE", x: 1, y: 1 }],
-      [{ type: "WAYPOINT_ENQUEUE", x: 2, y: 2, trackBarbarian: true }]
+      [{ type: "WAYPOINT_ENQUEUE", x: 1, y: 1, steps: [] }],
+      [{ type: "WAYPOINT_ENQUEUE", x: 2, y: 2, trackBarbarian: true, steps: [] }]
     ]);
   });
 
@@ -191,8 +191,8 @@ describe("restorePersistedWaypointQueueForPlayer: server merge", () => {
     syncWaypointQueueToServer(state, sendGameMessage);
 
     expect(sendGameMessage).toHaveBeenCalledWith(waypointCancelAllWirePayload());
-    expect(sendGameMessage).toHaveBeenCalledWith(waypointEnqueueWirePayload({ x: 5, y: 5 }));
-    expect(sendGameMessage).toHaveBeenCalledWith(waypointEnqueueWirePayload({ x: 6, y: 6 }));
+    expect(sendGameMessage).toHaveBeenCalledWith({ ...waypointEnqueueWirePayload({ x: 5, y: 5 }), steps: [] });
+    expect(sendGameMessage).toHaveBeenCalledWith({ ...waypointEnqueueWirePayload({ x: 6, y: 6 }), steps: [] });
     expect(sendGameMessage).toHaveBeenCalledTimes(3);
   });
 });

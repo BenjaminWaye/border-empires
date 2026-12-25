@@ -200,9 +200,9 @@ func enqueue_fields(index: int, route := {}, queued := {}) -> Dictionary:
 	for kept: String in ["trackBarbarian", "commitManpower"]:
 		if queued.has(kept):
 			fields[kept] = queued[kept]
-	var steps := wire_steps(route)
-	if bool(route.get("reachable", false)) and not steps.is_empty() and steps.size() <= 256:
-		fields["steps"] = steps
+	# Always sent, even none: without steps the server would take a guess at the
+	# target itself, attack included.
+	fields["steps"] = wire_steps(route).slice(0, 256)
 	return fields
 
 

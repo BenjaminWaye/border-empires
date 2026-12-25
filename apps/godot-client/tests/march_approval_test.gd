@@ -93,17 +93,25 @@ static func _drive(check: Callable) -> void:
 	state.expansions.drive(0.0)
 	var attacks := func() -> int: return live.out.filter(func(sent: Array) -> bool: return sent[0] == "ATTACK").size()
 	check.call(attacks.call() == 1, "the approved attack goes")
+	check.call(live.enqueued().is_empty(), "nothing is spent before the server takes the attack")
+	live.actions["a"] = {"target": row + 2, "resolvesAt": 0.0, "type": "ATTACK"}
+	state.expansions.drive(1.0)
+	var resent := live.enqueued()
+	check.call(resent.get("steps", []).map(func(step: Dictionary) -> String: return step["action"]) == ["EXPAND", "EXPAND"] and float(resent.get("plannedAt", 0)) > float(order["plannedAt"]), "an attack under way leaves the server's copy, the claims behind it stay")
 	live.actions.clear()
 	for i in 12:
 		state.expansions.drive(20000.0 * (i + 1))
-	var resent := live.enqueued()
-	check.call(resent.get("steps", []).is_empty() and float(resent.get("plannedAt", 0)) > float(order["plannedAt"]), "a fought attack leaves the server's copy")
 	check.call(attacks.call() == 1 and state.expansions.needs_approval(row + 4), "beaten back on the same tile, it asks instead of attacking again")
 	live.player["waypointQueue"] = [resent, {"x": 0, "y": 4, "plannedAt": 1.0}]
 	live.tiles[row] = _land()
 	for i in 3:
 		state.expansions.drive(400000.0 + 20000.0 * i)
 	check.call(live.out.any(func(sent: Array) -> bool: return sent[0] == "EXPAND"), "the waypoint behind a waiting march goes first")
+	check.call(state.expansions.needs_approval(row + 4), "second in line, it still offers Approve attack")
+	var again: Dictionary = state.route.enqueue_fields(row + 4, state.route.plan(row + 4), resent)
+	live.player["waypointQueue"] = [again, live.player["waypointQueue"][1]]
+	state.expansions.drive(500000.0)
+	check.call(not state.expansions.needs_approval(row + 4), "approving it there counts at once")
 	state.free()
 	live.client.free()
 	live.free()

@@ -6,8 +6,6 @@ import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
 import { retargetBarbarianChase } from "./client-nearest-barbarian.js";
-import { syncSpentWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
-import { settleWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { pauseWaypointForManpowerIfNeeded, waypointStepTarget } from "./client-waypoint-manpower-pause.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
@@ -265,7 +263,6 @@ export const topUpFromWaypoint = (
   if (!waypoint) return false;
   if (waypoint.lastEnqueuedKey && isWaypointStepStillPending(state, waypoint.lastEnqueuedKey)) return false;
   if (waypointAttackUnderWay(state, waypoint, { persistWaypointQueue: persistWaypointQueueForPlayer })) return false;
-  const attackOver = settleWaypointAttack(waypoint);
 
   let target = waypoint.target;
   const targetTile = state.tiles.get(keyFor(target.x, target.y));
@@ -279,7 +276,6 @@ export const topUpFromWaypoint = (
   target = retargetBarbarianChase(state, waypoint, keyFor, sendGameMessage);
   const plan = planWaypoint(target, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   waypoint.plan = plan;
-  if (attackOver) syncSpentWaypointAttack(state, waypoint, sendGameMessage);
   if (!plan.reachable) return parkUnreachableWaypoint(state, waypoint, plan, pushFeed, sendGameMessage);
   delete waypoint.blockedReason;
   const firstStep = plan.steps[0];

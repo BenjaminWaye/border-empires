@@ -1,4 +1,4 @@
-import { approvalAfterServerReplay, approvalToSave, approvedWireSteps, parseWaypointAttackApproval, type WaypointAttackApproval } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { approvalAfterServerReplay, approvedWireSteps, parseWaypointAttackApproval, type WaypointAttackApproval } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floor.js";
 import {
   COMBAT_LOCK_MS,
@@ -187,14 +187,23 @@ export const waypointCancelWirePayload = (target: { x: number; y: number }): Rec
 
 export const waypointCancelAllWirePayload = (): Record<string, unknown> => ({ type: "WAYPOINT_CANCEL_ALL" });
 
-/** The enqueue for a queued waypoint as it stands: every sender goes through here, so the server only ever gets approved attacks. */
-export const waypointEnqueueFor = (waypoint: ClientWaypoint, state: Pick<ClientState, "tiles" | "me">): Record<string, unknown> =>
-  waypointEnqueueWirePayload(waypoint.target, waypoint.trackBarbarian, {
-    ...(waypoint.planId ? { planId: waypoint.planId } : {}),
-    ...(waypoint.plannedAt !== undefined ? { plannedAt: waypoint.plannedAt } : {}),
-    steps: approvedWireSteps(waypoint, state),
-    ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {})
-  });
+/**
+ * The enqueue for a queued waypoint as it stands: every sender goes through here, so the server only ever gets approved
+ * attacks. Its steps are always sent, even none: without them the server would take a guess at the target itself, attack
+ * included. It holds a waypoint whose steps ran out before the target (runtime-waypoint-drain.ts).
+ */
+export const waypointEnqueueFor = (waypoint: ClientWaypoint, state: Pick<ClientState, "tiles" | "me">): Record<string, unknown> => {
+  const steps = approvedWireSteps(waypoint, state).slice(0, WAYPOINT_MAX_WIRE_STEPS);
+  return {
+    ...waypointEnqueueWirePayload(waypoint.target, waypoint.trackBarbarian, {
+      ...(waypoint.planId ? { planId: waypoint.planId } : {}),
+      ...(waypoint.plannedAt !== undefined ? { plannedAt: waypoint.plannedAt } : {}),
+      steps,
+      ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {})
+    }),
+    steps
+  };
+};
 
 /**
  * Re-sync the full server-durable waypoint queue to match state.waypoint's
@@ -222,12 +231,11 @@ export const persistWaypointQueueForPlayer = (playerId: string, queue: readonly 
     return;
   }
   const entries: PersistedWaypointEntry[] = queue.map((w) => {
-    const attackApproval = approvalToSave(w);
     return {
       target: w.target,
       ...(w.trackBarbarian ? { trackBarbarian: true } : {}),
       ...(w.commitManpower != null ? { commitManpower: w.commitManpower } : {}),
-      ...(attackApproval ? { attackApproval } : {})
+      ...(w.attackApproval ? { attackApproval: w.attackApproval } : {})
     };
   });
   writeSessionStorage(WAYPOINT_QUEUE_SESSION_KEY, JSON.stringify({ playerId, queue: entries }));

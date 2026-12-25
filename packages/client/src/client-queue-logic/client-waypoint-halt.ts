@@ -45,38 +45,51 @@ const rotateHead = (state: ClientState, waypoint: ClientWaypoint, deps: Waypoint
   deps.persistWaypointQueue(state.me, state.waypoint);
 };
 
-/** Whether a waypoint behind this one has a leg it could send now. */
-const othersCanGo = (state: ClientState, waypoint: ClientWaypoint): boolean =>
-  state.waypoint.some((other) => other !== waypoint && !other.pausedForAttack && !other.blockedReason && !other.attackUnsettled);
+const attackEnRoute = (state: ClientState, waypoint: ClientWaypoint): boolean => {
+  const [x, y] = (waypoint.lastEnqueuedKey ?? "").split(",").map(Number);
+  return x !== undefined && y !== undefined && hasOwnAttackEnRoute(state, x, y);
+};
+
+const waiting = (waypoint: ClientWaypoint): boolean => waypoint.pausedForAttack === true || waypoint.blockedReason !== undefined;
 
 /**
- * True while the head waypoint's own approved attack is still under way: filling its flag, marching or fighting. Flags
- * take minutes, so after a few ticks the waypoints behind it go first; it keeps its key, and so never sends twice.
+ * True while the head waypoint's own attack is still under way: filling its flag, marching or fighting. Flags take
+ * minutes, so after a few ticks the waypoints behind it go first; it keeps its key, and so never sends twice.
  */
 export const waypointAttackUnderWay = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): boolean => {
-  const key = waypoint.attackUnsettled ? waypoint.lastEnqueuedKey : undefined;
-  if (!key) return false;
-  const [x, y] = key.split(",").map(Number);
-  if (!hasOwnAttackEnRoute(state, x!, y!)) return false;
-  waypoint.consecutiveRetries = (waypoint.consecutiveRetries ?? 0) + 1;
-  if (waypoint.consecutiveRetries > MAX_CONSECUTIVE_WAYPOINT_RETRIES) {
-    waypoint.consecutiveRetries = 0;
-    if (othersCanGo(state, waypoint)) rotateHead(state, waypoint, deps);
+  if (!attackEnRoute(state, waypoint)) {
+    delete waypoint.underWayTicks;
+    return false;
+  }
+  waypoint.underWayTicks = (waypoint.underWayTicks ?? 0) + 1;
+  const othersCanGo = state.waypoint.some((other) => other !== waypoint && !waiting(other) && !attackEnRoute(state, other));
+  if (waypoint.underWayTicks > MAX_CONSECUTIVE_WAYPOINT_RETRIES && othersCanGo) {
+    delete waypoint.underWayTicks;
+    rotateHead(state, waypoint, deps);
   }
   return true;
 };
 
-/** Parked for an approval: only the head runs, so anything behind it that could go goes first. */
-export const letOthersPassParkedWaypoint = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps): void => {
-  if (!waypoint.pausedForAttack || !state.waypoint.some((other) => !other.pausedForAttack && !other.blockedReason)) return;
+/** How long a parked head waits when every other waypoint waits too: only the head re-checks its route. */
+const PARKED_TURN_MS = 10_000;
+
+/** Parked for an approval: only the head runs, so the ones behind it go first. */
+export const letOthersPassParkedWaypoint = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps, now = Date.now()): void => {
+  if (!waypoint.pausedForAttack || state.waypoint.length < 2) return;
+  waypoint.parkedAt ??= now;
+  if (now - waypoint.parkedAt < PARKED_TURN_MS && !state.waypoint.some((other) => !waiting(other))) return;
+  delete waypoint.parkedAt;
   delete waypoint.lastEnqueuedKey;
   rotateHead(state, waypoint, deps);
 };
 
-/** A beaten-back attack goes again while the approval still covers one. A chase halts instead: its attacks aren't counted. */
+/**
+ * A beaten-back attack goes again while the approval still covers one. Only one that was sent: an attack the player
+ * cancelled or the flag limit refused halts the waypoint, as does a chase, whose attacks aren't counted.
+ */
 export const mayRepeatApprovedAttack = (waypoint: ClientWaypoint, step: Pick<WaypointStep, "action">): boolean =>
-  step.action === "ATTACK" && !waypoint.trackBarbarian && (waypoint.attackApproval?.remaining ?? 0) > 0 &&
-  (waypoint.consecutiveRetries ?? 0) >= MAX_CONSECUTIVE_WAYPOINT_RETRIES;
+  step.action === "ATTACK" && !waypoint.trackBarbarian && waypoint.sentAttackKey !== undefined && waypoint.sentAttackKey === waypoint.lastEnqueuedKey &&
+  (waypoint.attackApproval?.remaining ?? 0) > 0 && (waypoint.consecutiveRetries ?? 0) >= MAX_CONSECUTIVE_WAYPOINT_RETRIES;
 
 /**
  * Records one no-progress tick for the active waypoint: bumps the retry

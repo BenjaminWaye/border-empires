@@ -1,15 +1,22 @@
 // Keeps the server's copy of the queued waypoints within what the player approved. The server replays that copy while the
 // player is away, so an attack fought on one side has to be gone from the other.
-import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
+import type { ClientState } from "../client-state/client-state.js";
 import { persistWaypointQueueForPlayer, waypointEnqueueFor, type ServerWaypointQueueWireEntry } from "../client-waypoint-planner/client-waypoint-persistence.js";
-import { approvalAfterServerReplay, newPlanStamp } from "./client-waypoint-attack-approval.js";
+import { approvalAfterServerReplay, newPlanStamp, spendWaypointAttack } from "./client-waypoint-attack-approval.js";
 
 type SyncState = Pick<ClientState, "waypoint" | "tiles" | "me">;
 type Send = ((payload: unknown) => boolean) | undefined;
 
-/** An approved attack is over: save what is left of the approval, and replace the server's copy so it can't fight it again. */
-export const syncSpentWaypointAttack = (state: SyncState, waypoint: ClientWaypoint, send: Send): void => {
-  Object.assign(waypoint, newPlanStamp(state.me));
+/**
+ * An attack on (x, y) goes out. When a waypoint asked for it, that uses up one approval, and the server's copy loses the
+ * attack in the same moment: closing the tab mid-fight must not let the server fight it again.
+ */
+export const noteWaypointAttackSent = (state: SyncState, x: number, y: number, send: Send): void => {
+  const key = `${x},${y}`;
+  const waypoint = state.waypoint.find((entry) => entry.lastEnqueuedKey === key);
+  if (!waypoint || !spendWaypointAttack(waypoint, state.tiles.get(key)?.ownerId)) return;
+  waypoint.sentAttackKey = key;
+  Object.assign(waypoint, newPlanStamp(state.me, waypoint.plannedAt));
   persistWaypointQueueForPlayer(state.me, state.waypoint);
   send?.(waypointEnqueueFor(waypoint, state));
 };

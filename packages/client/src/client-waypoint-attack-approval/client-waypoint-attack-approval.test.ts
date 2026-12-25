@@ -10,7 +10,7 @@ import { createInitialState, type ClientState } from "../client-state/client-sta
 import type { Tile, TileMenuView } from "../client-types.js";
 import { handleWaypointAction } from "../client-waypoint-action-handlers.js";
 import { injectWaypointActions } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
-import { syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
+import { noteWaypointAttackSent, syncWaypointsOnInit } from "./client-waypoint-server-sync.js";
 import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, syncWaypointQueueToServer } from "../client-waypoint-planner/client-waypoint-persistence.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -40,8 +40,9 @@ const corridor = (): ClientState => {
 const act = (state: ClientState, actionId: string, send: (payload: unknown) => boolean = () => true) =>
   handleWaypointAction({ state, selected: { x: 13, y: 10 }, actionId, keyFor, pushFeed: noop, renderHud: noop, hideTileActionMenu: noop, showCaptureAlert: noop, processActionQueue: () => false, sendGameMessage: send });
 const confirm = (): void => document.querySelector<HTMLButtonElement>("[data-pact-go]")!.click();
-/** The attack queue took the step and it is over. */
-const drain = (state: ClientState): string[] => {
+/** The step was sent, and it is over. */
+const drain = (state: ClientState, send?: (payload: unknown) => boolean): string[] => {
+  for (const { x, y } of state.actionQueue) if (state.tiles.get(keyFor(x, y))?.ownerId) noteWaypointAttackSent(state, x, y, send);
   const sent = state.actionQueue.map((entry) => keyFor(entry.x, entry.y));
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
@@ -155,7 +156,12 @@ describe("the approval across a reload", () => {
   });
 });
 
-const muster = (state: ClientState): void => void state.pendingMusterAttacks.push({ targetX: 11, targetY: 10, fromX: 10, fromY: 10, musterTileKey: "10,10" } as never);
+/** The queued attack waits for its flag to fill. */
+const muster = (state: ClientState): void => {
+  state.actionQueue = [];
+  state.queuedTargetKeys.clear();
+  state.pendingMusterAttacks.push({ targetX: 11, targetY: 10, fromX: 10, fromY: 10, musterTileKey: "10,10" } as never);
+};
 const tick = (state: ClientState, times: number, send?: (payload: unknown) => boolean): void => { for (let i = 0; i < times; i += 1) topUpFromWaypoint(state, keyFor, noop, send); };
 type Enqueue = { type: string; steps?: WaypointWireStep[]; plannedAt?: number };
 const attackSteps = (payload: unknown): WaypointWireStep[] => ((payload as Enqueue).steps ?? []).filter((step) => step.action === "ATTACK");
@@ -183,11 +189,10 @@ describe("the approval through a slow or lost attack", () => {
   it("keeps the attack approved, and never sends it twice, while its flag fills", () => {
     const state = approved();
     tick(state, 1);
-    drain(state);
     muster(state);
     tick(state, 20);
-    expect(drain(state)).toEqual([]);
-    expect(state.waypoint[0]).toMatchObject({ attackUnsettled: true, plan: { reachable: true } });
+    expect(state.actionQueue).toEqual([]);
+    expect(state.waypoint[0]).toMatchObject({ attackApproval: { remaining: 1 }, plan: { reachable: true } });
     expect(state.waypoint[0]!.pausedForAttack).toBeFalsy();
   });
 
@@ -200,6 +205,38 @@ describe("the approval through a slow or lost attack", () => {
     tick(state, 2);
     expect(drain(state)).toEqual(["9,9"]);
     expect(state.waypoint.find((entry) => entry.target.x === 13)!.pausedForAttack).toBe(true);
+    // Second in line, its tile still offers the answer the feed asks for.
+    const view: TileMenuView = { title: "", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
+    expect(state.waypoint[0]!.target).toEqual({ x: 9, y: 9 });
+    injectWaypointActions(view, land(13), state);
+    expect(view.actions.map((action) => action.id).slice(0, 2)).toEqual(["approve_waypoint_attack", "cancel_waypoint"]);
+  });
+
+  it("re-checks every waiting march in turn, so a cleared path resumes", () => {
+    vi.useFakeTimers();
+    const state = approved();
+    setOwner(state, 11, "ai-7");
+    state.tiles.set("9,9", { x: 9, y: 9, terrain: "LAND", ownerId: "ai-7" } as Tile);
+    state.serverReach = new Set([...state.serverReach!, "9,9"]);
+    state.waypoint.push({ target: { x: 9, y: 9 }, plan: state.waypoint[0]!.plan });
+    tick(state, 2);
+    expect(state.waypoint.every((entry) => entry.pausedForAttack)).toBe(true);
+    // The one behind the head gets a clear path.
+    expect(state.waypoint[0]!.target).toEqual({ x: 9, y: 9 });
+    state.tiles.set("11,10", land(11));
+    for (let i = 0; i < 4; i += 1) { vi.advanceTimersByTime(11_000); tick(state, 1); }
+    vi.useRealTimers();
+    expect(drain(state)).toEqual(["11,10"]);
+  });
+
+  it("does not order a cancelled attack again, and keeps its approval", () => {
+    const state = approved();
+    tick(state, 1);
+    state.actionQueue = [];
+    state.queuedTargetKeys.clear();
+    tick(state, 12);
+    expect(state.actionQueue).toEqual([]);
+    expect(state.waypoint[0]!.attackApproval!.remaining).toBe(1);
   });
 });
 
@@ -235,10 +272,21 @@ describe("one approval for this tab and the server's replay", () => {
     const state = approved();
     const { sent, send } = sends();
     tick(state, 1, send);
-    drain(state);
-    tick(state, 1, send);
+    const before = state.waypoint[0]!.plannedAt!;
+    drain(state, send);
+    // Sent with the attack itself, not after the fight. The claims behind it stay, for when it is won.
     expect(sent.at(-1)).toMatchObject({ type: "WAYPOINT_ENQUEUE", x: 13, y: 10 });
-    expect(attackSteps(sent.at(-1))).toEqual([]);
+    expect((sent.at(-1) as Enqueue).steps!.map((step) => [step.action, step.target.x])).toEqual([["EXPAND", 12], ["EXPAND", 13]]);
+    expect((sent.at(-1) as Enqueue).plannedAt).toBeGreaterThan(before);
+  });
+
+  it("outdates the server's copy even when it was planned on a device with a faster clock", () => {
+    const state = approved();
+    const ahead = Date.now() + 60_000;
+    state.waypoint[0]!.plannedAt = ahead;
+    tick(state, 1);
+    drain(state);
+    expect(state.waypoint[0]!.plannedAt).toBeGreaterThan(ahead);
   });
 
   it("names the House on the attack it hands over", () => {
@@ -278,5 +326,7 @@ describe("one approval for this tab and the server's replay", () => {
     syncWaypointsOnInit(state, [], send);
     expect(sent.filter((payload) => (payload as Enqueue).type === "WAYPOINT_ENQUEUE")).toHaveLength(2);
     expect(sent.flatMap(attackSteps)).toEqual([]);
+    // Sent as no steps, not left out: a target-only order lets the server attack Insurgents on its own.
+    expect((sent.at(-1) as Enqueue).steps).toEqual([]);
   });
 });

@@ -30,8 +30,12 @@ export type ClientWaypoint = {
   // The attacks the player approved on this route (Expand To's "Attack on the way?", client-waypoint-attack-approval.ts).
   // A re-plan that needs any other ATTACK next parks the waypoint instead of attacking.
   attackApproval?: WaypointAttackApproval;
-  // An approved attack was handed to the attack queue and hasn't resolved yet (approvalToSave).
-  attackUnsettled?: boolean;
+  // Tile of the last approved attack sent for this route (client-waypoint-server-sync.ts).
+  sentAttackKey?: string;
+  // Ticks its attack has been filling a flag, marching or fighting (client-waypoint-halt.ts).
+  underWayTicks?: number;
+  // When it was parked at the head of the queue (client-waypoint-halt.ts).
+  parkedAt?: number;
   // Parked because the next leg is an unapproved ATTACK; resumes when the route is clear again or the player approves.
   pausedForAttack?: boolean;
   // The planner found no way there this turn (e.g. NO_PATH: beyond your reach). Only the head waypoint runs, so
