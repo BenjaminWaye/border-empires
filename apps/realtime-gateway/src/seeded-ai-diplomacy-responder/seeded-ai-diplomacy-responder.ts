@@ -340,7 +340,7 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
       }
     },
     // One at a time per requester, so the second answer sees the alliance the
-    // first formed (an AI won't ally with a friend of its enemy, ai-enemy-allies.ts).
+    // first formed (an AI won't be liege to a friend of its enemy, ai-enemy-allies.ts).
     maybeAutoRespondToSeededAiAlliance: async (request) => {
       if (request) await allianceAnswers(request.fromPlayerId, () => respond({ kind: "alliance", ...request }));
     }
