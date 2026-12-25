@@ -19,6 +19,8 @@ export const createInitialProgressionState = () => ({
   techChoices: [] as string[],
   // When the pending Manifest commission (pendingTechUnlockId) was sent; it stops blocking taps after a timeout.
   pendingTechUnlockAt: 0,
+  // An error arrived that may or may not be about the pending commission: stop showing it as done.
+  pendingTechUnlockInDoubt: false,
   techCatalog: [] as TechInfo[],
   techAffordableByTechId: new Map<string, boolean>(), techAffordablePulseUntilByTechId: new Map<string, number>(), // §7.3 "reward is ready" pulse tracking
   currentResearch: undefined as PendingResearch | undefined,

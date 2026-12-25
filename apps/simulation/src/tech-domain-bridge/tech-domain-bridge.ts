@@ -463,8 +463,8 @@ export const buildTechUpdatePayload = (
         canResearch: reachableDomainChoiceSet.has(domain.id) && player.points >= (domain.cost?.gold ?? 0) && hasResources(toResources(domain.cost), available)
       }
     })),
-    revealCapacity: 0,
-    activeRevealTargets: [],
+    // No revealCapacity/activeRevealTargets: this builder can't see the runtime's reveal set, and sending 0/[] made every
+    // commission tell the client its reveal was used up. REVEAL_EMPIRE_UPDATE owns both; a client keeps what it has.
     // Echo the player's locked sub-choice (Clockwork Stipend) so the client
     // can render "Clockwork Stipend (TITANIUM)" after a reconnect and skip the
     // pick modal when the player tries to re-confirm an already-locked
@@ -487,8 +487,6 @@ export const buildDomainUpdatePayload = (
     ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
     domainChoices: techPayload.domainChoices,
     domainCatalog: techPayload.domainCatalog,
-    revealCapacity: techPayload.revealCapacity,
-    activeRevealTargets: techPayload.activeRevealTargets,
     mods: techPayload.mods,
     modBreakdown: techPayload.modBreakdown,
     incomePerMinute: techPayload.incomePerMinute,

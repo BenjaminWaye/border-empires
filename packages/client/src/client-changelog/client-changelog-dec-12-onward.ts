@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { MANIFEST_COMMISSION_INSTANT_ENTRY } from "./client-changelog-manifest-commission-instant.js";
 import { BUILDING_INVESTMENT_ENTRY } from "./client-changelog-building-investment.js";
 import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
@@ -152,4 +153,5 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   COURT_REWORK_ENTRY,
   WORLDBREAKER_CRATER_SEASON_ENTRY,
   WORLDBREAKER_CLEAR_VIEW_ENTRY,
+  MANIFEST_COMMISSION_INSTANT_ENTRY,
 ];
