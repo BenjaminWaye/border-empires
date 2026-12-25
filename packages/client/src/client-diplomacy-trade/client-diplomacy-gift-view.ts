@@ -84,7 +84,9 @@ export const giftVerdict = (input: { targetName: string; reply: DiplomacyStanceR
       ? ` About ${more} more coin would make them Pleased, enough for an oath of fealty.`
       : "";
   // An alliance refusal opinion can't fix (bloc size, a recent fight, a broken truce) outranks the promise.
-  const next = allianceHint && reply.allianceRefusal ? ` Gifts won't win their oath right now: ${reply.allianceRefusal}` : allianceHint;
+  // Unless it refuses only as liege and would still swear to the player (it is at war with one of their Houses).
+  const wouldSwear = typeof reply.pricing?.required.aiSworn === "number";
+  const next = allianceHint && reply.allianceRefusal && !wouldSwear ? ` Gifts won't win their oath right now: ${reply.allianceRefusal}` : allianceHint;
   return { tone: "good", text: `${targetName}'s opinion of you: +${gain} (${change}).${next} ${FADE_NOTE}`, canSend: true, sendLabel: SEND_LABEL };
 };
 

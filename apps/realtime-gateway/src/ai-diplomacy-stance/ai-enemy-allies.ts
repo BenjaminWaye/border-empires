@@ -1,5 +1,6 @@
-// "A friend of my enemy": an AI won't ally with an empire that is allied to
-// someone the AI is at war with (playtest 2026-11-20: both sides of an Open War
+// "A friend of my enemy": an AI won't be liege to an empire that is allied to
+// someone the AI is at war with. It may still swear fealty to that empire:
+// Houses sworn to one liege may fight each other (owner 2026-12-25). (Playtest 2026-11-20: both sides of an Open War
 // sold the same House an alliance for ~10 coin, minutes apart, buying it
 // permanent safety and vision on both sides of the war).
 //

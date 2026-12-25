@@ -183,7 +183,11 @@ static func gift(named: String, reply: Dictionary, terms: Dictionary, own: Dicti
 		var more := SocialTerms.gift_to_reach(grown, after, target)
 		if more >= 0:
 			hint = " About %d more coin would make them Pleased, enough for an oath of fealty." % more
-	if hint != "" and String(reply.get("allianceRefusal", "")) != "":
+	# An AI that refuses only as liege may still swear to the player, so gifts can win that oath.
+	var pricing: Variant = reply.get("pricing")
+	var required: Variant = pricing.get("required") if pricing is Dictionary else null
+	var would_swear: bool = required is Dictionary and required.get("aiSworn") != null
+	if hint != "" and String(reply.get("allianceRefusal", "")) != "" and not would_swear:
 		hint = " Gifts won't win their oath right now: %s" % String(reply["allianceRefusal"])
 	return _out("good", "%s's opinion of you: +%d (%s).%s %s" % [named, gain, change, hint, fade], true, label)
 

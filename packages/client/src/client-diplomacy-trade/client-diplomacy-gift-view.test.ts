@@ -46,6 +46,16 @@ describe("giftVerdict", () => {
     expect(verdict(giving(100), undefined, refusing).text).not.toContain("enough for an alliance");
   });
 
+  // At war with one of the player's Houses, an AI won't be their liege but still swears to them.
+  it("still promises the oath when the AI refuses only as liege", () => {
+    const reply: DiplomacyStanceReply = {
+      ...elin,
+      allianceRefusal: "Elin is at war with Kara and won't take the oath of a friend of theirs.",
+      pricing: { required: { truce12: 0, truce24: 0, alliance: null, aiSworn: 196 }, aiHoldings: { gold: 50 } }
+    };
+    expect(verdict(giving(195), undefined, reply).text).toContain("Pleased is enough for an oath of fealty.");
+  });
+
   it("won't send a gift that changes nothing", () => {
     expect(verdict(giving(0))).toEqual(expect.objectContaining({ canSend: false }));
     expect(verdict(giving(3))).toEqual(expect.objectContaining({ canSend: false, text: "Too small to change Elin's opinion: +1 costs about 10 coin." }));

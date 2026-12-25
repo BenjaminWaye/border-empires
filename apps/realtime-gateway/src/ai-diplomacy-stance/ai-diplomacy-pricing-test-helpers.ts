@@ -46,6 +46,8 @@ export const price = (options: {
   aiCanOpenFront?: boolean;
   /** The requester holds unfortified towns or resources near the AI's border. */
   requesterLandWorthTaking?: boolean;
+  /** Names of the requester's allies the AI is at war with. */
+  requesterAlliesAtWarWithAi?: readonly string[];
 }) => {
   const stanceKind = options.stanceKind ?? "WARY";
   const mem = options.memory ?? memory();
@@ -81,6 +83,7 @@ export const price = (options: {
       ...(options.aiToRequesterStrength !== undefined ? { aiToRequesterStrength: options.aiToRequesterStrength } : {}),
       ...(options.aiToRequesterSize !== undefined ? { aiToRequesterSize: options.aiToRequesterSize } : {}),
       ...(options.requesterLandWorthTaking !== undefined ? { requesterLandWorthTaking: options.requesterLandWorthTaking } : {}),
+      ...(options.requesterAlliesAtWarWithAi ? { requesterAlliesAtWarWithAi: options.requesterAlliesAtWarWithAi } : {}),
       now: NOW
     })
   };
