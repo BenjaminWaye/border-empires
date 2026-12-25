@@ -6,7 +6,7 @@ import { clearTechCommissionOnError, markTechCommissionPending } from "../client
 import type { TechInfo } from "../client-types.js";
 import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { manifestClick } from "./client-hud-v2-manifest-click.js";
-import { closeScreen, openScreen } from "./client-hud-v2-screens.js";
+import { closeScreen, openScreen, renderScreen } from "./client-hud-v2-screens.js";
 
 const tech = (id: string, name: string, prereqIds: string[] = []): TechInfo => ({
   id, name, tier: prereqIds.length + 1, branch: "economy", prereqIds, description: "", mods: {},
@@ -31,7 +31,9 @@ const setup = () => {
     actionFlow: { hideTileActionMenu: () => undefined, chooseTech: (id: string) => markTechCommissionPending(state, id, Date.now()) }
   } as unknown as HudV2Deps;
   const show = (): string => {
+    // Then a tick, as in the live HUD: it moves the redraw key on, so the next open (or test) draws again.
     openScreen(deps, "manifest");
+    renderScreen(deps);
     return document.getElementById("v2m-detail")!.innerHTML;
   };
   return { state, deps, show };
