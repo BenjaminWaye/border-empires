@@ -214,6 +214,7 @@ import {
   requeueRecoveredCommands,
   uniqueLocksByCommandId
 } from "../runtime-hydration.js";
+import { pendingNoticesFromKnockOuts } from "../knock-out-record/knock-out-record.js";
 import { restoreRecoveredTownOrder, restoreTownSettledAt } from "../recovered-town-state/recovered-town-state.js";
 import { TileDeltaStringifyCache } from "../tile-delta-stringify-cache/tile-delta-stringify-cache.js";
 import { tileDeltaFromState as tileDeltaFromStateImpl } from "../runtime-tile-delta-from-state.js";
@@ -694,11 +695,9 @@ export class SimulationRuntime {
   // constructor, and the "deploy just snapped my manpower to full" bug it
   // fixes (that loop used to run BEFORE this.state.tiles existed, computing a
   // structure-bonus-free — artificially low — cap for every recovered
-  // player). Purely observational: incrementing it does not change any
-  // behavior. Polled into a metric (simManpowerCapBootstrapRestampedTotal)
-  // by simulation-service.ts's metricsTicker so a spike here (e.g. this
-  // guard silently stops firing on some future refactor) is observable in
-  // prod — see feedback_counter_on_skip_paths.md.
+  // player). Purely observational. Polled into a metric
+  // (simManpowerCapBootstrapRestampedTotal) by simulation-service.ts's
+  // metricsTicker so a spike here is observable in prod.
   private manpowerCapBootstrapRestampedCount = 0;
   private manpowerReady = false;
   private readonly wonderCacheByPlayer = new Map<string, Set<string>>();
@@ -708,7 +707,7 @@ export class SimulationRuntime {
   // state and cold-rebuilt at boot (below).
   private readonly eligibleFrontierByOwner: EligibleFrontierByOwner = new Map<string, Set<string>>();
   private readonly grownTownSupportRingByOwner: GrownTownSupportRingByOwner = new Map<string, Map<string, number>>();
-  private readonly pendingRespawnNoticeByPlayerId = new Map<string, PendingRespawnNoticeContext>();
+  private readonly pendingRespawnNoticeByPlayerId: Map<string, PendingRespawnNoticeContext>;
   private readonly lastRespawnNoticeByPlayerId = new Map<string, PlayerRespawnNotice>();
   private readonly revealTargetsByPlayer = new Map<string, Set<string>>();
   private readonly activeAetherBridgesByPlayer = new Map<string, ActiveAetherBridgeView[]>();
@@ -793,6 +792,7 @@ export class SimulationRuntime {
       locksByTile: createLocksFromInitialState(options.initialState),
       visibilityCoverage: createRuntimeVisibilityCoverage({ players: () => this.state.players, summaryForPlayer: (id) => this.summaryForPlayer(id), footprintTable: this.visionFootprintTable, onFirstSeen: (viewerId, key) => this.scoutDrones.onTileSighted(viewerId, key, this.fog.exploredTiles.markKey(viewerId, key)), onCoverageEdge: rememberingCoverageEdge({ rememberedTiles: this.fog.rememberedTiles, tiles: () => this.state.tiles, players: () => this.state.players, next: this.planetaryDefenseCamps.onCoverageEdge }), tiles: () => this.state.tiles })
     });
+    this.pendingRespawnNoticeByPlayerId = pendingNoticesFromKnockOuts(this.state.players.values(), this.state.tiles.values());
     if (this.afcUpgradeRuleset) for (const player of this.state.players.values()) player.afcUpgradeRuleset = this.afcUpgradeRuleset;
     this.siphonModeLifecycle = new SiphonModeLifecycle({ tiles: this.state.tiles, now: () => this.now(), replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile), emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
       isObservatoryShielding: (tile) => this.observatoryShots.isShielding(tile), players: this.state.players, ownedAfcTileKeys: (id) => this.summaryForPlayer(id).ownedAfcTileKeys,

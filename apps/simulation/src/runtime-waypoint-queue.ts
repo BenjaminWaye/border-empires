@@ -36,7 +36,8 @@ const parseWireSteps = (value: unknown): WaypointWireStep[] | undefined => {
     steps.push({
       origin: { x: step.origin.x, y: step.origin.y },
       target: { x: step.target.x, y: step.target.y },
-      action: step.action
+      action: step.action,
+      ...(typeof step.ownerId === "string" ? { ownerId: step.ownerId } : {})
     });
   }
   return steps;

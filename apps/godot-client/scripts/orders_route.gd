@@ -162,7 +162,10 @@ func plan(target: int) -> Dictionary:
 		var action := "ATTACK" if kind[0] == "ENEMY" else "EXPAND"
 		var dock := via_dock.has(path_states[i])
 		var manpower := muster_for(next) if action == "ATTACK" else (EXPAND_COST if dock else expand_cost(next, prev))
-		steps.append({"origin": prev, "target": next, "action": action, "durationMs": kind[1], "manpowerCost": manpower, "viaDock": dock})
+		var step := {"origin": prev, "target": next, "action": action, "durationMs": kind[1], "manpowerCost": manpower, "viaDock": dock}
+		if action == "ATTACK":
+			step["ownerId"] = String(session.tile(next).get("ownerId", ""))
+		steps.append(step)
 		out["totalManpower"] = int(out["totalManpower"]) + manpower
 		out["totalDurationMs"] = float(out["totalDurationMs"]) + float(kind[1])
 		if action == "ATTACK":
@@ -179,19 +182,27 @@ func plan(target: int) -> Dictionary:
 func wire_steps(route: Dictionary) -> Array:
 	var out: Array = []
 	for step: Dictionary in route.get("steps", []):
-		out.append({"origin": _xy(int(step["origin"])), "target": _xy(int(step["target"])), "action": step["action"]})
+		var wire := {"origin": _xy(int(step["origin"])), "target": _xy(int(step["target"])), "action": step["action"]}
+		if String(step.get("ownerId", "")) != "":
+			wire["ownerId"] = step["ownerId"]
+		out.append(wire)
 	return out
 
 
 ## WAYPOINT_ENQUEUE fields for Expand To on `index`, with the planned steps
-## (waypointEnqueueWirePayload).
-func enqueue_fields(index: int) -> Dictionary:
-	var fields := {"x": index % world.width, "y": index / world.width}
-	var route := plan(index)
-	var steps := wire_steps(route)
-	if bool(route.get("reachable", false)) and not steps.is_empty() and steps.size() <= 256:
-		fields["plannedAt"] = session.now_ms()
-		fields["steps"] = steps
+## (waypointEnqueueWirePayload). `route`: the plan the player said yes to, so
+## the order holds exactly what the prompt showed. `queued`: the entry this
+## replaces; its chase and commitment carry over.
+func enqueue_fields(index: int, route := {}, queued := {}) -> Dictionary:
+	if route.is_empty():
+		route = plan(index)
+	var fields := {"x": index % world.width, "y": index / world.width, "plannedAt": maxf(session.now_ms(), float(queued.get("plannedAt", 0)) + 1.0)}
+	for kept: String in ["trackBarbarian", "commitManpower"]:
+		if queued.has(kept):
+			fields[kept] = queued[kept]
+	# Always sent, even none: without steps the server would take a guess at the
+	# target itself, attack included.
+	fields["steps"] = wire_steps(route).slice(0, 256)
 	return fields
 
 

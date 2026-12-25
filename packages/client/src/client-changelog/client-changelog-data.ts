@@ -1,3 +1,4 @@
+import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
 import { DEC_12_ONWARD_CHANGELOG } from "./client-changelog-dec-12-onward.js";
 import { COASTAL_LANDINGS_ENTRY } from "./client-changelog-coastal-landings.js";
 import { NOV_19_20_CHANGELOG } from "./client-changelog-nov-19-20.js";
@@ -492,6 +493,7 @@ const ALL_CLIENT_CHANGELOG_ENTRIES: ClientChangelogEntry[] = [
       "Building on the tile replaces the marker. It grants no extra defense."
     ]
   },
+  MARCH_APPROVAL_ENTRY,
 ];
 
 export const CLIENT_CHANGELOG_ENTRIES = recentClientChangelogEntries(ALL_CLIENT_CHANGELOG_ENTRIES);

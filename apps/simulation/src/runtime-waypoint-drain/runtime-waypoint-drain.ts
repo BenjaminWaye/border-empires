@@ -110,6 +110,8 @@ const commitManpowerForStep = (
     ? entry.commitManpower
     : undefined;
 
+const loggedLostOrigin = new WeakSet<ServerWaypointQueueEntry>();
+
 /**
  * Drain a single plan-carrying (steps[]/cursor) entry by one leg. Returns
  * "dispatched" once a live dispatch attempt has been made this call (whether
@@ -118,8 +120,10 @@ const commitManpowerForStep = (
  * legacy path already used. Returns "advance" when the cursor moved forward
  * without a dispatch (a mid-route step whose target this player already
  * owns) so the caller can immediately re-evaluate the same entry. Returns
- * "done" when the whole plan completed (cursor walked past the last step)
- * or the entry was a frozen trackBarbarian plan this tick skipped entirely.
+ * "done" when the whole plan completed (the target is owned). Returns "skip"
+ * for an entry left in place for the client while the ones behind it go: its
+ * steps ran out before the target, its next launch tile isn't ours, it is
+ * stalled, or it is a frozen trackBarbarian plan.
  */
 const drainPlanEntry = (
   context: RuntimeWaypointDrainContext,
@@ -128,7 +132,9 @@ const drainPlanEntry = (
 ): "dispatched" | "advance" | "done" | "skip" => {
   const steps = entry.steps!;
   const cursor = entry.cursor ?? 0;
-  if (cursor >= steps.length) return "done";
+  // The steps can end before the target: the client leaves out an attack the player didn't approve, and a last attack can
+  // be beaten back. Such an entry is held for the client, which would otherwise take it for one the server never got.
+  if (cursor >= steps.length) return context.tileAt(entry.target.x, entry.target.y)?.ownerId === playerId ? "done" : "skip";
   // trackBarbarian plans are frozen while offline: the moving-target
   // re-target logic is client-only (findNearestBarbarian in
   // client-queue-logic.ts) and has no offline equivalent that wouldn't
@@ -146,6 +152,12 @@ const drainPlanEntry = (
     entry.cursor = cursor + 1;
     return "advance";
   }
+  // The player approved an attack on the House that held this land when they said yes. Another one there now needs a new
+  // yes, which only the client can ask for: stall, so it re-plans on reconnect.
+  if (step.action === "ATTACK" && step.ownerId !== undefined && stepTargetTile?.ownerId !== step.ownerId) {
+    entry.stalled = true;
+    return "dispatched";
+  }
   // Defense-in-depth alongside the hasActiveLockForPlayer gate in
   // tryDrainWaypointQueue: a step's origin can still be an in-flight
   // EXPAND/ATTACK's target (still owned by nobody, or its previous owner)
@@ -158,8 +170,10 @@ const drainPlanEntry = (
   // origin is actually owned.
   const originTile = context.tileAt(step.origin.x, step.origin.y);
   if (!originTile || originTile.ownerId !== playerId) {
-    console.log("[waypoint-diag] drain-defer-origin-not-owned", JSON.stringify({ playerId, target: entry.target, step: cursor, origin: step.origin, originOwnerId: originTile?.ownerId }));
-    return "dispatched";
+    // Once per entry: it can be held like this all night, checked every tick.
+    if (!loggedLostOrigin.has(entry)) console.log("[waypoint-diag] drain-defer-origin-not-owned", JSON.stringify({ playerId, target: entry.target, step: cursor, origin: step.origin, originOwnerId: originTile?.ownerId }));
+    loggedLostOrigin.add(entry);
+    return "skip"; // a lost attack leaves the next step without a launch tile: the entries behind it still go
   }
   const nowMs = context.now();
   const cmd = buildDrainCommand(
@@ -256,7 +270,6 @@ export const tryDrainWaypointQueue = (context: RuntimeWaypointDrainContext, play
     return;
   }
   const summary = context.summaryForPlayer(playerId);
-  console.log("[waypoint-diag] drain-start", JSON.stringify({ playerId, queueLen: summary.waypointQueue.length, targets: summary.waypointQueue.map((e) => e.target) }));
   const maxAttempts = Math.min(summary.waypointQueue.length, DEV_QUEUE_SERVER_CAP);
   const deferred: ServerWaypointQueueEntry[] = [];
   const restoreDeferred = (): void => {
@@ -282,9 +295,8 @@ export const tryDrainWaypointQueue = (context: RuntimeWaypointDrainContext, play
         }
         if (outcome === "advance") continue; // re-evaluate same entry, next step
         // "dispatched": accepted, retryably rejected, or newly stalled.
-        // Every one of those keeps the entry (unless the accepted leg was
-        // the last step, handled by the next loop iteration seeing "done").
-        if ((current.cursor ?? 0) >= current.steps!.length) { restoreDeferred(); return; } // completed on this dispatch -- still one dispatch this call
+        // Every one of those keeps the entry; once its last leg has landed,
+        // the next call sees the target owned and drops it.
         deferred.push(current);
         restoreDeferred();
         return;

@@ -39,7 +39,8 @@ import { applyGatewayInitialState, applyGatewayTileDeltaBatch, hasGatewayOverlay
 import { applyCommonTileFields, combatResultIncomingTile, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { applyRespawnNoticeToState, normalizeRespawnNotice } from "../client-respawn-notice/client-respawn-notice.js";
 import { applyTechUpdateToState, updateTechAffordabilityPulses } from "../client-tech-update-state/client-tech-update-state.js";
-import { logUnmatchedCombatResult, logUnmatchedFrontierResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
+import { noteWaypointAttackAccepted } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
+import { logUnmatchedActionAccepted, logUnmatchedCombatResult, logUnmatchedFrontierResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
 import { recordMarchClaim } from "../client-march-summary/client-march-tally.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, fogRevealLog, recordClientDebugEvent, tileMatchesDebugKey, tileSyncDebugEnabled, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import { createDebugTileStateLogger } from "./client-network-debug-tile-log.js";
@@ -1132,19 +1133,11 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
 
     if (msg.type === "ACTION_ACCEPTED") {
+      // Even when it answers late: the fight is on, whatever the client gave up waiting for.
+      if (msg.actionType === "ATTACK") noteWaypointAttackAccepted(state, (msg.target as { x: number; y: number }).x, (msg.target as { x: number; y: number }).y, sendGameMessage);
       if (handleMusterAdvanceExpandAccepted(state, keyFor, msg as Record<string, unknown>)) return;
       if (!matchesCurrentOrLateFrontierAck(msg)) {
-        attackSyncLog("action-accepted-ignored-command-mismatch", {
-          actionType: msg.actionType,
-          commandId: msg.commandId,
-          clientSeq: msg.clientSeq,
-          currentCommandId: state.actionCurrent?.commandId,
-          currentClientSeq: state.actionCurrent?.clientSeq,
-          currentAction: state.actionCurrent,
-          actionTargetKey: state.actionTargetKey,
-          target: msg.target,
-          origin: msg.origin
-        });
+        logUnmatchedActionAccepted(state, msg as Record<string, unknown>);
         return;
       }
       clearFrontierStatusAlert(state);

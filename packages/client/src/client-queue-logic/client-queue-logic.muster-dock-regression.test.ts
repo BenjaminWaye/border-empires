@@ -31,7 +31,7 @@ const makeTile = (overrides: Partial<Tile>): Tile => ({
 // armed transit straight to "due" and drains it through fireDueMusterTransits
 // — the same function client-runtime-loop.ts already calls every tick.
 const fastForwardAndFireDueMusterTransits = (
-  state: Pick<ClientState, "musterTransitByCommand" | "deferredAttackByCommand" | "actionInFlight" | "actionAcceptedAck" | "combatStartAck" | "actionAcceptTimeoutHandledAt" | "actionStartedAt" | "actionCurrent" | "actionTargetKey">,
+  state: Pick<ClientState, "connection" | "musterTransitByCommand" | "deferredAttackByCommand" | "actionInFlight" | "actionAcceptedAck" | "combatStartAck" | "actionAcceptTimeoutHandledAt" | "actionStartedAt" | "actionCurrent" | "actionTargetKey">,
   sendAttack: (fromX: number, fromY: number, toX: number, toY: number, commandId: string, clientSeq: number) => void
 ): void => {
   for (const transit of state.musterTransitByCommand.values()) transit.transitEndsAt = Date.now() - 1;

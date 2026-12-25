@@ -110,7 +110,7 @@ describe("INIT waypoint backfill (re-sends a locally-held waypoint the server ne
 
     sendInit(ws, { waypointQueue: [{ x: 5, y: 5, queuedAt: 1 }] });
 
-    expect(sendGameMessage).toHaveBeenCalledWith({ type: "WAYPOINT_ENQUEUE", x: 9, y: 9 });
+    expect(sendGameMessage).toHaveBeenCalledWith({ type: "WAYPOINT_ENQUEUE", x: 9, y: 9, steps: [] });
     // Restore itself is still skipped when state.waypoint was non-empty -- only the backfill runs.
     expect(state.waypoint).toEqual([{ target: { x: 9, y: 9 }, plan: { reachable: true, path: [], expandCount: 0, attackCount: 0 } }]);
   });

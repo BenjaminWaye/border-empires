@@ -201,9 +201,17 @@ func _march_note() -> String:
 	var pool := float(session.player["manpower"]) if session.player.has("manpower") else -1.0
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
-	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth)
+	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
 	var lines := [MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
 	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+
+
+func _march_stakes() -> String:
+	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
+	var building_at := func(tile: Dictionary) -> String:
+		var target: Array = orders.select.confirm.removal_target(tile)
+		return "" if target.is_empty() else String(target[1])
+	return MarchStakes.line(session.self_id, _fights() + [_point(_target)], Vector2i(world.width, world.height), tile_at, building_at, session.now_ms())
 
 
 ## Rival Houses with land in sight within 10 tiles of the flag
