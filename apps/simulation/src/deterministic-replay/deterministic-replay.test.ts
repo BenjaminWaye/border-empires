@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runDeterministicReplay } from "./deterministic-replay.js";
 
 describe("runDeterministicReplay", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("produces the same events and final state for the same command log", () => {
     const commands = [
       {
@@ -35,6 +37,9 @@ describe("runDeterministicReplay", () => {
         activeLocks: []
       }
     };
+    // REACH_UPDATE revisions count up from the boot wall clock on purpose (createReachUpdateState), so both
+    // runs must boot at the same instant for their events to match.
+    vi.spyOn(Date, "now").mockReturnValue(1_000);
     const firstRun = runDeterministicReplay(commands, replayOptions);
     const secondRun = runDeterministicReplay(commands, replayOptions);
 

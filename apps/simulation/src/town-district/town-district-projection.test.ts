@@ -37,6 +37,17 @@ describe("authoritative per-viewer district anchors", () => {
     expect(delta).toHaveProperty("ownerId", undefined);
     expect(delta).toHaveProperty("ownershipState", undefined);
   });
+  it("keeps explicit scalar clears, so a cached login snapshot drops a rival's reach", () => {
+    const state: DistrictProjectionState = { tiles: new Map(), players: new Map([["p1", { id: "p1", allies: new Set<string>(), techIds: new Set<string>(), domainIds: new Set<string>() }]]),
+      locksByTile: { values: () => [] }, docks: [], dockLinksByDockTileKey: new Map(), visibilityCoverage: { isVisible: () => true } };
+    const clears = { reachOwnerId: undefined, frontierDecayAt: undefined, frontierDecayKind: undefined, breachShockUntil: undefined,
+      captureHoldUntil: undefined, warScarLevel: undefined, warScarUntil: undefined, razedWreckUntil: undefined, razedWreck: undefined, campId: undefined };
+    const [delta] = filterDistrictDeltasForRuntime(state, [{ x: 10, y: 10, ...clears, resource: undefined }], "p1", undefined,
+      { hasFullVision: () => true, summaryForPlayer: () => ({ territoryTileKeys: new Set<string>() }) });
+    for (const field of Object.keys(clears)) expect(delta).toHaveProperty(field, undefined);
+    expect(Object.keys(delta!)).toEqual(expect.arrayContaining(Object.keys(clears)));
+    expect(delta).not.toHaveProperty("resource"); // also blanked to hide it, so never sent as a clear
+  });
   it("refreshes unchanged visible neighbours on town capture without copying combat payloads or clearing ownership", () => {
     const anchor = town(10, 10), building = structure(12, 10), tiles = index(anchor, building);
     anchor.ownerId = "p2";

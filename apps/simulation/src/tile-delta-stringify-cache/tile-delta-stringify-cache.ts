@@ -111,6 +111,26 @@ const hasAnySubstructure = (tile: DomainTileState): boolean => {
 
 export type TileDeltaStringifyCacheStats = { substructureEntries: number; lastEmittedEntries: number };
 
+/**
+ * Copy of `delta` with the fields every emission carries, present even when undefined (an explicit clear). See
+ * buildSparseDelta for why these are never diffed.
+ */
+const withAlwaysIncludedFields = (
+  delta: SimulationTileWireDelta,
+  tile: DomainTileState,
+  reachOwnerId: string | undefined
+): SimulationTileWireDelta => {
+  const always: Record<string, unknown> = {
+    ownerId: tile.ownerId,
+    ownershipState: tile.ownershipState,
+    dockId: tile.dockId,
+    frontierDecayAt: tile.frontierDecayAt,
+    frontierDecayKind: tile.frontierDecayKind,
+    reachOwnerId
+  };
+  return { ...delta, ...always };
+};
+
 export class TileDeltaStringifyCache {
   // Both maps are keyed by tile key, so each is bounded by the world's tile
   // count. They are separate, and a tile gets an entry only when it has
@@ -231,19 +251,13 @@ export class TileDeltaStringifyCache {
       // non-visible-tile ownership-clears fails, and the clear is silently
       // dropped -- a player out of vision at that moment never learns the
       // tile went neutral and keeps rendering stale ownership indefinitely.
-      const seededFullDelta: SimulationTileWireDelta = { ...fullDelta };
-      (seededFullDelta as Record<string, unknown>).ownerId = tile.ownerId;
-      (seededFullDelta as Record<string, unknown>).ownershipState = tile.ownershipState;
-      (seededFullDelta as Record<string, unknown>).dockId = tile.dockId;
-      (seededFullDelta as Record<string, unknown>).frontierDecayAt = tile.frontierDecayAt;
-      (seededFullDelta as Record<string, unknown>).frontierDecayKind = tile.frontierDecayKind;
-      (seededFullDelta as Record<string, unknown>).reachOwnerId = reachOwnerId;
+      const seededFullDelta = withAlwaysIncludedFields(fullDelta, tile, reachOwnerId);
       // A cleared resource (last salvage load) must reach clients even as the first emission after a restart.
       (seededFullDelta as Record<string, unknown>).resource = tile.resource;
       return seededFullDelta;
     }
 
-    const delta: SimulationTileWireDelta = { x: fullDelta.x, y: fullDelta.y };
+    const delta = withAlwaysIncludedFields({ x: fullDelta.x, y: fullDelta.y }, tile, reachOwnerId);
     let hasFieldChanges = false;
 
     // ownerId/ownershipState/dockId/frontierDecayAt/frontierDecayKind are
@@ -271,12 +285,6 @@ export class TileDeltaStringifyCache {
     // including them costs nothing meaningful and makes the entire bug
     // class structurally impossible instead of dependent on remembering to
     // seed a cache.
-    (delta as Record<string, unknown>).ownerId = tile.ownerId;
-    (delta as Record<string, unknown>).ownershipState = tile.ownershipState;
-    (delta as Record<string, unknown>).dockId = tile.dockId;
-    (delta as Record<string, unknown>).frontierDecayAt = tile.frontierDecayAt;
-    (delta as Record<string, unknown>).frontierDecayKind = tile.frontierDecayKind;
-    (delta as Record<string, unknown>).reachOwnerId = reachOwnerId;
     if (
       tile.ownerId !== last.ownerId ||
       tile.ownershipState !== last.ownershipState ||
@@ -314,9 +322,12 @@ export class TileDeltaStringifyCache {
 
     if (fullDelta.yieldRate) delta.yieldRate = fullDelta.yieldRate;
 
+    // "Nothing changed" only means the GLOBAL baseline is current: another player's fog reveal can have advanced it
+    // (setLastEmitted) before this delta was built. fullDelta omits absent fields, so without the stamp a rival's
+    // vanished reach never cleared for the player who had just captured their beacon.
     return hasFieldChanges || delta.yieldRate !== undefined
       ? delta
-      : fullDelta;
+      : withAlwaysIncludedFields(fullDelta, tile, reachOwnerId);
   }
 
   /**
