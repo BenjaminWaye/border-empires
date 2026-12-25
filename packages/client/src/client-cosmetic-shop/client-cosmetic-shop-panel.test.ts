@@ -2,9 +2,12 @@ import { COSMETIC_CONSENT_DELIVER_NOW, cosmeticProduct, type CosmeticProduct } f
 import { describe, expect, it } from "vitest";
 
 import { createShopApi } from "./client-cosmetic-shop-api.js";
-import { productCardHtml, productConfirmHtml, productStatus, SHOP_CONSENT, shopReturnNotice, webShopEnabled } from "./client-cosmetic-shop-panel.js";
+import { productDetailHtml, type DetailOptions } from "./client-cosmetic-shop-detail.js";
+import { productStatus, SHOP_CONSENT, shopErrorMessage, shopReturnNotice, webShopEnabled } from "./client-cosmetic-shop-panel.js";
+import { shopReturnFrom } from "./client-cosmetic-shop-outcome.js";
 
 const count = cosmeticProduct("title-count") as CosmeticProduct;
+const options: DetailOptions = { color: "#2f6fd6", houseName: "House Brassmoor" };
 
 describe("web shop", () => {
   it("is never on in the apps, and on the web only with the build flag", () => {
@@ -23,63 +26,75 @@ describe("web shop", () => {
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "awaiting_payment", checkoutUrl: "https://checkout.stripe.com/x" }], [], true)).toBe("awaiting_payment");
     // Back from a paid checkout before the webhook: received, not "Continue payment".
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "awaiting_payment", checkoutUrl: "https://checkout.stripe.com/x" }], [], true, true)).toBe("confirming");
-    expect(productCardHtml(count, "confirming")).not.toContain("data-shop-resume");
+    expect(productDetailHtml(count, "confirming", options)).not.toContain("data-shop-resume");
     // A refunded order does not count: it can be bought again.
     expect(productStatus(count, [{ orderId: "c-1", productId: count.id, state: "refunded" }], [], true)).toBe("buyable");
   });
 
-  it("sells the title with its story and one button, keeping the consent boxes for the confirm step", () => {
-    const pitch = productCardHtml(count, "buyable", "House Brassmoor");
-    expect(pitch).toContain("Rise to Count");
-    expect(pitch).toContain("A gilded standard");
-    expect(pitch).toContain("The Lancet guard");
+  it("sells the title on its page with its story, the roster and the price", () => {
+    const page = productDetailHtml(count, "buyable", options);
+    expect(page).toContain("Rise to Count");
+    expect(page).toContain("A gilded standard");
+    expect(page).toContain("The Lancet guard");
     // The title is shown on the player's own name, as the roster will show it.
-    expect(pitch).toContain(`<span class="account-title">Count</span> House Brassmoor`);
-    expect(pitch).toContain("commands nothing and wins nothing");
-    expect(pitch).toContain(`data-shop-claim="title-count"`);
-    expect(pitch).toContain("Become a Count · USD 4.99");
-    expect(pitch).toContain("no advantage in play");
-    expect(pitch).not.toContain(`type="checkbox"`);
-    expect(pitch).not.toContain("data-shop-buy");
+    expect(page).toContain(`<span class="account-title">Count</span> House Brassmoor`);
+    expect(page).toContain("commands nothing and wins nothing");
+    expect(page).toContain("no advantage in play");
+    expect(page).toContain("Gilded standard");
+    expect(page).toContain("The title Count");
   });
 
-  it("asks for both consents unticked on the confirm step, with the price on the Pay button", () => {
-    const confirm = productConfirmHtml(count);
-    expect(confirm).toContain(`data-shop-buy="title-count"`);
-    expect(confirm).toContain(COSMETIC_CONSENT_DELIVER_NOW);
-    expect(confirm.match(/type="checkbox"/g)).toHaveLength(2);
-    expect(confirm).not.toContain("checked");
-    expect(confirm).toContain("Pay USD 4.99");
-    expect(confirm).toContain("no advantage in play");
-    expect(confirm).toContain("data-shop-back");
+  it("asks for both consents unticked, in their exact words, with the price on the Pay button", () => {
+    const page = productDetailHtml(count, "buyable", options);
+    expect(page).toContain(`data-shop-buy="title-count"`);
+    expect(page).toContain(COSMETIC_CONSENT_DELIVER_NOW);
+    expect(page.match(/type="checkbox"/g)).toHaveLength(2);
+    expect(page).not.toContain(" checked");
+    expect(page).not.toContain("data-ready");
+    expect(page).toContain("Pay USD 4.99");
+    expect(page).toContain("data-shop-back");
   });
 
-  it("tells a buyer who has paid, or owns it, before any pitch", () => {
+  it("locks the box while checkout starts, and keeps both boxes ticked after a refusal", () => {
+    const pending = productDetailHtml(count, "buyable", { ...options, pending: true });
+    expect(pending).toContain("Opening secure checkout");
+    expect(pending.match(/ disabled/g)).toHaveLength(3);
+    expect(pending).not.toContain("Pay USD 4.99");
+    const refused = productDetailHtml(count, "buyable", { ...options, consented: true, error: "Nope." });
+    expect(refused.match(/ checked/g)).toHaveLength(2);
+    expect(refused).toContain(`role="alert">Nope.`);
+    expect(refused).toContain("Pay USD 4.99");
+  });
+
+  it("tells a buyer who has paid, or owns it, with no way to buy again", () => {
     for (const status of ["delivering", "confirming"] as const) {
-      const done = productCardHtml(count, status, "Brassmoor");
-      expect(done).toContain("Payment received");
-      expect(done).not.toContain("Rise to Count");
+      expect(productDetailHtml(count, status, options)).toContain("Payment received");
     }
-    const owned = productCardHtml(count, "owned", "Brassmoor");
-    expect(owned).toContain("You are a Count");
-    expect(owned).toContain("data-shop-looks");
-    expect(owned).not.toContain("Rise to Count");
-    // The confirm step names the items as the story does.
-    expect(productConfirmHtml(count)).toContain("Gilded standard · Lancet guard · The title Count");
-  });
-
-  it("offers no way to buy once owned, while paying or while shut", () => {
-    expect(productCardHtml(count, "owned")).toContain("You are a Count");
+    const owned = productDetailHtml(count, "owned", options);
+    expect(owned).toContain("Owned");
+    expect(owned).toContain(`data-shop-equip="title-count"`);
     for (const status of ["owned", "delivering", "confirming", "shut"] as const) {
-      expect(productCardHtml(count, status)).not.toContain("data-shop-claim");
-      expect(productCardHtml(count, status)).not.toContain("data-shop-buy");
+      expect(productDetailHtml(count, status, options)).not.toContain("data-shop-buy");
     }
+    expect(productDetailHtml(count, "shut", options)).toContain("On sale soon");
+    expect(productDetailHtml(count, "awaiting_payment", { ...options, checkoutAmountCents: 499 })).toContain("Continue payment · USD 4.99");
   });
 
   it("reads the return from Stripe Checkout", () => {
     expect(shopReturnNotice("?shop=paid&order=c-1")).toContain("confirmation email");
     expect(shopReturnNotice("?shop=cancelled")).toContain("Nothing was charged");
     expect(shopReturnNotice("?hosted=paid")).toBeUndefined();
+    expect(shopReturnFrom("?shop=paid&order=c-1")).toEqual({ kind: "paid", orderId: "c-1" });
+    expect(shopReturnFrom("?shop=cancelled&order=c-1")).toEqual({ kind: "cancelled" });
+  });
+
+  it("says why an order was refused, in plain words, and that nothing was charged", () => {
+    for (const code of ["ALREADY_OWNED", "PAYMENT_UNAVAILABLE", "SALES_CLOSED", "EMAIL_NOT_VERIFIED", "UNAVAILABLE"]) {
+      expect(shopErrorMessage(code, "server words")).toContain("Nothing was charged".slice(1));
+      expect(shopErrorMessage(code, "server words")).not.toContain("server words");
+    }
+    expect(shopErrorMessage("EMAIL_NOT_VERIFIED", "")).toContain("Verify your email");
+    expect(shopErrorMessage("PURCHASES_PAUSED", "Purchases are paused on this account.")).toBe("Purchases are paused on this account.");
   });
 
   it("sends the order with the consent and reads the checkout back", async () => {

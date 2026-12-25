@@ -1,6 +1,6 @@
 // The shop's live picture of the Lancet guard: the standard ancillary and the
-// guard side by side (or, for the aether-age looks, the Void plate and Chrome
-// vanguard soldiers), in the buyer's own House colour, in the stance they
+// guard side by side (or, on the Void plate look's page, the Void plate
+// trooper alone), in the buyer's own House colour, in the stance they
 // hold on the map, turning slowly. The same models, clips and material the
 // battle overlay uses (popup-marine-asset.ts, popup-marine-material.ts), so
 // what the page shows is what a rival will see.

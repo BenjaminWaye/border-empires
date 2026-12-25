@@ -1,0 +1,247 @@
+/* A product's page in the Court (client-cosmetic-shop-detail.ts), its purchase
+   box, and the page after payment (client-cosmetic-shop-outcome.ts). */
+
+.cosmetic-shop-card .shop-detail { display: grid; gap: 22px; }
+
+.cosmetic-shop-card .shop-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  background: var(--shop-well);
+  color: var(--shop-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cosmetic-shop-card .shop-back:hover { border-color: var(--shop-gold); }
+
+.cosmetic-shop-card .shop-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+
+.cosmetic-shop-card .shop-detail-art { position: sticky; top: 0; display: grid; gap: 6px; }
+.cosmetic-shop-card .shop-detail-art .shop-art { aspect-ratio: 1 / 0.82; }
+.cosmetic-shop-card .shop-detail.is-set .shop-detail-art .shop-art { aspect-ratio: 16 / 10; }
+.cosmetic-shop-card .shop-art-note { margin: 0; color: var(--shop-muted); font-size: 12px; text-align: center; }
+
+.cosmetic-shop-card .shop-detail-info { display: grid; gap: 12px; }
+
+.cosmetic-shop-card .shop-detail-title {
+  margin: 0;
+  color: var(--shop-text);
+  font-family: var(--shop-display);
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.cosmetic-shop-card .shop-detail.is-set .shop-detail-title { color: #e8fbff; text-shadow: 0 0 14px rgba(127, 230, 255, 0.55); }
+.cosmetic-shop-card .shop-detail.is-title .shop-detail-title { color: var(--shop-gold-hi); }
+.cosmetic-shop-card .shop-detail-sub { margin: -4px 0 0; color: var(--shop-muted); font-style: italic; }
+.cosmetic-shop-card .shop-detail-text { margin: 0; font-size: 15px; line-height: 1.55; }
+
+.cosmetic-shop-card .shop-found {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--shop-cyan-deep);
+  background: rgba(127, 230, 255, 0.06);
+  color: #cfe9ef;
+  font-size: 13px;
+}
+
+.cosmetic-shop-card .shop-included h4 {
+  margin: 0 0 6px;
+  color: var(--shop-muted);
+  font: 400 11px/1.4 var(--shop-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The purchase box. */
+.cosmetic-shop-card .shop-buy {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--shop-edge);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b1610, #120f0b);
+}
+
+.cosmetic-shop-card .shop-buy p { margin: 0; }
+.cosmetic-shop-card .shop-buy.is-owned { border-color: rgba(143, 217, 154, 0.45); justify-items: start; }
+.cosmetic-shop-card .shop-buy.is-arriving { border-color: var(--shop-cyan-deep); }
+.cosmetic-shop-card .shop-buy-title { font-family: var(--shop-display); font-size: 17px; font-weight: 700; }
+
+.cosmetic-shop-card .shop-buy-price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.cosmetic-shop-card .shop-buy-amount { color: var(--shop-gold-hi); font: 700 26px/1 var(--shop-mono); }
+.cosmetic-shop-card .shop-buy-amount s { margin-right: 8px; color: var(--shop-muted); font-size: 16px; font-weight: 400; }
+.cosmetic-shop-card .shop-buy-once { color: var(--shop-muted); font-size: 12px; }
+.cosmetic-shop-card .shop-set-note { margin: 0; color: #b8d6dd; font-size: 13px; }
+.cosmetic-shop-card .shop-consent-lead { color: var(--shop-muted); font-size: 13px; }
+
+/* A consent: a big box to tick, the statement beside it in readable type. */
+.cosmetic-shop-card .shop-consent {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--shop-line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.cosmetic-shop-card .shop-consent:hover { border-color: var(--shop-edge); }
+
+.cosmetic-shop-card .shop-check {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cosmetic-shop-card .shop-check-box {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--shop-gold);
+  border-radius: 5px;
+  background: var(--shop-ink);
+}
+
+.cosmetic-shop-card .shop-check:checked + .shop-check-box { background: var(--shop-gold); }
+.cosmetic-shop-card .shop-check:checked + .shop-check-box::after {
+  content: "";
+  width: 6px;
+  height: 12px;
+  margin-top: -3px;
+  border: solid #1f1404;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.cosmetic-shop-card .shop-check:focus-visible + .shop-check-box { outline: 2px solid var(--shop-cyan); outline-offset: 2px; }
+.cosmetic-shop-card .shop-check:disabled + .shop-check-box { opacity: 0.6; }
+.cosmetic-shop-card .shop-consent:has(.shop-check:checked) { border-color: rgba(217, 178, 92, 0.45); }
+
+/* Pay stays quiet until both boxes are ticked; a press before says why. */
+.cosmetic-shop-card .shop-buy .shop-cta.is-pay { width: 100%; }
+.cosmetic-shop-card form.shop-buy:not([data-ready]) .shop-cta.is-pay { filter: saturate(0.35) brightness(0.7); box-shadow: none; }
+.cosmetic-shop-card .shop-buy-note { color: var(--shop-muted); font-size: 12px; text-align: center; }
+.cosmetic-shop-card .shop-error { color: var(--shop-red); font-size: 14px; }
+.cosmetic-shop-card .shop-buy.is-pending .shop-consent { opacity: 0.65; cursor: default; }
+
+.cosmetic-shop-card .shop-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(31, 20, 4, 0.3);
+  border-top-color: #1f1404;
+  border-radius: 50%;
+  animation: shop-spin 0.8s linear infinite;
+}
+
+@keyframes shop-spin { to { transform: rotate(360deg); } }
+
+.cosmetic-shop-card .shop-progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(127, 230, 255, 0.15);
+}
+
+.cosmetic-shop-card .shop-progress span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--shop-cyan);
+  animation: shop-progress 1.4s ease-in-out infinite;
+}
+
+@keyframes shop-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+/* The story under a titled product or a set: a row per feature. */
+.cosmetic-shop-card .shop-story { display: grid; gap: 16px; padding-top: 18px; border-top: 1px solid var(--shop-line); }
+
+.cosmetic-shop-card .shop-story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.cosmetic-shop-card .shop-story-row h4 { margin: 0 0 4px; color: var(--shop-gold-hi); font-family: var(--shop-display); font-size: 17px; }
+.cosmetic-shop-card .shop-detail.is-set .shop-story-row h4 { color: var(--shop-cyan); }
+.cosmetic-shop-card .shop-story-row p { margin: 0; color: #d9cfb8; font-size: 14px; line-height: 1.5; }
+.cosmetic-shop-card .shop-promise { margin: 0; color: var(--shop-muted); font-style: italic; text-align: center; }
+
+.cosmetic-shop-card .shop-roster {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--shop-edge);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  list-style: none;
+}
+
+.cosmetic-shop-card .shop-roster li { padding: 7px 2px; border-bottom: 1px solid rgba(236, 226, 204, 0.1); color: var(--shop-muted); }
+.cosmetic-shop-card .shop-roster li:last-child { border-bottom: 0; }
+.cosmetic-shop-card .shop-roster li.is-you { color: var(--shop-text); font-weight: 600; }
+
+/* After payment. */
+.cosmetic-shop-card .shop-success {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 520px;
+  margin: 12px auto;
+  text-align: center;
+}
+
+.cosmetic-shop-card .shop-success-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--shop-cyan);
+  border-radius: 50%;
+  color: var(--shop-cyan);
+  font-size: 30px;
+  box-shadow: 0 0 24px rgba(127, 230, 255, 0.3);
+}
+
+.cosmetic-shop-card .shop-success.is-owned .shop-success-mark { border-color: var(--shop-green); color: var(--shop-green); box-shadow: 0 0 24px rgba(143, 217, 154, 0.3); }
+.cosmetic-shop-card .shop-success .shop-detail-text { color: #d9cfb8; }
+.cosmetic-shop-card .shop-success-art { width: min(340px, 100%); }
+.cosmetic-shop-card .shop-success-name { margin: 8px 0 0; font-family: var(--shop-display); font-weight: 700; }
+.cosmetic-shop-card .shop-success .shop-progress { width: min(260px, 80%); }
+.cosmetic-shop-card .shop-success-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+@media (max-width: 760px) {
+  .cosmetic-shop-card .shop-detail-grid { grid-template-columns: 1fr; gap: 16px; }
+  .cosmetic-shop-card .shop-detail-art { position: static; }
+  .cosmetic-shop-card .shop-detail-art .shop-art { aspect-ratio: 4 / 3; max-height: 46dvh; }
+  .cosmetic-shop-card .shop-detail-title { font-size: 25px; }
+  .cosmetic-shop-card .shop-story-row { grid-template-columns: 1fr; gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-shop-card :is(.shop-spinner, .shop-progress span) { animation: none; }
+}

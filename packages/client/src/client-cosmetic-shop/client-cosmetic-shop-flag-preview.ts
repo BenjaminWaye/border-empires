@@ -11,20 +11,21 @@ import { mountShopStage, type ShopStage } from "./client-cosmetic-shop-stage.js"
 // Scene units: a flag's plinth is 0.27 across and its banner tops out near 1.3.
 const GAP = 0.75;
 
-/** Draws the two flags into `slot`, the element holding the still picture. */
+/** Draws the flags side by side into `slot`, the element holding the still picture (one look's page: one flag). */
 export const mountFlagPreview = (
   slot: HTMLElement,
   houseColor: string,
-  designs: readonly [MusterFlagDesign, MusterFlagDesign] = ["default", "flag-high-noble"]
+  designs: readonly MusterFlagDesign[] = ["default", "flag-high-noble"]
 ): ShopStage =>
   mountShopStage(slot, async (scene, envMap, camera) => {
     const overlay = createMusterOverlay(scene, envMap);
     const color = normalizeColorForThree(houseColor, "#4fb3ff");
-    overlay.addMuster(-GAP / 2, 0, 0, 0, color, false, 3, 7, 0, designs[0]);
-    overlay.addMuster(GAP / 2, 0, 0, 0, color, false, 5, 7, 0, designs[1]);
+    designs.forEach((design, i) => overlay.addMuster((i - (designs.length - 1) / 2) * GAP, 0, 0, 0, color, false, 3 + i * 2, 7, 0, design));
     overlay.commit();
-    camera.position.set(0, 0.85, 3.15);
-    camera.lookAt(0, 0.58, 0);
+    // One flag stands closer, so it fills its frame as a pair does.
+    if (designs.length === 1) camera.position.set(0.4, 0.8, 2.75);
+    else camera.position.set(0, 0.85, 3.15);
+    camera.lookAt(0, designs.length === 1 ? 0.5 : 0.58, 0);
     return {
       tick: (_dt, nowMs) => overlay.tick(nowMs),
       dispose: () => overlay.dispose()

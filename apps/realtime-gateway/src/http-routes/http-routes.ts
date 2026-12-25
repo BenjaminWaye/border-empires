@@ -122,7 +122,7 @@ export type RegisterGatewayHttpRoutesDeps = {
   getAiDecisionDiagnostics?: (playerId?: string) => Promise<unknown[]>;
   startNextSeason: (force?: boolean) => Promise<{ seasonId: string }>;
   seedBarbarians?: (count?: number) => Promise<{ requested: number; placed: number; detail: Record<string, unknown> }>;
-  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf">;
+  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf" | "ownedBy">;
   hostedCosmeticGrant?: import("../account-cosmetics/hosted-cosmetic-grant-route.js").HostedCosmeticGrantRouteDeps;
   adminApiToken?: string;
   adminGithubAuth?: AdminGithubAuthConfig;

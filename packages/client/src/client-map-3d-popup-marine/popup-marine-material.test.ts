@@ -37,20 +37,6 @@ describe("createMarineMaterial", () => {
     expect(shader.fragmentShader).toContain("radiance *= vSurfaceMask.x;");
   });
 
-  it("gives the chrome look its own program, restyling only the dark kit and keeping the mask's metal", () => {
-    const envMap = new Texture();
-    const chrome = createMarineMaterialFor("chromeTitan", envMap);
-    expect(chrome.envMap).toBe(envMap);
-    const chromeShader = compile(chrome);
-    expect(chromeShader.vertexShader).toContain("attribute vec3 _mask;");
-    // The look comes first, so the titanium edging still ends up as the mask paints it.
-    const fragment = chromeShader.fragmentShader;
-    expect(fragment.indexOf("gLookKit = gLookPaint")).toBeLessThan(fragment.indexOf("vSurfaceMask.x);"));
-    expect(fragment).toContain("float lookReflects = clamp(vSurfaceMask.x + gLookKit");
-    const keys = new Set([chrome, createMarineMaterialFor("heavy"), createMarineMaterialFor("chrome")].map((m) => m.customProgramCacheKey()));
-    expect(keys.size).toBe(3);
-  });
-
   // The Void Legion is its own bake (bake-popup-marine-void-legion-model.py):
   // its black plate is the mask's bare metal and its lights the mask's glow,
   // so it wears the plain masked material, no look patch.

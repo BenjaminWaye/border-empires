@@ -13,7 +13,7 @@ export const COSMETIC_CONSENT = { termsVersion: HOSTED_SECTOR_TERMS_VERSION, wor
 
 export const PRODUCT = "title-count";
 
-export const createShopHarness = async (options: { salesOpen?: boolean } = {}) => {
+export const createShopHarness = async (options: { salesOpen?: boolean; ownershipTimeoutMs?: number } = {}) => {
   const hosting = await createHostingHarness();
   const orders = new SqliteCosmeticOrderStore(hosting.db);
   orders.applySchema();
@@ -25,6 +25,7 @@ export const createShopHarness = async (options: { salesOpen?: boolean } = {}) =
   const alert = (kind: Parameters<typeof hosting.alerts.push>[0]["kind"], details: Record<string, string | number>): void => { hosting.alerts.push({ kind, details }); };
   const shop = createCosmeticShopService({
     orders, hosting: hosting.store, payment, outbox: hosting.outbox, appUrl: "https://play.example.test", alert,
+    ownedCosmetics: (uid) => gateway.listOwned(uid), ...(options.ownershipTimeoutMs !== undefined ? { ownershipTimeoutMs: options.ownershipTimeoutMs } : {}),
     salesOpen: () => sales.open, now, newId: (length) => `o${String((nextId += 1)).padStart(length - 1, "0")}`,
     rememberAddress: hosting.mailer.rememberAddress
   });

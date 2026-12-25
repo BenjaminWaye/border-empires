@@ -158,6 +158,8 @@ export type CosmeticProduct = {
   readonly grants: readonly CosmeticId[];
   /** The title an account holds while it owns everything this product grants. */
   readonly title?: AccountTitle;
+  /** A set's fixed share of its price per piece, summing to `priceUsdCents`: an order pays only for the pieces it lacks. */
+  readonly pieceSharesUsdCents?: Readonly<Partial<Record<CosmeticId, number>>>;
 };
 
 /** Titles an account can hold. Shown before the House name on the contest
@@ -195,4 +197,21 @@ export const accountTitleFor = (owned: readonly string[]): AccountTitle | undefi
     (entry) => entry.title !== undefined && entry.grants.every((id) => have.has(id))
   );
   return product?.title;
+};
+
+/**
+ * What an order for `product` costs an account that owns `owned`, in US
+ * cents, or undefined when it owns everything the product grants (nothing to
+ * sell: ALREADY_OWNED). A set charges the shares of its missing pieces; any
+ * other product its full price. The server decides with the gateway's list;
+ * the shop page shows the same sum.
+ */
+export const cosmeticOrderAmountCents = (product: CosmeticProduct, owned: readonly string[]): number | undefined => {
+  const have = new Set(owned);
+  const missing = product.grants.filter((id) => !have.has(id));
+  if (missing.length === 0) return undefined;
+  const shares = product.pieceSharesUsdCents;
+  // A share table that does not cover every piece is a catalogue mistake: charge the full price rather than too little.
+  if (!shares || product.grants.some((id) => shares[id] === undefined)) return product.priceUsdCents;
+  return missing.reduce((sum, id) => sum + (shares[id] ?? 0), 0);
 };
