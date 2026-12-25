@@ -2,22 +2,55 @@ import type { ScorchMark } from "@border-empires/shared";
 import { scorchMarkHash } from "../client-scorch-marks/client-scorch-marks.js";
 
 // The hole a Worldbreaker Shot tears in the ground (a "crater" scorch mark on
-// its target tile), painted on the 2D map over the whole 3x3 it blasted: a
-// spray of thrown-out earth, a raised broken rim, and a deep pit lit from the
-// upper left with its far wall catching the light. Molten seams glow in the
-// floor while it is fresh. 3D twin: the crater branch of
-// client-map-3d-scorch-marks.ts.
+// its target tile), painted on the 2D map over the whole 3x3 it blasted:
+// thrown-out earth, a broken rim, ledges stepping down into a dark pit, and
+// rubble on them. The sun stands south, as on the 3D map, so the far (north)
+// wall is lit and the near one is in shadow. While fresh, embers glow in
+// short hairline cracks scattered over the floor -- never long bold strokes,
+// which read as a drawn symbol (owner, 2026-12-25). 3D twin: crater-glsl.ts.
 
 /** Crater radius in tiles: the 3x3 blast plus a lip of thrown earth. */
 export const CRATER_RADIUS_TILES = 1.75;
 const MOLTEN_MS = 20 * 60_000;
-const EJECTA_CLODS = 48;
+const EJECTA_CLODS = 70;
+const RUBBLE = 90;
+const CRACKS = 26;
+const OUTLINE_POINTS = 72;
+
+/** Ledges from the rim down to the floor: size (of the radius), lit and shaded colours. */
+const LEDGES: ReadonlyArray<{ readonly scale: number; readonly lit: string; readonly shade: string }> = [
+  { scale: 0.96, lit: "#8a6b4d", shade: "#5a4330" },
+  { scale: 0.84, lit: "#735741", shade: "#2c2018" },
+  { scale: 0.72, lit: "#55402f", shade: "#1f1711" },
+  { scale: 0.58, lit: "#3a2c21", shade: "#15100c" },
+  { scale: 0.42, lit: "#1d1612", shade: "#0c0908" }
+];
 
 export const drawCrater2D = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx: number, sy: number, radius: number, nowMs: number): void => {
   const hash = (salt: number): number => scorchMarkHash(mark.x, mark.y, salt);
+  // The rim's broken outline: three waves of the angle, plus a nick per point.
+  const outline = (angle: number, ledge: number): number =>
+    1 +
+    0.07 * Math.sin(angle * 2 + hash(1) * 6.28) +
+    0.05 * Math.sin(angle * 5 + hash(2) * 6.28 + ledge * 0.7) +
+    0.03 * Math.sin(angle * 11 + hash(3) * 6.28 + ledge * 2.1);
+  const tracePit = (scale: number, ledge: number, offsetY: number): void => {
+    ctx.beginPath();
+    for (let i = 0; i < OUTLINE_POINTS; i += 1) {
+      const angle = (i / OUTLINE_POINTS) * Math.PI * 2;
+      const r = radius * scale * (outline(angle, ledge) + (hash(400 + ledge * 80 + i) - 0.5) * 0.07);
+      const x = sx + Math.cos(angle) * r;
+      const y = sy + offsetY + Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  };
+
   // Ejecta: a soft apron of thrown earth, then clods scattered past it, thinning out with distance.
-  const apron = ctx.createRadialGradient(sx, sy, radius * 0.85, sx, sy, radius * 1.4);
-  apron.addColorStop(0, "rgba(70, 50, 34, 0.7)");
+  const apron = ctx.createRadialGradient(sx, sy, radius * 0.8, sx, sy, radius * 1.4);
+  apron.addColorStop(0, "rgba(70, 50, 34, 0.75)");
+  apron.addColorStop(0.45, "rgba(70, 50, 34, 0.35)");
   apron.addColorStop(1, "rgba(70, 50, 34, 0)");
   ctx.fillStyle = apron;
   ctx.beginPath();
@@ -25,64 +58,77 @@ export const drawCrater2D = (ctx: CanvasRenderingContext2D, mark: ScorchMark, sx
   ctx.fill();
   for (let i = 0; i < EJECTA_CLODS; i += 1) {
     const angle = hash(50 + i) * Math.PI * 2;
-    const out = 0.95 + hash(150 + i) ** 2 * 0.65;
-    const clod = radius * (0.025 + hash(250 + i) * 0.045) * (1.6 - out * 0.6);
-    ctx.fillStyle = hash(350 + i) < 0.5 ? "rgba(58, 42, 28, 0.85)" : "rgba(92, 70, 48, 0.8)";
+    const out = 0.95 + hash(150 + i) ** 2 * 0.6;
+    const clod = radius * (0.012 + hash(250 + i) ** 2 * 0.04) * (1.6 - out * 0.6);
+    ctx.fillStyle = hash(350 + i) < 0.5 ? "rgba(58, 42, 28, 0.85)" : "rgba(104, 80, 56, 0.8)";
     ctx.beginPath();
-    ctx.arc(sx + Math.cos(angle) * radius * out, sy + Math.sin(angle) * radius * out, Math.max(0.5, clod), 0, Math.PI * 2);
+    ctx.arc(sx + Math.cos(angle) * radius * out, sy + Math.sin(angle) * radius * out, Math.max(0.4, clod), 0, Math.PI * 2);
     ctx.fill();
   }
-  // Raised rim.
-  const rim = ctx.createRadialGradient(sx, sy, radius * 0.7, sx, sy, radius * 1.05);
-  rim.addColorStop(0, "rgba(96, 72, 50, 0.95)");
-  rim.addColorStop(0.6, "rgba(122, 96, 70, 0.9)");
-  rim.addColorStop(1, "rgba(70, 52, 36, 0)");
-  ctx.fillStyle = rim;
-  ctx.beginPath();
-  ctx.arc(sx, sy, radius * 1.05, 0, Math.PI * 2);
-  ctx.fill();
-  // The pit: its centre offset towards the light so the near wall falls into shadow.
-  const pitR = radius * 0.78;
-  const pit = ctx.createRadialGradient(sx - pitR * 0.18, sy - pitR * 0.18, pitR * 0.05, sx, sy, pitR);
-  pit.addColorStop(0, "rgba(6, 4, 3, 1)");
-  pit.addColorStop(0.55, "rgba(22, 15, 10, 1)");
-  pit.addColorStop(0.85, "rgba(48, 34, 24, 1)");
-  pit.addColorStop(1, "rgba(92, 70, 50, 1)");
-  ctx.fillStyle = pit;
-  ctx.beginPath();
-  ctx.arc(sx, sy, pitR, 0, Math.PI * 2);
-  ctx.fill();
-  // Far wall catching the light.
-  ctx.strokeStyle = "rgba(170, 140, 104, 0.55)";
-  ctx.lineWidth = Math.max(1, radius * 0.06);
-  ctx.beginPath();
-  ctx.arc(sx, sy, pitR * 0.94, Math.PI * 0.05, Math.PI * 0.95);
-  ctx.stroke();
-  // Molten seams while fresh.
+
+  // Ledges, each sitting a little south of the one above so more of the lit far wall shows.
+  LEDGES.forEach(({ scale, lit, shade }, ledge) => {
+    const offsetY = radius * 0.025 * ledge;
+    const r = radius * scale;
+    const face = ctx.createLinearGradient(sx, sy + offsetY - r, sx, sy + offsetY + r);
+    face.addColorStop(0, lit);
+    face.addColorStop(0.6, shade);
+    face.addColorStop(1, shade);
+    ctx.fillStyle = face;
+    tracePit(scale, ledge, offsetY);
+    ctx.fill();
+  });
+  const floorY = sy + radius * 0.1;
+
+  // Rubble that slid down the walls: a dark stone with its sunlit south edge.
+  for (let i = 0; i < RUBBLE; i += 1) {
+    const angle = hash(1_200 + i) * Math.PI * 2;
+    const dist = radius * (0.25 + hash(1_300 + i) * 0.62);
+    const stone = radius * (0.006 + hash(1_400 + i) ** 3 * 0.024);
+    const x = sx + Math.cos(angle) * dist;
+    const y = sy + radius * 0.05 + Math.sin(angle) * dist;
+    ctx.fillStyle = "rgba(14, 10, 8, 0.7)";
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.4, stone), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(150, 120, 90, ${(0.1 + 0.4 * (dist / radius)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(x, y + stone * 0.4, Math.max(0.3, stone * 0.7), 0, Math.PI);
+    ctx.fill();
+  }
+
   const heat = Math.max(0, 1 - (nowMs - mark.occurredAt) / MOLTEN_MS);
   if (heat <= 0) return;
   ctx.globalCompositeOperation = "lighter";
+  const glow = ctx.createRadialGradient(sx, floorY, 0, sx, floorY, radius * 0.6);
+  glow.addColorStop(0, `rgba(190, 52, 12, ${(0.42 * heat).toFixed(3)})`);
+  glow.addColorStop(0.5, `rgba(130, 28, 6, ${(0.2 * heat).toFixed(3)})`);
+  glow.addColorStop(1, "rgba(120, 20, 4, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(sx, floorY, radius * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+  // Hairline cracks: short, kinked, pointing every way, brightest near the middle.
   ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (let i = 0; i < 5; i += 1) {
-    // A jagged crack wandering out from near the floor's centre.
-    let angle = hash(110 + i) * Math.PI * 2;
-    let dist = pitR * hash(120 + i) * 0.2;
-    const points: Array<[number, number]> = [[sx + Math.cos(angle) * dist, sy + Math.sin(angle) * dist]];
-    for (let step = 0; step < 4; step += 1) {
-      angle += (hash(130 + i * 7 + step) - 0.5) * 0.9;
-      dist += pitR * (0.1 + hash(140 + i * 7 + step) * 0.08);
-      points.push([sx + Math.cos(angle) * dist, sy + Math.sin(angle) * dist]);
+  ctx.lineWidth = Math.max(0.5, radius * 0.011);
+  for (let i = 0; i < CRACKS; i += 1) {
+    const place = hash(1_500 + i) * Math.PI * 2;
+    const dist = Math.sqrt(hash(1_530 + i)) * 0.38;
+    let x = sx + Math.cos(place) * dist * radius;
+    let y = floorY + Math.sin(place) * dist * radius;
+    let heading = hash(1_560 + i) * Math.PI * 2;
+    const flicker = 0.7 + 0.3 * Math.sin(nowMs / 420 + i * 2.3);
+    ctx.strokeStyle = `rgba(255, ${Math.round(70 + 90 * hash(1_590 + i))}, 30, ${(0.8 * heat * flicker * (1 - dist * 1.7)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let step = 0; step < 3; step += 1) {
+      heading += (hash(1_620 + i * 3 + step) - 0.5) * 2;
+      const length = radius * (0.025 + hash(1_700 + i * 3 + step) * 0.045);
+      x += Math.cos(heading) * length;
+      y += Math.sin(heading) * length;
+      ctx.lineTo(x, y);
     }
-    const flicker = 0.65 + 0.35 * Math.sin(nowMs / 230 + i * 1.7);
-    for (const [width, alpha, green] of [[0.06, 0.25, 60], [0.022, 0.85, 150]] as const) {
-      ctx.strokeStyle = `rgba(255, ${Math.round(green * (0.6 + 0.4 * heat))}, 30, ${(alpha * heat * flicker).toFixed(3)})`;
-      ctx.lineWidth = Math.max(0.75, radius * width);
-      ctx.beginPath();
-      ctx.moveTo(points[0]![0], points[0]![1]);
-      for (const [px, py] of points.slice(1)) ctx.lineTo(px, py);
-      ctx.stroke();
-    }
+    ctx.stroke();
   }
   ctx.globalCompositeOperation = "source-over";
 };

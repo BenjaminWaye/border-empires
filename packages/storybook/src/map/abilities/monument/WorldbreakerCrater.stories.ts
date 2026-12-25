@@ -4,6 +4,7 @@ import { createForest } from "@client/client-map-3d-forest.js";
 import { createHeightfield } from "@client/client-map-3d-heightfield/client-map-3d-heightfield.js";
 import { createOwnershipOverlay, DEFAULT_SETTLED_EDGE_GLOW } from "@client/client-map-3d-ownership-overlay.js";
 import { OWNERSHIP_RISE_ABOVE_HEIGHTFIELD } from "@client/client-map-3d-ownership-shore.js";
+import { drawScorchMarks2D } from "@client/client-map-render-2d-scorch-marks/client-map-render-2d-scorch-marks.js";
 import { createScorchMarkLayer3D } from "@client/client-map-3d-scorch-marks/client-map-3d-scorch-marks.js";
 import { applyScorchMarks, createInitialScorchMarkState } from "@client/client-scorch-marks/client-scorch-marks.js";
 import { craterClearsForestAt } from "@client/client-scorch-marks/crater-forest.js";
@@ -70,3 +71,23 @@ export default meta;
 type Story = StoryObj<Args>;
 export const Fresh: Story = {};
 export const Cooled: Story = { args: { ageMinutes: 60 } };
+
+const TILE_PX = 96;
+const render2D = (args: Args): HTMLElement => {
+  const canvas = document.createElement("canvas");
+  canvas.width = TILE_PX * 9;
+  canvas.height = TILE_PX * 5.5;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#7f78b8";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const now = Date.now();
+  const at = (x: number, size: number) => ({
+    ctx, size, viewWidth: canvas.width, viewHeight: canvas.height, nowMs: now, explored: () => true,
+    tileCenter: () => ({ sx: x, sy: canvas.height / 2 })
+  });
+  const crater = { x: CENTER, y: CENTER, occurredAt: now - args.ageMinutes * 60_000, source: "crater" as const };
+  drawScorchMarks2D([crater], at(TILE_PX * 2.8, TILE_PX));
+  drawScorchMarks2D([crater], at(TILE_PX * 7.3, TILE_PX / 3));
+  return canvas;
+};
+export const Canvas2D: Story = { render: render2D };
