@@ -1,5 +1,4 @@
-import { AFC_MOMENTUM_ATTACK_PER_STACK, aetherTowerShotsRemaining, afcMomentumStacks } from "@border-empires/shared";
-import { ownObservatoryMaxShots } from "../client-observatory-rules/client-observatory-rules.js";
+import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks } from "@border-empires/shared";
 import { createAfcFxLayer, type AfcFxTower } from "./client-afc-fx-layer.js";
 import { towerOpenToHijack } from "./client-afc-tower-action.js";
 import { isTrue3DRendererActive } from "../client-renderer-mode.js";
@@ -25,7 +24,6 @@ export function createAfcMapOverlays(canvas: HTMLCanvasElement, state: ClientSta
     const now = Date.now();
     const towers: AfcFxTower[] = [];
     const canHijack = state.domainIds.includes("afc-oracle-5");
-    const maxShots = ownObservatoryMaxShots(state);
     const ready = readyAfcUpgradeCount(state);
     const badgesPaused = afcUpgradeBadgesPaused(state); // no stray tap on a bubble while picking tiles
     const positions: AfcReadyBadgePosition[] = [];
@@ -41,10 +39,9 @@ export function createAfcMapOverlays(canvas: HTMLCanvasElement, state: ClientSta
       const owner = t?.ownerId;
       const friendly = Boolean(owner && (state.allies.includes(owner) || state.activeTruces.some(truce => truce.otherPlayerId === owner && truce.endsAt > now)));
       const hijackable = canHijack && tower && owner && owner !== state.me && !friendly && towerOpenToHijack(tower, now);
-      const lastShot = tower && t?.ownerId === state.me && !suppressed && aetherTowerShotsRemaining(tower, maxShots, now) === 1;
       const wardUnpowered = t?.ownerId === state.me && dormant.has(`${wk}:fort`);
       const ward = vis === "visible" && t?.fort?.wardEnabled ? wardUnpowered ? "Ward unpowered" : (t.fort.wardRechargesAt ?? 0) > Date.now() ? `Ward ${Math.ceil(((t.fort.wardRechargesAt ?? 0) - Date.now()) / 3_600_000)}h` : t.ownerId === state.me ? "Ward ready" : "Ward charged" : "";
-      const label = suppressed ? "Tower suppressed" : hijackable ? "Hijackable" : lastShot ? "Last shot: firing it opens this tower to hijack" : stacks ? `Momentum +${Math.round(stacks * AFC_MOMENTUM_ATTACK_PER_STACK * 100)}%` : ward;
+      const label = suppressed ? "Tower suppressed" : hijackable ? "Hijackable" : stacks ? `Momentum +${Math.round(stacks * AFC_MOMENTUM_ATTACK_PER_STACK * 100)}%` : ward;
       const showUpgrade = !badgesPaused && vis === "visible" && shouldShowAfcUpgradeReadyBadge(t, state.me, ready, state.afcJoinDrop);
       if (!label && !showUpgrade) continue;
       const at = isTrue3DRendererActive() ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
@@ -65,7 +62,6 @@ export function createAfcMapOverlays(canvas: HTMLCanvasElement, state: ClientSta
       }
       element.textContent = label;
       element.classList.toggle("is-hijackable", Boolean(hijackable));
-      element.classList.toggle("is-last-shot", Boolean(lastShot));
       element.setAttribute("aria-label", label);
       element.style.left = `${x}px`; element.style.top = `${y}px`;
     }

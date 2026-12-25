@@ -82,9 +82,9 @@ Hijack state lives only on the target (`observatory.hijack`), so snapshots carry
 there is no per-hijack timer: the existing 1s Aether Tower tick resolves finished or
 broken takeovers by walking the active-tower index. Players involved receive
 `AFC_HIJACKS` (full list, replayed to new tabs) and a one-shot `AFC_HIJACK_OUTCOME`.
-The client shows a "Hijackable" marker on open enemy towers, a last-shot warning on the
-player's own towers, and the takeover beam, progress ring and ending effect in both
-renderers through the shared AFC effects layer.
+The client shows a "Hijackable" marker on open enemy towers, a last-shot warning under
+Details in the player's own tower menu (not on the map), and the takeover beam, progress
+ring and ending effect in both renderers through the shared AFC effects layer.
 
 ## Chancery — diplomacy and alliances
 

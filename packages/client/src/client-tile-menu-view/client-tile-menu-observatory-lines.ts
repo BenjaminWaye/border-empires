@@ -1,4 +1,4 @@
-import { aetherTowerNextRefillAt, aetherTowerShotsRemaining, type SlotResource } from "@border-empires/shared";
+import { aetherTowerNextRefillAt, aetherTowerShotsRemaining, isAetherTowerSuppressed, type SlotResource } from "@border-empires/shared";
 import { formatCooldownShort } from "../client-app-runtime-utils.js";
 import type { Tile } from "../client-types.js";
 import { dormantStructureLineHtml, type DormancyField } from "./client-tile-menu-dormancy-line.js";
@@ -27,7 +27,8 @@ export const ownTowerShotsLine = (observatory: NonNullable<Tile["observatory"]>,
   const remaining = aetherTowerShotsRemaining(observatory, maxShots, nowMs);
   const refillAt = aetherTowerNextRefillAt(observatory, nowMs);
   const refill = refillAt === undefined ? "" : ` · next back in ${formatCooldownShort(refillAt - nowMs)}`;
-  return `Shots: ${remaining} of ${maxShots} left${refill}. Each Aether ability cast from this tower spends one; a shot comes back 24h after it was used.`;
+  const lastShot = remaining === 1 && !isAetherTowerSuppressed(observatory, nowMs) ? " Firing the last shot drops its shield and opens it to hijack." : "";
+  return `Shots: ${remaining} of ${maxShots} left${refill}. Each Aether ability cast from this tower spends one; a shot comes back 24h after it was used.${lastShot}`;
 };
 
 export const observatoryOverviewLines = (tile: Tile, deps: ObservatoryOverviewDeps): string[] => {
