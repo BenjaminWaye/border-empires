@@ -313,6 +313,7 @@ function visiblePlayersProjection(
           : cloneStrategicProduction(summary.strategicProductionPerMinute),
         activeDevelopmentProcessCount: activeDevelopmentProcessCountForSummary(summary),
         relicDevelopmentBonus: player.relicDevelopmentBonus ?? 0,
+        ...(player.id === visiblePlayerId && player.revealedEmpireId ? { revealedEmpireId: player.revealedEmpireId } : {}),
         ...(player.id === visiblePlayerId && input.relicMapHintsForPlayer ? { relicMapHints: input.relicMapHintsForPlayer(player.id) } : {}),
         autoSettle: autoSettlePrefsForOutput(player.autoSettle),
         // This reconnect/login snapshot path (exportVisibleStateForPlayerAsync)

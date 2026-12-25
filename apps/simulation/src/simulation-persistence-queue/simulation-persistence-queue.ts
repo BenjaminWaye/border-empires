@@ -126,8 +126,8 @@ const persistCommandStatus = async (
 };
 
 // Agreement transitions carry durable state that event recovery applies between checkpoints.
-/** The player messages a restart must replay (event-recovery.ts); the rest are live-only. PLAYER_RESPAWNED carries the knock-out record. */
-const PERSISTED_MESSAGE_TYPES: ReadonlySet<string> = new Set(["RESOURCE_SUPPLY_CHANGED", "RESOURCE_SUPPLY_COIN_REFUNDED", "PLAYER_RESPAWNED"]);
+/** The player messages a restart must replay (event-recovery.ts); the rest are live-only. PLAYER_RESPAWNED carries the knock-out record, REVEAL_EMPIRE_UPDATE the House a player reveals. */
+const PERSISTED_MESSAGE_TYPES: ReadonlySet<string> = new Set(["RESOURCE_SUPPLY_CHANGED", "RESOURCE_SUPPLY_COIN_REFUNDED", "PLAYER_RESPAWNED", "REVEAL_EMPIRE_UPDATE"]);
 
 export const shouldPersistEvent = (event: SimulationEvent): boolean =>
   event.eventType !== "PLAYER_MESSAGE" || PERSISTED_MESSAGE_TYPES.has(event.messageType);

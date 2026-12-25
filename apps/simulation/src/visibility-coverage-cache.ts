@@ -25,6 +25,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { SourceBonusRadiusTracker } from "./visibility-source-bonus-tracker.js";
 import { parseVisibilityTileKey as parseTileKey } from "./visibility-tile-key.js";
 import type { VisionFootprintTable } from "./vision-footprint-table.js";
+import { EmpireRevealCoverage } from "./empire-reveal/empire-reveal-coverage.js";
 import { LandmarkPeekTracker, type LandmarkPeekDeps, type LandmarkPeekStats, type LandmarkTile } from "./landmark-peek/landmark-peek.js";
 
 export { VisibilityCoverageCache };
@@ -104,6 +105,7 @@ export class VisibilityCoverageTracker {
   private readonly outpostBonusTracker: SourceBonusRadiusTracker;
   private readonly observatoryBonusTracker: SourceBonusRadiusTracker;
   private readonly landmarkPeek: LandmarkPeekTracker | undefined;
+  private readonly empireReveal: EmpireRevealCoverage;
 
   constructor(worldWidth: number, worldHeight: number, deps: VisibilityCoverageTrackerDeps, footprintTable?: VisionFootprintTable) {
     const peek = deps.landmarkPeek ? new LandmarkPeekTracker({ ...deps.landmarkPeek, worldWidth, worldHeight, isPeekViewer: (id) => !this.isBarbarian(id) }) : undefined;
@@ -117,6 +119,7 @@ export class VisibilityCoverageTracker {
     peek?.attach(this.cache);
     this.landmarkPeek = peek;
     this.deps = deps;
+    this.empireReveal = new EmpireRevealCoverage(this.cache, (id) => [...deps.settledTileKeysForPlayer(id), ...deps.frontierTileKeysForPlayer(id)]);
     const isBarbarian = (id: string) => this.isBarbarian(id);
     const viewersForSource = (id: string) => this.viewersForSource(id);
     this.outpostBonusTracker = new SourceBonusRadiusTracker(this.cache, "relay-beacon", isBarbarian, viewersForSource, true); // beacons see over forest
@@ -206,6 +209,13 @@ export class VisibilityCoverageTracker {
         this.cache.addFootprint(viewerId, x, y, radius, callbacks?.onEnter, this.territoryReason(nextOwnerId, viewerId));
       }
     }
+    this.empireReveal.tileOwnerChanged(previousOwnerId, nextOwnerId, simulationTileKey(x, y), callbacks);
+  }
+
+  /** Reveal Empire: `viewerId` sees all of `targetId`'s land until switched off (empire-reveal-coverage.ts). */
+  setEmpireReveal(viewerId: string, targetId: string, revealed: boolean, callbacks?: VisibilityTransitionCallbacks): void {
+    if (this.isBarbarian(viewerId)) return;
+    this.empireReveal.set(viewerId, targetId, revealed, callbacks);
   }
 
   /**
