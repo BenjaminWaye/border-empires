@@ -492,6 +492,7 @@
       "name": "Counterphase Core Module",
       "description": "AFC module: signal-disruption apparatus for offensive aether use. Unlocks Aether EMP, which knocks out enemy Ambaric Transformers and every structure they power.",
       "prereqIds": [
+        "aeronautics",
         "radar"
       ],
       "cost": {
@@ -617,11 +618,13 @@
     },
     {
       "id": "radar",
-      "tier": 5,
+      "tier": 4,
       "branch": "aether",
       "name": "Resonance Grid Module",
       "prereqIds": [
-        "aeronautics"
+        "beacon-towers",
+        "navigation",
+        "terrain-engineering"
       ],
       "description": "AFC module: sensor apparatus tuned to this planet's aether interference. Unlocks Resonance Grid, which denies enemy aerial bombardment in its radius.",
       "cost": {
@@ -718,6 +721,7 @@
       "branch": "aether",
       "name": "Astral Dock Dossier",
       "prereqIds": [
+        "aeronautics",
         "radar"
       ],
       "description": "Reserves an offworld Orbital Keel Core for the Astral Dock project.",

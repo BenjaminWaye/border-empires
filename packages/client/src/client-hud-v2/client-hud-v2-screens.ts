@@ -28,7 +28,7 @@ import { dealContactIds, dealFactsText, dealSkeletonHtml, diplomacyListHtml, dip
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
-import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml } from "./client-hud-v2-manifest.js";
+import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
 import { clientManifestSlotNeeds } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestClick } from "./client-hud-v2-manifest-click.js";
 import { forgetSeenEmpireTile, hasSeenEmpireTile, nearestSeenEmpireTile } from "../client-empire-map-focus/client-empire-map-focus.js";
@@ -135,8 +135,6 @@ export const closeProfileFromCrest = (deps: HudV2Deps): boolean => {
   return true;
 };
 
-const ownedTechs = (deps: HudV2Deps): Set<string> => new Set(deps.state.techIds);
-
 /** Shared tile links request a tech detail; desktop HUD v2 owns its destination. */
 export const openRequestedTechDetail = (deps: HudV2Deps): void => {
   const { state } = deps;
@@ -164,7 +162,7 @@ const renderManifest = (deps: HudV2Deps): void => {
   const key = [coinShortText(deps.state.gold, nextCost, netPerMinute), manufactory ? `${manufactory.x},${manufactory.y}` : "", pendingId, deps.state.techIds.join(","), deps.state.techChoices.join(","), deps.state.techCatalog.filter((t) => t.requirements.canResearch).length, deps.state.techCatalog.length, screen.manifestSelectedId, [...screen.manifestClosedLanes].join(","), deps.state.gold >= nextCost, nextCost, bodyMode, JSON.stringify(deps.state.resourceSlots.supply), JSON.stringify(deps.state.resourceSlots.demand), deps.state.domainIds.join(",")].join("|");
   if (key === manifestKey) return;
   manifestKey = key;
-  const owned = ownedTechs(deps);
+  const owned = ownedWithPending(deps.state.techIds, pendingId);
   const techs = deps.state.techCatalog;
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
   const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, slotNeedsFor: clientManifestSlotNeeds(deps.state) };
