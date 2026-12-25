@@ -26,5 +26,5 @@ export const advanceEffortPresetNote = (preset: MusterCommitPreset): string =>
 
 const describeRegimentEffort = (preset: MusterCommitPreset): string => {
   const ratio = regimentEffortRatioFor(preset);
-  return `Sends 1 regiment at open land. Where a town or AFC guards the land: ${ratio === 1 ? "1 regiment" : `${ratio} regiments`} for each defender (the town's militia counts as one), and the flag waits until it holds them all.`;
+  return `Sends 1 regiment at open land, which loses only the tile's cost. Where a town or AFC guards the land: ${ratio === 1 ? "1 regiment" : `${ratio} regiments`} for each defender (the town's militia counts as one), and the flag waits until it holds them all.`;
 };

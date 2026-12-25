@@ -43,12 +43,22 @@ export const onTheWayTo = (flag: { x: number; y: number }): RegimentState[] =>
  * none is marching to it. Owner 2026-12-23: "Still nothing that says that regiments are marching towards the flag
  * after pressing call regiments". `now` is server time.
  */
+/** Your regiments training for `flag` (Train Regiment on it): they march there once trained. Soonest first. */
+export const trainingFor = (flag: { x: number; y: number }): RegimentState[] =>
+  (clientRegiments()?.regiments ?? [])
+    .filter((regiment) => regiment.status === "TRAINING" && regiment.forFlagX === flag.x && regiment.forFlagY === flag.y)
+    .sort((a, b) => (a.readyAt ?? 0) - (b.readyAt ?? 0));
+
 export const regimentsOnTheWayNote = (flag: { x: number; y: number }, now = Date.now() + serverClock.offsetMs()): string => {
   const onWay = onTheWayTo(flag);
   const first = onWay[0];
-  if (!first) return "";
+  const training = trainingFor(flag);
+  const next = training[0];
+  const trainingNote = next ? `${training.length === 1 ? "1 regiment" : `${training.length} regiments`} training for this flag, first ready in ${countdown((next.readyAt ?? now) - now)}.` : "";
+  if (!first) return trainingNote;
   const eta = countdown((first.arrivesAt ?? now) - now);
-  return onWay.length === 1 ? `1 regiment on the way, arrives in ${eta}.` : `${onWay.length} regiments on the way, first in ${eta}.`;
+  const marching = onWay.length === 1 ? `1 regiment on the way, arrives in ${eta}.` : `${onWay.length} regiments on the way, first in ${eta}.`;
+  return [marching, trainingNote].filter(Boolean).join(" ");
 };
 
 /** When each of your training regiments is ready (queued orders count too). */
@@ -149,7 +159,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     detail: [
       training,
       home
-        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room, for ${REGIMENT_SIZE} manpower. Orders queue; call it here once it is ready.`
+        ? `Train one at ${home.label} (${home.x}, ${home.y}), the nearest with room, for ${REGIMENT_SIZE} manpower. Orders queue; it marches here once trained.`
         : "Every town and AFC of yours holds as many regiments as it can."
     ].filter(Boolean).join(". "),
     flagMenu: true,
@@ -182,7 +192,8 @@ export const dispatchRegimentFlagAction = (
   }
   if (actionId === TRAIN_REGIMENT_FOR_FLAG_ACTION) {
     const home = nearestTrainHome(deps.state, flag);
-    if (home) deps.sendGameMessage({ type: "TRAIN_REGIMENT", x: home.x, y: home.y });
+    // Owner 2026-12-26: it marches to this flag by itself once trained.
+    if (home) deps.sendGameMessage({ type: "TRAIN_REGIMENT", x: home.x, y: home.y, flagX: flag.x, flagY: flag.y });
     return true;
   }
   return false;

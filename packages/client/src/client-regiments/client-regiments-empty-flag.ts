@@ -4,7 +4,7 @@
 // flag gets a warning line (the flag, the Flags list), a red map alert, and one toast when it runs out, again only
 // after it has held regiments since. A flag with regiments on the way is not empty: it is waiting for them.
 import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
-import { onTheWayTo } from "./client-regiments-flag-actions.js";
+import { onTheWayTo, trainingFor } from "./client-regiments-flag-actions.js";
 
 type FlagLike = { x: number; y: number; amount: number };
 
@@ -12,7 +12,7 @@ export const EMPTY_FLAG_TITLE = "Flag has no regiments";
 
 /** True for one of your flags that holds nothing and has nothing marching to it, while regiments are on. */
 export const flagHasNoRegiments = (flag: FlagLike): boolean =>
-  flagsFillFromRegimentsOnly() && Math.floor(flag.amount) <= 0 && onTheWayTo(flag).length === 0;
+  flagsFillFromRegimentsOnly() && Math.floor(flag.amount) <= 0 && onTheWayTo(flag).length === 0 && trainingFor(flag).length === 0;
 
 /** The warning line, or "" when the flag is not empty. */
 export const emptyFlagNote = (flag: FlagLike): string =>

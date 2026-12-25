@@ -257,4 +257,20 @@ describe("regiments runtime", () => {
     });
     expect(t.tiles.get(simulationTileKey(15, 12))?.muster).toMatchObject({ amount: 110, regiments: [{ id: "r1", size: 70 }] });
   });
+
+  // Owner 2026-12-26: "a regiment trained from a flag could march sounds good".
+  it("marches a regiment trained from a flag to it once trained, or waits at home if the flag is gone", () => {
+    const t = setup();
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10, flagX: 15, flagY: 12 }));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10, flagX: 15, flagY: 12 }));
+    expect(t.player.regiments?.[0]).toMatchObject({ status: "TRAINING", forFlagX: 15, forFlagY: 12 });
+    const readyAt = t.player.regiments![0]!.readyAt!;
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    expect(t.player.regiments?.[0]).toMatchObject({ status: "MARCHING", targetX: 15, targetY: 12, departedAt: readyAt, arrivesAt: readyAt + 5 * REGIMENT_MARCH_MS_PER_TILE });
+    expect(t.player.regiments?.[0]?.forFlagX).toBeUndefined();
+    // The flag comes down before the second is trained: it waits at home.
+    t.tiles.delete(simulationTileKey(15, 12));
+    t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+    expect(t.player.regiments?.[1]).toMatchObject({ status: "STATIONED" });
+  });
 });

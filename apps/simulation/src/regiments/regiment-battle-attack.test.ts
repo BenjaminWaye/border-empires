@@ -77,10 +77,12 @@ describe("attacks near a town are battles between regiments", () => {
     expect(battle?.attackerLoss ?? 0).toBeLessThanOrEqual(300);
   });
 
-  it("keeps today's single roll on bare land with no town or AFC in range", () => {
+  it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {
     const resolution = attack(context(world(false), defenderWith(undefined)), 300);
     expect(resolution?.regimentBattle).toBeUndefined();
-    expect(resolution?.result.manpowerDelta).toBe(-300);
+    // Owner 2026-12-26: "Open land costs a whole regiment doesn't sound good": the tile's own 60, not all 300.
+    expect(resolution?.result.manpowerDelta).toBe(-60);
+    expect(resolution?.regimentOpenLandLoss).toBe(60);
   });
 
   it("fights no battle while regiments are off, or against barbarians", () => {

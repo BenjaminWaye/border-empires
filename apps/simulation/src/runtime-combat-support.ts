@@ -25,7 +25,8 @@ import {
   wrapY,
   type BuildableStructureType,
   type FrontierCombatPreview,
-  type OutpostPosition
+  type OutpostPosition,
+  regimentsEnabled
 } from "@border-empires/shared";
 import { requiredMusterForTarget } from "./runtime-combat-resolution.js";
 import { findShieldForDefender, shieldMatchAmount } from "./runtime-shield-flags.js";
@@ -230,7 +231,7 @@ const GUARANTEED_CAPTURE_COMBAT_PREVIEW: FrontierCombatPreview & { attackerWon: 
 
 
 export type ShieldConsumption = { tileKey: string; x: number; y: number; matched: number };
-type AttackCombat = FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption; battle?: RegimentBattleResult };
+type AttackCombat = FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption; battle?: RegimentBattleResult; openLandCost?: number };
 
 const resolveAttackCombat = (
   ctx: RuntimeCombatSupportContext,
@@ -324,6 +325,10 @@ const resolveAttackCombat = (
   const shieldMatched = shieldFlag ? shieldMatchAmount(shieldFlag.amount, lock.manpowerCost) : 0;
   const shieldMultiplier = shieldMatched > 0 ? shieldDefenseMultiplier(shieldMatched, base) : 1;
   const rolled = rollFrontierCombat(targetForCombat, "ATTACK", undefined, combatModifiers, commitMultiplier / shieldMultiplier);
+  // A human's regiment at garrisoned land no town or AFC guards: it loses the tile's own cost, not the whole
+  // regiment (owner 2026-12-26: "Open land costs a whole regiment doesn't sound good"); the rest stays on the flag.
+  const openLand = regimentsEnabled() && attacker?.isAi === false && previousTarget?.ownershipState === "SETTLED" && lock.manpowerCost > base;
+  if (openLand) Object.assign(rolled, { openLandCost: base });
   return shieldFlag && shieldMatched > 0
     ? { ...rolled, shield: { tileKey: shieldFlag.tileKey, x: shieldFlag.x, y: shieldFlag.y, matched: shieldMatched } }
     : rolled;
@@ -356,6 +361,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
   const manpowerLoss = lock.actionType !== "ATTACK"
     ? 0
     : combat.battle ? combat.battle.attackerLoss
+    : combat.openLandCost !== undefined ? Math.min(lock.manpowerCost, combat.openLandCost)
     : targetWasSettled || isCaptureHoldActive(previousTarget, ctx.now())
       ? lock.manpowerCost
       : attackManpowerLoss(lock.manpowerCost, combat.attackerWon, combat.atkEff, combat.defEff);
@@ -416,6 +422,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     targetRecentlyPillaged,
     ...(combat.shield ? { shield: combat.shield } : {}),
     ...(combat.battle ? { regimentBattle: combat.battle } : {}),
+    ...(combat.openLandCost !== undefined ? { regimentOpenLandLoss: manpowerLoss } : {}),
     ...(defendedFrontier ? { defendedFrontier: true } : {}),
     ...(attackerGear ? { attackerGear } : {}),
     ...(defenderGear ? { defenderGear } : {})

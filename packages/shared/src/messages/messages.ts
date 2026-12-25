@@ -467,7 +467,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   // Which offered House Charges to keep (shared house-charges.ts); the sim checks the choice window and ids.
   z.object({ type: z.literal("CHOOSE_HOUSE_CHARGES"), keptIds: z.array(z.string().max(160)).max(3) }),
   // Standing regiments (shared regiments/regiments.ts; staging only, REGIMENTS_ENABLED).
-  z.object({ type: z.literal("TRAIN_REGIMENT"), x: z.number().int(), y: z.number().int() }),
+  z.object({ type: z.literal("TRAIN_REGIMENT"), x: z.number().int(), y: z.number().int(), flagX: z.number().int().optional(), flagY: z.number().int().optional() }),
   z.object({ type: z.literal("SEND_REGIMENT"), regimentId: z.string().min(1).max(80), x: z.number().int(), y: z.number().int() }),
   // Explore: launch the scout drone toward (x, y) (shared scout-drone.ts), or through
   // `waypoints` in order when given ((x, y) is then the first stop; scout-drone-route.ts).

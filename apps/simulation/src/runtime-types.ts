@@ -102,6 +102,8 @@ export type LockedCombatResolution = {
   // A battle between regiments (regiments/regiment-battle-attack.ts), fought at roll time; its losses (the
   // attacker's from its flag, the defender's from its regiments) are applied at resolution.
   regimentBattle?: RegimentBattleResult;
+  /** A regiment sent at open garrisoned land (no battle) loses only the tile's own cost (owner 2026-12-26). */
+  regimentOpenLandLoss?: number;
   // A FRONTIER target still inside its capture-hold window when the attack
   // was rolled (shared capture-hold.ts): a real fight, so resolution emits a
   // battle broadcast even if the hold has expired by the time it resolves.

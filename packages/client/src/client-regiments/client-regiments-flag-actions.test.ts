@@ -5,6 +5,7 @@ import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 import { dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
 import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
+import { flagHasNoRegiments } from "./client-regiments-empty-flag.js";
 
 // Owner 2026-12-23: with flags filling only from regiments, the flag had no way to get them.
 const regiment = (id: string, homeX: number, status: RegimentState["status"] = "STATIONED"): RegimentState => ({ id, homeX, homeY: 0, size: 100, status });
@@ -49,11 +50,12 @@ describe("a flag's regiment actions", () => {
     push([]);
     const send = vi.fn(() => true);
     dispatchRegimentFlagAction("muster_train_regiment", flag, { state, sendGameMessage: send });
-    expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 8, y: 0 });
+    // Owner 2026-12-26: it marches to this flag by itself once trained.
+    expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 8, y: 0, flagX: flag.x, flagY: flag.y });
     push(Array.from({ length: 6 }, (_, i) => regiment(`a${i}`, 8, "TRAINING")));
     send.mockClear();
     dispatchRegimentFlagAction("muster_train_regiment", flag, { state, sendGameMessage: send });
-    expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 2, y: 0 });
+    expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 2, y: 0, flagX: flag.x, flagY: flag.y });
   });
 
   it("says why Call and Train are unavailable", () => {
@@ -106,5 +108,11 @@ describe("a flag's regiment actions", () => {
     expect(regimentsOnTheWayNote(flag, 1_000)).toBe("1 regiment on the way, arrives in 6s.");
     expect(regimentsOnTheWayNote({ x: 99, y: 0 }, 1_000)).toBe("");
   });
-});
 
+  it("says when a regiment is training for this flag, so the flag isn't warned empty", () => {
+    const { flag } = setup();
+    push([{ ...regiment("t1", 8, "TRAINING"), readyAt: 1_000 + 45_000, forFlagX: flag.x, forFlagY: flag.y }]);
+    expect(regimentsOnTheWayNote(flag, 1_000)).toBe("1 regiment training for this flag, first ready in 45s.");
+    expect(flagHasNoRegiments({ x: flag.x, y: flag.y, amount: 0 })).toBe(false);
+  });
+});

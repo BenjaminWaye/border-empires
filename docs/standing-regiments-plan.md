@@ -311,6 +311,12 @@ whether the FOOD share should rise with count.
   regiment already on a flag is dropped (`regiments-recovery.ts`). Still
   open: a regiment sent home after the last checkpoint is lost on restart
   (player regiments are a snapshot value, not event-sourced).
+- Owner 2026-12-26: a regiment sent at open garrisoned land (no battle)
+  loses only the tile's own cost, not the whole regiment ("Open land costs
+  a whole regiment doesn't sound good"; `regimentOpenLandLoss` in the
+  combat resolution). Train Regiment on a flag marks the order for that
+  flag (`forFlagX/forFlagY`); once trained the regiment marches there by
+  itself, or waits at home if the flag is gone.
 - A marching column whose route is cut (land lost, reach lost) reroutes. With
   no route left it stops on the nearest own tile and asks for orders.
 

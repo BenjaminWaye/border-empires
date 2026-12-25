@@ -25,4 +25,4 @@ export const regimentAttackRatio = (commitManpower: number, floor: number): numb
 
 /** What the attack sends, in place of "Spends N MP". */
 export const regimentAttackSpendLine = (ratio: number): string =>
-  `Sends 1 regiment at open land · ${ratio} for each defender where a town or AFC guards it (its militia counts as one)`;
+  `Sends 1 regiment at open land, losing only the tile's cost · ${ratio} for each defender where a town or AFC guards it (its militia counts as one)`;

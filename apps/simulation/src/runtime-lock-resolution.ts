@@ -241,7 +241,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
         // A battle between regiments costs the flag only its casualties; the survivors stay on it.
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? lock.manpowerCost, lock.manpowerCost);
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost, lock.manpowerCost);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged

@@ -61,7 +61,7 @@ describe("the Attack sheet with regiments on", () => {
     // Owner 2026-12-25: "why is there not 1:1?"
     expect(presets).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(slider).toBeNull();
-    expect(notes).toContain("Sends 1 regiment at open land · 2 for each defender where a town or AFC guards it (its militia counts as one)");
+    expect(notes).toContain("Sends 1 regiment at open land, losing only the tile's cost · 2 for each defender where a town or AFC guards it (its militia counts as one)");
     expect(notes.some((line) => /from your pool/.test(line))).toBe(false);
   });
 

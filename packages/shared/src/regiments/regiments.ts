@@ -47,6 +47,12 @@ export type RegimentState = {
   status: RegimentStatus;
   /** TRAINING: when it is ready. */
   readyAt?: number;
+  /**
+   * TRAINING: the flag it was ordered for (Train Regiment on a flag); once trained it marches there by itself,
+   * or waits at home if that flag is gone (owner 2026-12-26).
+   */
+  forFlagX?: number;
+  forFlagY?: number;
   /** MARCHING: the flag it is going to and when it gets there. */
   targetX?: number;
   targetY?: number;
@@ -124,7 +130,8 @@ const parseRegiment = (raw: unknown): RegimentState | undefined => {
     ...(isFiniteNumber(r.targetX) ? { targetX: r.targetX } : {}),
     ...(isFiniteNumber(r.targetY) ? { targetY: r.targetY } : {}),
     ...(isFiniteNumber(r.departedAt) ? { departedAt: r.departedAt } : {}),
-    ...(isFiniteNumber(r.arrivesAt) ? { arrivesAt: r.arrivesAt } : {})
+    ...(isFiniteNumber(r.arrivesAt) ? { arrivesAt: r.arrivesAt } : {}),
+    ...(isFiniteNumber(r.forFlagX) && isFiniteNumber(r.forFlagY) ? { forFlagX: r.forFlagX, forFlagY: r.forFlagY } : {})
   };
 };
 

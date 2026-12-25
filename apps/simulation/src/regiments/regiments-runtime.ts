@@ -72,6 +72,7 @@ export type RegimentsRuntime = {
 };
 
 type TrainPayload = { x: number; y: number };
+
 type SendPayload = TrainPayload & { regimentId: string };
 
 const parseJson = (payloadJson: string): Record<string, unknown> | undefined => {
@@ -86,6 +87,12 @@ const parseJson = (payloadJson: string): Record<string, unknown> | undefined => 
 const parseTrainPayload = (payloadJson: string): TrainPayload | undefined => {
   const p = parseJson(payloadJson);
   return p && Number.isInteger(p.x) && Number.isInteger(p.y) ? { x: p.x as number, y: p.y as number } : undefined;
+};
+
+/** A training order from a flag: the regiment marches to it once trained. */
+const parseForFlag = (payloadJson: string): { x: number; y: number } | undefined => {
+  const p = parseJson(payloadJson);
+  return p && Number.isInteger(p.flagX) && Number.isInteger(p.flagY) ? { x: p.flagX as number, y: p.flagY as number } : undefined;
 };
 
 const parseSendPayload = (payloadJson: string): SendPayload | undefined => {
@@ -153,6 +160,24 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     return actor;
   };
 
+  /** The flag a training order names, when it is one of the House's. */
+  const forFlagFields = (playerId: string, flag: { x: number; y: number } | undefined): Pick<RegimentState, "forFlagX" | "forFlagY"> =>
+    flag && deps.tiles().get(simulationTileKey(flag.x, flag.y))?.muster?.ownerId === playerId ? { forFlagX: flag.x, forFlagY: flag.y } : {};
+
+  /** A trained regiment ordered for a flag sets off for it; false when that flag is gone or no longer the House's. */
+  const marchToOrderedFlag = (player: DomainPlayer, regiment: RegimentState, departedAt: number): boolean => {
+    const { forFlagX: x, forFlagY: y } = regiment;
+    delete regiment.forFlagX;
+    delete regiment.forFlagY;
+    if (x === undefined || y === undefined || deps.tiles().get(simulationTileKey(x, y))?.muster?.ownerId !== player.id) return false;
+    regiment.status = "MARCHING";
+    regiment.targetX = x;
+    regiment.targetY = y;
+    regiment.departedAt = departedAt;
+    regiment.arrivesAt = departedAt + regimentMarchMs(regiment.homeX, regiment.homeY, x, y);
+    return true;
+  };
+
   const handleTrainCommand = (command: CommandEnvelope): void => {
     const actor = actorFor(command);
     if (!actor) return;
@@ -182,7 +207,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       homeY: payload.y,
       size: REGIMENT_SIZE,
       status: "TRAINING",
-      readyAt: regimentQueueEnd(here, now) + REGIMENT_TRAIN_MS
+      readyAt: regimentQueueEnd(here, now) + REGIMENT_TRAIN_MS,
+      ...forFlagFields(actor.id, parseForFlag(command.payloadJson))
     };
     actor.regiments = [...(actor.regiments ?? []), regiment];
     deps.emitPlayerStateUpdate(command);
@@ -283,8 +309,11 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         continue;
       }
       if (regiment.status === "TRAINING" && (regiment.readyAt ?? 0) <= nowMs) {
+        const readyAt = regiment.readyAt ?? nowMs;
         regiment.status = "STATIONED";
         delete regiment.readyAt;
+        // Ordered from a flag: it sets off when it was ready, not at this tick.
+        marchToOrderedFlag(player, regiment, readyAt);
         changed = true;
       }
       kept.push(regiment);

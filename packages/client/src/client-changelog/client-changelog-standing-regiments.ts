@@ -42,6 +42,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag of regiments can't be disbanded while its attack is being fought",
     "A defending regiment moved onto a flag mid-battle still takes its losses",
     "A regiment no longer comes back twice after a server restart",
+    "A regiment that takes open land loses only the tile's cost, not the whole regiment; the rest stays on the flag",
+    "Train Regiment on a flag: the regiment marches to that flag by itself once trained, and the flag says it's coming",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"

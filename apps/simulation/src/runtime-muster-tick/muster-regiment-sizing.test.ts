@@ -12,6 +12,7 @@ afterAll(() => vi.unstubAllEnvs());
 
 const { SimulationRuntime } = await import("../runtime/runtime.js");
 const { makePlayer } = await import("./muster-march-test-support.js");
+const { COMBAT_LOCK_MS } = await import("@border-empires/shared");
 
 const BASE = 60;
 /** What a won attack on a frontier tile spends of its FRONTIER_ATTACK_MUSTER_COST commitment; a whole regiment spends more. */
@@ -26,14 +27,14 @@ const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId
 
 // player-1 holds one flag tile; player-2's land lies east of it, with a city 3 tiles in when `townAt` is set.
 // `frontier`: player-2's land next to the flag is frontier, not garrisoned.
-const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean } = {}) => {
+const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; now?: () => number } = {}) => {
   const frontier = options.frontier === true;
   const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true)];
   const regiments = Array.from({ length: options.rivalRegiments ?? 0 }, (_, i) => ({
     id: `r-${i}`, unitId: "LEVY", size: 100, status: "STATIONED", homeX: 14 + BASE, homeY: 10 + BASE
   }));
   return new SimulationRuntime({
-    now: () => 1_000,
+    now: options.now ?? (() => 1_000),
     initialPlayers: new Map([
       ["player-1", { ...makePlayer("player-1"), isAi: options.isAi ?? false, points: 10_000, mods: { attack: 1, defense: 1, income: 1, vision: 20 } }],
       ["player-2", { ...makePlayer("player-2"), isAi: false, ...(regiments.length ? { regiments } : {}) }]
@@ -48,16 +49,19 @@ const lockCosts = (runtime: InstanceType<typeof SimulationRuntime>): number[] =>
     const resolution = JSON.parse(lock.combatResolutionJson ?? "{}") as { regimentBattle?: { attackerStart: number }; result?: { manpowerDelta: number } };
     return resolution.regimentBattle?.attackerStart ?? -(resolution.result?.manpowerDelta ?? 0);
   });
+/** The tile's own cost: what a regiment at open land loses (owner 2026-12-26). */
+const OPEN_LAND_COST = 60;
 const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
   const tile = runtime.exportState().tiles.find((entry) => entry.x === 10 + BASE && entry.y === 10 + BASE);
   return tile?.musterJson ? JSON.parse(tile.musterJson) : undefined;
 };
 
 describe("regiment-sized flag attacks", () => {
-  it("sends one regiment at land no regiment guards", () => {
+  it("sends one regiment at land no regiment guards, which loses only the tile's own cost", () => {
+    // Owner 2026-12-26: "Open land costs a whole regiment doesn't sound good".
     const runtime = world(800);
     runtime.tickMuster(1_000);
-    expect(lockCosts(runtime)).toEqual([100]);
+    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
   });
 
   it("sends 2 regiments per defending unit at guarded land on Normal effort, the militia counting as one", () => {
@@ -78,7 +82,7 @@ describe("regiment-sized flag attacks", () => {
   it("sends a worn regiment as one regiment, at the strength it has", () => {
     const runtime = world(85, { flagExtra: { regiments: [worn("a", 85)] } });
     runtime.tickMuster(1_000);
-    expect(lockCosts(runtime)).toEqual([85]);
+    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
   });
 
   it("sends worn regiments as whole ones at guarded land", () => {
@@ -170,11 +174,29 @@ describe("a player's own attack with regiments on", () => {
     const runtime = world(100, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100)] } });
     const rejected = attack(runtime, { commitManpower: 60 });
     await Promise.resolve();
-    expect(lockCosts(runtime)).toEqual([100]);
+    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
     runtime.submitCommand({ commandId: "disband", sessionId: "session-1", playerId: "player-1", clientSeq: 2, issuedAt: 1_000, type: "CLEAR_MUSTER", payloadJson: JSON.stringify({ x: 10 + BASE, y: 10 + BASE }) });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(rejected).toContainEqual(expect.objectContaining({ code: "MUSTER_IN_FIGHT" }));
     expect(musterAt(runtime)?.regiments).toEqual([worn("a", 100)]);
+  });
+
+  // A won attack; a lost one also loses the tile it was launched from (resolveLostOrigin), flag and all.
+  it("leaves the rest of a regiment on the flag after taking open land", async () => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    let now = 1_000;
+    try {
+      const runtime = world(100, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100)] }, now: () => now });
+      attack(runtime, { commitManpower: 60 });
+      await Promise.resolve();
+      now += COMBAT_LOCK_MS + 100;
+      vi.advanceTimersByTime(COMBAT_LOCK_MS + 100);
+      expect(musterAt(runtime)).toMatchObject({ amount: 100 - OPEN_LAND_COST, regiments: [{ id: "a", size: 100 - OPEN_LAND_COST }] });
+    } finally {
+      randomSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("sends a worn regiment at its own strength", async () => {
@@ -182,7 +204,7 @@ describe("a player's own attack with regiments on", () => {
     const rejected = attack(runtime, { commitManpower: 60 });
     await Promise.resolve();
     expect(rejected).toEqual([]);
-    expect(lockCosts(runtime)).toEqual([85]);
+    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
   });
 });
 
