@@ -249,10 +249,19 @@ func refresh_hud() -> void:
 	host.hud.set_rivals(rivals.slice(0, 4))
 
 
-## A tap on the map: a new selection, where select() also repaints the panel.
+## The player picked this tile, on the map or by a link to it: a new selection,
+## where select() also repaints the panel.
 func tap(index: int) -> void:
 	orders.more.flag_menu.tapped()
 	select(index)
+
+
+## A side panel's row picked this tile. The panel's buttons act on
+## host.selected, so it moves too: Disband must hit the flag on show.
+func focus(index: int) -> void:
+	host.selected = index
+	host.terrain.set_selected_tile(index % world.width, index / world.width)
+	tap(index)
 
 
 func select(index: int) -> void:

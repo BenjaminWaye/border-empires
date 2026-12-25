@@ -284,7 +284,7 @@ func focus_tile(x: int, y: int) -> void:
 		return
 	var index := session.world.index_of(posmod(x, session.world.width), posmod(y, session.world.height))
 	game.fly_to(index)
-	game.select(index)
+	game.focus(index)
 	host.refresh()
 
 
