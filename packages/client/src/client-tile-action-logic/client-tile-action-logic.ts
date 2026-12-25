@@ -1225,7 +1225,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
     if (tile.town?.populationTier !== "SETTLEMENT" && tile.afc?.ownerId !== tile.ownerId) out.push({ id: "abandon_territory", label: "Abandon Territory", detail: deps.buildDetailTextForAction("abandon_territory", tile) });
     return out;
   }
-  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false)))] : []), ...buildMusterActions(tile, state), ...crystalCoreActions(), createMountainAction()];
+  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false))), ...(state.activeRevealTargets.includes(tile.ownerId) ? [revealEmpireAction(true, true, true)] : [])] : []), ...buildMusterActions(tile, state), ...crystalCoreActions(), createMountainAction()];
   if (tile.ownerId === "barbarian") {
     const previewDetail = deps.attackPreviewDetailForTarget(tile);
     const previewPending = deps.attackPreviewPendingForTarget(tile);
@@ -1286,7 +1286,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
     }
     const revealActive = state.activeRevealTargets.includes(tile.ownerId);
     // Insurgents are not a House; the server refuses to reveal them.
-    if (!isBarbarianOwner) out.push(revealEmpireAction(revealActive, hasRevealCapability(state), state.activeRevealTargets.length > 0));
+    if (!isBarbarianOwner) out.push(revealEmpireAction(revealActive, hasRevealCapability(state), state.activeRevealTargets.length > 0, Boolean(activeTruce)));
     const obsCooldownForOther = ownTowerReadyInMs(state, tile, Date.now());
     const revealStatsCooldown = Math.max(obsCooldownForOther, deps.abilityCooldownRemainingMs("reveal_empire_stats"));
     out.push({

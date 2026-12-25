@@ -4,7 +4,13 @@ import { parseRevealPayload } from "../runtime-command-parsers.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { VisibilityCoverageTracker, VisibilityTransitionCallbacks } from "../visibility-coverage-cache.js";
 
+/** Shortest gap between two reveals by one player: each sends every tile the House owns (up to about 1 MB). Cancelling is never held back. */
+export const EMPIRE_REVEAL_MIN_GAP_MS = 2_000;
+/** When each player last started a reveal. Keyed by the live player object, so it never outgrows the player list. */
+const lastRevealAt = new WeakMap<DomainPlayer, number>();
+
 export type EmpireRevealCommandContext = {
+  now: () => number;
   players: ReadonlyMap<string, DomainPlayer>;
   visibilityCoverage: Pick<VisibilityCoverageTracker, "setEmpireReveal">;
   visionTransitionCallbacks: VisibilityTransitionCallbacks;
@@ -35,6 +41,9 @@ export const handleRevealEmpireCommand = (context: EmpireRevealCommandContext, c
     if (targetId.startsWith("barbarian-") || !context.players.has(targetId) || isAlliedOrTruced(actor, targetId)) {
       return reject("REVEAL_EMPIRE_INVALID", "target empire not found or not hostile");
     }
+    const now = context.now();
+    if (now - (lastRevealAt.get(actor) ?? -Infinity) < EMPIRE_REVEAL_MIN_GAP_MS) return reject("REVEAL_EMPIRE_INVALID", "wait a moment before revealing another");
+    lastRevealAt.set(actor, now);
   }
   if (held) context.visibilityCoverage.setEmpireReveal(actor.id, held, false, context.visionTransitionCallbacks);
   if (cancelling) delete actor.revealedEmpireId;

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { DomainTileState } from "@border-empires/game-domain";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
+import { EMPIRE_REVEAL_MIN_GAP_MS } from "./empire-reveal-command.js";
 import { applySimulationEventsToRecoveredState } from "../event-recovery/event-recovery.js";
+import { shouldPersistEvent } from "../simulation-persistence-queue/simulation-persistence-queue.js";
 import { buildPlayerSubscriptionSnapshot } from "../player-snapshot/player-snapshot.js";
 
 // Regression: REVEAL_EMPIRE only recorded its target. Nothing in the vision code read it, so the caster saw no new tile.
@@ -11,9 +13,9 @@ const land = (x: number, y: number, ownerId?: string, ownershipState: DomainTile
 
 const TILES = [land(10, 10, "me"), land(100, 100, "rival"), land(101, 100, "rival", "FRONTIER"), land(102, 100), land(200, 100, "other"), land(250, 100, "barbarian-1")];
 
-const boot = (initialState: ConstructorParameters<typeof SimulationRuntime>[0] extends infer O ? NonNullable<O extends { initialState?: infer S } ? S : never> : never) =>
+const boot = (initialState: ConstructorParameters<typeof SimulationRuntime>[0] extends infer O ? NonNullable<O extends { initialState?: infer S } ? S : never> : never, now = () => 1_000) =>
   new SimulationRuntime({
-    now: () => 1_000,
+    now,
     initialPlayers: new Map([
       ["me", buildPlayer("me", { techIds: new Set(["beacon-towers"]) })],
       ...["rival", "other", "barbarian-1"].map((id) => [id, buildPlayer(id)] as const)
@@ -23,7 +25,8 @@ const boot = (initialState: ConstructorParameters<typeof SimulationRuntime>[0] e
   });
 
 const harness = () => {
-  const runtime = boot({ tiles: TILES as never, activeLocks: [] });
+  const clock = { now: 1_000 };
+  const runtime = boot({ tiles: TILES as never, activeLocks: [] }, () => clock.now);
   const events = collectEvents(runtime);
   let seq = 0;
   const send = async (type: string, payload: object, playerId = "me") => {
@@ -31,7 +34,9 @@ const harness = () => {
     runtime.submitCommand({ commandId: `c${seq}`, sessionId: "s", playerId, clientSeq: type.startsWith("SYNC") ? 0 : seq, issuedAt: 1_000, type: type as never, payloadJson: JSON.stringify(payload) });
     await Promise.resolve();
   };
-  return { runtime, events, send, reveal: (targetPlayerId: string) => send("REVEAL_EMPIRE", { targetPlayerId }) };
+  const revealNow = (targetPlayerId: string) => send("REVEAL_EMPIRE", { targetPlayerId });
+  const reveal = (targetPlayerId: string) => { clock.now += EMPIRE_REVEAL_MIN_GAP_MS; return revealNow(targetPlayerId); };
+  return { runtime, events, send, reveal, revealNow };
 };
 const sees = (runtime: SimulationRuntime, key: string, viewer = "me") =>
   runtime.exportVisibleStateForPlayer(viewer).tiles.some((tile) => `${tile.x},${tile.y}` === key);
@@ -92,12 +97,35 @@ describe("Reveal Empire", () => {
     expect(sees(runtime, "100,100")).toBe(false);
   });
 
+  // Each reveal sends the whole empire, so a script alternating the free toggle could keep the server busy.
+  it("holds back rapid reveals but never a cancel", async () => {
+    const { runtime, events, reveal, revealNow } = harness();
+    await reveal("rival");
+    await revealNow("other");
+    expect(events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", message: "wait a moment before revealing another" }));
+    expect([sees(runtime, "100,100"), sees(runtime, "200,100")]).toEqual([true, false]);
+    await revealNow("rival");
+    expect(sees(runtime, "100,100")).toBe(false);
+  });
+
+  it("replays a switch and a cancel saved after the snapshot", async () => {
+    const { runtime, events, reveal } = harness();
+    await reveal("rival");
+    const before = runtime.exportSnapshotSections().initialState;
+    const mark = events.length;
+    const recover = () => boot(applySimulationEventsToRecoveredState(structuredClone(before), events.slice(mark).filter(shouldPersistEvent)) as never);
+    await reveal("other");
+    expect([sees(recover(), "100,100"), sees(recover(), "200,100")]).toEqual([false, true]);
+    await reveal("other");
+    expect([sees(recover(), "100,100"), sees(recover(), "200,100")]).toEqual([false, false]);
+  });
+
   it("survives a restart, from the snapshot or from events after it, and stays private", async () => {
     const { runtime, events, reveal } = harness();
     const before = runtime.exportSnapshotSections().initialState;
     await reveal("rival");
     const fromSnapshot = boot(runtime.exportSnapshotSections().initialState);
-    const fromEvents = boot(applySimulationEventsToRecoveredState(before, events) as never);
+    const fromEvents = boot(applySimulationEventsToRecoveredState(before, events.filter(shouldPersistEvent)) as never);
     for (const rebooted of [fromSnapshot, fromEvents]) {
       expect([sees(rebooted, "100,100"), sees(rebooted, "101,100")]).toEqual([true, true]);
       replaceTile(rebooted, land(100, 100));

@@ -10,6 +10,6 @@ export const REVEAL_EMPIRE_LAND_ENTRY: ClientChangelogEntry = {
     "It shows their land up to the border, not what they can see beyond it",
     "Reveal another empire to switch to it. You no longer have to cancel the first one",
     "Your revealed empire is kept when you reload the game",
-    "You can always cancel, even after a truce. Insurgents cannot be revealed"
+    "You can always cancel, even during a truce or alliance. Insurgents cannot be revealed"
   ]
 };
