@@ -52,6 +52,7 @@ import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
 import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
 import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
+import { WORLDBREAKER_CLEAR_VIEW_ENTRY } from "./client-changelog-worldbreaker-clear-view.js";
 import { WORLDBREAKER_CRATER_SEASON_ENTRY } from "./client-changelog-worldbreaker-crater-season.js";
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
@@ -151,5 +152,6 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CHROME_VANGUARD_WITHDRAWN_ENTRY,
   COURT_REWORK_ENTRY,
   WORLDBREAKER_CRATER_SEASON_ENTRY,
+  WORLDBREAKER_CLEAR_VIEW_ENTRY,
   MANIFEST_COMMISSION_INSTANT_ENTRY,
 ];

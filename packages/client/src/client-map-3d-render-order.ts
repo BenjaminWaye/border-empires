@@ -9,9 +9,20 @@
 export const RENDER_ORDER = {
   ownershipSettled: 6,
   ownershipFrontier: 7,
+  // Burnt ground and Worldbreaker craters (client-map-3d-scorch-marks.ts): the
+  // ground itself is gone, so they cover the owner tint instead of showing
+  // through it as a purple smear. Under rivers and both fog layers.
+  scorchMarks: 7.05,
+  // What is happening on a tile right now stays readable on burnt ground too:
+  // settling, a running claim, weak borders, an attack, a siphon.
+  settle: 7.08,
   // A running claim's plate (client-map-3d-frontier-claim-plate.ts): at the
   // tint's own height, so it needs its own slot to draw over the frontier tint every frame.
   frontierClaimPlate: 7.1,
+  defensibility: 7.15,
+  attack: 7.2,
+  /** Siphon halo; its core draws at +0.01. */
+  siphonDrain: 7.25,
   // Wet river bank over the ownership fill, under the water (river-bank-strip).
   riverBank: 7.5,
   riverWater: 8,

@@ -2,6 +2,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { createRetiredProspectCluesLookup } from "../client-prospect-clue/client-prospect-clue.js";
 import { playerCosmeticsRevision } from "../client-cosmetics/client-cosmetics.js";
 import { activeFrontierAttackClaimTargetKeys } from "../client-map-3d-frontier-claim-plates.js";
+import { craterForestKey } from "../client-scorch-marks/crater-forest.js";
 import { serverReachKey } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { diplomacyOverlayKey } from "../client-diplomacy-overlay/client-diplomacy-overlay.js";
 import { DEFAULT_INCURSION_BREACH_STYLE, incursionBreachStyle } from "../client-reach-incursion/client-incursion-breach-style.js";
@@ -45,6 +46,8 @@ export type Map3DRebuildTriggers = {
   postAlliesKey?: string;
   // Chunk merges fill previously unknown border/fort neighbors without a tile revision.
   postChunkCount?: number;
+  // A new Worldbreaker crater clears its trees (crater-forest.ts).
+  craterForestKey?: string;
 };
 
 export const EMPTY_MAP_3D_REBUILD_TRIGGERS: Map3DRebuildTriggers = { crystalTargetingActive: false, frontierAttackClaimKeys: "", reachKey: "", incursionBreachStyle: DEFAULT_INCURSION_BREACH_STYLE, aetherProtectionKey: "", retiredProspectCluesKey: "", diplomacyOverlayKey: "" };
@@ -106,7 +109,7 @@ const dormantFortsKey = (dormant: ClientState["dormantStructures"]): string =>
   dormant.filter((entry) => entry.key.endsWith(":fort")).map((entry) => entry.key).sort().join(";");
 
 export const captureMap3DRebuildTriggers = (
-  state: Pick<ClientState, "playerCosmetics" | "crystalTargeting" | "capture" | "outgoingMusterAttacksByTile" | "tiles" | "incomingAttacksByTile" | "me" | "serverReach" | "serverReachRevision" | "techIds" | "techCatalog" | "showDiplomacyOverlay" | "showResourceOverlay" | "allies" | "activeTruces" | "dormantStructures"> & { relicMapHintsRevision?: number } & AetherProtectionTriggerState,
+  state: Pick<ClientState, "playerCosmetics" | "crystalTargeting" | "capture" | "outgoingMusterAttacksByTile" | "tiles" | "incomingAttacksByTile" | "me" | "serverReach" | "serverReachRevision" | "techIds" | "techCatalog" | "showDiplomacyOverlay" | "showResourceOverlay" | "allies" | "activeTruces" | "dormantStructures" | "scorchMarks"> & { relicMapHintsRevision?: number } & AetherProtectionTriggerState,
   keyFor: (x: number, y: number) => string,
   reach3DActive: boolean
 ): Map3DRebuildTriggers => ({
@@ -121,7 +124,8 @@ export const captureMap3DRebuildTriggers = (
   cosmeticsRevision: playerCosmeticsRevision(state),
   dormantFortsKey: dormantFortsKey(state.dormantStructures),
   postAlliesKey: [...state.allies].sort().join(","),
-  postChunkCount: state.chunkFullCount ?? 0
+  postChunkCount: state.chunkFullCount ?? 0,
+  craterForestKey: craterForestKey(state)
 });
 
 export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Map3DRebuildTriggers): boolean =>
@@ -136,4 +140,5 @@ export const map3DRebuildTriggersChanged = (built: Map3DRebuildTriggers, now: Ma
   (built.cosmeticsRevision ?? 0) !== (now.cosmeticsRevision ?? 0) ||
   (built.dormantFortsKey ?? "") !== (now.dormantFortsKey ?? "") ||
   (built.postAlliesKey ?? "") !== (now.postAlliesKey ?? "") ||
-  (built.postChunkCount ?? 0) !== (now.postChunkCount ?? 0);
+  (built.postChunkCount ?? 0) !== (now.postChunkCount ?? 0) ||
+  (built.craterForestKey ?? "") !== (now.craterForestKey ?? "");
