@@ -30,4 +30,11 @@ describe("observatoryOverviewLines", () => {
     expect(lines.some((line) => line.includes("out of shots") && line.includes("not protecting"))).toBe(true);
     expect(lines.some((line) => line.startsWith("Shots: 0 of 3 left · next back in 23h."))).toBe(true);
   });
+
+  it("warns that a shot opens the tower to hijack only when it is the last one", () => {
+    const warned = (used: number, suppressedUntil?: number): boolean =>
+      observatoryOverviewLines(towerTile("me", { shotsUsedAt: Array.from({ length: used }, () => NOW), ...(suppressedUntil ? { suppressedUntil } : {}) }), deps()).some((line) => line.includes("opens it to hijack"));
+    expect([0, 1, 2, 3].map((used) => warned(used))).toEqual([false, false, true, false]);
+    expect(warned(2, NOW + 60_000)).toBe(false); // suppressed: can't fire, and already open to hijack
+  });
 });
