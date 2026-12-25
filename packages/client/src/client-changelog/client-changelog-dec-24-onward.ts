@@ -1,0 +1,8 @@
+import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
+import { SWORN_HOUSES_MAY_FIGHT_ENTRY } from "./client-changelog-sworn-houses-may-fight.js";
+
+/** Entries from 2026-12-24 on, oldest first (kept out of client-changelog-data.ts for its line limit). */
+export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [MARCH_APPROVAL_ENTRY, SWORN_HOUSES_MAY_FIGHT_ENTRY  CAPTURED_BEACON_REACH_ENTRY,
+];

@@ -84,6 +84,8 @@ export type DomainPlayer = {
   wonderTechGoldDiscount?: number;
   relicDevelopmentBonus?: number;
   wonderLastFreeRushBuyAt?: number;
+  /** The House this player holds Reveal Empire on: all its land is in their sight until they cancel. */
+  revealedEmpireId?: string;
   // Galactic meta-layer v0 (docs/galactic-campaign-design.md §5, §12): a
   // simplified stand-in for the full Wonder system, which needs a persistent
   // Production economy, supersession, and Influence/Senate that don't exist

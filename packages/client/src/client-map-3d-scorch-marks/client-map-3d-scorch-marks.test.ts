@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Group, InstancedMesh } from "three";
 import { SCORCH_MARK_LIFETIME_MS, type ScorchMark } from "@border-empires/shared";
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import { CRATER_DECAL_TILES, MAX_SCORCH_DECALS, createScorchMarkLayer3D } from "./client-map-3d-scorch-marks.js";
 
 const NOW = 5 * SCORCH_MARK_LIFETIME_MS;
@@ -34,6 +35,19 @@ describe("3D scorch mark decals", () => {
     expect([e[16 + 12], e[16 + 14]]).toEqual([5, 5]);
     expect(Math.hypot(e[16]!, e[16 + 2]!)).toBeCloseTo(CRATER_DECAL_TILES, 5);
     expect(CRATER_DECAL_TILES).toBeGreaterThan(3);
+  });
+
+  // Owner, 2026-12-25: the crater drew under the territory tint, so it showed as a pale purple smear.
+  it("covers the owner tint but stays under rivers and fog", () => {
+    const mesh = createScorchMarkLayer3D(new Group()).group.children[0] as InstancedMesh;
+    expect(mesh.renderOrder).toBeGreaterThan(RENDER_ORDER.ownershipSettled);
+    expect(mesh.renderOrder).toBeGreaterThan(RENDER_ORDER.ownershipFrontier);
+    // An attack, claim or settle on burnt ground must still show.
+    for (const live of [RENDER_ORDER.settle, RENDER_ORDER.frontierClaimPlate, RENDER_ORDER.defensibility, RENDER_ORDER.attack, RENDER_ORDER.siphonDrain]) {
+      expect(mesh.renderOrder).toBeLessThan(live);
+    }
+    expect(mesh.renderOrder).toBeLessThan(RENDER_ORDER.riverWater);
+    expect(mesh.renderOrder).toBeLessThan(RENDER_ORDER.fogDarkenSettled);
   });
 
   it("never exceeds its instance budget", () => {

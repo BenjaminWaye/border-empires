@@ -40,6 +40,7 @@ export type RuntimeState = {
     redeploys?: number;
     autoSettle?: AutoSettlePrefs;
     wonderLastFreeRushBuyAt?: number;
+    revealedEmpireId?: string;
     wonderTechGoldDiscount?: number;
     eventLog?: PlayerEventLogEntry[];
     strategicResources: Partial<Record<StrategicResourceKey, number>>;

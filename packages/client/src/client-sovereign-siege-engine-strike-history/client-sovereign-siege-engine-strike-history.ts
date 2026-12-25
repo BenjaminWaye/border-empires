@@ -11,6 +11,8 @@ export type SovereignSiegeEngineStrikeHistoryRecord = {
   populationTier: string;
   populationLost: number;
   targetOwnerName: string;
+  /** Absent on strikes logged before it was recorded. */
+  townDestroyed?: boolean;
 };
 
 // Matches SOVEREIGN_SIEGE_ENGINE_STRIKE_HISTORY_WINDOW_MS in the gateway's
@@ -42,7 +44,7 @@ export const fetchSovereignSiegeEngineStrikeHistory = async (wsUrl: string): Pro
 export const strikeRecordText = (record: SovereignSiegeEngineStrikeHistoryRecord): string =>
   !record.townName && record.populationLost <= 0
     ? `${record.casterName} fired a Worldbreaker Shot at (${record.targetX}, ${record.targetY}).`
-    : `${record.casterName} struck ${record.targetOwnerName}'s ${record.townName || "city"} with the Worldbreaker Shot — ${Math.round(record.populationLost).toLocaleString()} lives lost.`;
+    : `${record.casterName} ${record.townDestroyed ? "wiped" : "struck"} ${record.targetOwnerName}'s ${record.townName || "city"} ${record.townDestroyed ? "off the map " : ""}with the Worldbreaker Shot — ${Math.round(record.populationLost).toLocaleString()} lives lost.`;
 
 // Renders a persisted strike record as an Activity Feed card, reusing the
 // existing feedHtml() renderer for the "World Events" history section

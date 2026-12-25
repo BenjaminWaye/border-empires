@@ -1,3 +1,4 @@
+import { RENDER_ORDER } from "./client-map-3d-render-order.js";
 import {
   BoxGeometry,
   Color,
@@ -57,7 +58,7 @@ export const createAttackOverlay = (scene: Scene, maxTiles: number): AttackOverl
   for (const m of [plateMesh, barAMesh, barBMesh]) {
     m.frustumCulled = false;
     m.count = 0;
-    m.renderOrder = 6;
+    m.renderOrder = RENDER_ORDER.attack;
   }
   scene.add(plateMesh, barAMesh, barBMesh);
 

@@ -96,6 +96,7 @@ export const RECONNECT_PASSTHROUGH_FIELDS = {
   // A knocked-out House logging in: without it the client waited for chunks that never come ("Map sync stalled").
   landless: presentField("landless"),
   landlessCause: presentField("landlessCause"),
+  activeRevealTargets: presentField("activeRevealTargets"),
   relicMapHints: presentField("relicMapHints"),
   guideTownLead: presentField("guideTownLead"),
   guideCampLead: presentField("guideCampLead"),

@@ -1,3 +1,6 @@
+import { isForestTileWithAfcLandingHold, type AfcJoinDropState } from "./client-afc-join-drop/client-afc-join-drop-state.js";
+import { isTropicalForestLatitude } from "./client-constants.js";
+import { craterClearsForestAt, type CraterForestState } from "./client-scorch-marks/crater-forest.js";
 import type { PostNeighborhood } from "./client-garrison-post/post-neighborhood.js";
 import { postFor, type SummitAt } from "./client-garrison-post/post.js";
 import { LAYOUTS, tileHash } from "./client-map-3d-forest.js";
@@ -31,5 +34,19 @@ export const forestTreeKeepSlot = (
     const tree = layout[slot];
     if (!tree || standing?.(slot) === false) return false;
     return Math.hypot(tree.ox - post.localX, tree.oz - post.localZ) > 0.19;
+  };
+};
+
+/** The forest on a tile: whether its terrain is forest, whether those trees still stand (a crater swallows them), and their species. */
+export const forestOnTile = (
+  state: CraterForestState & { readonly afcJoinDrop: AfcJoinDropState },
+  wx: number,
+  wy: number
+): { readonly forestTile: boolean; readonly standingForest: boolean; readonly tropicalForestTile: boolean } => {
+  const forestTile = isForestTileWithAfcLandingHold(state.afcJoinDrop, wx, wy);
+  return {
+    forestTile,
+    standingForest: forestTile && !craterClearsForestAt(state, wx, wy),
+    tropicalForestTile: forestTile && isTropicalForestLatitude(wy)
   };
 };

@@ -1,3 +1,4 @@
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import { DoubleSide, Group, Mesh, MeshBasicMaterial } from "three";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { toroidDelta } from "../client-map-3d-pointer-pick.js";
@@ -74,7 +75,7 @@ export const createSiphonDrainOverlay = (parent: Group, ground: SiphonDrainGroun
     const mesh = new Mesh(writer.geometry, material);
     mesh.name = layer === 0 ? "siphon-drain-halo" : "siphon-drain-core";
     mesh.frustumCulled = false;
-    mesh.renderOrder = 6 + layer; // with the attack plate: above the ground tint, below floating badges
+    mesh.renderOrder = RENDER_ORDER.siphonDrain + layer * 0.01; // above the ground tint, below floating badges
     group.add(mesh);
   });
 
