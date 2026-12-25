@@ -9,7 +9,7 @@ import {
   NEARBY_WAR_RADIUS,
   POPULATION_GROWTH_BASE_RATE,
   incubationEngineGrowthMultiplier,
-  SETTLEMENT_GROWTH_RATE_MULT,
+  townSizeGrowthRateMult,
   type DomainTileState
 } from "@border-empires/game-domain";
 import { buildFedTownKeys, hasSupportedStructure } from "./player-update-economy/player-update-economy.js";
@@ -71,6 +71,7 @@ export function tickPopulationGrowth(input: {
   townsSkippedCaptureShock: number;
   townsSkippedUnfed: number;
   townsSkippedLogisticCap: number;
+  townsSkippedWorldbreaker: number;
   playersSkippedNoFedTowns: number;
   playerDiag: Map<string, { grown: number; stalledFood: number; war: number; shock: number; unfed: number; logisticCap: number; totalTowns: number }>;
 } {
@@ -90,6 +91,7 @@ export function tickPopulationGrowth(input: {
   let townsSkippedCaptureShock = 0;
   let townsSkippedUnfed = 0;
   let townsSkippedLogisticCap = 0;
+  let townsSkippedWorldbreaker = 0;
   let playersSkippedNoFedTowns = 0;
   const playerDiag = new Map<string, { grown: number; stalledFood: number; war: number; shock: number; unfed: number; logisticCap: number; totalTowns: number }>();
   const attackCoords: number[] = [];
@@ -212,6 +214,11 @@ export function tickPopulationGrowth(input: {
         biotaShifted = true;
         recordTileDelta(tileKey, { ...tile, town });
       }
+      // Hit by a Worldbreaker Shot: never grows again this season (worldbreaker-blast.ts).
+      if (town.growthEndedByWorldbreaker) {
+        townsSkippedWorldbreaker += 1;
+        continue;
+      }
       if (typeof town.captureShockUntil === "number" && town.captureShockUntil > input.nowMs) {
         pDiag.shock += 1;
         townsSkippedCaptureShock += 1;
@@ -271,7 +278,7 @@ export function tickPopulationGrowth(input: {
       const firstThreeMult = firstThreeKeys.has(tileKey) ? firstThreePopMult : 1;
       const hasLongPeace = !town.nearbyWarLastAt || input.nowMs - town.nearbyWarLastAt >= LONG_PEACE_MS;
       const longPeaceMult = hasLongPeace ? LONG_PEACE_GROWTH_MULT : 1;
-      const settlementRateMult = town.populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : 1;
+      const sizeRateMult = townSizeGrowthRateMult(town.populationTier, town.population);
       const lastTick = input.townLastGrowthTickAtByKey.get(tileKey) ?? input.nowMs;
       const elapsedMinutes = (input.nowMs - lastTick) / 60_000;
       if (elapsedMinutes <= 0) {
@@ -282,7 +289,7 @@ export function tickPopulationGrowth(input: {
       const growthPerMinute =
         town.population *
         POPULATION_GROWTH_BASE_RATE *
-        settlementRateMult *
+        sizeRateMult *
         incubationEngineGrowthMult *
         firstThreeMult *
         longPeaceMult *
@@ -335,6 +342,7 @@ export function tickPopulationGrowth(input: {
     townsSkippedCaptureShock,
     townsSkippedUnfed,
     townsSkippedLogisticCap,
+    townsSkippedWorldbreaker,
     playersSkippedNoFedTowns,
     playerDiag
   };

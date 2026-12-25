@@ -34,7 +34,6 @@ export const TILE_OVERLAY_WIRE_FIELDS = [
   { key: "siegeBattery", camel: "siegeBatteryJson", snake: "siege_battery_json" },
   { key: "economicStructure", camel: "economicStructureJson", snake: "economic_structure_json" },
   { key: "sabotage", camel: "sabotageJson", snake: "sabotage_json" },
-  { key: "watchtower", camel: "watchtowerJson", snake: "watchtower_json" },
   { key: "waystation", camel: "waystationJson", snake: "waystation_json" },
   { key: "muster", camel: "musterJson", snake: "muster_json" },
   { key: "afc", camel: "afcJson", snake: "afc_json" }

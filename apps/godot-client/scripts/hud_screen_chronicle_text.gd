@@ -117,7 +117,7 @@ func tone(card: Dictionary) -> String:
 			return "loss" if took else "hold"
 		"SIEGE":
 			return "loss" if String(card.get("outcome", "")) == "FELL" else "hold"
-		"TOWN_CAPTURED", "DOCK_CAPTURED", "MUSTER_CAPTURED":
+		"TOWN_CAPTURED", "DOCK_CAPTURED", "MUSTER_CAPTURED", "TOWN_UPGRADED":
 			return "gain"
 		"TOWN_LOST", "DOCK_LOST", "MUSTER_LOST":
 			return "loss"
@@ -185,6 +185,7 @@ func text(card: Dictionary, now: float) -> String:
 		"TERRITORY_FLIP_GROUP": return _territory(card, other)
 		"WAYSTATION_ACTIVATED": return _waystation(card)
 		"TOWN_CAPTURED", "TOWN_LOST": return _town(card, other)
+		"TOWN_UPGRADED": return "%s upgraded to %s · %d coin" % [String(card.get("townName", "Your town")), HudScreenTownText.tier_label(String(card.get("townTier", ""))), _n(card.get("goldCost"))]
 		"DOCK_CAPTURED": return "Captured a Dock%s" % (" from " + other if other != "" else "")
 		"DOCK_LOST": return "Lost your Dock%s" % (" to " + other if other != "" else "")
 		"MUSTER_LOST": return "Lost muster flag%s · −%d manpower" % [" to " + other if other != "" else "", _n(card.get("amount"))]
@@ -342,7 +343,7 @@ func _siege(card: Dictionary) -> String:
 
 func _scout(card: Dictionary) -> String:
 	var parts: Array = []
-	for pair: Array in [["towns", "town"], ["docks", "dock"], ["waystations", "waystation"], ["watchtowers", "watchtower"]]:
+	for pair: Array in [["towns", "town"], ["docks", "dock"], ["waystations", "waystation"]]:
 		if _n(card.get(pair[0])) > 0:
 			parts.append(plural(_n(card.get(pair[0])), pair[1]))
 	var sighted: Array = HudScreenBase.as_array(card.get("resourcesSighted"))
@@ -384,7 +385,11 @@ func _diplomacy(card: Dictionary, now: float) -> String:
 	var hours := _n(card.get("durationHours"))
 	var span := " · %dh" % hours if hours > 0 else ""
 	var ends := " · ends %s" % relative_day_time(float(card["endsAt"]), now) if card.get("endsAt") is float or card.get("endsAt") is int else ""
+	if event == "TRUCE_OFFERED":
+		var social := screen.session.social
+		span += SocialTruceOffers.open_left(card, me, HudScreenBase.as_array(social.get("truceRequests")) + HudScreenBase.as_array(social.get("outgoingTruceRequests")), now)
 	match event:
+		"TRUCE_OFFER_EXPIRED": return "Your truce offer to %s expired" % other if by_me else "%s's truce offer expired" % other
 		"TRUCE_OFFERED": return "You offered %s a truce%s" % [other, span] if by_me else "%s offered you a truce%s" % [other, span]
 		"TRUCE_DECLINED": return "You declined %s's truce offer" % other if by_me else "%s declined your truce offer" % other
 		"TRUCE_STARTED": return "%s with %s began%s%s" % ["Court armistice" if bool(card.get("court", false)) else "Truce", other, span, ends]

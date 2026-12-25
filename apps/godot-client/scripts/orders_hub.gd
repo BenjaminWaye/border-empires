@@ -25,6 +25,7 @@ var gate := OrdersAttackGate.new()
 var effort := OrdersEffort.new()
 var launch := OrdersLaunch.new()
 var battle_screen := OrdersBattleScreen.new()
+var results := OrdersMarchResults.new()
 
 
 func setup(live_game: LiveGame) -> void:
@@ -50,6 +51,9 @@ func setup(live_game: LiveGame) -> void:
 	select.setup(self)
 	for part: Object in [gate, effort, launch, battle_screen]:
 		part.setup(self)
+	add_child(results)
+	results.setup(session, state, battle.mark, func(text: String, title: String, tone: String) -> void:
+		hud.toast(text if text != "" else title, title if text != "" else "", tone))
 	# Connected after main.gd's own handler, so the tile is selected first.
 	rig.tile_tapped.connect(_on_tap)
 

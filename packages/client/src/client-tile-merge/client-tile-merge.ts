@@ -2,6 +2,7 @@ import { notifyRelicCapture } from "../client-relic-dialog/relic-capture-dialog.
 import { clearForestAroundAfcTile, clearForestOnTownOrDockTile, type FrontierDecayKind, type ProspectSignature } from "@border-empires/shared";
 import { keyForTile } from "../client-app-runtime-utils.js";
 import { noteCaptureHoldDeadline } from "../client-capture-hold/client-capture-hold.js";
+import { noteCaptureForCrestMoment } from "../client-crest-moments/client-crest-moments.js";
 import type { Tile } from "../client-types.js";
 
 /**
@@ -53,7 +54,6 @@ export type CommonTileFieldsUpdate = {
   razedWreck?: string | null | undefined;
   razedWreckUntil?: number | null | undefined;
   naturalWonder?: Tile["naturalWonder"];
-  watchtower?: Tile["watchtower"];
   waystation?: Tile["waystation"];
   town?: Tile["town"];
   fort?: Tile["fort"];
@@ -105,6 +105,10 @@ export const applyCommonTileFields = (
     if (typeof normalizedUpdate.captureHoldUntil === "number") merged.captureHoldUntil = normalizedUpdate.captureHoldUntil;
     else delete merged.captureHoldUntil;
     noteCaptureHoldDeadline(keyForTile(merged.x, merged.y), merged.captureHoldUntil);
+    // A new hold is a capture: the winner's gilded crest may blaze over the tile.
+    if (merged.captureHoldUntil !== undefined && merged.captureHoldUntil !== existing?.captureHoldUntil) {
+      noteCaptureForCrestMoment(merged.x, merged.y, merged.ownerId, merged.captureHoldUntil);
+    }
   }
   if ("warScarLevel" in normalizedUpdate) {
     if (typeof normalizedUpdate.warScarLevel === "number") merged.warScarLevel = normalizedUpdate.warScarLevel;
@@ -134,10 +138,6 @@ export const applyCommonTileFields = (
     else delete merged.naturalWonder;
   }
 
-  if ("watchtower" in normalizedUpdate) {
-    if (normalizedUpdate.watchtower) merged.watchtower = normalizedUpdate.watchtower;
-    else delete merged.watchtower;
-  }
 
   if ("waystation" in normalizedUpdate) {
     if (normalizedUpdate.waystation) merged.waystation = normalizedUpdate.waystation;

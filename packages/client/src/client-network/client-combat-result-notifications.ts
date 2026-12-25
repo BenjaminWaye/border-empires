@@ -111,8 +111,6 @@ export const notifyCombatResult = (
   );
   const silentExpandSuccess = Boolean(state.capture?.silent && msg.attackType === "EXPAND" && resultAlert.tone === "success");
   if (flagKey) recordMusterCombatReport(state, msg, flagKey, resultAlert);
-  // A march's strikes stay quiet below; its totals are announced once, when the march ends (client-march-summary.ts).
-  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
   // A flag fight that cost the tile it launched from interrupts like a manual one (2026-11-28 playtest): when it
   // was a defended fight, that is now its "Beaten back" marker (owner, 2026-12-04), else the card.
   // Only the flag's own auto-fire that kept its launch tile stays in the feed.
@@ -133,5 +131,8 @@ export const notifyCombatResult = (
       if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
     }
   }
+  // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
+  // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
   return { resultAlert, resultTargetKey };
 };

@@ -55,7 +55,7 @@ func opened() -> void:
 	state.draft = {}
 	treaty = String(draft.get("treaty", ""))
 	hours = int(draft.get("hours", 12))
-	fealty = String(draft.get("fealty", state.fealty_with(id)))
+	fealty = String(draft.get("fealty", state.starting_fealty(id)))
 	terms = draft["terms"] if draft.get("terms") is Dictionary else SocialTerms.empty()
 	counters = draft["counters"] if draft.get("counters") is Dictionary else {}
 	counters_offer = String(draft.get("countersOfferId", ""))
@@ -193,6 +193,9 @@ func _pact(body: Control) -> void:
 			var left := SocialTerms.remaining(float(truce.get("endsAt", 0)), now)
 			line.add_child(HudKit.mono(("TRUCE ENDS IN %s" % left) if soon else ("TRUCE · %s LEFT" % left.to_upper()), SocialKit.RED if soon else SocialKit.AMBER, 12))
 			line.add_child(_confirmed("Break Truce", "truce", "Break truce with %s?" % named(), "Breaking a truce locks you out of new truces for 24h", func() -> void: session.send("TRUCE_BREAK", {"targetPlayerId": id})))
+		body.add_child(line)
+		body.add_child(wrapped(SocialTruceOffers.cap_note(truce, now), HudKit.MUTED, 12))
+		return
 	body.add_child(line)
 
 
@@ -275,6 +278,8 @@ func _treaties(box: Control) -> void:
 	box.add_child(flow)
 	if notes != "":
 		box.add_child(HudKit.mono(notes, HudKit.MUTED, 10))
+	if state.sworn_elsewhere(id):
+		box.add_child(wrapped(SocialFealty.SWORN_ELSEWHERE, HudKit.MUTED, 12))
 
 
 ## What a side can put in: [key, label, limit, shown value, unit scale].

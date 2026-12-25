@@ -21,6 +21,11 @@ describe("snapshotTownGrowth", () => {
     expect(snapshotTownGrowth(input({ populationGrowthPerMinute: 3.21 })).populationGrowthPerMinute).toBe(3.21);
   });
 
+  it("recomputes growth at half rate from 100,000 people up", () => {
+    const rate = (population: number) => snapshotTownGrowth(input({ population, maxPopulation: 1_000_000_000 })).populationGrowthPerMinute ?? 0;
+    expect(rate(100_000) / rate(99_999)).toBeCloseTo(0.5, 3);
+  });
+
   it("recomputes when no rate has been stamped yet", () => {
     expect(snapshotTownGrowth(input({})).populationGrowthPerMinute).toBeGreaterThan(0);
   });
@@ -49,5 +54,9 @@ describe("snapshotTownGrowth", () => {
 
   it("reports 0 growth with no modifiers for an unfed town", () => {
     expect(snapshotTownGrowth({ ...input({ populationGrowthPerMinute: 3.21 }), isFed: false })).toEqual({ populationGrowthPerMinute: 0, growthModifiers: [] });
+  });
+
+  it("reports 0 growth for a town a Worldbreaker Shot hit, whatever was stamped", () => {
+    expect(snapshotTownGrowth(input({ populationGrowthPerMinute: 3.21, growthEndedByWorldbreaker: true }))).toEqual({ populationGrowthPerMinute: 0, growthModifiers: [] });
   });
 });

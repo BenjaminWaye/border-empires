@@ -20,7 +20,8 @@ import {
   TOWN_MANPOWER_BY_TIER as SHARED_TOWN_MANPOWER_BY_TIER,
   manpowerRegenWeightForSettlementIndex as sharedManpowerRegenWeightForSettlementIndex,
   type PopulationTier,
-  type TileKey
+  type TileKey,
+  CITY_POPULATION_MIN
 } from "@border-empires/shared";
 import type { VictoryPressureDefinition } from "../server-shared-types.js";
 
@@ -153,8 +154,8 @@ export const HIGH_YIELD_AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY = 60;
 // manufactoryGoldProductionMultiplier() pure function below — every call site now
 // computes a real manufactory COUNT (economy-network.ts's countSupportedStructures)
 // and calls this one function, so the four formulas can no longer drift.
-export const MANUFACTORY_INSTANT_GOLD_BONUS = 10;
-export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 1 / UPKEEP_MINUTES_PER_DAY;
+export const MANUFACTORY_INSTANT_GOLD_BONUS = 40;
+export const MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN = 8 / UPKEEP_MINUTES_PER_DAY;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS = 0.10;
 export const MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE = 0.35;
 
@@ -245,7 +246,7 @@ export const SKY_DOCK_BOMBARD_MAX_FIELD_TILES = 4;
 export const STRUCTURE_OUTPUT_MULT = 1.5;
 export const HYDROWORKS_RADIUS = 10;
 export const HYDROWORKS_OUTPUT_MULT = 2;
-export const MINISTRY_HALL_RADIUS = 10;
+export const MINISTRY_HALL_RADIUS = 20;
 export const RESONANCE_GRID_RADIUS = 30;
 export const IMPERIAL_EXCHANGE_LEVY_COOLDOWN_MS = 24 * 60 * 60_000; // §15/§17: free activation, takes 100% of chosen target's gold.
 // Worldbreaker Shot (owner ask 2026-12-17): free, once every 24h. Blasts a
@@ -265,6 +266,8 @@ export const SOVEREIGN_SIEGE_ENGINE_STRIKE_IMPACT_DELAY_MS = 2_900;
  */
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_RADIUS = 3;
 export const SOVEREIGN_SIEGE_ENGINE_STRIKE_REVEAL_TTL_MS = 5 * 60_000;
+/** Every other House sees the engine that fired, this far (Chebyshev) around it, for the same time (owner ask 2026-12-23). */
+export const SOVEREIGN_SIEGE_ENGINE_STRIKE_ENGINE_REVEAL_RADIUS = 1;
 export const AEGIS_DOME_PROTECTION_RADIUS = 25;
 export const AEGIS_LOCK_COOLDOWN_MS = 60 * 60_000;
 export const AEGIS_LOCK_DURATION_MS = 15 * 60_000;
@@ -308,6 +311,14 @@ export const POPULATION_GROWTH_BASE_RATE = 0.00032;
 /** Settlements start with a much smaller population than a Town (800 vs 10k+), so their growth
  * rate is boosted to reach the Town-tier threshold (10,000 population) in a comparable timeframe. */
 export const SETTLEMENT_GROWTH_RATE_MULT = 4;
+/** From City size up, growth runs at half rate: it is proportional to population, so big cities ran away (owner, 2026-12-22). */
+export const CITY_GROWTH_RATE_MULT = 0.5;
+/**
+ * Size-based growth multiplier. The city half reads population, not tier: a
+ * Town that puts off its City upgrade must not keep growing at the full rate.
+ */
+export const townSizeGrowthRateMult = (populationTier: string | undefined, population: number): number =>
+  populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : population >= CITY_POPULATION_MIN ? CITY_GROWTH_RATE_MULT : 1;
 // §5.3/§5.4: a town's FOOD requirement is TOWN_FOOD_SLOT_DEMAND slots
 // (structure-slots.ts), gated by dormancy (Runtime.isTownFoodDormant) — not a
 // per-minute stockpile drain anymore. Retired to always-0 rather than

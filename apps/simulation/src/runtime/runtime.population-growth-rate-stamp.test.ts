@@ -61,6 +61,24 @@ describe("SimulationRuntime tickPopulationGrowth — growth-rate stamp", () => {
     expect(town.populationGrowthPerMinute).toBeCloseTo((town.population ?? 0) - TOWN_POP, 3);
   });
 
+  it("grows a town of 100,000 at half rate, even before its City upgrade", () => {
+    const rate = (population: number): number => {
+      let now = 1_000;
+      const tile = makeTownTile(10, 10, "p1", true);
+      const runtime = new SimulationRuntime({
+        now: () => now,
+        initialPlayers: new Map([["p1", makePlayer("p1")]]),
+        initialState: { tiles: [{ ...tile, town: { ...tile.town, population, maxPopulation: 1_000_000_000 } }, ...makeFoodTiles("p1")], activeLocks: [] }
+      });
+      runtime.tickPopulationGrowth(now);
+      now = 61_000;
+      runtime.tickPopulationGrowth(now);
+      return townOf(runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)).populationGrowthPerMinute ?? 0;
+    };
+    expect(rate(100_000)).toBeGreaterThan(0);
+    expect(rate(100_000) / rate(99_999)).toBeCloseTo(0.5, 2);
+  });
+
   it("stamps a zero rate when the self-heal marks a town unfed", () => {
     const runtime = new SimulationRuntime({
       now: () => 1_000,

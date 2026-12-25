@@ -20,6 +20,11 @@ func _initialize() -> void:
 	RefineryRulesTest.run(_check)
 	MarchOddsTest.run(_check)
 	MarchOddsTest.run_reach(world, _check)
+	MarchParityTest.run(_check)
+	MarchLateResultTest.run(_check)
+	TownParityTest.run(_check)
+	SocialParityTest.run(_check)
+	await SocialParityTest.run_live(self, _check)
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

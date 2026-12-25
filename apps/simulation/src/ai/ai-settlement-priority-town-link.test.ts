@@ -32,7 +32,7 @@ const entry = (townKey: string, overrides: Partial<TownEconomyEntry> = {}): Town
   baseManpowerCap: 300,
   manufactories: 0,
   ancillaryDepots: 0,
-  hasAncillaryFactory: false,
+  ancillaryFactories: 0,
   connectedTownCount: 0,
   connectedTownBonus: 0,
   tradeNexusInReach: false,

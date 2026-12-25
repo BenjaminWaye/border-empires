@@ -37,6 +37,8 @@ export const wireCosmeticShop = (app: FastifyInstance, deps: {
   const salesOpen = (): boolean => deps.salesEnabled && gateway !== undefined && deps.canConfirm();
   const shop = createCosmeticShopService({
     orders: deps.options.orders, hosting: deps.hosting, payment: deps.options.payment, outbox: deps.outbox, appUrl: deps.appUrl,
+    // Sales are shut without a gateway, so the refusal below is never reached in practice.
+    ownedCosmetics: (accountUid) => (gateway ? gateway.listOwned(accountUid) : Promise.reject(new Error("no cosmetic gateway configured"))),
     alert: deps.alert, salesOpen, now: deps.now, newId: deps.newId, ...(deps.rememberAddress ? { rememberAddress: deps.rememberAddress } : {})
   });
   const reconciler = gateway

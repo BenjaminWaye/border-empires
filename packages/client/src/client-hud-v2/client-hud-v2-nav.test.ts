@@ -22,3 +22,11 @@ it("keeps the icon-only Profile button named and selected for assistive technolo
   expect(host.querySelector('[aria-pressed="true"]')?.getAttribute("data-hud-v2-open")).toBe("self");
   expect(host.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
 });
+
+it("fills the crest button with the House colour, edge to edge", () => {
+  const host = document.createElement("div");
+  host.innerHTML = navHtml({ name: "House", color: "#2a4bd0", crest: "crest-nova", afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: "towns" });
+  const crest = host.querySelector<HTMLElement>('[data-hud-v2-open="self"]');
+  expect(crest?.getAttribute("style")).toContain("background-color:#2a4bd0");
+  expect(crest?.querySelector(".hud-v2-crest-emblem .house-insignia")).not.toBeNull();
+});

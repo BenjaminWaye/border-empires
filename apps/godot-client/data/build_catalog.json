@@ -81,11 +81,11 @@
   "MANUFACTORY": [
    [
     "Instant coin",
-    "+10 (once, on completion)"
+    "+40 (once, on completion)"
    ],
    [
     "Coin",
-    "+1/day"
+    "+8/day"
    ],
    [
     "Coin production",
@@ -105,11 +105,11 @@
   "CENSUS_HALL": [
    [
     "Population per connected Incubation Engine",
-    "+20,000"
+    "+40,000"
    ],
    [
     "Town-tier upgrade cost",
-    "-25%"
+    "-50%"
    ]
   ],
   "CLEARING_HOUSE": [
@@ -211,7 +211,7 @@
   "ANCILLARY_DEPOT": [
    [
     "Manpower cap",
-    "+150"
+    "+600"
    ]
   ],
   "VIVARIUM": [
@@ -234,7 +234,7 @@
   ],
   "MINISTRY_HALL": [
    [
-    "Nearby town FOOD slot demand (10-tile radius)",
+    "Nearby town FOOD slot demand (20-tile radius)",
     "-1 tier step"
    ]
   ],
@@ -247,13 +247,13 @@
   "ANCILLARY_FACTORY": [
    [
     "Manpower per batch empire-wide",
-    "+12"
+    "+50"
    ]
   ],
   "RESERVE_LATTICE": [
    [
     "Ancillary Factory local capacity rate",
-    "+150 cap +35% terrain-adjusted base capacity"
+    "+600 cap +35% terrain-adjusted base capacity"
    ]
   ],
   "TITANIUM_WEAPONS_FACTORY": [
@@ -284,8 +284,8 @@
   ],
   "SOVEREIGN_SIEGE_ENGINE": [
    [
-    "Worldbreaker strike population loss",
-    "+30% for 1,000 coin"
+    "Worldbreaker Shot, 3x3 crater (every 24h)",
+    "−5M pop per town, buildings destroyed"
    ]
   ],
   "AEGIS_DOME": [
@@ -456,7 +456,7 @@
    "tech": "trade",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +1 coin/day, +10% town coin production, and +10 instant coin on completion (stacks with other Manufactories).",
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +10% town coin production, and +40 instant coin on completion (stacks with other Manufactories).",
    "art": {
     "url": "/overlays/town-district/manufactory.svg",
     "crop": [
@@ -490,7 +490,7 @@
    "tech": null,
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +20,000 population per connected Incubation Engine and cuts this town's tier-upgrade coin cost by 25%.",
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +40,000 population per connected Incubation Engine and cuts this town's tier-upgrade coin cost by 50%.",
    "art": {
     "url": "/overlays/town-district/census-hall.svg",
     "crop": [
@@ -660,7 +660,7 @@
    "tech": "organized-supply",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Manpower depot. Adds +150 manpower cap plus 10% of this town's terrain-adjusted base capacity, or 35% if a Reserve Lattice is in this town's connected network.",
+   "detail": "Manpower depot. Adds +600 manpower cap plus 10% of this town's terrain-adjusted base capacity, or 35% if a Reserve Lattice is in this town's connected network.",
    "art": {
     "url": "/overlays/town-district/ancillary-depot.svg",
     "crop": [
@@ -1136,7 +1136,7 @@
    "tech": "civil-service",
    "category": "infrastructure",
    "sortRank": 1,
-   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 10 tiles by its tier's step (Town/City/Great City/Monumental City each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
+   "detail": "Administrative center. Reduces the FOOD slot demand of any town within 20 tiles by its tier's step (Town/City/Great City/Monumental City each need progressively more FOOD slots — a nearby Ministry Hall waives that extra demand).",
    "art": {
     "url": "/overlays/town-district/ministry-hall.svg",
     "crop": [
@@ -1221,7 +1221,7 @@
    "tech": "remade-concordat",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Raises manpower regeneration across your whole empire: +12 manpower per batch, plus +24 more if a Neural Works is in this town's connected network. One per town.",
+   "detail": "Raises manpower regeneration across your whole empire: +50 manpower per batch, plus +24 more if a Neural Works is in this town's connected network. Stacks: build as many as the town has room for.",
    "art": {
     "url": "/overlays/town-district/ancillary-factory.svg",
     "crop": [
@@ -1408,7 +1408,7 @@
    "DREAD_TOWER": "Upgrade this Dread Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots."
   },
   "build_siege_camp_beacon": "Turn this Relay Beacon into a siege structure — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
-  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +1 coin/day, +35% town coin production, and +10 instant coin on completion (stacks with other Manufactories)."
+  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +35% town coin production, and +40 instant coin on completion (stacks with other Manufactories)."
  },
  "structures": {
   "PALISADE": {
@@ -1727,7 +1727,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1776,7 +1776,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1799,7 +1799,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1870,7 +1870,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1900,7 +1900,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1930,7 +1930,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1960,7 +1960,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -1990,7 +1990,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2020,7 +2020,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2050,7 +2050,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 80,
+   "manpower": 160,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2080,7 +2080,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2110,7 +2110,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2140,7 +2140,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2246,7 +2246,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2272,7 +2272,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 300,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2298,7 +2298,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2324,7 +2324,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 300,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2350,7 +2350,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2376,7 +2376,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 300,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2402,7 +2402,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2432,7 +2432,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2462,7 +2462,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 200,
+   "manpower": 400,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2521,7 +2521,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 300,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2559,7 +2559,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 300,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2627,7 +2627,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 150,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -2657,7 +2657,7 @@
     "base": 0,
     "scaling": null
    },
-   "manpower": 300,
+   "manpower": 600,
    "buildMs": 60000,
    "speedKey": "economicStructureBuildSpeedMult",
    "manpowerKey": null,
@@ -3587,14 +3587,14 @@
   "MANUFACTORY": "+10% town coin production (stacks)",
   "MANUFACTORY_CLEARING": "+35% town coin production (stacks)",
   "INCUBATION_ENGINE": "+50,000 population burst on completion (one-time)",
-  "CENSUS_HALL": "+25% town growth",
+  "CENSUS_HALL": "+40,000 population per connected Incubation Engine • −50% town upgrade cost",
   "CLEARING_HOUSE": "connected Manufactory coin bonus: +10% → +35% per copy",
-  "TRADE_NEXUS": "+25% connected-town bonus",
+  "TRADE_NEXUS": "+50/40/30% town coin for the first 3 connected towns",
   "NEURAL_WORKS": "amplifies every Ancillary Factory in this connected-town network (+24 manpower per batch each) • boosts outpost muster within 50 tiles • one per connected-town network",
-  "RESERVE_LATTICE": "changes connected Ancillary Depots to +150 cap and +35% of local terrain-adjusted base capacity • one per connected-town network",
-  "ANCILLARY_FACTORY": "+12 manpower per batch empire-wide, +24 per batch if a Neural Works is in this town's connected network",
+  "RESERVE_LATTICE": "changes connected Ancillary Depots to +600 cap and +35% of local terrain-adjusted base capacity • one per connected-town network",
+  "ANCILLARY_FACTORY": "+50 manpower per batch empire-wide, +24 per batch if a Neural Works is in this town's connected network",
   "HARBOR_EXCHANGE": "+1440 coin/day per connected dock",
-  "ANCILLARY_DEPOT": "+150 manpower cap plus +10% of this town's terrain-adjusted base capacity • +35% instead when covered by a Reserve Lattice network",
+  "ANCILLARY_DEPOT": "+600 manpower cap plus +10% of this town's terrain-adjusted base capacity • +35% instead when covered by a Reserve Lattice network",
   "VIVARIUM": "covers 1 of this town's sedative biota slot, so it needs one less from biota sites",
   "HYDROGARDEN": "+2 FOOD slot",
   "FARM_PLOT": "+1 FOOD slot",
@@ -4097,6 +4097,13 @@
   "relayBeaconManpower": 100,
   "structureBuildMs": 60000,
   "afcReplacementCost": 20,
+  "townUpgradeGold": {
+   "TOWN": 20,
+   "CITY": 40,
+   "GREAT_CITY": 80,
+   "METROPOLIS": 160
+  },
+  "censusHallUpgradeMult": 0.5,
   "townToken": "\u0001TOWN\u0001"
  }
 }

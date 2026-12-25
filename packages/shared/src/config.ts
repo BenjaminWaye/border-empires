@@ -12,31 +12,24 @@ declare const process: {
 // texture is. Chosen to keep roughly the same total tile count as the old
 // 450x450 square (202,500) so map size/performance/gameplay pacing don't
 // shift as a side effect of the aspect-ratio fix.
-export { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WATCHTOWERS_ENABLED, WORLD_HEIGHT, WORLD_WIDTH } from "./world-size.js";
+export { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from "./world-size.js";
 export const CHUNK_SIZE = 64;
 export const PLAYER_BASE_VISION = 1;
 // Lowered from 4 so the hills vision bonus (below) is a meaningful,
 // visible incentive to hold hilly ground — 1 base + 1 hills bonus = 2.
 export const VISION_RADIUS = 1;
-// Watchtower sites: world-generated scouting structures, spread out across
-// the map. `WATCHTOWER_TARGET_COEFFICIENT` is tuned so a default 450x450
-// world (worldScale = 0.2025) yields ~50 sites.
-export const WATCHTOWER_TARGET_MIN_COUNT = 25;
-export const WATCHTOWER_TARGET_COEFFICIENT = 247;
-export const WATCHTOWER_REVEAL_RADIUS = 5;
-export const WATCHTOWER_REVEAL_TTL_MS = 10_000;
-// Waystation sites: denser than watchtowers (~1 per 400 tiles), placed with a
+// Waystation sites: world-generated frontier outposts (~1 per 400 tiles), placed with a
 // fixed minimum spacing between centers rather than a coefficient scaled off
 // world area. Activating one (by expanding/settling onto it) grants ONE
 // randomly-chosen effect -- see
 // runtime-waystation-activation.ts.
 export const WAYSTATION_TARGET_TILES_PER_SITE = 400;
 export const WAYSTATION_TARGET_SPACING_TILES = 18;
-// Same vision-reveal radius as a watchtower. The VISION effect is a one-time
+// The VISION effect is a one-time
 // look: live sight for WAYSTATION_VISION_REVEAL_TTL_MS, then the area drops to
 // remembered fog (explored memory keeps it on the map). It was permanent until
 // 2026-11-23: a player kept live sight of a rival town indefinitely.
-export const WAYSTATION_REVEAL_RADIUS = WATCHTOWER_REVEAL_RADIUS;
+export const WAYSTATION_REVEAL_RADIUS = 5;
 export const WAYSTATION_VISION_REVEAL_TTL_MS = 5 * 60_000;
 // When the VISION effect is picked, search this far (flat squared-distance,
 // non-toroidal) from the waystation's own (x, y) for the nearest tile
@@ -52,7 +45,7 @@ export const WAYSTATION_RESOURCE_SLOT_BONUS = 1;
 // A FRONTIER tile's own standing vision -- flat and permanent, regardless of
 // the owner's effective vision radius (tech/observatory bonuses don't scale
 // it). Replaced the earlier one-time EXPAND/ATTACK discovery pulse (radius 3,
-// 10s TTL, same mechanic as a Watchtower's activation pulse): that pulse
+// 10s TTL): that pulse
 // gave a temporary burst then vision snapped back to nothing beyond the
 // tile itself, which read as territory going dark right after you took it.
 // A flat +1 is smaller but never expires. Still well under the Relay
@@ -370,7 +363,7 @@ export const OUTPOST_DEPOT_RADIUS = 5;
 // NEURAL_WORKS_MANPOWER_REGEN_PER_MIN mechanic) — instead it's the enabler of a
 // network-wide bonus: one Neural Works per connected-town network amplifies
 // every Ancillary Depot already in that network, uncapped in count.
-export const ANCILLARY_DEPOT_MANPOWER_CAP_BONUS = 150;
+export const ANCILLARY_DEPOT_MANPOWER_CAP_BONUS = 600;
 export const NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_DEPOT = 0.1;
 export const NEURAL_WORKS_NETWORK_MANPOWER_CAP_PER_ANCILLARY_DEPOT = 300;
 // Chebyshev radius within which a Neural Works boosts outpost muster speed.
@@ -414,7 +407,7 @@ export const NO_WAR_INDUSTRY_ATTACK_VULNERABILITY_MULT = 2.0;
 // --- Tech-tree redesign: new Manpower-branch buildings ---
 // Neural Works's job narrows to Ancillary Factory amplification only (Ancillary
 // Factory/Ancillary Depot amplification moved to Reserve Lattice, below).
-export const ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE = 0.05;
+export const ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE = 300 / 1_440; // 300 manpower a day
 export const NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY = 0.1;
 // Census Directorate monument: +0.1/min manpower regen per Manpower-branch
 // building owned, empire-wide, simple linear count.
@@ -432,9 +425,9 @@ export const INCUBATION_ENGINE_ONGOING_GROWTH_MULT = 1.10;
 // Census Hall: population bonus per connected city with an active Incubation Engine
 // (Incubation Engine) — network-scoped, recomputed live (not a one-time
 // grant), so losing a connection or the neighbor's Incubation Engine shrinks it back.
-export const CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE = 20_000;
+export const CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE = 40_000;
 // Census Hall: cheaper town-tier upgrade cost for the Census Hall's own town.
-export const CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT = 0.75;
+export const CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT = 0.5;
 export const SETTLEMENT_TO_TOWN_POPULATION_MIN = 10_000;
 // The Titanium Levy monument: converts this fraction of currently-banked
 // manpower into an instant one-time army, then freezes empire-wide manpower

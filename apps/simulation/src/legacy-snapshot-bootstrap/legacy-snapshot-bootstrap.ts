@@ -17,6 +17,7 @@ import {
   manufactoryGoldProductionMultiplier,
   PASSIVE_INCOME_MULT,
   POPULATION_GROWTH_BASE_RATE,
+  townSizeGrowthRateMult,
   incubationEngineGrowthMultiplier,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   TOWN_BASE_GOLD_PER_MIN
@@ -276,7 +277,7 @@ export const loadLegacySnapshotBootstrap = (snapshotDir: string): LegacySnapshot
         : (() => {
             const logisticFactor = 1 - town.population / Math.max(1, town.maxPopulation);
             if (logisticFactor <= 0) return 0;
-            const growthMult = (tier === "SETTLEMENT" ? 4 : 1) * incubationEngineGrowthMultiplier(hasIncubationEngine);
+            const growthMult = townSizeGrowthRateMult(tier, town.population) * incubationEngineGrowthMultiplier(hasIncubationEngine);
             return town.population * POPULATION_GROWTH_BASE_RATE * growthMult * logisticFactor;
           })();
     const growthModifiers = townGrowthModifiersForSnapshot({

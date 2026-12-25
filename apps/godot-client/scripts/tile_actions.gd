@@ -315,7 +315,7 @@ func _own(index: int, state: Dictionary, tower: bool) -> Array:
 		# The web keeps these in the tile's Progress view.
 		out.append(_row("cancel_build", "Cancel build", structure_name(standing[1])))
 		out.append(_row("rush", "Rush", "pay to finish now"))
-	var growth := _growth(state)
+	var growth := _growth(index, state)
 	if not growth.is_empty():
 		out.append(growth)
 	out.append_array(builds.rows(index, state, standing))
@@ -359,15 +359,19 @@ func _garrison(index: int, state: Dictionary, frontier: bool) -> Array:
 
 
 ## townGrowthActionForUpgrade: only once the town has grown enough.
-func _growth(state: Dictionary) -> Dictionary:
+func _growth(index: int, state: Dictionary) -> Dictionary:
 	var town: Dictionary = state.get("town", {}) if state.get("town") is Dictionary else {}
 	var growth: Variant = town.get("nextPopulationTierUpgrade")
 	if not (growth is Dictionary) or not bool(growth.get("available", false)):
 		return {}
-	var gold := int(growth.get("goldCost", 0))
+	var target := String(growth.get("targetTier", ""))
+	var books := BuildCatalogState.new(session)
+	var gold := HudScreenTownUpgradeRules.gold(target, HudScreenTownUpgradeRules.has_hall(books, index))
 	var free := TileActionCosts.free_slots(session, "FOOD")
 	var reason := "Need %d coin" % gold if TileActionCosts.gold(session) < gold else (TileActionCosts.slot_reason("FOOD", free) if free < 1 else "")
-	return _row("grow_town", String(GROWTH_LABELS.get(String(growth.get("targetTier", "")), "Upgrade")), "%d coin + 1 FOOD slot" % gold, "act", reason)
+	var row := _row("grow_town", String(GROWTH_LABELS.get(target, "Upgrade")), "%d coin + 1 FOOD slot" % gold, "act", reason)
+	row["description"] = HudScreenTownUpgradeRules.short_warning(HudScreenTownUpgradeRules.forecast(books, index, target))
+	return row
 
 
 ## waystationActions: on any seen tile with an unopened cache; only its owner can open it.
@@ -475,7 +479,11 @@ func run(index: int, id: String) -> bool:
 		"converter_on", "converter_off":
 			session.tile_command("SET_CONVERTER_STRUCTURE_ENABLED", index, {"enabled": id == "converter_on"})
 		"grow_town":
-			session.tile_command("UPGRADE_TOWN_TIER", index)
+			var upgrade := session.tile_command.bind("UPGRADE_TOWN_TIER", index)
+			if more != null:
+				HudScreenTownUpgradeConfirm.ask(session, index, more.orders.select.confirm.show_card, upgrade)
+			else:
+				upgrade.call()
 		"waystation":
 			session.tile_command("ACTIVATE_WAYSTATION", index)
 		"muster_hold":

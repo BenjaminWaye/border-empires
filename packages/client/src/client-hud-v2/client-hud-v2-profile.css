@@ -5,9 +5,8 @@
   background: var(--v2-ink); border: 1px solid var(--v2-edge); overflow-y: auto;
 }
 .v2p-crest {
-  display: grid; place-items: center; width: 112px; height: 112px; border: 2px solid var(--v2-gold-hi); border-radius: 18px;
-  box-shadow: 0 0 0 6px rgba(240, 207, 130, 0.12), 0 16px 36px rgba(0, 0, 0, 0.55);
-  font-family: var(--v2-display); font-size: 56px; font-weight: 700; color: #f6ecd4; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  display: grid; place-items: center; width: 112px; height: 112px;
+  font-family: var(--v2-display); font-size: 56px; font-weight: 700; color: #f6ecd4;
 }
 .v2p-name { margin: 6px 0 0; font-family: var(--v2-display); font-size: 28px; font-weight: 700; letter-spacing: 0.06em; color: var(--v2-gold-hi); overflow-wrap: anywhere; }
 .v2p-rel { padding: 3px 10px; border: 1px solid var(--v2-line); font-family: var(--v2-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--v2-muted); }
@@ -86,5 +85,5 @@
 .ach-bar > span { display: block; height: 100%; background: var(--v2-gold); }
 /* Your own emblem opens the Edit Name, Colour & Crest dialog (client-hud-v2-profile-crest.ts). */
 .v2p-crest-edit { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.v2p-crest-edit:hover .v2p-crest, .v2p-crest-edit:focus-visible .v2p-crest { box-shadow: 0 0 0 6px rgba(240, 207, 130, 0.3), 0 16px 36px rgba(0, 0, 0, 0.55); }
+.v2p-crest-edit:hover .v2p-crest, .v2p-crest-edit:focus-visible .v2p-crest { --emblem-edge: var(--v2-gold-hi); }
 .v2p-crest-change { font-family: var(--v2-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v2-gold); }

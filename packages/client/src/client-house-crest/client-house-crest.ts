@@ -1,12 +1,14 @@
 import { COSMETIC_CATALOG, CREST_COSMETIC_IDS, isCrestCosmeticId, ownedWithFreeCosmetics, type CrestCosmeticId } from "@border-empires/shared";
 
 import type { ClientState } from "../client-state/client-state.js";
-import { crestSvg } from "./client-house-crest-art.js";
+import { insigniaInk, insigniaSvg } from "./client-house-crest-insignia.js";
 import { esc } from "./client-crest-escape.js";
 import "./client-house-crest.css";
 
-// House emblems: a square in the House colour bearing the House's crest, or
-// its initial when it has none. Cosmetic only (docs/cosmetics.md).
+// House emblems: the cut-corner insignia in the House colour bearing the
+// House's crest, or its initial when it has none (client-house-crest-insignia.ts).
+// The element holding a face takes the class `house-emblem`, which lays the
+// insignia under it. Cosmetic only (docs/cosmetics.md).
 
 /** The crest a House shows, or undefined for its letter. */
 export const crestFor = (state: Pick<ClientState, "playerCosmetics">, playerId: string | undefined): CrestCosmeticId | undefined => {
@@ -14,9 +16,10 @@ export const crestFor = (state: Pick<ClientState, "playerCosmetics">, playerId: 
   return isCrestCosmeticId(crest) ? crest : undefined;
 };
 
-/** What goes inside an emblem: the crest when set, otherwise `letters` (escaped). */
-export const emblemFaceHtml = (letters: string, crest: CrestCosmeticId | undefined): string =>
-  crest ? crestSvg(crest) : esc(letters);
+/** What goes inside a `.house-emblem`: the insignia in `color`, bearing the crest when set, otherwise `letters` (escaped). */
+export const emblemFaceHtml = (letters: string, crest: CrestCosmeticId | undefined, color: string): string =>
+  crest ? insigniaSvg(color, crest)
+    : `${insigniaSvg(color, undefined)}<span class="house-emblem-letter" style="color:${insigniaInk(color)}">${esc(letters)}</span>`;
 
 /** The emblem's initial for a House name. */
 export const emblemInitial = (name: string): string => (name.trim()[0] ?? "?").toUpperCase();

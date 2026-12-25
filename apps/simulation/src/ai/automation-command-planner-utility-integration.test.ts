@@ -143,17 +143,17 @@ describe("automation command planner — utility AI path", () => {
     const result = planAutomationCommand({
       playerId: "ai-1",
       points: 5_000,
-      // MANUFACTORY costs 150 manpower, but scoreBuildEconomy only scores
+      // MANUFACTORY costs 600 manpower, but scoreBuildEconomy only scores
       // meaningfully while needsEconomy holds — economyWeak(manpower,
       // settledTileCount), i.e. manpower < max(40, settledTileCount * 6). Those
       // two conditions only overlap once the empire is large enough for the
-      // threshold to clear the structure's price (>25 settled tiles for
+      // threshold to clear the structure's price (>100 settled tiles for
       // MANUFACTORY), so this fixture models that empire rather than a 6-tile one.
       // See docs/ai-structure-building-rewrite-plan.md §13.6.
-      manpower: 150,
+      manpower: 600,
       techIds: ["trade"],
       strategicResources: { FOOD: 60 },
-      settledTileCount: 30,
+      settledTileCount: 110,
       townCount: 1,
       incomePerMinute: 0,
       hasActiveLock: false,
@@ -315,17 +315,17 @@ describe("automation command planner — utility AI diagnostic fields (Phase 2)"
     const result = planAutomationCommand({
       playerId: "ai-1",
       points: 5_000,
-      // MANUFACTORY costs 150 manpower, but scoreBuildEconomy only scores
+      // MANUFACTORY costs 600 manpower, but scoreBuildEconomy only scores
       // meaningfully while needsEconomy holds — economyWeak(manpower,
       // settledTileCount), i.e. manpower < max(40, settledTileCount * 6). Those
       // two conditions only overlap once the empire is large enough for the
-      // threshold to clear the structure's price (>25 settled tiles for
+      // threshold to clear the structure's price (>100 settled tiles for
       // MANUFACTORY), so this fixture models that empire rather than a 6-tile one.
       // See docs/ai-structure-building-rewrite-plan.md §13.6.
-      manpower: 150,
+      manpower: 600,
       techIds: ["trade"],
       strategicResources: { FOOD: 60 },
-      settledTileCount: 30,
+      settledTileCount: 110,
       townCount: 1,
       incomePerMinute: 0,
       hasActiveLock: false,

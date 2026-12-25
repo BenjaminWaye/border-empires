@@ -1,7 +1,7 @@
 // GET /admin/world: read-only answer to "what map is this environment on?".
 // Split out of http-routes.ts, which is over the file-line cap.
 //
-// `configured` is this process's WORLD_WIDTH/WORLD_HEIGHT/WATCHTOWERS_ENABLED
+// `configured` is this process's WORLD_WIDTH/WORLD_HEIGHT
 // env (the combined stack shares one env between gateway and simulation).
 // `season` is the size the CURRENT season was actually generated at, stamped
 // on the season state at creation. They differ after a size change has been
@@ -11,7 +11,7 @@
 // "why hasn't anyone won?" is answerable without a game client.
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AdminPlayerRow, CurrentSeasonSummary, SeasonVictoryObjectiveSnapshot } from "@border-empires/sim-protocol";
-import { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WATCHTOWERS_ENABLED, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { DEFAULT_WORLD_HEIGHT, DEFAULT_WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 
 export type AdminWorldVictoryObjective = Pick<SeasonVictoryObjectiveSnapshot, "id" | "leaderPlayerId" | "leaderName" | "conditionMet" | "progress" | "progressLabel" | "thresholdLabel" | "statusLabel" | "holdDurationSeconds" | "holdRemainingSeconds">;
 
@@ -23,7 +23,6 @@ export type AdminWorldResponse = {
     width: number;
     height: number;
     tileCount: number;
-    watchtowersEnabled: boolean;
     isDefaultSize: boolean;
   };
   season: {
@@ -77,7 +76,6 @@ export const registerAdminWorldRoute = (app: FastifyInstance, deps: RegisterAdmi
       width: WORLD_WIDTH,
       height: WORLD_HEIGHT,
       tileCount: WORLD_WIDTH * WORLD_HEIGHT,
-      watchtowersEnabled: WATCHTOWERS_ENABLED,
       isDefaultSize: WORLD_WIDTH === DEFAULT_WORLD_WIDTH && WORLD_HEIGHT === DEFAULT_WORLD_HEIGHT
     };
     const [summaryResult, playersResult] = await Promise.allSettled([deps.getCurrentSeasonSummary(), deps.getAdminPlayers()]);

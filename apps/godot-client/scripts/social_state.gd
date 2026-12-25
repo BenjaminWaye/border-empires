@@ -23,6 +23,8 @@ static var _data := {}
 var session: LiveSession
 var screens: Node
 var envoy: SocialEnvoy
+## Fealty accepts on their way, and the second tap a second liege asks for.
+var fealty := SocialFealty.new()
 var war: SocialWar
 var test_act := ""
 var guide: SocialGuide
@@ -153,6 +155,7 @@ func _take_hints(source: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	mark_visit(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_MINIMIZED)
 	_scan += delta
 	if _scan < 2.0 or session.init.is_empty():
 		return
@@ -160,6 +163,12 @@ func _process(delta: float) -> void:
 	refresh_met()
 	if session.now_ms() - _synced_at > SYNC_EVERY_MS:
 		sync_threads(true)
+
+
+## Dates this visit for "While you were away". Before INIT the clock is still this device's own.
+func mark_visit(visible: bool) -> void:
+	if not session.init.is_empty():
+		HudScreenChronicleLapsed.beat(session.now_ms(), visible)
 
 
 func touched() -> void:
@@ -247,10 +256,24 @@ func contact_ids() -> Dictionary:
 	return ids
 
 
-## "SWEAR" when the other House is the larger (we would swear to it), else
-## "DEMAND", from garrisoned tiles on the leaderboard (client-fealty.ts).
+## Our side with a House as the gateway recorded it: "SWEAR", "DEMAND" or "".
 func fealty_with(id: String) -> String:
-	return "DEMAND" if tiles_of(session.self_id) > tiles_of(id) else "SWEAR"
+	return SocialFealty.recorded(session.social, allies(), session.self_id, id)
+
+
+## The side a deal with a House starts on; sizes only pick it for a new offer.
+func starting_fealty(id: String) -> String:
+	var by_size := "DEMAND" if tiles_of(session.self_id) > tiles_of(id) else "SWEAR"
+	return SocialFealty.starting_side(session.social, allies(), session.self_id, id, by_size)
+
+
+func sworn_elsewhere(id: String) -> bool:
+	return not SocialFealty.lieges(session.social, allies(), session.self_id, id).is_empty()
+
+
+## "Already sworn to Ada. Accepting adds another liege.", or "".
+func second_liege_note(request: Dictionary) -> String:
+	return fealty.second_liege_note(session.social, allies(), session.self_id, request, session.name_of, session.now_ms())
 
 
 func tiles_of(id: String) -> int:
@@ -277,7 +300,7 @@ func stance(id: String) -> Dictionary:
 
 
 func ally_label(id: String) -> String:
-	return "Your liege" if fealty_with(id) == "SWEAR" else "Sworn to you"
+	return SocialFealty.ally_label(fealty_with(id))
 
 
 func crest_of(id: String) -> String:

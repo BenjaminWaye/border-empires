@@ -127,6 +127,10 @@ export const tileOverviewModifiersForTile = (tile: Tile, options: { omitTownCoin
 
   if (tile.town) {
     const inCaptureShock = hasActiveTownCaptureShock(tile, nowMs);
+    const growthEnded = tile.town.growthEndedByWorldbreaker === true;
+    if (growthEnded) {
+      modifiers.push({ reason: "Worldbreaker Shot", effect: "population growth ended for the rest of the season", tone: "negative" });
+    }
     if (inCaptureShock) {
       modifiers.push({
         reason: "Recently captured",
@@ -137,7 +141,7 @@ export const tileOverviewModifiersForTile = (tile: Tile, options: { omitTownCoin
     // Same timer-first rule as townGrowthBlocker: the war-pause timer rides
     // every town payload, the "Nearby war" growth modifier only the full summary.
     const warPausedUntil = tile.town.nearbyWarPausedUntil;
-    const inWarPause = !inCaptureShock && typeof warPausedUntil === "number" && warPausedUntil > nowMs;
+    const inWarPause = !growthEnded && !inCaptureShock && typeof warPausedUntil === "number" && warPausedUntil > nowMs;
     if (inWarPause) {
       modifiers.push({
         reason: "Nearby war",
@@ -175,7 +179,7 @@ export const tileOverviewModifiersForTile = (tile: Tile, options: { omitTownCoin
       }
     }
     for (const growth of tile.town.growthModifiers ?? []) {
-      if (inCaptureShock || (inWarPause && growth.label === "Nearby war")) continue;
+      if (growthEnded || inCaptureShock || (inWarPause && growth.label === "Nearby war")) continue;
       modifiers.push({
         reason: growth.label === "Long time peace" ? "Long-term peace" : growth.label,
         effect: `${growth.label === "Long time peace" ? "+100%" : "-100%"} population growth`,

@@ -69,7 +69,7 @@ describe("tracker next step when coin runs low", () => {
 
   it("suggests a Manufactory for its instant Coin", () => {
     const steps = nextSteps({ ...base, netPerMinute: 0, sources: lowSources, manufactoryCost: 150 });
-    expect(steps).toEqual([{ title: "Build a Manufactory", sub: "150 MP · +10 Coin when built · Ashford", focus: { x: 9, y: 9 } }]);
+    expect(steps).toEqual([{ title: "Build a Manufactory", sub: "150 MP · +40 Coin when built · Ashford", focus: { x: 9, y: 9 } }]);
   });
 
   // Round 2 (pt-oldphone): "Build a Manufactory" stayed after the Chronicle said one had completed, and read as

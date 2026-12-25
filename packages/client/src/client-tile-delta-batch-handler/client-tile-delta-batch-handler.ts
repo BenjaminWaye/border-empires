@@ -1,3 +1,4 @@
+import { hasPost } from "../client-garrison-post/post.js";
 import { defenderGarrisonField } from "../client-map-3d-capture-hold-garrison.js";
 import type { GarrisonFacing } from "../client-map-3d-popup-marine/popup-marine-garrison.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -72,7 +73,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       updates: tileUpdates?.map((update) => ({ key: keyFor(update.x, update.y), ownerId: update.ownerId, ownershipState: update.ownershipState }))
     });
   }
-  const previousTileByKey = new Map<string, { ownerId?: string; town?: Tile["town"]; townPopulationTier?: Tile["townPopulationTier"]; defenderGarrison?: GarrisonFacing; ownershipState?: Tile["ownershipState"]; optimisticPending?: Tile["optimisticPending"] } | undefined>();
+  const previousTileByKey = new Map<string, { ownerId?: string; town?: Tile["town"]; townPopulationTier?: Tile["townPopulationTier"]; defenderGarrison?: GarrisonFacing; defenderHadPost?: boolean; ownershipState?: Tile["ownershipState"]; optimisticPending?: Tile["optimisticPending"] } | undefined>();
   const previousAfcModulesByKey = new Map<string, ReadonlySet<string> | undefined>();
   const myAfcKeysBefore = new Set<string>();
   const previousShippedByKey = new Map<string, number | undefined>();
@@ -91,6 +92,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
           ? {
               ...(existing.ownerId ? { ownerId: existing.ownerId } : {}),
               ...(garrison ? { defenderGarrison: garrison } : {}),
+              defenderHadPost: !!update.combatJson && hasPost(existing, state),
               ...(existing.town ? { town: existing.town } : {}),
               ...(existing.townPopulationTier ? { townPopulationTier: existing.townPopulationTier } : {}),
               ...(existing.ownershipState ? { ownershipState: existing.ownershipState } : {}),
@@ -120,7 +122,8 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       const wasNewBattle = !state.activeBattles.has(updateKey);
       const previous = previousTileByKey.get(updateKey);
       registerActiveBattleFromTileDelta(state, keyFor, update, nowMs,
-        previous?.ownerId && previous.defenderGarrison ? { ownerId: previous.ownerId, facing: previous.defenderGarrison } : undefined);
+        previous?.ownerId && previous.defenderGarrison ? { ownerId: previous.ownerId, facing: previous.defenderGarrison } : undefined,
+        previous?.defenderHadPost ? previous.ownerId : undefined);
       const battle = wasNewBattle ? state.activeBattles.get(updateKey) : undefined;
       // A siege structure that already fired when this attack launched
       // (client-siege-live-attacks.ts) doesn't fire a second time here.
@@ -198,7 +201,7 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
       }
     }
     // Marches first: a lost AFC's error card must be the one left showing.
-    announceEndedMarches(state, marchingBefore);
+    announceEndedMarches(state, marchingBefore, nowMs, deps.renderHud);
     announceLostAfcs(state, myAfcKeysBefore, deps.pushFeed);
     emitTownTierUpgrades({ state, tileUpdates, previousTileByKey, keyFor, nowMs, pushFeed: deps.pushFeed, celebrate: celebrateTownTierUpgrades, announce: (upgrade) => announceTownTierUpgrade(state, upgrade, nowMs) });
     // "Under attack" banner + lost-tile flash (client-battle-warnings.ts).

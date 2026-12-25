@@ -7,8 +7,8 @@ import {
   type PopupMarineTemplate
 } from "./client-map-3d-popup-marine/popup-marine-asset.js";
 import { MARINE_MODEL_SCALE } from "./client-map-3d-popup-marine/popup-marine-timeline.js";
-import { marineModelFallbacks, marineModelFor, marineModelSurfaceMasked, type MarineModelKey } from "./client-map-3d-popup-marine/popup-marine-gear.js";
-import { createMarineMaterial } from "./client-map-3d-popup-marine/popup-marine-material.js";
+import { marineModelFallbacks, marineModelFor, type MarineModelKey } from "./client-map-3d-popup-marine/popup-marine-gear.js";
+import { createMarineMaterialFor } from "./client-map-3d-popup-marine/popup-marine-material.js";
 import { patrolPoseAt, SOLDIERS_PER_TILE, type PatrolArea } from "./client-map-3d-planetary-defense-patrol.js";
 import { PLANETARY_DEFENSE_ARMOR_COLOR, PLANETARY_DEFENSE_SQUAD_GEAR } from "./client-planetary-defense-style.js";
 import { createUnitMotionGate, type UnitMotionGate } from "./client-map-3d-unit-motion-gate/client-map-3d-unit-motion-gate.js";
@@ -133,7 +133,7 @@ const PATROL_MODELS: readonly MarineModelKey[] = marineModelFallbacks(marineMode
 // The battle marine's material (createMarineMaterial, surface mask included
 // for a masked model), fixed to the armor color.
 const buildMaterial = (model: MarineModelKey, envMap: Texture | undefined): MeshStandardMaterial => {
-  const material = createMarineMaterial(marineModelSurfaceMasked(model), envMap);
+  const material = createMarineMaterialFor(model, envMap);
   material.color.set(PLANETARY_DEFENSE_ARMOR_COLOR);
   return material;
 };

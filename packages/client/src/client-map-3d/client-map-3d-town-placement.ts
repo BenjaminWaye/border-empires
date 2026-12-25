@@ -6,6 +6,8 @@ import type { TownTierUpgradeFxEntry } from "../client-town-tier-upgrade-fx/clie
 import { shouldShowTownSmoke } from "../client-town-growth/client-town-growth.js";
 import { townIdentityForTile } from "../client-town-identity.js";
 import type { Tile } from "../client-types.js";
+import type { PlayerCosmeticSelection } from "@border-empires/shared";
+import { buildingSkinFor } from "../client-building-skin/building-skin.js";
 
 type TownSite = {
   readonly tile: Tile | undefined;
@@ -23,6 +25,8 @@ type TownPlacement = {
   readonly captureAftermathFx: Pick<CaptureAftermathFx3D, "addTownCaptureShock">;
   readonly villageEffects: Pick<VillageEffects, "addOwnedVillage">;
   readonly upgrades: ReadonlyMap<string, TownTierUpgradeFxEntry>;
+  /** Every House's shown cosmetics: a town is drawn in its owner's building skin. */
+  readonly looks?: ReadonlyMap<string, PlayerCosmeticSelection>;
   readonly demoTierAt: (x: number, y: number) => TownTier | undefined;
   readonly spawnCaptureText: (x: number, z: number, surfaceY: number, text: string) => void;
 };
@@ -30,7 +34,7 @@ type TownPlacement = {
 export const addTownForTile = ({ tile, tileKey, x, z, surfaceY, wx, wy }: TownSite, placement: TownPlacement): void => {
   const tier = townIdentityForTile(tile)?.populationTier ?? placement.demoTierAt(wx, wy);
   if (!tier) return;
-  placement.townOverlay.addInstanceWithUpgrade(x, z, surfaceY, tier, wx, wy, placement.upgrades.get(tileKey));
+  placement.townOverlay.addInstanceWithUpgrade(x, z, surfaceY, tier, wx, wy, placement.upgrades.get(tileKey), buildingSkinFor(placement.looks, tile?.ownerId));
   // The town foundation can span 0.92 tiles, enough to hide the default shadow.
   placement.contactShadowOverlay.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);
   const seed = wx * 17 + wy * 31;

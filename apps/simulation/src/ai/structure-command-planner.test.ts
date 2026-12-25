@@ -261,13 +261,13 @@ describe("structure command planner — manpower affordability", () => {
       townTilesByKey
     );
 
-    // Below INCUBATION_ENGINE's 80 — nothing is affordable, so nothing is proposed.
-    expect(chooseAt(79)).toBeUndefined();
+    // Below INCUBATION_ENGINE's 160 — nothing is affordable, so nothing is proposed.
+    expect(chooseAt(159)).toBeUndefined();
     // Affords INCUBATION_ENGINE but not MANUFACTORY — takes the cheaper one.
-    expect(chooseAt(80)?.structureType).toBe("INCUBATION_ENGINE");
-    expect(chooseAt(149)?.structureType).toBe("INCUBATION_ENGINE");
+    expect(chooseAt(160)?.structureType).toBe("INCUBATION_ENGINE");
+    expect(chooseAt(599)?.structureType).toBe("INCUBATION_ENGINE");
     // Affords MANUFACTORY — the higher-scoring candidate wins again.
-    expect(chooseAt(150)?.structureType).toBe("MANUFACTORY");
+    expect(chooseAt(600)?.structureType).toBe("MANUFACTORY");
   });
 
 });

@@ -52,7 +52,7 @@ describe("handleScoutDroneMessage", () => {
     const state = stateWith();
     const pushFeed = vi.fn();
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: wireFlight }, state, pushFeed, vi.fn(), shiftBack);
-    const report = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 2, watchtowers: 0, resourceTiles: 4, resourcesSighted: [{ resource: "TITANIUM", count: 4 }], planetaryDefenseTiles: 6, empiresSighted: ["rival"] };
+    const report = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 2, resourceTiles: 4, resourcesSighted: [{ resource: "TITANIUM", count: 4 }], planetaryDefenseTiles: 6, empiresSighted: ["rival"] };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, pushFeed, vi.fn(), shiftBack);
     expect(state.scoutDroneFlight).toBeUndefined();
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({
@@ -67,7 +67,7 @@ describe("handleScoutDroneMessage", () => {
 
   it("points Show at the find the server named, not where the drone was sent", () => {
     const pushFeed = vi.fn();
-    const report = { targetX: 12, targetY: 4, focusX: 15, focusY: 7, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    const report = { targetX: 12, targetY: 4, focusX: 15, focusY: 7, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, stateWith(), pushFeed, vi.fn(), shiftBack);
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({ title: "Scout report", focusX: 15, focusY: 7 }));
   });
@@ -94,7 +94,7 @@ describe("handleScoutDroneMessage", () => {
 
   it("names the border that turned the drone back from the report, even after a reload", () => {
     const pushFeed = vi.fn();
-    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], blockedByPlayerId: "rival" };
+    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], blockedByPlayerId: "rival" };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, stateWith(), pushFeed, vi.fn(), shiftBack, 60_000);
     expect(pushFeed).toHaveBeenCalledWith(expect.objectContaining({ text: "Scout drone returned from (12, 4): found nothing new. It was turned back at House Vey's border.", severity: "success" }));
   });
@@ -113,7 +113,7 @@ describe("handleScoutDroneMessage", () => {
     const push = (entry: FeedEntry): void => pushFeedEntry(state, entry);
     const open = { ...wireFlight, endReason: "TARGET", blockedByPlayerId: undefined };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: open }, state, push, vi.fn(), shiftBack, 600);
-    const report = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    const report = { targetX: 12, targetY: 4, towns: 1, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, push, vi.fn(), shiftBack, 9_000);
     expect(state.scoutDroneReport).toMatchObject({ targetX: 12, targetY: 4, towns: 1, at: 9_000 });
     expect(state.captureAlert).toBeUndefined();
@@ -125,7 +125,7 @@ describe("handleScoutDroneMessage", () => {
     const state = { ...stateWith(), discoveredTiles };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: wireFlight }, state, vi.fn(), vi.fn(), shiftBack);
     for (let i = 0; i < 40; i += 1) discoveredTiles.add(`9,${i}`);
-    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, vi.fn(), vi.fn(), shiftBack);
     expect(state.scoutDroneReport?.explored).toBe(40);
   });
@@ -133,7 +133,7 @@ describe("handleScoutDroneMessage", () => {
   it("prefers the server's count of tiles the drone saw", () => {
     const state = { ...stateWith(), discoveredTiles: new Set(["1,1"]) };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: wireFlight }, state, vi.fn(), vi.fn(), shiftBack);
-    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 311 };
+    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 311 };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, vi.fn(), vi.fn(), shiftBack);
     expect(state.scoutDroneReport?.explored).toBe(311);
   });
@@ -142,7 +142,7 @@ describe("handleScoutDroneMessage", () => {
   it("shows the tiles the flight explored first, not every tile it saw", () => {
     const state = { ...stateWith(), discoveredTiles: new Set(["1,1"]) };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: wireFlight }, state, vi.fn(), vi.fn(), shiftBack);
-    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 160, tilesExplored: 28 };
+    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 160, tilesExplored: 28 };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, vi.fn(), vi.fn(), shiftBack);
     expect(state.scoutDroneReport?.explored).toBe(28);
   });
@@ -150,7 +150,7 @@ describe("handleScoutDroneMessage", () => {
   it("shows no tile count for a flight over known ground", () => {
     const state = { ...stateWith(), discoveredTiles: new Set(["1,1"]) };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: wireFlight }, state, vi.fn(), vi.fn(), shiftBack);
-    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 160, tilesExplored: 0 };
+    const report = { targetX: 12, targetY: 4, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], tilesSeen: 160, tilesExplored: 0 };
     handleScoutDroneMessage({ type: "SCOUT_DRONE", flight: null, report }, state, vi.fn(), vi.fn(), shiftBack);
     expect(state.scoutDroneReport?.explored).toBeUndefined();
   });
@@ -184,7 +184,7 @@ describe("Explore while the drone is out", () => {
 
 describe("scoutReportFeedText", () => {
   it("says when nothing new was found", () => {
-    const empty = { targetX: 1, targetY: 2, towns: 0, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
+    const empty = { targetX: 1, targetY: 2, towns: 0, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [] };
     expect(scoutReportFeedText(empty, (id) => id)).toBe("Scout drone returned from (1, 2): found nothing new.");
   });
 });

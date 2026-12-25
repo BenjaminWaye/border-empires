@@ -1,0 +1,15 @@
+/* Edit Name, Colour & Crest (client-hud-profile-edit-overlay.ts) on a phone.
+   Playtest 2026-12-15: the dialog kept getting stuck. #hud has
+   pointer-events: none, so the dialog's background and the gaps between its
+   controls passed touches to the map underneath (touch-action: none): it
+   scrolled only when a swipe began on a button, and its backdrop did not
+   close it. The layout itself is in style.css (.profile-edit-modal). */
+#hud #profile-edit-overlay {
+  pointer-events: auto;
+}
+
+#hud #profile-edit-overlay .profile-edit-modal {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}

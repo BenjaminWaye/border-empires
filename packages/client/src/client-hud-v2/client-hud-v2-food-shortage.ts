@@ -5,7 +5,7 @@
 //   2. expand to the nearest known grain or fish inside your reach (where you can garrison it);
 //   3. outside your reach, a Relay Beacon toward it (owner call 2026-11-20), placement starting nearest it;
 //   4. with no food known nearby, send the scout drone from your AFC;
-//   5. queue Farm Plots in the closest town with free plots (150 MP, +1 FOOD each).
+//   5. queue Farm Plots in the closest town with free plots (300 MP, +1 FOOD each).
 // Guidance only: rows 1, 2 and 4 focus a tile whose own menu has the action; row 3 opens the normal beacon
 // placement; row 5 queues through the normal build path (client-hud-v2-food-plots.ts), which waits for a
 // Dev slot and is checked again by the server.

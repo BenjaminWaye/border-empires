@@ -86,7 +86,7 @@ export const drawSoldierGlyph2D = (
 // INSURGENT_INSIGNIA_2D_MIN_TILE_PX, where a few pixels of it read as a smudge.
 export const INSURGENT_INSIGNIA_2D_MIN_TILE_PX = 12;
 const tileHasOwnIcon = (tile: Tile): boolean =>
-  Boolean(tile.resource || tile.town || tile.dock || tile.dockId || tile.fort || tile.observatory || tile.siegeBattery || tile.economicStructure || tile.watchtower || tile.naturalWonder);
+  Boolean(tile.resource || tile.town || tile.dock || tile.dockId || tile.fort || tile.observatory || tile.siegeBattery || tile.economicStructure || tile.naturalWonder);
 const drawFrontierInsignia2D = (ctx: CanvasRenderingContext2D, tile: Tile, px: number, py: number, size: number): void => {
   if (size < INSURGENT_INSIGNIA_2D_MIN_TILE_PX || !tile.ownershipState || tileHasOwnIcon(tile)) return;
   drawInsurgentInsignia(ctx, px + size / 2, py + size / 2, size * 0.6);

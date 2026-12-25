@@ -1,6 +1,7 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { showSovereignSiegeEngineStrikeOverlay } from "../client-sovereign-siege-engine-strike-announcement/client-sovereign-siege-engine-strike-announcement.js";
 import { fetchSovereignSiegeEngineStrikeHistory } from "../client-sovereign-siege-engine-strike-history/client-sovereign-siege-engine-strike-history.js";
+import { playWorldbreakerScreenFlicker } from "../client-worldbreaker-shot/worldbreaker-screen-flicker.js";
 import { WORLDBREAKER_IMPACT_SEC } from "../client-worldbreaker-shot/worldbreaker-shot-timeline.js";
 
 /** The popup and feed line wait for the dust to settle a moment after impact. */
@@ -14,6 +15,8 @@ export type SovereignSiegeEngineStrikeAnnouncementDeps = {
   requestViewRefresh: (radius?: number, force?: boolean) => void;
   /** Defaults to setTimeout; tests pass their own. */
   schedule?: (task: () => void, delayMs: number) => void;
+  /** Defaults to the real full-screen flicker; tests pass their own. */
+  playScreenFlicker?: () => void;
 };
 
 const finiteNumber = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
@@ -29,7 +32,7 @@ export const worldbreakerFeedText = (info: { casterName: string; targetOwnerName
 // Applies a live SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT broadcast (client-network.ts),
 // sent as a Worldbreaker Shot starts charging: dedupes by strikeId, records it
 // into the 12h history list, and starts the shot for this player — the charge
-// at the engine, the shell at the target and the world shake, all on
+// at the engine, the shell at the target, the world shake and the screen flicker, all on
 // worldbreaker-shot-timeline.ts — then, once it has landed, shows the
 // destruction popup and logs a feed toast. Pulled out of client-network.ts
 // (already over this repo's 500-line file-size gate) to keep that file's SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT handling
@@ -60,6 +63,8 @@ export const applySovereignSiegeEngineStrikeAnnouncement = (msg: Record<string, 
   if (sourceX !== undefined && sourceY !== undefined) deps.state.sovereignSiegeEngineChargeFxQueue.push({ x: sourceX, y: sourceY, queuedAt });
   if (targetX >= 0 && targetY >= 0) deps.state.sovereignSiegeEngineStrikeFxQueue.push({ x: targetX, y: targetY, queuedAt });
   deps.state.sovereignSiegeEngineStrikeShakeQueue.push({ strikeId, queuedAt });
+  // A page overlay, so it covers the 2D and 3D maps alike.
+  (deps.playScreenFlicker ?? playWorldbreakerScreenFlicker)();
   const schedule = deps.schedule ?? ((task: () => void, delayMs: number) => void setTimeout(task, delayMs));
   schedule(() => {
     deps.appendFeedEntry({

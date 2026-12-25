@@ -3,11 +3,10 @@ import { InstancedMesh, Scene } from "three";
 import { createMountainMassifs } from "./client-map-3d-mountain-massif.js";
 import { LONE_MOUNTAIN_LOOKUP } from "./client-map-3d-mountain-massif.test-helpers.js";
 import { createFortOverlay } from "./client-map-3d-fort-overlay.js";
-import { createWatchtowerOverlay } from "./client-map-3d-watchtower-overlay.js";
 import { createDockOverlay } from "./client-map-3d-dock-overlay.js";
 import { createTownOverlay } from "./client-map-3d-town-overlay.js";
 
-// Regression for a live bug: mountains, town buildings, forts, watchtowers,
+// Regression for a live bug: mountains, town buildings, forts
 // and docks build their InstancedMeshes directly (not through the shared
 // client-map-3d-structure-builder.ts factory that already casts/receives),
 // so they were left out of the earlier shadow rollout and kept reading as
@@ -59,23 +58,6 @@ describe("newly shadow-wired overlays", () => {
       expect(mesh.receiveShadow).toBe(solid);
     }
     expect(meshes.some(mesh => mesh.name.endsWith("-glow"))).toBe(true);
-    overlay.dispose();
-  });
-
-  it("watchtower pieces cast and receive shadows, except the unlit alert ring", () => {
-    const scene = new Scene();
-    const overlay = createWatchtowerOverlay(scene, 4);
-    const meshes = instancedMeshesIn(scene);
-    expect(meshes.length).toBeGreaterThan(0);
-    const ringMesh = meshes.find((m) => m.geometry.type === "CircleGeometry");
-    const solidMeshes = meshes.filter((m) => m !== ringMesh);
-    expect(ringMesh).toBeDefined();
-    expect(ringMesh!.castShadow).toBe(false); // unlit alert-pulse decal, not a real surface
-    expect(solidMeshes.length).toBeGreaterThan(0);
-    for (const mesh of solidMeshes) {
-      expect(mesh.castShadow).toBe(true);
-      expect(mesh.receiveShadow).toBe(true);
-    }
     overlay.dispose();
   });
 

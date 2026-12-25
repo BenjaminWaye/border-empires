@@ -31,9 +31,12 @@ import { createStage, wrapWithCleanup } from "../../../fixtures/three-stage.js";
 // armour's titanium edging reflects as it does on the map. The Lancet toggles
 // show the paid "ancillaries-lancet-guard" cosmetic (docs/cosmetics.md); with
 // Titanium too it wears its titanium plate, so the factory's strength reads.
+// The Void plate toggles show the waystation "ancillaries-void-plate" look,
+// the Void Legion trooper, the same way.
 
 const TILE_GAP = 2.4;
 const LANCET = "ancillaries-lancet-guard" as const;
+const VOID_PLATE = "ancillaries-void-plate" as const;
 
 type Args = {
   attackerColor: string;
@@ -46,7 +49,12 @@ type Args = {
   defenderUmbrite: boolean;
   attackerLancet: boolean;
   defenderLancet: boolean;
+  attackerVoidPlate: boolean;
+  defenderVoidPlate: boolean;
 };
+
+const skinFor = (lancet: boolean, voidPlate: boolean): { skin?: typeof LANCET | typeof VOID_PLATE } =>
+  lancet ? { skin: LANCET } : voidPlate ? { skin: VOID_PLATE } : {};
 
 // hashSeed 1 == tileHashSeed(0, 1) — the tile coordinate the "siege tower
 // beaming this tile" toggle below pretends a real Siege Tower/Dread Tower is
@@ -84,8 +92,8 @@ const render = (args: Args): HTMLElement => {
     defenderColor: args.defenderColor,
     startAt,
     hashSeed: 1,
-    attackerGear: { titanium: args.attackerTitanium, umbrite: args.attackerUmbrite, ...(args.attackerLancet ? { skin: LANCET } : {}) },
-    defenderGear: { titanium: args.defenderTitanium, umbrite: args.defenderUmbrite, ...(args.defenderLancet ? { skin: LANCET } : {}) }
+    attackerGear: { titanium: args.attackerTitanium, umbrite: args.attackerUmbrite, ...skinFor(args.attackerLancet, args.attackerVoidPlate) },
+    defenderGear: { titanium: args.defenderTitanium, umbrite: args.defenderUmbrite, ...skinFor(args.defenderLancet, args.defenderVoidPlate) }
   };
 
   const label = document.createElement("div");
@@ -150,7 +158,9 @@ const meta: Meta<Args> = {
     defenderTitanium: { control: "boolean" },
     defenderUmbrite: { control: "boolean" },
     attackerLancet: { control: "boolean" },
-    defenderLancet: { control: "boolean" }
+    defenderLancet: { control: "boolean" },
+    attackerVoidPlate: { control: "boolean" },
+    defenderVoidPlate: { control: "boolean" }
   },
   args: {
     attackerColor: "#4fb3ff",
@@ -162,7 +172,9 @@ const meta: Meta<Args> = {
     defenderTitanium: false,
     defenderUmbrite: false,
     attackerLancet: false,
-    defenderLancet: false
+    defenderLancet: false,
+    attackerVoidPlate: false,
+    defenderVoidPlate: false
   },
   render
 };
@@ -206,4 +218,16 @@ export const LancetGuard: Story = {
  * Factory, so its guards wear titanium plate that tells a rival so. */
 export const LancetGuardUnderTitanium: Story = {
   args: { cameraDistance: 2.5, attackerLancet: true, defenderLancet: true, attackerTitanium: true }
+};
+
+/** Red shows the Void plate cosmetic (the Void Legion trooper); blue the
+ * standard marine. */
+export const VoidLegion: Story = {
+  args: { cameraDistance: 2.5, defenderVoidPlate: true }
+};
+
+/** Both sides in Void plate; blue also owns a Titanium Weapons Factory, so
+ * its troopers wear the Void Legion's titanium plate. */
+export const VoidLegionUnderTitanium: Story = {
+  args: { cameraDistance: 2.5, attackerVoidPlate: true, defenderVoidPlate: true, attackerTitanium: true }
 };

@@ -6,7 +6,7 @@ describe("townModifierTotalsFromCounts", () => {
     const groups = townModifierTotalsFromCounts({ ANCILLARY_DEPOT: 3 });
     expect(groups).toContainEqual({
       heading: "3 Ancillary Depots",
-      modifiers: [{ statLabel: "Manpower cap", valueText: "+450", tone: "positive" }]
+      modifiers: [{ statLabel: "Manpower cap", valueText: "+1800", tone: "positive" }]
     });
   });
 
@@ -14,7 +14,7 @@ describe("townModifierTotalsFromCounts", () => {
     const groups = townModifierTotalsFromCounts({ ANCILLARY_FACTORY: 1 });
     expect(groups).toContainEqual({
       heading: "1 Ancillary Factory",
-      modifiers: [{ statLabel: "Manpower per batch empire-wide", valueText: "+12", tone: "positive" }]
+      modifiers: [{ statLabel: "Manpower per batch empire-wide", valueText: "+50", tone: "positive" }]
     });
   });
 

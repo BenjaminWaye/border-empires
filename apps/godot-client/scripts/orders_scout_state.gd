@@ -14,8 +14,8 @@ const PULSE_MS := 1_400.0
 const PAID_TTL_MS := 30 * 60_000.0
 const PAID_MAX := 32
 const PAID_SLACK_MS := 2_000.0
-const FIND_KINDS := ["town", "dock", "waystation", "watchtower", "resource", "empire", "defense"]
-const FIND_LABEL := {"explored": "Tiles", "town": "Town", "dock": "Dock", "waystation": "Waystation", "watchtower": "Tower", "resource": "Resources", "empire": "Empire", "defense": "Insurgents"}
+const FIND_KINDS := ["town", "dock", "waystation", "resource", "empire", "defense"]
+const FIND_LABEL := {"explored": "Tiles", "town": "Town", "dock": "Dock", "waystation": "Waystation", "resource": "Resources", "empire": "Empire", "defense": "Insurgents"}
 const ALREADY_PLURAL := ["Insurgents", "Resources", "Tiles"]
 
 var session: LiveSession
@@ -202,7 +202,6 @@ func _sites_for(kind: String, resource: String) -> Array:
 		"town": list = sites.get("towns", [])
 		"dock": list = sites.get("docks", [])
 		"waystation": list = sites.get("waystations", [])
-		"watchtower": list = sites.get("watchtowers", [])
 		"defense": list = sites.get("planetaryDefense", [])
 		"resource": list = (sites.get("resources", {}) as Dictionary).get(resource, [])
 		"empire":
@@ -268,7 +267,7 @@ func chips() -> Array:
 	if int(report.get("explored", 0)) > 0:
 		out.append({"kind": "explored", "count": int(report["explored"]), "label": "Tiles"})
 	var towns := int(report.get("towns", 0))
-	for item: Array in [["town", "towns"], ["dock", "docks"], ["waystation", "waystations"], ["watchtower", "watchtowers"]]:
+	for item: Array in [["town", "towns"], ["dock", "docks"], ["waystation", "waystations"]]:
 		var count := int(report.get(item[1], 0))
 		if count > 0:
 			var chip := {"kind": item[0], "count": count, "label": plural(String(FIND_LABEL[item[0]]), count), "find": item[0]}

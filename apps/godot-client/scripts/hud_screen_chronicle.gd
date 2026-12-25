@@ -80,9 +80,9 @@ func interval() -> float:
 func opened() -> void:
 	if not _wired:
 		_wired = true
-		started_at = session.now_ms()
 		seen_at = float(as_dict(session.init.get("activitySeen")).get("lastActivitySeenAt", 0))
 		session.raw.connect(_on_raw)
+	started_at = HudScreenChronicleLapsed.visit_started()
 	teller = HudScreenChronicleText.new(self)
 	HudScreenChronicleAway.record(session)
 	updates_baseline = -1.0

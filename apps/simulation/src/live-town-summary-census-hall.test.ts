@@ -24,14 +24,14 @@ const censusHall = (ownerId: string): FixtureTile => ({
   economicStructureJson: JSON.stringify({ type: "CENSUS_HALL", status: "active", ownerId })
 });
 
-// Playtest Run 7: the UPGRADE_TOWN_TIER handler charged 25% less with a
+// Playtest Run 7: the UPGRADE_TOWN_TIER handler charged less with a
 // Census Hall, but the town summary quoted the full price.
 describe("buildTownSummary — Census Hall tier-upgrade quote", () => {
   it("quotes the discounted coin cost when a Census Hall supports the town", () => {
     const town = townTile("p1");
     const tilesByKey = new Map([town, censusHall("p1")].map((t) => [keyFor(t.x, t.y), t as never]));
     const summary = buildTownSummary(town as never, undefined, tilesByKey, new Set(), true);
-    expect(summary?.nextPopulationTierUpgrade?.goldCost).toBe(30);
+    expect(summary?.nextPopulationTierUpgrade?.goldCost).toBe(20);
   });
 
   it("quotes the full price without one", () => {

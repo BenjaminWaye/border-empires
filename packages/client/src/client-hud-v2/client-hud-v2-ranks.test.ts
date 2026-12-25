@@ -162,9 +162,9 @@ describe("ranks crests for empires sharing an initial (playtest 2026-11-12: Alde
       overall: [entry("ai-1", "Alden", 1), entry("ai-11", "Astrid", 2), entry("ai-10", "Tove", 3)],
       selfOverall: undefined, nameOf: () => "Gerald", colorOf: () => undefined
     });
-    expect(html).toMatch(/v2r-crest-2"[^>]*>Al<\/span>/);
-    expect(html).toMatch(/v2r-crest-2"[^>]*>As<\/span>/);
-    expect(html).toMatch(/class="v2r-crest "[^>]*>T<\/span>/);
+    expect(html).toMatch(/v2r-crest-2">(?:(?!<\/span><\/span>).)*house-emblem-letter[^>]*>Al<\/span>/s);
+    expect(html).toMatch(/v2r-crest-2">(?:(?!<\/span><\/span>).)*house-emblem-letter[^>]*>As<\/span>/s);
+    expect(html).toMatch(/class="v2r-crest house-emblem ">(?:(?!<\/span><\/span>).)*house-emblem-letter[^>]*>T<\/span>/s);
   });
 });
 

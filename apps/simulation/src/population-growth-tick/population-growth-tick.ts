@@ -15,7 +15,7 @@ export const runPopulationGrowthTick = (deps: { runtime: Pick<SimulationRuntime,
   try {
     const growthResult = trackSync("tick_population_growth", undefined, () => runtime.tickPopulationGrowth(Date.now()));
     if (growthResult) {
-      const { townsGrown, growthStalledNoFood, townsSkippedWar, townsSkippedCaptureShock, townsSkippedUnfed, townsSkippedLogisticCap, playersSkippedNoFedTowns, playerDiag } = growthResult;
+      const { townsGrown, growthStalledNoFood, townsSkippedWar, townsSkippedCaptureShock, townsSkippedUnfed, townsSkippedLogisticCap, townsSkippedWorldbreaker, playersSkippedNoFedTowns, playerDiag } = growthResult;
       const anyStalled = growthStalledNoFood > 0 || townsSkippedUnfed > 0 || playersSkippedNoFedTowns > 0;
       if (anyStalled || townsGrown === 0) {
         const diagByPlayer: Record<string, unknown> = {};
@@ -29,6 +29,7 @@ export const runPopulationGrowthTick = (deps: { runtime: Pick<SimulationRuntime,
           townsSkippedCaptureShock,
           townsSkippedUnfed,
           townsSkippedLogisticCap,
+          townsSkippedWorldbreaker,
           playersSkippedNoFedTowns,
           stalledPlayers: diagByPlayer
         }, "[pop_growth] growth stalled or zero this tick");

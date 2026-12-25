@@ -17,7 +17,7 @@ const tilesWith = (...tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((t)
 describe("town tier upgrade quote", () => {
   it("quotes the Census Hall discount the sim charges", () => {
     const t = town("TOWN", 150_000);
-    expect(townGrowthUpgradeQuote(tilesWith(t, hall("active")), t, "me")?.goldCost).toBe(30);
+    expect(townGrowthUpgradeQuote(tilesWith(t, hall("active")), t, "me")?.goldCost).toBe(20);
   });
 
   it("charges the full price without an active Census Hall", () => {
@@ -34,7 +34,7 @@ describe("town tier upgrade quote", () => {
     const t = town("TOWN", 150_000);
     for (const [key, tile] of tilesWith(t, hall("active"))) state.tiles.set(key, tile);
     const grow = townGrowthAndPlotActions(state, t).find((a) => a.id === "grow_town_to_city");
-    expect(grow?.cost).toBe("30 coin + 1 FOOD slot");
+    expect(grow?.cost).toBe("20 coin + 1 FOOD slot");
   });
 });
 

@@ -23,6 +23,13 @@ static func _allowed(kind: String, side: String) -> bool:
 	return kind == "truce" or (side == "give" and kind == "gift")
 
 
+## townReturnDisabledReason: why no more towns can be picked on this side; "" when they can.
+static func disabled_reason(kind: String, side: String, chosen: int) -> String:
+	if not _allowed(kind, side):
+		return "Only in a truce, or a gift to an AI" if side == "give" else "Only in a truce deal"
+	return "Up to %d towns a deal" % MAX_TOWNS if chosen >= MAX_TOWNS else ""
+
+
 static func _toggle(screen: HudScreenBase, side: String, town: Dictionary) -> void:
 	var goods: Dictionary = screen.terms[side]
 	var current: Array = SocialTerms.towns(goods).duplicate()
@@ -48,12 +55,18 @@ static func section(screen: HudScreenBase, box: Control, side: String) -> void:
 		return
 	box.add_child(HudKit.mono("Return a town" if side == "give" else "Ask for a town back", HudKit.MUTED, 10))
 	var chosen: Array = SocialTerms.towns(screen.terms[side]).map(func(town: Variant) -> String: return _key(town))
-	var allowed := _allowed(screen.kind() if screen.treaty != "" or side == "give" else "trade", side)
+	var kind: String = screen.kind() if screen.treaty != "" or side == "give" else "trade"
+	var allowed := _allowed(kind, side)
+	var reason := disabled_reason(kind, side, chosen.size())
+	if reason != "":
+		var why := HudKit.mono(reason, HudKit.AMBER, 10)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(why)
 	for town: Variant in towns:
 		if not (town is Dictionary):
 			continue
 		var picked := _key(town) in chosen
-		var locked := not picked and (not allowed or chosen.size() >= MAX_TOWNS)
+		var locked := not picked and reason != ""
 		var panel := screen.card(Callable() if locked else _toggle.bind(screen, side, town), picked)
 		panel.modulate.a = 0.5 if locked else 1.0
 		panel.tooltip_text = "" if allowed else ("Towns are returned only in a truce, or as a gift to an AI empire." if side == "give" else "Towns are asked back only in a truce.")

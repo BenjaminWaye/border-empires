@@ -7,6 +7,7 @@ extends HudScreenBase
 
 const REASONS := [["abuse", "Abusive"], ["spam", "Spam"], ["other", "Other"]]
 const CONDUCT := "No abuse or harassment. Report or block a House that breaks this."
+const MAX_LENGTH := 280
 const WEEKDAYS := ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 var state: SocialState
@@ -14,6 +15,8 @@ var id := ""
 var _edit: LineEdit
 var _send_button: Button
 var _composer: Control
+var _count: Label
+var _too_long: Label
 var _blocked_note: Label
 ## -2 closed, -1 reporting the House, else the entry id being reported.
 var _reporting := -2
@@ -96,10 +99,12 @@ func build(body: VBoxContainer) -> void:
 		body.add_child(wrapped(String(state.refusal[id]), HudKit.ALERT, 13))
 		if _edit != null and _edit.text == "" and state.pending_text.has(id):
 			_edit.text = String(state.pending_text[id])
+			_sync_length()
 			state.pending_text.erase(id)
 	var can := bool(thread.get("canMessage", false))
 	if _composer != null:
 		_composer.visible = can
+		_sync_length()
 		var reason := String(thread.get("blockedReason", ""))
 		_blocked_note.visible = not thread.is_empty() and not can and not (mine_blocked and reason == "You blocked this House.")
 		_blocked_note.text = reason if reason != "" else "You can't message this House."
@@ -221,13 +226,20 @@ func _awaiting(body: Control, entries: Array, mine_blocked: bool) -> void:
 
 func build_footer(footer: VBoxContainer) -> void:
 	_composer = HudKit.row(8)
-	_edit = SocialKit.line_edit("Message", 280)
+	_edit = SocialKit.line_edit("Message", 0)  # nothing is cut: Send waits until it fits
 	_edit.text_submitted.connect(func(_text: String) -> void: _send())
+	_edit.text_changed.connect(func(_text: String) -> void: _sync_length())
 	_composer.add_child(_edit)
+	_count = HudKit.mono("", HudKit.MUTED, 10)
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_composer.add_child(_count)
 	_send_button = small_button("Send", true, _send)
 	_composer.add_child(_send_button)
 	_composer.visible = false
 	footer.add_child(_composer)
+	_too_long = wrapped("", HudKit.ALERT, 12)
+	footer.add_child(_too_long)
+	_sync_length()
 	_blocked_note = wrapped("", HudKit.MUTED, 13)
 	_blocked_note.visible = false
 	footer.add_child(_blocked_note)
@@ -237,7 +249,28 @@ func build_footer(footer: VBoxContainer) -> void:
 	footer.add_child(conduct)
 
 
+## A message's length as the server counts it (UTF-16 units, as the web does).
+static func length_of(text: String) -> int:
+	return text.to_utf16_buffer().size() / 2
+
+
+## "Too long to send: cut 12.", or "" when it fits.
+static func too_long(length: int) -> String:
+	return "Too long to send: cut %d." % (length - MAX_LENGTH) if length > MAX_LENGTH else ""
+
+
+func _sync_length() -> void:
+	var length := length_of(_edit.text)
+	_count.text = "%d/%d" % [length, MAX_LENGTH]
+	_count.add_theme_color_override("font_color", HudKit.ALERT if length >= MAX_LENGTH else HudKit.MUTED)
+	_too_long.text = too_long(length)
+	_too_long.visible = _too_long.text != "" and _composer.visible
+	_send_button.disabled = _too_long.text != ""
+
+
 func _send() -> void:
+	if too_long(length_of(_edit.text)) != "":
+		return
 	var text := " ".join(_edit.text.strip_edges().split(" ", false))
 	if text == "":
 		state.refusal[id] = "Write a message first."
@@ -245,4 +278,5 @@ func _send() -> void:
 		return
 	state.send_message(id, text)
 	_edit.text = ""
+	_sync_length()
 	host.refresh()

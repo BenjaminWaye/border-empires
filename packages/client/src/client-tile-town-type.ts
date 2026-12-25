@@ -57,6 +57,8 @@ export type ClientTownWireSummary = {
   captureShockUntil?: number;
   populationBeforeCapture?: number;
   forcedAncillarificationCooldownUntil?: number;
+  /** Hit by a Worldbreaker Shot: its population never grows again this season. */
+  growthEndedByWorldbreaker?: boolean;
   // Stored-record timers the sim's growth tick sets on a nearby-war pause.
   // They ride every town payload (growthModifiers only ride the full town
   // summary), so the client can explain the pause between tile-detail fetches.

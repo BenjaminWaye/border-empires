@@ -45,7 +45,7 @@ func setup(main: Node) -> void:
 			print("server refused: ", text)
 		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
 		if not session.self_id.begins_with("ai-"):
-			host.hud.toast(text, "Action failed", "warn"))
+			host.hud.toast(orders.gate.explain(text), "Action failed", "warn"))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
 		if host._args.has("snap"):  # scripted test runs log the chronicle
 			print("chronicle [%s]: %s" % [kind, text])
@@ -77,7 +77,7 @@ func setup(main: Node) -> void:
 	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
 	ChargeBubble.attach(self)  # sealed-charges bubble, docked orb, crest pointer (charge_*.gd)
 	AmbientLayers.attach(self)  # smoke, border dust, expand crews, tints, range rings, badges (ambient_*.gd)
-	WldLayers.attach(self)  # map layer M65-M79: watchtowers, waystations, harbours, support plots, fog wash...
+	WldLayers.attach(self)  # map layer M65-M79: waystations, harbours, support plots, fog wash...
 	BldSites.attach(self)  # map layer M57-M64: AFC modules, forts, siege, Aether Tower, Umbrite rig
 	_refresh_figures()
 

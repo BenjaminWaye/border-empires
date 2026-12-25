@@ -859,7 +859,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
   let territoryAutomationTicker: ReturnType<typeof setInterval> | undefined; let waypointDrainTicker: ReturnType<typeof setInterval> | undefined;
   let orphanLockSweepTicker: ReturnType<typeof setInterval> | undefined;
   let watchedMusterTicker: ReturnType<typeof setInterval> | undefined;
-  let watchtowerRevealTicker: ReturnType<typeof setInterval> | undefined;
+  let temporaryRevealTicker: ReturnType<typeof setInterval> | undefined;
   let populationGrowthTicker: ReturnType<typeof setInterval> | undefined;
   let passiveIncomeTicker: ReturnType<typeof setInterval> | undefined;
   let eventLoopWindowMaxMs = 0;
@@ -2181,9 +2181,9 @@ export const createSimulationService = async (options: SimulationServiceOptions 
         if (currentSeasonState.status === "ended") return;
         trackSyncMainThreadTaskWithMetrics("tick_watched_muster_tiles", undefined, () => runtime.tickWatchedMusterTiles(Date.now()));
       }, 1_000);
-      watchtowerRevealTicker = setInterval(() => {
+      temporaryRevealTicker = setInterval(() => {
         if (currentSeasonState.status === "ended") return;
-        trackSyncMainThreadTaskWithMetrics("tick_watchtower_reveals", undefined, () => runtime.tickWatchtowerReveals(Date.now()));
+        trackSyncMainThreadTaskWithMetrics("tick_temporary_reveals", undefined, () => runtime.tickTemporaryReveals(Date.now()));
         trackSyncMainThreadTaskWithMetrics("tick_aether_shields", undefined, () => runtime.tickAetherShields(Date.now())); // bounded per-tick work inside -- aether-shield/aether-shield-tick.ts
         trackSyncMainThreadTaskWithMetrics("tick_side_tickers", undefined, () => runtime.tickSideTickers(Date.now())); // island names + House Charges, throttled inside -- side-tickers/runtime-side-tickers.ts
       }, 1_000);
@@ -2451,7 +2451,7 @@ export const createSimulationService = async (options: SimulationServiceOptions 
       if (territoryAutomationTicker) clearInterval(territoryAutomationTicker); if (waypointDrainTicker) clearInterval(waypointDrainTicker);
       if (orphanLockSweepTicker) clearInterval(orphanLockSweepTicker);
       if (watchedMusterTicker) clearInterval(watchedMusterTicker);
-      if (watchtowerRevealTicker) clearInterval(watchtowerRevealTicker);
+      if (temporaryRevealTicker) clearInterval(temporaryRevealTicker);
       if (populationGrowthTicker) clearInterval(populationGrowthTicker);
       if (passiveIncomeTicker) clearInterval(passiveIncomeTicker);
       gcObserver?.disconnect();

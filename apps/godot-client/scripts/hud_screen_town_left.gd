@@ -61,8 +61,10 @@ func build() -> VBoxContainer:
 	for row: Array in T.terrain_rows(terrain[0], terrain[1]):
 		column.add_child(_bonus(row[0], row[1]))
 	var totals: Variant = town.get("townModifierTotals")
-	if totals is Array and not totals.is_empty():
+	var farms := HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), index)
+	if (totals is Array and not totals.is_empty()) or not farms.is_empty():
 		column.add_child(_heading("In this town"))
+	if totals is Array:
 		for group: Variant in totals:
 			if group is Dictionary:
 				var mods := PackedStringArray()
@@ -70,6 +72,8 @@ func build() -> VBoxContainer:
 					if m is Dictionary:
 						mods.append("%s %s" % [m.get("statLabel", ""), m.get("valueText", "")])
 				column.add_child(_bonus(String(group.get("heading", "")), " · ".join(mods)))
+	for farm: Array in farms:
+		column.add_child(_bonus(farm[0], farm[1]))
 	column.add_child(K.pad(Control.new(), [0, 0, 10 if phone else 14, 0]))
 	return column
 

@@ -5,7 +5,8 @@ extends Control
 ## corner (under the bars on a phone), three rows at most, each with the
 ## sender, what they offer, the time left, their note, the terms, and
 ## Accept / Counter / Decline; "✕" hides a row until Diplomacy. An offer that
-## costs something asks for a second tap ("Confirm"). The web row's line
+## costs something, or would add a second liege, asks for a second tap
+## ("Confirm"). The web row's line
 ## about the sender's recent attacks is not shown.
 
 const MAX_ROWS := 3
@@ -23,6 +24,7 @@ var _confirm_until := 0.0
 var _key := ""
 var _clock := 0.0
 var _timers := {}
+var _accepts := {}
 
 
 func setup(social: SocialState, blockers: Variant) -> void:
@@ -36,12 +38,27 @@ func setup(social: SocialState, blockers: Variant) -> void:
 	get_viewport().size_changed.connect(func() -> void: _key = "")
 
 
+## The second-liege warning on a fealty demand, or "".
+func _liege_note(entry: Dictionary) -> String:
+	return state.second_liege_note(entry["request"]) if entry["kind"] == "alliance" else ""
+
+
+func _accept_text(entry: Dictionary, now: float) -> String:
+	var id := String(entry["request"].get("id", ""))
+	if _pending.has(id):
+		return "Sending…"
+	var verb := "Confirm" if _confirm_id == id else "Accept"
+	return SocialTruceOffers.accept_label(entry["request"], now, verb) if entry["kind"] == "truce" else verb
+
+
 func _costs(request: Dictionary) -> bool:
 	var terms: Variant = request.get("terms")
 	return terms is Dictionary and not SocialTerms.goods_empty(terms.get("ask", {}))
 
 
-func _remaining(request: Dictionary, now: float) -> float:
+func _remaining(kind: String, request: Dictionary, now: float) -> float:
+	if kind == "truce":
+		return SocialTruceOffers.remaining_ms(request, now)
 	if not (request.get("expiresAt") is float or request.get("expiresAt") is int):
 		return -1.0
 	var id := String(request.get("id", ""))
@@ -49,6 +66,13 @@ func _remaining(request: Dictionary, now: float) -> float:
 		_first_seen[id] = now
 	var life := float(request["expiresAt"]) - float(request.get("createdAt", 0))
 	return maxf(0.0, minf(float(_first_seen[id]) + life - now, float(request["expiresAt"]) - now))
+
+
+## A new truce's countdown is the truce itself, so it reads "3h 50m" as everywhere else.
+static func countdown_for(entry: Dictionary, now: float) -> String:
+	if entry["kind"] == "truce" and not bool(entry["request"].get("extendsTruce", false)):
+		return SocialTruceOffers.left(entry["request"], now)
+	return countdown(float(entry["left"]))
 
 
 static func countdown(ms: float) -> String:
@@ -71,7 +95,7 @@ func entries() -> Array:
 		for request: Variant in social.get(pair[1], []):
 			if not (request is Dictionary) or _hidden.has(String(request.get("id", ""))):
 				continue
-			var left := _remaining(request, now)
+			var left := _remaining(String(pair[0]), request, now)
 			if left == 0.0:
 				continue
 			out.append({"kind": pair[0], "request": request, "left": left})
@@ -94,7 +118,7 @@ func _process(delta: float) -> void:
 	var list := entries()
 	var parts := PackedStringArray([_confirm_id])
 	for entry: Dictionary in list:
-		parts.append("%s:%s" % [entry["request"].get("id", ""), _pending.has(String(entry["request"].get("id", "")))])
+		parts.append("%s:%s:%s" % [entry["request"].get("id", ""), _pending.has(String(entry["request"].get("id", ""))), _liege_note(entry)])
 	var key := "|".join(parts)
 	if key != _key:
 		_key = key
@@ -106,7 +130,10 @@ func _process(delta: float) -> void:
 		for entry: Dictionary in list:
 			var label: Variant = _timers.get(String(entry["request"].get("id", "")))
 			if label != null and is_instance_valid(label) and float(entry["left"]) >= 0.0:
-				(label as Label).text = countdown(float(entry["left"]))
+				(label as Label).text = countdown_for(entry, now)
+			var accept: Variant = _accepts.get(String(entry["request"].get("id", "")))
+			if accept != null and is_instance_valid(accept):
+				(accept as Button).text = _accept_text(entry, now)
 
 
 func _button(text: String, primary: bool, on_press: Callable) -> Button:
@@ -122,6 +149,7 @@ func _build(list: Array) -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	_timers.clear()
+	_accepts.clear()
 	var now := state.session.now_ms()
 	for entry: Dictionary in list.slice(0, MAX_ROWS):
 		_box.add_child(_row(entry, now))
@@ -158,7 +186,7 @@ func _row(entry: Dictionary, now: float) -> Control:
 	if kind == "truce" and bool(request.get("extendsTruce", false)):
 		headline = "offers to extend your truce by %dh" % int(request.get("durationHours", 12))
 	elif kind == "alliance":
-		headline = "demands your fealty" if state.fealty_with(from) == "SWEAR" else "swears fealty"
+		headline = SocialFealty.incoming_headline(SocialFealty.standing(request.get("fealty"), state.session.self_id, from))
 	var text := HudKit.label("%s %s" % [named, headline], HudKit.body_font, 13, INK)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -166,7 +194,7 @@ func _row(entry: Dictionary, now: float) -> Control:
 	var runs_out := kind == "truce" and not bool(request.get("extendsTruce", false))
 	var left := float(entry["left"])
 	if left >= 0.0:
-		var timer := HudKit.mono(countdown(left), HudKit.GOLD, 11)
+		var timer := HudKit.mono(countdown_for(entry, now), HudKit.GOLD, 11)
 		timer.tooltip_text = "Truce time left" if runs_out else "Time left to answer"
 		_timers[id] = timer
 		head.add_child(timer)
@@ -185,28 +213,30 @@ func _row(entry: Dictionary, now: float) -> Control:
 	var note := String(request.get("note", "")).strip_edges()
 	if note != "":
 		column.add_child(_line("“%s”" % note, INK))
+	var liege_note := _liege_note(entry)
+	if liege_note != "":
+		column.add_child(_line(liege_note, HudKit.ALERT))
 	var terms := SocialTerms.describe(request.get("terms"), named, true)
 	if terms != "":
 		column.add_child(_line(terms, Color("e6d3a8")))
 	var pending := _pending.has(id)
 	var confirming := _confirm_id == id
-	var accept := "Sending…"
-	if not pending:
-		var verb := "Confirm" if confirming else "Accept"
-		accept = SocialTerms.accept_truce_label(request, now).replace("Accept", verb) if runs_out else verb
 	var family := "TRUCE" if kind == "truce" else "ALLIANCE"
-	var buttons := HudKit.row(6)
-	var yes := _button(accept, true, func() -> void:
-		if _costs(request) and _confirm_id != id:
+	var buttons := SocialKit.flow()  # "Accept 3h 48m truce" leaves no room for Decline on a phone
+	var yes := _button(_accept_text(entry, now), true, func() -> void:
+		if (_costs(request) or _liege_note(entry) != "") and _confirm_id != id:
 			_confirm_id = id
 			_confirm_until = state.session.now_ms() + CONFIRM_MS
 			return
 		_confirm_id = ""
 		_pending[id] = state.session.now_ms() + PENDING_MS
+		if kind == "alliance":
+			state.fealty.accept_sent(id, state.session.now_ms())
 		state.session.send(family + "_ACCEPT", {"requestId": id, "confirmedResourceSupply": true}))
+	_accepts[id] = yes
 	yes.disabled = pending
 	if confirming:
-		yes.tooltip_text = "Tap again to accept and pay"
+		yes.tooltip_text = "Tap again to accept: %s" % " ".join([liege_note, terms]).strip_edges()
 	buttons.add_child(yes)
 	var counter := _button("Counter", false, func() -> void:
 		state.focus_id = from

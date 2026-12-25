@@ -112,7 +112,7 @@ export const diplomacyEmpires = (input: DiplomacyListInput): Array<{ id: string;
 };
 
 const crest = (name: string, id: string, input: Pick<DiplomacyListInput, "colorOf" | "crestOf">, size = ""): string =>
-  `<span class="v2d-crest${size}" style="background:${esc(input.colorOf(id) ?? "#5a4828")}" aria-hidden="true">${emblemFaceHtml(emblemInitial(name), input.crestOf?.(id))}</span>`;
+  `<span class="v2d-crest${size} house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(name), input.crestOf?.(id), input.colorOf(id) ?? "#5a4828")}</span>`;
 
 // A new truce runs from its offer (offeredTruceEndsAt), so it shows the time it has left, not the hours
 // offered: "Truce 12h" ended 2h after it was accepted (playtest 2026-11-26). Extensions add their hours.

@@ -17,8 +17,8 @@ const landing = (towns: Array<{ x: number; y: number }>) => ({
   type: "SCOUT_DRONE",
   flight: null,
   report: {
-    targetX: 12, targetY: 4, towns: towns.length, docks: 0, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [],
-    sites: { towns, docks: [], waystations: [], watchtowers: [], planetaryDefense: [], resources: {}, empires: {} }
+    targetX: 12, targetY: 4, towns: towns.length, docks: 0, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [],
+    sites: { towns, docks: [], waystations: [], planetaryDefense: [], resources: {}, empires: {} }
   }
 });
 
@@ -90,7 +90,7 @@ describe("towns that paid, on the landing report", () => {
   it("puts \"+1 charge\" on the Town chip", () => {
     expect(scoutRefillChargeLabel(1)).toBe("+1 charge");
     expect(scoutRefillChargeLabel(2)).toBe("+2 charges");
-    const report = { targetX: 12, targetY: 4, towns: 2, docks: 1, waystations: 0, watchtowers: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
+    const report = { targetX: 12, targetY: 4, towns: 2, docks: 1, waystations: 0, resourceTiles: 0, planetaryDefenseTiles: 0, empiresSighted: [], at: 1_000 };
     expect(scoutReportChips({ ...report, paidTowns: 1 }).find((chip) => chip.kind === "town")?.paid).toBe(1);
     expect(scoutReportChips(report).find((chip) => chip.kind === "town")?.paid).toBeUndefined();
     const state = baseState();

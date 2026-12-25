@@ -40,6 +40,11 @@ describe("buildTownSummary — population growth rate", () => {
     expect(summary?.populationGrowthPerMinute).toBe(3.21);
   });
 
+  it("recomputes growth at half rate from 100,000 people up", () => {
+    const rate = (population: number) => summarize(townTile({ population, maxPopulation: 1_000_000_000 }))?.populationGrowthPerMinute ?? 0;
+    expect(rate(100_000) / rate(99_999)).toBeCloseTo(0.5, 3);
+  });
+
   it("falls back to a recompute when the tick hasn't stamped a positive rate yet", () => {
     expect(summarize(townTile({}))?.populationGrowthPerMinute).toBeGreaterThan(0);
     expect(summarize(townTile({ populationGrowthPerMinute: 0 }))?.populationGrowthPerMinute).toBeGreaterThan(0);
@@ -53,5 +58,11 @@ describe("buildTownSummary — population growth rate", () => {
     expect(summary?.populationGrowthPerMinute).toBe(0);
     expect(summary?.growthModifiers).toEqual([expect.objectContaining({ label: "Nearby war" })]);
     expect(summary?.growthModifiers?.[0]?.deltaPerMinute).toBeLessThan(0);
+  });
+
+  it("reports 0 growth and carries the flag for a town a Worldbreaker Shot hit", () => {
+    const summary = summarize(townTile({ populationGrowthPerMinute: 3.21, growthEndedByWorldbreaker: true }));
+    expect(summary).toMatchObject({ populationGrowthPerMinute: 0, growthEndedByWorldbreaker: true });
+    expect(summary?.growthModifiers).toBeUndefined();
   });
 });

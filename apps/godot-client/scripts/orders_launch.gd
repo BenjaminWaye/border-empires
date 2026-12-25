@@ -48,8 +48,8 @@ func amend(index: int, rows: Array) -> Array:
 			if not bool(row["disabled"]):
 				_request(index)
 				row["detail"] = detail_for(index)
-			else:
-				row["reason"] = "No bordering origin tile or linked dock"
+			elif String(row["reason"]) == "":  # a march's own reason (no land route, flags full) stays
+				row["reason"] = TileActionAttack.NO_ORIGIN
 	var parked := gate.parked_on(index)
 	if parked.is_empty():
 		return rows
@@ -119,17 +119,7 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 		})
 		return
 	if enemy.size() == 1:
-		var tile: int = eligible[0]
-		var floor_mp := gate.floor_for(tile)
-		_open_sheet(battle, tile, {
-			"title": "Attack %s" % orders.state.at(tile), "floor": floor_mp,
-			"cap": maxi(floor_mp, int(session.player.get("manpowerCap", 0))), "mode": "presets", "confirm_label": "Attack",
-			"describe": func(c: int, _p: String) -> String: return _win_text(tile, c),
-			"note": func(c: int, _p: String) -> String: return _notes([tile], {tile: c}),
-			"on_confirm": func(c: int, _p: String) -> void:
-				gate.set_commit(tile, c)
-				launch.call(),
-		})
+		_open_sheet(battle, eligible[0], single_options(eligible[0], launch))
 		return
 	var mults := {"normal": 1.0, "extra": 1.5, "double": 2.0}
 	var at_preset := func(preset: String) -> Dictionary:
@@ -149,6 +139,20 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 				gate.set_commit(tile, int(chosen[tile]))
 			launch.call(),
 	})
+
+
+## promptAttackEffortForTarget: one target gets the slider the March sheet has.
+func single_options(tile: int, launch: Callable) -> Dictionary:
+	var floor_mp := gate.floor_for(tile)
+	return {
+		"title": "Attack %s" % orders.state.at(tile), "floor": floor_mp,
+		"cap": maxi(floor_mp, int(session.player.get("manpowerCap", 0))), "mode": "slider", "confirm_label": "Attack",
+		"describe": func(c: int, _p: String) -> String: return _win_text(tile, c),
+		"note": func(c: int, _p: String) -> String: return _notes([tile], {tile: c}, _integrity_line(tile)),
+		"on_confirm": func(c: int, _p: String) -> void:
+			gate.set_commit(tile, c)
+			launch.call(),
+	}
 
 
 func _open_sheet(battle: bool, focus: int, options: Dictionary) -> void:
@@ -256,13 +260,21 @@ func _pending(targets: Array) -> int:
 	return targets.filter(func(t: int) -> bool: return base_chance(t) < 0.0).size()
 
 
-## sheetNoteLines: spend, nearby-war growth, launch-tile risk, flag fill.
-func _notes(targets: Array, commits: Dictionary) -> String:
+## integrityAfterCaptureLine for one target.
+func _integrity_line(target: int) -> String:
+	return MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), [Vector2i(target % world.width, target / world.width)])
+
+
+## sheetNoteLines: spend, nearby-war growth, launch-tile risk, flag fill, what the flag holds, Integrity.
+func _notes(targets: Array, commits: Dictionary, integrity := "") -> String:
 	var lines: Array = [_spend_line(targets, commits), _growth_line(targets)]
 	var weakest := _weakest(targets, commits)
 	var risky: int = int(weakest.get("tile", targets[0]))
 	lines.append(_risk_line(risky, float(weakest.get("chance", -1.0))))
-	lines.append(_fill_line(risky, int(commits.get(risky, gate.floor_for(risky)))))
+	var commit := int(commits.get(risky, gate.floor_for(risky)))
+	lines.append(_fill_line(risky, commit))
+	lines.append(_holds_line(risky, commit))
+	lines.append(integrity)
 	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
 
 
@@ -337,7 +349,7 @@ func _fill_line(target: int, commit: int) -> String:
 	var rate := MUSTER_BASE_RATE_PER_MIN / float(flags + 1)
 	if not reused.is_empty():
 		var muster: Dictionary = session.tile(int(reused["flag"])).get("muster", {})
-		rate = float(muster.get("ratePerMin", MUSTER_BASE_RATE_PER_MIN / maxf(1.0, flags)))
+		rate = MusterFill.attack_rate(muster, flags)
 		shortfall = commit - gate.available_at(int(reused["flag"]))
 	if shortfall <= 0:
 		return ""
@@ -347,6 +359,18 @@ func _fill_line(target: int, commit: int) -> String:
 	var minutes := int(ceil(shortfall / rate))
 	var span := "<1m" if minutes < 1 else ("%dm" % minutes if minutes < 60 else ("%dh %dm" % [minutes / 60, minutes % 60] if minutes % 60 > 0 else "%dh" % (minutes / 60)))
 	return "Flag fills in ~%s · %s" % [span, FILL_WHILE_ATTACKABLE]
+
+
+## attackFlagHoldsNote: the flag the attack uses is a ready one near the launch tile, else the nearest that could fund it, else a new one.
+func _holds_line(target: int, commit: int) -> String:
+	var from := origin_for(target)
+	if from < 0:
+		return ""
+	var used := gate.funded_near(from, commit)
+	if used.is_empty():
+		used = gate.owned_near(from, target)
+	var muster: Dictionary = session.tile(int(used["flag"])).get("muster", {}) if not used.is_empty() else {}
+	return MusterFill.holds_line(float(session.player.get("manpowerCap", 0)), muster, commit)
 
 
 func _request(target: int) -> void:

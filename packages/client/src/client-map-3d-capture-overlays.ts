@@ -1,3 +1,4 @@
+import { flatPost, postAboveGround, postFor, type SummitAt } from "./client-garrison-post/post.js";
 import { battleChoreographyFor } from "./client-map-3d-popup-marine/popup-marine-choreography.js";
 import { dockLandingFor, fitLandingWithin, landingBattleSource } from "./client-dock-landing/client-dock-landing.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
@@ -52,11 +53,15 @@ export function syncBattleOverlayFx(
   // opaque ground cover drawn over the terrain there (the farm plot — see
   // FarmlandOverlay.standLiftAt); without it the squad fights hidden inside
   // the crop beds.
-  standLiftAt: (x: number, y: number) => number = () => 0
+  standLiftAt: (x: number, y: number) => number = () => 0,
+  summitAt?: SummitAt
 ): void {
   const standY = (x: number, y: number): number =>
     Math.max(heightfield.elevationAt(x, y), heightfield.cornerYAt(x, y)) + standLiftAt(x, y);
-  const { entries, skirmishes, garrisons } = collectBattleRenderEntries(state, keyFor, playerColorFor, standY, originX, originY, nowMs);
+  const { entries, skirmishes, garrisons } = collectBattleRenderEntries(state, keyFor, playerColorFor, standY, originX, originY, nowMs, (x, y) => {
+    const post = summitAt?.(x, y);
+    return post && postAboveGround(post, standY(x, y), standLiftAt(x, y));
+  });
   if (entries.length === 0 && skirmishes.length === 0 && garrisons.length === 0) { battleOverlayFx.clear(); return; }
   battleOverlayFx.tick(nowMs, entries, skirmishes, siegeTowerTargets, garrisons);
 }
@@ -69,7 +74,8 @@ export function collectBattleRenderEntries(
   standY: (x: number, y: number) => number,
   originX: number,
   originY: number,
-  nowMs: number
+  nowMs: number,
+  summitAt?: SummitAt
 ): { entries: BattleOverlayRenderEntry[]; skirmishes: BattleOverlaySkirmishEntry[]; garrisons: ReturnType<typeof buildCaptureHoldGarrisons> } {
   state.dockLandings?.syncRoutes(state.dockPairs);
   state.dockLandings?.prune(nowMs);
@@ -84,6 +90,10 @@ export function collectBattleRenderEntries(
   pruneExpiredIncomingAttacks(state, nowEpochMs);
   pruneExpiredOutgoingMusterAttacks(state, nowEpochMs);
 
+  const postFields = (key: string) => {
+    const defenderPost = postFor(state.tiles.get(key), state, summitAt);
+    return defenderPost ? { defenderPost } : {};
+  };
   const entries: BattleOverlayRenderEntry[] = [];
   for (const battle of state.activeBattles.values()) {
     const srcDx = toroidDelta(originX, battle.originX, WORLD_WIDTH);
@@ -95,6 +105,9 @@ export function collectBattleRenderEntries(
     const aligned = candidate && (state.skirmishSeenAt.has(keyFor(battle.targetX, battle.targetY)) ? candidate : { ...candidate, startAt: battle.clashAt - candidate.approachMs });
     const landing = aligned && (state.dockLandings?.remember(keyFor(battle.targetX, battle.targetY), keyFor(battle.originX, battle.originY), aligned, nowMs, true) ?? aligned);
     entries.push({
+      ...(battle.defenderHadPost ? {
+        defenderPost: summitAt?.(battle.targetX, battle.targetY) ?? flatPost(battle.targetX, battle.targetY)
+      } : {}),
       ...(landing ? { landing } : {}),
       srcWorldX: srcDx + TILE_CENTER_OFFSET,
       srcWorldZ: srcDy + TILE_CENTER_OFFSET,
@@ -155,6 +168,7 @@ export function collectBattleRenderEntries(
     const candidate = found && claimResolvesAt !== undefined ? fitLandingWithin(found, claimResolvesAt - nowEpochMs + nowMs - startAt) : found;
     const landing = candidate && (state.dockLandings?.remember(key, keyFor(srcX, srcY), candidate, nowMs, false) ?? candidate);
     skirmishes.push({
+      ...postFields(key),
       ...(landing ? { landing } : {}),
       srcWorldX: srcDx + TILE_CENTER_OFFSET,
       srcWorldZ: srcDy + TILE_CENTER_OFFSET,

@@ -656,19 +656,19 @@ describe("buildSnapshotTileDetail", () => {
 
     expect(town?.townModifierTotals).toBeDefined();
     // 3 active Manufactory, grouped under one heading: flat +1 gold/day each
-    // (Coin: +3) plus the nonlinear stacked gold-production percentage
+    // (Coin: +24) plus the nonlinear stacked gold-production percentage
     // (Coin production: +30%).
     expect(town?.townModifierTotals).toContainEqual({
       heading: "3 Manufactories",
       modifiers: [
-        { statLabel: "Coin", valueText: "+3", tone: "positive" },
+        { statLabel: "Coin", valueText: "+24", tone: "positive" },
         { statLabel: "Coin production", valueText: "+30%", tone: "positive" }
       ]
     });
     // 1 Ancillary Depot, its own heading: flat manpower cap bonus.
     expect(town?.townModifierTotals).toContainEqual({
       heading: "1 Ancillary Depot",
-      modifiers: [{ statLabel: "Manpower cap", valueText: "+150", tone: "positive" }]
+      modifiers: [{ statLabel: "Manpower cap", valueText: "+600", tone: "positive" }]
     });
   });
 });

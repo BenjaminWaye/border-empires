@@ -11,19 +11,18 @@ import type { ServerWorldgenWaystationsDeps, ServerWorldgenWaystationsRuntime } 
 
 /**
  * World-generated waystation sites: dormant frontier outposts spread evenly
- * across the map, roughly ~1 per 400 tiles (denser than watchtowers) with a
- * fixed WAYSTATION_TARGET_SPACING_TILES minimum distance between centers.
- * Placement mirrors generateWatchtowers/generateTowns (see
- * server-worldgen-watchtowers.ts): seeded random candidates, rejected if not
- * LAND, already occupied by another site/structure, or too close to an
- * existing watchtower or waystation. A waystation does nothing until a
+ * across the map, roughly ~1 per 400 tiles with a fixed
+ * WAYSTATION_TARGET_SPACING_TILES minimum distance between centers.
+ * Placement mirrors generateTowns (see server-worldgen-towns.ts): seeded
+ * random candidates, rejected if not LAND, already occupied by another
+ * site/structure, or too close to an existing waystation. A waystation does nothing until a
  * player expands their territory onto its tile (see
  * runtime-waystation-activation.ts in apps/simulation), at which point it
  * activates exactly once, granting ONE randomly-chosen effect (of
  * four possible).
  */
 export const createServerWorldgenWaystations = (deps: ServerWorldgenWaystationsDeps): ServerWorldgenWaystationsRuntime => {
-  const { seeded01, waystationsByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key, docksByTile, clusterByTile, townsByTile, watchtowersByTile } = deps;
+  const { seeded01, waystationsByTile, WORLD_WIDTH, WORLD_HEIGHT, terrainAt, key, docksByTile, clusterByTile, townsByTile } = deps;
 
   const canPlaceWaystationAt = (x: number, y: number): boolean => {
     const tileKey = key(x, y);
@@ -32,7 +31,6 @@ export const createServerWorldgenWaystations = (deps: ServerWorldgenWaystationsD
       !docksByTile.has(tileKey) &&
       !clusterByTile.has(tileKey) &&
       !townsByTile.has(tileKey) &&
-      !watchtowersByTile.has(tileKey) &&
       !waystationsByTile.has(tileKey)
     );
   };

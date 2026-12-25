@@ -90,13 +90,17 @@ describe("chooseBestEconomicBuild — per-town stacking", () => {
   });
 
   it("still never proposes a 2nd copy of a one-per-town type", () => {
-    // Ancillary Factory (score 160 at full MANPOWER_THROUGHPUT need) outscores
-    // Manufactory (54), but the town already has one and the runtime would
-    // reject a duplicate, so the stacking Manufactory must win instead.
+    const { all, tilesByKey } = townWithExisting("INCUBATION_ENGINE");
+    const player: StructurePlannerPlayer = { ...PLAYER, manpower: 300 };
+    // Only the Incubation Engine is affordable, and the town already has one.
+    expect(chooseBestEconomicBuild(player, all, tilesByKey, all, ZERO_NEED_VECTOR)?.structureType).not.toBe("INCUBATION_ENGINE");
+  });
+
+  it("proposes another Ancillary Factory at a town that has one", () => {
     const { town, all, tilesByKey } = townWithExisting("ANCILLARY_FACTORY");
     const player: StructurePlannerPlayer = { ...PLAYER, techIds: [...(PLAYER.techIds ?? []), "remade-concordat"] };
     const result = chooseBestEconomicBuild(player, all, tilesByKey, all, { ...ZERO_NEED_VECTOR, MANPOWER_THROUGHPUT: 1 });
     expect(result?.tile).toBe(town);
-    expect(result?.structureType).toBe("MANUFACTORY");
+    expect(result?.structureType).toBe("ANCILLARY_FACTORY");
   });
 });

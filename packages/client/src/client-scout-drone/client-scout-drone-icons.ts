@@ -19,7 +19,6 @@ export const SCOUT_FIND_ICONS = {
   town: svg(`<path d="M4 20V10l4-3 4 3v10M12 20v-7l4-3 4 3v7M3 20h18"/><path d="M8 20v-3M16 20v-3"/>`),
   dock: svg(`<circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 11h8M5 14a7 7 0 0 0 14 0"/>`),
   waystation: svg(`<path d="M9 21V8M15 21V8M7 8h10M8 5h8M6 21h12"/>`),
-  watchtower: svg(`<path d="M8 21l1-12h6l1 12M7 9h10M9 9V5h6v4M6 21h12"/>`),
   resource: svg(`<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M12 20L9 9l3-5 3 5z"/>`),
   empire: svg(`<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>`),
   // Insurgents: the raised fist stamped on their land (client-insurgent-insignia.ts), not a generic

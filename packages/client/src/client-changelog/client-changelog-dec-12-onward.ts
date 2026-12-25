@@ -1,4 +1,5 @@
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { BUILDING_INVESTMENT_ENTRY } from "./client-changelog-building-investment.js";
 import { TOWN_PLOT_SLIDER_ENTRY } from "./client-changelog-town-plot-slider.js";
 import { TOWN_PLOT_FILL_ENTRY } from "./client-changelog-town-plot-fill.js";
 import { LOSS_RETURN_ENTRY } from "./client-changelog-loss-return.js";
@@ -48,10 +49,38 @@ import { TRUCE_ONE_CLOCK_ENTRY } from "./client-changelog-truce-one-clock.js";
 import { STALE_TRUCE_OFFERS_ENTRY } from "./client-changelog-stale-truce-offers.js";
 import { HOUSE_THREAD_PHONE_ENTRY } from "./client-changelog-house-thread-phone.js";
 import { AWAY_DIPLOMACY_ALERT_ENTRY } from "./client-changelog-away-diplomacy-alert.js";
+import { LAST_AFC_PRICE_ENTRY } from "./client-changelog-last-afc-price.js";
+import { WORLDBREAKER_AFTERMATH_ENTRY } from "./client-changelog-worldbreaker-aftermath.js";
+import { WORLDBREAKER_CRATER_SEASON_ENTRY } from "./client-changelog-worldbreaker-crater-season.js";
+import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
+import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
+import { WATCHTOWERS_REMOVED_ENTRY } from "./client-changelog-watchtowers-removed.js";
+import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
+import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
+import { WAYSTATION_LOOKS_ENTRY } from "./client-changelog-waystation-looks.js";
+import { VOID_LEGION_SOLDIER_ENTRY } from "./client-changelog-void-legion-soldier.js";
+import { CREST_INSIGNIA_ENTRY } from "./client-changelog-crest-insignia.js";
+import { AI_LAST_FRONT_ENTRY } from "./client-changelog-ai-last-front.js";
+import { AI_STALE_PALISADES_ENTRY } from "./client-changelog-ai-stale-palisades.js";
+import { VOID_LEGION_SET_ENTRY } from "./client-changelog-void-legion-set.js";
+import { SHOP_OWNERSHIP_ENTRY } from "./client-changelog-shop-ownership.js";
+import { CREST_BUTTON_FILL_ENTRY } from "./client-changelog-crest-button-fill.js";
+import { CHROME_VANGUARD_WITHDRAWN_ENTRY } from "./client-changelog-chrome-vanguard-withdrawn.js";
+import { COURT_REWORK_ENTRY } from "./client-changelog-court-rework.js";
 
 // The newest entries, in the order they shipped; client-changelog-data.ts is at its line limit, so new entries append here.
 export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
+  {
+    createdAt: 1798068135893,
+    introducedIn: "2026.12.24",
+    title: "Garrison bunkers now mark exposed borders",
+    why: "Keep developed territory readable and show where open borders need defenders.",
+    changes: [
+      "Tiny bunkers appear only where garrisoned land borders neutral or rival land.",
+      "Land protected by a fort perimeter uses the fort walls alone."
+    ]
+  },
   SIEGE_INSTALLATIONS_ENTRY,
   SIEGE_DETAIL_REVIEW_ENTRY,
   OPEN_ARTILLERY_ENTRY,
@@ -102,4 +131,23 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   HOUSE_THREAD_PHONE_ENTRY,
   AWAY_DIPLOMACY_ALERT_ENTRY,
   SECOND_LIEGE_WARNING_ENTRY,
+  BUILDING_INVESTMENT_ENTRY,
+  LAST_AFC_PRICE_ENTRY,
+  MARCH_LAST_STRIKE_ENTRY,
+  SCOUT_NEW_FINDS_ENTRY,
+  WORLDBREAKER_AFTERMATH_ENTRY,
+  WATCHTOWERS_REMOVED_ENTRY,
+  PAID_CRESTS_ENTRY,
+  GILDED_CRESTS_ENTRY,
+  WAYSTATION_LOOKS_ENTRY,
+  CREST_INSIGNIA_ENTRY,
+  VOID_LEGION_SOLDIER_ENTRY,
+  VOID_LEGION_SET_ENTRY,
+  AI_LAST_FRONT_ENTRY,
+  AI_STALE_PALISADES_ENTRY,
+  SHOP_OWNERSHIP_ENTRY,
+  CREST_BUTTON_FILL_ENTRY,
+  CHROME_VANGUARD_WITHDRAWN_ENTRY,
+  COURT_REWORK_ENTRY,
+  WORLDBREAKER_CRATER_SEASON_ENTRY,
 ];

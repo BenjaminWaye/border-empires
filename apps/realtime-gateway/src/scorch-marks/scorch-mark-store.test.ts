@@ -57,10 +57,41 @@ for (const [kind, build] of Object.entries(builders)) {
       expect(evicted).toEqual([1]);
     });
 
+    it("keeps a Worldbreaker crater for the season, long after its burns are gone", async () => {
+      const { store, setNow } = await build();
+      setNow(1_000);
+      await store.insert([mark(1, 1_000, "crater"), mark(2, 1_000)]);
+      setNow(1_000 + SCORCH_MARK_LIFETIME_MS * 30);
+      await store.insert([mark(3, 1_000 + SCORCH_MARK_LIFETIME_MS * 30)]);
+      expect((await store.listLive()).map((m) => [m.x, m.source])).toEqual([
+        [1, "crater"],
+        [3, "bombard"]
+      ]);
+    });
+
+    it("keeps a crater when a later burn lands on its tile, but lets a newer crater replace it", async () => {
+      const { store, setNow } = await build();
+      setNow(10_000);
+      await store.insert([mark(1, 1_000, "crater")]);
+      await store.insert([mark(1, 2_000), mark(1, 3_000, "siege_engine")]);
+      expect(await store.listLive()).toEqual([mark(1, 1_000, "crater")]);
+      await store.insert([mark(1, 4_000, "crater")]);
+      expect(await store.listLive()).toEqual([mark(1, 4_000, "crater")]);
+    });
+
+    it("never evicts a crater to make room: the oldest burns go instead", async () => {
+      const { store, setNow, evicted } = await build(3);
+      setNow(10_000);
+      await store.insert([mark(1, 1_000, "crater"), mark(2, 2_000), mark(3, 3_000)]);
+      await store.insert([mark(4, 4_000), mark(5, 5_000)]);
+      expect((await store.listLive()).map((m) => m.x).sort()).toEqual([1, 4, 5]);
+      expect(evicted.reduce((a, b) => a + b, 0)).toBe(2);
+    });
+
     it("clears everything for a new season", async () => {
       const { store, setNow } = await build();
       setNow(5_000);
-      await store.insert([mark(1, 1_000), mark(2, 1_000)]);
+      await store.insert([mark(1, 1_000), mark(2, 1_000, "crater")]);
       await store.clear();
       expect(await store.listLive()).toEqual([]);
     });

@@ -1,3 +1,4 @@
+import type { BuildingSkin } from "../client-building-skin/building-skin.js";
 import type { TownOverlay, TownTier } from "../client-map-3d-town-overlay.js";
 import { townClockSecondsAt, TOWN_GROW_RISE, TOWN_GROW_SINK } from "../client-map-3d-town-overlay/town-growth-shader.js";
 import { isTownGrowthActive, type TownTierUpgradeFxEntry } from "./client-town-tier-upgrade-fx.js";
@@ -19,13 +20,15 @@ export const addTownInstanceWithGrowth = (
   tileX: number,
   tileY: number,
   nowEpochMs = Date.now(),
-  nowPerformanceMs = performance.now()
+  nowPerformanceMs = performance.now(),
+  /** The owner's building skin: both tiers of an upgrade are drawn in it. */
+  skin: BuildingSkin = "default"
 ): void => {
   if (!isTownGrowthActive(upgrade, nowEpochMs) || upgrade.tier !== tier) {
-    overlay.addInstance(x, z, surfaceY, tier, tileX, tileY);
+    overlay.addInstance(x, z, surfaceY, tier, tileX, tileY, false, undefined, skin);
     return;
   }
   const startSeconds = townClockSecondsAt(nowPerformanceMs - (nowEpochMs - upgrade.startedAt));
-  overlay.addInstance(x, z, surfaceY, upgrade.fromTier, tileX, tileY, false, { mode: TOWN_GROW_SINK, startSeconds });
-  overlay.addInstance(x, z, surfaceY, tier, tileX, tileY, false, { mode: TOWN_GROW_RISE, startSeconds });
+  overlay.addInstance(x, z, surfaceY, upgrade.fromTier, tileX, tileY, false, { mode: TOWN_GROW_SINK, startSeconds }, skin);
+  overlay.addInstance(x, z, surfaceY, tier, tileX, tileY, false, { mode: TOWN_GROW_RISE, startSeconds }, skin);
 };

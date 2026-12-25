@@ -1,5 +1,6 @@
 import type { CommandDiagnosticSnapshot } from "../player-sync-diagnostics/command-diagnostic-journal.js";
 import { aiEnvoyCounters } from "../ai-envoy/ai-envoy-service.js";
+import { aiTruceCounters } from "../ai-truce-counters/ai-truce-counters.js";
 import { diplomacyContactCounters } from "../diplomacy-contact-gate/diplomacy-contact-gate.js";
 import { registerAccountCosmeticsAdminRoutes } from "../account-cosmetics/account-cosmetics-admin-routes.js";
 import { registerHostedCosmeticGrantRoute } from "../account-cosmetics/hosted-cosmetic-grant-route.js";
@@ -121,7 +122,7 @@ export type RegisterGatewayHttpRoutesDeps = {
   getAiDecisionDiagnostics?: (playerId?: string) => Promise<unknown[]>;
   startNextSeason: (force?: boolean) => Promise<{ seasonId: string }>;
   seedBarbarians?: (count?: number) => Promise<{ requested: number; placed: number; detail: Record<string, unknown> }>;
-  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf">;
+  accountCosmetics?: Pick<AccountCosmeticsService, "grant" | "grantProduct" | "revoke" | "revokeProduct" | "renderMetrics" | "titleOf" | "ownedBy">;
   hostedCosmeticGrant?: import("../account-cosmetics/hosted-cosmetic-grant-route.js").HostedCosmeticGrantRouteDeps;
   adminApiToken?: string;
   adminGithubAuth?: AdminGithubAuthConfig;
@@ -240,6 +241,7 @@ export const registerGatewayHttpRoutes = (app: FastifyInstance, deps: RegisterGa
   app.get("/metrics", async (_request, reply) => {
     reply.header("Content-Type", "text/plain; version=0.0.4");
     return deps.metrics() + (await deps.authBindingStore?.accountDeletion?.metrics() ?? "") + (await deps.accountCosmetics?.renderMetrics() ?? "") + aiEnvoyCounters.renderPrometheus() + diplomacyContactCounters.renderPrometheus()
+      + aiTruceCounters.renderPrometheus()
       + hostedGalaxyCreditCounters.renderPrometheus() + worldLayersService.renderPrometheus();
   });
 

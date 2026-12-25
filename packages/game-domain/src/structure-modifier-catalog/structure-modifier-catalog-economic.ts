@@ -5,7 +5,7 @@ import { manpowerPerBatch } from "@border-empires/shared";
 // constants (no duplicated magic numbers).
 import {
   CENSUS_HALL_POPULATION_BONUS_PER_CONNECTED_INCUBATION_ENGINE, CENSUS_HALL_TOWN_TIER_UPGRADE_GOLD_COST_MULT,
-  ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, INCUBATION_ENGINE_INSTANT_POPULATION_BURST, VIVARIUM_BIOTA_SLOTS,
+  ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, INCUBATION_ENGINE_INSTANT_POPULATION_BURST, VIVARIUM_BIOTA_SLOTS,
   TILE_SLOT_BOOST_STRUCTURES, HYDROWORKS_HYDROGARDEN_FOOD_SLOT_BONUS, REFINERY_BOOSTER_SLOTS_PER_TILE, REFINERY_SLOTS_PER_TILE,
   REFINERY_FIELD_RESOURCE_BY_TYPE, isRefineryBoosterType, isRefineryType, type RefineryBoosterType, type RefineryFieldResource
 } from "@border-empires/shared";
@@ -172,7 +172,7 @@ export const economicStructureModifiers = (type: ModifierStructureType, ctx: Mod
   if (type === "RESERVE_LATTICE") {
     return [{
       statLabel: "Ancillary Factory local capacity rate",
-      valueText: "+150 cap +35% terrain-adjusted base capacity",
+      valueText: `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} cap +${percentLabel(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100).replace("+", "")} terrain-adjusted base capacity`,
       tone: "positive",
       isTownWide: true
     }];

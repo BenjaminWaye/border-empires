@@ -50,9 +50,9 @@ describe("remembered buildings on fogged 2D tiles", () => {
     expect(ctx.globalAlpha).toBe(1);
   });
 
-  it("draws watchtowers, waystations and AFCs standing still, whatever the time", () => {
+  it("draws waystations and AFCs standing still, whatever the time", () => {
     const tile: Tile = {
-      x: 3, y: 4, terrain: "LAND", watchtower: { activated: false }, waystation: { activated: false } as NonNullable<Tile["waystation"]>,
+      x: 3, y: 4, terrain: "LAND", waystation: { activated: false } as NonNullable<Tile["waystation"]>,
       afc: { ownerId: "p2", status: "active", modules: ["trade"] }
     };
     const now = vi.spyOn(performance, "now");
@@ -69,17 +69,6 @@ describe("remembered buildings on fogged 2D tiles", () => {
       expect(first.length).toBeGreaterThan(0);
       expect(draw(9000)).toEqual(first);
     } finally { now.mockRestore(); wallClock.mockRestore(); }
-  });
-
-  it("draws no reveal ring on a remembered watchtower, even inside its frozen reveal window", () => {
-    // Regression: the 2D watchtower timed its reveal ring off Date.now(), so a tower fogged mid-reveal kept pulsing.
-    const draw = (tile: Tile): string[] => {
-      const { ctx, calls } = recordingContext();
-      drawRememberedStructures2D(ctx, deps(), tile, 0, 0, 32);
-      return calls;
-    };
-    const quiet = draw({ x: 3, y: 4, terrain: "LAND", watchtower: { activated: true } });
-    expect(draw({ x: 3, y: 4, terrain: "LAND", watchtower: { activated: true, revealUntil: Number.MAX_SAFE_INTEGER } })).toEqual(quiet);
   });
 
   it("draws a remembered resource installation (the live resource pass only runs in sight)", () => {

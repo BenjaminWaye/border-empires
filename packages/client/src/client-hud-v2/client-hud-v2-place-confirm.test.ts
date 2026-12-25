@@ -45,7 +45,7 @@ describe("Place confirmation", () => {
     expect(placeButtonState(placed, "build_fort", 100)).toEqual({ placed: "started", placedBefore: true });
     expect(placeButtonState(placed, "build_fort", BUILD_PLACED_FLASH_MS + 1)).toEqual({ placed: undefined, placedBefore: true });
     // Another building picked (or a bar action placed something else): plain Place, no borrowed "✓".
-    expect(placeButtonState(placed, "build_watchtower", 100)).toEqual({ placed: undefined, placedBefore: false });
+    expect(placeButtonState(placed, "build_observatory", 100)).toEqual({ placed: undefined, placedBefore: false });
     const viaBar = nextPlaceFlash(undefined, { went: true, outcome: "started" }, "build_farmstead", 0);
     expect(placeButtonState(viaBar, "build_fort", 100)).toEqual({ placed: undefined, placedBefore: false });
     // A press rejected locally ends the "✓" at once but keeps the earlier success.

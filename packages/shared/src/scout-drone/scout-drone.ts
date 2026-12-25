@@ -63,11 +63,11 @@ export type ScoutDroneFlight = {
   blockedAtY?: number;
 };
 
+/** What a flight found on ground the player had not explored before; anything on ground explored earlier doesn't count. */
 export type ScoutReportFindings = {
   towns: number;
   docks: number;
   waystations: number;
-  watchtowers: number;
   resourceTiles: number;
   resourcesSighted?: Array<{ resource: string; count: number }>;
   planetaryDefenseTiles: number;
@@ -79,7 +79,7 @@ export type ScoutReportFindings = {
   tilesSeen?: number;
   /** Tiles this flight explored for the first time (the report card's "+N Tiles", and what Cartographer counts). */
   tilesExplored?: number;
-  /** The most notable find (first town, else dock, waystation, watchtower, resource, empire, Planetary Defense); absent when nothing was found. */
+  /** The most notable find (first town, else dock, waystation, resource, empire, Planetary Defense); absent when nothing was found. */
   focusX?: number;
   focusY?: number;
 };
@@ -94,7 +94,6 @@ export type ScoutFindingSites = {
   towns: ScoutFindingTile[];
   docks: ScoutFindingTile[];
   waystations: ScoutFindingTile[];
-  watchtowers: ScoutFindingTile[];
   planetaryDefense: ScoutFindingTile[];
   /** Keyed by resource id. */
   resources: Record<string, ScoutFindingTile[]>;
@@ -123,7 +122,7 @@ export const SCOUT_REPORT_SEEN_COMMAND_TYPE = "SCOUT_REPORT_SEEN";
 
 /** One thing a flying drone spotted: the client pops it over the map and lets the report card frame it. */
 export type ScoutFind = {
-  kind: "town" | "dock" | "waystation" | "watchtower" | "resource" | "empire" | "defense";
+  kind: "town" | "dock" | "waystation" | "resource" | "empire" | "defense";
   x: number;
   y: number;
   /** The resource, for `kind: "resource"`. */

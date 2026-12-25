@@ -8,7 +8,7 @@ import {
   LONG_PEACE_GROWTH_MULT,
   LONG_PEACE_MS,
   POPULATION_GROWTH_BASE_RATE,
-  SETTLEMENT_GROWTH_RATE_MULT
+  townSizeGrowthRateMult
 } from "@border-empires/game-domain";
 
 type TownGrowthModifier = NonNullable<NonNullable<Tile["town"]>["growthModifiers"]>[number];
@@ -43,7 +43,7 @@ const recomputedGrowthPerMinute = (input: SnapshotTownGrowthInput, hasLongPeace:
   const growth =
     population *
     POPULATION_GROWTH_BASE_RATE *
-    (input.populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : 1) *
+    townSizeGrowthRateMult(input.populationTier, population) *
     incubationEngineGrowthMultiplier(input.hasIncubationEngine) *
     input.firstThreeTownPopGrowthMult *
     (hasLongPeace ? LONG_PEACE_GROWTH_MULT : 1) *
@@ -53,6 +53,8 @@ const recomputedGrowthPerMinute = (input: SnapshotTownGrowthInput, hasLongPeace:
 
 export const snapshotTownGrowth = (input: SnapshotTownGrowthInput): SnapshotTownGrowth => {
   const town = input.parsedTown;
+  // Hit by a Worldbreaker Shot: never grows again, so no timed pause or peace bonus applies.
+  if (town?.growthEndedByWorldbreaker) return { populationGrowthPerMinute: 0, growthModifiers: [] };
   const hasLongPeace = !town?.nearbyWarLastAt || input.nowMs - town.nearbyWarLastAt >= LONG_PEACE_MS;
   const recomputed = recomputedGrowthPerMinute(input, hasLongPeace);
   const naturalGrowth = recomputed ?? 0;

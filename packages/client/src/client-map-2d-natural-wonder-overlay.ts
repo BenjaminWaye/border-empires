@@ -6,7 +6,7 @@ import type { Tile } from "./client-types.js";
 
 /**
  * 2D (non-3D-renderer) natural wonder overlay — the sibling of
- * drawWatchtower2D, kept in its own file so the already-oversized
+ * drawWaystation2D, kept in its own file so the already-oversized
  * client-runtime-loop.ts / client-map-render.ts only need a single call site
  * each (see AGENTS.md file-size discipline) instead of growing inline.
  *

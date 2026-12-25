@@ -157,7 +157,7 @@ const rowHtml = (card: PersonalActivityCard, input: ChronicleInput, dated = fals
 };
 
 const crest = (name: string, color: string | undefined, charge: CrestCosmeticId | undefined): string =>
-  `<span class="v2c-crest" style="background:${esc(color ?? "#5a4828")}" aria-hidden="true">${emblemFaceHtml(emblemInitial(name), charge)}</span>`;
+  `<span class="v2c-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(name), charge, color ?? "#5a4828")}</span>`;
 
 /** One rival's head-to-head line in words: "took 11 of your tiles · you held off 2 attacks". */
 export const rivalTallyText = (r: NonNullable<PersonalActivityTimeline["rivals"]>[number]): string => {

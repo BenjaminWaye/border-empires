@@ -11,54 +11,44 @@
 import {
   HOSTED_COSMETIC_GRANT_AUDIENCE,
   HOSTED_COSMETIC_GRANT_PATH,
-  HOSTED_SECTOR_TICKET_ALGORITHM,
-  HOSTED_SECTOR_TICKET_ISSUER,
   parseCosmeticGrantInstruction,
   type CosmeticGrantInstruction
 } from "@border-empires/shared";
 import type { FastifyInstance } from "fastify";
-import { importSPKI, jwtVerify } from "jose";
 
 import type { AccountCosmeticsService } from "./account-cosmetics-service.js";
+import { registerHostedCosmeticOwnershipRoute, type HostedCosmeticOwnershipVerifier } from "./hosted-cosmetic-ownership-route.js";
+import { createHostedSignedTokenVerifier } from "./hosted-signed-token.js";
 
 const MAX_AGE_SECONDS = 3_600;
-const CLOCK_TOLERANCE_SECONDS = 30;
 
 export type HostedCosmeticGrantVerifier = (token: unknown) => Promise<CosmeticGrantInstruction | undefined>;
 
 /** The key is base64 of the SPKI DER, as HOSTED_GALAXY_CREDIT_PUBLIC_KEY holds it. */
 export const createHostedCosmeticGrantVerifier = (publicKeyBase64: string, options: { now?: () => number } = {}): HostedCosmeticGrantVerifier => {
-  const key = importSPKI(`-----BEGIN PUBLIC KEY-----\n${publicKeyBase64.replace(/\s+/g, "")}\n-----END PUBLIC KEY-----`, HOSTED_SECTOR_TICKET_ALGORITHM);
-  key.catch(() => undefined);
+  const verify = createHostedSignedTokenVerifier(publicKeyBase64, { audience: HOSTED_COSMETIC_GRANT_AUDIENCE, maxAgeSeconds: MAX_AGE_SECONDS, ...options });
   return async (token) => {
-    if (typeof token !== "string" || token.length > 8_000) return undefined;
-    try {
-      const { payload } = await jwtVerify(token, await key, {
-        algorithms: [HOSTED_SECTOR_TICKET_ALGORITHM],
-        issuer: HOSTED_SECTOR_TICKET_ISSUER,
-        audience: HOSTED_COSMETIC_GRANT_AUDIENCE,
-        requiredClaims: ["exp", "iat"],
-        maxTokenAge: MAX_AGE_SECONDS,
-        clockTolerance: CLOCK_TOLERANCE_SECONDS,
-        ...(options.now ? { currentDate: new Date(options.now()) } : {})
-      });
-      return parseCosmeticGrantInstruction(payload.instruction);
-    } catch {
-      return undefined;
-    }
+    const payload = await verify(token);
+    return payload ? parseCosmeticGrantInstruction(payload.instruction) : undefined;
   };
 };
 
 export type HostedCosmeticGrantRouteDeps = {
   verify: HostedCosmeticGrantVerifier;
-  cosmetics: Pick<AccountCosmeticsService, "grantProduct" | "revokeProduct">;
+  /** The read-only twin: what the account owns, asked before the shop takes payment (hosted-cosmetic-ownership-route.ts). */
+  verifyOwnership: HostedCosmeticOwnershipVerifier;
+  cosmetics: Pick<AccountCosmeticsService, "grantProduct" | "revokeProduct" | "ownedBy">;
   /** This server's player id for a sign-in uid, if the account has played here. */
   playerIdFor: (authUid: string) => Promise<string | undefined>;
   /** Every refusal and every change is logged. */
-  onEvent: (event: "hosted_cosmetic_grant_rejected" | "hosted_cosmetic_grant_applied", details: Record<string, unknown>) => void;
+  onEvent: (
+    event: "hosted_cosmetic_grant_rejected" | "hosted_cosmetic_grant_applied" | "hosted_cosmetic_ownership_rejected",
+    details: Record<string, unknown>
+  ) => void;
 };
 
 export const registerHostedCosmeticGrantRoute = (app: FastifyInstance, deps: HostedCosmeticGrantRouteDeps): void => {
+  registerHostedCosmeticOwnershipRoute(app, { verify: deps.verifyOwnership, cosmetics: deps.cosmetics, playerIdFor: deps.playerIdFor, onEvent: deps.onEvent });
   app.post(HOSTED_COSMETIC_GRANT_PATH, async (request, reply) => {
     const instruction = await deps.verify((request.body as { instruction?: unknown } | undefined)?.instruction);
     if (!instruction) {

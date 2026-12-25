@@ -1,4 +1,4 @@
-import { AFC_MODULE_SLOTS } from "@border-empires/shared";
+import { AFC_MODULE_SLOTS, afcReplacementCost } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
@@ -31,8 +31,8 @@ export const isAfcModuleWaitingForSlot = (state: SlotState, techId: string): boo
 export const afcModuleWaitingMessage = (moduleName: string): string =>
   `${moduleName} is waiting: all your AFCs are full (${AFC_MODULE_SLOTS} modules each). Build another AFC to install it.`;
 
-export const AFC_FREE_REBUILD_MESSAGE =
-  "Your last AFC was captured. Build a new one for free: tap any empty tile in your territory and choose Build AFC.";
+export const AFC_REPLACEMENT_MESSAGE =
+  `Your last AFC was captured. A new one costs ${afcReplacementCost()} coin: tap any empty tile in your territory and choose Call down replacement AFC.`;
 
 /** True when the viewer still holds territory but owns no AFC. */
 export const holdsTerritoryWithoutAfc = (state: SlotState): boolean => {

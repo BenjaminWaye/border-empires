@@ -77,7 +77,7 @@ const TOWN: TownEconomyEntry = {
   baseManpowerCap: 300,
   manufactories: 1,
   ancillaryDepots: 0,
-  hasAncillaryFactory: false,
+  ancillaryFactories: 0,
   connectedTownCount: 1,
   connectedTownBonus: 0.5,
   tradeNexusInReach: false,

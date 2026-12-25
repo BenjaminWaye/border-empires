@@ -22,7 +22,7 @@ describe("town plot fill", () => {
     const state = createInitialState();
     state.me = "me";
     state.gold = 0;
-    state.manpower = 620; // Manufactory: 150 manpower each -> 4
+    state.manpower = 2_420; // Manufactory: 600 manpower each -> 4
     state.resourceSlots = foodSlots(10) as typeof state.resourceSlots;
     expect(affordablePlotBuilds(state, "MANUFACTORY", 10)).toBe(4);
     expect(affordablePlotBuilds(state, "MANUFACTORY", 3)).toBe(3);
@@ -74,7 +74,7 @@ describe("town plot fill", () => {
   it("totals what the next N cost", () => {
     const state = createInitialState();
     state.me = "me";
-    expect(plotBuildsCost(state, "MANUFACTORY", 4)).toEqual({ gold: 0, manpower: 600 });
+    expect(plotBuildsCost(state, "MANUFACTORY", 4)).toEqual({ gold: 0, manpower: 2_400 });
     expect(plotBuildsCost(state, "MANUFACTORY", 0)).toEqual({ gold: 0, manpower: 0 });
   });
 

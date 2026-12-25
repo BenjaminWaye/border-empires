@@ -11,7 +11,8 @@ export const isDevelopmentSlotCommand = (type: CommandEnvelope["type"]): boolean
   type === "BUILD_FORT" ||
   type === "BUILD_OBSERVATORY" ||
   type === "BUILD_SIEGE_BATTERY" ||
-  type === "BUILD_ECONOMIC_STRUCTURE";
+  type === "BUILD_ECONOMIC_STRUCTURE" ||
+  type === "REMOVE_STRUCTURE";
 
 export const reservedDevelopmentSlotCount = (
   reservationsByPlayer: Map<string, DevelopmentSlotReservation[]>,

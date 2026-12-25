@@ -54,7 +54,6 @@ const resolveWithGear = (gear: Pick<LockedCombatResolution, "attackerGear" | "de
     respawnPlayerOnUnownedLand: () => false,
     respawnIfEliminated: () => {},
     ensureGrossIncomeSettlementForPlayer: () => false,
-    maybeActivateWatchtower: () => {},
   maybeActivateWaystation: () => {},
     maybeDrainClaimContinuation: () => {},
     isTileBeyondReach: () => false,

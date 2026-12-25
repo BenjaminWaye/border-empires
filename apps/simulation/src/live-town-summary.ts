@@ -10,7 +10,7 @@ import {
   POPULATION_GROWTH_BASE_RATE,
   incubationEngineGrowthMultiplier,
   SETTLEMENT_BASE_GOLD_PER_MIN,
-  SETTLEMENT_GROWTH_RATE_MULT,
+  townSizeGrowthRateMult,
   TOWN_BASE_GOLD_PER_MIN,
   TOWN_MODIFIER_AGGREGATE_TYPES,
   townModifierTotalsFromCounts
@@ -362,7 +362,7 @@ export const buildTownSummary = (
       ? 0
       : population *
         POPULATION_GROWTH_BASE_RATE *
-        (populationTier === "SETTLEMENT" ? SETTLEMENT_GROWTH_RATE_MULT : 1) *
+        townSizeGrowthRateMult(populationTier, population) *
         incubationEngineGrowthMult *
         firstThreeTownPopGrowthMult *
         (hasLongPeace ? LONG_PEACE_GROWTH_MULT : 1) *
@@ -376,14 +376,18 @@ export const buildTownSummary = (
   const tickAppliedGrowth = townPartial.populationGrowthPerMinute;
   const growingGrowth = typeof tickAppliedGrowth === "number" && Number.isFinite(tickAppliedGrowth) && tickAppliedGrowth > 0 ? tickAppliedGrowth : naturalGrowth;
   // A nearby-war pause stops growth in the tick, so it reads 0 here too.
-  const baseGrowth = isInCaptureShock || hasNearbyWar || naturalGrowth <= 0 ? 0 : growingGrowth;
+  // A town a Worldbreaker Shot hit never grows again.
+  const growthEnded = townPartial.growthEndedByWorldbreaker === true;
+  const baseGrowth = growthEnded || isInCaptureShock || hasNearbyWar || naturalGrowth <= 0 ? 0 : growingGrowth;
   // Modifier precedence:
   //   1. Recently captured (capture-shock smoke is active even when growth is
   //      already zero, so surface the blocker explicitly instead of falling
   //      through to stale long-peace copy).
   //   2. Nearby war (negative — 60-min stamped pause from recent nearby combat).
   //   3. Long time peace (positive — 24 h of no nearby combat near this town).
-  const growthModifiers = isInCaptureShock
+  const growthModifiers = growthEnded
+    ? []
+    : isInCaptureShock
     ? [{ label: "Recently captured" as const, deltaPerMinute: -Number(naturalGrowth.toFixed(4)) }]
     : hasNearbyWar && naturalGrowth > 0
       ? [{ label: "Nearby war" as const, deltaPerMinute: -Number(naturalGrowth.toFixed(4)) }]
@@ -452,6 +456,7 @@ export const buildTownSummary = (
     ...(townPartial.focus ? { focus: townPartial.focus } : {}),
     ...(townPartial.pendingFocus && typeof townPartial.pendingFocusAt === "number" ? { pendingFocus: townPartial.pendingFocus, pendingFocusAt: townPartial.pendingFocusAt } : {}),
     ...(typeof townPartial.focusLockedUntil === "number" ? { focusLockedUntil: townPartial.focusLockedUntil } : {}),
+    ...(growthEnded ? { growthEndedByWorldbreaker: true } : {}),
     ...(growthModifiers.length > 0 ? { growthModifiers } : {}),
     ...(nextPopulationTierUpgrade ? { nextPopulationTierUpgrade } : {}),
     ...(townModifierTotals && townModifierTotals.length > 0 ? { townModifierTotals } : {})

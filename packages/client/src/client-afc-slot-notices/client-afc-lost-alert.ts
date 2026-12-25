@@ -2,7 +2,7 @@
 // and a "took 6 tiles" Chronicle row, so it read as ordinary lost ground. Bad news, so it takes the alert card.
 import type { ClientState } from "../client-state/client-state.js";
 import { showCaptureAlert } from "../client-alerts/client-alerts.js";
-import { AFC_FREE_REBUILD_MESSAGE, holdsTerritoryWithoutAfc } from "./client-afc-slot-notices.js";
+import { AFC_REPLACEMENT_MESSAGE, holdsTerritoryWithoutAfc } from "./client-afc-slot-notices.js";
 
 type AfcLostState = Pick<ClientState, "tiles" | "me" | "captureAlert"> & Partial<Pick<ClientState, "offCardAlert">>;
 type PushFeed = (message: string, type: string, severity: string) => void;
@@ -45,7 +45,7 @@ export const announceLostAfcs = (state: AfcLostState, keysBefore: Iterable<strin
   const first = lost[0];
   if (!first) return;
   const title = lostAfcTitle(lost);
-  const detail = holdsTerritoryWithoutAfc(state) ? AFC_FREE_REBUILD_MESSAGE : "";
+  const detail = holdsTerritoryWithoutAfc(state) ? AFC_REPLACEMENT_MESSAGE : "";
   pushFeed(detail ? `${title}. ${detail}` : `${title}.`, "combat", "warn");
   showCaptureAlert(state, title, detail, "error", undefined, first);
 };

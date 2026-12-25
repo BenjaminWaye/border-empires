@@ -149,15 +149,6 @@ static func extension_fits(truce: Dictionary, hours: int, now_ms: float) -> bool
 	return maxf(float(truce.get("endsAt", 0)), now_ms) + hours * 3600000.0 <= float(truce.get("startedAt", 0)) + TRUCE_MAX_LIFETIME_MS
 
 
-## "Accept 22h truce" for a 24h offer sent 2h ago; "Accept" for an extension.
-static func accept_truce_label(request: Dictionary, now_ms: float) -> String:
-	if bool(request.get("extendsTruce", false)):
-		return "Accept"
-	var left := float(request.get("createdAt", 0)) + float(request.get("durationHours", 12)) * 3600000.0 - now_ms
-	var minutes := maxi(1, int(ceil(left / 60000.0)))
-	return "Accept %s truce" % ("%dm" % minutes if minutes < 60 else "%dh" % int(round(left / 3600000.0)))
-
-
 # ---- AI pricing ------------------------------------------------------------
 
 static func supply_value(goods: Variant, hours: float) -> float:
@@ -252,7 +243,8 @@ static func price_why(parts: Variant, hours: int, price: Variant) -> String:
 		mood = " (%s ×%s)" % [ATTITUDES.get(String(parts.get("attitude", "")), ""), str(parts.get("attitudeMultiplier"))]
 	var items := PackedStringArray()
 	if base > 0:
-		items.append("%d %s%s" % [base, BASE_REASON.get(String(parts.get("baseReason", "peace")), "base"), mood])
+		var reason: String = "to close their last front" if parts.get("lastFront", false) else BASE_REASON.get(String(parts.get("baseReason", "peace")), "base")
+		items.append("%d %s%s" % [base, reason, mood])
 	for entry: Array in shown:
 		items.append("+%d %s" % [int(entry[0]), entry[1]])
 	return " Price: %s." % " · ".join(items)
