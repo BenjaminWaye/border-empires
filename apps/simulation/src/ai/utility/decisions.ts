@@ -57,6 +57,8 @@ export type DecisionInputs = {
   // economy is weak so that WAIT wins instead (matches old wait_and_recover).
   hasOnlyScoutExpand: boolean;
   hasWeakEnemyBorder: boolean;
+  /** Every rival tile in reach is a fight the House would most likely lose (ai-attack-odds-planner.ts). Reported by wait-reasons.ts. */
+  enemyAttackPoorOdds?: boolean;
   hasBarbTarget: boolean;
   // An Insurgent tile is selected for attack but no own muster flag in range
   // can pay for it. Insurgent attacks are muster-funded like any other, so
@@ -96,6 +98,7 @@ export type DecisionInputs = {
   pursuingEconomicVictory?: boolean;
   // Build candidates
   hasEconomicBuild: boolean;
+  /** A fort, Palisade or first Weapons Factory to build. */
   hasFortBuild: boolean;
   hasSiegeBattery: boolean;
   // Fixed-borders-via-reach plan: best RELAY_BEACON site available

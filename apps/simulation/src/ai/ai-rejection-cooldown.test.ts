@@ -154,6 +154,12 @@ describe("rejection cooldown", () => {
     expect(activeCooldownsForPlayer(state, "p1", 1000 + REJECTION_COOLDOWN_MS - 1)).toEqual({ BUILD_DEFENSE: true });
   });
 
+  it.each(["TITANIUM_WEAPONS_FACTORY", "UMBRITE_WEAPONS_FACTORY"])("recordRejectionCooldown maps a rejected %s to BUILD_DEFENSE, which chose it", (structureType) => {
+    const state = createRejectionCooldownState();
+    recordRejectionCooldown(state, "p1", { type: "BUILD_ECONOMIC_STRUCTURE", payloadJson: JSON.stringify({ x: 1, y: 1, structureType }) }, 1000);
+    expect(activeCooldownsForPlayer(state, "p1", 1000 + REJECTION_COOLDOWN_MS - 1)).toEqual({ BUILD_DEFENSE: true });
+  });
+
   it("recordRejectionCooldown maps ATTACK to ATTACK", () => {
     // Regression: ATTACK was missing from COMMAND_TO_DECISION_CLASS, so a
     // rejected ATTACK (e.g. ATTACK_COOLDOWN/LOCKED while the previous attack

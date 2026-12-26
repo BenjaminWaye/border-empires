@@ -7,6 +7,7 @@ import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
+import { isPoorOddsAttack } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import {
   completeAdvanceClearing,
   isHumanFlagOwner,
@@ -117,7 +118,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
 
   // Standing orders (MusterState.focus) narrow and rank the targets; none is plain ADVANCE.
   const order = orderTargetingFor(input, musterTile, playerId);
-  const scan = scanAdvanceCandidates(input, musterTile, playerId, availableMuster, order);
+  // An AI House's flag passes over rival tiles it would most likely lose to; a human flag never does.
+  const odds = input.players.get(playerId)?.isAi === true ? input.attackOddsForPlayer?.(playerId) : undefined;
+  const scan = scanAdvanceCandidates(input, musterTile, playerId, availableMuster, order, odds ? (attack) => isPoorOddsAttack(odds, attack) : undefined);
   const { nearest, nearestAffordable, engagedResolvesAt } = scan;
 
   // The flag commits to its nearest target and saves up for it rather than
