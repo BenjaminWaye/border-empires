@@ -1,3 +1,4 @@
+import { bidAfter } from "../rules/ground.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
@@ -72,7 +73,9 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const row = (name: string, effect: string, action: Action, hide = false): HTMLElement | undefined => {
     const verdict = check(game, 0, action);
     if (hide && !verdict.ok) return undefined;
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `${verdict.reason}. Each plant you save up makes it cheaper` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    // When this order leaves too little for the bid chosen above, say what will really be bid.
+    const cut = "bid" in action && verdict.ok && (action.bid ?? 0) < bid ? `You can only afford to bid ${action.bid ?? 0} on top of this, not ${bid}. ` : "";
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? `${cut}${effect}` : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `${verdict.reason}. Each plant you save up makes it cheaper` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "A wall against the sea. This hex never floods.", { type: "wall", hex: index }) : undefined;
   const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, h("strong", {}, text)),
@@ -108,7 +111,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const cities = neighbours(game.grid, index).filter((n) => game.hexes[n]?.piece?.kind === "city");
   const mine = cities.filter((n) => game.hexes[n]?.owner === 0).length;
   /** A bid never takes coins the order itself needs. */
-  const sealedFor = (action: Action): Action => (rivals.length > 0 ? { ...action, bid: Math.max(0, Math.min(bid, house.resources.coins - (costIn(game, house, action).coins ?? 0))) } as Action : action);
+  const sealedFor = (action: Action): Action => (rivals.length > 0 ? { ...action, bid: bidAfter(house, costIn(game, house, action), bid) } as Action : action);
   const pay = house.resources.plants >= (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
   const short = Math.max(0, (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) - house.resources.plants);
   const air = share(game, "oxygen") < 1 ? " Oxygen rises 1 step tonight." : "";

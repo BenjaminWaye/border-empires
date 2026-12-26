@@ -2,7 +2,7 @@
 import { RULES } from "./content.js";
 import { neighbours } from "./hex.js";
 import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
-import type { Game, House, Placement } from "./types.js";
+import type { Cost, Game, House, Placement } from "./types.js";
 
 export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
 export const coastBonus = (game: Game, house: House, hex: number): number => oceansBeside(game, hex) * (RULES.coastCoins + perk(house, "coastCoins"));
@@ -67,6 +67,9 @@ export const nextFlood = (game: Game, index: number): readonly number[] => {
   const start = basin.filled + game.pending.pours.filter((pour) => pour.basin === index).length * RULES.hexesPerPour;
   return basin.hexes.slice(start, start + RULES.hexesPerPour);
 };
+
+/** The most of a chosen bid a House can put up once the order itself is paid for. */
+export const bidAfter = (house: House, cost: Cost, bid: number): number => Math.max(0, Math.min(bid, house.resources.coins - (cost.coins ?? 0)));
 
 /** Pours until this hex is under water, or 0 if it can't flood. */
 export const poursUntilFlood = (game: Game, hex: number): number => {

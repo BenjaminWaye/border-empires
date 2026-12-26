@@ -1,4 +1,4 @@
-import { nextFlood } from "./ground.js";
+import { bidAfter, nextFlood } from "./ground.js";
 import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
 import { act, check, contenders, costIn, endDay, land, landRivals, nightsLeft, reachOf } from "./engine.js";
@@ -215,5 +215,15 @@ describe("pointing at the next flood", () => {
     expect(nextFlood(game, 0)).toEqual(from(basin.filled + RULES.hexesPerPour));
     basin.filled = basin.hexes.length;
     expect(nextFlood(game, 0)).toEqual([]);
+  });
+});
+
+describe("bidding with little left", () => {
+  it("never bids coins the order itself needs", () => {
+    const house = me(start());
+    house.resources.coins = 12;
+    expect(bidAfter(house, { manpower: 10, coins: 10 }, 8)).toBe(2);
+    expect(bidAfter(house, { manpower: 10 }, 8)).toBe(8);
+    expect(bidAfter(house, { manpower: 10, coins: 20 }, 8)).toBe(0);
   });
 });

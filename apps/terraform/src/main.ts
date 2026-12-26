@@ -383,7 +383,7 @@ const deps = (): PanelDeps => ({
   order,
   close: closeAll,
   open: openPanel,
-  pickHexFor: (project) => { closeAll(); placing = project; message = `Choose a hex for the ${projectOf(project).name.toLowerCase()}`; draw(); },
+  pickHexFor: (project) => { closeAll(); placing = project; draw(); },
   pickBasinFor: (project) => { closeAll(); pouring = project; drawUi(); },
   pointAt
 });
@@ -421,7 +421,7 @@ function drawUi(): void {
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;
   const open = touring ? undefined : openSheet();
-  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing && !spot ? hintFor(game) : undefined);
+  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (placing && !open ? `Choose a hex for the ${projectOf(placing).name.toLowerCase()}` : undefined) || (mode === "day" && !open && !placing && !spot ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
     mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "project card" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
     say !== undefined && say !== "" && h("p", { class: mode === "alive" ? "say title" : "say" }, say),
