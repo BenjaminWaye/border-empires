@@ -15,6 +15,10 @@ const METERS: readonly { readonly meter: Meter; readonly name: string; readonly 
 
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** Your planet steps ordered today. They score tonight whatever rivals do, so they are counted already. */
+export const stepsOrdered = (game: Game): number =>
+  [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house), ...(game.meters.oxygen < game.goals.oxygen ? game.pending.green : [])].filter((id) => id === 0).length;
+
 export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void, goHome: () => void, undo: { readonly steps: number; readonly take: () => void }): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
@@ -22,7 +26,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const income = incomeOf(game, house);
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
-  const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
+  const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house) + (goal.id === "shaper" ? stepsOrdered(game) : 0)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
@@ -39,8 +43,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {
   const house = game.houses[0];
   const playable = house ? [...house.hand, ...house.offer].filter((project) => check(game, 0, { type: "play", project }).ok).length : 0;
-  // Steps ordered today score tonight whatever rivals do, so they are counted already.
-  const ordered = [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house)].filter((id) => id === 0).length + (game.meters.oxygen < game.goals.oxygen ? game.pending.green.filter((id) => id === 0).length : 0);
+  const ordered = stepsOrdered(game);
   const points = house ? scoreOf(game, house).total + ordered : 0;
   const shaky = house && game.lastDay ? awardsOf(game).reduce((sum, award) => { const mine = awardPoints(game, house, award); return sum + (mine > 0 && game.houses.some((other) => other.id > 0 && Math.abs(award.progress(game, other) - award.progress(game, house)) <= 1) ? mine : 0); }, 0) : 0;
   return h("nav", {},

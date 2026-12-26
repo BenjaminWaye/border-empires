@@ -7,7 +7,7 @@ import { coachFor } from "./coach.js";
 import { count, h } from "./dom.js";
 import { leaderOf, portrait, tauntOf, type Taunt } from "./faces.js";
 
-export type Line = { readonly text: string; readonly tone?: "good" | "bad" };
+export type Line = { readonly text: string; readonly tone?: "good" | "bad"; /** Who has something to say about it. */ readonly quote?: Quote };
 type Quote = { readonly house: number; readonly kind: Taunt };
 
 export const ordinal = (n: number): string => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
@@ -28,35 +28,39 @@ export const gainOf = (game: Game, id: number): { readonly total: number; readon
 };
 
 const SHOWN = 2;
+const MOST_SHOWN = 4;
+/** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
+const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
 /** Losses come before other news, so the first few lines are the ones that matter. */
-const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? 1 : line.tone === "good" ? 2 : 3);
+const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (line.text.includes("won a milestone") ? 1.5 : 1) : line.tone === "good" ? 2 : 3);
 export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
   const lines: Line[] = [];
-  const quotes: Quote[] = [];
+  /** Ties a rival's words to the line just written, so nobody is quoted about something the card doesn't show. */
+  const quoteLast = (house: number, kind: Taunt): void => { const line = lines.pop(); if (line) lines.push({ ...line, quote: { house, kind } }); };
   const mine = gainOf(game, 0);
   const me = game.houses[0];
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
-    if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quotes.push({ house: event.house, kind: "milestone" }); }
-    if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${event.by < 0 ? "The rising sea" : nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quotes.unshift({ house: event.by, kind: "flooded" }); }
-    if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "bought" }); }
+    if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quoteLast(event.house, "milestone"); }
+    if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${event.by < 0 ? "The rising sea" : nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quoteLast(event.by, "flooded"); }
+    if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quoteLast(event.house, "bought"); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
       const { name, strike } = projectOf(event.project);
       const cost = strike?.coins ? `${strike.coins} coins` : `${strike?.manpower ?? 0} manpower`;
       const other = nameOf(game, event.house === 0 ? event.target : event.house);
       if (event.target === 0) lines.push(event.turned ? { text: `Your night watch turned ${other}'s ${name.toLowerCase()} back on them. They lose ${cost} today.`, tone: "good" } : { text: `${other} played ${name.toLowerCase()} against you: you lose ${cost} today.`, tone: "bad" });
       else lines.push(event.turned ? { text: `${other} was on watch and turned your ${name.toLowerCase()} back. You lose ${cost} today.`, tone: "bad" } : { text: `Your ${name.toLowerCase()} hit ${other}: they lose ${cost} today.`, tone: "good" });
-      if (event.target === 0 && !event.turned) quotes.unshift({ house: event.house, kind: "struck" });
+      if (event.target === 0 && !event.turned) quoteLast(event.house, "struck");
     }
     if (event.type === "raided" && event.target === 0) {
       lines.push(event.turned ? { text: `Your night watch stopped ${nameOf(game, event.house)} at your ${event.kind}.`, tone: "good" } : { text: event.kind === "city" ? `${nameOf(game, event.house)} blacked out your arcology. You can raise its towers again.` : `${nameOf(game, event.house)} burned your wild forest back. You can let it grow wild again.`, tone: "bad" });
-      if (!event.turned) quotes.unshift({ house: event.house, kind: "struck" });
+      if (!event.turned) quoteLast(event.house, "struck");
     }
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
       lines.push({ text: gone ? `Your sealed ${event.placement} couldn't go ahead: that hex was built on or changed hands first. You got your coins back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
-      if (!gone) quotes.push({ house: event.winner, kind: "outbid" });
+      if (!gone) quoteLast(event.winner, "outbid");
     }
     if (event.type === "melted") lines.push({ text: `Polar ice melted: ${count(event.hexes.length, "new hex", "new hexes")} to build on.` });
   }
@@ -73,8 +77,9 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (award && passed) lines.push({ text: `${passed.name} passed you for an award, ${lowerFirst(award.text)}: ${award.progress(game, passed)} to your ${award.progress(game, me)}. You lose ${event.from - event.to} points until you pass them.`, tone: "bad" });
   }
   if (me?.relief) lines.push({ text: `You are well behind the leader, so relief ships brought you ${count(me.relief, "coin")}.`, tone: "good" });
-  if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quotes.push({ house: first, kind: "hurt" }); }
-  return { lines: lines.sort((a, b) => weight(a) - weight(b)), quote: quotes[0] };
+  if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quoteLast(first, "hurt"); }
+  const sorted = lines.sort((a, b) => weight(a) - weight(b));
+  return { lines: sorted, quote: sorted.slice(0, shownOf(sorted)).find((line) => line.quote)?.quote };
 };
 
 const WHY: Partial<Record<keyof Score, string>> = {
@@ -148,15 +153,16 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const news = gainOf(game, rival?.house.id ?? 1);
   const speaker = quote ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
   const trait = game.houses[speaker?.house ?? 0]?.traitId ?? "";
+  const first = shownOf(lines);
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`)),
     ...awardGain(game),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : "reached"}: ${lowerFirst(text)}`))),
-    list(lines.length ? lines.slice(0, SHOWN) : [{ text: "A quiet night. Nothing of yours changed." }]),
+    list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day + speaker.house * 3)}”`)),
     list(aheadOf(game)),
     coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
-    (lines.length > SHOWN || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(SHOWN), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
+    (lines.length > first || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));
 };
