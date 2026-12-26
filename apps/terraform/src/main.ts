@@ -111,10 +111,12 @@ const order = (action: Action): void => {
   const before = house ? scoreOf(game, house).total : 0;
   const bonus = hex === undefined || action.type === "buyout" ? undefined : game.hexes[hex]?.bonus;
   const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" ? 0 : coastBonus(game, house, hex);
-  act(game, 0, action);
+  const done = act(game, 0, action);
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
   message = action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
+  const hit = done.find((event) => event.type === "struck");
+  if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const stay = action.type === "keep" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
   const keepOpen = stay ? panel : undefined;
   if (hex !== undefined && house && !verdict.sealed) {

@@ -73,6 +73,9 @@ const groundProblem = (game: Game, house: House, hex: number, placement: Placeme
   return undefined;
 };
 
+/** Whether this House could put a building here, cost aside. */
+export const roomAt = (game: Game, id: number, hex: number): boolean => groundProblem(game, houseAt(game, id), hex, "building") === undefined;
+
 const growProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
   if (at?.owner !== house.id || (at.piece?.kind !== "forest" && at.piece?.kind !== "city")) return "Only your forests and cities can be upgraded";
@@ -196,6 +199,7 @@ const stillUseful = (game: Game, house: House, project: Project): boolean => {
   if (((project.warm && full("temperature")) || (project.green && full("oxygen"))) && !project.points && !(project.production && !game.lastDay)) return false;
   // On the last day only what still turns into points is worth offering.
   if (game.lastDay && !pointsNow(game, house, project) && (project.strike || !(project.gain?.coins || project.gain?.plants))) return false;
+  if (project.guard && (house.guarded || game.lastDay)) return false;
   if (project.kind !== "module") return true;
   if (house.modules.length >= RULES.moduleSockets || house.modules.includes(project.id) || game.lastDay) return false;
   return !(project.perks?.pourCoins && full("oceans")) && !(project.perks?.warmHeat && full("temperature"));
@@ -240,7 +244,21 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
 /** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
 export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
 
-const applyProject = (game: Game, house: House, project: Project, basin: number | undefined, events: GameEvent[]): void => {
+/** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
+const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
+  if (project.guard) house.guarded = true;
+  const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
+  if (!project.strike || !target) return;
+  const turned = target.guarded;
+  if (turned) target.guarded = false;
+  const hit = turned ? house : target;
+  hit.struck.coins += project.strike.coins ?? 0;
+  hit.struck.manpower += project.strike.manpower ?? 0;
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(turned ? { turned } : {}) });
+};
+
+const applyProject = (game: Game, house: House, project: Project, action: { readonly basin?: number; readonly target?: number }, events: GameEvent[]): void => {
+  const { basin } = action;
   for (const resource of RESOURCES) {
     house.resources[resource] += project.gain?.[resource] ?? 0;
     house.production[resource] += project.production?.[resource] ?? 0;
@@ -250,14 +268,7 @@ const applyProject = (game: Game, house: House, project: Project, basin: number 
   house.today.projects += 1;
   house.today.steps += (project.warm ?? 0) + (project.pours ?? 0);
   house.played.push({ id: project.id, points });
-  if (project.strike) {
-    const target = strikeTarget(game, house.id);
-    if (target) {
-      target.struck.coins += project.strike.coins ?? 0;
-      target.struck.manpower += project.strike.manpower ?? 0;
-      events.push({ type: "struck", house: house.id, target: target.id, project: project.id });
-    }
-  }
+  scheme(game, house, project, action.target, events);
   for (let i = 0; i < (project.warm ?? 0); i += 1) game.pending.warm.push(house.id);
   for (let i = 0; i < (project.green ?? 0); i += 1) game.pending.green.push(house.id);
   for (let i = 0; i < (project.pours ?? 0); i += 1) if (basin !== undefined && basinRoom(game, basin) > 0) game.pending.pours.push({ house: house.id, basin });
@@ -301,7 +312,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   }
   if (action.type === "warm") game.pending.warm.push(id);
   if (action.type === "pour") game.pending.pours.push({ house: id, basin: action.basin });
-  if (action.type === "play") applyProject(game, house, projectOf(action.project), action.basin, events);
+  if (action.type === "play") applyProject(game, house, projectOf(action.project), action, events);
   return events;
 };
 
@@ -332,7 +343,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       if (!winner && free && !nextToCity) {
         winner = order;
         place(game, order, events);
-        if (order.project) applyProject(game, house, projectOf(order.project), undefined, events);
+        if (order.project) applyProject(game, house, projectOf(order.project), {}, events);
         continue;
       }
       // Beaten: coins come back in full, and the project returns to hand.

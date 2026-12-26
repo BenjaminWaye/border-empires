@@ -4,7 +4,7 @@ import type { Game } from "../rules/types.js";
 import { count, h } from "./dom.js";
 import { portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
-import { ordinal } from "./report.js";
+import { gainOf, ordinal } from "./report.js";
 
 const REVEAL_MS = 750;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
@@ -26,7 +26,8 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
   const rows = table.map(({ house, score }) => {
     const fill = h("i", { style: "width:0" });
     const total = h("strong", {}, "");
-    return { house, score, fill, total, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total) };
+    const gain = gainOf(game, house.id);
+    return { house, score, fill, total, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, h("small", { class: "last" }, gain.total > 0 ? `+${gain.total}` : ""), (house.id === 0 || house.id === winner?.id) && gain.total > 0 && h("small", { class: "how" }, `Last day: ${gain.parts}`)) };
   });
   const rest = h("div", { class: "rest", style: "display:none" });
   const box = h("section", { class: "sheet finale", label: "Final result" }, title, h("div", { class: "finishes" }, ...rows.map((entry) => entry.row)), rest);

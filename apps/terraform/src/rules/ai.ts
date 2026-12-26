@@ -29,7 +29,7 @@ const PACE_DAYS = 8;
 export const daysLeft = (game: Game): number => {
   if (game.lastDay) return 1;
   const slowest = Math.max(...(["temperature", "oxygen", "oceans"] as const).map((meter) => {
-    // Half the average so far, half last night's: measured over 60 contests, this lands within 2 days from 5 days out.
+    // Half the average so far, half last night's: over simulated contests this is usually within a day of the end from 5 days out.
     const average = game.meters[meter] / Math.max(1, game.day - 1);
     const pace = Math.max(game.goals[meter] / PACE_DAYS, (average + game.meters[meter] - game.metersBefore[meter]) / 2);
     return (game.goals[meter] - game.meters[meter]) / pace;
@@ -111,6 +111,7 @@ const projectValue = (mind: Mind, project: Project): number => {
   value += ((project.warm ?? 0) * mind.taste.heat + (project.green ?? 0) * mind.taste.green + (project.pours ?? 0) * mind.taste.water) * ratingValue(mind);
   const target = project.strike ? strikeTarget(mind.game, mind.house.id) : undefined;
   if (project.strike && target) value += ((project.strike.coins ?? 0) * 0.45 + (project.strike.manpower ?? 0) * 0.4) * mind.taste.spite * (target.id === mind.leader ? 1.4 : 0.8);
+  if (project.guard) value += mind.leader === mind.house.id ? 9 : 2;
   const perks = project.perks;
   if (perks) value += left * (-(perks.forestPlants ?? 0) * 0.9 - (perks.pourCoins ?? 0) * 0.45 - (perks.warmHeat ?? 0) * 0.8 - (perks.cityCoins ?? 0) * 0.35 - (perks.projectCoins ?? 0) * 0.9 + (perks.manpower ?? 0) * 0.2 + (perks.coastCoins ?? 0) * 0.9 + (perks.reach ?? 0) * 1.6);
   return value * mind.taste.projects;

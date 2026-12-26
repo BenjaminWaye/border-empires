@@ -104,6 +104,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     played: [],
     charge: "",
     today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0 },
+    guarded: false,
     struck: { coins: 0, manpower: 0 }
   }));
   return {

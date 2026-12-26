@@ -92,7 +92,7 @@ nav button{line-height:1.15}
 .houses button{display:flex;gap:10px;align-items:center;text-align:left}
 .houses .more{justify-content:center;text-align:center}
 .finishes{display:grid;gap:6px}
-.finish{display:grid;grid-template-columns:32px 76px minmax(0,1fr) 40px;gap:10px;align-items:center}
+.finish{display:grid;grid-template-columns:32px 72px minmax(0,1fr) 36px 30px;gap:2px 8px;align-items:center}
 .finish .bar{height:14px;border-radius:7px}.finish .bar i{transition:width .9s cubic-bezier(.2,.8,.3,1)}
 .finish strong{text-align:right;font-size:18px}
 .finish.me span:not(.face){font-weight:700}
@@ -112,3 +112,6 @@ td .open{background:none;border:0;padding:0;min-height:32px;text-align:left;text
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
 .say.title{font-size:34px;font-weight:700;line-height:1.1;background:none;text-shadow:0 2px 18px #000c,0 1px 3px #000a}
 .undo{justify-self:end;padding-inline:18px}
+select{font:inherit;color:var(--ink);background:#2b1611;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+.finish .how{grid-column:2/-1;font-size:13px}.finish .last{font-size:13px}
+summary{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}

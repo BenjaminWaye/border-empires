@@ -30,8 +30,8 @@ export const RULES = {
   moduleSockets: 6,
   coastCoins: 2,
   hexesPerPour: 2,
-  temperatureGoal: 34,
-  oxygenGoal: 34,
+  temperatureGoal: 32,
+  oxygenGoal: 32,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 18, oxygen: 18, oceans: 9 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
@@ -55,7 +55,7 @@ export type Trait = { readonly id: string; readonly house: string; readonly titl
 export const TRAITS: readonly Trait[] = [
   { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Forests cost 1 fewer plant. Start with 1 plant a day.", color: "#8bd450", perks: { forestPlants: -1 }, start: { plants: 4 }, production: { plants: 1 } },
   { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Pouring water costs 6 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -6 }, start: {}, production: { coins: 5 } },
-  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5 } },
+  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat. 1 more coin a day.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
   { id: "builders", house: "House Aurelin", title: "City founders", text: "Cities cost 8 fewer coins. 3 more coins a day.", color: "#ffd166", perks: { cityCoins: -8 }, start: {}, production: { coins: 3 } },
   { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Projects cost 2 fewer coins. 2 more coins a day.", color: "#c792ff", perks: { projectCoins: -2 }, start: {}, production: { coins: 2 } },
   { id: "drovers", house: "House Orrick", title: "Work crews", text: "10 more manpower every day. 2 more coins a day.", color: "#ff5d8f", perks: { manpower: 10 }, start: {}, production: { coins: 2 } },
@@ -93,6 +93,7 @@ export type Project = {
   readonly plants?: number;
   readonly perks?: Perks;
   /** What the leading House, or the runner-up if you lead, loses tomorrow. */
+  readonly guard?: boolean;
   readonly strike?: { readonly coins?: number; readonly manpower?: number };
   readonly look?: Look;
   /** The Border Empires AFC machine drawn in the socket. */
@@ -109,8 +110,10 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, manpower: 5, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, manpower: 10, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, manpower: 10, strike: { coins: 14 }, gain: { coins: 4 }, text: "The leading rival loses 14 coins tomorrow. Gain 4 coins." },
-  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 12, manpower: 5, strike: { manpower: 20 }, text: "The leading rival has 20 less manpower tomorrow." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, manpower: 10, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival of your choice loses 14 coins tomorrow. Gain 4 coins." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 12, manpower: 5, strike: { manpower: 20 }, text: "A rival of your choice has 20 less manpower tomorrow." },
+
+  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, manpower: 5, guard: true, text: "The next scheme against you hits its sender instead." },
 
   { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, manpower: 15, production: { heat: 3 }, text: "3 heat a day." },
   { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, manpower: 15, production: { heat: 5 }, text: "5 heat a day." },

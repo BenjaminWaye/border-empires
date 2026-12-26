@@ -1,6 +1,6 @@
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
-import { basinRoom, check, costOf, incomeOf, share, strikeTarget } from "../rules/engine.js";
+import { basinRoom, check, costOf, incomeOf, roomAt, share } from "../rules/engine.js";
 import { AWARDS, awardPoints, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, sheet } from "./dom.js";
@@ -33,12 +33,15 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
     const needs = [needText(project), wasted ? `${wasted === "warmth" ? "Warmth" : "Oxygen"} is already full, so that part does nothing.` : ""].filter(Boolean).join(" ");
     const verdict = check(game, 0, project.pours ? { ...action, basin: game.basins.findIndex((_, i) => basinRoom(game, i) > 0) } : action);
     // A building's only open question is where it goes, so it is always worth trying the map.
-    const blocked = !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
+    const room = project.kind !== "building" || game.hexes.some((_, hex) => roomAt(game, 0, hex));
+    const blocked = !room ? "No free hex in reach" : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
     const keep = check(game, 0, { type: "keep", project: id });
-    const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(action); };
+    const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
+    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points`))) : undefined;
     return h("div", { class: "card" },
       h("div", { class: "row" }, h("div", {}, h("h3", {}, project.name), h("small", {}, KINDS[project.kind])), costChips(costOf(house, action))),
-      h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${pointsNow(game, house, project)} now.`) : undefined, needs ? ` ${needs}` : undefined, project.strike ? h("strong", {}, ` Hits ${strikeTarget(game, 0)?.name}.`) : undefined),
+      h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${pointsNow(game, house, project)} now.`) : undefined, needs ? ` ${needs}` : undefined),
+      targets,
       h("div", { class: "pair" },
         h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Choose a hex" : project.pours ? "Choose a basin" : project.kind === "module" ? "Fit to the lander" : "Play now")),
         !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, `Save, ${RULES.keepCoins} coins`)));

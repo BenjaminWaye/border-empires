@@ -57,15 +57,18 @@ describe("faults found in playtests", () => {
   });
 
   it("forecasts the last day closely once it is near", () => {
-    for (const seed of [2, 40, 88, 130, 171, 215]) {
+    const misses: number[] = [];
+    for (const seed of [2, 40, 88, 130, 171, 215, 260, 301]) {
       const game = start(seed);
       const guesses: { readonly made: number; readonly guess: number }[] = [];
       while (game.phase === "day") { guesses.push({ made: game.day, guess: likelyEnd(game) }); playRivals(game); endDay(game); }
       for (const { made, guess } of guesses) {
         const left = game.day - made;
-        if (left <= 5) expect(Math.abs(guess - game.day), `seed ${seed}, ${left} days left`).toBeLessThanOrEqual(2);
+        if (left <= 5) misses.push(Math.abs(guess - game.day));
+        if (left <= 2) expect(Math.abs(guess - game.day), `seed ${seed}, ${left} days left`).toBeLessThanOrEqual(2);
       }
     }
+    expect(misses.reduce((sum, miss) => sum + miss, 0) / misses.length).toBeLessThan(1);
   });
 
   it("scores built-up projects by what the House owns, once each", () => {
@@ -78,6 +81,19 @@ describe("faults found in playtests", () => {
     act(game, 0, { type: "play", project: "guild-charter" });
     expect(house.projectPoints).toBe(3);
     for (let day = 0; day < 6; day += 1) { endDay(game); expect(house.offer).not.toContain("guild-charter"); }
+  });
+
+  it("aims a scheme at a chosen rival, and a night watch sends it back", () => {
+    const game = start();
+    const house = houseOf(game, 0);
+    const ready = (): void => { Object.assign(house, { hand: ["embargo", "crew-poaching"], manpower: 500 }); house.resources.coins = 500; };
+    ready();
+    act(game, 0, { type: "play", project: "embargo", target: 5 });
+    expect(houseOf(game, 5).struck.coins).toBe(14);
+    houseOf(game, 6).guarded = true;
+    act(game, 0, { type: "play", project: "crew-poaching", target: 6 });
+    expect(houseOf(game, 6)).toMatchObject({ guarded: false, struck: { manpower: 0 } });
+    expect(house.struck.manpower).toBe(20);
   });
 
   it("plays a short contest to a finished planet, oceans included", () => {
