@@ -115,6 +115,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     alertUntil: 0,
     sabotages: 0,
     relief: 0,
+    held: {},
     guarded: false,
     struck: { coins: 0, manpower: 0 }
   }));

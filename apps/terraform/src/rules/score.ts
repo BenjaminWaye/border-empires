@@ -29,7 +29,7 @@ export type Goal = { readonly id: string; readonly name: string; readonly text: 
 export const MILESTONES: readonly Goal[] = [
   { id: "founder", name: "Founder", text: "Own 3 cities", target: 3, progress: (game, house) => pieces(game, house, "city").length },
   { id: "forester", name: "Forester", text: "Own 6 forests", target: 6, progress: (game, house) => pieces(game, house, "forest").length },
-  { id: "shaper", name: "World shaper", text: "Reach planet score 30", target: 30, progress: (_, house) => house.rating },
+  { id: "shaper", name: "World shaper", text: "Order 10 steps of warmth, oxygen or water", target: 10, progress: (_, house) => house.rating - RULES.startRating },
   { id: "machinist", name: "Machinist", text: "Fit 3 lander upgrades", target: 3, progress: (_, house) => house.modules.length },
   { id: "harbourmaster", name: "Harbourmaster", text: "Own 4 hexes beside the ocean", target: 4, progress: coast },
   { id: "patron", name: "Patron", text: "Play 8 projects", target: 8, progress: (_, house) => house.played.length },

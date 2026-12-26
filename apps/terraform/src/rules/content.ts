@@ -48,6 +48,8 @@ export const RULES = {
   runaway: 7,
   /** What the biggest bid wins on the last night. */
   fairPoints: 5,
+  /** What a player is advised to bid before any auction has shown the going rate. */
+  firstBid: 3,
   /** No schemes in the first days. */
   schemesFrom: 4,
   /** The planet is habitable before every last basin is full. */

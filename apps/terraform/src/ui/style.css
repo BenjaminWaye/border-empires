@@ -141,3 +141,4 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 .hand .pair{gap:6px;flex-wrap:nowrap}.hand .pair>*{flex:1 1 0;padding:4px;font-size:14px;line-height:1.15}
 button.finish{border:0;background:none;padding:2px 0;grid-template-columns:32px 84px minmax(0,1fr) 40px;text-align:left}
 .trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.options>button:first-child{grid-column:1/-1}
+.sheet[aria-label="Morning report"]{max-height:min(66vh,620px)}

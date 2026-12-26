@@ -1,10 +1,13 @@
 import { projectOf, RULES } from "../rules/content.js";
+import { AWARDS } from "../rules/score.js";
 import type { Game, GameEvent } from "../rules/types.js";
 
 export type Headline = { readonly text: string; readonly hex: number | undefined; readonly weight: number };
 const SHOWN = 3;
 
-const headlineOf = (game: Game, event: GameEvent): Headline | undefined => {
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]): Headline | undefined => {
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "A rival");
   const landerOf = (id: number): number | undefined => game.houses[id]?.afc;
   switch (event.type) {
@@ -20,6 +23,13 @@ const headlineOf = (game: Game, event: GameEvent): Headline | undefined => {
       const points = [...(game.houses[event.house]?.played ?? [])].reverse().find((entry) => entry.id === event.project)?.points ?? 0;
       return event.house === 0 || points < 4 ? undefined : { text: `${nameOf(event.house)} plays ${projectOf(event.project).name.toLowerCase()} for ${points} points`, hex: landerOf(event.house), weight: 4 + points / 10 };
     }
+    case "award": {
+      const award = AWARDS.find(({ id }) => id === event.award);
+      if (!award) return undefined;
+      if (event.house === 0) return event.to > event.from ? { text: `You ${event.to === RULES.awardPoints[0] ? "take the lead" : "come second"} for an award: ${lowerFirst(award.text)}`, hex: landerOf(0), weight: 6 } : undefined;
+      const mine = events.some((other) => other.type === "award" && other.award === event.award && other.house === 0 && other.to < other.from);
+      return mine && event.to > event.from ? { text: `${nameOf(event.house)} passes you for an award: ${lowerFirst(award.text)}`, hex: landerOf(event.house), weight: 9 } : undefined;
+    }
     case "milestone": return event.house === 0 ? undefined : { text: `${nameOf(event.house)} takes a milestone for ${RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
     case "grown": return event.house === 0 || game.hexes[event.hex]?.piece?.kind !== "city" ? undefined : { text: `${nameOf(event.house)} raises an arcology`, hex: event.hex, weight: 4 };
     case "placed": return event.house === 0 || event.placement !== "city" ? undefined : { text: `${nameOf(event.house)} founds a city`, hex: event.hex, weight: 3 };
@@ -29,4 +39,4 @@ const headlineOf = (game: Game, event: GameEvent): Headline | undefined => {
 
 /** The few things rivals did tonight that are most worth watching, the ones aimed at the player first. */
 export const headlinesOf = (game: Game, events: readonly GameEvent[]): readonly Headline[] =>
-  events.flatMap((event) => { const line = headlineOf(game, event); return line ? [line] : []; }).filter((line) => line.weight >= 4).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();
+  events.flatMap((event) => { const line = headlineOf(game, event, events); return line ? [line] : []; }).filter((line) => line.weight >= 4).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();

@@ -1,7 +1,7 @@
 import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
-import { act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
+import { fairBid, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
 import { placeOf, pointsIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
@@ -32,7 +32,8 @@ let game: Game = newGame(seedNow(), "builders");
 let mode: Mode = "start";
 let selected = -1;
 let panel: Panel | undefined;
-let bid = 0;
+/** The player's own bid, or undefined to follow the going rate. */
+let bid: number | undefined;
 /** A project waiting for the player to choose its hex or basin. */
 let placing: string | undefined;
 let pouring: string | undefined;
@@ -110,7 +111,7 @@ const drawWorld = (instant = false): void => {
   stage.show(shown, colors(), climate, afcs, { reach: mode === "day" ? new Set([...reachOf(game, 0)].filter((hex) => shown[hex]?.terrain !== "ocean")) : undefined, allowed: allowedNow(), selected, doomed, markers: mode === "start" ? [] : markersNow() }, bornAt, instant);
 };
 
-const closeAll = (): void => { selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = 0; draw(); };
+const closeAll = (): void => { selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
@@ -323,7 +324,7 @@ const landHere = (hex: number): void => {
   landsAt.set(0, down);
   shown = copyHexes();
   lookAt(hex, 13);
-  message = "Your lander, the AFC, is coming down";
+  message = "Your lander is coming down. It is a factory: its drones build everything";
   sound.play("drop");
   draw();
   later(down + 200, () => {
@@ -344,7 +345,7 @@ function tapped(hex: number): void {
     selected = again ? -1 : hex;
     panel = undefined;
     pouring = undefined;
-    bid = 0;
+    bid = undefined;
     placing = project;
     message = "";
     sound.play("tap");
@@ -369,7 +370,7 @@ const openSheet = (): HTMLElement | undefined => {
   if (report && mode !== "alive") return report;
   if (selected >= 0 && mode === "landing") { const hex = selected; return landingSheet(game, hex, canLand(game, hex), () => landHere(hex), closeAll); }
   if (mode !== "day") return undefined;
-  if (selected >= 0) return hexSheet({ game, hex: selected, bid, setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
+  if (selected >= 0) return hexSheet({ game, hex: selected, bid: bid ?? Math.min(fairBid(game), game.houses[0]?.resources.coins ?? 0), setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
   if (pouring) return planetPanel(deps(), pouring);
   if (panel === "projects") return projectsPanel(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
@@ -393,6 +394,7 @@ function drawUi(): void {
     return;
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;
+  const unfolded = ui.querySelector<HTMLDetailsElement>("#raise")?.open === true;
   const open = touring ? undefined : openSheet();
   const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
@@ -407,6 +409,8 @@ function drawUi(): void {
     mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;
   ui.replaceChildren(bar ?? h("div", {}), low);
+  const fold = ui.querySelector<HTMLDetailsElement>("#raise");
+  if (fold && unfolded) fold.open = true;
   if (open) open.scrollTop = scroll;
 }
 function draw(): void { drawWorld(); drawUi(); }

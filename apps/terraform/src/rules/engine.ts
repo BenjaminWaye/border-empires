@@ -4,14 +4,14 @@ import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProble
 import { neighbours, yOf } from "./hex.js";
 import { dailyManpower, houseAt, perk, reachChanged, reachOf, rivalsReaching, share } from "./reach.js";
 import { random, shuffle } from "./rng.js";
-import { CHARGES, milestonesOf, scoreOf, pointsNow, chargesFor } from "./score.js";
+import { awardPoints, awardsOf, CHARGES, milestonesOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { canLand, siteScore } from "./worldgen.js";
 
 export { dailyManpower, perk, reachOf, rivalsReaching, share } from "./reach.js";
 
 export { sabotageCost, strikeTarget } from "./rivalry.js";
-export { coastBonus, nightsLeft, oceansBeside, poursUntilFlood, roomAt } from "./ground.js";
+export { coastBonus, fairBid, nightsLeft, oceansBeside, poursUntilFlood, roomAt } from "./ground.js";
 
 export type Verdict = { readonly ok: true; readonly cost: Cost; readonly sealed: boolean } | { readonly ok: false; readonly reason: string };
 const no = (reason: string): Verdict => ({ ok: false, reason });
@@ -414,6 +414,15 @@ const lapseClaims = (game: Game, events: GameEvent[]): void => {
   });
 };
 
+/** Says who gained or lost an award since the morning, so a change of hands is never just a number. */
+const settleAwards = (game: Game, events: GameEvent[]): void => {
+  for (const award of awardsOf(game)) for (const house of game.houses) {
+    const [from, to] = [house.held[award.id] ?? 0, awardPoints(game, house, award)];
+    if (from !== to) events.push({ type: "award", award: award.id, house: house.id, from, to });
+    house.held[award.id] = to;
+  }
+};
+
 const settleCharges = (game: Game, events: GameEvent[]): void => {
   for (const house of game.houses) {
     const charge = CHARGES.find((entry) => entry.id === house.charge);
@@ -436,6 +445,7 @@ export const endDay = (game: Game): GameEvent[] => {
   game.metersBefore = { ...game.meters };
   changePlanet(game, events);
   awardMilestones(game, events);
+  settleAwards(game, events);
   settleCharges(game, events);
   settleFair(game, events);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };

@@ -74,3 +74,9 @@ export const wallProblem = (game: Game, house: House, hex: number): string | und
   if (at?.owner !== house.id) return "You don't own this hex";
   return at.walled ? "A levee already stands here" : poursUntilFlood(game, hex) === 0 ? "This hex can't flood" : undefined;
 };
+
+/** A bid that would have won the last few auctions more often than not. */
+export const fairBid = (game: Game): number => {
+  const seen = [...game.wonBids].sort((a, b) => a - b);
+  return seen.length ? Math.min(12, (seen[Math.floor(seen.length / 2)] ?? 0) + 1) : RULES.firstBid;
+};

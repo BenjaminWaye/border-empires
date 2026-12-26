@@ -71,7 +71,7 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
     (house.hand.length > 0 || house.offer.length === 0) && h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
     h("div", { class: "hand" }, ...house.offer.map((id) => card(id, false))),
     house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))),
-    h("details", {}, h("summary", {}, "Short of coins?"), h("div", { class: "list" },
+    h("details", { id: "raise" }, h("summary", {}, `Short of coins? You have ${house.resources.coins}`), h("div", { class: "list" },
     h("button", { class: "act", disabled: !check(game, 0, { type: "shift" }).ok, onclick: () => order({ type: "shift" }) }, h("h3", {}, "Hire out idle crews"), h("small", {}, `Swap ${RULES.shift.manpower} manpower for ${RULES.shift.coins} coins.`), costChips(costOf(house, { type: "shift" }))),
     house.manpower >= RULES.shift.manpower * 2 && h("button", { class: "act", onclick: () => order({ type: "shift", pay: "all" }) }, h("h3", {}, "Hire out everyone left"), h("small", {}, `Gives ${Math.floor(house.manpower / RULES.shift.manpower) * RULES.shift.coins} coins and ends your building today.`), costChips(costOf(house, { type: "shift", pay: "all" }))),
     house.resources.heat >= RULES.sellHeat.heat && h("button", { class: "act", disabled: !check(game, 0, { type: "shift", pay: "heat" }).ok, onclick: () => order({ type: "shift", pay: "heat" }) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, { type: "shift", pay: "heat" }))))));
@@ -116,10 +116,10 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
       basinRoom(game, i) <= 0 && h("small", {}, "No more water tonight."));
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
-  return sheet("The planet", "Each step you cause raises your planet score by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
+  return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
-    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. Extra warmth and forests still score.`),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Orders past that still score." : ""}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
@@ -185,7 +185,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
       const leaders = game.houses.filter((house) => award.progress(game, house) === most);
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.` : "Nobody yet")));
     })),
-    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is the planet score: every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards.")),
+    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));
 };
 

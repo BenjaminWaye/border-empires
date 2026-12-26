@@ -38,7 +38,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
-    if (event.type === "milestone" && event.house > 0) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); quotes.push({ house: event.house, kind: "milestone" }); }
+    if (event.type === "milestone" && event.house > 0) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quotes.push({ house: event.house, kind: "milestone" }); }
     if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quotes.unshift({ house: event.by, kind: "flooded" }); }
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "bought" }); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
@@ -67,11 +67,10 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   if (won) lines.push({ text: `You won ${count(won, "sealed bid")}: ${taken.join(", ")}.`, tone: "good" });
   const victims = new Map<number, number>();
   for (const e of events) if (e.type === "flooded" && e.owner > 0 && e.by === 0) victims.set(e.owner, (victims.get(e.owner) ?? 0) + 1);
-  const mineNow = game.dawn[0]?.awards ?? 0;
-  const awardsWere = game.yesterday[0]?.awards ?? 0;
-  if (mineNow < awardsWere) {
-    const lost = awardsOf(game).filter((award) => me !== undefined && awardPoints(game, me, award) < RULES.awardPoints[0]).map((award) => ({ award, holder: game.houses.find((house) => house.id > 0 && awardPoints(game, house, award) === RULES.awardPoints[0]) })).find(({ holder }) => holder);
-    if (lost?.holder) lines.push({ text: `${lost.holder.name} leads the award for ${lowerFirst(lost.award.text)}. Pass them and its points are yours.`, tone: "bad" });
+  for (const event of events) if (event.type === "award" && event.house === 0 && event.to < event.from) {
+    const award = awardsOf(game).find(({ id }) => id === event.award);
+    const passed = award && me && game.houses.filter((house) => house.id > 0 && award.progress(game, house) >= award.progress(game, me)).sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
+    if (award && passed) lines.push({ text: `${passed.name} passed you for an award, ${lowerFirst(award.text)}: ${award.progress(game, passed)} to your ${award.progress(game, me)}. You lose ${event.from - event.to} points until you pass them.`, tone: "bad" });
   }
   if (me?.relief) lines.push({ text: `You are well behind the leader, so relief ships brought you ${count(me.relief, "coin")}.`, tone: "good" });
   if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quotes.push({ house: first, kind: "hurt" }); }

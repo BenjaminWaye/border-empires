@@ -27,3 +27,20 @@ describe("morning report", () => {
     expect(sum).toBe(total);
   });
 });
+
+describe("awards changing hands", () => {
+  it("names who took an award from you, with both counts", () => {
+    const game = newGame(3, undefined);
+    landRivals(game);
+    Object.assign(game, { prizes: ["mayor"] });
+    const land = game.hexes.flatMap((hex, i) => (hex.terrain === "land" && hex.owner < 0 && hex.basin < 0 ? [i] : []));
+    const city = (hex: number | undefined, owner: number): void => { Object.assign(game.hexes[hex ?? 0] ?? {}, { owner, piece: { kind: "city" } }); };
+    [0, 1].forEach((i) => city(land[i], 0));
+    expect(endDay(game)).toContainEqual({ type: "award", award: "mayor", house: 0, from: 0, to: 5 });
+    [2, 3, 4].forEach((i) => city(land[i], 5));
+    const events = endDay(game);
+    const lost = linesOf(game, events).lines.find(({ text }) => text.includes("passed you for an award"));
+    expect(lost?.text).toContain(game.houses[5]?.name);
+    expect(lost?.text).toContain("3 to your 2");
+  });
+});

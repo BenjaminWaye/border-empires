@@ -84,6 +84,8 @@ export type House = {
   guarded: boolean;
   /** Coins this House was sent this morning for being behind. */
   relief: number;
+  /** What each award paid this House this morning. */
+  held: Record<string, number>;
   /** How often this House has ordered sabotage. */
   sabotages: number;
   /** Losses from rivals' strikes, taken off the next morning. */
@@ -136,6 +138,7 @@ export type GameEvent =
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
+  | { readonly type: "award"; readonly award: string; readonly house: number; readonly from: number; readonly to: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
   | { readonly type: "milestone"; readonly house: number; readonly milestone: string }
   | { readonly type: "ended"; readonly reason: "habitable" | "time" };
