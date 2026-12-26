@@ -1,6 +1,7 @@
 import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
 import { promptFlagOrders } from "../client-muster-orders/client-flag-orders-prompt-open.js";
-import { WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
@@ -362,7 +363,7 @@ export const fitPendingMusterFlagCapacity = (
   if (entry.capFitRequestedFor === required) return;
   const flagTile = state.tiles.get(entry.musterTileKey);
   if (!flagTile?.muster || flagTile.muster.ownerId !== state.me) return;
-  if (musterFlagCap(state.manpowerCap, flagTile.muster.capLevel) >= required) return;
+  if (ownFlagCap(state.manpowerCap, flagTile.muster.capLevel) >= required) return;
   if (!sendGameMessage?.({ type: "UPGRADE_MUSTER_CAP", x: flagTile.x, y: flagTile.y, fitManpower: required })) return;
   entry.capFitRequestedFor = required;
 };

@@ -8,6 +8,7 @@
 // expands on the click, with no bar.
 
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
+import { flagMenuAnchor, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
@@ -24,6 +25,9 @@ import { autoImproveOptionForTile } from "./client-resource-improvement-action.j
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
+import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
+import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
+import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
 
 export type TileDockDeps = {
@@ -115,6 +119,13 @@ const trackMapTaps = (): void => {
   window.addEventListener("pointercancel", release);
 };
 
+/**
+ * The open panel once a bar action has run: closed, except the Flag panel after Train Regiment, Call or Grow Flag,
+ * which are pressed several times in a row (owner 2026-12-23: Train Regiment "closes the flag").
+ */
+export const panelAfterBarAction = (panel: BarPanel | undefined, actionId: string): BarPanel | undefined =>
+  panel === "flag" && keepsFlagMenuOpen(actionId) ? panel : undefined;
+
 export const setDockListener = (next: DockListener): void => {
   listener = next;
   trackMapTaps();
@@ -165,7 +176,9 @@ const paintBar = (): void => {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
+    const menuAnchor = bar.dataset.tileKey === key ? flagMenuAnchor(bar) : undefined;
     if (!syncTileProgress(bar, dock.lastHtml, html)) bar.innerHTML = html;
+    restoreFlagMenuAnchor(bar, menuAnchor);
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
@@ -184,7 +197,7 @@ const paintBar = (): void => {
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
   const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
-    : tileViewPanelHtml(sidePanel, view, focusLabel);
+    : tileViewPanelHtml(sidePanel, view, focusLabel, afcRegimentsHtml(sidePanel, key));
   if (sideHtml !== dock.lastSideHtml) {
     // A repaint of the same tile's view keeps an unsaved commitment, opened reports and the socket picker.
     const sameView = isTileViewPanel(sidePanel) && side.dataset.tileKey === key && side.dataset.view === sidePanel && dock.lastSideHtml !== "";
@@ -200,6 +213,12 @@ const paintBar = (): void => {
   }
   side.hidden = false;
   document.body.classList.add(BUILDING_BODY_CLASS);
+};
+
+/** An AFC's Regiments card under its Modules (empty for any other tile or panel). */
+const afcRegimentsHtml = (panel: string, key: string): string => {
+  const tile = dock?.state.tiles.get(key);
+  return panel === "modules" && dock && tile?.afc ? townRegimentsCardHtml(dock.state, tile) : "";
 };
 
 const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): string => {
@@ -249,8 +268,10 @@ const onBarClick = (event: MouseEvent): void => {
   const action = target.closest<HTMLButtonElement>("[data-hud-v2-action]");
   if (action && !action.disabled) {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
+    // Build ▸ Military ▸ Regiment: a message, not a tile action (client-regiments-build-action.ts).
+    if (deps.sendGameMessage && regimentBuildPlace(deps.sendGameMessage, id, action.dataset.targetKey)) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
-    dock.panel = undefined;
+    dock.panel = panelAfterBarAction(dock.panel, id);
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);
     paintBar();
     return;
@@ -261,6 +282,8 @@ const onBarClick = (event: MouseEvent): void => {
     deps.handleTileAction(moduleAction.dataset.action as TileActionDef["id"], moduleAction.dataset.targetKey, moduleAction.dataset.originKey);
     return;
   }
+  // An AFC's Regiments card (under its Modules): Train and Send.
+  if (deps.sendGameMessage && townRegimentsClick({ sendGameMessage: deps.sendGameMessage }, target)) return;
   // The sheet's own ✕: phones have no Esc, and on a phone the sheet fills the screen, so there is no outside to tap.
   if (target.closest("[data-hud-v2-panel-close]")) {
     dock.panel = undefined;

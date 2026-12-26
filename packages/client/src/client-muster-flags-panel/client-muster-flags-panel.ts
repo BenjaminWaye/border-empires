@@ -1,4 +1,4 @@
-import { musterFlagCap } from "@border-empires/shared";
+import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { Tile } from "../client-types.js";
 import { musterFillCeiling, predictedMusterAmount, type MusterRateCache } from "../client-muster-prediction/client-muster-prediction.js";
@@ -33,7 +33,7 @@ export const buildManpowerPanelMusterFlags = (
   for (const tile of tiles) {
     if (!tile.muster || tile.muster.ownerId !== me) continue;
     const key = `${tile.x},${tile.y}`;
-    const cap = musterFlagCap(manpowerCap, tile.muster.capLevel);
+    const cap = ownFlagCap(manpowerCap, tile.muster.capLevel);
     const amount = predictedMusterAmount(musterAmountRateByTile, key, tile, me, musterFillCeiling(tile.muster, cap), manpower, nowMs);
     seen.add(key);
     observeMusterSample(drawLog, key, tile.muster, nowMs);
@@ -64,6 +64,8 @@ export const buildManpowerPanelMusterFlags = (
       ...(tile.muster.spendCap !== undefined ? { spendCap: tile.muster.spendCap } : {}),
       ...(tile.muster.blockedByFight !== undefined ? { blockedByFight: tile.muster.blockedByFight } : {}),
       ...(tile.muster.routeBlockedBy !== undefined ? { routeBlockedBy: tile.muster.routeBlockedBy } : {}),
+      ...(tile.muster.regimentWait !== undefined ? { regimentWait: tile.muster.regimentWait } : {}),
+      ...(tile.muster.regiments !== undefined ? { regiments: tile.muster.regiments } : {}),
       ...(tile.muster.marchStopped !== undefined ? { marchStopped: tile.muster.marchStopped } : {}),
       ...(tile.muster.awaitingOrders !== undefined ? { awaitingOrders: tile.muster.awaitingOrders } : {}),
       ...(tile.muster.clearing !== undefined ? { clearing: tile.muster.clearing } : {})

@@ -6,6 +6,7 @@ import { abandonedStructureFields } from "../capture-structures/capture-structur
 import { emitRecoveryState } from "./afc-recovery.js";
 import { redeployHouse } from "./redeploy-house.js";
 import { creditManpower } from "../runtime-manpower-ceiling.js";
+import { returnFlagToHouse } from "../regiments/flag-regiments-home.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 
 /** An explicit withdrawal forfeits territory, treasury and fielded manpower. House knowledge survives. */
@@ -29,7 +30,7 @@ export function withdrawAndRedeploy(context: RuntimeRespawnContext, command: Com
     // An ally's flag here (muster-allied-ground) isn't the withdrawing House's to forfeit: its troops go home.
     const allyFlag = tile.muster && tile.muster.ownerId !== actor.id ? context.players.get(tile.muster.ownerId) : undefined;
     if (allyFlag && tile.muster) {
-      creditManpower(allyFlag, tile.muster.amount, context.playerManpowerCap?.(allyFlag) ?? Number.POSITIVE_INFINITY);
+      returnFlagToHouse(allyFlag, tile.muster, tile.x, tile.y, context.now(), (p, amount) => creditManpower(p, amount, context.playerManpowerCap?.(p) ?? Number.POSITIVE_INFINITY));
       const cleared: SimulationTileWireDelta = { x: tile.x, y: tile.y, musterJson: "", forceVisibleForPlayerId: allyFlag.id };
       context.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `${effectId}:${allyFlag.id}`, playerId: allyFlag.id, tileDeltas: [cleared] });
     }

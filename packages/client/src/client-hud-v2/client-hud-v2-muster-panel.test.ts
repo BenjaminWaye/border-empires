@@ -29,7 +29,7 @@ describe("muster flag in the new tile panel", () => {
     const facts = musterFactsFor(flagTile("HOLD"), state);
     expect(facts).toEqual([
       { label: "Muster", value: `40 / ${MUSTER_FLAG_BASE_CAP_FLOOR} manpower` },
-      { label: "Order", value: "Hold" }
+      { label: "Order", value: "Stay" }
     ]);
     expect(actionBarHtml(view(), undefined, facts)).toContain(`Muster</span>40 / ${MUSTER_FLAG_BASE_CAP_FLOOR} manpower`);
   });

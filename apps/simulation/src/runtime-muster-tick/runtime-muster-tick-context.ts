@@ -7,6 +7,7 @@ import type { ActiveAetherBridgeView, RuntimePlayer } from "../runtime-types.js"
 import type { MusterAdvanceCooldowns, MusterTickContext } from "./runtime-muster-tick.js";
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
+import { regimentsEnabled } from "@border-empires/shared";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { createAttackOdds } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { RuntimeCombatSupportContext } from "../runtime-combat-support.js";
@@ -41,6 +42,7 @@ export type MusterTickContextDeps = {
  * doesn't grow that file further.
  */
 export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickContext => ({
+  regimentsOnly: regimentsEnabled(),
   players: deps.state.players,
   tiles: deps.state.tiles,
   activeSiegeBatteriesByOwner: deps.activeSiegeBatteriesByOwner,

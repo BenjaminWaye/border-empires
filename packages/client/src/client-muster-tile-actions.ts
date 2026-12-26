@@ -1,4 +1,5 @@
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
+import { ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -16,6 +17,11 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
+import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
+import { regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
+import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
+import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
 
 type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "musterAmountRateByTile">;
@@ -24,7 +30,7 @@ type MusterSizeState = Pick<ClientState, "me" | "manpowerCap" | "manpower" | "mu
 export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged: number; cap: number } | undefined => {
   const muster = tile.muster;
   if (!muster) return undefined;
-  const cap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
+  const cap = Math.floor(ownFlagCap(state.manpowerCap, muster.capLevel));
   const fillsTo = musterFillCeiling(muster, cap);
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, `${tile.x},${tile.y}`, tile, state.me, fillsTo, state.manpower));
   return { staged, cap };
@@ -36,7 +42,7 @@ type FlagStatusState = Pick<ClientState, "me" | "tiles">;
 export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number): string => {
   const muster = tile.muster;
   if (!muster) return "";
-  return musterStatusText({
+  const status = musterStatusText({
     mode: muster.mode,
     amount: staged,
     x: tile.x,
@@ -52,12 +58,16 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     noTargetInRange: muster.noTargetInRange,
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
+    regimentWait: muster.regimentWait,
+    regiments: muster.regiments,
     focus: muster.focus,
     spendCap: muster.spendCap,
     marchStopped: muster.marchStopped,
     awaitingOrders: muster.awaitingOrders,
     clearing: muster.clearing
   });
+  if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
+  return regimentFlagStatus(status, muster.regiments, regimentsOnTheWayNote(tile) || emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount }));
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
@@ -107,7 +117,9 @@ export const buildMusterActions = (
     out.push({
       id: "muster_hold",
       label: "Stage Muster",
-      detail: `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`,
+      detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
+        ? `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`
+        : "Raise a flag here, then send regiments to it. Then pick a target with Attack…, or give it Orders.",
       ...avail()
     });
   } else {
@@ -139,10 +151,12 @@ export const buildMusterActions = (
       id: "muster_orders",
       label: "Orders",
       cost: musterOrderName(muster.mode, muster.focus),
-      detail: `${status} (${staged}/${cap} staged)`,
+      detail: Number.isFinite(cap) ? `${status} (${staged}/${cap} staged)` : status,
       flagMenu: true,
       ...avail()
     });
+    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby.
+    out.push(...regimentFlagActions(tile, state));
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
     // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a
@@ -174,11 +188,12 @@ export const buildMusterActions = (
     }
     // The server caps the refund at the pool's ceiling (creditManpower), so say what actually comes back.
     const refund = musterDisbandRefund(staged, state.manpower, state.manpowerCap);
+    const sendsHome = flagRegimentsDisband(tile.muster?.regiments, staged);
     out.push({
       id: "muster_clear",
       label: "Disband Flag",
-      cost: musterDisbandCostText(staged, refund),
-      detail: musterDisbandDetailText(staged, refund),
+      cost: sendsHome?.cost ?? musterDisbandCostText(staged, refund),
+      detail: sendsHome?.detail ?? musterDisbandDetailText(staged, refund),
       flagMenu: true,
       ...siegeLock()
     });
@@ -214,6 +229,9 @@ export type MusterTileActionDeps = {
  * which can be a different flag entirely when this tile is only a march
  * *destination*, not itself marching.
  */
+/** Flag actions pressed several times in a row keep the menu open (it re-renders in place): Grow Flag, and the regiment rows. */
+export const keepsFlagMenuOpen = (actionId: string): boolean => actionId === "muster_expand_cap" || REGIMENT_FLAG_ACTION_IDS.has(actionId);
+
 export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: MusterTileActionDeps): boolean => {
   const { x, y } = tile;
   const announceFirstMuster = (): void => {
@@ -259,6 +277,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
     return true;
   }
+  if (dispatchRegimentFlagAction(actionId, tile, deps)) return true;
   if (actionId === "muster_expand_cap") {
     deps.sendGameMessage({ type: "UPGRADE_MUSTER_CAP", x, y });
     return true;

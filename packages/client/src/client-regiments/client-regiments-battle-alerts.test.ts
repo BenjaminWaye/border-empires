@@ -1,0 +1,31 @@
+// @vitest-environment happy-dom
+import type { RegimentBattleReport } from "@border-empires/shared";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createInitialState } from "../client-state/client-state.js";
+import { announceRegimentBattles, regimentBattleAlert } from "./client-regiments-battle-alerts.js";
+
+// Owner 2026-12-23: battles between regiments tell both Houses what happened.
+const report = (overrides: Partial<RegimentBattleReport> = {}): RegimentBattleReport => ({
+  id: "battle:5,5:1", at: 1, x: 5, y: 5, side: "ATTACKER", won: true, rounds: 4,
+  attackerStart: 400, attackerLoss: 120, defenderStart: 236, defenderLoss: 176, militia: 36, regiments: 2, regimentsLost: 1, ...overrides
+});
+
+describe("battle alerts", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("words a battle from each side", () => {
+    expect(regimentBattleAlert(report())).toEqual({ title: "Battle won at (5, 5)", text: "4 rounds. You lost 120 of 400. They lost 176 of 236 (militia 36, 2 regiments)." });
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: false }))).toEqual({
+      title: "Lost (5, 5) in battle",
+      text: "4 rounds. You lost 176 of 236 (militia 36, 2 regiments). They lost 120 of 400. 1 regiment destroyed."
+    });
+  });
+
+  it("announces each battle once, even when the server resends it", () => {
+    const state = createInitialState();
+    expect(announceRegimentBattles(state, [report()])).toBe(1);
+    expect(announceRegimentBattles(state, [report()])).toBe(0);
+    expect(announceRegimentBattles(state, [report({ id: "battle:6,5:2" }), report()])).toBe(1);
+    expect(state.feed[0]?.title).toBe("Battle won at (5, 5)");
+  });
+});

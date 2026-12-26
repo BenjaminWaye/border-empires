@@ -7,6 +7,7 @@ import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-coun
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
 import type { DefenceThreat, HostileNeighbour } from "./ai-defence-threat.js";
+import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 
 /**
  * Serializable world-view snapshot passed to AI and system worker threads via
@@ -155,6 +156,8 @@ export type PlannerPlayerView = {
   poorOddsTargetKeys?: string[];
   /** Whether a stronger or attacking hostile threatens this AI House (ai-defence-threat-runtime.ts). */
   defenceThreat?: DefenceThreat;
+  /** This AI House's regiment homes and counts, only while regiments are on (ai-regiment-defence-view.ts). */
+  regimentDefence?: PlannerRegimentDefence;
   /** Total owned tiles (territoryTileKeys.length = settled + frontier). */
   ownedTileCount: number;
   /** Total frontier tiles (frontierTileKeys.length). */

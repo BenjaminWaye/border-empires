@@ -30,6 +30,9 @@ import {
 } from "../client-attack-commit/client-attack-commit.js";
 import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
+import { regimentAttackPresetNote, regimentAttackRatio, regimentAttackSpendLine, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
+import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
@@ -142,6 +145,8 @@ export const promptAttackEffortForTarget = (
   const floor = attackEffortFloorForTarget(tile, state);
   const winChanceAt = stickyCommitWinChance(state, tile, deps);
   const origin = deps.pickOriginForTarget(tile.x, tile.y);
+  // With regiments on, garrisoned enemy land is attacked in whole regiments: ratios, not a manpower slider.
+  const inRegiments = regimentSizedAttackTarget(state.me, tile);
   const handle = showEffortConfirmSheet({
     title: options.title,
     ...warSubtitle(state, [tile.ownerId]),
@@ -149,7 +154,7 @@ export const promptAttackEffortForTarget = (
     cap: Math.max(floor, state.manpowerCap),
     // The same slider the March sheet has (Playtest Run 7, PR 5): presets alone
     // stopped at Double (45%) while the flag sheet's slider reached 88%.
-    mode: "slider",
+    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
@@ -160,7 +165,7 @@ export const promptAttackEffortForTarget = (
     },
     note: (commitManpower) =>
       sheetNoteLines(
-        attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
+        inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) : attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
         attackFlagFillNote(state, origin, tile, commitManpower),
@@ -239,8 +244,10 @@ const promptBulkEffort = (
   const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
     ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
     : { pending: 0 };
+  // Regiments on and every target garrisoned enemy land: the server sends whole regiments, so ratios.
+  const inRegiments = eligible.length > 0 && eligible.every((tile) => regimentSizedAttackTarget(state.me, tile));
   const spendFor = (preset: MusterCommitPreset): string =>
-    attackSpendLine(targets.map((tile) =>
+    inRegiments ? regimentAttackSpendLine(regimentEffortRatioFor(preset)) : attackSpendLine(targets.map((tile) =>
       eligible.includes(tile)
         ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
         : plainSpendTarget(state, tile, focus?.deps)));
@@ -260,6 +267,7 @@ const promptBulkEffort = (
     floor: minFloor,
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
+    ...(inRegiments ? { presetNote: regimentAttackPresetNote } : {}),
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",

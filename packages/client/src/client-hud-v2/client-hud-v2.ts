@@ -5,6 +5,7 @@
 // client-hud-v2-screens.ts, the town and battle screens in their runtimes.
 
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
+import { holdRegionDuringPress, writeRegion, writtenRegion } from "./client-hud-v2-regions.js";
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { warOpponentIds } from "../client-alliance/client-war-status.js";
 import { latestOwnFight } from "../client-detached-attacks/client-detached-attacks.js";
@@ -92,18 +93,7 @@ const shellHtml = `
   <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span></div>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
-type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
-
-const written = new Map<Region, string>();
 const pulseOrbGain = createOrbGainPulse();
-
-const writeRegion = (region: Region, html: string): void => {
-  if (written.get(region) === html) return;
-  const el = document.getElementById(`hud-v2-${region}`);
-  if (!el) return;
-  el.innerHTML = html;
-  written.set(region, html);
-};
 
 const SCREEN_TARGETS: Readonly<Record<string, HudV2ScreenId>> = {
   manifest: "manifest",
@@ -180,7 +170,7 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   // Phone: resource chips open their breakdown, the tracker folds to one line (client-hud-v2-compact.ts).
   if (document.body.classList.contains("hud-v2-compact") && event.currentTarget instanceof HTMLElement && compactLayerClick(target, {
     layer: event.currentTarget,
-    barHtml: () => written.get("bar") ?? "",
+    barHtml: () => writtenRegion("bar"),
     // Bar chips toggle; Treasury rows always show their breakdown.
     openChip: (chip, mode) => openResourcePanel(deps, chip, mode),
     repaintTracker: () => renderTracker(deps.state, Date.now())
@@ -317,7 +307,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     isRevealed: (key) => hasRevealedResourceCategory(key, state.techIds, state.techCatalog),
     pending: isAwaitingFreshPlayer(state, nowMs)
   }));
-  syncTreasury(written.get("bar") ?? "");
+  syncTreasury(writtenRegion("bar"));
   syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
   writeRegion("nav", navHtml({
     name: state.playerNames.get(state.me) ?? "You",
@@ -414,6 +404,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
   layer.innerHTML = shellHtml;
   (document.getElementById("hud") ?? document.body).appendChild(layer);
   layer.addEventListener("click", (event) => onLayerClick(deps, event));
+  holdRegionDuringPress("tracker");
   // Before onEscape, so Esc folds an open lens list first.
   installLens(deps, () => renderLens(deps.state));
   window.addEventListener("keydown", (event) => onEscape(deps, event), true);

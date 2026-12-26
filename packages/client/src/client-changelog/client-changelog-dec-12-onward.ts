@@ -58,6 +58,7 @@ import { WORLDBREAKER_CRATER_SEASON_ENTRY } from "./client-changelog-worldbreake
 import { MARCH_LAST_STRIKE_ENTRY } from "./client-changelog-march-last-strike.js";
 import { SCOUT_NEW_FINDS_ENTRY } from "./client-changelog-scout-new-finds.js";
 import { SECOND_LIEGE_WARNING_ENTRY } from "./client-changelog-second-liege-warning.js";
+import { STANDING_REGIMENTS_ENTRY } from "./client-changelog-standing-regiments.js";
 import { WATCHTOWERS_REMOVED_ENTRY } from "./client-changelog-watchtowers-removed.js";
 import { PAID_CRESTS_ENTRY } from "./client-changelog-paid-crests.js";
 import { GILDED_CRESTS_ENTRY } from "./client-changelog-gilded-crests.js";
@@ -135,6 +136,7 @@ export const DEC_12_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AWAY_DIPLOMACY_ALERT_ENTRY,
   SECOND_LIEGE_WARNING_ENTRY,
   BUILDING_INVESTMENT_ENTRY,
+  STANDING_REGIMENTS_ENTRY,
   LAST_AFC_PRICE_ENTRY,
   MARCH_LAST_STRIKE_ENTRY,
   SCOUT_NEW_FINDS_ENTRY,

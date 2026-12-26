@@ -15,6 +15,8 @@ export type RuntimeCommandDispatchHandlers = {
   handleSetMusterCommand: (command: CommandEnvelope) => void;
   handleClearMusterCommand: (command: CommandEnvelope) => void;
   handleUpgradeMusterCapCommand: (command: CommandEnvelope) => void;
+  handleTrainRegimentCommand: (command: CommandEnvelope) => void;
+  handleSendRegimentCommand: (command: CommandEnvelope) => void;
   handleCancelCaptureCommand: (command: CommandEnvelope) => void;
   handleCancelFortBuildCommand: (command: CommandEnvelope) => void;
   handleCancelStructureBuildCommand: (command: CommandEnvelope) => void;
@@ -135,6 +137,8 @@ export const dispatchRuntimeCommand = (command: CommandEnvelope, handlers: Runti
   if (command.type === "SET_AUTO_SETTLE_PREFS") return handlers.handleSetAutoSettlePrefsCommand(command);
   if (command.type === "NAME_ISLAND") return handlers.handleNameIslandCommand(command);
   if (command.type === "CHOOSE_HOUSE_CHARGES") return handlers.handleChooseHouseChargesCommand(command);
+  if (command.type === "TRAIN_REGIMENT") return handlers.handleTrainRegimentCommand(command);
+  if (command.type === "SEND_REGIMENT") return handlers.handleSendRegimentCommand(command);
   if (command.type === "ACTIVATE_WAYSTATION") return handlers.handleActivateWaystationCommand(command);
   if (command.type === "EXPLORE") return handlers.handleExploreCommand(command);
   if (command.type === "RECALL_SCOUT") return handlers.handleRecallScoutCommand(command);
@@ -224,6 +228,8 @@ const isSupportedRuntimeCommand = (command: CommandEnvelope): boolean =>
   command.type === "SET_AUTO_SETTLE_PREFS" ||
   command.type === "NAME_ISLAND" ||
   command.type === "CHOOSE_HOUSE_CHARGES" ||
+  command.type === "TRAIN_REGIMENT" ||
+  command.type === "SEND_REGIMENT" ||
   command.type === "ACTIVATE_WAYSTATION" ||
   command.type === "EXPLORE" ||
   command.type === "RECALL_SCOUT" ||

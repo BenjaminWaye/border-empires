@@ -297,7 +297,7 @@ describe("client action flow regressions", () => {
     // already re-renders in place once the server's tile delta for the
     // capLevel bump lands (client-tile-delta-batch-handler.ts), so it must
     // stay open rather than force the player to reopen it each time.
-    expect(actionFlowSource()).toContain('if (actionId !== "muster_expand_cap") hideTileActionMenu();');
+    expect(actionFlowSource()).toContain("if (!keepsFlagMenuOpen(actionId)) hideTileActionMenu();");
   });
 
   // Playtest 2026-11-17: one tap spent manpower with no preview. Select first, then confirm.

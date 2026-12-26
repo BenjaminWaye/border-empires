@@ -96,7 +96,17 @@ export const attackCombatFor = (
   attack: AttackCombatInput,
   previousTarget: DomainTileState | undefined,
   known: { sides: FrontierCombatModifiers; outpostMult: number }
-): { target: FrontierCombatPreviewTile; modifiers: FrontierCombatModifiers; oddsScale: number; shield?: ShieldConsumption } => {
+): {
+  target: FrontierCombatPreviewTile;
+  modifiers: FrontierCombatModifiers;
+  oddsScale: number;
+  shield?: ShieldConsumption;
+  /** The attack-muster floor the odds scale against (and a regiment battle sizes from). */
+  base: number;
+  /** Whether the commitment shapes the odds at all (SETTLED or held FRONTIER, not barbarians). */
+  commitEligible: boolean;
+  targetHasActiveFort: boolean;
+} => {
   const defenderOwnerId = previousTarget?.ownerId;
   const attacker = ctx.players.get(attack.playerId);
   const defender = defenderOwnerId ? ctx.players.get(defenderOwnerId) : undefined;
@@ -154,6 +164,9 @@ export const attackCombatFor = (
     target,
     modifiers,
     oddsScale: commitMultiplier / shieldMultiplier,
+    base,
+    commitEligible: isCommitEligible,
+    targetHasActiveFort,
     ...(shieldFlag && shieldMatched > 0 ? { shield: { tileKey: shieldFlag.tileKey, x: shieldFlag.x, y: shieldFlag.y, matched: shieldMatched } } : {})
   };
 };

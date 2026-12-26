@@ -11,22 +11,30 @@ import { estimateTileWinChance } from "../client-win-chance-paint-trigger.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 
-export type MusterCommitPreset = "normal" | "extra" | "double";
+export type MusterCommitPreset = "light" | "normal" | "extra" | "double";
 
 // "we had better wording" -- normal / extra / double, per
 // docs/replenishment-update-plan.md's own "effort level (normal / extra /
 // double)" phrasing for this same slider.
 export const MUSTER_COMMIT_PRESET_MULTIPLIERS: Record<MusterCommitPreset, number> = {
+  // Regiments only (owner 2026-12-25: "why is there not 1:1?"): half the floor, which the server reads as 1:1
+  // (shared regiment-flag-sizing.ts). Without regiments it would commit less than the tile's own cost.
+  light: 0.5,
   normal: 1,
   extra: 1.5,
   double: 2
 };
 
 const MUSTER_COMMIT_PRESET_LABELS: Record<MusterCommitPreset, string> = {
+  light: "Light",
   normal: "Normal",
   extra: "Extra",
   double: "Double"
 };
+
+/** The presets a sheet offers: Light (1:1) only where the attack is sized in regiments. */
+export const musterCommitPresets = (withLight: boolean): MusterCommitPreset[] =>
+  (Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[]).filter((key) => withLight || key !== "light");
 
 export const musterCommitPresetAmount = (preset: MusterCommitPreset, floor: number): number =>
   Math.ceil(floor * MUSTER_COMMIT_PRESET_MULTIPLIERS[preset]);
@@ -120,7 +128,7 @@ export const buildMusterCommitView = (
     commitManpower,
     ...(winChance != null ? { winChancePercent: Math.round(winChance * 100) } : {}),
     ...(baseWinChance != null ? { baseWinChancePercent: Math.round(baseWinChance * 100) } : {}),
-    presets: (Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[]).map((key) => ({
+    presets: musterCommitPresets(false).map((key) => ({
       key,
       label: MUSTER_COMMIT_PRESET_LABELS[key],
       amount: Math.min(cap, musterCommitPresetAmount(key, floor))

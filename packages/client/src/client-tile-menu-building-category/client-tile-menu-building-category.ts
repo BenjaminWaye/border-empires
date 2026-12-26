@@ -76,6 +76,7 @@ export const structureBuildingCategory = (type: StructurePlacementType): Buildin
 };
 
 export const buildingActionCategory = (action: TileActionDef): BuildingCategory => {
+  if (action.id === "train_regiment") return "military"; // client-regiments-build-action.ts
   const structureType = structureTypeForTileAction(action.id);
   return structureType ? structureBuildingCategory(structureType) : "infrastructure";
 };

@@ -27,7 +27,7 @@ import { clearMusterTransitForAttack } from "./client-muster-transit/client-must
 import { handleMarchPickClick } from "./client-march-origin-picking/client-march-origin-picking.js";
 import { handleScoutDronePickClick } from "./client-scout-drone/client-scout-drone-picking.js"; import { openRelicSiteCardAt } from "./client-relic-overlay/relic-site-plates.js"; // a tap on a relic site opens its card, not a scout plan
 import { handleCrystalTargetingClick } from "./client-tile-action-logic/client-crystal-targeting.js";
-import { dispatchMusterTileAction } from "./client-muster-tile-actions.js";
+import { dispatchMusterTileAction, keepsFlagMenuOpen } from "./client-muster-tile-actions.js";
 import { dispatchSimpleTileCommand } from "./client-abandon-territory-confirm/client-abandon-territory-confirm.js";
 import { confirmRemoveStructure } from "./client-remove-structure-confirm/client-remove-structure-confirm.js";
 import { recordClientDebugEvent } from "./client-debug/client-debug.js";
@@ -1285,7 +1285,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     if (actionId === "siphon_tile") beginCrystalTargeting("siphon");
     if (actionId === "sovereign_siege_engine_strike") beginCrystalTargeting("sovereign_siege_engine_strike");
     if (actionId === "sky_dock_bombard") beginCrystalTargeting("sky_dock_bombard");
-    if (actionId !== "muster_expand_cap") hideTileActionMenu(); // repeated presses: leave menu open, it re-renders in place (client-tile-delta-batch-handler.ts)
+    if (!keepsFlagMenuOpen(actionId)) hideTileActionMenu(); // repeated presses: leave menu open, it re-renders in place (client-tile-delta-batch-handler.ts)
   };
 
   const { isPlacementValidForTile, cancelBuildingPlacement, confirmBuildingPlacement, renderPlacementOverlay, removePlacementOverlay } =

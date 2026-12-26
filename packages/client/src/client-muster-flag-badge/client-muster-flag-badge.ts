@@ -1,4 +1,5 @@
-import { flagCommitForTarget, musterFlagCap } from "@border-empires/shared";
+import { flagCommitForTarget } from "@border-empires/shared";
+import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { musterFillCeiling, predictedMusterAmount } from "../client-muster-prediction/client-muster-prediction.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -58,7 +59,7 @@ export const musterBadgeForFlag = (
   if (!muster || muster.ownerId !== state.me) return undefined;
   // Before INIT/PLAYER_UPDATE lands the manpower cap reads 0, and every flag
   // would show a bogus empty/full badge for a moment.
-  const flagCap = Math.floor(musterFlagCap(state.manpowerCap, muster.capLevel));
+  const flagCap = Math.floor(ownFlagCap(state.manpowerCap, muster.capLevel));
   if (flagCap <= 0) return undefined;
   const attackRequired = pendingRequired ?? flagCommitment(state, muster);
   if (attackRequired !== undefined && attackRequired > 0) {
@@ -76,6 +77,8 @@ export const musterBadgeForFlag = (
   // Nothing to fire at yet: how full the flag is. Accrual really does stop at
   // the cap (or the spending limit set with its orders), so reaching 100% here is honest.
   const fillsTo = musterFillCeiling(muster, flagCap);
+  // No cap (regiments on, ownFlagCap) and no spending limit: nothing to fill toward, so no capacity ring.
+  if (!Number.isFinite(fillsTo)) return undefined;
   const staged = Math.floor(predictedMusterAmount(state.musterAmountRateByTile, tileKey, tile, state.me, fillsTo, state.manpower));
   return { ratio: Math.max(0, Math.min(1, staged / fillsTo)), kind: "capacity", staged, required: fillsTo };
 };

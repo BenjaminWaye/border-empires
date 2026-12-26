@@ -12,6 +12,7 @@ import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-
 import { requestHudV2MapReveal } from "../client-hud-v2/client-hud-v2-map-reveal.js";
 import { showMusterOrdersSheet, type MusterOrderChoiceMade, type MusterOrdersSheetOptions } from "./client-muster-orders-sheet.js";
 import { sendMusterOrders } from "./client-muster-orders-send.js";
+import { spendSliderFlagCap } from "./client-muster-order-spend.js";
 import { housesInFlagReach } from "./client-muster-order-houses.js";
 import { ORDER_PREVIEW_AFTER_SET_MS, clearOrderPreview, orderPreview, setOrderPreview } from "./client-muster-order-preview.js";
 
@@ -98,7 +99,7 @@ export const openMusterOrders = (tile: Tile, x: number, y: number, deps: MusterO
     focus: muster.focus,
     focusOwnerId: muster.focusOwnerId,
     houses,
-    flagCap: deps.flagCap,
+    flagCap: spendSliderFlagCap(deps.flagCap),
     spendCap: muster.spendCap,
     commitManpower: muster.commitManpower,
     // Mark what the picked order goes after on the map, in both renderers, and say what is marked.

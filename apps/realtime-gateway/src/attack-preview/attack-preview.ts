@@ -1,4 +1,5 @@
 import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
+import { regimentBattlePreview, type RegimentBattlePreview } from "./attack-preview-regiment-battle.js";
 import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
 import {
@@ -240,9 +241,13 @@ export const attackPreviewResult = async (
     defMult: preview.defMult,
     atkMult: preview.atkMult,
     attacker: preview.attacker,
-    defender: preview.defender
+    defender: preview.defender,
+    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, floor: requiredMuster, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
   };
 };
+
+// The sim lists defenders only while regiments are on (afc-player-combat-facts.ts), so no switch is read here.
+const withRegimentBattle = (battle: RegimentBattlePreview | undefined): { regimentBattle?: RegimentBattlePreview } => (battle ? { regimentBattle: battle } : {});
 
 type SnapshotLookup = (playerId: string) => {
   tiles?: PreviewTile[];

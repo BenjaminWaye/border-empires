@@ -3,6 +3,7 @@ import type { FrontierDecayKind, Terrain, VisibilityState } from "@border-empire
 import type { DomainPlayer, DomainStrategicResourceKey, FrontierCommandType } from "@border-empires/game-domain";
 import type { DockRouteDefinition } from "./dock-network/dock-network.js";
 import type { RecoveredCommandHistory } from "./command-recovery/command-recovery.js";
+import type { RegimentBattleResult } from "./regiments/regiment-battle-attack.js";
 import type { RecoveredSimulationState } from "./event-recovery/event-recovery.js";
 import type { SimulationSeedProfile } from "./seed-state/seed-state.js";
 import type { QueueLane } from "./command-lane/command-lane.js";
@@ -98,6 +99,11 @@ export type LockedCombatResolution = {
   // the attacker's side) since the shield tile's live amount may have moved
   // between the two.
   shield?: { tileKey: string; x: number; y: number; matched: number };
+  // A battle between regiments (regiments/regiment-battle-attack.ts), fought at roll time; its losses (the
+  // attacker's from its flag, the defender's from its regiments) are applied at resolution.
+  regimentBattle?: RegimentBattleResult;
+  /** A regiment sent at open garrisoned land (no battle) loses only the tile's own cost (owner 2026-12-26). */
+  regimentOpenLandLoss?: number;
   // A FRONTIER target still inside its capture-hold window when the attack
   // was rolled (shared capture-hold.ts): a real fight, so resolution emits a
   // battle broadcast even if the hold has expired by the time it resolves.

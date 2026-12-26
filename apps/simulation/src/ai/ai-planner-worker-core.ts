@@ -23,6 +23,8 @@ import {
 } from "./automation-command-planner.js";
 import type { AutomationPlannerDiagnostic } from "./automation-command-planner.js";
 import { chooseAutomationPreplanCommand } from "./ai-preplan-command.js";
+import { mergePreplanDiagnostic } from "./ai-preplan-diagnostic-merge.js";
+import { regimentTrainInputFor } from "./ai-regiment-train-planner.js";
 import type { AutomationVictoryPath } from "./automation-strategic-snapshot.js";
 import { buildDockLinksByDockTileKey, type DockRouteDefinition } from "../dock-network/dock-network.js";
 import type { PlannerDockView, PlannerPlayerView, PlannerWorldView, PlannerTileView } from "./planner-world-view.js";
@@ -177,7 +179,8 @@ export const createAiPlannerWorkerCore = (post: (msg: Record<string, unknown>) =
         ...(typeof options?.lastHeartbeatAtMs === "number"
           ? { lastHeartbeatAtMs: options.lastHeartbeatAtMs }
           : {}),
-        ...(options?.decisionCooldowns ? { decisionCooldowns: options.decisionCooldowns } : {})
+        ...(options?.decisionCooldowns ? { decisionCooldowns: options.decisionCooldowns } : {}),
+        regimentTrain: regimentTrainInputFor(player, tilesByKey)
       });
       preplanDiagnostic = preplan.diagnostic;
       if (preplan.command) {
@@ -318,27 +321,8 @@ export const createAiPlannerWorkerCore = (post: (msg: Record<string, unknown>) =
         });
       }
     });
-    if (preplanDiagnostic?.preplanReason) {
-      plan.diagnostic = {
-        ...plan.diagnostic,
-        preplanReason: preplanDiagnostic.preplanReason,
-        ...(typeof preplanDiagnostic.preplanNeedsEconomy === "boolean"
-          ? { preplanNeedsEconomy: preplanDiagnostic.preplanNeedsEconomy }
-          : {}),
-        ...(typeof preplanDiagnostic.preplanNeedsFood === "boolean"
-          ? { preplanNeedsFood: preplanDiagnostic.preplanNeedsFood }
-          : {}),
-        ...(typeof preplanDiagnostic.preplanTechChoiceAffordable === "boolean"
-          ? { preplanTechChoiceAffordable: preplanDiagnostic.preplanTechChoiceAffordable }
-          : {}),
-        ...(typeof preplanDiagnostic.preplanDomainChoiceAffordable === "boolean"
-          ? { preplanDomainChoiceAffordable: preplanDiagnostic.preplanDomainChoiceAffordable }
-          : {}),
-        ...(preplanDiagnostic.preplanProgressState
-          ? { preplanProgressState: preplanDiagnostic.preplanProgressState }
-          : {})
-      };
-    }
+    // Old behaviour kept: the preplan fields merge only when the preplan step gave a reason.
+    if (preplanDiagnostic?.preplanReason) plan.diagnostic = mergePreplanDiagnostic(plan.diagnostic, preplanDiagnostic);
     // Only build the (tile-sorting) training record when recording is actually on.
     if (aiTrainingRecorder.enabled) {
       aiTrainingRecorder.record(

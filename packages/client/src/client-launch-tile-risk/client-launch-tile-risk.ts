@@ -22,12 +22,23 @@ export const CERTAIN_WIN_CHANCE = 0.9995;
 export const targetCanHoldOut = (target: Pick<Tile, "ownershipState">): boolean => target.ownershipState !== "FRONTIER";
 
 /**
+ * " and your flag there with its 3 regiments": your flag on the launch tile is captured with it, regiments and all
+ * (sim resolveLostOrigin + muster-capture.ts). Nothing said so (playtest 2026-12-26: "a nasty surprise rule").
+ */
+const flagStake = (me: string, origin: Pick<Tile, "muster"> | undefined): string => {
+  const muster = origin?.muster;
+  if (!muster || muster.ownerId !== me) return "";
+  const count = muster.regiments?.length ?? 0;
+  return count > 0 ? ` and your flag there with its ${count === 1 ? "regiment" : `${count} regiments`}` : " and your flag there";
+};
+
+/**
  * The warning for attacking `target` from `origin` at `winChance` (undefined while the odds load), or "" when a
  * loss costs nothing more than manpower: no defender, a certain win, or a fort on the launch tile.
  */
 export const launchTileRiskNote = (
   me: string,
-  origin: Pick<Tile, "x" | "y" | "ownerId" | "fort"> | undefined,
+  origin: (Pick<Tile, "x" | "y" | "ownerId" | "fort"> & Partial<Pick<Tile, "muster">>) | undefined,
   target: Pick<Tile, "ownerId" | "ownershipState"> | undefined,
   winChance: number | undefined,
   nowMs = Date.now()
@@ -36,8 +47,8 @@ export const launchTileRiskNote = (
   if (winChance === undefined ? !targetCanHoldOut(target) : winChance >= CERTAIN_WIN_CHANCE) return "";
   if (launchTileHeldByFort(origin, nowMs)) return "";
   // From the player's flag on an ally's land, the ally's tile is the stake (owner decision 2026-12-09).
-  if (origin?.ownerId && origin.ownerId !== me) return `If beaten back, your ally loses (${origin.x}, ${origin.y}) and your flag there · their fort there prevents it`;
-  return origin ? `If beaten back, you lose (${origin.x}, ${origin.y}) · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";
+  if (origin?.ownerId && origin.ownerId !== me) return `If beaten back, your ally loses (${origin.x}, ${origin.y})${flagStake(me, origin) || " and your flag there"} · their fort there prevents it`;
+  return origin ? `If beaten back, you lose (${origin.x}, ${origin.y})${flagStake(me, origin)} · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";
 };
 
 /** A march fights from whichever tile it reaches, so its warning names no tile. */

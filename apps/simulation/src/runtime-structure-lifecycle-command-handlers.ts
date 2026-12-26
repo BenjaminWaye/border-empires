@@ -20,6 +20,7 @@ import type { RuntimeStructureCommandContext } from "./runtime-structure-command
 import { playerMusterFlagLimit } from "./runtime-muster-tick/muster-auto-fire-shared.js";
 import { fittedCapLevelField } from "./runtime-muster-cap-upgrade-command.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { returnFlagToHouse } from "./regiments/flag-regiments-home.js";
 import { isAlliedOrTruced } from "./runtime-player-factory.js";
 import { rejectIfMusterBesieged } from "./muster-siege-guard/muster-siege-guard.js";
 import { isSimulationMusterGround } from "./muster-allied-ground/muster-allied-ground.js";
@@ -206,11 +207,15 @@ export function handleClearMusterCommand(context: RuntimeStructureCommandContext
   // A flag on an ally's land stakes that tile on every attack it launches
   // (launchTileStakeHolder): it stays until the fight resolves, so neither
   // side can lift it mid-fight to dodge losing the tile.
-  if (target.ownerId !== flagOwner.id && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
+  // So does a flag of regiments on your own land: they would walk home whole and the attack's losses miss them
+  // (review 2026-12-25). Send Home is refused the same way (regiments-runtime.ts).
+  const stakes = target.ownerId !== flagOwner.id || Boolean(target.muster.regiments?.length);
+  if (stakes && context.locksByTile.originLocksAt(targetKey).some((lock) => lock.playerId === flagOwner.id)) {
     rejectCommand(context, command, "MUSTER_IN_FIGHT", "this flag's attack is still being fought; send it home once it resolves");
     return;
   }
-  creditManpower(flagOwner, target.muster.amount, context.playerManpowerCap(flagOwner));
+  // The flag's regiments walk home at their strength; only the rest goes back to the pool.
+  returnFlagToHouse(flagOwner, target.muster, target.x, target.y, context.now(), (p, amount) => creditManpower(p, amount, context.playerManpowerCap(p)));
   const updatedTile: DomainTileState = { ...target, muster: undefined };
   context.replaceTileState(targetKey, updatedTile, command.commandId);
   for (const playerId of new Set([command.playerId, flagOwner.id])) {

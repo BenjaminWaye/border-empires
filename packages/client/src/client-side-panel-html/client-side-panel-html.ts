@@ -1,7 +1,9 @@
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 
 export type ManpowerPanelMusterFlag = {
   x: number;
@@ -36,6 +38,10 @@ export type ManpowerPanelMusterFlag = {
   blockedByFight?: { x: number; y: number } | undefined;
   /** MARCH: another House's land is the only way on (MusterState.routeBlockedBy). */
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
+  /** Regiments on: the tile the flag saves regiments for, and roughly how many (MusterState.regimentWait). */
+  regimentWait?: RegimentWait | undefined;
+  /** Regiments on: the regiments standing on the flag, each with its strength (MusterState.regiments). */
+  regiments?: FlagRegiment[] | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
   marchStopped?: { x: number; y: number; at: number } | undefined;
   /** HOLD after the flag finished its orders; it keeps what it holds but stops refilling (MusterState.awaitingOrders). */
@@ -64,7 +70,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -122,6 +128,7 @@ const musterBaseStatusText = (
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
+    if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE));
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
     return `Planning next move — ${remainingS}s.`;
@@ -139,26 +146,31 @@ const musterBaseStatusText = (
 /** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows; "759 / 711 to strike" for a MARCH commitment. */
 export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "cap" | "strike">): string => {
   if (flag.strike !== undefined) return `${Math.floor(flag.amount)} / ${Math.floor(flag.strike)} to strike`;
-  return flag.cap === undefined ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
+  return flag.cap === undefined || !Number.isFinite(flag.cap) ? String(Math.floor(flag.amount)) : `${Math.floor(flag.amount)} / ${Math.floor(flag.cap)}`;
 };
 
 /** What the flag's bar fills toward: the strike's commitment when it has one, else its cap. */
-export const musterFillGoal = (flag: Pick<ManpowerPanelMusterFlag, "cap" | "strike">): number | undefined => flag.strike ?? flag.cap;
+export const musterFillGoal = (flag: Pick<ManpowerPanelMusterFlag, "cap" | "strike">): number | undefined =>
+  flag.strike ?? (flag.cap !== undefined && Number.isFinite(flag.cap) ? flag.cap : undefined);
+
+/** A flag's row: with regiments on it holds regiments (no pool draw, no fill to a cap), like the Flags list. */
+const musterFlagRowHtml = (flag: ManpowerPanelMusterFlag, regimentsOnly: boolean): string => {
+  const status = regimentsOnly ? regimentFlagStatus(musterStatusText(flag), flag.regiments, "") : musterStatusText(flag);
+  const draw = regimentsOnly ? "" : `<small class="muster-flag-draw">${musterFlagDrawText(flag)}</small>`;
+  return `
+            <button class="panel-btn economy-line muster-flag-row" type="button" data-muster-focus-x="${flag.x}" data-muster-focus-y="${flag.y}">
+              <span>(${flag.x}, ${flag.y})<small>${status}</small>${draw}</span>
+              <strong>${regimentsOnly ? regimentCountText(flag.regiments) : musterFillText(flag)}</strong>
+            </button>
+          `;
+};
 
 const musterFlagsSectionHtml = (flags: ManpowerPanelMusterFlag[]): string => {
+  const regimentsOnly = flagsFillFromRegimentsOnly();
   const rows = flags.length
-    ? flags
-        .map(
-          (flag) => `
-            <button class="panel-btn economy-line muster-flag-row" type="button" data-muster-focus-x="${flag.x}" data-muster-focus-y="${flag.y}">
-              <span>(${flag.x}, ${flag.y})<small>${musterStatusText(flag)}</small><small class="muster-flag-draw">${musterFlagDrawText(flag)}</small></span>
-              <strong>${musterFillText(flag)}</strong>
-            </button>
-          `
-        )
-        .join("")
+    ? flags.map((flag) => musterFlagRowHtml(flag, regimentsOnly)).join("")
     : `<div class="economy-footnote">No active muster flags.</div>`;
-  const drain = musterFlagDrainText(flags);
+  const drain = regimentsOnly ? "" : musterFlagDrainText(flags);
   return `
     <section class="card manpower-detail-card">
       <h4>Active muster flags</h4>

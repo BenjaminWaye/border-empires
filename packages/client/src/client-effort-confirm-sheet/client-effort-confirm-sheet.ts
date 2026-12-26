@@ -2,7 +2,7 @@ import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./c
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
 import { renderGoGateSection, wireGoGateSection, type EffortGoGate } from "./client-effort-go-gate-section.js";
 import { renderFlagOrderSection, wireFlagOrderSection, type EffortSheetFlagOrders } from "./client-effort-flag-order-section.js";
-import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { musterCommitPresetAmount, musterCommitPresets, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 
 // The effort-level (Normal / Extra / Double, per docs/replenishment-update-
 // plan.md D6) confirm sheet shared by every "commit manpower to a fight"
@@ -29,6 +29,8 @@ export type EffortConfirmSheetOptions = {
    * nothing; used when the sheet is only asking where to raise a flag.
    */
   mode: "slider" | "presets" | "none";
+  /** The small line under each preset; its manpower ("60 MP") when absent. With regiments on, a ratio ("2:1"). */
+  presetNote?: (preset: MusterCommitPreset, amount: number) => string;
   /** Where to raise a new muster flag, when the attack would raise one. */
   flagSpots?: EffortSheetFlagSpots;
   /** What a new muster flag does after the attack (Launch Attack, client-launch-flag-orders.ts). */
@@ -53,7 +55,7 @@ export type EffortConfirmSheetOptions = {
 
 export type EffortConfirmSheetHandle = { close: () => void };
 
-const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
+const PRESET_LABELS: Record<MusterCommitPreset, string> = { light: "Light", normal: "Normal", extra: "Extra", double: "Double" };
 const DESCRIBE_REFRESH_MS = 400;
 
 let activeSheet: { overlay: HTMLDivElement; teardown: () => void } | undefined;
@@ -68,8 +70,9 @@ export const isEffortConfirmSheetOpen = (): boolean => activeSheet !== undefined
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-const presetAmounts = (floor: number, cap: number): Array<{ key: MusterCommitPreset; amount: number }> =>
-  (Object.keys(MUSTER_COMMIT_PRESET_MULTIPLIERS) as MusterCommitPreset[]).map((key) => ({
+// A sheet with a preset note is sized in regiments (client-regiments-attack-sheet.ts), and only it offers Light (1:1).
+const presetAmounts = (floor: number, cap: number, withLight = false): Array<{ key: MusterCommitPreset; amount: number }> =>
+  musterCommitPresets(withLight).map((key) => ({
     key,
     amount: Math.min(cap, musterCommitPresetAmount(key, floor))
   }));
@@ -80,7 +83,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
 
   const floor = Math.max(1, options.floor);
   const cap = Math.max(floor, options.cap);
-  const presets = presetAmounts(floor, cap);
+  const presets = presetAmounts(floor, cap, Boolean(options.presetNote));
   let commitManpower = floor;
   let preset: MusterCommitPreset | undefined = "normal";
   let closed = false;
@@ -117,7 +120,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
       ${presets
         .map(
           ({ key, amount }) =>
-            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${amount} MP</small></button>`
+            `<button type="button" class="effort-seg-item effort-confirm-preset" data-effort-preset="${key}" data-effort-amount="${amount}"><span class="effort-seg-name">${PRESET_LABELS[key]}</span><small>${escapeHtml(options.presetNote ? options.presetNote(key, amount) : `${amount} MP`)}</small></button>`
         )
         .join("")}
       </div>

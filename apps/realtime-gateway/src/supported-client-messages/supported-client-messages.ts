@@ -31,6 +31,8 @@ export const supportedClientMessageTypes = [
   "SET_AUTO_SETTLE_PREFS",
   "NAME_ISLAND",
   "CHOOSE_HOUSE_CHARGES",
+  "TRAIN_REGIMENT",
+  "SEND_REGIMENT",
   "EXPLORE",
   "RECALL_SCOUT",
   "SCOUT_REPORT_SEEN",

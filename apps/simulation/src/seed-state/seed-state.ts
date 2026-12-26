@@ -1,11 +1,13 @@
 import { CURRENT_WORLDGEN_VERSION, DEFAULT_AUTO_SETTLE_PREFS } from "@border-empires/shared";
 import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_GOLD, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
 import { createSeasonSeedWorld } from "../season-seed-world.js";
+import { REGIMENTS_TEST_AI_PLAYERS, applyRegimentsTestKit } from "./regiments-test-kit.js";
 import type { DockRouteDefinition } from "../dock-network/dock-network.js";
 
 export const simulationTileKey = (x: number, y: number): string => `${x},${y}`;
 
-export type SimulationSeedProfile = "default" | "stress-10ai" | "stress-20ai" | "stress-40ai" | "season-20ai";
+/** "regiments-test" is season-20ai with player-1 set up to try regiments (regiments-test-kit.ts); local play only. */
+export type SimulationSeedProfile = "default" | "stress-10ai" | "stress-20ai" | "stress-40ai" | "season-20ai" | "regiments-test";
 
 export type SimulationSeedSummary = {
   profile: SimulationSeedProfile;
@@ -34,7 +36,8 @@ const SIMULATION_PROFILE_WORLD_SEEDS = {
   "stress-10ai": 1_010,
   "stress-20ai": 2_020,
   "stress-40ai": 4_040,
-  "season-20ai": 22
+  "season-20ai": 22,
+  "regiments-test": 22
 } satisfies Record<SimulationSeedProfile, number>;
 
 const createTown = (
@@ -75,12 +78,13 @@ export const createSeedPlayers = (profile: SimulationSeedProfile = "default"): M
     ]);
   }
 
-  if (profile === "stress-10ai" || profile === "stress-20ai" || profile === "stress-40ai" || profile === "season-20ai") {
+  if (profile === "stress-10ai" || profile === "stress-20ai" || profile === "stress-40ai" || profile === "season-20ai" || profile === "regiments-test") {
     const aiPlayerCount =
       profile === "stress-10ai" ? 10
         : profile === "stress-20ai" ? 20
           : profile === "stress-40ai" ? 40
-            : 20;
+            : profile === "regiments-test" ? REGIMENTS_TEST_AI_PLAYERS
+              : 20;
     const players = new Map<string, DomainPlayer>([
       ["player-1", createPlayer("player-1", false)],
       ["barbarian-1", createPlayer("barbarian-1", false)]
@@ -280,13 +284,14 @@ const generatedSeasonSeedWorld = (): ReturnType<typeof createSeasonSeedWorld> =>
 
 const seasonSeedWorldFrom = (
   generated: ReturnType<typeof createSeasonSeedWorld>,
-  copy: <T>(value: T) => T
+  copy: <T>(value: T) => T,
+  profile: "season-20ai" | "regiments-test" = "season-20ai"
 ): SimulationSeedWorld => ({
   players: copy(generated.players),
   tiles: copy(generated.tiles),
   docks: copy(generated.docks),
   summary: {
-    profile: "season-20ai",
+    profile,
     humanPlayers: generated.humanPlayers,
     aiPlayers: generated.aiPlayers,
     totalTiles: generated.totalTiles,
@@ -301,7 +306,19 @@ export const createSeedWorld = (profile: SimulationSeedProfile = "default"): Sim
   if (profile === "stress-20ai") return createStressSeedWorld(20, "stress-20ai");
   if (profile === "stress-40ai") return createStressSeedWorld(40, "stress-40ai");
   if (profile === "season-20ai") return seasonSeedWorldFrom(generatedSeasonSeedWorld(), structuredClone);
+  if (profile === "regiments-test") return regimentsTestSeedWorld();
   return createDefaultSeedWorld();
+};
+
+/**
+ * The season-20ai map with only REGIMENTS_TEST_AI_PLAYERS AI Houses (owner 2026-12-23: "Fewer AI players", the
+ * full 20 lagged the local server) and the regiments kit applied. Built fresh, never the cached world.
+ */
+const regimentsTestSeedWorld = (): SimulationSeedWorld => {
+  const generated = createSeasonSeedWorld(SIMULATION_PROFILE_WORLD_SEEDS["regiments-test"], createPlayer, { aiPlayerCount: REGIMENTS_TEST_AI_PLAYERS });
+  const world = seasonSeedWorldFrom(generated, (value) => value, "regiments-test");
+  applyRegimentsTestKit(world.players, world.tiles, Date.now(), createPlayer("player-2", false));
+  return world;
 };
 
 // Read-only view for callers that only look things up -- the gateway's INIT
@@ -331,7 +348,7 @@ export const readSeedWorldTemplate = (profile: SimulationSeedProfile = "default"
 };
 
 export const parseSimulationSeedProfile = (value: string | undefined): SimulationSeedProfile =>
-  value === "stress-10ai" || value === "stress-20ai" || value === "stress-40ai" || value === "season-20ai" ? value : "default";
+  value === "stress-10ai" || value === "stress-20ai" || value === "stress-40ai" || value === "season-20ai" || value === "regiments-test" ? value : "default";
 
 export const simulationWorldSeedForProfile = (profile: SimulationSeedProfile): number =>
   SIMULATION_PROFILE_WORLD_SEEDS[profile];
@@ -348,7 +365,7 @@ export const simulationWorldSeedForProfile = (profile: SimulationSeedProfile): n
 export const seedProfileWorldgen = (
   profile: SimulationSeedProfile | undefined
 ): { readonly worldSeed: number; readonly worldgenVersion: number } | undefined =>
-  profile === "season-20ai"
+  profile === "season-20ai" || profile === "regiments-test"
     ? {
         // The world actually generated in this process, if any (it may have
         // re-rolled its seed); never generated here just to read the seed --

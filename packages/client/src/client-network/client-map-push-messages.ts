@@ -9,6 +9,8 @@ import { celebrateNewlyHeldCharges } from "../client-unlock-celebration/client-u
 import { applyLongestRoadMessage } from "../client-achievements/client-achievements-state.js";
 import { applyWelcomeBackMessage } from "../client-welcome-back/client-welcome-back.js";
 import { applyHouseThreadMessage } from "../client-house-threads/client-house-thread-state.js";
+import { applyRegimentsMessage, clientRegiments } from "../client-regiments/client-regiments-state.js";
+import { announceRegimentBattles } from "../client-regiments/client-regiments-battle-alerts.js";
 
 // The simulation's change-driven map pushes, each a full replacement of one
 // piece of map state (extracted from client-network.ts, 500-line budget).
@@ -38,6 +40,15 @@ export const applyMapPushMessage = (state: ClientState, msg: Record<string, unkn
       announceHouseChargeLosses(state, live);
       // A kept charge that just became held gets its celebration card (client-unlock-celebration/).
       celebrateNewlyHeldCharges(prevCharges, live);
+      renderHud();
+    }
+    return true;
+  }
+  // This House's standing regiments (client-regiments/; staging only); the town screen's Regiments card reads it.
+  if (msg.type === "REGIMENTS") {
+    if (applyRegimentsMessage(msg)) {
+      // Battles between regiments this House fought get one alert each (client-regiments-battle-alerts.ts).
+      announceRegimentBattles(state, clientRegiments()?.battles);
       renderHud();
     }
     return true;

@@ -13,6 +13,7 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
+import { returnFlagToHouse } from "./regiments/flag-regiments-home.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 
 /** Shared dependencies for the uncapture/converter-toggle command handlers. */
@@ -56,11 +57,11 @@ export function handleUncaptureTileCommand(context: RuntimeEconomicStructureComm
   }
   if (context.locksByTile.has(targetKey)) { context.rejectCommand(command, "LOCKED", "tile locked in combat"); return; }
 
-  // Refund any banked muster manpower before releasing the tile.
+  // Send the flag home before releasing the tile: its regiments walk back, the rest is refunded.
   if (target.muster?.ownerId && target.muster.amount > 0) {
     const musterOwner = context.players.get(target.muster.ownerId);
     if (musterOwner) {
-      creditManpower(musterOwner, target.muster.amount, context.playerManpowerCap(musterOwner));
+      returnFlagToHouse(musterOwner, target.muster, target.x, target.y, context.now(), (p, amount) => creditManpower(p, amount, context.playerManpowerCap(p)));
     }
   }
   // Abandoning a tile releases the territory, not the buildings on it: a

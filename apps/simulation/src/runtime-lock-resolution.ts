@@ -41,7 +41,9 @@ export type RuntimeLockResolutionContext = {
   buildCaptureRevealTileDeltas: (playerId: string, centerX: number, centerY: number) => SimulationTileWireDelta[];
   buildLockedCombatResolution: (lock: LockRecord) => LockedCombatResolution | undefined;
   isTileShieldedByAegisLock: (actorId: string, targetX: number, targetY: number) => boolean;
-  consumeOriginMuster: (originKey: string, playerId: string, amount: number) => void;
+  consumeOriginMuster: (originKey: string, playerId: string, amount: number, committed?: number) => void;
+  /** A battle between regiments resolved: the defender's regiments take their losses, both Houses get a report. */
+  onRegimentBattle?: (input: { lock: LockRecord; defenderId: string; battle: NonNullable<LockedCombatResolution["regimentBattle"]>; attackerWon: boolean }) => void;
   applyLockedManpowerDelta: (player: DomainPlayer, manpowerDelta: number) => number;
   applySettledCapturePlunder: (input: { attacker: DomainPlayer; defender: DomainPlayer; gold: number; defenderGoldLoss: number }) => void;
   playerManpowerCap: (player: DomainPlayer) => number;
@@ -238,7 +240,8 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
       if (lock.playerId === "barbarian-1") {
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, lock.manpowerCost);
+        // A battle between regiments costs the flag only its casualties; the survivors stay on it.
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost, lock.manpowerCost);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged
@@ -246,6 +249,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
     // no longer re-applies it here, only echoes the value in the
     // COMBAT_RESOLVED event above for client display.
   }
+  if (combatResolution?.regimentBattle && previousOwnerId) context.onRegimentBattle?.({ lock, defenderId: previousOwnerId, battle: combatResolution.regimentBattle, attackerWon });
   applyShieldConsumptionAndReveal(context, lock, combatResolution, previousOwnerId);
   if (attackerWon && attacker && defender && targetWasSettled && combatResolution) {
     context.applySettledCapturePlunder({

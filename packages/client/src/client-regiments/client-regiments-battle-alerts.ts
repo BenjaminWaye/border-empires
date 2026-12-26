@@ -1,0 +1,88 @@
+// One alert per battle between regiments this House fought (shared regiments/regiment-battle.ts), from the
+// REGIMENTS push's `battles`: who won, how many rounds, and what each side lost, with Show on map. The server keeps
+// the last few battles and resends them on every push, so battles already announced are remembered by id in
+// localStorage (bounded) and not repeated.
+import type { RegimentBattleReport } from "@border-empires/shared";
+import { pushFeedEntry, type FeedMutableState } from "../client-alerts/client-alerts.js";
+
+const STORAGE_KEY = "be.regiments.battlesSeen";
+const SEEN_KEPT = 30;
+
+const readSeen = (): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeSeen = (ids: string[]): void => {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids.slice(-SEEN_KEPT)));
+  } catch {
+    // Storage blocked: an alert may repeat after a reload, which is harmless.
+  }
+};
+
+const n = (value: number): string => String(Math.round(value));
+
+const LUCK_EVEN = 0.1;
+
+/**
+ * Why it went this way, from this House's side: the odds before the dice, what moved the edge, whose luck
+ * mattered and how it ended (playtest 2026-12-26: "battle reports don't say why I lost").
+ */
+export const regimentBattleWhyText = (battle: RegimentBattleReport): string => {
+  const why = battle.why;
+  if (!why) return "";
+  const attacking = battle.side === "ATTACKER";
+  const odds = Math.round((attacking ? why.winChance : 1 - why.winChance) * 100);
+  const ours = attacking ? why.attackerLuck : why.defenderLuck;
+  const theirs = attacking ? why.defenderLuck : why.attackerLuck;
+  const luck = Math.abs(ours - theirs) < LUCK_EVEN ? "Luck even" : ours > theirs ? "Luck with you" : "Luck against you";
+  const edge = attacking ? why.edge : 1 / Math.max(0.01, why.edge);
+  // Each factor as this House felt it: the attacker's Fort ×0.67 is the defender's Fort ×1.5.
+  const factors = why.factors.map((f) => `${f.label} ×${Math.round((attacking ? f.mult : 1 / Math.max(0.01, f.mult)) * 100) / 100}`);
+  const edgeText = `edge ×${Math.round(edge * 100) / 100}${factors.length ? ` (${factors.join(", ")})` : ""}`;
+  const ended = why.ended === "GAVE_UP" ? "The attack gave up after the last round." : battle.won ? "Their morale broke." : "Your morale broke.";
+  return `Odds ${odds}% · ${edgeText} · ${luck} (${ours.toFixed(2)} vs ${theirs.toFixed(2)}). ${ended}`;
+};
+
+/** The alert text for one battle, from this House's side. */
+export const regimentBattleAlert = (battle: RegimentBattleReport): { title: string; text: string } => {
+  const where = `(${battle.x}, ${battle.y})`;
+  const theirs = battle.regiments > 0 ? `militia ${n(battle.militia)}, ${battle.regiments} regiment${battle.regiments === 1 ? "" : "s"}` : `militia ${n(battle.militia)}`;
+  const rounds = `${battle.rounds} round${battle.rounds === 1 ? "" : "s"}`;
+  if (battle.side === "ATTACKER") {
+    return {
+      title: battle.won ? `Battle won at ${where}` : `Battle lost at ${where}`,
+      text: [`${rounds}. You lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}. They lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}).`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
+    };
+  }
+  const destroyed = battle.regimentsLost > 0 ? ` ${battle.regimentsLost} regiment${battle.regimentsLost === 1 ? "" : "s"} destroyed.` : "";
+  return {
+    title: battle.won ? `Held ${where}` : `Lost ${where} in battle`,
+    text: [`${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
+  };
+};
+
+/** Pushes an alert for each battle not announced before; returns how many. */
+export const announceRegimentBattles = (state: FeedMutableState, battles: readonly RegimentBattleReport[] | undefined): number => {
+  if (!battles?.length) return 0;
+  const seen = readSeen();
+  const known = new Set(seen);
+  let announced = 0;
+  // Oldest first, so the newest ends on top of the feed.
+  for (const battle of [...battles].reverse()) {
+    const key = `${battle.id}:${battle.side}`;
+    if (known.has(key)) continue;
+    known.add(key);
+    seen.push(key);
+    const { title, text } = regimentBattleAlert(battle);
+    pushFeedEntry(state, { title, text, type: "combat", severity: battle.won ? "success" : "warn", at: battle.at, focusX: battle.x, focusY: battle.y, actionLabel: "Show on map" });
+    announced += 1;
+  }
+  if (announced > 0) writeSeen(seen);
+  return announced;
+};
