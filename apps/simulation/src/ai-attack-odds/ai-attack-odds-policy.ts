@@ -10,9 +10,10 @@
 export const AI_MIN_PLANNED_ATTACK_ODDS = 0.25;
 
 /**
- * A raised flag keeps attacking down to this. Lower than the planner's bar
- * because the planner's worker can't see hills, rivers, shields or dormant
- * forts: without the gap a flag could be raised and struck again and again.
+ * A raised flag keeps attacking down to this. Lower than the planner's bar, so
+ * a small term the planner's worker can't see doesn't undo its choice. A large
+ * one (a full shield, hills behind a river) still does: then the flag is struck
+ * and its targets are left alone for a while (poor-odds-memory.ts).
  */
 export const AI_MIN_FLAG_ATTACK_ODDS = 0.2;
 

@@ -12,6 +12,21 @@ type HostileNeighbourExportInput = {
   players: ReadonlyMap<string, DomainPlayer>;
   musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
   attackSideModifiers?: ((attackerId: string, defenderId: string) => FrontierCombatModifiers) | undefined;
+  /** Where an attack from each dock lands (DockLandingIndex). */
+  landingTileKeysByOriginDockKey?: ReadonlyMap<string, readonly string[]> | undefined;
+};
+
+/** Owners of the ground this House's docks open onto. Walks the world's docks (tens), not its territory. */
+const ownersAcrossDocks = (input: HostileNeighbourExportInput, playerId: string): string[] => {
+  const ownerIds = new Set<string>();
+  for (const [dockKey, landingKeys] of input.landingTileKeysByOriginDockKey ?? []) {
+    if (input.tiles.get(dockKey)?.ownerId !== playerId) continue;
+    for (const key of landingKeys) {
+      const ownerId = input.tiles.get(key)?.ownerId;
+      if (ownerId && ownerId !== playerId) ownerIds.add(ownerId);
+    }
+  }
+  return [...ownerIds].sort();
 };
 
 /**
@@ -34,16 +49,19 @@ export const hostileNeighboursForPlannerView = (
     territoryTileKeys: tileKeys.territoryTileKeys,
     ownerAt
   });
-  const neighbours = hostileNeighboursFrom({
-    borderOwnerIds,
+  const shared = {
     nonHostileIds: new Set([...player.allies, ...(player.truces ?? [])]),
-    availableManpowerOf: (ownerId) => {
+    availableManpowerOf: (ownerId: string): number | undefined => {
       const owner = input.players.get(ownerId);
       if (!owner || !Number.isFinite(owner.manpower)) return undefined;
       return Math.max(0, owner.manpower) + musterStagedManpowerForPlayer(ownerId, input.musterTilesByOwner.get(ownerId), input.tiles);
     }
-  });
-  // After the cap: at most HOSTILE_NEIGHBOUR_MAX lookups per export.
+  };
+  const bordering = hostileNeighboursFrom({ borderOwnerIds, ...shared });
+  const overseasOwnerIds = ownersAcrossDocks(input, player.id).filter((ownerId) => !borderOwnerIds.includes(ownerId));
+  const overseas = hostileNeighboursFrom({ borderOwnerIds: overseasOwnerIds, ...shared }).map((neighbour) => ({ ...neighbour, overseas: true as const }));
+  const neighbours: HostileNeighbour[] = [...bordering, ...overseas];
+  // After the caps: at most twice HOSTILE_NEIGHBOUR_MAX lookups per export.
   const modifiersFor = input.attackSideModifiers;
   return modifiersFor ? neighbours.map((neighbour) => ({ ...neighbour, attackModifiers: modifiersFor(player.id, neighbour.playerId) })) : neighbours;
 };

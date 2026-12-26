@@ -138,10 +138,14 @@ stopped being a challenge. Same rules as humans, no hidden bonus.
 - **Factories** (`build/arms-build-planner.ts`): one of each type, Titanium
   first. Later copies add a few percent, so the AI builds none. `BUILD_DEFENSE`
   emits it as `BUILD_ECONOMIC_STRUCTURE` ahead of a Fort, on the same terms
-  (rival in reach or threatened; threatened spends the war reserve). It needs a
+  (rival House in reach or threatened; threatened spends the war reserve).
+  Missing either type a rival owns costs the full penalty, so a threatened House
+  that can't field the rival's other type builds the Fort first
+  (`armsBuildCanCloseGap`). It needs a
   free Titanium / Umbrite slot, which `build/refinery-build-planner.ts` supplies.
 - **Planner odds** (`ai-attack-odds-planner.ts`): each hostile neighbour in the
-  player view carries `attackModifiers` (tech, factories, relics), and the shared
+  player view, dock-linked ones included (`overseas`, never a border threat),
+  carries `attackModifiers` (tech, factories, relics), and the shared
   combat preview gives the odds. Below 25% (`ai-attack-odds-policy.ts`) a rival
   tile is `poorOdds`: `enemyAttack` picks it only when nothing better is in
   reach, and then neither ATTACK nor MUSTER acts (veto reason `poor_odds`).
@@ -149,16 +153,22 @@ stopped being a challenge. Same rules as humans, no hidden bonus.
 - **Flag odds** (`../ai-attack-odds/ai-attack-odds-runtime.ts`): an AI flag
   passes over rival tiles below 20%, using the same terms as the real roll
   (`runtime-attack-combat.ts`). After 10 minutes with nothing better in reach it
-  is struck and its manpower refunded. The planner's bar is higher because its
-  worker can't see hills, rivers, shields or dormant forts; the gap stops a flag
-  being raised and struck in a loop.
+  is struck and its manpower refunded.
+- **Memory** (`../ai-attack-odds/poor-odds-memory.ts`): the planner's worker can't
+  see hills, rivers, shields, dormant forts, AFC sites or relic cover, so it can
+  like a tile the flag won't touch. The tiles a struck flag turned down go back to
+  the planner as `poorOddsTargetKeys` and count as poor for an hour, or until they
+  change hands. Without it the same flag is raised and struck in a loop. In memory
+  only, at most 256 tiles per House.
 - Never weighed: undefended frontier (it falls without a fight), Insurgents,
   Planetary Defense camps, and flags owned by humans.
 - Metrics: `sim_ai_poor_odds_target_total`, `sim_ai_arms_build_no_site_total`,
   `sim_ai_flag_poor_odds_target_skipped_total`,
-  `sim_ai_flag_poor_odds_disbanded_total`. Diagnostic: `armsBuildCandidate`,
+  `sim_ai_flag_poor_odds_disbanded_total`, `sim_ai_poor_odds_remembered_total`,
+  `sim_ai_poor_odds_memory_evicted_total`. Diagnostic: `armsBuildCandidate`,
   `poorOddsTargetCount`.
-- Known limit: an AI with no Titanium or Umbrite access can't arm, so it leaves
+- Known limit: an AI without the Titanium and Umbrite access to match a rival's
+  factory types stays at half strength against it, so it leaves
   the garrisons of a factory-armed House alone and only takes its frontier. It
   also never commits extra manpower to improve its odds.
 

@@ -15,6 +15,8 @@ export type HostileNeighbour = {
   availableManpower: number;
   /** Tech, weapons-factory and relic terms of an attack by this AI on them (runtime-attack-combat.ts), for the planner's odds check. */
   attackModifiers?: FrontierCombatModifiers;
+  /** Met only across a dock link: weighed as a target, not counted as a border threat. */
+  overseas?: true;
 };
 export type DefenceThreat = { threatened: boolean; threatPlayerIds: string[] };
 
@@ -55,7 +57,7 @@ export const defenceThreatFor = (input: {
 }): DefenceThreat => {
   const threatPlayerIds = new Set<string>();
   for (const neighbour of input.hostileNeighbours) {
-    if (neighbour.availableManpower > input.ownAvailableManpower) threatPlayerIds.add(neighbour.playerId);
+    if (!neighbour.overseas && neighbour.availableManpower > input.ownAvailableManpower) threatPlayerIds.add(neighbour.playerId);
   }
   for (const attackerId of input.recentAttackerIds) {
     if (!input.nonHostileIds?.has(attackerId) && !isNonPlayerOwner(attackerId)) threatPlayerIds.add(attackerId);

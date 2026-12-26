@@ -23,6 +23,7 @@ import { selectExpansionObjective, sampleEnemyYieldKeysAcrossPlayers, type Expan
 import { shouldYieldAt } from "./event-loop-yield.js";
 import { musterStagedManpowerForPlayer } from "./runtime-muster-staged-manpower.js";
 import { hostileNeighboursForPlannerView } from "./ai/ai-defence-threat-view.js";
+import { poorOddsTargetKeysFor } from "./ai-attack-odds/poor-odds-memory.js";
 import type { SnapshotExportInput } from "./runtime-snapshot-sections.js";
 import { reachBorderOwnerAt } from "./runtime-aether-bridge-reach.js";
 import { waystationRewardHiddenFromViewer } from "./tile-overlay-fields/tile-overlay-fields.js";
@@ -253,6 +254,7 @@ type PlannerTileKeys = {
 type ExpansionObjectiveCache = Map<string, { topologyVersion: number; beaconGeneration: number; objective: ExpansionObjective | undefined }>;
 
 type PlannerExportInput = {
+  now?: () => number;
   playerIds: string[];
   tiles: ReadonlyMap<string, DomainTileState>;
   docks: readonly DockRouteDefinition[];
@@ -291,6 +293,7 @@ type PlannerExportInput = {
   musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
   /** Who-fights-whom combat terms for the AI planner's odds check (runtime-attack-combat.ts). */
   attackSideModifiers?: (attackerId: string, defenderId: string) => FrontierCombatModifiers;
+  landingTileKeysByOriginDockKey?: ReadonlyMap<string, readonly string[]>;
   // Instrumentation only (2026-07-29 login-stall investigation): a single-player
   // exportPlannerPlayerViews call was clocked at 6.6s in staging with no GC
   // pause to explain it, but every piece here reads as O(1)/bounded on
@@ -401,7 +404,7 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         nonHostilePlayerIds: [...player.allies, ...(player.truces ?? [])],
         musterStagedManpower: musterStagedManpowerForPlayer(playerId, input.musterTilesByOwner.get(playerId), input.tiles),
         ...(player.truceEndsAt?.size ? { truceEndsAt: [...player.truceEndsAt.values()] } : {}),
-        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)) } : {}),
+        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)), poorOddsTargetKeys: poorOddsTargetKeysFor(input.tiles, playerId, input.now?.() ?? Date.now()) } : {}),
         ownedTileCount,
         frontierTileCount,
         ...(input.playerManpowerCap ? { manpowerCapacity: input.playerManpowerCap(playerId) } : {}),

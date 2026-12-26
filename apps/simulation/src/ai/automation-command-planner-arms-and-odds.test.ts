@@ -56,4 +56,24 @@ describe("automation command planner: arms and odds", () => {
     expect(["SET_MUSTER", "ATTACK"]).not.toContain(outgunned.command?.type);
     expect(outgunned.diagnostic.poorOddsTargetCount).toBe(1);
   });
+
+  it("builds the Fort first when a Titanium factory alone can't match a rival with both types", () => {
+    const bothTypes = { titaniumWeaponsFactoryDefenseMult: 1.03, umbriteWeaponsFactoryDefenseMult: 1.015, noWarIndustryDefenseVulnerabilityMult: 2 };
+    const neighbours = { hostileNeighbours: [{ playerId: "human-1", availableManpower: 5_000, attackModifiers: bothTypes }] };
+    expect(plan(neighbours).command?.type).toBe("BUILD_FORT");
+    expect(plan({ ...neighbours, slotSupplyByResource: { FOOD: 4, TITANIUM: 2, UMBRITE: 1 } }).command?.type).toBe("BUILD_ECONOMIC_STRUCTURE");
+  });
+
+  it("does not raise a flag again at ground its last flag turned down", () => {
+    const busy = { activeDevelopmentProcessCount: 9, ...facing(1) };
+    expect(plan(busy).command?.type).toBe("SET_MUSTER");
+    expect(["SET_MUSTER", "ATTACK"]).not.toContain(plan({ ...busy, poorOddsTargetKeys: new Set(["9,8"]) }).command?.type);
+  });
+
+  it("builds no factory against Insurgents alone", () => {
+    const insurgent = { ...land(9, 8, "barbarian-1"), ownershipState: "BARBARIAN" as const };
+    const calm = { defenceThreatened: false, defenceThreatPlayerIds: undefined, tilesByKey: new Map([town, support, insurgent].map((tile) => [`${tile.x},${tile.y}`, tile] as const)) };
+    expect(plan(calm).diagnostic.armsBuildCandidate).toBeUndefined();
+    expect(plan(facing(2)).diagnostic.armsBuildCandidate).toBeDefined();
+  });
 });

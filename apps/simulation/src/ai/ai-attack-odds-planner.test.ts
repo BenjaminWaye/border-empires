@@ -46,6 +46,22 @@ describe("createPlannerAttackOdds", () => {
     expect(oddsAgainst(garrison(), EVEN, [engine("under_construction")]).oddsOf(garrison())!).toBe(bare);
   });
 
+  it("counts the old tier of a Fort being upgraded, which still defends", () => {
+    const upgrading = garrison({ fort: { ownerId: "human-1", status: "under_construction", variant: "TITANIUM_BASTION", upgradingFrom: "FORT" } });
+    const fort = garrison({ fort: { ownerId: "human-1", status: "active", variant: "FORT" } });
+    expect(oddsAgainst(upgrading, EVEN).oddsOf(upgrading)).toBe(oddsAgainst(fort, EVEN).oddsOf(fort));
+  });
+
+  it("leaves alone what a struck flag turned down, unless it has lost its defenders", () => {
+    const isPoor = (target: AutomationPlannerTile) =>
+      createPlannerAttackOdds({
+        playerId: "ai-1", ownedTiles: [], issuedAt: 1_000, poorOddsTargetKeys: new Set(["12,10"]),
+        tilesByKey: new Map([["12,10", target]])
+      }).isPoor(target);
+    expect(isPoor(garrison())).toBe(true);
+    expect(isPoor(garrison({ ownershipState: "FRONTIER" }))).toBe(false);
+  });
+
   it("holds nothing against a House whose strength was not exported", () => {
     const odds = oddsAgainst(garrison(), undefined);
     expect(odds.oddsOf(garrison())).toBeUndefined();

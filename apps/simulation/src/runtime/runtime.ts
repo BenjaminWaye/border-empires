@@ -1910,7 +1910,7 @@ export class SimulationRuntime {
       expansionObjectiveCacheByPlayer: this.expansionObjectiveCacheByPlayer,
       musterTilesByOwner: this.ownerIndexes.musterTilesByOwner,
       attackSideModifiers: (attackerId, defenderId) => attackSideModifiers(this.combatSupportContext(), attackerId, defenderId),
-      locksByTile: this.state.locksByTile,
+      locksByTile: this.state.locksByTile, landingTileKeysByOriginDockKey: this.state.dockLanding.landingTileKeysByOriginDockKey,
       resourceSlotSupplyForPlayer: (playerId) => this.resourceSlotSupplyForPlayer(playerId),
       resourceSlotDemandForPlayer: (playerId) => this.resourceSlotDemandForPlayer(playerId),
       foodDormantEconomicStructureKeysForPlayer: (playerId) => foodDormantEconomicStructureKeysFromDormancy(this.resourceSlotDormancyForPlayer(playerId)),

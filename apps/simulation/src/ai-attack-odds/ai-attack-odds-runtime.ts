@@ -1,6 +1,7 @@
 // The odds an AI House's muster flag weighs before it attacks
 // (muster-advance-scan.ts, muster-ai-disband.ts). Reuses the terms of the real
-// combat roll (runtime-attack-combat.ts), so the estimate is the fight itself.
+// combat roll (runtime-attack-combat.ts), so it weighs the fight as it
+// stands now, at the minimum commitment.
 import type { DomainTileState } from "@border-empires/game-domain";
 import {
   applyOddsScale,
@@ -73,7 +74,8 @@ export const isPoorOddsAttack = (odds: AttackOddsFor, attack: Parameters<AttackO
   !attack.enemy.ownerId?.startsWith("barbarian") && attack.enemy.ownershipState !== "BARBARIAN" && odds(attack) < AI_MIN_FLAG_ATTACK_ODDS;
 
 // Process counters for the skip and the disband, appended to /metrics by
-// metrics-prometheus.ts (same pattern as muster-fill-pause.ts). Monotonic.
+// metrics-prometheus.ts (same pattern as muster-fill-pause.ts). Monotonic. The
+// skip counts every tile-and-launch-tile pair of every search, not distinct tiles.
 let flagTargetsSkipped = 0;
 let flagsDisbanded = 0;
 

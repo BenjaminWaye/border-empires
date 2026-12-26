@@ -1,9 +1,11 @@
 // The planner's odds check: which bordering rival tiles are a fight this AI
 // House would most likely lose. Uses the shared combat preview with the tech,
 // factory and relic terms the main thread exports per hostile neighbour
-// (ai-defence-threat-view.ts). Hills, rivers, shields and dormant forts are not
-// visible to the planner's worker; the flag weighs those itself before firing
-// (ai-attack-odds-runtime.ts).
+// (ai-defence-threat-view.ts). The planner's worker can't see everything the
+// real roll counts (hills, rivers, shields, dormant forts, AFC sites, relic
+// cover, a fortified town's bonus). The flag weighs those itself before firing
+// (ai-attack-odds-runtime.ts), and tiles a struck flag turned down come back
+// here as `poorOddsTargetKeys` (poor-odds-memory.ts).
 import {
   buildFrontierCombatPreview,
   defendingFortVariant,
@@ -32,6 +34,7 @@ export type PlannerAttackOdds = {
 export const createPlannerAttackOdds = (input: {
   playerId: string;
   hostileNeighbours?: readonly HostileNeighbour[] | undefined;
+  poorOddsTargetKeys?: ReadonlySet<string> | undefined;
   ownedTiles: readonly AutomationPlannerTile[];
   tilesByKey: ReadonlyMap<string, AutomationPlannerTile>;
   issuedAt: number;
@@ -72,12 +75,14 @@ export const createPlannerAttackOdds = (input: {
   };
 
   const isPoor = (target: PlannerTile): boolean => {
-    if (modifiersByOwner.size === 0) return false;
+    if (modifiersByOwner.size === 0 && !input.poorOddsTargetKeys?.size) return false;
     const key = `${target.x},${target.y}`;
     let poor = poorByKey.get(key);
     if (poor === undefined) {
       const odds = oddsOf(target);
-      poorByKey.set(key, (poor = odds !== undefined && odds < AI_MIN_PLANNED_ATTACK_ODDS));
+      // Ground a flag turned down may since have lost its defenders: that always falls.
+      const turnedDown = input.poorOddsTargetKeys?.has(key) === true && !isUndefendedFrontierTile(target, nowMs);
+      poorByKey.set(key, (poor = turnedDown || (odds !== undefined && odds < AI_MIN_PLANNED_ATTACK_ODDS)));
     }
     return poor;
   };

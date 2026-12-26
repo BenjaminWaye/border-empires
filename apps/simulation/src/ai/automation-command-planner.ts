@@ -1,5 +1,5 @@
 import { createPlannerAttackOdds } from "./ai-attack-odds-planner.js";
-import { armsAndOddsDiagnostics, chooseArmsBuild, type ArmsBuild, type ArmsBuildSkips } from "./build/arms-build-planner.js";
+import { armsAndOddsDiagnostics, armsBuildCanCloseGap, chooseArmsBuild, type ArmsBuild, type ArmsBuildSkips } from "./build/arms-build-planner.js";
 import { attackHasFundedMuster } from "./ai-attack-muster-funding.js";
 import { resourceSlotHeadroomFrom } from "./food-slot-relief-surplus.js";
 import { planRelayBeaconWithFoodWait } from "./relay-beacon-food-wait.js";
@@ -265,8 +265,11 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     const freeSlots = (resource: "TITANIUM" | "FOOD"): number | undefined =>
       input.slotSupplyByResource?.[resource] === undefined ? undefined : input.slotSupplyByResource[resource]! - (input.slotDemandByResource?.[resource] ?? 0);
     const defencePlayer = { ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) };
-    armsBuild = chooseArmsBuild(defencePlayer, input.ownedTiles, input.tilesByKey, structureCandidates, armsBuildSkips);
+    // Rival Houses only: Insurgents have no factories to match.
+    if (input.defenceThreatened || frontierAnalysis.frontierEnemyPlayerTargetCount > 0) armsBuild = chooseArmsBuild(defencePlayer, input.ownedTiles, input.tilesByKey, structureCandidates, armsBuildSkips);
     fortBuild = chooseBestDefenceBuild(defencePlayer, input.ownedTiles, input.tilesByKey, input.defenceThreatened ? structureCandidates : buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), ...(input.defenceThreatened && input.defenceThreatPlayerIds ? { threatPlayerIds: input.defenceThreatPlayerIds } : {}) });
+    // Threatened, and the factory wouldn't end the half-strength penalty: the fort goes first.
+    if (armsBuild && fortBuild && input.defenceThreatened && !armsBuildCanCloseGap(armsBuild, defencePlayer, input.hostileNeighbours)) armsBuild = undefined;
     siegeBatteryBuild = chooseBestSiegeBatteryBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates);
     // The relay beacon is the one build that may target an owned FRONTIER
     // tile (it settles it first — see chooseBestRelayBeaconBuild). The shared

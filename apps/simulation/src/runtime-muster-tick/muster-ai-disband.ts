@@ -5,6 +5,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES, locksSourcedFromMusterTile } from "./muster-auto-fire-shared.js";
 import { AI_FLAG_POOR_ODDS_GRACE_MS } from "../ai-attack-odds/ai-attack-odds-policy.js";
+import { rememberPoorOddsTargets } from "../ai-attack-odds/poor-odds-memory.js";
 import { countPoorOddsFlagDisbanded, isPoorOddsAttack } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 
 /**
@@ -80,8 +81,9 @@ export const aiFlagHasTargetInReach = (
  * nothing hostile is left in reach, or (once it has stood
  * AI_FLAG_POOR_ODDS_GRACE_MS) every rival tile in reach is a fight it would
  * most likely lose. An idle flag would hold its manpower for MUSTER_STALE_MS;
- * in the pool it can pay for a Weapons Factory or a fort. A fight already under
- * way from the flag is left to finish.
+ * in the pool it can pay for a Weapons Factory or a fort. The tiles it turned
+ * down are remembered (poor-odds-memory.ts), so the planner doesn't raise the
+ * same flag again. A fight already under way from the flag is left to finish.
  */
 export const shouldDisbandAiFlag = (input: MusterTickInput, flag: DomainTileState, playerId: string): boolean => {
   if (!aiFlagHasTargetInReach(input, flag, playerId)) return true;
@@ -89,8 +91,14 @@ export const shouldDisbandAiFlag = (input: MusterTickInput, flag: DomainTileStat
   if (!odds || input.nowMs - (flag.muster?.setAt ?? input.nowMs) < AI_FLAG_POOR_ODDS_GRACE_MS) return false;
   const flagKey = simulationTileKey(flag.x, flag.y);
   if (locksSourcedFromMusterTile(input.locksByTile, flagKey).length > 0) return false;
-  const hasFairFight = aiFlagHasTargetInReach(input, flag, playerId, (from, enemy) =>
-    !isPoorOddsAttack(odds, { from, enemy, manpower: input.requiredMusterForTarget(enemy, playerId), flagKey }));
-  if (!hasFairFight) countPoorOddsFlagDisbanded();
-  return !hasFairFight;
+  const turnedDown = new Set<string>();
+  const hasFairFight = aiFlagHasTargetInReach(input, flag, playerId, (from, enemy) => {
+    if (!isPoorOddsAttack(odds, { from, enemy, manpower: input.requiredMusterForTarget(enemy, playerId), flagKey })) return true;
+    turnedDown.add(simulationTileKey(enemy.x, enemy.y));
+    return false;
+  });
+  if (hasFairFight) return false;
+  rememberPoorOddsTargets(input.tiles, playerId, turnedDown, input.nowMs);
+  countPoorOddsFlagDisbanded();
+  return true;
 };

@@ -6,6 +6,7 @@ vi.hoisted(() => {
 
 import { afcModuleFixtureTile, buildPlayer, collectEvents } from "../runtime/runtime.test-helpers.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
+import { POOR_ODDS_MEMORY_MS } from "./poor-odds-memory.js";
 import { AI_FLAG_POOR_ODDS_GRACE_MS } from "./ai-attack-odds-policy.js";
 import { poorOddsFlagCounts } from "./ai-attack-odds-runtime.js";
 
@@ -62,7 +63,7 @@ const run = async (setup: Setup, minutes: number) => {
     runtime.tickMuster(clock.nowMs);
     await Promise.resolve();
   }
-  return { runtime, attacked: events.some((event) => event.eventType === "COMMAND_ACCEPTED" && event.actionType === "ATTACK") };
+  return { runtime, clock, attacked: events.some((event) => event.eventType === "COMMAND_ACCEPTED" && event.actionType === "ATTACK") };
 };
 const GRACE_MINUTES = AI_FLAG_POOR_ODDS_GRACE_MS / 60_000;
 
@@ -95,6 +96,19 @@ describe("AI muster flags weigh the odds", () => {
 });
 
 describe("planner export", () => {
+  it("names the tiles a struck flag turned down, until the memory runs out", async () => {
+    const { runtime, clock } = await run({ rivalArmed: true }, GRACE_MINUTES + 2);
+    const turnedDown = () => runtime.exportPlannerPlayerViews(["ai-1"])[0]!.poorOddsTargetKeys;
+    expect(turnedDown()).toEqual(["12,10"]);
+    clock.nowMs += POOR_ODDS_MEMORY_MS;
+    expect(turnedDown()).toEqual([]);
+  });
+
+  it("names nothing while the flag still stands", async () => {
+    const { runtime } = await run({ rivalArmed: true }, GRACE_MINUTES - 2);
+    expect(runtime.exportPlannerPlayerViews(["ai-1"])[0]!.poorOddsTargetKeys).toEqual([]);
+  });
+
   it("tells the planner how an attack on each hostile neighbour is weighted", () => {
     const runtime = buildRuntime({ nowMs: 1_000 }, { rivalArmed: true });
     const view = runtime.exportPlannerPlayerViews(["ai-1"])[0]!;

@@ -100,7 +100,7 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   } | null | undefined;
-  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined } | null | undefined;
+  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null | undefined;
   observatory?: { ownerId?: string; status?: string } | null | undefined;
   siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null | undefined;
   economicStructure?: { ownerId?: string; type?: EconomicStructureType; status?: string; inactiveReason?: string | undefined; refineryField?: RefineryFieldAssignment | undefined } | null | undefined;
@@ -173,6 +173,8 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   defenceThreatened?: boolean;
   /** Bordering hostile Houses with the combat terms of an attack on each (ai-attack-odds-planner.ts). */
   hostileNeighbours?: readonly HostileNeighbour[];
+  /** Rival tiles a struck flag turned down lately; not worth another flag yet. */
+  poorOddsTargetKeys?: ReadonlySet<string>;
   /** The Houses behind that threat; defence builds go only on garrisons bordering them. */
   defenceThreatPlayerIds?: ReadonlySet<string>;
   /** Per-decision-class rejection cooldowns — true means the class is on cooldown. */
