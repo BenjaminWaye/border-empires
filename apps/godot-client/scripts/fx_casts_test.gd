@@ -12,11 +12,19 @@ const NAMES := ["aether", "survey", "pings", "siphon", "retort", "reveal", "stat
 const GAP_MS := 6000.0
 const SHOT_AGES := [250.0, 750.0, 1300.0, 2000.0]
 const AEGIS_SHOT_AGES := [600.0, 1600.0, 2600.0, 3600.0, 4600.0]
+## The Worldbreaker Shot fires at 1.9 s and lands at 2.9 s (WorldbreakerTimeline).
+const STRIKE_SHOT_AGES := [2000.0, 2950.0, 3300.0, 3900.0, 5000.0, 7000.0, 10000.0]
 
 var casts: FxCasts
 var _queue: Array = []
 var _current := ""
 var _started := -1.0
+## The test's own clock (FxKit.clock): a fixed 1/30 s each frame.
+var _clock_ms := 0.0
+## Where the strike's crater lands once the shell does; x < 0 when none waits.
+var _crater := Vector2i(-1, -1)
+## When, on the test's clock, the next effect plays; < 0 while none is due.
+var _next_at := -1.0
 var _shot := 0
 var _focus := -1
 var _waits := 0
@@ -26,6 +34,7 @@ static func attach(owner: FxCasts) -> void:
 	var test := FxCastsTest.new()
 	test.casts = owner
 	owner.add_child(test)
+	FxKit.clock = func() -> float: return test._clock_ms
 	var wanted := String(owner.game.host._args["fx-test"])
 	test._queue = NAMES.duplicate() if wanted == "all" or wanted == "" else Array(wanted.split(","))
 	owner.get_tree().create_timer(5.0).timeout.connect(test._next)
@@ -56,9 +65,9 @@ func _next() -> void:
 		distance = 90.0
 	rig.jump_to(Vector3(focus.x + 0.5, 0.0, focus.y + 0.5), distance, rig.yaw)
 	_fire(focus)
-	_started = float(Time.get_ticks_msec())
+	_started = FxKit.now_ms()
 	print("fx test: ", _current, " at ", focus)
-	get_tree().create_timer(GAP_MS / 1000.0).timeout.connect(_next)
+	_next_at = _started + (11000.0 if _current == "strike" else GAP_MS)
 
 
 func _fire(at: Vector2i) -> void:
@@ -82,7 +91,10 @@ func _fire(at: Vector2i) -> void:
 		"stats":
 			casts.cast("REVEAL_EMPIRE_STATS", _focus, {"targetPlayerId": "ai-1"})
 		"strike":
-			session.sent.emit("SOVEREIGN_SIEGE_ENGINE_STRIKE", {"fromX": at.x - 5, "fromY": at.y, "toX": at.x, "toY": at.y})
+			# Played for everyone from the announcement: the charge at the engine 3 tiles off, the shell here.
+			casts._on_raw("SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT", {"type": "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT", "strikeId": "fx-test-%d" % Time.get_ticks_msec(), "occurredAt": session.now_ms(), "casterName": "Test", "sourceX": at.x - 3, "sourceY": at.y, "targetX": at.x, "targetY": at.y, "townName": "Test", "populationTier": "TOWN", "populationLost": 100, "targetOwnerName": "Test"})
+			# The crater lands with the shell, as the simulation's SCORCH_MARKS does.
+			_crater = Vector2i(at.x, at.y)
 		"levy":
 			session.sent.emit("IMPERIAL_EXCHANGE_LEVY", {"fromX": at.x, "fromY": at.y, "toX": at.x + 4, "toY": at.y})
 		"astral":
@@ -126,10 +138,18 @@ func _inject_module() -> void:
 
 
 func _process(_delta: float) -> void:
+	_clock_ms += 1000.0 / 30.0
+	if _crater.x >= 0 and FxKit.now_ms() - _started >= WorldbreakerTimeline.IMPACT_MS:
+		var session := casts.game.session
+		session.call("_on_message", "SCORCH_MARKS", {"type": "SCORCH_MARKS", "burnId": "fx-test-crater", "marks": [{"x": _crater.x, "y": _crater.y, "occurredAt": session.now_ms(), "source": "crater"}]})
+		_crater = Vector2i(-1, -1)
+	if _next_at >= 0.0 and FxKit.now_ms() >= _next_at:
+		_next_at = -1.0
+		_next()
 	if _current == "" or _started < 0.0 or not casts.game.host._args.has("fx-shots"):
 		return
-	var ages: Array = AEGIS_SHOT_AGES if _current == "aegis" else SHOT_AGES
-	var age := float(Time.get_ticks_msec()) - _started
+	var ages: Array = AEGIS_SHOT_AGES if _current == "aegis" else (STRIKE_SHOT_AGES if _current == "strike" else SHOT_AGES)
+	var age := FxKit.now_ms() - _started
 	if _shot >= ages.size() or age < float(ages[_shot]):
 		return
 	var path := "%s/fx-%s-%d.png" % [String(casts.game.host._args["fx-shots"]), _current, int(ages[_shot])]
