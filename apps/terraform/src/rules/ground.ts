@@ -60,6 +60,14 @@ export const growProblem = (game: Game, house: House, hex: number): string | und
   return neighbours(game.grid, hex).filter((n) => game.hexes[n]?.piece?.kind === "forest").length < RULES.growCity.forests + perk(house, "arcologyForests") ? `Needs ${RULES.growCity.forests} forests beside it` : undefined;
 };
 
+/** The hexes the next pour into a basin would put under water, after the pours already ordered. */
+export const nextFlood = (game: Game, index: number): readonly number[] => {
+  const basin = game.basins[index];
+  if (!basin) return [];
+  const start = basin.filled + game.pending.pours.filter((pour) => pour.basin === index).length * RULES.hexesPerPour;
+  return basin.hexes.slice(start, start + RULES.hexesPerPour);
+};
+
 /** Pours until this hex is under water, or 0 if it can't flood. */
 export const poursUntilFlood = (game: Game, hex: number): number => {
   const at = game.hexes[hex];

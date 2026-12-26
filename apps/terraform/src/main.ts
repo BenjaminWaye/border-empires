@@ -39,6 +39,8 @@ let bid: number | undefined;
 /** A project waiting for the player to choose its hex or basin. */
 let placing: string | undefined;
 let pouring: string | undefined;
+/** Hexes a panel is pointing at. While it is set the panel stands aside, so the map can be seen. */
+let spot: { readonly hexes: readonly number[]; readonly label: string } | undefined;
 let message = "";
 let shown: Hex[] = [];
 let climate = { temperature: 0, oxygen: 0, oceans: 0 };
@@ -82,6 +84,7 @@ const readClimate = (): void => {
 
 const pointsForGrowth = (hex: Hex): number => (hex.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points);
 const markersNow = (): Marker[] => {
+  if (mode === "day" && spot) { const { hexes, label } = spot; return hexes.map((hex) => ({ hex, label, color: "#ffe07a", lift: 0.6 })); }
   const list: Marker[] = [];
   if (mode === "day" && scouting) {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
@@ -114,7 +117,16 @@ const drawWorld = (instant = false): void => {
   stage.show(shown, colors(), climate, afcs, { reach: mode === "day" ? new Set([...reachOf(game, 0)].filter((hex) => shown[hex]?.terrain !== "ocean")) : undefined, allowed: allowedNow(), selected, doomed, markers: mode === "start" ? [] : markersNow() }, bornAt, instant);
 };
 
-const closeAll = (): void => { selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
+const pointAt = (hexes: readonly number[], label: string): void => {
+  const first = hexes[0];
+  if (first === undefined) return;
+  spot = { hexes, label };
+  lookAt(first, 20);
+  for (const hex of hexes) stage.pulse(hex, "#fff2c4", performance.now() + 300);
+  draw();
+};
+const stopPointing = (): void => { spot = undefined; draw(); };
+const closeAll = (): void => { spot = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
@@ -340,6 +352,9 @@ const landHere = (hex: number): void => {
 };
 
 function tapped(hex: number): void {
+  // With a pour in hand, a tap goes back to the choice of basin instead of dropping it.
+  if (spot && pouring) { stopPointing(); return; }
+  spot = undefined;
   if (mode === "landing" || mode === "day") {
     const project = placing;
     const again = selected === hex;
@@ -363,7 +378,7 @@ const deps = (): PanelDeps => ({
   open: openPanel,
   pickHexFor: (project) => { closeAll(); placing = project; message = `Choose a hex for the ${projectOf(project).name.toLowerCase()}`; draw(); },
   pickBasinFor: (project) => { closeAll(); pouring = project; drawUi(); },
-  lookAt: (hex) => lookAt(hex, 20)
+  pointAt
 });
 
 const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); }, { steps: mode === "day" ? undo.length : 0, take: takeLast });
@@ -371,13 +386,13 @@ const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") o
 const openSheet = (): HTMLElement | undefined => {
   if (report && mode !== "alive") return report;
   if (selected >= 0 && mode === "landing") { const hex = selected; return landingSheet(game, hex, canLand(game, hex), () => landHere(hex), closeAll); }
-  if (mode !== "day") return undefined;
+  if (mode !== "day" || spot) return undefined;
   if (selected >= 0) return hexSheet({ game, hex: selected, bid: bid ?? Math.min(fairBid(game), game.houses[0]?.resources.coins ?? 0), setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
   if (pouring) return planetPanel(deps(), pouring);
   if (panel === "projects") return projectsPanel(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
   if (panel === "coins") return coinsPanel(deps());
-  if (panel === "ideas") return advicePanel(game, order, (hex) => { lookAt(hex, 20); stage.pulse(hex, "#fff2c4", performance.now()); }, closeAll);
+  if (panel === "ideas") return advicePanel(game, order, (hex) => pointAt([hex], "Here"), closeAll);
   if (panel === "scores") return scoresPanel(deps());
   return undefined;
 };
@@ -399,7 +414,7 @@ function drawUi(): void {
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;
   const open = touring ? undefined : openSheet();
-  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing ? hintFor(game) : undefined);
+  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing && !spot ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
     mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "project card" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
     say !== undefined && say !== "" && h("p", { class: mode === "alive" ? "say title" : "say" }, say),
@@ -407,9 +422,10 @@ function drawUi(): void {
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
-    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas")),
+    spot && h("button", { class: "main", onclick: stopPointing }, "Back to the list"),
+    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas")),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
-    mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
+    mode === "day" && !open && !spot && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;
   ui.replaceChildren(bar ?? h("div", {}), low);
   if (open) open.scrollTop = scroll;

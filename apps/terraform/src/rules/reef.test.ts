@@ -1,3 +1,4 @@
+import { nextFlood } from "./ground.js";
 import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
 import { act, check, contenders, costIn, endDay, land, landRivals, nightsLeft, reachOf } from "./engine.js";
@@ -200,5 +201,19 @@ describe("a race that stays open", () => {
     const { temperature, oceans } = game.meters;
     endDay(game);
     expect(game.meters).toMatchObject({ temperature: temperature + 1, oceans: oceans + 1 });
+  });
+});
+
+describe("pointing at the next flood", () => {
+  it("names the hexes the next pour takes, past any pour already ordered", () => {
+    const game = start();
+    const basin = game.basins[0];
+    if (!basin) throw new Error("no basin");
+    const from = (at: number): readonly number[] => basin.hexes.slice(at, at + RULES.hexesPerPour);
+    expect(nextFlood(game, 0)).toEqual(from(basin.filled));
+    game.pending.pours.push({ basin: 0, house: 0 });
+    expect(nextFlood(game, 0)).toEqual(from(basin.filled + RULES.hexesPerPour));
+    basin.filled = basin.hexes.length;
+    expect(nextFlood(game, 0)).toEqual([]);
   });
 });

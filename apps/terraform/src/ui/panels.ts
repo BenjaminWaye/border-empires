@@ -1,3 +1,4 @@
+import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
 import { basinRoom, check, costOf, incomeOf, roomAt, share, stepsPerNight } from "../rules/engine.js";
@@ -15,7 +16,8 @@ export type PanelDeps = {
   readonly open: (panel: Panel) => void;
   readonly pickHexFor: (project: string) => void;
   readonly pickBasinFor: (project: string) => void;
-  readonly lookAt: (hex: number) => void;
+  /** Shows these hexes on the map, with the panel out of the way. */
+  readonly pointAt: (hexes: readonly number[], label: string) => void;
   /** Back to the first screen. The contest is saved and can be picked up again. */
   readonly leave: () => void;
 };
@@ -96,9 +98,7 @@ const floodNote = (game: Game, index: number): string => {
   const basin = game.basins[index];
   if (!basin) return "";
   if (basin.filled >= basin.hexes.length) return "Full";
-  const queued = game.pending.pours.filter((pour) => pour.basin === index).length;
-  const start = basin.filled + queued * RULES.hexesPerPour;
-  const next = basin.hexes.slice(start, start + RULES.hexesPerPour);
+  const next = nextFlood(game, index);
   if (next.length === 0) return "Fills up tonight";
   const mine = next.filter((hex) => game.hexes[hex]?.owner === 0).length;
   const theirs = new Map<string, number>();
@@ -107,7 +107,7 @@ const floodNote = (game: Game, index: number): string => {
   return parts.length ? `Next pour floods ${parts.join(" and ")}` : `Next pour floods ${count(next.length, "empty hex", "empty hexes")}`;
 };
 
-export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: string | undefined): HTMLElement => {
+export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project: string | undefined): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
   const mine = { warm: game.pending.warm.length, green: game.pending.green.length, pours: game.pending.pours.length };
@@ -119,9 +119,9 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
   const basins = game.basins.map((basin, i) => {
     const action: Action = project ? { type: "play", project, basin: i } : { type: "pour", basin: i };
     const verdict = check(game, 0, action);
-    const middle = basin.hexes[Math.min(basin.filled, basin.hexes.length - 1)] ?? 0;
+    const next = nextFlood(game, i);
     return h("div", { class: "card" },
-      h("div", { class: "row" }, h("div", {}, h("h3", {}, basin.name), h("small", {}, `${floodNote(game, i)}. ${basin.filled} of ${basin.hexes.length} hexes under water.`)), h("button", { onclick: () => lookAt(middle) }, "Show")),
+      h("div", { class: "row" }, h("div", {}, h("h3", {}, basin.name), h("small", {}, `${floodNote(game, i)}. ${basin.filled} of ${basin.hexes.length} hexes under water.`)), h("button", { onclick: () => (next.length > 0 ? pointAt(next, "Floods next") : pointAt(basin.hexes.slice(-1), basin.name)) }, "Show")),
       basinRoom(game, i) > 0 && h("button", { class: verdict.ok ? "main act" : "act", disabled: !verdict.ok, onclick: () => order(action) }, h("span", {}, verdict.ok ? "Pour here" : verdict.reason), costChips(costOf(house, action))),
       basinRoom(game, i) <= 0 && h("small", {}, "No more water tonight."));
   });
