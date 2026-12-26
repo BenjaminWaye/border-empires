@@ -16,6 +16,10 @@ export type CameraRig = {
   readonly resize: (width: number, height: number) => void;
   /** Leaves this much of the screen's bottom clear of the point looked at. */
   readonly setCovered: (pixels: number) => void;
+  /** Moves the view sideways a little, for a slow tour. */
+  readonly nudge: (dx: number) => void;
+  /** Pans only as far as needed to keep a point between two screen heights. */
+  readonly reveal: (x: number, z: number, top: number, bottom: number) => void;
   readonly shake: (strength: number) => void;
 };
 
@@ -112,6 +116,18 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
       camera.updateMatrixWorld();
     },
     resize: (w, h) => { screen = { width: w, height: h }; camera.aspect = w / h; camera.fov = w < h ? 46 : 38; camera.updateProjectionMatrix(); },
+    nudge: (dx) => { goal.x += dx; target.x += dx; },
+    reveal: (x, z, top, bottom) => {
+      const near = target.x + (x - target.x) - Math.round((x - target.x) / width) * width;
+      const point = new Vector3(near, 0.25, z).project(camera);
+      const at = ((1 - point.y) / 2) * screen.height;
+      const want = Math.max(top, Math.min(bottom, at));
+      if (Math.abs(point.x) > 0.92) goal.x = near;
+      if (want === at) return;
+      const from = groundAt(canvas.getBoundingClientRect().left + screen.width / 2, canvas.getBoundingClientRect().top + at);
+      const to = groundAt(canvas.getBoundingClientRect().left + screen.width / 2, canvas.getBoundingClientRect().top + want);
+      if (from && to) { goal.z += from.z - to.z; keepInside(); }
+    },
     setCovered: (pixels) => { coveredGoal = pixels; },
     shake: (strength) => { tremor = Math.max(tremor, strength); }
   };

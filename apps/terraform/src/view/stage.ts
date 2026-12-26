@@ -14,6 +14,7 @@ import { centreOf, clamp01, hash, HEX, mapDepth, mapWidth, wrapDelta } from "./l
 import { createMarkers, type Marker } from "./markers.js";
 import { createPieces, type Standing } from "./pieces.js";
 import { createTerrain } from "./terrain.js";
+import { createWildlife } from "./wildlife.js";
 
 export type Climate = { readonly temperature: number; readonly oxygen: number; readonly oceans: number };
 export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly landsAt: number };
@@ -30,9 +31,13 @@ export type Stage = {
   readonly pulse: (hex: number, color: string, startAt: number) => void;
   readonly float: (hex: number, text: string, color: string, startAt: number) => void;
   readonly skipEffects: () => void;
+  readonly setNight: (night: boolean) => void;
+  /** Drifts slowly around the planet until the player touches the map. */
+  readonly drift: (on: boolean) => void;
 };
 
 const MODEL_IDS = [...new Set(PROJECTS.flatMap((project) => (project.model ? [project.model] : [])))];
+const MOONLIGHT = new Color("#9db8ff");
 const DUST_SKY = new Color("#6d3a29");
 const BLUE_SKY = new Color("#5f9fc0");
 
@@ -48,6 +53,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
   const depth = mapDepth(grid);
   const sky = DUST_SKY.clone();
   const skyGoal = DUST_SKY.clone();
+  const shownSky = DUST_SKY.clone();
   const fog = new Fog(sky, 40, 90);
   scene.fog = fog;
   const environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -66,6 +72,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
   const terrain = createTerrain(scene, grid);
   const borders = createBorders(scene, grid, terrain);
   const pieces = createPieces(scene, grid, terrain, environment);
+  const wildlife = createWildlife(scene, grid, terrain);
   const markers = createMarkers(scene, grid);
   const afcGroup = createAfcOverlayGroup(scene, RULES.houses, environment, MODEL_IDS);
   const drops = createAfcDropFxLayer(scene, environment);
@@ -83,6 +90,10 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     if (near <= HEX) onTap(best);
   });
 
+  let dark = 0;
+  let darkGoal = 0;
+  let drifting = false;
+  canvas.addEventListener("pointerdown", () => { drifting = false; });
   let standing: Standing[] = [];
   let shownAfcs: readonly Afc[] = [];
   let lastBorders: Parameters<typeof borders.draw>[0] | undefined;
@@ -158,7 +169,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
 
   let last = performance.now();
   const frame = (nowMs: number): void => {
-    const dt = Math.min(0.1, (nowMs - last) / 1000);
+    const dt = Math.min(0.5, (nowMs - last) / 1000);
     last = nowMs;
     const moved = terrain.update(dt, nowMs);
     if (moved) { settled = false; } else if (!settled) { settled = true; redrawGround(); placeAfcs(nowMs); }
@@ -167,6 +178,13 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     afcGroup.update(nowMs);
     drops.update(nowMs);
     pods.update(nowMs);
+    wildlife.update(nowMs);
+    dark += (darkGoal - dark) * (1 - Math.exp(-dt * 2));
+    sun.intensity = 3.1 - dark * 2.1;
+    fill.intensity = 1.15 - dark * 0.45;
+    sun.color.set("#ffe2bd").lerp(MOONLIGHT, dark);
+    pieces.night(dark);
+    if (drifting) rig.nudge(dt * 0.9);
     updateBursts(nowMs);
     markers.update(nowMs, rig.zoom());
     sky.lerp(skyGoal, 1 - Math.exp(-dt * 0.9));
@@ -175,7 +193,9 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     fog.far = rig.zoom() + 58;
     rig.update(dt, nowMs);
     // The planet wraps, so the same map is drawn again to the east and west where it shows.
-    renderer.setClearColor(sky);
+    shownSky.copy(sky).multiplyScalar(1 - dark * 0.62);
+    fog.color.copy(shownSky);
+    renderer.setClearColor(shownSky);
     renderer.clear();
     const { camera } = rig;
     const home = camera.position.x;
@@ -214,15 +234,20 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
       standing = hexes.flatMap((hex, i): Standing[] => {
         const color = colors[hex.owner] ?? "#ffffff";
         const born = bornAt.get(i) ?? -1e6;
+        const levee: Standing[] = hex.walled && hex.terrain === "land" ? [{ hex: i, what: "levee", color, bornAt: born }] : [];
         if (hex.owner < 0) return [];
-        if (!hex.piece) return [{ hex: i, what: "camp", color, bornAt: born }];
+        if (!hex.piece) return [{ hex: i, what: "camp", color, bornAt: born }, ...levee];
         if (hex.piece.kind === "afc") return [];
-        if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born }];
-        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born }];
+        if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born, lush: hex.piece.grown === true }, ...levee];
+        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born }, ...levee];
         const green = neighbours(grid, i).filter((n) => hexes[n]?.piece?.kind === "forest").length;
-        return [{ hex: i, what: green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
+        return [{ hex: i, what: hex.piece.grown ? "city3" : green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
       });
       pieces.set(standing);
+      wildlife.set(
+        hexes.flatMap((hex, i) => (hex.piece?.kind === "forest" && hex.piece.grown ? [i] : [])),
+        climate.oxygen < 0.45 ? [] : hexes.flatMap((hex, i) => (hex.terrain === "land" && !hex.piece && hash(i, 31) < climate.oxygen * 0.45 ? [i] : []))
+      );
       shownAfcs = afcs;
       lastBorders = { owners: hexes.map((hex) => hex.owner), colors, ...overlay };
       lastMarkers = overlay.markers;
@@ -249,6 +274,8 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     waterfall: (hex, startAt) => { burst("fall", hex, "#8fe3ff", startAt, 1700); burst("ring", hex, "#8fe3ff", startAt + 500, 1300); },
     pulse: (hex, color, startAt) => burst("ring", hex, color, startAt, 1000),
     float: (hex, text, color, startAt) => markers.float(hex, text, color, startAt, heightOf(hex)),
+    setNight: (night) => { darkGoal = night ? 1 : 0; },
+    drift: (on) => { drifting = on; },
     skipEffects: () => { pods.clear(); for (const entry of bursts) entry.start = -1e6; }
   };
 };

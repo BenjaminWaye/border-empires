@@ -1,5 +1,5 @@
 import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { standings } from "../rules/score.js";
+import { CHARGES, placeOf, scoreOf } from "../rules/score.js";
 import type { Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { ordinal } from "./report.js";
@@ -7,43 +7,49 @@ import { ordinal } from "./report.js";
 export type Panel = "projects" | "planet" | "scores";
 
 const METERS: readonly { readonly meter: Meter; readonly name: string; readonly color: string }[] = [
-  { meter: "temperature", name: "Heat", color: "var(--fire)" },
+  { meter: "temperature", name: "Warmth", color: "var(--fire)" },
   { meter: "oxygen", name: "Oxygen", color: "var(--leaf)" },
   { meter: "oceans", name: "Oceans", color: "var(--ice)" }
 ];
 
-export const topBar = (game: Game, open: (panel: Panel) => void): HTMLElement => {
+export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
   const full = dailyManpower(house);
   const income = incomeOf(game, house);
+  const charge = CHARGES.find((entry) => entry.id === house.charge);
+  const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && `${order.placement}s`.replace("citys", "cities") === charge.id).length : 0)) : 0;
   return h("div", { class: "top" },
     h("div", { class: "row" },
-      h("div", { class: "crew" }, h("span", {}, h("strong", {}, `Day ${game.day}`), h("span", {}, `${house.manpower} of ${full} manpower`)), h("div", { class: "bar" }, h("i", { style: `width:${(100 * house.manpower) / full}%` }))),
-      h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h("span", {}, icon(resource, resource), String(house.resources[resource]), h("small", {}, `+${income[resource]}`))))),
-    h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))));
+      h("div", { class: "crew" }, h("span", {}, h("strong", { class: game.lastDay ? "last" : "" }, game.lastDay ? "Last day" : `Day ${game.day}`), h("span", {}, `${house.manpower} of ${full} manpower`)), h("div", { class: "bar" }, h("i", { style: `width:${(100 * house.manpower) / full}%` }))),
+      h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h("span", {}, icon(resource, resource), String(house.resources[resource]), h("small", {}, `+${income[resource]}`))),
+        h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
+    h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
+    charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? `Goal done. 1 point and 6 coins tonight.` : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). Pays 1 point, 6 coins`));
 };
 
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {
   const house = game.houses[0];
-  const playable = house?.hand.filter((project) => check(game, 0, { type: "play", project }).ok).length ?? 0;
-  const rank = standings(game).findIndex((entry) => entry.house.id === 0) + 1;
+  const playable = house ? [...house.hand, ...house.offer].filter((project) => check(game, 0, { type: "play", project }).ok).length : 0;
+  const points = house ? scoreOf(game, house).total : 0;
   return h("nav", {},
-    h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} ready to play` }, String(playable))),
+    h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings, you are ${ordinal(rank)}`, onclick: () => open("scores") }, `Rank ${rank}`),
-    h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, "End day"));
+    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, String(points)), h("small", {}, `points, ${ordinal(placeOf(game.dawn, 0))}`))),
+    h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
 /** One line that says what to do next, for as long as it is useful. */
 export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
-  if (!house || game.day > 3) return undefined;
+  if (!house) return undefined;
+  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : "Nothing left you can afford. End the day.";
+  if (game.lastDay) return "The planet is alive. Only points count now: spend everything.";
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
-  if (game.day === 1 && mine <= 1 && house.hand.length === 0) return "Tap a hex inside your white outline to build. Drag to look around.";
-  if (game.day === 1 && house.hand.length === 0 && house.offer.length > 0) return "Open Projects to keep one of today's offers.";
-  if (!optionsLeft(game, 0)) return "Nothing left you can afford. End the day.";
-  if (game.day === 2) return "Blue hexes flood next. Pour water from Planet, and mind your own ground.";
+  if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";
+  if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
+  if (game.day === 2) return "Blue hexes flood next. Pour water from Planet, or build levees to stay dry.";
   if (game.day === 3) return "Forests beside a city score twice: once each, and once for the city.";
+  if (game.day === 4) return "Rivals' empty flags inside your outline can be bought out.";
   return undefined;
 };

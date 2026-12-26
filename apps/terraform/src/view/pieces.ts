@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, Matrix4, Quaternion, Vector3, type Scene, type Texture } from "three";
+import { Color, InstancedMesh, Matrix4, type MeshStandardMaterial, Quaternion, Vector3, type Scene, type Texture } from "three";
 import { createLeafGeometry, createPineGeometry, createSpruceGeometry } from "@client/client-map-3d-trees/client-map-3d-tree-models.js";
 import { createTreeMaterial, driveTreeWind } from "@client/client-map-3d-trees/client-map-3d-tree-material.js";
 import type { Grid } from "../rules/hex.js";
@@ -6,15 +6,15 @@ import { centreOf, clamp01, hash, HEX } from "./layout.js";
 import { createFinishes, createModel, type ModelId } from "./models.js";
 import type { TerrainView } from "./terrain.js";
 
-const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower"];
+const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "city3", "levee", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower"];
 const MAX_EACH = 90;
 const TREES = 34;
 const MAX_TREES = 216 * TREES;
 
 /** One thing standing on a hex. `bornAt` starts its construction or growth. */
-export type Standing = { readonly hex: number; readonly what: ModelId | "forest"; readonly color: string; readonly bornAt: number };
+export type Standing = { readonly hex: number; readonly what: ModelId | "forest"; readonly color: string; readonly bornAt: number; readonly lush?: boolean };
 
-export type PiecesView = { readonly set: (standing: readonly Standing[]) => void; readonly update: (nowMs: number, groundMoved: boolean) => void };
+export type PiecesView = { /** Lamps and windows burn brighter in the dark; 0 is day. */ readonly night: (dark: number) => void; readonly set: (standing: readonly Standing[]) => void; readonly update: (nowMs: number, groundMoved: boolean) => void };
 
 const BUILD_MS = 1100;
 const GROW_MS = 2600;
@@ -57,7 +57,7 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
   const layout = (nowMs: number): void => {
     for (const pool of pools.values()) for (const { mesh } of pool) mesh.count = 0;
     for (const mesh of species) mesh.count = 0;
-    for (const { hex, what, color, bornAt } of standing) {
+    for (const { hex, what, color, bornAt, lush } of standing) {
       const age = nowMs - bornAt;
       if (age < 0) continue;
       const centre = centreOf(grid, hex);
@@ -72,7 +72,7 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
           if (grown <= 0.01) continue;
           const mesh = species[hash(hex * 40 + i, 4) < 0.45 ? 2 : hash(hex * 40 + i, 5) < 0.5 ? 0 : 1];
           if (!mesh || mesh.count >= MAX_TREES) continue;
-          const scale = grown * (0.95 + hash(hex * 40 + i, 6) * 0.6);
+          const scale = grown * (lush ? 1.4 : 1) * (0.95 + hash(hex * 40 + i, 6) * 0.6);
           matrix.compose(at.set(x, terrain.heightAt(x, z, hex) - 0.02, z), spin.setFromAxisAngle(up, hash(hex * 40 + i, 7) * 6.28), size.setScalar(scale));
           mesh.setMatrixAt(mesh.count, matrix);
           mesh.setColorAt(mesh.count, tint.setScalar(0.85 + hash(hex * 40 + i, 8) * 0.3));
@@ -83,7 +83,7 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
       const raised = settle(age / BUILD_MS);
       if (raised <= 0) continue;
       const y = terrain.heightAt(centre.x, centre.z, hex);
-      matrix.compose(at.set(centre.x, y - 0.01, centre.z), spin.setFromAxisAngle(up, what === "camp" ? 0.5 : Math.floor(hash(hex, 9) * 6) * (Math.PI / 3)), size.set(0.9 + raised * 0.1, raised, 0.9 + raised * 0.1).multiplyScalar(what === "camp" ? 1 : 1.12));
+      matrix.compose(at.set(centre.x, y - 0.01, centre.z), spin.setFromAxisAngle(up, what === "camp" ? 0.5 : what === "levee" ? 0 : Math.floor(hash(hex, 9) * 6) * (Math.PI / 3)), size.set(0.9 + raised * 0.1, raised, 0.9 + raised * 0.1).multiplyScalar(what === "camp" || what === "levee" ? 1 : 1.12));
       for (const { mesh, tinted } of pools.get(what) ?? []) {
         if (mesh.count >= MAX_EACH) continue;
         mesh.setMatrixAt(mesh.count, matrix);
@@ -97,7 +97,9 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
     }
   };
 
+  const glow = finishes.glow as MeshStandardMaterial;
   return {
+    night: (dark) => { glow.emissiveIntensity = 1.3 + dark * 2.6; },
     set: (next) => { standing = next; stale = true; busyUntil = Math.max(0, ...next.map((entry) => entry.bornAt)) + GROW_MS; },
     update: (nowMs, groundMoved) => { if (stale || groundMoved || nowMs < busyUntil) { layout(nowMs); stale = nowMs < busyUntil; } }
   };

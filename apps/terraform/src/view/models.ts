@@ -4,7 +4,7 @@ import type { Look } from "../rules/content.js";
 
 // Colony architecture: white shells, dark footings, warm light and one band in the House's colour.
 export type Finish = "shell" | "dark" | "accent" | "glass" | "glow" | "leaf" | "panel";
-export type ModelId = Look | "camp" | "city0" | "city1" | "city2";
+export type ModelId = Look | "camp" | "city0" | "city1" | "city2" | "city3" | "levee";
 export type Model = { readonly parts: readonly { readonly finish: Finish; readonly geometry: BufferGeometry }[] };
 
 export const createFinishes = (environment: Texture): Record<Finish, Material> => {
@@ -57,7 +57,15 @@ const build = (id: ModelId): Bag => {
       add("accent", box(0.34, 0.19, 0.012), 0.18, 0.63, 0);
       add("glow", new SphereGeometry(0.035, 8, 6), 0, 0.78, 0);
       break;
-    case "city0": case "city1": case "city2": {
+    case "levee":
+      for (let i = 0; i < 6; i += 1) {
+        const a = (Math.PI / 3) * i;
+        add("dark", box(0.2, 0.42, 1.5), Math.cos(a) * 1.27, 0.12, Math.sin(a) * 1.27, -a);
+        add("shell", box(0.12, 0.08, 1.46), Math.cos(a) * 1.27, 0.36, Math.sin(a) * 1.27, -a);
+        add("accent", tube(0.05, 0.07, 0.6, 6), Math.cos(a + 0.52) * 1.44, 0.2, Math.sin(a + 0.52) * 1.44);
+      }
+      break;
+    case "city0": case "city1": case "city2": case "city3": {
       const level = Number(id.at(-1));
       dome(0, 0, 0.5);
       dome(0.68, 0.3, 0.27);
@@ -66,6 +74,7 @@ const build = (id: ModelId): Bag => {
       add("dark", box(0.5, 0.05, 0.08), 0.42, 0.06, 0.18, -0.4);
       if (level >= 1) { tower(0.5, -0.55, 0.85, 0.13); tower(0.76, -0.3, 0.55, 0.11); block(0.05, 0.85, 0.42, 0.2, 0.2, 0.1); dome(-0.2, -0.85, 0.26); }
       if (level >= 2) { tower(0.2, -0.75, 1.35, 0.16); tower(-0.85, 0.08, 0.95, 0.13); tower(0.62, 0.78, 0.7, 0.12); block(-0.5, -0.72, 0.3, 0.32, 0.24, 0.9); block(1, 0.05, 0.22, 0.26, 0.3, 0.2); }
+      if (level >= 3) { tower(0, 0, 2.3, 0.2); dome(0, 0, 0.62); for (const y of [0.9, 1.5]) add("accent", new TorusGeometry(0.42, 0.035, 6, 28).rotateX(Math.PI / 2), 0, y, 0); }
       break;
     }
     case "reactor":

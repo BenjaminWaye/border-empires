@@ -49,7 +49,7 @@ const rollBonus = (holder: { rng: number }): Bonus | undefined => {
   if (roll < 0.14) return { kind: "plants", amount: 2 };
   if (roll < 0.24) return { kind: "heat", amount: 3 };
   if (roll < 0.36) return { kind: "coins", amount: 4 };
-  if (roll < 0.42) return { kind: "project", amount: 1 };
+  if (roll < 0.4) return { kind: "project", amount: 1 };
   return undefined;
 };
 
@@ -98,7 +98,11 @@ export const newGame = (seed: number, humanTrait: string | undefined): Game => {
     afc: -1,
     offer: [],
     hand: [],
-    modules: []
+    modules: [],
+    played: [],
+    charge: "",
+    today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0 },
+    struck: { coins: 0, manpower: 0 }
   }));
   return {
     grid,
@@ -112,6 +116,9 @@ export const newGame = (seed: number, humanTrait: string | undefined): Game => {
     goals: { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) },
     pending: { warm: [], green: [], pours: [], sealed: [] },
     milestones: {},
-    deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id))
+    deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id)),
+    lastDay: false,
+    dawn: [],
+    yesterday: []
   };
 };

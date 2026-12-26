@@ -1,0 +1,56 @@
+import { traitOf } from "../rules/content.js";
+import { hash } from "../view/layout.js";
+
+type Face = { readonly leader: string; readonly skin: string; readonly hair: string; readonly style: "long" | "bun" | "crop" | "bald" | "hood" | "curls" | "cap" | "braid"; readonly brow: number; readonly beard?: boolean };
+
+const FACES: Readonly<Record<string, Face>> = {
+  verdant: { leader: "Ilex Sylvane", skin: "#c98f62", hair: "#3f5a2a", style: "long", brow: 1 },
+  tidal: { leader: "Oda Merrow", skin: "#8a5a3c", hair: "#1b2a4a", style: "braid", brow: -2 },
+  forge: { leader: "Brann Cindral", skin: "#e0a57e", hair: "#a33a1c", style: "crop", brow: -3, beard: true },
+  builders: { leader: "Sera Aurelin", skin: "#f0c8a4", hair: "#c9952f", style: "bun", brow: 1 },
+  engineers: { leader: "Tamsin Tessaly", skin: "#6f4630", hair: "#201530", style: "curls", brow: 0 },
+  drovers: { leader: "Gant Orrick", skin: "#d99f7a", hair: "#4a2b20", style: "cap", brow: -3, beard: true },
+  coastal: { leader: "Nerys Pelagor", skin: "#a8714a", hair: "#0f4f4a", style: "hood", brow: 0 },
+  rangers: { leader: "Old Dunmar", skin: "#e8bd9a", hair: "#d8d2c4", style: "bald", brow: -1, beard: true }
+};
+
+const HAIR: Record<Face["style"], string> = {
+  long: "M14 30C12 12 22 7 32 7s20 5 18 23l2 22H42V26c-6 0-14-2-18-7-2 5-4 6-4 8v25H12z",
+  bun: "M16 28C15 14 23 10 32 10s17 4 16 18c-4-7-9-10-16-10s-12 3-16 10zM25 9a7 6 0 1 1 14 0a7 6 0 1 1-14 0z",
+  crop: "M16 26c-1-13 7-18 16-18s18 5 16 18l-4-7-6 2-6-4-7 4-5-2z",
+  bald: "M15 34c-3-4-2-9 0-12l3 3v9zM49 34c3-4 2-9 0-12l-3 3v9z",
+  hood: "M10 60C8 20 18 5 32 5s24 15 22 55H45c4-14 4-24 2-31-3-8-8-12-15-12s-12 4-15 12c-2 7-2 17 2 31z",
+  curls: "M12 28a7 7 0 0 1 5-12a8 8 0 0 1 11-7a9 9 0 0 1 13 1a8 8 0 0 1 8 9a7 7 0 0 1 3 10a5 5 0 0 1-5 6c0-9-5-14-15-14s-15 5-15 14a5 5 0 0 1-5-7z",
+  cap: "M14 24C14 12 22 7 32 7s18 5 18 17l6 3H14z",
+  braid: "M15 30C13 13 22 8 32 8s19 5 17 22c-3-8-9-11-17-12-8 1-14 4-17 12zM47 28l6 6-3 6 3 6-5 8-3-22z"
+};
+
+/** A small portrait of the House's leader. `mood` lifts or drops the mouth. */
+export const portrait = (traitId: string, mood: "glad" | "calm" | "cross" = "calm", size = 44): HTMLElement => {
+  const face = FACES[traitId] ?? FACES["builders"];
+  const holder = document.createElement("span");
+  holder.className = "face";
+  holder.style.setProperty("--size", `${size}px`);
+  if (!face) return holder;
+  const { color } = traitOf(traitId);
+  const brow = face.brow + (mood === "cross" ? -2 : mood === "glad" ? 2 : 0);
+  const mouth = mood === "glad" ? "M25 45q7 7 14 0" : mood === "cross" ? "M26 47q6-4 12 0" : "M26 46q6 2 12 0";
+  const beard = face.beard ? `<path d="M18 38c1 14 7 19 14 19s13-5 14-19c-4 4-8 5-14 5s-10-1-14-5z" fill="${face.hair}"/>` : "";
+  // Every value here is one of this file's own constants, never text from play.
+  holder.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="${color}"/><path d="M8 64c2-10 12-13 24-13s22 3 24 13z" fill="#2b1611"/><path d="M26 44h12v11q-6 5-12 0z" fill="${face.skin}"/><ellipse cx="32" cy="33" rx="15" ry="18" fill="${face.skin}"/>${beard}<path d="M22 ${28 + Math.max(0, brow) * -0.6}l8 ${-brow * 0.7}M42 ${28 + Math.max(0, brow) * -0.6}l-8 ${-brow * 0.7}" stroke="#2b1611" stroke-width="2.4" stroke-linecap="round"/><circle cx="26" cy="33" r="2.3" fill="#1c0f0b"/><circle cx="38" cy="33" r="2.3" fill="#1c0f0b"/><path d="${mouth}" stroke="#5a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="${HAIR[face.style]}" fill="${face.hair}" fill-rule="evenodd"/></svg>`;
+  return holder;
+};
+
+export const leaderOf = (traitId: string): string => FACES[traitId]?.leader ?? "";
+
+export type Taunt = "flooded" | "outbid" | "bought" | "struck" | "leading" | "milestone" | "hurt";
+const LINES: Record<Taunt, readonly string[]> = {
+  flooded: ["Lovely view you have now. Very blue.", "I did say it was a basin.", "The sea wanted it more than you did.", "Think of it as a garden for fish."],
+  outbid: ["You nearly had it. Nearly.", "Coins talk. Yours mumbled.", "I would have paid double.", "Next time, bid like you mean it."],
+  bought: ["You left it empty. I took that as an invitation.", "A flag is not a plan.", "Fair price. Thank you kindly.", "I have better ideas for that ground."],
+  struck: ["Heavy is the head that leads.", "Nothing personal. You were winning.", "Let us see you do it on half rations.", "Someone had to slow you down."],
+  leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me."],
+  milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
+  hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "You will want a levee."]
+};
+export const tauntOf = (kind: Taunt, salt: number): string => LINES[kind][Math.floor(hash(salt, 17) * LINES[kind].length)] ?? "";

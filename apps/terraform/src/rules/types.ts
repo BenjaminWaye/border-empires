@@ -4,7 +4,7 @@ export type Resource = "coins" | "plants" | "heat";
 export type Meter = "temperature" | "oxygen" | "oceans";
 export type Terrain = "land" | "ice" | "ocean";
 export type Bonus = { readonly kind: Resource | "project"; readonly amount: number };
-export type Piece = { readonly kind: "afc" | "city" | "forest" | "building"; readonly project?: string };
+export type Piece = { readonly kind: "afc" | "city" | "forest" | "building"; readonly project?: string; /** Upgraded: a forest with wildlife, or a city with towers. */ readonly grown?: boolean };
 
 export type Hex = {
   terrain: Terrain;
@@ -16,6 +16,8 @@ export type Hex = {
   bonus: Bonus | undefined;
   /** What the owner paid here in coins; half comes back if it floods. */
   paid: number;
+  /** A levee: floods pass this hex by. */
+  walled?: boolean;
 };
 
 export type Basin = { readonly name: string; readonly hexes: readonly number[]; filled: number };
@@ -52,13 +54,24 @@ export type House = {
   offer: string[];
   hand: string[];
   modules: string[];
+  /** Every project played, for anyone who wants to see where a score came from. */
+  played: string[];
+  /** Today's small goal and what the House has done towards it. */
+  charge: string;
+  today: Today;
+  /** Losses from rivals' strikes, taken off the next morning. */
+  struck: { coins: number; manpower: number };
 };
 
-export type Placement = "claim" | "forest" | "city" | "building";
+export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number };
+export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly awards: number; readonly total: number };
+
+export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
 
 export type Action =
   | { readonly type: "keep"; readonly project: string }
-  | { readonly type: "claim" | "city"; readonly hex: number; readonly bid?: number }
+  | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
+  | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
   | { readonly type: "warm"; readonly pay: "heat" | "coins" }
   | { readonly type: "pour"; readonly basin: number }
@@ -83,6 +96,10 @@ export type GameEvent =
   | { readonly type: "poured"; readonly house: number; readonly basin: number }
   | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly bid: number }
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
+  | { readonly type: "grown" | "walled"; readonly house: number; readonly hex: number }
+  | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
+  | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string }
+  | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
   | { readonly type: "milestone"; readonly house: number; readonly milestone: string }
   | { readonly type: "ended"; readonly reason: "habitable" | "time" };
@@ -101,4 +118,9 @@ export type Game = {
   pending: { warm: number[]; green: number[]; pours: { house: number; basin: number }[]; sealed: SealedOrder[] };
   readonly milestones: Record<string, number[]>;
   deck: string[];
+  /** The planet is finished and this is everyone's last day. */
+  lastDay: boolean;
+  /** Every House's score this morning, and the morning before. */
+  dawn: Score[];
+  yesterday: Score[];
 };

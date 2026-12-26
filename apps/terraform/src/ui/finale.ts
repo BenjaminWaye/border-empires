@@ -1,0 +1,50 @@
+import { traitOf } from "../rules/content.js";
+import { placeOf, scoreOf, standings } from "../rules/score.js";
+import type { Game } from "../rules/types.js";
+import { count, h } from "./dom.js";
+import { portrait } from "./faces.js";
+import { scoreTable } from "./panels.js";
+import { ordinal } from "./report.js";
+
+const REVEAL_MS = 750;
+const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
+
+export type FinaleDeps = { readonly game: Game; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
+
+/** Counts the Houses in from last to first, then hands over the result. */
+export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTMLElement => {
+  const table = standings(game);
+  const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
+  const most = table[0]?.score.total ?? 1;
+  const me = table.find((entry) => entry.house.id === 0);
+  const winner = table[0]?.house;
+  const mine = game.hexes.filter((hex) => hex.owner === 0);
+  const made = [["forest", "forests"], ["city", "cities"], ["building", "buildings"]].map(([kind = "", many = ""]) => { const n = mine.filter((hex) => hex.piece?.kind === kind).length; return n ? count(n, kind, many) : ""; }).filter(Boolean);
+  const title = h("h2", {}, "The planet lives. Counting the points");
+  const rows = table.map(({ house, score }) => {
+    const fill = h("i", { style: "width:0" });
+    const total = h("strong", {}, "");
+    return { house, score, fill, total, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total) };
+  });
+  const rest = h("div", { class: "rest", style: "display:none" });
+  const box = h("section", { class: "sheet finale", label: "Final result" }, title, h("div", { class: "finishes" }, ...rows.map((entry) => entry.row)), rest);
+  const finish = (): void => {
+    const runner = table[1];
+    title.textContent = place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You came ${ordinal(place)}`;
+    if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
+    rest.setAttribute("style", "");
+    rest.replaceChildren(
+      h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : `Your best with this House is ${record.before}.`}`),
+      h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
+      h("details", {}, h("summary", {}, "Where the points came from"), scoreTable(game)));
+    onReveal(true, place === 1);
+  };
+  [...rows].reverse().forEach((entry, i) => setTimeout(() => {
+    entry.row.style.visibility = "visible";
+    entry.fill.style.width = `${(100 * entry.score.total) / most}%`;
+    entry.total.textContent = String(entry.score.total);
+    if (i < rows.length - 1) onReveal(false, false);
+  }, 900 + i * REVEAL_MS));
+  setTimeout(finish, 900 + rows.length * REVEAL_MS + 500);
+  return box;
+};
