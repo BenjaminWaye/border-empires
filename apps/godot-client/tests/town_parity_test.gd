@@ -310,13 +310,13 @@ static func _slot_target(check: Callable) -> void:
 	var rows := [{"index": TOWN, "name": "Aelwatch"}]
 	var yes := func(_town: int) -> bool: return true
 	var no := func(_town: int) -> bool: return false
-	check.call(BuildCatalogSlotTarget.find(session, rows, yes) == {"sub": "Aelwatch has an open build plot", "focus": TOWN}, "idle slots point at the town with an open plot")
+	check.call(BuildCatalogSlotTarget.find(session, rows, yes) == {"kind": "build", "town": "Aelwatch", "sub": "Aelwatch has an open build plot", "focus": TOWN}, "idle slots point at the town with an open plot")
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "nothing to build there: no target")
 	var plot := _at(11, 10)
 	session.tiles[plot]["ownershipState"] = "FRONTIER"
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "a plot out of reach is no target")
 	session.reach["11,10"] = true
-	check.call(BuildCatalogSlotTarget.find(session, rows, no) == {"sub": "Garrison a plot by Aelwatch", "focus": plot}, "else at a plot to garrison")
+	check.call(BuildCatalogSlotTarget.find(session, rows, no) == {"kind": "garrison", "town": "Aelwatch", "sub": "Garrison a plot by Aelwatch", "focus": plot}, "else at a plot to garrison")
 	session.player["pendingSettlements"] = [{"x": 11, "y": 10}]
 	check.call(BuildCatalogSlotTarget.find(session, rows, no).is_empty(), "not one already being garrisoned")
 	session.free()

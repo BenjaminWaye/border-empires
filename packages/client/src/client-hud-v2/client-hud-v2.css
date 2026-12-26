@@ -351,7 +351,7 @@ body.hud-v2 #tile-action-menu.hud-v2-docked { display: none !important; }
 .hud-v2-tile-view { display: grid; align-content: start; gap: 10px; padding: 4px 2px 8px; }
 /* Hosted panels (Integrity, Economy, Manpower) clear the orb when the window is tall enough; on a short window
    that left ~1/3 of the screen (Integrity read as cut off halfway down), so keep >= 520px and draw over the orb instead. */
-body.hud-v2 #side-panel { top: 128px; bottom: max(16px, min(236px, calc(100dvh - 648px))); z-index: 41; }
+body.hud-v2 #side-panel { top: 128px; bottom: max(16px, min(252px, calc(100dvh - 648px))); z-index: 41; }
 /* Settings is a centred dialog over the dimmed map, not a side panel. */
 .hud-v2-dim { display: none; position: fixed; inset: 0; z-index: 48; background: rgba(8, 6, 3, 0.62); pointer-events: auto; }
 /* Keyed off the panel's own class, set in the same render that opens it, so Settings never shows at the side first. */
@@ -368,56 +368,8 @@ body.hud-v2:not(.hud-v2-compact) #side-panel.settings-panel-active {
    stacking context, so they painted over the open settings list. */
 body.hud-v2:has(#side-panel.settings-panel-active) .afc-recovery-status { display: none; }
 
-/* ---- Bottom-right: manpower orb ---- */
+/* ---- Bottom-right: manpower orb (client-hud-v2-orb.css) ---- */
 .hud-v2-orb-slot { position: fixed; right: 16px; bottom: 16px; z-index: 40; }
-.hud-v2-orb { position: relative; display: block; width: 144px; height: 144px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
-.hud-v2-orb svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55)); }
-.hud-v2-orb-rim { fill: var(--v2-ink-solid); stroke: var(--v2-edge); stroke-width: 2; }
-.hud-v2-orb-glass { fill: #14110d; }
-.hud-v2-orb-liquid { fill: #b8893d; opacity: 1; }
-.hud-v2-orb-ring { fill: none; stroke: var(--v2-gold); stroke-width: 1.5; }
-.hud-v2-orb-empty .hud-v2-orb-rim { stroke: var(--v2-red); stroke-width: 3; }
-.hud-v2-orb-text { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-shadow: 0 1px 3px #000; }
-.hud-v2-orb-label { font-family: var(--v2-display); font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: var(--v2-gold); }
-.hud-v2-orb-value { font-family: var(--v2-mono); font-size: 26px; font-weight: 700; line-height: 1.1; }
-.hud-v2-orb-cap { font-family: var(--v2-mono); font-size: 12px; }
-.hud-v2-orb-cap-short { display: none; }
-.hud-v2-orb-refill { margin-top: 4px; font-family: var(--v2-mono); font-size: 11px; color: #f3e6c4; }
-/* Muster flags refilling from the pool: amber line under the batch, and an amber rim arc for what flags hold. */
-.hud-v2-orb-drain { margin-top: 2px; font-family: var(--v2-mono); font-size: 10px; color: #f0a447; }
-.hud-v2-orb-flag-arc { fill: none; stroke: #f0a447; stroke-width: 5; stroke-linecap: round; opacity: 0.85; }
-.hud-v2-orb-flag-arc-draining { animation: hud-v2-orb-flag-drain 1.6s ease-in-out infinite; }
-@keyframes hud-v2-orb-flag-drain { 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .hud-v2-orb-flag-arc-draining { animation: none; } }
-
-/* A pressurised fluid globe: contained rolling liquid, internal bubbles, and small escaping droplets. */
-.hud-v2-orb svg { overflow: visible; }
-.hud-v2-orb-overflow { fill: #b8893d; pointer-events: none; }
-.hud-v2-orb-surface { animation: hud-v2-orb-surface-roll 3.6s ease-in-out infinite; }
-.hud-v2-orb-surface path { fill: none; stroke: #fff; stroke-width: 2; opacity: 0.2; }
-.hud-v2-orb-surface path + path { stroke-width: 1; opacity: 0.12; }
-.hud-v2-orb-bubble { animation: hud-v2-orb-bubble-rise 3.2s ease-out infinite; }
-.hud-v2-orb-bubble > circle { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
-.hud-v2-orb-bubble .hud-v2-orb-bubble-glint { fill: #fff; stroke: none; opacity: 0.65; }
-.hud-v2-orb-escaped-bubble { stroke: rgba(255, 255, 255, 0.5); stroke-width: 0.8; animation: hud-v2-orb-escape 3.4s ease-out infinite; }
-@keyframes hud-v2-orb-bubble-rise {
-  0% { transform: translateY(12px); opacity: 0; }
-  20% { opacity: 0.9; }
-  75% { opacity: 0.7; }
-  100% { transform: translateY(-30px); opacity: 0; }
-}
-@keyframes hud-v2-orb-escape {
-  0% { transform: translateY(2px); opacity: 0; }
-  25% { opacity: 0.8; }
-  100% { transform: translateY(-14px); opacity: 0; }
-}
-@keyframes hud-v2-orb-surface-roll {
-  0%, 100% { transform: translate(-2px, 1px); }
-  50% { transform: translate(2px, -2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hud-v2-orb-bubble, .hud-v2-orb-surface, .hud-v2-orb-escaped-bubble { animation: none; }
-}
 
 /* Match the minimap and its coordinate readout to the command panels. */
 body.hud-v2 #mini-map { border-radius: 0; border-color: var(--v2-edge); background: var(--v2-ink-solid); box-shadow: none; }

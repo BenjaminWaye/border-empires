@@ -1,0 +1,150 @@
+class_name HudDoneData
+extends RefCounted
+## What the manpower orb's action button offers (client-visit-done.ts,
+## client-visit-done-state.ts): up to three things the player can do right now
+## on their own land, danger first, and what came of this visit.
+
+const CAP := 3
+## The agenda's rows that are an action now; the rest say "wait" or repeat the manpower figure.
+const DOABLE := ["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
+
+
+## Rows {kind, title, sub, focus (tile index) | open (screen) | fix}. `needs` are OrdersTracker.needs rows,
+## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix. `builds`: also ask towns for a building to start
+## (slow: a town's whole build list), when the other checks leave room for a row.
+static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool) -> Array:
+	var player := session.player
+	var now := session.now_ms()
+	var width := session.world.width
+	var manpower := float(player.get("manpower", 0))
+	var each := float(player.get("settleManpowerCost", 20))
+	var out: Array = []
+	var attacked: Array = incoming.keys().filter(func(index: int) -> bool:
+		return float(incoming[index].get("resolvesAt", 0)) > now and String(session.tile(index).get("ownerId", "")) == session.self_id)
+	attacked.sort_custom(func(a: int, b: int) -> bool: return float(incoming[a]["resolvesAt"]) < float(incoming[b]["resolvesAt"]))
+	if not attacked.is_empty():
+		var first: int = attacked[0]
+		var who := String(incoming[first].get("attackerName", ""))
+		out.append({"kind": "attack", "title": "You are under attack" if attacked.size() == 1 else "%d of your tiles are under attack" % attacked.size(),
+			"sub": "%s at (%d, %d)" % [who if who != "" else "A rival", first % width, first / width], "focus": first})
+	for need: Array in needs:
+		if int(need[2]) >= 0:
+			out.append({"kind": "flag", "title": need[0], "sub": need[1], "focus": int(need[2])})
+	if not fix.is_empty():
+		out.append({"kind": "food", "title": "Short of FOOD", "sub": String(fix["label"]), "fix": fix})
+	for item: Dictionary in HudScreenChronicleAhead.agenda(session, rows, false):
+		if item["kind"] in DOABLE and (item["kind"] != "town_ungarrisoned" or manpower >= each):
+			out.append(item)
+	var garrison := _garrison(session, rows, manpower, each)
+	var room := out.size() + (0 if garrison.is_empty() else 1) < CAP
+	var idle := int(player.get("activeDevelopmentProcessCount", 0)) < int(player.get("developmentProcessLimit", 3)) \
+		and HudScreenBase.as_array(player.get("devQueue")).is_empty() and HudScreenBase.as_array(player.get("autoSettlementQueue")).is_empty()
+	if builds and room and idle and manpower >= each:
+		var target := BuildCatalogSlotTarget.find(session, rows)
+		if target.get("kind", "") == "build":
+			out.append({"kind": "build", "title": "Build at %s" % target["town"], "sub": "Open build plot", "focus": target["focus"]})
+	if not garrison.is_empty():
+		out.append(garrison)
+	return out.slice(0, CAP)
+
+
+## The town with most plots to garrison, and as many of them as the pool pays for.
+static func _garrison(session: LiveSession, rows: Array, manpower: float, each: float) -> Dictionary:
+	var state := BuildCatalogState.new(session)
+	var planned := HudScreenTownsData.garrisoning(session.player)
+	var best := {}
+	var most := 0
+	for row: Dictionary in rows:
+		var count := BuildCatalogSlotTarget.garrisonable_plots(state, int(row["index"]), planned).size()
+		if count > most:
+			most = count
+			best = row
+	var plots := most if each <= 0.0 else mini(most, int(manpower / each))
+	if plots < 1:
+		return {}
+	return {"kind": "garrison", "title": "Garrison a plot by %s" % best["name"] if plots == 1 else "Garrison %d plots by %s" % [plots, best["name"]],
+		"sub": "%s manpower" % HudScreenBase.num(plots * each), "focus": int(best["index"])}
+
+
+## doneFace: two or three words for the round button.
+static func face(row: Dictionary, width: int) -> Dictionary:
+	var title := String(row["title"])
+	var place := "(%d, %d)" % [int(row["focus"]) % width, int(row["focus"]) / width] if row.has("focus") else ""
+	var subject := title
+	for joint: String in [" is ", " are ", " can "]:
+		subject = subject.get_slice(joint, 0)
+	match String(row["kind"]):
+		"attack": return {"icon": "attack", "word": "Defend", "sub": place}
+		"flag": return {"icon": "flag", "word": "Flag", "sub": place}
+		"food": return {"icon": "food", "word": "Food", "sub": row["sub"]}
+		"build": return {"icon": "build", "word": "Build", "sub": title.trim_prefix("Build ")}
+		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
+		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
+		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
+		"town_upgrade": return {"icon": "upgrade", "word": "Upgrade", "sub": subject}
+	return {"icon": "garrison", "word": "Garrison", "sub": subject}
+
+
+## doneKey. A garrison goes by its place: its plot count follows the pool up and down.
+static func key(row: Dictionary) -> String:
+	return "%s|%s|%s" % [row["kind"], "" if row["kind"] == "garrison" else row["title"], row.get("focus", "")]
+
+
+## stillSeen: one that went away is new when it returns; once something has `started` there may be more to build or
+## garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+static func still_seen(seen: Dictionary, rows: Array, started: bool) -> Dictionary:
+	var current := rows.map(key)
+	var out := {}
+	for one: String in seen:
+		if one in current and not (started and (one.begins_with("build|") or one.begins_with("garrison|"))):
+			out[one] = true
+	return out
+
+
+## Only the building comes from the last slow check: its other rows may be done by now.
+static func with_build(rows: Array, slow: Array) -> Array:
+	var is_garrison := func(row: Dictionary) -> bool: return row["kind"] == "garrison"
+	var out := rows.filter(func(row: Dictionary) -> bool: return not is_garrison.call(row))
+	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] == "build"))
+	out.append_array(rows.filter(is_garrison))
+	return out.slice(0, CAP)
+
+
+## What the player's muster flags hold, and draw from the pool a minute (client-muster-drain.ts).
+static func flag_totals(orders: OrdersState, manpower: float) -> Vector2:
+	var staged := 0.0
+	var drain := 0.0
+	for index: int in orders.own_flags():
+		var muster: Dictionary = orders.flags[index]
+		var amount := float(muster.get("amount", 0))
+		staged += maxf(0.0, amount)
+		if manpower > 0.0 and amount < float(orders.flag_cap(int(muster.get("capLevel", 0)))) - 0.5:
+			drain += maxf(0.0, float(muster.get("ratePerMin", 0)))
+	return Vector2(staged, drain)
+
+
+static func _plural(count: int, one: String) -> String:
+	return "%s %s%s" % [HudScreenBase.num(count), one, "" if count == 1 else "s"]
+
+
+## visitResults: "+12 tiles", "3 built" from the activity cards since the visit began.
+static func results(cards: Array, since: float) -> Array:
+	var tally := {}
+	for card: Variant in cards:
+		if not (card is Dictionary) or float(card.get("occurredAt", 0)) < since:
+			continue
+		var kind := String(card.get("kind", ""))
+		if kind == "TERRITORY_FLIP_GROUP":
+			var way := String(card.get("direction", ""))
+			tally[way] = int(tally.get(way, 0)) + int(card.get("tileCount", 0))
+		else:
+			tally[kind] = int(tally.get(kind, 0)) + 1
+	var out: Array = []
+	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
+		if int(tally.get(entry[0], 0)) > 0:
+			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
+	if tally.has("BUILDING_COMPLETED"):
+		out.append("%s built" % HudScreenBase.num(tally["BUILDING_COMPLETED"]))
+	if tally.has("WAYSTATION_ACTIVATED"):
+		out.append(_plural(tally["WAYSTATION_ACTIVATED"], "waystation"))
+	return out

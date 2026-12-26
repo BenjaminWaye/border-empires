@@ -67,7 +67,7 @@ func _on_host_visibility() -> void:
 
 
 ## Where the panel sits: top 128px, right 12px, 430px wide, bottom
-## max(16, min(236, 100vh - 648)); a phone's sheet spans the width from under
+## max(16, min(252, 100vh - 648)); a phone's sheet spans the width from under
 ## the bar (`--v2c-top`) to the tab bar (`--v2c-bottom`).
 static func area(view: Vector2, phone: bool, hud: Hud) -> Rect2:
 	if phone:
@@ -75,7 +75,7 @@ static func area(view: Vector2, phone: bool, hud: Hud) -> Rect2:
 		var bottom := hud.nav_inset() if hud != null else 58.0
 		return Rect2(0, top, view.x, view.y - top - bottom)
 	var width := minf(430.0, view.x - 20.0)
-	var low := maxf(16.0, minf(236.0, view.y - 648.0))
+	var low := maxf(16.0, minf(252.0, view.y - 648.0))
 	return Rect2(view.x - 12.0 - width, 128.0, width, view.y - 128.0 - low)
 
 

@@ -208,10 +208,10 @@ body.hud-v2-compact #scout-drone-pill {
 }
 
 /* In flight the pill sits right of the search lens (44px at 10px in, then an 8px gap), which stays usable,
-   and stops 8px short of the manpower gauge (84px at 8px in) (client-scout-drone-dock-layout.test.ts). */
+   and stops 8px short of the manpower gauge (92px at 8px in) (client-scout-drone-dock-layout.test.ts). */
 body.hud-v2-compact #scout-drone-pill:not(.is-offer) {
   left: calc(var(--v2c-safe-left) + 62px);
-  max-width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 162px);
+  max-width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 170px);
 }
 
 /* The offer is a nudge, not news: tips and cards (z-index 30 and up) sit over it. */
@@ -222,9 +222,9 @@ body.hud-v2-compact #scout-drone-pill.is-offer {
   bottom: calc(var(--v2c-bottom) + 66px);
 }
 
-/* Above the manpower gauge (84px + 8px inset), never over it: its outline showed behind the card. */
+/* Above the manpower gauge (92px + 8px inset), never over it: its outline showed behind the card. */
 body.hud-v2-compact #scout-report-card {
-  bottom: calc(var(--v2c-bottom) + 102px);
+  bottom: calc(var(--v2c-bottom) + 108px);
   left: calc(var(--v2c-safe-left) + 12px);
   right: calc(var(--v2c-safe-right) + 12px);
   transform: none;

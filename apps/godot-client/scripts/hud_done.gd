@@ -1,0 +1,314 @@
+class_name HudDone
+extends Control
+## Runs the manpower orb's action button (client-hud-v2-done.ts,
+## client-hud-v2-done-runtime.ts): the next thing to do, one at a time, then
+## "I'm done". Pressing it changes nothing in the game. A suggestion goes to
+## its place; "I'm done" lists what is left, or signs the visit off.
+
+const K := preload("res://scripts/hud_screen_town_kit.gd")
+const CHECK_MS := 5000
+## With the sheet closed, towns are asked for a building to start less often still.
+const BUILD_CHECK_MS := 30000
+const AHEAD_CAP := 3
+const GO := {"Towns": "Towns", "Manifest": "Manifest", "AFC": "AFC"}
+
+var game: LiveGame
+var face := HudDoneFace.new()
+var sheet := PanelContainer.new()
+## "" closed, "todo" the suggestions, "off" the sign-off.
+var showing := ""
+var _anyway := false
+## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
+var _seen := {}
+## Buildings and garrisons under way at the last look.
+var _last_busy := -1
+var _rows: Array = []
+var _build_rows: Array = []
+var _checked := -CHECK_MS
+var _builds_checked := -BUILD_CHECK_MS
+var _timeline: Variant = null
+var _shown_key := ""
+
+
+static func attach(live: LiveGame) -> HudDone:
+	var done := HudDone.new()
+	done.game = live
+	done.name = "HudDone"
+	live.host.hud.add_child(done)
+	live.host.hud.blockers.append(done.sheet)
+	return done
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	sheet.visible = false
+	sheet.z_index = 70  # over Explore and the other raised buttons at the foot of the screen
+	_hud()._orb.add_child(face)
+	add_child(sheet)
+	face.pressed.connect(_press_face)
+	game.session.raw.connect(func(type: String, body: Dictionary) -> void:
+		if type == "PERSONAL_ACTIVITY_TIMELINE" and body.get("timeline") is Dictionary:
+			_timeline = body["timeline"]
+			_shown_key = "")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if showing != "" and event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func close() -> void:
+	showing = ""
+	_anyway = false
+	sheet.visible = false
+	_hud()._orb.modulate.a = 1.0
+
+
+func _hud() -> Hud:
+	return game.host.hud as Hud
+
+
+## A screen, the tile panel or no orb on show: the sheet steps aside.
+func _covered() -> bool:
+	return (game.screens != null and bool(game.screens.call("is_open"))) or _hud()._tile.visible or not _hud()._orb.is_visible_in_tree()
+
+
+func _process(_delta: float) -> void:
+	var orb := _hud()._orb
+	face.visible = game.session.self_id != ""
+	if (not face.visible or not orb.is_visible_in_tree()) and showing == "":
+		return
+	if showing != "" and _covered():
+		close()
+		return
+	face.fit(orb)
+	_check()
+	var next := _next()
+	var lit := _rows.is_empty() and not _hud()._pending()
+	face.show_state({} if next.is_empty() else HudDoneData.face(next, game.session.world.width), lit, "I'm done" if next.is_empty() else String(next["title"]))
+	orb.set_mood("attack" if next.get("kind", "") == "attack" else ("lit" if lit else ""))
+	if showing != "":
+		if showing == "todo" and _rows.is_empty():
+			_sign_off()
+		elif showing == "off" and not _anyway and not _rows.is_empty():
+			showing = "todo"
+		_render()
+
+
+func _next() -> Dictionary:
+	if showing == "":
+		for row: Dictionary in _rows:
+			if not _seen.has(HudDoneData.key(row)):
+				return row
+	return {}
+
+
+func _forget_seen() -> void:
+	var busy := int(game.session.player.get("activeDevelopmentProcessCount", 0))
+	_seen = HudDoneData.still_seen(_seen, _rows, _last_busy >= 0 and busy > _last_busy)
+	_last_busy = busy
+
+
+func _press_face() -> void:
+	var next := _next()
+	if next.is_empty():
+		_press()
+		return
+	_go(next)
+
+
+## The Manpower panel's "I'm done": the same sheet, whatever is still offered.
+func open_sheet() -> void:
+	if showing == "":
+		_press()
+
+
+func _check() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _checked < CHECK_MS:
+		return
+	_checked = now
+	_shown_key = ""
+	var session := game.session
+	var towns := HudScreenTownsData.rows(session)
+	var needs: Array = game.orders.tracker.needs()
+	var fix: Dictionary = game.orders.tracker.rows.food().get("fix", {})
+	var incoming: Dictionary = game.orders.state.incoming
+	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
+	_hud()._orb.set_flags(flags.x, flags.y)
+	if showing != "":
+		_builds_checked = now
+		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
+		_rows = _build_rows
+	else:
+		var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
+		# The slow town check waits until the player has been through everything else.
+		if now - _builds_checked >= BUILD_CHECK_MS and cheap.all(func(row: Dictionary) -> bool: return _seen.has(HudDoneData.key(row))):
+			_builds_checked = now
+			_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
+		_rows = HudDoneData.with_build(cheap, _build_rows)
+	if not _hud()._pending():
+		_forget_seen()
+
+
+func _press() -> void:
+	if showing != "":
+		close()
+		return
+	if game.screens != null and bool(game.screens.call("is_open")):
+		game.screens.call("close")  # one thing at a time over the map
+	_hud().hide_tile()
+	_hud()._tile.visible = false
+	showing = "todo"
+	_checked = -CHECK_MS
+	move_to_front()  # presses too
+	_hud()._orb.modulate.a = 0.0 if _hud()._orb.compact else 1.0  # a short sheet would leave its top showing
+
+
+func _sign_off() -> void:
+	showing = "off"
+	_shown_key = ""
+	game.session.send("REQUEST_PERSONAL_ACTIVITY")
+
+
+func _go(item: Dictionary) -> void:
+	_seen[HudDoneData.key(item)] = true
+	close()
+	if item.has("open"):
+		game.open_screen(String(item["open"]))
+		return
+	var fix: Dictionary = item.get("fix", {})
+	var at := int(fix["index"]) if not fix.is_empty() else int(item["focus"])
+	var width := game.session.world.width
+	game.fly_to(at)
+	var run: Callable = fix.get("run", Callable())
+	if run.is_valid():
+		run.call()
+		return
+	game.host._select_tile(Vector2i(at % width, at / width))
+
+
+func _render() -> void:
+	var view := get_viewport_rect().size
+	var key := "%s|%s|%d" % [showing, view, int(game.session.player.get("manpower", 0))]
+	if key != _shown_key:
+		_shown_key = key
+		for child in sheet.get_children():
+			sheet.remove_child(child)
+			child.queue_free()
+		sheet.add_child(_body())
+	var phone := view.x <= Hud.PHONE_WIDTH
+	var wide := view.x if phone else 340.0
+	var style := HudKit.box(HudKit.INK_SOLID, HudKit.EDGE, 0, 14 if phone else 0)
+	style.content_margin_top = 12
+	style.content_margin_bottom = 14
+	if phone:
+		style.set_border_width_all(0)
+		style.border_width_top = 1
+		style.corner_radius_bottom_left = 0
+		style.corner_radius_bottom_right = 0
+	sheet.add_theme_stylebox_override("panel", style)
+	sheet.visible = true
+	sheet.size = Vector2(wide, 0.0)
+	sheet.reset_size()
+	sheet.size.x = wide
+	sheet.position = Vector2(0.0, view.y - _hud().nav_inset() - sheet.size.y) if phone else Vector2(view.x - 16.0 - wide, view.y - 188.0 - sheet.size.y)
+
+
+func _body() -> Control:
+	var column := HudKit.column(0)
+	if showing == "todo":
+		column.add_child(_head("Before you go"))
+		column.add_child(_line("%s manpower left" % HudScreenBase.num(float(game.session.player.get("manpower", 0))), HudKit.TEXT))
+		for item: Dictionary in _rows:
+			column.add_child(_row(item))
+		var anyway := K.label_button("I'm done anyway", HudKit.title_font, 14, HudKit.GOLD_HI, HudKit.CHIP, HudKit.GOLD, HudKit.GOLD_HI)
+		anyway.custom_minimum_size.y = 44
+		anyway.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		anyway.pressed.connect(func() -> void:
+			_anyway = true
+			_sign_off())
+		column.add_child(K.pad(anyway, [12, 14, 0, 14]))
+		return column
+	var forecast := HudScreenChronicleAhead.forecast(game.session, HudScreenTownsData.rows(game.session), game)
+	var back := float(forecast["return_in"])
+	column.add_child(_head("See you in %s" % HudScreenChronicleAhead.format_ahead(back) if back >= 0.0 else "See you soon"))
+	if back >= 0.0:
+		column.add_child(_line("When %s" % forecast["reason"], HudKit.TEXT))
+	if _timeline is Dictionary:
+		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.visit_started())
+		if not done.is_empty():
+			column.add_child(_title("This visit"))
+			column.add_child(_line(" · ".join(done), HudKit.TEXT))
+	var items: Array = forecast["items"]
+	if not items.is_empty():
+		column.add_child(_title("While you are away"))
+		for item: Dictionary in items.slice(0, AHEAD_CAP):
+			column.add_child(_line("•  " + String(item["text"]), HudKit.TEXT, 6))
+		if items.size() > AHEAD_CAP:
+			var more := K.label_button("+%d more ›" % (items.size() - AHEAD_CAP), HudKit.body_font, 13, HudKit.GOLD_HI, Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
+			more.custom_minimum_size.y = 44
+			more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			more.pressed.connect(_open_ahead)
+			column.add_child(K.pad(more, [0, 14, 0, 14]))
+	var left := int(game.session.player.get("manpower", 0))
+	if left > 0:
+		column.add_child(_line("%s manpower unspent" % HudScreenBase.num(left), HudKit.TAN, 0))
+	return column
+
+
+func _open_ahead() -> void:
+	close()
+	game.open_screen("Chronicle")
+	var chronicle: Variant = game.screens.get("_current")
+	if chronicle is HudScreenChronicle:
+		chronicle.call("_pick_tab", "ahead")
+
+
+func _head(words: String) -> Control:
+	var row := HudKit.row(10)
+	var title := K.text(words, HudKit.title_font, 17, HudKit.GOLD_HI)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	var shut := K.label_button("✕", HudKit.sans_font(), 14, HudKit.TAN, Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
+	shut.custom_minimum_size = Vector2(44, 44)
+	shut.pressed.connect(close)
+	row.add_child(shut)
+	return K.pad(row, [0, 4, 0, 14])
+
+
+func _title(words: String) -> Control:
+	return K.pad(K.text(words, HudKit.title_font, 12, HudKit.GOLD), [2, 14, 4, 14])
+
+
+func _line(words: String, tint: Color, below := 10) -> Control:
+	return K.pad(K.text(words, HudKit.body_regular_font, 14, tint, true), [0, 14, below, 14])
+
+
+func _row(item: Dictionary) -> Control:
+	var button := K.button(HudKit.CHIP, HudKit.LINE, HudKit.GOLD)
+	button.custom_minimum_size.y = 52
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line := HudKit.row(10)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 14
+	line.offset_right = -14
+	var words := HudKit.column(2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for entry: Array in [[item["title"], HudKit.body_font, 14, HudKit.RED_HI if item["kind"] == "attack" else HudKit.TEXT], [item["sub"], HudKit.body_regular_font, 12, HudKit.TAN]]:
+		var label := K.text(String(entry[0]), entry[1], entry[2], entry[3])
+		label.clip_text = true
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		words.add_child(label)
+	line.add_child(words)
+	var go := "Fix" if item.has("fix") else ("Show" if item.has("focus") else String(GO.get(String(item.get("open", "")), "Open")))
+	line.add_child(K.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI))
+	button.add_child(line)
+	button.pressed.connect(_go.bind(item))
+	return button

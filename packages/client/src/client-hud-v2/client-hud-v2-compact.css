@@ -181,17 +181,7 @@ body.hud-v2-compact .hud-v2-lens-menu { left: 0; top: auto; bottom: calc(var(--v
 body.hud-v2-compact .hud-v2-lens-item { min-height: var(--v2c-touch); }
 
 body.hud-v2-compact .hud-v2-orb-slot { right: calc(var(--v2c-safe-right) + 8px); bottom: calc(var(--v2c-bottom) + 8px); }
-body.hud-v2-compact .hud-v2-orb { width: 84px; height: 84px; }
-body.hud-v2-compact .hud-v2-orb-label,
-body.hud-v2-compact .hud-v2-orb-refill { display: none; }
-/* Full / over cap stays visible inside the fixed 84px orb (no countdown exists in that state). */
-body.hud-v2-compact .hud-v2-orb-refill.hud-v2-orb-refill-state { display: block; margin-top: 1px; font-size: 9px; letter-spacing: -0.03em; }
-/* The flag drain stays visible on phones, smaller. */
-body.hud-v2-compact .hud-v2-orb-drain { margin-top: 0; font-size: 8px; }
-body.hud-v2-compact .hud-v2-orb-value { font-size: 18px; }
-body.hud-v2-compact .hud-v2-orb-cap { font-size: 10px; }
-body.hud-v2-compact .hud-v2-orb-cap-long { display: none; }
-body.hud-v2-compact .hud-v2-orb-cap-short { display: inline; }
+body.hud-v2-compact .hud-v2-orb { width: 92px; height: 92px; }
 
 /* The tutorial guide (a layer above the whole HUD) moves under the top bar, clear of the bottom sheets, and steps
    aside while a full screen is open. */
@@ -297,7 +287,7 @@ body.hud-v2-compact .v2c-treasury-rows .hud-v2-gear::after { content: " Settings
    Lifted clear of the tab bar (z-index 45) and the manpower orb above it; under the tab bar the
    Confirm button was unreachable, so a placement could never be committed on a phone. */
 body.hud-v2-compact #placement-overlay {
-  bottom: calc(var(--v2c-bottom) + 100px); z-index: 48; box-sizing: border-box;
+  bottom: calc(var(--v2c-bottom) + 108px); z-index: 48; box-sizing: border-box;
   width: calc(100vw - var(--v2c-safe-left) - var(--v2c-safe-right) - 24px);
 }
 body.hud-v2-compact #placement-label { white-space: normal; text-align: center; flex: 1 1 100%; }

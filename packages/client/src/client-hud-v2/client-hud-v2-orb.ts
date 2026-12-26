@@ -1,9 +1,11 @@
-// Bottom-right manpower orb for the new HUD. The fill is the pool, in your empire colour; the line
-// under the number is the next batch: its size and when it lands. While muster flags refill from the pool, a
-// "−N/min → flags" line and an amber arc on the rim (manpower staged in flags) show where it is going
-// (owner request 2026-11-27). Clicking opens the manpower panel.
+// Bottom-right manpower orb for the new HUD. Manpower is a meter round the edge, in your empire colour, with a fainter
+// stretch for the next batch; a plate at its foot has the figure and, on desktop, the next batch's size and time. The
+// middle is open: the action button behind it (client-hud-v2-done.ts) says what to do next (owner 2026-12-26). While
+// muster flags refill from the pool, "−N/min → flags" on the plate and an amber arc on the rim (manpower staged in
+// flags) show where it is going (owner request 2026-11-27). The ring and plate open the manpower panel.
 
 import type { ClientState } from "../client-state/client-state.js";
+import "./client-hud-v2-orb.css";
 import { MANPOWER_HINT } from "./client-hud-v2-hints.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { flagDrainLabel, flagDrainPerMin, flagStagedTotal } from "../client-muster-drain/client-muster-drain.js";
@@ -42,43 +44,20 @@ const hexLuminance = (color: string): number | undefined => {
 };
 
 /**
- * The liquid is your empire's colour, shaded so the level shows against the dark glass and the white numbers stay
- * readable: near-black colours are lifted, pale ones darkened harder, the rest darkened a quarter. Unknown colours keep the gold.
+ * The meter is your empire's colour, lifted with white when dark so it shows against the dark track. Unknown colours
+ * keep the gold.
  */
-export const orbLiquidStyle = (color: string | undefined): string => {
+export const orbMeterStyle = (color: string | undefined): string => {
   const c = color?.trim();
   if (!c || !SAFE_COLOR.test(c)) return "";
   const lum = hexLuminance(c);
-  const mix = lum !== undefined && lum < 0.04 ? `${c} 55%, #fff` : lum !== undefined && lum > 0.4 ? `${c} 55%, #000` : `${c} 75%, #000`;
-  return ` style="fill: color-mix(in srgb, ${mix})"`;
+  const mix = lum === undefined || lum >= 0.2 ? c : `color-mix(in srgb, ${c} ${lum < 0.04 ? 50 : 72}%, #fff)`;
+  return ` style="stroke: ${mix}"`;
 };
 
 /** Fill fraction, clamped to 0..1 so overflow manpower never draws outside the orb. */
 export const orbFill = (manpower: number, cap: number): number =>
   manpower <= 0 ? 0 : cap > 0 ? Math.min(1, manpower / cap) : 1;
-
-/** Share of the held pool beyond capacity; controls the bubbling intensity. */
-export const orbOverflowFraction = (manpower: number, cap: number): number =>
-  manpower > 0 && manpower > cap ? Math.min(1, (manpower - Math.max(0, cap)) / manpower) : 0;
-
-const OVERFLOW_BUBBLES = [
-  { x: 39, y: 92, r: 3, delay: -0.4 },
-  { x: 139, y: 110, r: 3.5, delay: -1.6 },
-  { x: 63, y: 48, r: 2, delay: -0.9 },
-  { x: 121, y: 55, r: 2.5, delay: -2.2 },
-  { x: 46, y: 136, r: 2.5, delay: -1.2 },
-  { x: 130, y: 142, r: 2, delay: -0.2 }
-];
-
-const orbOverflowHtml = (input: OrbInput): string => {
-  const fraction = orbOverflowFraction(input.manpower, input.manpowerCap);
-  if (fraction === 0) return "";
-  const bubbles = OVERFLOW_BUBBLES.slice(0, 2 + Math.ceil(fraction * 4)).map(b =>
-    `<g class="hud-v2-orb-bubble" style="animation-delay:${b.delay}s"><circle cx="${b.x}" cy="${b.y}" r="${b.r}"/><circle class="hud-v2-orb-bubble-glint" cx="${b.x - 0.8}" cy="${b.y - 0.9}" r="0.7"/></g>`
-  ).join("");
-  const escaping = `<circle class="hud-v2-orb-escaped-bubble" cx="52" cy="20" r="2.5"/><circle class="hud-v2-orb-escaped-bubble" cx="128" cy="17" r="2" style="animation-delay:-1.3s"/>`;
-  return `<g class="hud-v2-orb-overflow"${orbLiquidStyle(input.color)}><g clip-path="url(#hud-v2-orb-clip)"><g class="hud-v2-orb-surface"><path d="M23 48 C48 25 76 54 100 38 S137 38 157 53"/><path d="M28 57 C55 42 82 62 111 48 S139 50 152 60"/></g>${bubbles}</g>${escaping}</g>`;
-};
 
 /** Next batch as it lands in the pool (never more than the room left under the cap), or undefined when unknown or empty. */
 export const orbBatchAmount = (input: OrbInput): number | undefined => {
@@ -121,7 +100,7 @@ export const formatReserveShort = (amount: number): string => {
 };
 
 /**
- * `state`: full / bonus, the one line phones keep inside the orb (no countdown to show there). Above capacity reads
+ * `state`: full / bonus, where there is no countdown to show. Above capacity reads
  * "+870 bonus", not "over cap": the landing bonus and Waystation grants are paid above it on purpose, and
  * "over cap" read like a penalty (first-15 playtest 2026-11-28); "reserve" read wrong too (owner 2026-11-30).
  */
@@ -132,7 +111,7 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
   if (input.manpower > input.manpowerCap) {
     const amount = Math.floor(input.manpower - input.manpowerCap);
     const reserve = amount.toLocaleString("en-US");
-    // Short form in the orb ("+2.6k bonus"): the full "+2,637" ran past the 84px phone orb's rim.
+    // Short form on the plate ("+2.6k bonus").
     // The screen-reader label keeps the exact amount.
     return { text: `+${formatReserveShort(amount)} bonus`, label: `, ${reserve} bonus above capacity: refill resumes below ${Math.floor(input.manpowerCap).toLocaleString("en-US")}`, state: true };
   }
@@ -146,46 +125,50 @@ const orbRefillLine = (input: OrbInput): { text: string; label: string; state?: 
   return { text: `+${amount} in ${eta}`, label: `, next batch +${amount} in ${eta}` };
 };
 
+/** The meter runs clockwise from lower left to lower right; the plate sits in the gap at the foot. */
+const METER_FROM = -135;
+const METER_SPAN = 270;
+const METER_R = 77;
+
+const onCircle = (r: number, deg: number): string => {
+  const a = (deg * Math.PI) / 180;
+  return `${(90 + r * Math.sin(a)).toFixed(1)} ${(90 - r * Math.cos(a)).toFixed(1)}`;
+};
+
+/** An arc over `share` (0..1) of the meter's sweep at radius `r`. */
+export const orbArcPath = (r: number, share: number): string => {
+  const span = METER_SPAN * Math.min(1, Math.max(0, share));
+  return `M${onCircle(r, METER_FROM)} A${r} ${r} 0 ${span > 180 ? 1 : 0} 1 ${onCircle(r, METER_FROM + span)}`;
+};
+
 /** Rim arc for manpower staged in flags, as a share of the manpower cap; "" when none is staged. */
 export const orbFlagArcHtml = (input: Pick<OrbInput, "flagStaged" | "manpowerCap" | "flagDrainPerMin">): string => {
   const staged = input.flagStaged ?? 0;
   if (!(staged >= 1) || !(input.manpowerCap > 0)) return "";
-  const circumference = 2 * Math.PI * 80;
-  const length = Math.max(2, Math.min(1, staged / input.manpowerCap) * circumference);
   const draining = (input.flagDrainPerMin ?? 0) >= 0.5 ? " hud-v2-orb-flag-arc-draining" : "";
-  return `<circle cx="90" cy="90" r="80" class="hud-v2-orb-flag-arc${draining}" stroke-dasharray="${length.toFixed(1)} ${circumference.toFixed(1)}" transform="rotate(-90 90 90)"/>`;
+  return `<path d="${orbArcPath(86.5, Math.max(0.01, staged / input.manpowerCap))}" class="hud-v2-orb-flag-arc${draining}"/>`;
 };
 
 export const orbHtml = (input: OrbInput): string => {
   const fill = orbFill(input.manpower, input.manpowerCap);
-  const level = Math.round(170 - fill * 150);
-  // Once full, cover the entire clipped glass instead of leaving the wave below its top edge.
-  const liquidPath = fill === 1 ? "M0 0 H180 V180 H0 Z"
-    : `M0 ${level} C 45 ${level - 8}, 70 ${level + 8}, 90 ${level} S 140 ${level - 8}, 180 ${level} V 180 H 0 Z`;
   const line = orbRefillLine(input);
   const refill = line.text ? `<span class="hud-v2-orb-refill${line.state ? " hud-v2-orb-refill-state" : ""}">${line.text}</span>` : "";
   const overCapacity = input.manpower > input.manpowerCap;
-  const overflow = orbOverflowHtml(input);
-  // Phones show "Cap": "Capacity 10,000" ran ~90px wide in the 84px orb (UI review 2026-12-03). The button's
-  // aria-label carries the full figure, so the visible words are display-only.
-  const capPrefix = overCapacity
-    ? `<span class="hud-v2-orb-cap-long">Capacity </span><span class="hud-v2-orb-cap-short">Cap </span>`
-    : "/ ";
+  const batch = orbBatchAmount(input);
+  const next = batch !== undefined ? orbFill(input.manpower + batch, input.manpowerCap) : fill;
+  const meter = orbMeterStyle(input.color);
   const drain = flagDrainLabel(input.flagDrainPerMin ?? 0);
   const drainHtml = drain ? `<span class="hud-v2-orb-drain">${drain}</span>` : "";
   const staged = Math.floor(input.flagStaged ?? 0);
   const flagsLabel = drain ? `, ${drain.replace("→", "to")}` : staged > 0 ? `, ${staged} in flags` : "";
   const label = `Manpower ${Math.floor(input.manpower)} of ${Math.floor(input.manpowerCap)}${line.label}${flagsLabel}`;
-  return `<button type="button" class="hud-v2-orb${fill <= 0.02 ? " hud-v2-orb-empty" : ""}" data-hud-v2-open="manpower"${hudExplainAttr(overCapacity ? "reserve" : "manpower")} aria-label="${label}" title="${label}. ${MANPOWER_HINT}">
+  const arc = (cls: string, share: number): string => `<path class="hud-v2-orb-meter ${cls}"${meter} d="${orbArcPath(METER_R, share)}"/>`;
+  return `<button type="button" class="hud-v2-orb${fill <= 0.02 ? " hud-v2-orb-empty" : ""}${drain ? " hud-v2-orb-draining" : ""}" data-hud-v2-open="manpower"${hudExplainAttr(overCapacity ? "reserve" : "manpower")} aria-label="${label}" title="${label}. ${MANPOWER_HINT}">
     <svg viewBox="0 0 180 180" aria-hidden="true">
-      <defs>
-        <clipPath id="hud-v2-orb-clip"><circle cx="90" cy="90" r="74"/></clipPath>
-      </defs>
-      <circle cx="90" cy="90" r="86" class="hud-v2-orb-rim"/>
-      <circle cx="90" cy="90" r="74" class="hud-v2-orb-glass"/>
-      <g clip-path="url(#hud-v2-orb-clip)"><path class="hud-v2-orb-liquid"${orbLiquidStyle(input.color)} d="${liquidPath}"/></g>
-      <circle cx="90" cy="90" r="74" class="hud-v2-orb-ring"/>${orbFlagArcHtml(input)}${overflow}
+      <circle cx="90" cy="90" r="77" class="hud-v2-orb-frame"/>
+      <circle cx="90" cy="90" r="88.5" class="hud-v2-orb-rim"/>
+      <path class="hud-v2-orb-track" d="${orbArcPath(METER_R, 1)}"/>${next > fill ? arc("hud-v2-orb-meter-next", next) : ""}${fill > 0 ? arc("hud-v2-orb-meter-now", fill) : ""}${orbFlagArcHtml(input)}
     </svg>
-    <span class="hud-v2-orb-text"><span class="hud-v2-orb-label">Manpower</span><span class="hud-v2-orb-value">${Math.floor(input.manpower).toLocaleString("en-US")}</span><span class="hud-v2-orb-cap">${capPrefix}${Math.floor(input.manpowerCap).toLocaleString("en-US")}</span>${refill}${drainHtml}</span>
+    <span class="hud-v2-orb-plate"><span class="hud-v2-orb-figure"><span class="hud-v2-orb-value">${Math.floor(input.manpower).toLocaleString("en-US")}</span><span class="hud-v2-orb-cap">/${Math.floor(input.manpowerCap).toLocaleString("en-US")}</span></span>${drainHtml || refill}</span>
   </button>`;
 };

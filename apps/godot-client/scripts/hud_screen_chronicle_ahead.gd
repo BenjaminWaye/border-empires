@@ -63,7 +63,8 @@ static func _town_item(kind: String, towns: Array, title: String, sub: String, m
 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}, most urgent first.
-static func agenda(session: LiveSession, rows: Array) -> Array:
+## `slots_row`: also look for somewhere to use a free development slot (slow: it reads towns' build lists).
+static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Array:
 	var player := session.player
 	var now := session.now_ms()
 	var current := float(player.get("manpower", 0))
@@ -130,7 +131,7 @@ static func agenda(session: LiveSession, rows: Array) -> Array:
 	var limit := int(player.get("developmentProcessLimit", 3))
 	var busy := mini(int(player.get("activeDevelopmentProcessCount", 0)), limit)
 	var queued := _list(player.get("devQueue")).size() + _list(player.get("autoSettlementQueue")).size()
-	if limit - busy > 0 and queued == 0 and current >= float(player.get("settleManpowerCost", 20)):
+	if slots_row and limit - busy > 0 and queued == 0 and current >= float(player.get("settleManpowerCost", 20)):
 		var free := limit - busy
 		# Only with somewhere to use a slot, and the row goes there.
 		var target := BuildCatalogSlotTarget.find(session, rows)

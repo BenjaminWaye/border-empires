@@ -1,0 +1,63 @@
+/* The manpower orb's action button (client-hud-v2-done.ts), filling the middle of the ring from behind it, and the sheet
+   its "I'm done" opens. */
+.hud-v2-face {
+  position: absolute; left: 50%; top: 50%; z-index: -1; transform: translate(-50%, -50%); width: 120px; height: 120px; padding: 0 12px 14px; border: 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff3d6; pointer-events: auto;
+  background: radial-gradient(circle at 40% 28%, #54411f, #1c150c 78%);
+}
+.hud-v2-face:hover { filter: brightness(1.2); }
+.hud-v2-face:active { filter: brightness(0.85); }
+.hud-v2-face:focus-visible { outline: 3px solid var(--v2-gold-hi); outline-offset: -4px; }
+.hud-v2-face-icon { flex: none; width: 34px; height: 34px; fill: none; stroke: #ffe9b0; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hud-v2-face-word { font-family: var(--v2-display); font-size: 14px; font-weight: 700; line-height: 1.15; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.hud-v2-face-sub { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.2; color: #e6d8b4; }
+.hud-v2-face-attack { background: radial-gradient(circle at 40% 28%, #b8402f, #3d110c 80%); }
+.hud-v2-orb-slot:has(.hud-v2-face-attack) .hud-v2-orb-rim { stroke: var(--v2-red-hi); filter: drop-shadow(0 0 6px #ff4a3d); }
+.hud-v2-face-done { padding-bottom: 10px; }
+.hud-v2-face-done .hud-v2-face-word { font-size: 18px; color: var(--v2-gold-hi); }
+/* Nothing left to do: the whole button is the lamp. */
+.hud-v2-face-lit { background: radial-gradient(circle at 40% 28%, #fff6cf, #ffd467 45%, #c98422); }
+.hud-v2-face-lit .hud-v2-face-word { color: #3a2506; text-shadow: none; }
+.hud-v2-orb-slot:has(.hud-v2-face-lit) .hud-v2-orb-rim { stroke: #ffe08a; stroke-width: 3; animation: hud-v2-done-glow 2.8s ease-in-out infinite; }
+@keyframes hud-v2-done-glow { 0%, 100% { filter: drop-shadow(0 0 4px #ffc85a); } 50% { filter: drop-shadow(0 0 10px #ffc85a); } }
+@media (prefers-reduced-motion: reduce) { .hud-v2-orb-slot:has(.hud-v2-face-lit) .hud-v2-orb-rim { animation: none; filter: drop-shadow(0 0 7px #ffc85a); } }
+body.hud-v2-compact .hud-v2-face { width: 70px; height: 70px; padding: 0 4px 9px; gap: 0; }
+body.hud-v2-compact .hud-v2-face-icon { width: 26px; height: 26px; }
+body.hud-v2-compact .hud-v2-face-word { font-size: 10.5px; }
+body.hud-v2-compact .hud-v2-face-sub { display: none; }
+body.hud-v2-compact .hud-v2-face-done .hud-v2-face-word { font-size: 13px; }
+
+/* The Manpower panel's way to the same sheet, for leaving early. */
+.manpower-done-btn {
+  display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--v2-gold, #d9b25c); background: transparent;
+  color: var(--v2-gold-hi, #ffe08a); font-family: var(--v2-display, inherit); font-size: 14px; font-weight: 700;
+}
+
+.hud-v2-done {
+  position: fixed; right: 16px; bottom: 188px; z-index: 46; width: 340px; max-height: calc(100dvh - 280px); overflow-y: auto;
+  padding: 12px 0 14px; background: var(--v2-ink-solid); border: 1px solid var(--v2-edge); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); pointer-events: auto;
+}
+.hud-v2-done[hidden] { display: none; }
+.hud-v2-done-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px 0 14px; }
+.hud-v2-done-title { margin: 0; font-family: var(--v2-display); font-size: 17px; font-weight: 700; color: var(--v2-gold-hi); }
+.hud-v2-done-close { width: 44px; height: 44px; border: 0; background: transparent; color: var(--v2-soft); }
+.hud-v2-done-left, .hud-v2-done-results, .hud-v2-done-unspent { margin: 0; padding: 0 14px 10px; font-size: 14px; line-height: 1.35; }
+.hud-v2-done-left b { font-family: var(--v2-mono); color: var(--v2-gold-hi); }
+.hud-v2-done-unspent { padding: 8px 14px 0; color: var(--v2-soft); }
+.hud-v2-done-attack { border-left-color: var(--v2-red-hi); }
+.hud-v2-done-h { padding: 2px 14px 4px; font-family: var(--v2-display); font-size: 12px; font-weight: 700; color: var(--v2-gold); }
+.hud-v2-done-ahead { display: grid; gap: 6px; margin: 0; padding: 0 14px 0 30px; font-size: 14px; line-height: 1.35; }
+.hud-v2-done-more { min-height: 44px; padding: 0 14px; border: 0; background: transparent; color: var(--v2-gold-hi); font-size: 13px; }
+.hud-v2-done-anyway {
+  display: block; width: calc(100% - 28px); min-height: 44px; margin: 12px 14px 0; border: 1px solid var(--v2-gold);
+  background: var(--v2-chip); color: var(--v2-gold-hi); font-family: var(--v2-display); font-size: 14px; font-weight: 700;
+}
+.hud-v2-done-anyway:hover { background: #2a2217; }
+
+/* Phone: a sheet above the tab bar, over the orb and the lens button. */
+body.hud-v2-compact .hud-v2-done {
+  left: 0; right: 0; bottom: var(--v2c-bottom); width: auto; max-height: calc(100dvh - var(--v2c-top) - var(--v2c-bottom) - 60px);
+  padding-left: var(--v2c-safe-left); padding-right: var(--v2c-safe-right); border-width: 1px 0 0; border-radius: 14px 14px 0 0;
+}
+/* Everything else docked at the foot steps aside, or it draws over the sheet's rows (Explore did). */
+body.hud-v2-compact.hud-v2-done-open :is(.hud-v2-orb-slot, #mini-map-wrap, .onb-root, #tutorial-guide-root, #scout-drone-pill, #scout-drone-dock, #hud-explain-callout, .afc-recovery-status) { display: none !important; }

@@ -361,10 +361,11 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2c-showing { display: none; }
 /* Chronicle tabs (Yours / World / Updates). The legacy activity dashboard they replace never shows under the new HUD. */
 .v2c-tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--v2-line); }
-.v2c-tab { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--v2-soft); font-family: var(--v2-display); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.v2c-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--v2-soft); font-family: var(--v2-display); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .v2c-tab:hover { color: var(--v2-text); }
 .v2c-tab-on { color: var(--v2-gold-hi); border-bottom-color: var(--v2-gold); }
-.v2c-tab-badge { min-width: 18px; padding: 0 5px; background: var(--v2-red-hi); color: #fff; font-family: var(--v2-mono); font-size: 10px; line-height: 16px; text-align: center; }
+/* Out of the row's flow: a badge clearing moved the next tabs under the finger (playtest 2026-12, seven days running). */
+.v2c-tab-badge { position: absolute; top: 1px; right: 0; transform: translateX(35%); z-index: 1; min-width: 18px; padding: 0 5px; background: var(--v2-red-hi); color: #fff; font-family: var(--v2-mono); font-size: 10px; line-height: 16px; text-align: center; }
 /* Ahead tab: the forecast of what happens while the player is away (client-hud-v2-chronicle-ahead.ts). */
 .v2c-agenda-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; border-left: 3px solid var(--v2-gold); border-bottom: 1px solid var(--v2-line); background: var(--v2-chip); color: var(--v2-text); font: inherit; text-align: left; cursor: pointer; }
 .v2c-agenda-row:hover { background: #221c13; }

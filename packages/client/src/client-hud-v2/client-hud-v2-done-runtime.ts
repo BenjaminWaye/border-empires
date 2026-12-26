@@ -1,0 +1,180 @@
+// Runs the manpower orb's action button: the next thing to do, one at a time, then "I'm done". Pressing it changes
+// nothing in the game. A suggestion goes to its place; "I'm done" lists what is left, or signs the visit off.
+
+import { requestPersonalActivity } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
+import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
+import { DONE_SUGGESTION_CAP, doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
+import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
+import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
+import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
+import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { openScreen } from "./client-hud-v2-screens.js";
+import { myTowns } from "./client-hud-v2-town-runtime.js";
+import { trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
+import "./client-hud-v2-done.css";
+
+export const DONE_FACE_ID = "hud-v2-face-slot";
+export const DONE_SHEET_ID = "hud-v2-done";
+
+/** The checks read every town's plots and the forecast every tile, so each is redone at most this often. */
+const CHECK_MAX_AGE_MS = 5_000;
+/** With the sheet closed, a town's build menu (tens of ms) is asked for less often still. */
+const BUILD_CHECK_MAX_AGE_MS = 30_000;
+
+type Sheet = "closed" | "todo" | "off";
+
+let sheet: Sheet = "closed";
+/** "I'm done anyway" was pressed: stay on the sign-off while things are still to do. */
+let anyway = false;
+let suggestions: { at: number; rows: DoneSuggestion[] } | undefined;
+let builds: { at: number; rows: DoneSuggestion[] } | undefined;
+/** Suggestions already looked at: the button moves on to the next, and says "I'm done" once it has been through them. */
+let seen = new Set<string>();
+/** Buildings and garrisons under way at the last look. */
+let lastBusy: number | undefined;
+let panelWired = false;
+let repaintLast: (() => void) | undefined;
+let forecast: { at: number; value: VisitForecast } | undefined;
+const written = new Map<string, string>();
+
+export const doneSheetOpen = (): boolean => sheet !== "closed";
+
+export const closeDoneSheet = (): void => {
+  sheet = "closed";
+  anyway = false;
+};
+
+/** Test-only: a fresh button for each case. */
+export const resetDoneForTests = (): void => {
+  closeDoneSheet();
+  suggestions = builds = forecast = lastBusy = undefined;
+  seen.clear();
+  written.clear();
+};
+
+const stale = (cache: { at: number } | undefined, maxAge: number, nowMs: number): boolean =>
+  !cache || nowMs - cache.at >= maxAge || nowMs < cache.at;
+
+/** Only the building comes from the last slow check: its other rows may be done by now. */
+const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestion[] = []): DoneSuggestion[] => {
+  const last = rows.filter((row) => row.kind === "garrison");
+  return [...rows.filter((row) => row.kind !== "garrison"), ...slow.filter((row) => row.kind === "build"), ...last].slice(0, DONE_SUGGESTION_CAP);
+};
+
+const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
+  if (!suggestions || stale(suggestions, CHECK_MAX_AGE_MS, nowMs)) {
+    const towns = myTowns(deps, nowMs);
+    const open = sheet !== "closed";
+    const cheap = open ? [] : doneSuggestionsForState(deps.state, towns, flags, nowMs);
+    // The slow town check waits until the player has been through everything else.
+    if (cheap.every((row) => seen.has(doneKey(row)))) {
+      if (!builds || open || stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
+        builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
+      }
+    }
+    suggestions = { at: nowMs, rows: open && builds ? builds.rows : withBuild(cheap, builds?.rows) };
+  }
+  return suggestions.rows;
+};
+
+const write = (id: string, html: string): void => {
+  if (written.get(id) === html) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const hadFocus = el.contains(document.activeElement);
+  el.innerHTML = html;
+  written.set(id, html);
+  if (hadFocus) el.querySelector<HTMLElement>("button")?.focus();
+};
+
+const sheetHtml = (deps: HudV2Deps, rows: readonly DoneSuggestion[], nowMs: number): string => {
+  const { state } = deps;
+  if (sheet === "todo") return doneSuggestionsHtml(rows, state.manpower);
+  if (!forecast || stale(forecast, CHECK_MAX_AGE_MS, nowMs)) {
+    forecast = { at: nowMs, value: visitForecast(forecastInputForState(state, myTowns(deps, nowMs), nowMs)) };
+  }
+  const dash = state.activityDashboard;
+  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt()) : undefined;
+  return signOffHtml({ forecast: forecast.value, results, manpower: state.manpower });
+};
+
+/** This visit's results come from the activity timeline: ask for a fresh one without it opening the Chronicle. */
+const signOff = (deps: HudV2Deps): void => {
+  sheet = "off";
+  forecast = undefined;
+  // Unread activity opens the Chronicle on the first timeline of a login. That moment has passed.
+  deps.state.activityDashboard.autoOpenedThisSession = true;
+  deps.state.activityDashboard.updatesAutoOpenedThisSession = true;
+  requestPersonalActivity(deps.state, deps);
+};
+
+const forgetSeen = (rows: readonly DoneSuggestion[], busy: number): void => {
+  seen = new Set(stillSeen(seen, rows, lastBusy !== undefined && busy > lastBusy));
+  lastBusy = busy;
+};
+
+/** The Manpower panel's own "I'm done" sits outside the HUD layer whose clicks reach doneClick. */
+const wirePanel = (deps: HudV2Deps): void => {
+  const panel = panelWired ? null : document.getElementById("side-panel");
+  if (!panel) return;
+  panelWired = true;
+  panel.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("[data-hud-v2-done]")) doneClick(deps, event.target, () => repaintLast?.());
+  });
+};
+
+/** Draws the button and its sheet. `covered`: a screen, panel or tile sheet is up, which closes ours. */
+export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covered: boolean, nowMs: number): void => {
+  const { state } = deps;
+  repaintLast = () => renderDone(deps, flags, false, Date.now());
+  if (covered) closeDoneSheet();
+  // Figures from before the reconnect would say "I'm done" on an empty empire.
+  const waiting = isAwaitingFreshPlayer(state, nowMs);
+  const needs = trackerNeeds({ afcReady: 0, flags, manpowerCap: state.manpowerCap });
+  const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
+  if (sheet === "todo" && rows.length === 0) signOff(deps);
+  else if (sheet === "off" && !anyway && rows.length > 0) sheet = "todo";
+  const open = sheet !== "closed";
+  if (!waiting) forgetSeen(rows, state.activeDevelopmentProcessCount);
+  const next = open ? undefined : rows.find((row) => !seen.has(doneKey(row)));
+  write(DONE_FACE_ID, doneFaceHtml(next, !waiting && rows.length === 0, open));
+  wirePanel(deps);
+  document.body.classList.toggle("hud-v2-done-open", open);
+  const el = document.getElementById(DONE_SHEET_ID);
+  if (!el) return;
+  el.hidden = !open;
+  if (open) write(DONE_SHEET_ID, sheetHtml(deps, rows, nowMs));
+};
+
+/** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
+export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void): boolean => {
+  const action = target.closest<HTMLElement>("[data-hud-v2-done]")?.dataset.hudV2Done;
+  if (!action) {
+    const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;
+    if (next) seen.add(next);
+    if (target.closest(".hud-v2-done-row")) closeDoneSheet();
+    return false;
+  }
+  if (action === "press" && sheet === "closed") {
+    // One thing at a time over the map.
+    deps.actionFlow.hideTileActionMenu();
+    if (deps.state.activePanel) deps.setActivePanel(null);
+    deps.renderHud();
+    suggestions = undefined;
+    sheet = "todo";
+  } else if (action === "anyway") {
+    anyway = true;
+    signOff(deps);
+  } else {
+    closeDoneSheet();
+    if (action === "ahead") {
+      screen.chronicleTab = "ahead";
+      openScreen(deps, "chronicle");
+    }
+  }
+  repaint();
+  if (action === "press" && doneSheetOpen()) document.getElementById(DONE_SHEET_ID)?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+  return true;
+};
