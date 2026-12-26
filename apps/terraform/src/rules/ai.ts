@@ -2,7 +2,7 @@ import { projectOf, RULES, type Project } from "./content.js";
 import { act, basinRoom, check, coastBonus, poursUntilFlood, reachOf, share, strikeTarget } from "./engine.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
-import { CHARGES, milestonesOf, scoreOf, pointsNow } from "./score.js";
+import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, House, Resource } from "./types.js";
 
 // The AI plays through the same `check` and `act` as a player, with no bonuses. It values every
@@ -133,7 +133,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", redraw: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", redraw: "", reef: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -165,6 +165,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     if (pours > 0 && pours <= 2) offer({ type: "wall", hex }, forestValue(mind, hex) * 0.55);
     if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 : 2));
   });
+  for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef"));
   const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
   offer({ type: "warm", pay: "heat" }, warm);
   offer({ type: "warm", pay: "coins" }, warm);
@@ -212,7 +213,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   if (game.lastDay) { const bid = Math.floor(house.resources.coins * (0.1 + random(game) * 0.3)); if (bid > 0) act(game, id, { type: "fair", bid }); }
   for (let turn = 0; turn < 30; turn += 1) {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
-    const pick = best[random(game) < 0.85 ? 0 : Math.floor(random(game) * best.length)];
+    const pick = best[random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
       // Nothing worth doing with this purse: hire the crews out, then look again.
       const rest = ([...(share(game, "temperature") >= 1 ? [{ type: "shift", pay: "heat" }] : []), { type: "shift" }] as Action[]).find((action) => check(game, id, action).ok);

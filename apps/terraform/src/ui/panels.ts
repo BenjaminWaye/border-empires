@@ -35,7 +35,7 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
     const verdict = check(game, 0, project.pours ? { ...action, basin: game.basins.findIndex((_, i) => basinRoom(game, i) > 0) } : action);
     // A building's only open question is where it goes, so it is always worth trying the map.
     const room = project.kind !== "building" || game.hexes.some((_, hex) => roomAt(game, 0, hex));
-    const blocked = !room ? "No free hex in reach" : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
+    const blocked = !room ? "No free hex in reach" : project.pours && !game.basins.some((_, i) => basinRoom(game, i) > 0) ? (share(game, "oceans") >= 1 ? "The oceans are full" : "No basin takes more tonight") : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
     const keep = check(game, 0, { type: "keep", project: id });
     const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
     const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points`))) : undefined;
@@ -62,15 +62,15 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
   };
   return sheet("Projects", `Play one now, or save it for a later day. ${house.modules.length} of ${RULES.moduleSockets} upgrades fitted.`, close,
     game.lastDay && fair(),
-    h("p", {}, "Buildings, wildlife and lander upgrades all come from projects."),
-    h("button", { class: "act", disabled: !check(game, 0, { type: "shift" }).ok, onclick: () => order({ type: "shift" }) }, h("h3", {}, "Hire out idle crews"), h("small", {}, `Swap ${RULES.shift.manpower} manpower for ${RULES.shift.coins} coins.`), costChips(costOf(house, { type: "shift" }))),
-    house.manpower >= RULES.shift.manpower * 2 && h("button", { class: "act", onclick: () => order({ type: "shift", pay: "all" }) }, h("h3", {}, "Hire out everyone left"), h("small", {}, `Gives ${Math.floor(house.manpower / RULES.shift.manpower) * RULES.shift.coins} coins and ends your building today.`), costChips(costOf(house, { type: "shift", pay: "all" }))),
-    house.resources.heat >= RULES.sellHeat.heat && h("button", { class: "act", disabled: !check(game, 0, { type: "shift", pay: "heat" }).ok, onclick: () => order({ type: "shift", pay: "heat" }) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, { type: "shift", pay: "heat" }))),
     house.hand.length > 0 && h("h3", {}, "Saved"),
     h("div", { class: "list" }, ...house.hand.map((id) => card(id, true))),
     h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
     h("div", { class: "list" }, ...house.offer.map((id) => card(id, false))),
-    house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))));
+    house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))),
+    h("h3", {}, "Short of coins?"),
+    h("button", { class: "act", disabled: !check(game, 0, { type: "shift" }).ok, onclick: () => order({ type: "shift" }) }, h("h3", {}, "Hire out idle crews"), h("small", {}, `Swap ${RULES.shift.manpower} manpower for ${RULES.shift.coins} coins.`), costChips(costOf(house, { type: "shift" }))),
+    house.manpower >= RULES.shift.manpower * 2 && h("button", { class: "act", onclick: () => order({ type: "shift", pay: "all" }) }, h("h3", {}, "Hire out everyone left"), h("small", {}, `Gives ${Math.floor(house.manpower / RULES.shift.manpower) * RULES.shift.coins} coins and ends your building today.`), costChips(costOf(house, { type: "shift", pay: "all" }))),
+    house.resources.heat >= RULES.sellHeat.heat && h("button", { class: "act", disabled: !check(game, 0, { type: "shift", pay: "heat" }).ok, onclick: () => order({ type: "shift", pay: "heat" }) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, { type: "shift", pay: "heat" }))));
 };
 
 const meterRow = (game: Game, meter: Meter, name: string, color: string, ordered: number): HTMLElement => h("div", {},

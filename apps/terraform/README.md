@@ -12,6 +12,9 @@ its own buildings. Pressing **End day** lets the rivals play, settles sealed bid
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair.
 
+Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
+morning, so contests stay close.
+
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (a head
 start, and they sabotage the leader). Each planet draws its own milestones and awards. Every finished
 contest, won or lost, opens another House.
@@ -24,7 +27,7 @@ pnpm --filter @border-empires/terraform balance  # plays 60 AI contests and prin
 
 - `src/rules/`: the game itself, with no browser code. `content.ts` holds every number, House and
   project; `engine.ts` checks and applies orders;
-  `reach.ts` says who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `ai.ts` plays through the same checks as the player.
+  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `ai.ts` plays through the same checks as the player.
 - `src/view/`: the three.js planet. The AFC, its landing, the courier drones and the trees are the
   Border Empires client's own modules, imported through the `@client` alias.
 - `src/ui/`: panels, reports and styles.

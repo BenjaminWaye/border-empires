@@ -260,7 +260,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         fish: [...new Set([...fish].flatMap((owner) => [...seas].sort((a, b) => from(owner, a) - from(owner, b)).slice(0, 5)))]
       });
       shownAfcs = afcs;
-      lastBorders = { owners: hexes.map((hex) => hex.owner), colors, ...overlay };
+      lastBorders = { owners: hexes.map((hex) => hex.reef ?? hex.owner), colors, ...overlay };
       lastMarkers = overlay.markers;
       redrawGround();
       placeAfcs(performance.now());

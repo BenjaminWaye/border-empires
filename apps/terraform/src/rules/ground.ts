@@ -1,0 +1,67 @@
+// What may stand on a hex: ground, sea, growth and levees.
+import { RULES } from "./content.js";
+import { neighbours } from "./hex.js";
+import { houseAt, perk, reachOf, share } from "./reach.js";
+import type { Game, House, Placement } from "./types.js";
+
+export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
+export const coastBonus = (game: Game, house: House, hex: number): number => oceansBeside(game, hex) * (RULES.coastCoins + perk(house, "coastCoins"));
+
+export const percent = (value: number): string => `${Math.round(value * 100)}%`;
+/** Reefs grow on open sea in reach, one to a hex. */
+export const reefProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (at?.terrain !== "ocean") return "Reefs only grow in the sea";
+  if (at.reef !== undefined) return "A reef already grows here";
+  return reachOf(game, house.id).has(hex) ? undefined : "Out of reach: found a city closer";
+};
+
+export const groundProblem = (game: Game, house: House, hex: number, placement: Placement): string | undefined => {
+  const at = game.hexes[hex];
+  if (!at) return "Pick a hex";
+  if (at.terrain === "ocean") return "This hex is under water";
+  if (at.terrain === "ice") return "Frozen until the planet warms";
+  if (placement === "buyout") {
+    if (at.owner < 0 || at.owner === house.id) return "No rival owns this hex";
+    if (at.piece) return "Only empty claims can be bought out";
+    if (!reachOf(game, house.id).has(hex)) return "Out of reach: found a city closer";
+    return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
+  }
+  if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";
+  if (at.piece) return "Something already stands here";
+  if (placement === "claim" && at.owner === house.id) return "You already own this hex";
+  if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return "Out of reach: found a city closer";
+  if (game.pending.sealed.some((order) => order.house === house.id && order.hex === hex)) return "You already have an order here";
+  if (placement === "city") {
+    if (at.basin >= 0) return "Cities can't stand in a basin";
+    if (neighbours(game.grid, hex).some((n) => game.hexes[n]?.piece?.kind === "city")) return "Too close to another city";
+  }
+  return undefined;
+};
+
+/** Whether this House could put a building here, cost aside. */
+export const roomAt = (game: Game, id: number, hex: number, placement: Placement | "reef" = "building"): boolean => (placement === "reef" ? reefProblem(game, houseAt(game, id), hex) : groundProblem(game, houseAt(game, id), hex, placement)) === undefined;
+
+export const growProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (at?.owner !== house.id || (at.piece?.kind !== "forest" && at.piece?.kind !== "city")) return "Only your forests and cities can be upgraded";
+  if (at.piece.grown) return "Already upgraded";
+  if (at.piece.kind === "forest") return share(game, "oxygen") < RULES.growForest.oxygen ? `Needs oxygen at ${percent(RULES.growForest.oxygen)}` : undefined;
+  if (share(game, "temperature") < RULES.growCity.temperature) return `Needs warmth at ${percent(RULES.growCity.temperature)}`;
+  return neighbours(game.grid, hex).filter((n) => game.hexes[n]?.piece?.kind === "forest").length < RULES.growCity.forests ? `Needs ${RULES.growCity.forests} forests beside it` : undefined;
+};
+
+/** Pours until this hex is under water, or 0 if it can't flood. */
+export const poursUntilFlood = (game: Game, hex: number): number => {
+  const at = game.hexes[hex];
+  const basin = game.basins[at?.basin ?? -1];
+  if (!basin || at?.terrain !== "land" || at.walled) return 0;
+  const pours = Math.floor((basin.hexes.indexOf(hex) - basin.filled) / RULES.hexesPerPour) + 1;
+  // Once the oceans are full no more water falls, so the hex stays dry for good.
+  return pours > game.goals.oceans - game.meters.oceans ? 0 : pours;
+};
+export const wallProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (at?.owner !== house.id) return "You don't own this hex";
+  return at.walled ? "A levee already stands here" : poursUntilFlood(game, hex) === 0 ? "This hex can't flood" : undefined;
+};

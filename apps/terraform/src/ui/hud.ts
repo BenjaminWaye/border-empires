@@ -32,7 +32,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). Pays 1 point${game.lastDay ? "" : ", 6 coins"}`),
-      race && h("button", { class: "charge race", onclick: () => open("scores") }, `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`)));
+      race && game.day > 2 && h("button", { class: "charge race", onclick: () => open("scores") }, `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`)));
 };
 
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {

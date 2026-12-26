@@ -47,8 +47,8 @@ const sound = createSound();
 let nightBar: HTMLElement | undefined;
 let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
-let scouting: "forest" | "city" | undefined;
-const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
+let scouting: "forest" | "city" | "reef" | undefined;
+const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
 /** The day as it was before the last order. */
 let undo: { readonly before: Game; readonly hex: number | undefined } | undefined;
 const takeLast = (): void => {
@@ -122,7 +122,7 @@ const order = (action: Action): void => {
   const hex = "hex" in action ? action.hex : undefined;
   const before = house ? scoreOf(game, house).total : 0;
   const bonus = hex === undefined || action.type === "buyout" ? undefined : game.hexes[hex]?.bonus;
-  const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" || action.type === "raid" ? 0 : coastBonus(game, house, hex);
+  const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" || action.type === "raid" || action.type === "reef" ? 0 : coastBonus(game, house, hex);
   const done = act(game, 0, action);
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
@@ -135,7 +135,7 @@ const order = (action: Action): void => {
   const keepOpen = stay ? panel : undefined;
   if (hex !== undefined && house && !verdict.sealed && action.type !== "clear" && action.type !== "raid") {
     const touchdown = stage.deliver(house.afc, hex, performance.now());
-    if (action.type !== "wall" && action.type !== "grow") bornAt.set(hex, touchdown);
+    if (action.type !== "wall" && action.type !== "grow" && action.type !== "reef") bornAt.set(hex, touchdown);
     later(touchdown, () => sound.play("land"));
     if (bonus) sound.play("coins");
     if (gained > 0) stage.float(hex, `+${gained} ${gained === 1 ? "point" : "points"}`, "#ffffff", touchdown);
@@ -201,9 +201,10 @@ const night = (): void => {
   const placed = [...rivals, ...events].filter((event): event is Extract<GameEvent, { type: "placed" }> => event.type === "placed");
   let last = start;
   placed.forEach((event, i) => { const touch = stage.deliver(game.houses[event.house]?.afc ?? event.hex, event.hex, start + i * Math.min(140, 3200 / placed.length)); last = Math.max(last, touch); put(event, touch); });
-  const changed = [...rivals, ...events].flatMap((event) => (event.type === "grown" || event.type === "walled" || (event.type === "raided" && !event.turned) ? [event] : []));
+  const changed = [...rivals, ...events].flatMap((event) => (event.type === "grown" || event.type === "walled" || event.type === "reefed" || (event.type === "raided" && !event.turned) ? [event] : []));
   changed.forEach((event, i) => later(start + 600 + i * 160, () => {
     const hex = shown[event.hex];
+    if (hex && event.type === "reefed") { hex.reef = event.house; drawWorld(); return; }
     if (!hex || hex.terrain !== "land") return;
     if (event.type === "walled") hex.walled = true;
     else if (hex.piece) hex.piece = { ...hex.piece, grown: event.type === "grown" };
@@ -393,7 +394,7 @@ function drawUi(): void {
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
-    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : "Show points"), undo !== undefined && h("button", { onclick: takeLast }, "Undo")),
+    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), undo !== undefined && h("button", { onclick: takeLast }, "Undo")),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

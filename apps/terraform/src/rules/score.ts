@@ -86,10 +86,16 @@ export const chargesFor = (game: Game, house: House, freeLand: number): typeof C
   return true;
 });
 
+/** A reef scores 1, 1 more beside one of its House's cities and 1 more beside another of its reefs. */
+export const reefPoints = (game: Game, id: number, hex: number): number => {
+  const beside = neighbours(game.grid, hex).map((n) => game.hexes[n]);
+  return 1 + (beside.some((at) => at?.owner === id && at.piece?.kind === "city") ? 1 : 0) + (beside.some((at) => at?.reef === id) ? 1 : 0);
+};
+
 export const scoreOf = (game: Game, house: House): Score => {
   const rating = house.rating;
   const grown = (kind: string): number => pieces(game, house, kind).filter((i) => game.hexes[i]?.piece?.grown).length;
-  const reefs = game.hexes.filter((hex) => hex.reef === house.id).length;
+  const reefs = game.hexes.reduce((sum, hex, i) => sum + (hex.reef === house.id ? reefPoints(game, house.id, i) : 0), 0);
   const forests = pieces(game, house, "forest").length + reefs + grown("forest") * RULES.growForest.points;
   const towns = pieces(game, house, "city");
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
@@ -106,12 +112,12 @@ export const standings = (game: Game): { house: House; score: Score }[] =>
   game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
 
 /** What a House's score would rise by at once if it built this here: the piece, its neighbours and any award it tips. */
-export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city"): number => {
+export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => {
   const [at, house] = [game.hexes[hex], game.houses[id]];
   if (!at || !house) return 0;
-  const was = { owner: at.owner, piece: at.piece };
+  const was = { owner: at.owner, piece: at.piece, reef: at.reef };
   const before = scoreOf(game, house).total;
-  Object.assign(at, { owner: id, piece: { kind } });
+  Object.assign(at, kind === "reef" ? { reef: id } : { owner: id, piece: { kind } });
   const after = scoreOf(game, house).total;
   Object.assign(at, was);
   return after - before;

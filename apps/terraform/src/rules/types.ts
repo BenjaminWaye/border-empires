@@ -18,7 +18,7 @@ export type Hex = {
   paid: number;
   /** A levee: floods pass this hex by. */
   walled?: boolean;
-  /** The House whose sunken forest is now a reef here. */
+  /** The House whose reef grows here, planted or left by a sunken forest. */
   reef?: number;
 };
 
@@ -70,6 +70,8 @@ export type House = {
   alertUntil: number;
   /** Turns the next scheme against this House back on its sender. */
   guarded: boolean;
+  /** Coins this House was sent this morning for being behind. */
+  relief: number;
   /** How often this House has ordered sabotage. */
   sabotages: number;
   /** Losses from rivals' strikes, taken off the next morning. */
@@ -90,6 +92,7 @@ export type Action =
   | { readonly type: "fair"; readonly bid: number }
   | { readonly type: "sabotage"; readonly target: number }
   | { readonly type: "clear" | "raid"; readonly hex: number }
+  | { readonly type: "reef"; readonly hex: number; readonly pay: "plants" | "coins" }
   | { readonly type: "shift"; readonly pay?: "heat" | "all" }
   | { readonly type: "warm"; readonly pay: "heat" | "coins" }
   | { readonly type: "pour"; readonly basin: number }
@@ -114,7 +117,7 @@ export type GameEvent =
   | { readonly type: "poured"; readonly house: number; readonly basin: number }
   | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number }
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
-  | { readonly type: "grown" | "walled"; readonly house: number; readonly hex: number }
+  | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
   | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Sent back by a House on watch. */ readonly turned?: boolean }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }

@@ -1,5 +1,5 @@
 import { RULES } from "../rules/content.js";
-import { check, reachOf } from "../rules/engine.js";
+import { check, reachOf, roomAt } from "../rules/engine.js";
 import { awardsOf, awardPoints, scoreOf } from "../rules/score.js";
 import type { Game, Score } from "../rules/types.js";
 import { count } from "./dom.js";
@@ -19,6 +19,7 @@ export const coachFor = (game: Game): string | undefined => {
     return held ? `You are second for an award: ${held.text.toLowerCase()}. Taking the lead is worth ${RULES.awardPoints[0] - RULES.awardPoints[1]} more points.` : undefined;
   }
   if (game.day === 2) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
+  if (free <= 2 && game.day > 3 && [...reachOf(game, 0)].some((hex) => roomAt(game, 0, hex, "reef")) && !game.hexes.some((hex) => hex.reef === 0)) return "Tip: land is running out, but the sea is open. Tap a sea hex in reach to grow a reef. Beside your city it scores 2.";
   if (free === 0 && game.day > 3) {
     const buys = [...reachOf(game, 0)].filter((hex) => check({ ...game, phase: "day" }, 0, { type: "buyout", hex }).ok).length;
     if (buys > 0) return `Tip: no free land left in reach, but you can buy out ${count(buys, "empty rival claim")}. Tap a flag with no building on it.`;

@@ -62,6 +62,10 @@ export const RULES = {
   buyout: { manpower: 15, coins: 10 },
   chargeCoins: 6,
   reefPlants: 4,
+  /** A reef planted on open sea: 1 point, 1 more beside your city, 1 more beside another of your reefs. */
+  reef: { manpower: 10, plants: 7, coins: 14 },
+  /** Coins for Houses well behind the leader: half the gap, every morning. */
+  relief: { from: 3, gap: 6, most: 14 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
   /** Idle crews can hire themselves out. */
