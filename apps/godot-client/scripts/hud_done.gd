@@ -114,6 +114,9 @@ func _check() -> void:
 
 
 func _press() -> void:
+	if showing != "":
+		close()
+		return
 	_hud().hide_tile()
 	_hud()._tile.visible = false
 	showing = "todo"
