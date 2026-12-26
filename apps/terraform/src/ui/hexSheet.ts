@@ -106,6 +106,6 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   ];
   const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${coastNote}`, { type: "play", project: project.id, hex: index, ...sealed }, only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-    rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} can build here too. The best bid wins tonight. Ties go to the lower Terraform Rating, and losers get their coins back.`),
+    rivals.length > 0 && bidding(`${rivals.map((id) => `${game.houses[id]?.name} (${count(game.houses[id]?.resources.coins ?? 0, "coin")})`).join(" and ")} can build here too. The best bid wins tonight. Ties go to the lower Terraform Rating, and losers get their coins back.`),
     h("div", { class: "list" }, ...(only === undefined ? [...rows, ...buildings] : buildings)));
 };

@@ -8,7 +8,7 @@ const hot = (globalThis as { claude?: { hot?: Hot } }).claude?.hot;
 export const save = (game: Game | undefined): void => {
   try { if (game) localStorage.setItem(KEY, JSON.stringify(game)); else localStorage.removeItem(KEY); } catch { /* The game still plays. */ }
 };
-const isGame = (value: unknown): value is Game => typeof value === "object" && value !== null && "hexes" in value && "houses" in value && "phase" in value && value.phase === "day" && "lastDay" in value;
+const isGame = (value: unknown): value is Game => typeof value === "object" && value !== null && "hexes" in value && "houses" in value && "phase" in value && value.phase === "day" && "kind" in value;
 export const load = (): Game | undefined => {
   if (isGame(hot?.data)) return hot.data;
   try { const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null"); return isGame(stored) ? stored : undefined; } catch { return undefined; }

@@ -18,8 +18,9 @@ import { startScreen } from "./ui/start.js";
 import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
 import type { Marker } from "./view/markers.js";
 import { createStage, type Afc } from "./view/stage.js";
+import { LIFE } from "./ui/life.js";
 
-type Mode = "start" | "landing" | "falling" | "day" | "night" | "report" | "over";
+type Mode = "alive" | "start" | "landing" | "falling" | "day" | "night" | "report" | "over";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#world");
 const ui = document.querySelector<HTMLElement>("#ui");
@@ -44,6 +45,22 @@ const sound = createSound();
 /** The bar as it stood when the day ended, so the night keeps its surprises. */
 let nightBar: HTMLElement | undefined;
 let touring = false;
+/** The day as it was before the last order. */
+let undo: { readonly before: Game; readonly hex: number | undefined } | undefined;
+const takeLast = (): void => {
+  if (!undo) return;
+  game = undo.before;
+  if (undo.hex !== undefined) bornAt.delete(undo.hex);
+  undo = undefined;
+  timers.forEach((id) => clearTimeout(id));
+  timers = [];
+  stage.skipEffects();
+  shown = copyHexes();
+  message = "Taken back";
+  save(game);
+  selected = -1;
+  draw();
+};
 let finishNight: (() => void) | undefined;
 
 const stage = createStage(canvas, game.grid, (hex) => tapped(hex));
@@ -72,7 +89,7 @@ const allowedNow = (): Set<number> | undefined => {
 };
 
 const drawWorld = (instant = false): void => {
-  const afcs: Afc[] = game.houses.filter((house) => house.afc >= 0).map((house) => ({ hex: house.afc, color: traitOf(house.traitId).color, modules: house.modules, landsAt: landsAt.get(house.id) ?? 0 }));
+  const afcs: Afc[] = game.houses.filter((house) => house.afc >= 0).map((house) => ({ hex: house.afc, color: traitOf(house.traitId).color, modules: house.modules, owner: house.id, life: house.played.map(({ id }) => id), landsAt: landsAt.get(house.id) ?? 0 }));
   const doomed = game.basins.flatMap((basin) => basin.hexes.slice(basin.filled).filter((_, i) => i < RULES.hexesPerPour)).filter((hex) => shown[hex]?.terrain === "land");
   stage.show(shown, colors(), climate, afcs, { reach: mode === "day" ? new Set([...reachOf(game, 0)].filter((hex) => shown[hex]?.terrain !== "ocean")) : undefined, allowed: allowedNow(), selected, doomed, markers: mode === "start" ? [] : markersNow() }, bornAt, instant);
 };
@@ -81,11 +98,14 @@ const closeAll = (): void => { selected = -1; panel = undefined; placing = undef
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
-const takeBack = (hex: number): void => { withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
+const takeBack = (hex: number): void => { undo = undefined; withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
 
 const order = (action: Action): void => {
   const verdict = check(game, 0, action);
   if (!verdict.ok) { message = verdict.reason; drawUi(); return; }
+  // A gift project would let you look at the deck and take it back, so that order stands.
+  const peeks = "hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project";
+  undo = peeks ? undefined : { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined };
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
   const before = house ? scoreOf(game, house).total : 0;
@@ -95,7 +115,7 @@ const order = (action: Action): void => {
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
   message = action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
-  const stay = action.type === "keep" || action.type === "warm" || (action.type === "pour" && !pouring);
+  const stay = action.type === "keep" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
   const keepOpen = stay ? panel : undefined;
   if (hex !== undefined && house && !verdict.sealed) {
     const touchdown = stage.deliver(house.afc, hex, performance.now());
@@ -110,12 +130,27 @@ const order = (action: Action): void => {
   if (action.type === "play" && projectOf(action.project).kind === "module" && house) { lookAt(house.afc); stage.pulse(house.afc, "#7fe8ff", performance.now() + 300); }
   shown = copyHexes();
   save(game);
+  if (action.type === "play") showLife(action.project);
+  const said = message;
   closeAll();
+  message = said;
   panel = keepOpen;
   drawUi();
 };
 
+/** Life has no hex of its own, so the map goes to where it now lives. */
+const showLife = (id: string): void => {
+  const home = LIFE[id];
+  if (!home) return;
+  const from = centreOf(game.grid, game.houses[0]?.afc ?? 0);
+  const far = (hex: number): number => { const at = centreOf(game.grid, hex); return Math.hypot(at.x - from.x, at.z - from.z); };
+  const where = game.hexes.map((_, i) => i).filter((i) => { const hex = game.hexes[i]; return home.where === "sea" ? hex?.terrain === "ocean" : home.where === "wood" ? hex?.owner === 0 && hex.piece?.kind === "forest" : hex?.owner === 0 && hex.terrain === "land" && !hex.piece; }).sort((a, b) => far(a) - far(b))[0];
+  if (where !== undefined) lookAt(where, 14);
+  message = `${message ? `${message}. ` : ""}${where === undefined ? home.later : home.now}`;
+};
+
 const night = (): void => {
+  undo = undefined;
   closeAll();
   mode = "night";
   nightBar = barNow();
@@ -174,25 +209,63 @@ const night = (): void => {
     message = "";
     nightBar = undefined;
     stage.setNight(false);
+    lookAt(mine);
     if (game.phase === "over") {
       mode = "over";
       const me = game.houses[0];
       const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
-      const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place);
+      const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place, game.kind);
       report = finale({ game, record, again: restart, look: () => { touring = true; drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
       lookAt(mine, 27);
       stage.drift(true);
     } else {
-      mode = "report";
+      mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, events, () => { report = undefined; mode = "day"; draw(); });
+      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; lookAt(mine, 22); draw(); });
     }
     draw();
+    if (mode === "alive") comeAlive();
   };
+  
   later(end, () => finishNight?.());
 };
 let report: HTMLElement | undefined;
+
+/** The planet as it was on the first day, then everything it has become. */
+const comeAlive = (): void => {
+  const mine = game.houses[0]?.afc ?? 0;
+  const today = climate;
+  shown = newGame(game.seed, "builders", game.kind).hexes.map((hex) => ({ ...hex, bonus: undefined }));
+  climate = { temperature: 0, oxygen: 0, oceans: 0 };
+  message = "Day 1";
+  lookAt(mine, 40);
+  drawWorld(true);
+  drawUi();
+  const now = performance.now();
+  later(now + 2200, () => {
+    shown = copyHexes();
+    climate = today;
+    message = "The planet is alive";
+    sound.play("win");
+    shown.forEach((hex, i) => { if (hex.piece?.kind === "forest") bornAt.set(i, performance.now() + 500 + (i % 9) * 120); });
+    stage.drift(true);
+    draw();
+  });
+  later(now + 9000, wake);
+};
+const wake = (): void => {
+  if (mode !== "alive") return;
+  timers.forEach((id) => clearTimeout(id));
+  timers = [];
+  bornAt.clear();
+  shown = copyHexes();
+  readClimate();
+  stage.drift(false);
+  message = "";
+  mode = "report";
+  draw();
+};
 
 const restart = (): void => { save(undefined); report = undefined; touring = false; stage.drift(false); mode = "start"; game = newGame(seedNow(), "builders"); reset(); };
 const reset = (): void => {
@@ -244,6 +317,7 @@ function tapped(hex: number): void {
     const top = ui?.querySelector<HTMLElement>(".top")?.offsetHeight ?? 0;
     if (open) stage.rig.reveal(at.x, at.z, top + 40, open.getBoundingClientRect().top - 60);
   } else if (mode === "night") finishNight?.();
+  else if (mode === "alive") wake();
 }
 
 const deps = (): PanelDeps => ({
@@ -255,10 +329,10 @@ const deps = (): PanelDeps => ({
   lookAt: (hex) => lookAt(hex, 20)
 });
 
-const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); });
+const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); });
 
 const openSheet = (): HTMLElement | undefined => {
-  if (report) return report;
+  if (report && mode !== "alive") return report;
   if (selected >= 0 && mode === "landing") { const hex = selected; return landingSheet(game, hex, canLand(game, hex), () => landHere(hex), closeAll); }
   if (mode !== "day") return undefined;
   if (selected >= 0) return hexSheet({ game, hex: selected, bid, setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
@@ -273,8 +347,9 @@ function drawUi(): void {
   if (!ui) return;
   if (mode === "start") {
     const saved = load();
-    ui.replaceChildren(startScreen(readRecords(), saved ? { day: saved.day, go: () => { game = saved; mode = "day"; reset(); lookAt(game.houses[0]?.afc ?? 0, 22); } } : undefined, (trait, daily) => {
-      game = newGame(daily ? todaysSeed() : seedNow(), trait);
+    ui.replaceChildren(startScreen(readRecords(), saved ? { day: saved.day, go: () => { game = saved; mode = "day"; reset(); lookAt(game.houses[0]?.afc ?? 0, 22); } } : undefined, (trait, daily, setup) => {
+      undo = undefined;
+      game = newGame(daily ? todaysSeed() : seedNow(), trait, daily ? { daily } : setup);
       mode = "landing";
       message = "";
       sound.play("tap");
@@ -288,13 +363,16 @@ function drawUi(): void {
   const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
     mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "free project" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
-    say !== undefined && say !== "" && h("p", { class: "say" }, say),
+    say !== undefined && say !== "" && h("p", { class: mode === "alive" ? "say title" : "say" }, say),
+    mode === "alive" && h("button", { onclick: wake }, "Go on"),
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
+    mode === "day" && !open && placing === undefined && undo !== undefined && h("button", { class: "undo", onclick: takeLast }, "Undo"),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;
+  if (!open) stage.rig.restore();
   ui.replaceChildren(bar ?? h("div", {}), low);
   if (open) open.scrollTop = scroll;
 }

@@ -55,7 +55,7 @@ export type House = {
   hand: string[];
   modules: string[];
   /** Every project played, for anyone who wants to see where a score came from. */
-  played: string[];
+  played: { readonly id: string; readonly points: number }[];
   /** Today's small goal and what the House has done towards it. */
   charge: string;
   today: Today;
@@ -73,6 +73,7 @@ export type Action =
   | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
+  | { readonly type: "shift" }
   | { readonly type: "warm"; readonly pay: "heat" | "coins" }
   | { readonly type: "pour"; readonly basin: number }
   | { readonly type: "play"; readonly project: string; readonly hex?: number; readonly basin?: number; readonly bid?: number };
@@ -120,7 +121,12 @@ export type Game = {
   deck: string[];
   /** The planet is finished and this is everyone's last day. */
   lastDay: boolean;
+  /** How this contest was set up. */
+  readonly kind: { readonly daily: boolean; readonly ruthless: boolean; readonly short: boolean };
+  readonly seed: number;
   /** Every House's score this morning, and the morning before. */
   dawn: Score[];
   yesterday: Score[];
+  /** The meters as they stood the morning before. */
+  metersBefore: Record<Meter, number>;
 };

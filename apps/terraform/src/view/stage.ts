@@ -17,7 +17,7 @@ import { createTerrain } from "./terrain.js";
 import { createWildlife } from "./wildlife.js";
 
 export type Climate = { readonly temperature: number; readonly oxygen: number; readonly oceans: number };
-export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly landsAt: number };
+export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly owner: number; readonly life: readonly string[]; readonly landsAt: number };
 export type Overlay = { readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
 
 export type Stage = {
@@ -239,15 +239,25 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         if (!hex.piece) return [{ hex: i, what: "camp", color, bornAt: born }, ...levee];
         if (hex.piece.kind === "afc") return [];
         if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born, lush: hex.piece.grown === true }, ...levee];
-        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born }, ...levee];
+        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born, grand: (projectOf(hex.piece.project ?? "").points ?? 0) >= 5 }, ...levee];
         const green = neighbours(grid, i).filter((n) => hexes[n]?.piece?.kind === "forest").length;
         return [{ hex: i, what: hex.piece.grown ? "city3" : green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
       });
       pieces.set(standing);
-      wildlife.set(
-        hexes.flatMap((hex, i) => (hex.piece?.kind === "forest" && hex.piece.grown ? [i] : [])),
-        climate.oxygen < 0.45 ? [] : hexes.flatMap((hex, i) => (hex.terrain === "land" && !hex.piece && hash(i, 31) < climate.oxygen * 0.45 ? [i] : []))
-      );
+      const lives = (id: string): Set<number> => new Set(afcs.flatMap((afc) => (afc.life.includes(id) ? [afc.owner] : [])));
+      const [fish, song, elder, graze, bloom] = ["great-fish", "songbirds", "old-growth", "herds", "pollinators"].map(lives) as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];
+      const where = (test: (hex: Hex, i: number) => boolean): number[] => hexes.flatMap((hex, i) => (test(hex, i) ? [i] : []));
+      const seas = where((hex) => hex.terrain === "ocean");
+      const open = (hex: Hex): boolean => hex.terrain === "land" && !hex.piece;
+      const from = (owner: number, hex: number): number => { const a = centreOf(grid, afcs.find((afc) => afc.owner === owner)?.hex ?? 0); const b = centreOf(grid, hex); return Math.hypot(wrapDelta(a.x - b.x, width), a.z - b.z); };
+      wildlife.set({
+        birds: where((hex) => hex.piece?.kind === "forest" && hex.piece.grown === true),
+        songbirds: where((hex) => hex.piece?.kind === "forest" && song.has(hex.owner)),
+        elders: where((hex) => hex.piece?.kind === "forest" && elder.has(hex.owner)),
+        herds: where((hex, i) => open(hex) && (graze.has(hex.owner) || (climate.oxygen >= 0.45 && hash(i, 31) < climate.oxygen * 0.45))),
+        flowers: where((hex) => open(hex) && bloom.has(hex.owner)),
+        fish: [...new Set([...fish].flatMap((owner) => [...seas].sort((a, b) => from(owner, a) - from(owner, b)).slice(0, 5)))]
+      });
       shownAfcs = afcs;
       lastBorders = { owners: hexes.map((hex) => hex.owner), colors, ...overlay };
       lastMarkers = overlay.markers;

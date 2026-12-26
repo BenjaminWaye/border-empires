@@ -1,3 +1,4 @@
+import { RULES } from "../rules/content.js";
 import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, placeOf, scoreOf } from "../rules/score.js";
 import type { Game, Meter } from "../rules/types.js";
@@ -12,7 +13,7 @@ const METERS: readonly { readonly meter: Meter; readonly name: string; readonly 
   { meter: "oceans", name: "Oceans", color: "var(--ice)" }
 ];
 
-export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void): HTMLElement => {
+export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void, goHome: () => void): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
   const full = dailyManpower(house);
@@ -23,6 +24,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
     h("div", { class: "row" },
       h("div", { class: "crew" }, h("span", {}, h("strong", { class: game.lastDay ? "last" : "" }, game.lastDay ? "Last day" : `Day ${game.day}`), h("span", {}, `${house.manpower} of ${full} manpower`)), h("div", { class: "bar" }, h("i", { style: `width:${(100 * house.manpower) / full}%` }))),
       h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h("span", {}, icon(resource, resource), String(house.resources[resource]), h("small", {}, `+${income[resource]}`))),
+        h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? `Goal done. 1 point and 6 coins tonight.` : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). Pays 1 point, 6 coins`));
@@ -35,7 +37,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, String(points)), h("small", {}, `points, ${ordinal(placeOf(game.dawn, 0))}`))),
+    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, `${ordinal(placeOf(game.dawn, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
@@ -43,7 +45,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
 export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
-  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : "Nothing left you can afford. End the day.";
+  if (!optionsLeft(game, 0)) return game.lastDay ? house.manpower >= RULES.shift.manpower ? `Out of coins? Hire out idle crews from Projects.` : "Nothing left you can afford. Finish the contest." : house.manpower >= RULES.shift.manpower ? `Out of coins? Hire out idle crews from Projects.` : "Nothing left you can afford. End the day.";
   if (game.lastDay) return "The planet is alive. Only points count now: spend everything.";
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";

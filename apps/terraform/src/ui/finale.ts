@@ -1,4 +1,4 @@
-import { traitOf } from "../rules/content.js";
+import { TRAITS, traitOf } from "../rules/content.js";
 import { placeOf, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { count, h } from "./dom.js";
@@ -8,6 +8,8 @@ import { ordinal } from "./report.js";
 
 const REVEAL_MS = 750;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
+
+const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
 
 export type FinaleDeps = { readonly game: Game; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
 
@@ -34,9 +36,10 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
     rest.replaceChildren(
-      h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : `Your best with this House is ${record.before}.`}`),
+      h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
       h("details", {}, h("summary", {}, "Where the points came from"), scoreTable(game)));
+    if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };
   [...rows].reverse().forEach((entry, i) => setTimeout(() => {

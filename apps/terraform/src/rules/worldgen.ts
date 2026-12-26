@@ -69,7 +69,9 @@ export const siteScore = (game: Game, hex: number): number =>
     return score + near * (at.basin >= 0 ? 0.45 : 1) + (at.bonus ? 0.8 : 0);
   }, 0);
 
-export const newGame = (seed: number, humanTrait: string | undefined): Game => {
+export type Setup = { readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
+
+export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
   const holder = { rng: seed | 0 };
   const grid: Grid = { width: RULES.width, height: RULES.height };
   const heights = smoothHeights(grid, holder);
@@ -90,8 +92,8 @@ export const newGame = (seed: number, humanTrait: string | undefined): Game => {
     name: trait.house,
     traitId: trait.id,
     ai: humanTrait === undefined || id > 0,
-    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
-    production: { coins: trait.production.coins ?? 0, plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
+    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.coins : 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
+    production: { coins: (trait.production.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.daily : 0), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
     manpower: 0,
     rating: RULES.startRating,
     projectPoints: 0,
@@ -113,12 +115,15 @@ export const newGame = (seed: number, humanTrait: string | undefined): Game => {
     basins,
     houses,
     meters: { temperature: 0, oxygen: 0, oceans: 0 },
-    goals: { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) },
+    goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) },
     pending: { warm: [], green: [], pours: [], sealed: [] },
     milestones: {},
     deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id)),
     lastDay: false,
     dawn: [],
-    yesterday: []
+    yesterday: [],
+    kind: { daily: setup.daily === true, ruthless: setup.ruthless === true, short: setup.short === true },
+    seed,
+    metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
   };
 };

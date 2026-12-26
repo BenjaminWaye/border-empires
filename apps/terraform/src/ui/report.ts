@@ -20,11 +20,16 @@ export const gainOf = (game: Game, id: number): { readonly total: number; readon
   const now = game.dawn[id];
   const before = game.yesterday[id];
   if (!now || !before) return { total: 0, parts: "" };
-  const changes = PARTS.map(({ key, name }) => ({ name, by: now[key] - before[key] })).filter((part) => part.by !== 0).sort((a, b) => b.by - a.by);
+  // Awards join the totals on the last morning, so all of them are news that day and none are before it.
+  const awards = now.awards * (game.lastDay ? 1 : 0);
+  const changes = PARTS.map(({ key, name }) => ({ name, by: key === "awards" ? awards : now[key] - before[key] })).filter((part) => part.by !== 0).sort((a, b) => b.by - a.by);
   return { total: now.total - before.total, parts: changes.map((part) => `${part.name} ${part.by > 0 ? "+" : "−"}${Math.abs(part.by)}`).join(", ") };
 };
 
-const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
+const SHOWN = 4;
+/** Losses come before other news, so the first few lines are the ones that matter. */
+const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? 1 : line.tone === "good" ? 2 : 3);
+export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
   const lines: Line[] = [];
   const quotes: Quote[] = [];
   const mine = gainOf(game, 0);
@@ -34,7 +39,7 @@ const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quo
     if (event.type === "milestone") { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: event.house === 0 ? "good" : "bad" }); if (event.house > 0) quotes.push({ house: event.house, kind: "milestone" }); }
     if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quotes.unshift({ house: event.by, kind: "flooded" }); }
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "bought" }); }
-    if (event.type === "struck" && event.target === 0) { lines.push({ text: `${nameOf(game, event.house)} played ${projectOf(event.project).name.toLowerCase()} against you: ${lowerFirst(projectOf(event.project).text.replace("The leader", "you").replace("loses", "lose").replace("has", "have").replace(" tomorrow", " today"))}`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "struck" }); }
+    if (event.type === "struck" && event.target === 0) { lines.push({ text: `${nameOf(game, event.house)} played ${projectOf(event.project).name.toLowerCase()} against you: ${lowerFirst(projectOf(event.project).text.replace("The leading rival", "you").replace("loses", "lose").replace("has", "have").replace(" tomorrow", " today"))}`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "struck" }); }
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
       lines.push({ text: gone ? "One of your sealed orders couldn't go ahead, so you got it all back." : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
@@ -47,7 +52,7 @@ const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quo
   const victims = new Map<number, number>();
   for (const e of events) if (e.type === "flooded" && e.owner > 0 && e.by === 0) victims.set(e.owner, (victims.get(e.owner) ?? 0) + 1);
   if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quotes.push({ house: first, kind: "hurt" }); }
-  return { lines, quote: quotes[0] };
+  return { lines: lines.sort((a, b) => weight(a) - weight(b)), quote: quotes[0] };
 };
 
 /** What tonight could decide, so an ending or a lost milestone is never a surprise. */
@@ -78,9 +83,9 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`)),
-    list(lines.length ? lines : [{ text: "A quiet night. Nothing of yours changed." }]),
-    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day * 13 + speaker.house)}”`)),
-    rival && news.total > 0 && h("small", {}, `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.`),
+    list(lines.length ? lines.slice(0, SHOWN) : [{ text: "A quiet night. Nothing of yours changed." }]),
+    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day + speaker.house * 3)}”`)),
     list(aheadOf(game)),
+    (lines.length > SHOWN || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(SHOWN), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));
 };

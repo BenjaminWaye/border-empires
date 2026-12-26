@@ -1,5 +1,4 @@
 import { traitOf } from "../rules/content.js";
-import { hash } from "../view/layout.js";
 
 type Face = { readonly leader: string; readonly skin: string; readonly hair: string; readonly style: "long" | "bun" | "crop" | "bald" | "hood" | "curls" | "cap" | "braid"; readonly brow: number; readonly beard?: boolean };
 
@@ -53,4 +52,4 @@ const LINES: Record<Taunt, readonly string[]> = {
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "You will want a levee."]
 };
-export const tauntOf = (kind: Taunt, salt: number): string => LINES[kind][Math.floor(hash(salt, 17) * LINES[kind].length)] ?? "";
+export const tauntOf = (kind: Taunt, salt: number): string => LINES[kind][salt % LINES[kind].length] ?? "";

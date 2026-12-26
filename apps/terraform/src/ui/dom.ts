@@ -18,7 +18,7 @@ export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Props, .
   return element;
 };
 
-const ICONS = { ...ICON_PATHS, manpower: { path: "M12 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM5 21c0-5 3-8 7-8s7 3 7 8z", color: "#fdf1e7" }, sound: { path: "M4 9v6h4l5 4V5L8 9zM16 9q3 3 0 6M18.5 6.5q6 5.5 0 11", color: "#fdf1e7" }, silent: { path: "M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6", color: "#dcbfae" }, oxygen: { path: ICON_PATHS.plants.path, color: ICON_PATHS.plants.color } };
+const ICONS = { ...ICON_PATHS, manpower: { path: "M12 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 0 0 0-7zM5 21c0-5 3-8 7-8s7 3 7 8z", color: "#fdf1e7" }, home: { path: "M4 11l8-7l8 7v9h-5v-6H9v6H4z", color: "#fdf1e7" }, sound: { path: "M4 9v6h4l5 4V5L8 9zM16 9q3 3 0 6M18.5 6.5q6 5.5 0 11", color: "#fdf1e7" }, silent: { path: "M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6", color: "#dcbfae" }, oxygen: { path: ICON_PATHS.plants.path, color: ICON_PATHS.plants.color } };
 const OUTLINED = new Set(["plants", "oxygen", "project", "sound", "silent"]);
 export type IconName = keyof typeof ICONS;
 

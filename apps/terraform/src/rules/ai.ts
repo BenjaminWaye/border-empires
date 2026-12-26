@@ -2,7 +2,7 @@ import { projectOf, RULES, type Project } from "./content.js";
 import { act, basinRoom, check, coastBonus, poursUntilFlood, reachOf, share, strikeTarget } from "./engine.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
-import { CHARGES, MILESTONES, scoreOf } from "./score.js";
+import { CHARGES, MILESTONES, scoreOf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, House, Resource } from "./types.js";
 
 // The AI plays through the same `check` and `act` as a player, with no bonuses. It values every
@@ -24,10 +24,13 @@ const TASTES: Readonly<Record<string, Partial<Taste>>> = {
 type Mind = { readonly game: Game; readonly house: House; readonly taste: Taste; readonly daysLeft: number; readonly point: number; readonly leader: number; readonly coin: number };
 
 /** Days until the planet is finished, judged from the pace so far. */
+/** Even a meter that has stalled gets going again; no contest crawls slower than this for long. */
+const PACE_DAYS = 9;
 export const daysLeft = (game: Game): number => {
   if (game.lastDay) return 1;
   const slowest = Math.max(...(["temperature", "oxygen", "oceans"] as const).map((meter) => {
-    const pace = Math.max(1.2, game.meters[meter] / Math.max(1, game.day - 1));
+    // Engines keep growing, so the latest night says more than the average so far.
+    const pace = Math.max(game.goals[meter] / PACE_DAYS, game.meters[meter] / Math.max(1, game.day - 1), (game.meters[meter] - game.metersBefore[meter]) * 1.1);
     return (game.goals[meter] - game.meters[meter]) / pace;
   }));
   return Math.max(1, Math.min(RULES.lastDay - game.day + 1, slowest));
@@ -101,7 +104,8 @@ const pourValue = (mind: Mind, basinIndex: number): number => {
 
 const projectValue = (mind: Mind, project: Project): number => {
   const { daysLeft: left, point } = mind;
-  let value = (project.points ?? 0) * point;
+  let value = pointsNow(mind.game, mind.house, project) * point;
+  if (project.per && value < project.per.most * point * 0.5 && left > 2) return 0;
   for (const resource of ["coins", "plants", "heat"] as const) value += ((project.gain?.[resource] ?? 0) + (project.production?.[resource] ?? 0) * Math.max(0, left - 1)) * RESOURCE_VALUE[resource];
   value += ((project.warm ?? 0) * mind.taste.heat + (project.green ?? 0) * mind.taste.green + (project.pours ?? 0) * mind.taste.water) * ratingValue(mind);
   const target = project.strike ? strikeTarget(mind.game, mind.house.id) : undefined;
@@ -124,7 +128,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -195,7 +199,12 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   for (let turn = 0; turn < 30; turn += 1) {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
     const pick = best[random(game) < 0.85 ? 0 : Math.floor(random(game) * best.length)];
-    if (!pick) break;
+    if (!pick) {
+      // Nothing worth doing with this purse: hire the crews out, then look again.
+      const rest: Action = { type: "shift" };
+      if (check(game, id, rest).ok) { act(game, id, rest); continue; }
+      break;
+    }
     let action = pick.action;
     if ("hex" in action && action.hex !== undefined) {
       const verdict = check(game, id, action);
