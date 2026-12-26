@@ -20,7 +20,7 @@ const MONUMENT_ABILITIES = (deps: MonumentDeps, now: number): Partial<Record<str
   SOVEREIGN_SIEGE_ENGINE: { id: "sovereign_siege_engine_strike", label: "Worldbreaker Shot", offline: "Monument still offline", cost: "Free • 3x3 crater: towns lose 5M pop (destroyed at 0), buildings destroyed • once every 24h", cooldownMs: (s) => Math.max(deps.abilityCooldownRemainingMs("sovereign_siege_engine_strike"), (s.bombardCooldownUntil ?? 0) - now) },
   AEGIS_DOME: { id: "aegis_lock", label: "Aegis Lock", offline: "Monument still offline", cost: "Free • 15m regional lockdown • 60m cooldown", cooldownMs: () => deps.abilityCooldownRemainingMs("aegis_lock") },
   ASTRAL_DOCK: { id: "astral_dock_launch", label: "Launch Satellite", offline: "Monument still offline", cost: "full-map vision for 24h • wait for current satellite to come down before relaunching", cooldownMs: () => deps.abilityCooldownRemainingMs("astral_dock_launch") },
-  SKY_DOCK: { id: "sky_dock_bombard", label: "Sky Dock Bombard", offline: "Sky Dock still building", cost: "Free • 20m cooldown • strip ownership from 3×3 (per-tile miss, +25% near forts)", cooldownMs: (s) => Math.max(0, (s.bombardCooldownUntil ?? 0) - now) }
+  SKY_DOCK: { id: "sky_dock_bombard", label: "Sky Dock Bombard", offline: "Sky Dock still building", cost: "Free • 20m cooldown • strip ownership from 3×3, destroying Relay Beacons, siege structures and unfinished builds (per-tile miss, +25% near forts)", cooldownMs: (s) => Math.max(0, (s.bombardCooldownUntil ?? 0) - now) }
 });
 
 export const monumentAbilityActions = (state: ClientState, tile: Tile, deps: MonumentDeps, now = Date.now()): TileActionDef[] => {

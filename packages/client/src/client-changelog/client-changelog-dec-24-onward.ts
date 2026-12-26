@@ -1,4 +1,5 @@
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
+import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
@@ -12,8 +13,9 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MARCH_APPROVAL_ENTRY,
   SWORN_HOUSES_MAY_FIGHT_ENTRY,
   CAPTURED_BEACON_REACH_ENTRY,
+  PLOT_PICK_COIN_ENTRY,
   LAST_SHOT_LABEL_ENTRY,
   GREAT_PROJECT_PART_REPEATS_ENTRY,
-  PLOT_PICK_COIN_ENTRY,
+  BOMBARD_RAZES_BEACON_ENTRY,
   AI_ARMS_AND_ODDS_ENTRY
 ];
