@@ -2,6 +2,9 @@ import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
 import { houseAt } from "./reach.js";
 import type { Cost, Game, GameEvent, House } from "./types.js";
 
+/** A House that was just struck gets a few days in peace. */
+export const ON_ALERT = `Struck in the last ${RULES.alertDays} days, so it is on its guard`;
+
 /** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
 export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
 
@@ -43,7 +46,7 @@ export const raidProblem = (game: Game, house: House, hex: number): string | und
   const at = game.hexes[hex];
   if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
   if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
-  return houseAt(game, at.owner).alertUntil > game.day ? "That House is on alert" : undefined;
+  return houseAt(game, at.owner).alertUntil > game.day ? ON_ALERT : undefined;
 };
 
 /** Burns a wild forest back to young trees, or darkens an arcology's towers. A House on watch loses nothing. */
@@ -65,7 +68,7 @@ export const sabotageProblem = (game: Game, house: House, target: number): strin
   if (game.lastDay) return "Too late to hurt them";
   const other = game.houses[target];
   if (!other || other.id === house.id) return "Choose a rival";
-  return other.alertUntil > game.day ? "That House is on alert" : undefined;
+  return other.alertUntil > game.day ? ON_ALERT : undefined;
 };
 
 export const sabotage = (game: Game, house: House, target: number, events: GameEvent[]): void => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } from "./engine.js";
+import { ON_ALERT } from "./rivalry.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
@@ -22,7 +23,7 @@ describe("rivalry", () => {
     act(game, 0, { type: "sabotage", target: 3 });
     expect(houseOf(game, 3).struck.coins).toBe(RULES.sabotage.takes);
     expect(costOf(me, { type: "sabotage", target: 4 }).coins).toBe(first + RULES.sabotage.rise);
-    expect(check(game, 0, { type: "sabotage", target: 3 })).toEqual({ ok: false, reason: "That House is on alert" });
+    expect(check(game, 0, { type: "sabotage", target: 3 })).toEqual({ ok: false, reason: ON_ALERT });
     expect(check(game, 0, { type: "sabotage", target: 0 }).ok).toBe(false);
   });
 
@@ -91,7 +92,7 @@ describe("rivalry", () => {
     for (const hex of spots) { me.resources.coins = 200; act(game, 0, { type: "raid", hex }); }
     expect(game.hexes[open]?.piece?.grown).toBe(false);
     expect(game.hexes[watched]?.piece?.grown).toBe(true);
-    expect(check(game, 0, { type: "raid", hex: watched })).toEqual({ ok: false, reason: "That House is on alert" });
+    expect(check(game, 0, { type: "raid", hex: watched })).toEqual({ ok: false, reason: ON_ALERT });
   });
 
   it("stops warning about floods once the oceans are full", () => {

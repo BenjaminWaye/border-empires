@@ -4,6 +4,7 @@ import { likelyEnd, playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
 import { distance } from "./hex.js";
 import { act, check, endDay, landRivals, reachOf, rivalsReaching } from "./engine.js";
+import { ON_ALERT } from "./rivalry.js";
 import { awardsOf, milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame, type Setup } from "./worldgen.js";
@@ -164,7 +165,7 @@ describe("faults found in playtests", () => {
     ready();
     act(game, 0, poach);
     ready();
-    expect(check(game, 0, poach)).toEqual({ ok: false, reason: "That House is on alert" });
+    expect(check(game, 0, poach)).toEqual({ ok: false, reason: ON_ALERT });
     for (let day = 0; day < RULES.alertDays; day += 1) endDay(game);
     ready();
     expect(check(game, 0, poach)).toMatchObject({ ok: true });

@@ -1,5 +1,5 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
+import { ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
@@ -31,7 +31,7 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
     const before = project.before?.[meter];
     if (before !== undefined && share(game, meter) > before) return `Too late: ${METER_NAMES[meter]} is past ${percent(before)}`;
   }
-  if (project.strike && (action.target === undefined ? strikeTarget(game, house.id) === undefined : houseAt(game, action.target).alertUntil > game.day)) return "That House is on alert";
+  if (project.strike && (action.target === undefined ? strikeTarget(game, house.id) === undefined : houseAt(game, action.target).alertUntil > game.day)) return ON_ALERT;
   if (game.lastDay && uselessNow(game, house, project)) return "Too late to help";
   if (project.kind === "module" && house.modules.length >= RULES.moduleSockets) return "All six lander upgrades are fitted";
   if (project.kind === "building") return groundProblem(game, house, action.hex ?? -1, "building");

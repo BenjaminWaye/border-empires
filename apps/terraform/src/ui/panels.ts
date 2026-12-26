@@ -190,7 +190,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
     id > 0 && house.guarded && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
-    ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
+    ...(id > 0 && order ? [...raidRows(game, id, order), ...(game.lastDay ? [] : [sabotageRow(game, id, order)])] : []));
 };
 
 export const scoreTable = (game: Game, order?: (action: Action) => void): HTMLElement => {
