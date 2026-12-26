@@ -1,5 +1,5 @@
 import { optionsFor } from "../rules/ai.js";
-import { projectOf } from "../rules/content.js";
+import { projectOf, RULES } from "../rules/content.js";
 import { check, contenders, costIn, fairBid } from "../rules/engine.js";
 import { pointsIf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
@@ -12,13 +12,14 @@ const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): 
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
     case "forest": return { action, title: "Plant a forest", why: pointsText(game, action.hex, "forest") };
-    case "city": return { action, title: "Found a city", why: `${pointsText(game, action.hex, "city")} Opens more land and earns coins.` };
+    case "city": return { action, title: "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.` };
     case "reef": return { action, title: "Grow a reef", why: pointsText(game, action.hex, "reef") };
     case "claim": return { action, title: "Claim a hex", why: game.hexes[action.hex]?.bonus ? "Its gift is yours at once." : "Holds good ground for later." };
     case "grow": return { action, title: game.hexes[action.hex]?.piece?.kind === "city" ? "Raise an arcology" : "Let a forest grow wild", why: "Good points for the price." };
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
     case "play": return { action, title: projectOf(action.project).name, why: projectOf(action.project).text };
+    case "guard": return { action, title: "Post a night watch", why: "You lead, so rivals will strike at you. The next one fails." };
     case "wall": return { action, title: "Build a levee", why: "The sea could take this hex soon." };
     default: return undefined;
   }

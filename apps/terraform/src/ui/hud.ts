@@ -1,7 +1,8 @@
+import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { awardPoints, awardsOf, CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
-import type { Game, Meter } from "../rules/types.js";
+import type { Action, Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { ordinal } from "./report.js";
 
@@ -53,11 +54,18 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
+/** A night watch is offered on the main screen when rivals are most likely to strike: while you lead, and on the last day. */
+export const watchOffer = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
+  const house = game.houses[0];
+  if (!house || !(placeOf(game.dawn, 0) === 1 || game.lastDay) || !check(game, 0, { type: "guard" }).ok) return undefined;
+  return h("button", { label: `Post a night watch for ${guardCost(house).coins} coins. The next strike against you fails`, onclick: () => order({ type: "guard" }) }, `Guard, ${guardCost(house).coins} coins`);
+};
+
 /** One line that says what to do next, for as long as it is useful. */
 export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
-  if (!optionsLeft(game, 0)) return game.lastDay ? house.manpower >= RULES.shift.manpower ? `Out of coins? Tap your coins to hire out idle crews.` : "Nothing left you can afford. Finish the contest." : house.manpower >= RULES.shift.manpower ? `Out of coins? Tap your coins to hire out idle crews.` : "Nothing left you can afford. End the day.";
+  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : `Nothing left you can afford. End the day.${house.manpower >= RULES.idle.manpower ? " Idle crews bring back a few coins." : ""}`;
   if (game.lastDay) return "The planet is alive. Only points count now: spend what you can, then bid the rest at the World fair in Projects.";
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";

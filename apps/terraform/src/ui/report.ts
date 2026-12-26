@@ -32,7 +32,7 @@ const MOST_SHOWN = 4;
 /** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
 const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
 /** Losses come before other news, so the first few lines are the ones that matter. */
-const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (line.text.includes("won a milestone") ? 1.5 : 1) : line.tone === "good" ? 2 : 3);
+const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (line.text.includes("won a milestone") ? 1.5 : 1) : line.tone === "good" ? (/^You(r water| b(lacked|urned))/.test(line.text) ? 1.8 : 2) : 3);
 export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
   const lines: Line[] = [];
   /** Ties a rival's words to the line just written, so nobody is quoted about something the card doesn't show. */
@@ -40,6 +40,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   const mine = gainOf(game, 0);
   const me = game.houses[0];
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
+  const again = game.phase === "over" ? "" : " You can grow it again.";
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
     if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quoteLast(event.house, "milestone"); }
@@ -51,12 +52,13 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
       const other = nameOf(game, event.house === 0 ? event.target : event.house);
       if (event.target === 0) lines.push(event.turned ? { text: `Your night watch turned ${other}'s ${name.toLowerCase()} back on them. They lose ${cost} today.`, tone: "good" } : { text: `${other} played ${name.toLowerCase()} against you: you lose ${cost} today.`, tone: "bad" });
       else lines.push(event.turned ? { text: `${other} was on watch and turned your ${name.toLowerCase()} back. You lose ${cost} today.`, tone: "bad" } : { text: `Your ${name.toLowerCase()} hit ${other}: they lose ${cost} today.`, tone: "good" });
-      if (event.target === 0 && !event.turned) quoteLast(event.house, "struck");
+      if (event.target === 0 && !event.turned) quoteLast(event.house, placeOf(game.yesterday, 0) === 1 ? "leader" : "struck");
     }
     if (event.type === "raided" && event.target === 0) {
-      lines.push(event.turned ? { text: `Your night watch stopped ${nameOf(game, event.house)} at your ${event.kind}.`, tone: "good" } : { text: event.kind === "city" ? `${nameOf(game, event.house)} blacked out your arcology. You can raise its towers again.` : `${nameOf(game, event.house)} burned your wild forest back. You can let it grow wild again.`, tone: "bad" });
-      if (!event.turned) quoteLast(event.house, "struck");
+      lines.push(event.turned ? { text: `Your night watch stopped ${nameOf(game, event.house)} at your ${event.kind}.`, tone: "good" } : { text: event.kind === "city" ? `${nameOf(game, event.house)} blacked out your arcology: ${RULES.growCity.points} points gone.${again}` : `${nameOf(game, event.house)} burned your wild forest back: ${RULES.growForest.points} points gone.${again}`, tone: "bad" });
+      if (!event.turned) quoteLast(event.house, "burned");
     }
+    if (event.type === "raided" && event.house === 0) lines.push(event.turned ? { text: `${nameOf(game, event.target)} was on watch, so your raid came to nothing.`, tone: "bad" } : { text: `You ${event.kind === "city" ? "blacked out an arcology" : "burned a wild forest"} of ${nameOf(game, event.target)}: they lost ${event.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points.`, tone: "good" });
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
       lines.push({ text: gone ? `Your sealed ${event.placement} couldn't go ahead: that hex was built on or changed hands first. You got your coins back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
@@ -73,11 +75,15 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   for (const e of events) if (e.type === "flooded" && e.owner > 0 && e.by === 0) victims.set(e.owner, (victims.get(e.owner) ?? 0) + 1);
   for (const event of events) if (event.type === "award" && event.house === 0 && event.to < event.from) {
     const award = awardsOf(game).find(({ id }) => id === event.award);
-    const passed = award && me && game.houses.filter((house) => house.id > 0 && award.progress(game, house) >= award.progress(game, me)).sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
-    if (award && passed) lines.push({ text: `${passed.name} passed you for an award, ${lowerFirst(award.text)}: ${award.progress(game, passed)} to your ${award.progress(game, me)}. You lose ${event.from - event.to} points until you pass them.`, tone: "bad" });
+    if (!award || !me) continue;
+    const [mine, now] = [award.progress(game, me), (id: number): number => { const house = game.houses[id]; return house ? award.progress(game, house) : 0; }];
+    // The House that moved is the one whose own share of this award went up; a leader who stood still took nothing.
+    const movers = events.flatMap((other) => (other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from && now(other.house) >= mine ? [other.house] : [])).sort((a, b) => now(b) - now(a));
+    const by = movers[0] ?? game.houses.filter(({ id }) => id > 0 && now(id) >= mine).sort((a, b) => now(b.id) - now(a.id))[0]?.id;
+    if (by !== undefined) lines.push({ text: `${nameOf(game, by)} ${now(by) === mine ? "caught" : "passed"} you for an award, ${lowerFirst(award.text)}: ${now(by)} to your ${mine}. ${count(event.from - event.to, "point")} gone${game.phase === "over" ? "" : " until you pass them"}.`, tone: "bad" });
   }
   if (me?.relief) lines.push({ text: `You are well behind the leader, so relief ships brought you ${count(me.relief, "coin")}.`, tone: "good" });
-  if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quoteLast(first, "hurt"); }
+  if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s hexes`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quoteLast(first, "hurt"); }
   const sorted = lines.sort((a, b) => weight(a) - weight(b));
   return { lines: sorted, quote: sorted.slice(0, shownOf(sorted)).find((line) => line.quote)?.quote };
 };
@@ -111,7 +117,7 @@ const aheadOf = (game: Game): Line[] => {
     const mineNow = game.dawn[0]?.total ?? 0;
     const chasing = standings(game).filter(({ house, score }) => house.id > 0 && Math.abs(score.total - mineNow) <= CATCH_UP).map(({ house, score }) => `${house.name.replace("House ", "")} ${score.total}`);
     if (chasing.length) lines.push({ text: `You have ${mineNow}. Close enough to pass or be passed today: ${chasing.join(", ")}.` });
-    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight. A rival's wild forests and arcologies can still be struck, from Standings.` });
+    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight. A rival's wild forests and arcologies can still be struck, from Standings.${me?.guarded || game.kind.gentle ? "" : " So can yours: a night watch stops the next one."}` });
   }
   if (!game.lastDay && likelyEnd(game) <= game.day + 1) lines.push({ text: "The planet could come alive tonight. If it does, tomorrow is the last day." });
   const wet = game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${pieceName(hex.piece)} in ${game.basins[hex.basin]?.name}`] : []));
@@ -124,7 +130,7 @@ const aheadOf = (game: Game): Line[] => {
     else if (near.length && missing <= 3) lines.unshift({ text: `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} 1 away from a milestone: ${lowerFirst(milestone.text)}. You need ${missing}.` });
   }
   for (const award of awardsOf(game)) {
-    if (!me || game.day < 4 || awardPoints(game, me, award) !== RULES.awardPoints[0]) continue;
+    if (!me || game.day < 4 || awardPoints(game, me, award) < RULES.awardTie) continue;
     const mineNow = award.progress(game, me);
     const close = game.houses.find((house) => house.id > 0 && mineNow - award.progress(game, house) <= (game.lastDay ? 2 : 1));
     if (close) { lines.push({ text: `${close.name} could take an award from you tonight: ${lowerFirst(award.text)}. You have ${mineNow}, they have ${award.progress(game, close)}.` }); if (!game.lastDay) break; }
@@ -137,8 +143,8 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
   const me = game.houses[0];
   const gain = (game.dawn[0]?.awards ?? 0) - (game.yesterday[0]?.awards ?? 0);
   if (!me || gain <= 0) return [];
-  const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) === RULES.awardPoints[0]).map((award) => lowerFirst(award.text));
-  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? "You lead an award" : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Yours until someone passes you.` : "Take the lead for more points."))];
+  const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) >= RULES.awardTie).map((award) => lowerFirst(award.text));
+  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? "You lead an award" : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Yours until someone catches you.` : "Take the lead for more points."))];
 };
 
 /** Milestones you won last night get a medal of their own. */

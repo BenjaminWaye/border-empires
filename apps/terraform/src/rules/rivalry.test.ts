@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
-import { act, check, costOf, endDay, landRivals, poursUntilFlood } from "./engine.js";
+import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
@@ -144,5 +144,54 @@ describe("rivalry", () => {
       }
     }
     expect(seen).toBeGreaterThan(0);
+  });
+});
+
+describe("a defence that is always for sale", () => {
+  it("stops the next strike, once, and costs more each time", () => {
+    const game = newGame(5, undefined);
+    landRivals(game);
+    game.day = RULES.schemesFrom;
+    for (const house of game.houses) Object.assign(house, { resources: { coins: 200, plants: 0, heat: 0 }, manpower: 60 });
+    const [me, rival] = [game.houses[0], game.houses[1]];
+    if (!me || !rival) throw new Error("no House");
+    act(game, 0, { type: "guard" });
+    expect(me.resources.coins).toBe(200 - RULES.guard.coins);
+    expect(check(game, 0, { type: "guard" })).toMatchObject({ ok: false, reason: "Your crews are already on watch" });
+    act(game, 1, { type: "sabotage", target: 0 });
+    expect(me.struck.coins).toBe(0);
+    expect(rival.struck.coins).toBe(RULES.sabotage.takes);
+    expect(check(game, 0, { type: "guard" })).toMatchObject({ ok: true, cost: { coins: RULES.guard.coins + RULES.guard.rise } });
+  });
+});
+
+describe("an economy worth building", () => {
+  it("pays for every city and tower, and pays all Houses more as the planet comes alive", () => {
+    const game = newGame(5, undefined);
+    landRivals(game);
+    const me = game.houses[0];
+    if (!me) throw new Error("no House");
+    const before = incomeOf(game, me).coins;
+    const hex = game.hexes.findIndex((at) => at.terrain === "land" && at.owner < 0);
+    Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "city" } });
+    expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays);
+    Object.assign(game.hexes[hex] ?? {}, { piece: { kind: "city", grown: true } });
+    expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays);
+    Object.assign(game.meters, game.goals);
+    expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays + RULES.trade);
+  });
+
+  it("pays less for sharing the lead for an award than for holding it alone", () => {
+    const game = newGame(5, undefined);
+    landRivals(game);
+    Object.assign(game, { prizes: ["mayor"] });
+    const [me, rival] = [game.houses[0], game.houses[1]];
+    if (!me || !rival) throw new Error("no House");
+    const land = game.hexes.flatMap((at, i) => (at.terrain === "land" && at.owner < 0 ? [i] : []));
+    const city = (i: number, owner: number): void => { Object.assign(game.hexes[land[i] ?? 0] ?? {}, { owner, piece: { kind: "city" } }); };
+    [0, 1].forEach((i) => city(i, 0));
+    expect(scoreOf(game, me).awards).toBe(RULES.awardPoints[0]);
+    [2, 3].forEach((i) => city(i, 1));
+    expect([scoreOf(game, me).awards, scoreOf(game, rival).awards]).toEqual([RULES.awardTie, RULES.awardTie]);
   });
 });

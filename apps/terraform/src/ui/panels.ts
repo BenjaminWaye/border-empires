@@ -1,12 +1,12 @@
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
-import { basinRoom, check, costOf, incomeOf, roomAt, share, stepsPerNight } from "../rules/engine.js";
+import { basinRoom, check, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
-import type { Panel } from "./hud.js";
+import { stepsOrdered, type Panel } from "./hud.js";
 import { ordinal } from "./report.js";
 
 export type PanelDeps = {
@@ -32,14 +32,37 @@ const needText = (project: Project): string => [
 const emblemOf = (project: Project): IconName => (project.strike ? "scheme" : project.guard ? "shield" : project.kind === "module" ? "gear" : project.kind === "building" ? "works" : project.pours ? "drop" : project.warm ? "heat" : project.kind === "life" || project.green || project.gain?.plants ? "plants" : project.gain?.coins ? "coins" : "star");
 
 /** Ways to turn what is left over into coins. */
+/** Where a day's coins come from, so it is plain what makes them grow. */
+export const coinSources = (game: Game): readonly (readonly [string, number])[] => {
+  const house = game.houses[0];
+  if (!house) return [];
+  const towns = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "city");
+  const fromTowns = towns.length * RULES.cityPays + towns.filter((hex) => hex.piece?.grown).length * RULES.arcologyPays;
+  const known = house.rating + tradeOf(game) + fromTowns + house.production.coins;
+  return ([[`${count(house.rating, "planet point")}, 1 each`, house.rating], ["Trade, growing with the planet", tradeOf(game)], [`${count(towns.length, "city", "cities")}, ${RULES.cityPays} each, ${RULES.cityPays + RULES.arcologyPays} with towers`, fromTowns], ["Your House, buildings and upgrades", house.production.coins], ["Rent from empty claims", incomeOf(game, house).coins - known]] as const).filter(([, coins]) => coins !== 0);
+};
+
 export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
-  return sheet("Raise coins", `You have ${count(house.resources.coins, "coin")} and ${house.manpower} manpower.`, close, h("div", { class: "list" },
-    h("button", { class: "act", disabled: !check(game, 0, { type: "shift" }).ok, onclick: () => order({ type: "shift" }) }, h("h3", {}, "Hire out idle crews"), h("small", {}, `Swap ${RULES.shift.manpower} manpower for ${RULES.shift.coins} coins.`), costChips(costOf(house, { type: "shift" }))),
-    house.manpower >= RULES.shift.manpower * 2 && h("button", { class: "act", onclick: () => order({ type: "shift", pay: "all" }) }, h("h3", {}, "Hire out everyone left"), h("small", {}, `Gives ${Math.floor(house.manpower / RULES.shift.manpower) * RULES.shift.coins} coins and ends your building today.`), costChips(costOf(house, { type: "shift", pay: "all" }))),
-    house.resources.heat >= RULES.sellHeat.heat && h("button", { class: "act", disabled: !check(game, 0, { type: "shift", pay: "heat" }).ok, onclick: () => order({ type: "shift", pay: "heat" }) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, { type: "shift", pay: "heat" })))));
+  const sell: Action = { type: "shift", pay: "heat" };
+  return sheet("Your coins", `You have ${house.resources.coins}, and earn ${incomeOf(game, house).coins} every morning.`, close,
+    h("div", { class: "list" }, ...coinSources(game).map(([from, coins]) => h("div", { class: "row", style: "display:flex;justify-content:space-between;gap:1rem" }, h("span", {}, from), h("strong", {}, `+${coins}`)))),
+    !game.lastDay && h("small", {}, `Crews left idle tonight bring ${RULES.idle.coins} coins for every ${RULES.idle.manpower} manpower.`),
+    house.resources.heat >= RULES.sellHeat.heat && h("div", { class: "list" }, h("button", { class: "act", disabled: !check(game, 0, sell).ok, onclick: () => order(sell) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, sell)))));
 };
+
+/** A watch stops the next strike. It is always for sale, so being hit is never just bad luck. */
+const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
+  const house = game.houses[0];
+  if (!house || game.kind.gentle) return undefined;
+  if (house.guarded) return h("p", { class: "tip" }, "Your crews are on watch. The next strike against you fails.");
+  const verdict = check(game, 0, { type: "guard" });
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "The next strike against you fails, and a scheme hits its sender instead. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+};
+
+/** What the less obvious sorts of project are, said on the card itself. */
+const KINDS: Partial<Record<Project["kind"], string>> = { module: "Lander upgrade, works every day.", life: "Wildlife.", building: "Building, needs a hex." };
 
 export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
@@ -57,12 +80,14 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const keep = check(game, 0, { type: "keep", project: id });
     const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
     const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points`))) : undefined;
+    const alert = project.strike ? game.houses.filter((other) => other.id > 0 && other.alertUntil > game.day).map(({ name }) => name) : [];
     const now = pointsNow(game, house, project);
     const suits = !blocked && ((project.per !== undefined && now >= project.per.most * 0.6) || (house.charge === "projects" && house.today.projects < 2));
     return h("div", { class: "card project" },
       h("div", { class: `art ${project.kind}` }, icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
-      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
+      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, KINDS[project.kind] ? h("em", {}, `${KINDS[project.kind]} `) : undefined, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
       targets,
+      alert.length > 0 && h("small", {}, `${alert.join(" and ")} ${alert.length > 1 ? "were" : "was"} hit lately and can't be aimed at yet.`),
       h("div", { class: "pair" },
         h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Place it" : project.pours ? "Pick a basin" : project.kind === "module" ? "Fit it" : "Play")),
         !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, "Save ", icon("coins"), String(RULES.keepCoins))));
@@ -86,7 +111,7 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     (house.hand.length > 0 || house.offer.length === 0) && h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
     h("div", { class: "hand" }, ...house.offer.map((id) => card(id, false))),
     house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))),
-    h("button", { onclick: () => open("coins") }, "Short of coins? Hire out crews"));
+    h("button", { onclick: () => open("coins") }, "Where your coins come from"));
 };
 
 const meterRow = (game: Game, meter: Meter, name: string, color: string, ordered: number): HTMLElement => h("div", {},
@@ -195,7 +220,8 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
   const detail = h("div", {});
   return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close,
     race(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail,
-    h("small", {}, "Tap a House to see what it has, or to strike at it."),
+    h("small", {}, `${stepsOrdered(game) > 0 ? `Your button also counts ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
+    watchRow(game, order),
     h("h3", {}, `Milestones: ${RULES.milestonePoints} points for the first there, ${RULES.followerPoints} for the rest`),
     h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
@@ -203,7 +229,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     })),
-    h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardPoints[1]} for second. They move when someone passes you.`),
+    h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardTie} each if you tie for it, ${RULES.awardPoints[1]} for second. They move when someone passes you.`),
     h("div", { class: "list" }, ...awardsOf(game).map((award) => {
       const most = Math.max(...game.houses.map((house) => award.progress(game, house)));
       const leaders = game.houses.filter((house) => award.progress(game, house) === most);

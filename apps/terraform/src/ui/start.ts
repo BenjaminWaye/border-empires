@@ -31,7 +31,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
       const note = best ? (best.wins ? `${count(best.wins, "win")}. ` : `Best place ${ordinal(best.place)}. `) + (best.points ? `Best score ${best.points}. ` : "") : trait.id === "verdant" && records.played === 0 ? "Good first pick. " : "";
       return h("button", { pressed: trait.id === chosen, style: `--house:${trait.color}`, onclick: () => { chosen = trait.id; fill(); } },
         portrait(trait.id, trait.id === chosen ? "glad" : "calm"),
-        h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won against ruthless rivals" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
+        h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won on the hardest setting" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
       h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short contest: about 8 days" : "Full contest: about 11 days"),

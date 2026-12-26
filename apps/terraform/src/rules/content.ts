@@ -24,7 +24,11 @@ export const RULES = {
   pourCoins: 14,
   cityManpower: 25,
   cityCoins: 25,
-  cityProduction: 1,
+  /** Coins each city, and each arcology on top, brings in every day. This is the engine a House builds. */
+  cityPays: 3,
+  arcologyPays: 3,
+  /** Trade with the rest of the system: coins a day for every House once the planet is fully alive. */
+  trade: 24,
   cityPoints: 1,
   reach: 2,
   /** Nights an empty claim lasts before it is open ground again. */
@@ -65,7 +69,7 @@ export const RULES = {
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 11, oxygen: 11, oceans: 5 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
-  ruthless: { coins: 10, daily: 3 },
+  ruthless: { coins: 8, daily: 2 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
   meltAt: [0.35, 0.7],
   growForest: { manpower: 10, coins: 14, points: 2, oxygen: 0.4 },
@@ -83,25 +87,29 @@ export const RULES = {
   /** Forests and reefs that together seed 1 plant a day. */
   seedersPerPlant: 4,
   /** Coins for Houses well behind the leader: a share of the gap, every morning. */
-  relief: { from: 3, gap: 4, share: 1, most: 32 },
+  relief: { from: 3, gap: 5, share: 0.7, most: 18 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
-  /** Idle crews can hire themselves out. */
-  shift: { manpower: 10, coins: 5 },
+  /** What crews left idle at the end of a day bring back by morning. Nobody has to order it. */
+  idle: { manpower: 10, coins: 5 },
+  /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
+  guard: { manpower: 5, coins: 6, rise: 4 },
   sellHeat: { manpower: 5, heat: 5, coins: 6 },
   lastDay: 20,
   milestonePoints: 5,
-  awardPoints: [5, 2]
+  awardPoints: [5, 2],
+  /** For each House sharing the lead for an award: breaking a tie is worth something. */
+  awardTie: 3
 } as const;
 
 export type Trait = { readonly id: string; readonly house: string; readonly title: string; readonly text: string; readonly color: string; readonly perks: Perks; readonly start: Partial<Record<Resource, number>>; readonly production: Partial<Production> };
 
 export const TRAITS: readonly Trait[] = [
   { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Every 3 forests seed a plant a day, not every 4. Forests cost 1 fewer plant.", color: "#8bd450", perks: { forestPlants: -1, seeders: -1 }, start: { plants: 4 }, production: { plants: 1 } },
-  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Reefs cost about half. Pouring water costs 5 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5, reefPlants: -2, reefCoins: -6 }, start: {}, production: { coins: 5 } },
+  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Reefs cost about half. Pouring water costs 5 fewer coins. 7 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5, reefPlants: -2, reefCoins: -6 }, start: {}, production: { coins: 7 } },
   { id: "forge", house: "House Cindral", title: "Core tappers", text: "Raising warmth takes 5 less manpower. Start with 8 heat, and 5 more a day.", color: "#ff7a45", perks: { warmManpower: -5 }, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
-  { id: "builders", house: "House Aurelin", title: "City founders", text: "Arcologies need no forests beside them. Cities cost 8 fewer coins. 4 more coins a day.", color: "#ffd166", perks: { cityCoins: -8, arcologyForests: -2 }, start: {}, production: { coins: 4 } },
-  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Six projects offered every day, not four. Projects cost 2 fewer coins.", color: "#c792ff", perks: { projectCoins: -2, offer: 2 }, start: {}, production: {} },
+  { id: "builders", house: "House Aurelin", title: "City founders", text: "Arcologies need no forests beside them. Cities cost 6 fewer coins.", color: "#ffd166", perks: { cityCoins: -6, arcologyForests: -2 }, start: {}, production: {} },
+  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Six projects offered every day, not four. Projects cost 3 fewer coins. 1 more coin a day.", color: "#c792ff", perks: { projectCoins: -3, offer: 2 }, start: {}, production: { coins: 1 } },
   { id: "drovers", house: "House Orrick", title: "Work crews", text: "10 more manpower every day. 5 more coins a day.", color: "#ff5d8f", perks: { manpower: 10 }, start: {}, production: { coins: 5 } },
   { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 5 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 5 } },
   { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claims never run out, and cost 3 less manpower. 1 more coin a day.", color: "#a9b4c6", perks: { claimManpower: -3, lasting: 1 }, start: { coins: 4 }, production: { coins: 1 } }

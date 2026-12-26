@@ -12,7 +12,7 @@ import { h, icon } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
-import { hintFor, navBar, topBar, type Panel } from "./ui/hud.js";
+import { hintFor, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { noteAwards } from "./rules/prizes.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
@@ -55,6 +55,8 @@ let touring = false;
 let scouting: "forest" | "city" | "reef" | undefined;
 const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
 /** The day as it was before each order that can still be taken back, newest last. */
+/** What the player did to rivals today, so the morning can say how it landed. */
+let dayEvents: readonly GameEvent[] = [];
 let undo: { readonly before: Game; readonly hex: number | undefined }[] = [];
 const takeLast = (): void => {
   const last = undo.pop();
@@ -90,7 +92,7 @@ const markersNow = (): Marker[] => {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
       const points = pointsIf(game, 0, hex, scouting);
-      list.push({ hex, label: scouting !== "reef" && contenders(game, 0, hex).length > 0 ? `+${points} if you win it` : `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      list.push({ hex, label: scouting !== "reef" && contenders(game, 0, hex).length > 0 ? `+${points}, bid` : `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
@@ -125,8 +127,10 @@ const pointAt = (hexes: readonly number[], label: string): void => {
   for (const hex of hexes) stage.pulse(hex, "#fff2c4", performance.now() + 300);
   draw();
 };
-const stopPointing = (): void => { spot = undefined; draw(); };
-const closeAll = (): void => { spot = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
+/** Where the map was before a panel or a new creature moved it. */
+let returnTo: { readonly x: number; readonly z: number; readonly zoom: number } | undefined;
+const stopPointing = (): void => { spot = undefined; if (returnTo) stage.rig.flyTo(returnTo.x, returnTo.z, returnTo.zoom); returnTo = undefined; message = ""; draw(); };
+const closeAll = (): void => { spot = undefined; returnTo = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
@@ -147,7 +151,7 @@ const order = (action: Action): void => {
   const done = act(game, 0, action);
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  message = action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
+  message = action.type === "guard" ? "Your crews keep watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
@@ -167,11 +171,12 @@ const order = (action: Action): void => {
   if (action.type === "play" && projectOf(action.project).kind === "module" && house) { lookAt(house.afc); stage.pulse(house.afc, "#7fe8ff", performance.now() + 300); }
   shown = copyHexes();
   save(game);
-  if (action.type === "play") showLife(action.project);
   const said = message;
   closeAll();
   message = said;
   panel = keepOpen;
+  dayEvents = [...dayEvents, ...done.filter(({ type }) => type === "struck" || type === "raided")];
+  if (action.type === "play") showLife(action.project);
   drawUi();
 };
 
@@ -182,8 +187,8 @@ const showLife = (id: string): void => {
   const from = centreOf(game.grid, game.houses[0]?.afc ?? 0);
   const far = (hex: number): number => { const at = centreOf(game.grid, hex); return Math.hypot(at.x - from.x, at.z - from.z); };
   const where = game.hexes.map((_, i) => i).filter((i) => { const hex = game.hexes[i]; return home.where === "sea" ? hex?.terrain === "ocean" : home.where === "wood" ? hex?.owner === 0 && hex.piece?.kind === "forest" : hex?.owner === 0 && hex.terrain === "land" && !hex.piece; }).sort((a, b) => far(a) - far(b))[0];
-  // The map stays there: sliding back later would move hexes from under the player's finger.
-  if (where !== undefined) lookAt(where, 20);
+  // The way back is a button: sliding back unasked would move hexes from under the player's finger.
+  if (where !== undefined) { returnTo = stage.rig.view(); pointAt([where], projectOf(id).name); }
   message = `${message ? `${message}. ` : ""}${where === undefined ? home.later : home.now}`;
 };
 
@@ -201,7 +206,8 @@ const night = (): void => {
   nightBar = barNow();
   stage.setNight(true);
   noteAwards(game, 0);
-  const rivals = playRivals(game);
+  const rivals = [...dayEvents, ...playRivals(game)];
+  dayEvents = [];
   const events = endDay(game);
   // The game is already in tomorrow; what follows only shows how it got there.
   save(game.phase === "day" ? game : undefined);
@@ -355,6 +361,7 @@ function tapped(hex: number): void {
   // With a pour in hand, a tap goes back to the choice of basin instead of dropping it.
   if (spot && pouring) { stopPointing(); return; }
   spot = undefined;
+  returnTo = undefined;
   if (mode === "landing" || mode === "day") {
     const project = placing;
     const again = selected === hex;
@@ -422,8 +429,8 @@ function drawUi(): void {
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
-    spot && h("button", { class: "main", onclick: stopPointing }, "Back to the list"),
-    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas")),
+    spot && h("button", { class: "main", onclick: stopPointing }, panel || pouring ? "Back to the list" : "Back"),
+    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas"), watchOffer(game, order)),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && !spot && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

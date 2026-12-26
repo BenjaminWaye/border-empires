@@ -113,7 +113,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     charge: "",
     today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 },
     alertUntil: 0,
-    sabotages: 0,
+    sabotages: 0, watches: 0,
     relief: 0,
     held: {},
     guarded: false,

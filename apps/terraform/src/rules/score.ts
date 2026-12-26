@@ -43,7 +43,7 @@ export const AWARDS: readonly Award[] = [
   { id: "landlord", name: "Landlord", text: "Most hexes owned", from: 6, progress: (game, house) => owned(game, house).length },
   { id: "shoreline", name: "Shoreline", text: "Most hexes beside the ocean", from: 3, progress: coast },
   { id: "woodland", name: "Woodland", text: "Largest connected wood", from: 3, progress: largestWood },
-  { id: "industrialist", name: "Industrialist", text: "Most buildings", from: 2, progress: (game, house) => pieces(game, house, "building").length },
+  { id: "industrialist", name: "Industrialist", text: "Most buildings, not counting cities", from: 2, progress: (game, house) => pieces(game, house, "building").length },
   { id: "mayor", name: "Mayor", text: "Most cities", from: 2, progress: (game, house) => pieces(game, house, "city").length },
   { id: "keeper", name: "Keeper", text: "Most forests grown wild", from: 1, progress: wildWoods }
 ];
@@ -53,6 +53,7 @@ export const awardPoints = (game: Game, house: House, award: Award): number => {
   const mine = award.progress(game, house);
   if (mine < award.from) return 0;
   const ahead = game.houses.filter((other) => award.progress(game, other) > mine).length;
+  if (ahead === 0 && game.houses.some((other) => other !== house && award.progress(game, other) === mine)) return RULES.awardTie;
   return RULES.awardPoints[ahead] ?? 0;
 };
 

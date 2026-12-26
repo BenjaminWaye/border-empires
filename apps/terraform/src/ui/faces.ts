@@ -42,12 +42,14 @@ export const portrait = (traitId: string, mood: "glad" | "calm" | "cross" = "cal
 
 export const leaderOf = (traitId: string): string => FACES[traitId]?.leader ?? "";
 
-export type Taunt = "flooded" | "outbid" | "bought" | "struck" | "leading" | "milestone" | "hurt";
+export type Taunt = "flooded" | "outbid" | "bought" | "burned" | "struck" | "leader" | "leading" | "milestone" | "hurt";
 const LINES: Record<Taunt, readonly string[]> = {
   flooded: ["Lovely view you have now. Very blue.", "I did say it was a basin.", "The sea wanted it more than you did.", "Think of it as a garden for fish."],
   outbid: ["You nearly had it. Nearly.", "Coins talk. Yours mumbled.", "I would have paid double.", "Next time, bid like you mean it."],
   bought: ["You left it empty. I took that as an invitation.", "A flag is not a plan.", "Fair price. Thank you kindly.", "I have better ideas for that ground."],
-  struck: ["Heavy is the head that leads.", "Nothing personal. You were winning.", "Let us see you do it on half rations.", "Someone had to slow you down."],
+  struck: ["Nothing personal.", "Let us see you do it on half rations.", "Oh, was that yours?", "Business is business."],
+  leader: ["Heavy is the head that leads.", "Nothing personal. You were winning.", "Someone had to slow you down.", "The view from the top looked too nice."],
+  burned: ["It had such lovely trees, too.", "All that growing, for nothing.", "You can always start over.", "Pity. I liked that one."],
   leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me."],
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]

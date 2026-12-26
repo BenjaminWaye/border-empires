@@ -91,7 +91,7 @@ const cityValue = (mind: Mind, hex: number, reach: ReadonlySet<number>): number 
     else if (at?.terrain === "land" && !at.piece && at.basin < 0) green += at.owner === house.id ? 0.55 : at.owner < 0 ? 0.4 : 0.1;
   }
   const opened = within(game.grid, hex, RULES.reach).filter((n) => !reach.has(n) && game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0).length;
-  return mind.taste.city * (point * RULES.cityPoints + point * green * Math.min(1, 0.4 + mind.daysLeft / 8) + mind.daysLeft * RULES.cityProduction * 0.8 + opened * Math.min(1.4, mind.daysLeft * 0.25)) + groundValue(mind, hex) + coastBonus(game, house, hex);
+  return mind.taste.city * (point * RULES.cityPoints + point * green * Math.min(1, 0.4 + mind.daysLeft / 8) + (mind.daysLeft - 1) * RULES.cityPays * 0.8 * mind.coin + opened * Math.min(1.4, mind.daysLeft * 0.25)) + groundValue(mind, hex) + coastBonus(game, house, hex);
 };
 
 /** Gentle rivals never pour where it would drown something the player built. */
@@ -141,7 +141,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", redraw: "", reef: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", guard: "", redraw: "", reef: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -216,8 +216,11 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   // Rivals gang up on a House that is running away with it; ruthless ones go after any leader. Gentle ones leave the player be.
   const first = runawayHouse(game);
   const mark = game.kind.gentle && first?.id === 0 ? undefined : first ? (first.id !== house.id && first.alertUntil <= game.day ? first : undefined) : game.kind.ruthless ? strikeTarget(game, house.id) : undefined;
-  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * mind.taste.spite * mind.grudge); });
-  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, 20 * mind.taste.spite * mind.grudge);
+  const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
+  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
+  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, 20 * spite * mind.grudge);
+  // Whoever leads with something worth striking may pay for a quiet night.
+  if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
   return withAwards(mind, options);
 };
 
@@ -245,9 +248,8 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
     const pick = best[random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
-      // Nothing worth doing with this purse: hire the crews out, then look again.
-      const rest = ([...(share(game, "temperature") >= 1 ? [{ type: "shift", pay: "heat" }] : []), { type: "shift" }] as Action[]).find((action) => check(game, id, action).ok);
-      if (rest) { act(game, id, rest); continue; }
+      // Heat the planet no longer needs is turned into coins, then the House looks again.
+      if (share(game, "temperature") >= 1 && check(game, id, { type: "shift", pay: "heat" }).ok) { act(game, id, { type: "shift", pay: "heat" }); continue; }
       break;
     }
     let action = pick.action;

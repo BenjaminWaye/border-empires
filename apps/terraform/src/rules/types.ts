@@ -88,6 +88,8 @@ export type House = {
   held: Record<string, number>;
   /** How often this House has ordered sabotage. */
   sabotages: number;
+  /** Night watches posted so far; each makes the next cost more. */
+  watches: number;
   /** Losses from rivals' strikes, taken off the next morning. */
   struck: { coins: number; manpower: number };
 };
@@ -102,12 +104,12 @@ export type Action =
   | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
-  | { readonly type: "redraw" }
+  | { readonly type: "redraw" | "guard" }
   | { readonly type: "fair"; readonly bid: number }
   | { readonly type: "sabotage"; readonly target: number }
   | { readonly type: "clear" | "raid"; readonly hex: number }
   | { readonly type: "reef"; readonly hex: number; readonly pay: "plants" | "coins" }
-  | { readonly type: "shift"; readonly pay?: "heat" | "all" }
+  | { readonly type: "shift"; readonly pay: "heat" }
   | { readonly type: "warm"; readonly pay: "heat" | "coins" }
   | { readonly type: "pour"; readonly basin: number }
   | { readonly type: "play"; readonly project: string; readonly hex?: number; readonly basin?: number; readonly bid?: number; /** The House a scheme is aimed at; the leading rival if left out. */ readonly target?: number };

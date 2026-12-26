@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { endDay, landRivals } from "../rules/engine.js";
+import { scoreOf } from "../rules/score.js";
 import { newGame } from "../rules/worldgen.js";
 import { stepsOrdered } from "./hud.js";
 import { gainOf, linesOf } from "./report.js";
@@ -54,7 +55,7 @@ describe("what the morning card says first", () => {
     const flood = { type: "flooded", hex: 4, basin: 0, owner: 0, by: 5, lost: { kind: "forest" }, refund: 0 } as const;
     const { lines, quote } = linesOf(game, [struck, flood]);
     expect(lines[0]?.text).toContain("trade embargo");
-    expect(quote).toEqual({ house: 2, kind: "struck" });
+    expect(quote?.house).toBe(2);
     expect(linesOf(game, [flood, struck]).quote).toEqual({ house: 5, kind: "flooded" });
   });
 
@@ -72,5 +73,34 @@ describe("the race counter", () => {
     game.pending.warm.push(0, 2);
     game.pending.pours.push({ basin: 0, house: 0 });
     expect(stepsOrdered(game)).toBe(2);
+  });
+});
+
+describe("saying who did what", () => {
+  it("blames the House that moved, not one that was ahead all along", () => {
+    const game = newGame(3, undefined);
+    landRivals(game);
+    Object.assign(game, { prizes: ["mayor"] });
+    const land = game.hexes.flatMap((hex, i) => (hex.terrain === "land" && hex.owner < 0 && hex.basin < 0 ? [i] : []));
+    const cities = (from: number, n: number, owner: number): void => { for (let i = from; i < from + n; i += 1) Object.assign(game.hexes[land[i] ?? 0] ?? {}, { owner, piece: { kind: "city" } }); };
+    cities(0, 2, 0);
+    cities(2, 5, 4);
+    endDay(game);
+    cities(7, 3, 6);
+    const text = linesOf(game, endDay(game)).lines.map((line) => line.text).find((line) => line.includes("for an award")) ?? "";
+    expect(text).toContain(game.houses[6]?.name);
+    expect(text).not.toContain(game.houses[4]?.name);
+  });
+
+  it("reports how the player's own strike landed, and only calls a leader a leader", () => {
+    const game = newGame(3, undefined);
+    landRivals(game);
+    const { lines } = linesOf(game, [{ type: "raided", house: 0, target: 2, hex: 4, kind: "forest", turned: false }]);
+    expect(lines.map(({ text }) => text).join(" ")).toContain(`You burned a wild forest of ${game.houses[2]?.name}`);
+    game.yesterday = game.houses.map((house) => ({ ...scoreOf(game, house), total: house.id === 0 ? 10 : 40 }));
+    const hit = [{ type: "struck", house: 2, target: 0, project: "embargo" }] as const;
+    expect(linesOf(game, hit).quote?.kind).toBe("struck");
+    game.yesterday = game.houses.map((house) => ({ ...scoreOf(game, house), total: house.id === 0 ? 60 : 40 }));
+    expect(linesOf(game, hit).quote?.kind).toBe("leader");
   });
 });

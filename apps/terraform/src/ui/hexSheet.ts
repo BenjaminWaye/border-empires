@@ -110,11 +110,12 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   /** A bid never takes coins the order itself needs. */
   const sealedFor = (action: Action): Action => (rivals.length > 0 ? { ...action, bid: Math.max(0, Math.min(bid, house.resources.coins - (costIn(game, house, action).coins ?? 0))) } as Action : action);
   const pay = house.resources.plants >= (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
+  const short = Math.max(0, (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) - house.resources.plants);
   const air = share(game, "oxygen") < 1 ? " Oxygen rises 1 step tonight." : "";
   const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
-    row("Plant a forest", `${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Tap it later to let it grow wild for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
-    row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")}. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
+    row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Tap it later to let it grow wild for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
+    row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")}. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
     hex.owner === 0 ? row("Hold it longer", `Keeps your claim for another ${RULES.claimNights} nights.`, { type: "claim", hex: index }, true) : row("Claim it", `Holds the hex for ${RULES.claimNights} nights. Build on it by then, or it is open ground again.`, sealedFor({ type: "claim", hex: index })),
     wall,
     pourHere

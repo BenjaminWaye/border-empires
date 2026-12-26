@@ -30,6 +30,14 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
 export const sabotageCost = (house: House): Cost => ({ manpower: RULES.sabotage.manpower, coins: RULES.sabotage.coins + RULES.sabotage.rise * house.sabotages });
 
+export const guardCost = (house: House): Cost => ({ manpower: RULES.guard.manpower, coins: RULES.guard.coins + RULES.guard.rise * house.watches });
+export const guardProblem = (game: Game, house: House): string | undefined => {
+  if (house.guarded) return "Your crews are already on watch";
+  if (game.kind.gentle) return "Gentle rivals never strike";
+  return game.day < RULES.schemesFrom - 1 ? `Nobody strikes before day ${RULES.schemesFrom}` : undefined;
+};
+export const postWatch = (house: House): void => { house.guarded = true; house.watches += 1; };
+
 export const raidCost = (house: House): Cost => ({ manpower: RULES.raid.manpower, coins: RULES.raid.coins + RULES.sabotage.rise * house.sabotages });
 
 export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
