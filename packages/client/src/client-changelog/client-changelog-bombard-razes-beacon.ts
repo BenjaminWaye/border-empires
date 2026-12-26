@@ -7,6 +7,6 @@ export const BOMBARD_RAZES_BEACON_ENTRY: ClientChangelogEntry = {
   why: "A bombardment made the land unclaimed but left the Relay Beacon standing on it, unlike a capture or an Aether Lance.",
   changes: [
     "A Relay Beacon on a tile your bombardment hits is now destroyed and leaves a burning wreck",
-    "Siege structures and anything still under construction on a hit tile are destroyed too. Towns and other finished buildings still stand"
+    "Siege structures and anything still under construction on a hit tile are destroyed too. A fort being upgraded drops back to its old tier. Towns and other finished buildings still stand"
   ]
 };

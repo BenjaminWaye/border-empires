@@ -172,7 +172,7 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
         frontierDecayKind: undefined,
         // Razes what a capture razes, as Aether Lance does: Relay Beacons (a
         // finished one leaves its wreck), siege engines and half-built
-        // structures. Other finished buildings stay for the next owner.
+        // structures (a fort mid-upgrade keeps its old tier). Other finished buildings stay for the next owner.
         ...abandonedStructureFields(tile),
         ...razedWreckFieldsOnCapture(tile, now),
         // Bombing out a tile's ownership destroys any muster flag staged on
