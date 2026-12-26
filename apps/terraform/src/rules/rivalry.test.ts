@@ -5,7 +5,7 @@ import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } fro
 import { ON_ALERT } from "./rivalry.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
-import { pointsIf, scoreOf } from "./score.js";
+import { awardsOf, gainIf, pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
 
@@ -195,5 +195,21 @@ describe("an economy worth building", () => {
     expect(scoreOf(game, me).awards).toBe(RULES.awardPoints[0]);
     [2, 3].forEach((i) => city(i, 1));
     expect([scoreOf(game, me).awards, scoreOf(game, rival).awards]).toEqual([RULES.awardTie, RULES.awardTie]);
+  });
+});
+
+describe("what a hex would score", () => {
+  it("sets award points apart, so a label can say why one city is worth so much", () => {
+    const game = start();
+    Object.assign(game, { prizes: ["mayor"] });
+    const [award] = awardsOf(game);
+    // One city already stands; a second is what takes the award for most cities.
+    const free = [...reachOf(game, 0)].filter((i) => { const at = game.hexes[i]; return at?.terrain === "land" && at.basin < 0 && at.owner < 0; });
+    Object.assign(game.hexes[free[0] ?? -1] ?? {}, { owner: 0, piece: { kind: "city" } });
+    const hex = free[1] ?? -1;
+    const gain = gainIf(game, 0, hex, "city");
+    expect(award).toBeDefined();
+    expect(gain.awards).toBe(RULES.awardPoints[0]);
+    expect(gain.total - gain.awards).toBeGreaterThanOrEqual(RULES.cityPoints);
   });
 });

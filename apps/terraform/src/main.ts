@@ -2,7 +2,7 @@ import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
 import { contenders, fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
-import { awardsOf, placeOf, pointsIf, scoreOf } from "./rules/score.js";
+import { awardsOf, placeOf, gainIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
@@ -93,8 +93,8 @@ const markersNow = (): Marker[] => {
   if (mode === "day" && scouting) {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
-      const points = pointsIf(game, 0, hex, scouting);
-      list.push({ hex, label: scouting !== "reef" && contenders(game, 0, hex).length > 0 ? `+${points}, bid` : `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      const { total: points, awards } = gainIf(game, 0, hex, scouting);
+      list.push({ hex, label: `+${points}${awards > 0 ? " award" : ""}${scouting !== "reef" && contenders(game, 0, hex).length > 0 ? ", bid" : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }

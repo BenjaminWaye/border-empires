@@ -136,13 +136,16 @@ export const standings = (game: Game): { house: House; score: Score }[] =>
   game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
 
 /** What a House's score would rise by at once if it built this here: the piece, its neighbours and any award it tips. */
-export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => {
+export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => gainIf(game, id, hex, kind).total;
+
+/** The same, with the part that is only an award changing hands set apart. */
+export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly awards: number } => {
   const [at, house] = [game.hexes[hex], game.houses[id]];
-  if (!at || !house) return 0;
+  if (!at || !house) return { total: 0, awards: 0 };
   const was = { owner: at.owner, piece: at.piece, reef: at.reef };
-  const before = scoreOf(game, house).total;
+  const before = scoreOf(game, house);
   Object.assign(at, kind === "reef" ? { reef: id } : { owner: id, piece: { kind } });
-  const after = scoreOf(game, house).total;
+  const after = scoreOf(game, house);
   Object.assign(at, was);
-  return after - before;
+  return { total: after.total - before.total, awards: after.awards - before.awards };
 };
