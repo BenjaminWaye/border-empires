@@ -2,6 +2,7 @@
 // players border an AI House, and how much manpower each has ready. Split out
 // of runtime-state-export.ts, which is near the 500-line cap.
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
+import type { FrontierCombatModifiers } from "@border-empires/shared";
 
 import { musterStagedManpowerForPlayer } from "../runtime-muster-staged-manpower.js";
 import { borderOwnerIdsForPlayer, hostileNeighboursFrom, type HostileNeighbour } from "./ai-defence-threat.js";
@@ -10,6 +11,7 @@ type HostileNeighbourExportInput = {
   tiles: ReadonlyMap<string, DomainTileState>;
   players: ReadonlyMap<string, DomainPlayer>;
   musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
+  attackSideModifiers?: ((attackerId: string, defenderId: string) => FrontierCombatModifiers) | undefined;
 };
 
 /**
@@ -32,7 +34,7 @@ export const hostileNeighboursForPlannerView = (
     territoryTileKeys: tileKeys.territoryTileKeys,
     ownerAt
   });
-  return hostileNeighboursFrom({
+  const neighbours = hostileNeighboursFrom({
     borderOwnerIds,
     nonHostileIds: new Set([...player.allies, ...(player.truces ?? [])]),
     availableManpowerOf: (ownerId) => {
@@ -41,4 +43,7 @@ export const hostileNeighboursForPlannerView = (
       return Math.max(0, owner.manpower) + musterStagedManpowerForPlayer(ownerId, input.musterTilesByOwner.get(ownerId), input.tiles);
     }
   });
+  // After the cap: at most HOSTILE_NEIGHBOUR_MAX lookups per export.
+  const modifiersFor = input.attackSideModifiers;
+  return modifiersFor ? neighbours.map((neighbour) => ({ ...neighbour, attackModifiers: modifiersFor(player.id, neighbour.playerId) })) : neighbours;
 };

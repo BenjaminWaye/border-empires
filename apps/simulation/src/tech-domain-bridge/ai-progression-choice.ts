@@ -36,7 +36,8 @@ export const chooseAiTechChoiceForPlayer = (
         hasTown: flags.has("active_town"), hasDock: flags.has("active_dock"),
         hasFoodSite: (counts.FARM ?? 0) + (counts.FISH ?? 0) > 0,
         hasCrystalSite: (counts.GEMS ?? 0) > 0,
-        hasTitaniumSite: (counts.TITANIUM ?? 0) > 0
+        hasTitaniumSite: (counts.TITANIUM ?? 0) > 0,
+        hasUmbriteSite: (counts.UMBRITE ?? 0) > 0
       });
       score += Math.max(0, 24 - techDepth(tech.id) * 6);
       const resourceCost = toResources(tech.cost);

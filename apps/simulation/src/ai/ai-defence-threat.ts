@@ -6,11 +6,16 @@
 // Main-thread side, bounded: the border scan is cached per AI House for two minutes and capped
 // at BORDER_OWNER_SCAN_TILE_CAP tiles; the attack tracker is TTL- and
 // size-bounded with an eviction counter (state-and-persistence-discipline.md).
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, type FrontierCombatModifiers } from "@border-empires/shared";
 
 import { forEachFrontierNeighbor } from "../frontier-topology.js";
 
-export type HostileNeighbour = { playerId: string; availableManpower: number };
+export type HostileNeighbour = {
+  playerId: string;
+  availableManpower: number;
+  /** Tech, weapons-factory and relic terms of an attack by this AI on them (runtime-attack-combat.ts), for the planner's odds check. */
+  attackModifiers?: FrontierCombatModifiers;
+};
 export type DefenceThreat = { threatened: boolean; threatPlayerIds: string[] };
 
 export const HOSTILE_NEIGHBOUR_MAX = 8;

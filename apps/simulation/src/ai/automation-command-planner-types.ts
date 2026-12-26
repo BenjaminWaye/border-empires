@@ -1,4 +1,5 @@
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
+import type { HostileNeighbour } from "./ai-defence-threat.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 /**
  * Public types, constants, and small helpers for the automation command planner.
@@ -87,6 +88,8 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
   ownerId?: string | undefined;
   ownershipState?: DomainTileState["ownershipState"] | undefined;
   afc?: { ownerId?: string; status?: string } | undefined;
+  /** Capture-hold deadline: a held FRONTIER tile is a real fight, not a free capture (planner-world-view.ts). */
+  captureHoldUntil?: number | undefined;
   resource?: DomainTileState["resource"] | undefined;
   dockId?: string | undefined;
   town?: {
@@ -168,6 +171,8 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   truceEndsAt?: readonly number[];
   /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts): defence may spend the war reserve. */
   defenceThreatened?: boolean;
+  /** Bordering hostile Houses with the combat terms of an attack on each (ai-attack-odds-planner.ts). */
+  hostileNeighbours?: readonly HostileNeighbour[];
   /** The Houses behind that threat; defence builds go only on garrisons bordering them. */
   defenceThreatPlayerIds?: ReadonlySet<string>;
   /** Per-decision-class rejection cooldowns — true means the class is on cooldown. */
@@ -300,6 +305,12 @@ export type AutomationPlannerDiagnostic = {
    *  tick (relay-beacon-site-rules.ts); feeds
    *  sim_ai_relay_beacon_site_skipped_total. Omitted when nothing was skipped. */
   relayBeaconSiteSkips?: { spacing: number };
+  /** Rival tiles this plan turned down because the House would most likely lose (ai-attack-odds-planner.ts); feeds sim_ai_poor_odds_target_total. */
+  poorOddsTargetCount?: number;
+  /** A Weapons Factory was affordable but no town had an open support tile; feeds sim_ai_arms_build_no_site_total. */
+  armsBuildNoSite?: boolean;
+  /** Debug-only: "x,y:STRUCTURE_TYPE" of the Weapons Factory chooseArmsBuild picked. */
+  armsBuildCandidate?: string;
   // Utility AI fields — populated on every result from the main planner.
   tacticalOmittedOriginCount?: number | undefined;
   tacticalVisibleTileCount?: number | undefined;

@@ -14,7 +14,7 @@ import type { PendingSettlementRecord, PlayerRuntimeSummary } from "./player-run
 import { activeDevelopmentProcessCountForSummary, cloneStrategicProduction, waypointQueueWireEntries } from "./player-runtime-summary.js";
 import { toPersistedDevQueueEntries } from "./runtime-dev-queue-restore.js";
 import { visionRadiusBonusForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
-import type { SlotResource } from "@border-empires/shared";
+import type { FrontierCombatModifiers, SlotResource } from "@border-empires/shared";
 import { autoSettlePrefsForOutput } from "@border-empires/shared";
 import type { PlannerPlayerView, PlannerTileView } from "./ai/planner-world-view.js";
 import type { PlannerOwnedStructureCounts } from "./ai/planner-owned-structure-counts.js";
@@ -289,6 +289,8 @@ type PlannerExportInput = {
   yieldBearingTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
   expansionObjectiveCacheByPlayer: ExpansionObjectiveCache;
   musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Who-fights-whom combat terms for the AI planner's odds check (runtime-attack-combat.ts). */
+  attackSideModifiers?: (attackerId: string, defenderId: string) => FrontierCombatModifiers;
   // Instrumentation only (2026-07-29 login-stall investigation): a single-player
   // exportPlannerPlayerViews call was clocked at 6.6s in staging with no GC
   // pause to explain it, but every piece here reads as O(1)/bounded on

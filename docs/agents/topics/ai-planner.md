@@ -125,6 +125,43 @@ every refill on economy and lost garrisons to a stronger human neighbour:
 - The AI still plans only during its turn (above), so it fortifies at its
   next refill, not the moment it is hit.
 
+## Arms and attack odds
+
+Added 2026-12-26. AI Houses had no code path to a Weapons Factory and never
+looked at the odds, so against a House with factories they fought at half
+strength both ways, lost the staged manpower and usually the launch tile, and
+stopped being a challenge. Same rules as humans, no hidden bonus.
+
+- **Tech** (`tech-domain-bridge/ai-tech-priorities.ts`): `masonry` and
+  `leatherworking` (the two factory modules) score 45, +30 with an own
+  Titanium / Umbrite deposit. They used to score 0 and came last.
+- **Factories** (`build/arms-build-planner.ts`): one of each type, Titanium
+  first. Later copies add a few percent, so the AI builds none. `BUILD_DEFENSE`
+  emits it as `BUILD_ECONOMIC_STRUCTURE` ahead of a Fort, on the same terms
+  (rival in reach or threatened; threatened spends the war reserve). It needs a
+  free Titanium / Umbrite slot, which `build/refinery-build-planner.ts` supplies.
+- **Planner odds** (`ai-attack-odds-planner.ts`): each hostile neighbour in the
+  player view carries `attackModifiers` (tech, factories, relics), and the shared
+  combat preview gives the odds. Below 25% (`ai-attack-odds-policy.ts`) a rival
+  tile is `poorOdds`: `enemyAttack` picks it only when nothing better is in
+  reach, and then neither ATTACK nor MUSTER acts (veto reason `poor_odds`).
+  `attack`, which feeds pressure and posture, is unchanged.
+- **Flag odds** (`../ai-attack-odds/ai-attack-odds-runtime.ts`): an AI flag
+  passes over rival tiles below 20%, using the same terms as the real roll
+  (`runtime-attack-combat.ts`). After 10 minutes with nothing better in reach it
+  is struck and its manpower refunded. The planner's bar is higher because its
+  worker can't see hills, rivers, shields or dormant forts; the gap stops a flag
+  being raised and struck in a loop.
+- Never weighed: undefended frontier (it falls without a fight), Insurgents,
+  Planetary Defense camps, and flags owned by humans.
+- Metrics: `sim_ai_poor_odds_target_total`, `sim_ai_arms_build_no_site_total`,
+  `sim_ai_flag_poor_odds_target_skipped_total`,
+  `sim_ai_flag_poor_odds_disbanded_total`. Diagnostic: `armsBuildCandidate`,
+  `poorOddsTargetCount`.
+- Known limit: an AI with no Titanium or Umbrite access can't arm, so it leaves
+  the garrisons of a factory-armed House alone and only takes its frontier. It
+  also never commits extra manpower to improve its odds.
+
 ## Profiling per-plan cost
 
 `sim_ai_planner_phase_ms{phase=...}` (p50/p95/p99) breaks a plan into phases.

@@ -18,6 +18,7 @@ import {
   type FrontierSelection,
   isBetterSelection,
   NARROW_ANALYZE_MAX_CANDIDATES,
+  betterEnemySelection,
   ownedNeighborCount,
   type PlannerTile,
   type PlannerTileLookup,
@@ -73,6 +74,8 @@ type FrontierAffordability = {
   victoryFocusTargets?: VictoryFocusTargets;
   /** Tile keys (tileKeyOf) the attack-stalemate tracker has given up on; they get no focus bonus. */
   attackStalemateTargetTileKeys?: ReadonlySet<string>;
+  /** Rival tiles the House would most likely lose to (ai-attack-odds-planner.ts): last choice for enemyAttack; `attack`, the pressure signal, is unaffected. */
+  isPoorOddsTarget?: (target: PlannerTile) => boolean;
   /** Towns that gain from another connection (Phase 5, docs/ai-economic-synergy-plan.md). */
   linkValueTownKeys?: ReadonlySet<string>;
   /** When set, adds a directional bias toward this tile when scoring neutral expand candidates. */
@@ -373,8 +376,8 @@ export const analyzeOwnedFrontierTargetsFromLookup = (
         if (isBetterSelection(candidate, bestAttack)) bestAttack = candidate;
         if (target.ownerId === "barbarian-1" || target.ownershipState === "BARBARIAN") {
           if (isBetterSelection(candidate, bestBarbarianAttack)) bestBarbarianAttack = candidate;
-        } else if (isBetterSelection(candidate, bestEnemyAttack)) {
-          bestEnemyAttack = candidate;
+        } else {
+          bestEnemyAttack = betterEnemySelection(candidate, bestEnemyAttack, affordability.isPoorOddsTarget);
         }
         emitTiming?.("analyze_per_candidate", performance.now() - candidateStartedAt);
         candidatesEvaluated += 1;

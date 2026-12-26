@@ -87,6 +87,8 @@ const decisionClassForBuildEconomicStructure = (payloadJson: string): CooldownTa
     if (payload.structureType === "RELAY_BEACON") return "BUILD_BEACON";
     // A Palisade is a defence build (build/defence-build-planner.ts), so its rejection cools BUILD_DEFENSE.
     if (payload.structureType === "PALISADE") return "BUILD_DEFENSE";
+    // So is a Weapons Factory (build/arms-build-planner.ts).
+    if (payload.structureType === "TITANIUM_WEAPONS_FACTORY" || payload.structureType === "UMBRITE_WEAPONS_FACTORY") return "BUILD_DEFENSE";
   } catch {
     // Malformed payload: fall through to the default BUILD_ECONOMY tag —
     // matches the runtime's own rejection path (BAD_COMMAND), which the

@@ -1,3 +1,5 @@
+import { createPlannerAttackOdds } from "./ai-attack-odds-planner.js";
+import { armsAndOddsDiagnostics, chooseArmsBuild, type ArmsBuild, type ArmsBuildSkips } from "./build/arms-build-planner.js";
 import { attackHasFundedMuster } from "./ai-attack-muster-funding.js";
 import { resourceSlotHeadroomFrom } from "./food-slot-relief-surplus.js";
 import { planRelayBeaconWithFoodWait } from "./relay-beacon-food-wait.js";
@@ -193,8 +195,9 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   const needsFood = foodCoverageLow(input.strategicResources, townCount, input.slotSupplyByResource && input.slotDemandByResource ? { supply: input.slotSupplyByResource.FOOD ?? 0, demand: input.slotDemandByResource.FOOD ?? 0 } : undefined);
   const needsEconomy = economyWeak(input.manpower, settledTileCount);
   const frontierStartedAt = Date.now();
+  const attackOdds = createPlannerAttackOdds(input);
   const linkValueTowns = input.townEconomy ? linkValueTownKeys(input.townEconomy) : undefined;
-  const frontierScanOptions = automationFrontierScanOptions(input, { canAttack, canExpand, needsFood, spendableManpower, linkValueTownKeys: linkValueTowns });
+  const frontierScanOptions = automationFrontierScanOptions(input, { canAttack, canExpand, needsFood, spendableManpower, linkValueTownKeys: linkValueTowns, attackOdds });
   let frontierOrigins = narrowFrontierOrigins;
   let frontierAnalysis =
     canAttack || canExpand
@@ -237,6 +240,8 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   const effectiveDevelopmentProcessCount = Math.min(DEVELOPMENT_PROCESS_LIMIT, input.activeDevelopmentProcessCount + Math.max(0, input.reservedDevelopmentSlots ?? 0));
   let economicBuild: ReturnType<typeof chooseBestEconomicBuild> | undefined;
   let fortBuild: ReturnType<typeof chooseBestDefenceBuild> | undefined;
+  let armsBuild: ArmsBuild | undefined;
+  const armsBuildSkips: ArmsBuildSkips = { noSite: 0 };
   let siegeBatteryBuild: ReturnType<typeof chooseBestSiegeBatteryBuild> | undefined;
   let relayBeaconBuild: ReturnType<typeof chooseBestRelayBeaconBuild> | undefined;
   const relayBeaconSiteSkips: RelayBeaconSiteSkips = { spacing: 0 };
@@ -259,7 +264,9 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     // (whole territory, not the focus front), else a Palisade, and either may spend the war reserve.
     const freeSlots = (resource: "TITANIUM" | "FOOD"): number | undefined =>
       input.slotSupplyByResource?.[resource] === undefined ? undefined : input.slotSupplyByResource[resource]! - (input.slotDemandByResource?.[resource] ?? 0);
-    fortBuild = chooseBestDefenceBuild({ ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) }, input.ownedTiles, input.tilesByKey, input.defenceThreatened ? structureCandidates : buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), ...(input.defenceThreatened && input.defenceThreatPlayerIds ? { threatPlayerIds: input.defenceThreatPlayerIds } : {}) });
+    const defencePlayer = { ...structurePlayer, manpower: spendableDefenceManpowerForPlanner(input) };
+    armsBuild = chooseArmsBuild(defencePlayer, input.ownedTiles, input.tilesByKey, structureCandidates, armsBuildSkips);
+    fortBuild = chooseBestDefenceBuild(defencePlayer, input.ownedTiles, input.tilesByKey, input.defenceThreatened ? structureCandidates : buildCandidates, { freeTitaniumSlots: freeSlots("TITANIUM"), freeFoodSlots: freeSlots("FOOD"), ...(input.defenceThreatened && input.defenceThreatPlayerIds ? { threatPlayerIds: input.defenceThreatPlayerIds } : {}) });
     siegeBatteryBuild = chooseBestSiegeBatteryBuild(structurePlayer, input.ownedTiles, input.tilesByKey, buildCandidates);
     // The relay beacon is the one build that may target an owned FRONTIER
     // tile (it settles it first — see chooseBestRelayBeaconBuild). The shared
@@ -374,6 +381,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
         }
       : {}),
     ...(relayBeaconSiteSkips.spacing > 0 ? { relayBeaconSiteSkips } : {}),
+    ...armsAndOddsDiagnostics(armsBuild, armsBuildSkips, attackOdds),
     ...(typeof input.playerScopeKeyCount === "number" ? { playerScopeKeyCount: input.playerScopeKeyCount } : {}),
     ...(typeof input.playerScopeTileCount === "number" ? { playerScopeTileCount: input.playerScopeTileCount } : {})
   };
@@ -389,7 +397,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     needsEconomy
   };
   const summarizeStartedAt = Date.now();
-  const preferredEnemyAttack = frontierAnalysis.enemyAttack ?? (frontierAnalysis.frontierEnemyPlayerTargetCount === 0 ? frontierAnalysis.attack : undefined);
+  const preferredEnemyAttack = frontierAnalysis.enemyAttack?.poorOdds ? undefined : frontierAnalysis.enemyAttack ?? (frontierAnalysis.frontierEnemyPlayerTargetCount === 0 ? frontierAnalysis.attack : undefined);
 
   // buildAutomationStrategicSnapshot only ever needs settled tiles carrying
   // a resource/dockId/town (for victory-path scoring) — every such tile is
@@ -462,6 +470,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
     preferredEnemyAttack,
     victoryFocusTargets: input.victoryFocusTargets,
     economicBuild,
+    armsBuild,
     fortBuild,
     ...(input.defenceThreatened ? { defenceThreatened: true } : {}),
     siegeBatteryBuild,

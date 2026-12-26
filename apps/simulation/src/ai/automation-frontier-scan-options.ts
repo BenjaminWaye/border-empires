@@ -1,5 +1,6 @@
 import type { AutomationPlannerInput, AutomationPlannerPhase, AutomationPlannerTile } from "./automation-command-planner-types.js";
 import type { analyzeOwnedFrontierTargetsFromLookup } from "./frontier-command-planner.js";
+import type { PlannerAttackOdds } from "./ai-attack-odds-planner.js";
 import { createAiExpandPricing } from "./ai-expand-pricing.js";
 
 type FrontierScanOptions = NonNullable<Parameters<typeof analyzeOwnedFrontierTargetsFromLookup>[3]>;
@@ -12,7 +13,7 @@ type FrontierScanOptions = NonNullable<Parameters<typeof analyzeOwnedFrontierTar
  */
 export const automationFrontierScanOptions = <TTile extends AutomationPlannerTile>(
   input: AutomationPlannerInput<TTile>,
-  scan: { canAttack: boolean; canExpand: boolean; needsFood: boolean; spendableManpower: number; linkValueTownKeys: ReadonlySet<string> | undefined }
+  scan: { canAttack: boolean; canExpand: boolean; needsFood: boolean; spendableManpower: number; linkValueTownKeys: ReadonlySet<string> | undefined; attackOdds: PlannerAttackOdds }
 ): FrontierScanOptions => ({
   canAttack: scan.canAttack,
   canExpand: scan.canExpand,
@@ -24,6 +25,7 @@ export const automationFrontierScanOptions = <TTile extends AutomationPlannerTil
   ...(input.reachLookup ? { reachLookup: input.reachLookup } : {}),
   ...(input.nonHostilePlayerIds ? { nonHostilePlayerIds: input.nonHostilePlayerIds } : {}),
   ...(input.victoryFocusTargets ? { victoryFocusTargets: input.victoryFocusTargets, ...(input.attackStalemateTargetTileKeys ? { attackStalemateTargetTileKeys: input.attackStalemateTargetTileKeys } : {}) } : {}),
+  isPoorOddsTarget: scan.attackOdds.isPoor,
   ...(scan.linkValueTownKeys ? { linkValueTownKeys: scan.linkValueTownKeys } : {}),
   onAnalyzeTiming: (phase, durationMs) => {
     input.onPhaseTiming?.({ phase: phase as AutomationPlannerPhase, durationMs });

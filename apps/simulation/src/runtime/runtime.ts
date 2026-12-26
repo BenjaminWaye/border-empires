@@ -417,6 +417,7 @@ import {
 } from "../runtime-auto-settle-eligibility/runtime-auto-settle-eligibility-context.js";
 import { createMusterTickRunner } from "../runtime-muster-tick/runtime-muster-tick.js";
 import type { MusterAdvanceCooldowns, MusterTickContext } from "../runtime-muster-tick/runtime-muster-tick.js";
+import { attackSideModifiers } from "../runtime-attack-combat/runtime-attack-combat.js";
 import { buildMusterTickContext } from "../runtime-muster-tick/runtime-muster-tick-context.js";
 import { reconcileTownVisionBonus, seedTownVisionBonus } from "../runtime-town-vision/runtime-town-vision.js";
 import { restoreEmpireReveals } from "../empire-reveal/empire-reveal-coverage.js";
@@ -1213,10 +1214,7 @@ export class SimulationRuntime {
       activeAetherBridgesForPlayer: (playerId: string) => this.activeAetherBridgesForPlayer(playerId),
       applyManpowerRegen: (player: RuntimePlayer, at?: number) => this.applyManpowerRegen(player, at),
       playerManpowerCap: (player: RuntimePlayer) => this.playerManpowerCap(player),
-      replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => this.replaceTileState(tileKey, tile, commandId),
-      emitEvent: (event: SimulationEvent) => this.emitEvent(event),
-      emitPlayerStateUpdate: (input: { commandId: string; playerId: string }) => this.emitPlayerStateUpdate(input),
-      tileDeltaFromState: (tile: DomainTileState) => this.tileDeltaFromState(tile),
+      combat: this.combatSupportContext(),
       requiredMusterForTarget: (target: DomainTileState, attackerId?: string) => this.requiredMusterForTarget(target, attackerId),
       nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, at: number) => this.nextTerritoryAutomationCommandId(label, playerId, tileKey, at),
       handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => this.handleFrontierCommand(command, actionType),
@@ -1911,6 +1909,7 @@ export class SimulationRuntime {
       yieldBearingTilesByOwner: this.ownerIndexes.yieldBearingTilesByOwner,
       expansionObjectiveCacheByPlayer: this.expansionObjectiveCacheByPlayer,
       musterTilesByOwner: this.ownerIndexes.musterTilesByOwner,
+      attackSideModifiers: (attackerId, defenderId) => attackSideModifiers(this.combatSupportContext(), attackerId, defenderId),
       locksByTile: this.state.locksByTile,
       resourceSlotSupplyForPlayer: (playerId) => this.resourceSlotSupplyForPlayer(playerId),
       resourceSlotDemandForPlayer: (playerId) => this.resourceSlotDemandForPlayer(playerId),
