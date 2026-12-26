@@ -51,3 +51,10 @@ export const sheet = (title: string, note: string | undefined, close: () => void
   h("section", { class: "sheet", label: title }, h("header", {}, h("div", {}, h("h2", {}, title), note !== undefined && h("small", {}, note)), h("button", { label: "Close", onclick: close }, "×")), ...body);
 
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** A line that opens to show more, and brings what it opened into view: it often sits at the bottom edge of a sheet. */
+export const unfold = (title: string, ...inside: readonly Node[]): HTMLElement => {
+  const box = h("details", {}, h("summary", {}, title), ...inside);
+  box.addEventListener("toggle", () => { if ((box as HTMLDetailsElement).open) box.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  return box;
+};

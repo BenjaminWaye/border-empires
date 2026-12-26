@@ -125,13 +125,13 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 .suits{font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:9px;background:var(--leaf);color:#15250a;vertical-align:2px}
 .top{position:relative}.undo{display:flex;align-items:center;gap:6px;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:-46px;background:#2b1611e6}
 .aims{display:flex;flex-wrap:wrap;gap:6px}.race{min-height:0;border:0;text-align:left;font-weight:400;border-radius:10px}
-.sheet>.main:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 13px var(--ground)}
+.sheet>.main:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 16px var(--ground)}
 .locked{font-size:15px;color:var(--soft);grid-column:1/-1}
 .prize{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#ffd65c22;border:1px solid #ffd65c88}
 .prize .medal{animation:prize .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes prize{from{transform:scale(0) rotate(-140deg)}}
 @media (prefers-reduced-motion:reduce){.prize .medal{animation:none}}
-.finale .rest>.pair{position:sticky;bottom:0;z-index:1;background:var(--ground);box-shadow:0 0 0 13px var(--ground)}
+.finale .rest>.pair{position:sticky;bottom:0;z-index:1;background:var(--ground);box-shadow:0 0 0 16px var(--ground)}
 .low>.say{pointer-events:none}
 .sheet>header{position:sticky;top:-14px;z-index:2;background:var(--ground);margin:-14px -14px 0;padding:14px 14px 6px}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}

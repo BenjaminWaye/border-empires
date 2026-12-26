@@ -21,13 +21,21 @@ export const runawayHouse = (game: Game): House | undefined => {
 /** A House just hit is left alone for a while. Only ruthless rivals hit a runaway leader every night. */
 const alertFrom = (game: Game, house: House): number => game.day + (game.kind.ruthless && runawayHouse(game) === house ? 1 : RULES.alertDays);
 
+export const onWatch = (game: Game, house: House): boolean => house.guarded || house.caughtOn === game.day;
+/** Whether a watch stops this strike. The first one it stops uses it up, but only once the night is over. */
+const caught = (game: Game, target: House): boolean => {
+  if (!onWatch(game, target)) return false;
+  target.guarded = false;
+  target.caughtOn = game.day;
+  return true;
+};
+
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
   if (project.guard) house.guarded = true;
   const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
   if (!project.strike || !target) return;
-  const turned = target.guarded;
-  if (turned) target.guarded = false;
+  const turned = caught(game, target);
   const hit = turned ? house : target;
   const points = game.lastDay ? RULES.sabotage.points : 0;
   if (points) hit.projectPoints -= points;
@@ -41,7 +49,7 @@ export const sabotageCost = (house: House): Cost => ({ coins: RULES.sabotage.coi
 
 export const guardCost = (house: House): Cost => ({ coins: RULES.guard.coins + RULES.guard.rise * house.watches });
 export const guardProblem = (game: Game, house: House): string | undefined => {
-  if (house.guarded) return "You are already on watch";
+  if (onWatch(game, house)) return "You are already on watch";
   if (game.kind.gentle) return "Gentle rivals never strike";
   return game.day < RULES.schemesFrom - 1 ? `Nobody strikes before day ${RULES.schemesFrom}` : undefined;
 };
@@ -62,8 +70,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
   const kind = at?.piece?.kind;
   if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
   const target = houseAt(game, at.owner);
-  const turned = target.guarded;
-  target.guarded = false;
+  const turned = caught(game, target);
   if (!turned) at.piece = { ...at.piece, grown: false };
   target.alertUntil = alertFrom(game, target);
   house.sabotages += 1;

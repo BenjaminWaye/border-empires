@@ -150,7 +150,7 @@ describe("rivalry", () => {
 });
 
 describe("a defence that is always for sale", () => {
-  it("stops the next strike, once, and costs more each time", () => {
+  it("stops strikes for one night, and costs more each time", () => {
     const game = newGame(5, undefined);
     landRivals(game);
     game.day = RULES.schemesFrom;
@@ -163,6 +163,8 @@ describe("a defence that is always for sale", () => {
     act(game, 1, { type: "sabotage", target: 0 });
     expect(me.struck.coins).toBe(0);
     expect(rival.struck.coins).toBe(RULES.sabotage.takes);
+    // It holds until morning, so a new one is only for sale the day after.
+    game.day += 1;
     expect(check(game, 0, { type: "guard" })).toMatchObject({ ok: true, cost: { coins: RULES.guard.coins + RULES.guard.rise } });
   });
 });
@@ -238,5 +240,22 @@ describe("a leader who can always be fought", () => {
     act(game, 0, { type: "sabotage", target: 4 });
     expect([me, open, watching].map((house, i) => scoreOf(game, house).total - (before[i] ?? 0))).toEqual([-RULES.sabotage.points, -RULES.sabotage.points, 0]);
     expect(open.struck.coins).toBe(0);
+  });
+});
+
+describe("a night watch", () => {
+  it("stops every strike of the night it is needed, then is used up", () => {
+    // Playtest: two rivals struck on the same night, and the watch let the second one through.
+    const game = start();
+    game.day = 6;
+    const watching = houseOf(game, 3);
+    Object.assign(game.dawn[3] ?? {}, { total: 99 });
+    watching.guarded = true;
+    for (const id of [1, 2]) { houseOf(game, id).resources.coins = 200; act(game, id, { type: "sabotage", target: 3 }); }
+    expect(watching.struck.coins).toBe(0);
+    expect([1, 2].map((id) => houseOf(game, id).struck.coins)).toEqual([RULES.sabotage.takes, RULES.sabotage.takes]);
+    game.day += 1;
+    act(game, 4, { type: "sabotage", target: 3 });
+    expect(watching.struck.coins).toBe(RULES.sabotage.takes);
   });
 });

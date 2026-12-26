@@ -2,7 +2,7 @@ import { RULES, TRAITS, traitOf } from "../rules/content.js";
 import { placeOf, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { lessonOf } from "./coach.js";
-import { count, h } from "./dom.js";
+import { count, h, unfold } from "./dom.js";
 import { portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
 import { readRecords } from "../records.js";
@@ -48,7 +48,7 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
-      h("details", {}, h("summary", {}, "Where the points came from"), scoreTable(game))].filter((node) => node instanceof Node));
+      unfold("Where the points came from", scoreTable(game))].filter((node) => node instanceof Node));
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };

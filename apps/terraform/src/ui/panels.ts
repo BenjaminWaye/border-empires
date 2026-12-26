@@ -3,6 +3,7 @@ import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
+import { onWatch } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
@@ -56,9 +57,9 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
 const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || game.kind.gentle) return undefined;
-  if (house.guarded) return h("p", { class: "tip" }, "You are on watch. The next strike against you fails.");
+  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. The next night rivals strike, all their strikes fail.");
   const verdict = check(game, 0, { type: "guard" });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "The next strike against you fails, and a scheme hits its sender instead. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "The next night rivals strike, all their strikes fail, and a scheme hits its sender instead. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
 
 /** What the less obvious sorts of project are, said on the card itself. */
@@ -159,11 +160,12 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
 
+const watching = (game: Game, target: number): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house); };
 const dearer = (game: Game, target: number): string => ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "");
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${game.houses[target]?.guarded ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${RULES.sabotage.takes} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${RULES.sabotage.takes} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -173,7 +175,7 @@ const raidRows = (game: Game, target: number, order: (action: Action) => void): 
   if (hex < 0 || !me) return [];
   const verdict = check(game, 0, { type: "raid", hex });
   const points = kind === "city" ? RULES.growCity.points : RULES.growForest.points;
-  return [h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "raid", hex }) }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? game.houses[target]?.guarded ? "They are on watch, so this would fail and use up their watch." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex })))];
+  return [h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "raid", hex }) }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? watching(game, target) ? "They are on watch, so this would fail." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex })))];
 });
 
 /** Everything about one House's score and income, open to all. */
@@ -189,7 +191,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     h("p", {}, `Earns ${count(income.coins, "coin")}, ${count(income.plants, "plant")} and ${income.heat} heat a day. Holds ${house.resources.coins} coins and ${house.hand.length ? count(house.hand.length, "saved project") : "no saved projects"}.`),
     h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals (+${goals})`] : [])].join(", ") || "none yet"}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
-    id > 0 && house.guarded && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
+    id > 0 && onWatch(game, house) && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
     ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
 };

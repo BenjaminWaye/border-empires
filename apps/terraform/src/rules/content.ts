@@ -164,7 +164,7 @@ export const PROJECTS: readonly Project[] = [
   { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow. Gain 4 coins. Backfires if they are on watch." },
   { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 10 }, text: "A rival loses 16 coins tomorrow. Gain 10 coins. Backfires if they are on watch." },
 
-  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "The next scheme against you hits its sender instead." },
+  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "The next night rivals strike, all their strikes fail." },
 
   { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, production: { heat: 3 }, text: "3 heat a day." },
   { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, production: { heat: 5 }, text: "5 heat a day." },

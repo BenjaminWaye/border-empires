@@ -4,7 +4,7 @@ import type { Game, GameEvent, Score } from "../rules/types.js";
 import { likelyEnd } from "../rules/ai.js";
 import { poursUntilFlood } from "../rules/engine.js";
 import { coachFor } from "./coach.js";
-import { count, h } from "./dom.js";
+import { count, h, unfold } from "./dom.js";
 import { leaderOf, portrait, tauntOf, type Taunt } from "./faces.js";
 
 export type Line = { readonly text: string; readonly tone?: "good" | "bad"; /** Who has something to say about it. */ readonly quote?: Quote };
@@ -117,7 +117,7 @@ const aheadOf = (game: Game): Line[] => {
     const mineNow = game.dawn[0]?.total ?? 0;
     const chasing = standings(game).filter(({ house, score }) => house.id > 0 && Math.abs(score.total - mineNow) <= CATCH_UP).map(({ house, score }) => `${house.name.replace("House ", "")} ${score.total}`);
     if (chasing.length) lines.push({ text: `You have ${mineNow}. Close enough to pass or be passed today: ${chasing.join(", ")}.` });
-    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight, the second ${RULES.fairSecond}. A rival's wild forests and arcologies can still be struck, from Standings.${me?.guarded || game.kind.gentle ? "" : " So can yours: a night watch stops the next one."}` });
+    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight, the second ${RULES.fairSecond}. A rival's wild forests and arcologies can still be struck, from Standings.${me?.guarded || game.kind.gentle ? "" : " So can yours: a night watch stops them all tonight."}` });
   }
   if (!game.lastDay && likelyEnd(game) <= game.day + 1) lines.push({ text: "The planet could come alive tonight. If it does, tomorrow is the last day." });
   const wet = game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${pieceName(hex.piece)} in ${game.basins[hex.basin]?.name}`] : []));
@@ -170,6 +170,6 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     list(aheadOf(game)),
     coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
-    (lines.length > first || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
+    (lines.length > first || news.total > 0) && unfold("More from the night", list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));
 };

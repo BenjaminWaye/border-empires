@@ -81,6 +81,8 @@ export type House = {
   alertUntil: number;
   /** Turns the next scheme against this House back on its sender. */
   guarded: boolean;
+  /** The day its watch last caught somebody. It holds for the rest of that day and night, however many strike. */
+  caughtOn: number;
   /** Coins this House was sent this morning for being behind. */
   relief: number;
   /** What each award paid this House this morning. */
