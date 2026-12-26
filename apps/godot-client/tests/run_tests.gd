@@ -25,6 +25,7 @@ func _initialize() -> void:
 	MarchLateResultTest.run(_check)
 	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)
+	HudDoneTest.run(_check)
 	SocialParityTest.run(_check)
 	await SocialParityTest.run_live(self, _check)
 	print("%d checks, %d failures" % [_checks, _failures])

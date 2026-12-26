@@ -1,0 +1,53 @@
+// The "I'm done" lamp's suggestions: danger first, only what can be done now, never past three rows.
+import { describe, expect, it } from "vitest";
+import type { PersonalActivityCard } from "@border-empires/game-domain";
+import { doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
+
+const input = (extra: Partial<DoneInput> = {}): DoneInput => ({ attacks: [], flags: [], agenda: [], manpower: 692, garrisonCost: 20, plots: [], ...extra });
+const kinds = (extra: Partial<DoneInput>): string[] => doneSuggestions(input(extra)).map((row) => row.kind);
+
+describe("I'm done suggestions", () => {
+  it("has nothing to say when nothing can be done, however much manpower is left", () => {
+    expect(doneSuggestions(input())).toEqual([]);
+  });
+
+  it("puts attacks and stopped flags before ways to spend, and stops at three", () => {
+    const rows = doneSuggestions(input({
+      attacks: [{ x: 3, y: 4, attackerName: "Konrad" }, { x: 5, y: 4, attackerName: "Mira" }],
+      flags: [{ title: "Flag (8, 9) stalled", sub: "No target in range", x: 8, y: 9 }],
+      build: { town: "Bromhall", x: 1, y: 1 },
+      plots: [{ town: "Orikhall", x: 2, y: 2, count: 6 }]
+    }));
+    expect(rows.map((row) => row.kind)).toEqual(["attack", "flag", "build"]);
+    expect(rows[0]).toMatchObject({ title: "2 of your tiles are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } });
+  });
+
+  it("offers only as many garrisons as the pool pays for, at the town with most plots", () => {
+    const plots = [{ town: "Bromhall", x: 1, y: 1, count: 2 }, { town: "Orikhall", x: 2, y: 2, count: 6 }];
+    expect(doneSuggestions(input({ plots }))[0]).toMatchObject({ title: "Garrison 6 plots by Orikhall", sub: "120 manpower", focus: { x: 2, y: 2 } });
+    expect(doneSuggestions(input({ plots, manpower: 59 }))[0]).toMatchObject({ title: "Garrison 2 plots by Orikhall", sub: "40 manpower" });
+    expect(doneSuggestions(input({ plots, manpower: 19 }))).toEqual([]);
+  });
+
+  it("keeps the agenda's actions and drops what the player can only wait for", () => {
+    const agenda = (["manpower_full", "town_ungarrisoned", "town_unfed", "town_upgrade", "town_upgrade_saving"] as const).map((kind) => ({ kind, title: kind, sub: "" }));
+    expect(kinds({ agenda })).toEqual(["town_ungarrisoned", "town_upgrade"]);
+    expect(kinds({ agenda, manpower: 5 })).toEqual(["town_upgrade"]);
+    expect(kinds({ agenda, foodFix: "Garrison grain" })).toEqual(["food", "town_ungarrisoned", "town_upgrade"]);
+  });
+});
+
+describe("this visit's results", () => {
+  const cards = [
+    { kind: "TERRITORY_FLIP_GROUP", occurredAt: 200, direction: "GAINED", tileCount: 12 },
+    { kind: "TERRITORY_FLIP_GROUP", occurredAt: 210, direction: "LOST", tileCount: 1 },
+    { kind: "BUILDING_COMPLETED", occurredAt: 220 },
+    { kind: "TOWN_CAPTURED", occurredAt: 230 },
+    { kind: "BUILDING_COMPLETED", occurredAt: 50 }
+  ] as unknown as PersonalActivityCard[];
+
+  it("counts only what happened since the visit began", () => {
+    expect(visitResults(cards, 100)).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
+    expect(visitResults(cards, 1_000)).toEqual([]);
+  });
+});

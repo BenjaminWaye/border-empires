@@ -75,6 +75,7 @@ func setup(main: Node) -> void:
 	FxCasts.attach(self)  # cast effects, survey pings, module deliveries, strike camera shake
 	FxwLayer.attach(self)  # map layer M13-M21: bombard, siege fire, scorch, unsettle, town growth, floating text, battle flash
 	DockRouteOverlay.attach(self)  # a selected dock's dashed sea routes
+	HudDone.attach(self)  # the "I'm done" lamp on the manpower orb
 	ChargeBubble.attach(self)  # sealed-charges bubble, docked orb, crest pointer (charge_*.gd)
 	AmbientLayers.attach(self)  # smoke, border dust, expand crews, tints, range rings, badges (ambient_*.gd)
 	WldLayers.attach(self)  # map layer M65-M79: waystations, harbours, support plots, fog wash...

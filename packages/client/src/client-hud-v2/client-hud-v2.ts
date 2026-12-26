@@ -17,7 +17,7 @@ import { deriveDevelopmentPanelData } from "../client-development-panel/client-d
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import { buildManpowerPanelMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
 import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
-import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps, type HudV2ScreenId } from "./client-hud-v2-context.js";
+import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { escapeOpensSettings } from "./client-hud-v2-escape.js";
 import { hudV2GameOnScreen } from "./client-hud-v2-ready.js";
 import { recordVisitProgress } from "./client-hud-v2-chronicle-progress.js";
@@ -61,6 +61,8 @@ import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, tracker
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { takeRequestedDiplomacyTarget } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
+import { SCREEN_TARGETS, SIDE_PANEL_TARGETS } from "./client-hud-v2-targets.js";
+import { closeDoneSheet, doneClick, doneSheetOpen, DONE_LAMP_ID, DONE_SHEET_ID, renderDone } from "./client-hud-v2-done-runtime.js";
 import { INTEGRITY_TIP_SLOT_ID, integrityDropTipClick, syncIntegrityDropTip } from "./client-hud-v2-integrity-tip.js";
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
@@ -89,7 +91,8 @@ const shellHtml = `
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
   <div id="${SCREEN_HOST_ID}" class="hud-v2-screen"></div>
   <div id="hud-v2-overlays" class="hud-v2-overlays"></div>
-  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span></div>
+  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span><div id="${DONE_LAMP_ID}"></div></div>
+  <section id="${DONE_SHEET_ID}" class="hud-v2-done" role="dialog" aria-label="I'm done" hidden></section>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
 type Region = "bar" | "nav" | "season" | "rivals" | "tracker" | "orb-slot" | "overlays";
@@ -104,18 +107,6 @@ const writeRegion = (region: Region, html: string): void => {
   el.innerHTML = html;
   written.set(region, html);
 };
-
-const SCREEN_TARGETS: Readonly<Record<string, HudV2ScreenId>> = {
-  manifest: "manifest",
-  afc: "afc",
-  diplomacy: "diplomacy",
-  ranks: "ranks",
-  towns: "towns",
-  chronicle: "chronicle"
-};
-
-/** HUD targets that open a side panel rather than a screen. */
-const SIDE_PANEL_TARGETS: Readonly<Record<string, NonNullable<HudV2Deps["state"]["activePanel"]>>> = { manpower: "manpower", settings: "settings" };
 
 /** Opens a screen, a profile or a side panel. */
 const openTarget = (deps: HudV2Deps, open: string): void => {
@@ -163,6 +154,7 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   if (target && hudPointerClick(deps, target)) return;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
   if (integrityDropTipClick(target, deps)) return; // the Integrity drop tip under the bar (client-hud-v2-integrity-tip.ts)
+  if (doneClick(deps, target, () => paintDone(deps, Date.now()))) return; // the "I'm done" lamp on the orb and its sheet
   // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
   if (interceptHudExplainTap(target)) return;
   // Settings opens centred over a dimmed map; clicking the dim closes it.
@@ -270,6 +262,11 @@ const closeTopmost = (deps: HudV2Deps): boolean => {
     closeTreasury();
     return closed();
   }
+  if (doneSheetOpen()) {
+    closeDoneSheet();
+    paintDone(deps, Date.now());
+    return closed();
+  }
   if (mapOverview.open) {
     setMapOverview(false);
     renderLens(state);
@@ -305,8 +302,6 @@ const closeOnBack = (deps: HudV2Deps): void => {
   }
 };
 
-const NAV_ACTIVE: Partial<Record<HudV2ScreenId, string>> = { manifest: "manifest", afc: "afc", diplomacy: "diplomacy", ranks: "ranks", towns: "towns", chronicle: "chronicle" };
-
 const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], nowMs: number): void => {
   writeRegion("bar", resourceBarHtml({
     gold: state.gold,
@@ -326,7 +321,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
     afcReady: readyAfcUpgradeCount(state),
     diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length + houseThreadUnreadTotal(state),
     chronicleUnread: chronicleBadgeCount(state),
-    active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? NAV_ACTIVE[screen.id] : undefined
+    active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? SCREEN_TARGETS[screen.id] : undefined
   }));
   writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({
@@ -344,6 +339,10 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
   writeRegion("orb-slot", orbHtml(orbInputForState(state, nowMs, resolveOwnerColor(state.me, state.playerColors, fallbackOwnerColor), trackerScan?.flags))); // Base colour: the Diplomacy view recolours ownerColor.
   pulseOrbGain(state.musterCaptureLabels, nowMs); // nowMs and label startedAt are both wall-clock.
 };
+
+/** The "I'm done" lamp and sheet; anything opened over the map closes the sheet. */
+const paintDone = (deps: HudV2Deps, nowMs: number): void =>
+  renderDone(deps, trackerScan?.flags ?? [], screen.id !== null || deps.state.activePanel !== null || Boolean(deps.state.activePlayerProfileId) || tilePanelShown(), nowMs);
 
 const renderLens = (state: ClientState): void => writeRegion("overlays", overlaysHtml(activeLens(state.showDiplomacyOverlay, state.showResourceOverlay), lensMenu.open, mapOverview.open));
 
@@ -457,7 +456,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     // The map overview is a phone view: rotating to a desktop-sized layout, or leaving the game, closes it.
     if (mapOverview.open && (layout !== "compact" || !onScreen)) setMapOverview(false);
     // Phone back closes whatever is open: a screen, a profile, a hosted panel (Economy, Settings) or the tile panel.
-    const closable = screen.id !== null || deps.state.activePanel !== null || Boolean(deps.state.activePlayerProfileId) || tilePanelShown() || mapOverview.open;
+    const closable = screen.id !== null || deps.state.activePanel !== null || Boolean(deps.state.activePlayerProfileId) || tilePanelShown() || mapOverview.open || doneSheetOpen();
     syncBackEntry(layout === "compact" && onScreen && closable, () => closeOnBack(deps));
     document.body.classList.toggle("hud-v2-waiting", !onScreen);
     if (!onScreen) lensMenu.open = false;
@@ -465,7 +464,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const nowMs = Date.now();
     // Before the off-screen return, so the bubble also goes away on sign-out, the lobby and other waits.
     // The tile sheet, Build list and popups also hide it: the cards drew over their titles and buttons.
-    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || houseChargesBubbleCovered(document);
+    const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document);
     syncHouseChargesBubble(deps.state, nowMs, bubbleHidden, () => {
       deps.setActivePanel("charges");
       deps.renderHud();
@@ -477,6 +476,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     renderFast(deps.state, deps.ownerColor, nowMs);
     syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);
+    paintDone(deps, nowMs);
     // The login briefing and release notes open as the Chronicle on the matching tab.
     const dashboardTab = takeOverLegacyDashboard(deps.state, screen.id);
     if (dashboardTab) {

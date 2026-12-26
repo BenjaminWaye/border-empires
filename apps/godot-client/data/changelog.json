@@ -1,11 +1,279 @@
 [
  {
+  "introducedIn": "2026.12.26",
+  "title": "\"I'm done\" on the manpower orb",
+  "why": "It was hard to tell when a visit was finished, and easy to leave with something undone.",
+  "changes": [
+   "A lamp on the manpower orb lights when nothing is left to do.",
+   "Press it early and it shows up to three things you can do now. You can leave anyway.",
+   "It then says when to come back, what came of this visit and what happens while you are away.",
+   "Chronicle tabs no longer move when their red number clears."
+  ],
+  "createdAt": 1798318225431
+ },
+ {
+  "createdAt": 1798240856499,
+  "introducedIn": "2026.12.26",
+  "title": "AI Houses arm themselves and pick their fights",
+  "why": "AI Houses never built Weapons Factories and attacked whatever bordered them, so an armed House wore them down until they stopped being a threat.",
+  "changes": [
+   "AI Houses build Weapons Factories once they have the module and the Titanium or Umbrite supply.",
+   "They check the odds before attacking a garrison and leave the ones they would most likely lose to.",
+   "Undefended frontier plots are still fair game, so garrison the land you want to keep."
+  ]
+ },
+ {
+  "createdAt": 1798239225280,
+  "introducedIn": "2026.12.25",
+  "title": "Sky Dock bombardment destroys Relay Beacons",
+  "why": "A bombardment made the land unclaimed but left the Relay Beacon standing on it, unlike a capture or an Aether Lance.",
+  "changes": [
+   "A Relay Beacon on a tile your bombardment hits is now destroyed and leaves a burning wreck",
+   "Siege structures and anything still under construction on a hit tile are destroyed too. A fort being upgraded drops back to its old tier. Towns and other finished buildings still stand"
+  ]
+ },
+ {
+  "createdAt": 1798239183056,
+  "introducedIn": "2026.12.25",
+  "title": "Great Project parts can't be ordered twice",
+  "why": "The build list offered parts you had already queued, and parts of a Great Project that was already finished.",
+  "changes": [
+   "A queued part is greyed out in every city, with the city it is queued in.",
+   "Parts of a finished Great Project are greyed out."
+  ]
+ },
+ {
+  "createdAt": 1798239071225,
+  "introducedIn": "2026.12.25",
+  "title": "No more last shot label on the map",
+  "why": "The warning sat over your Aether Tower for hours, covered the map and could not be dismissed.",
+  "changes": [
+   "Towers down to their last shot no longer carry a label on the map.",
+   "Tap the tower and open Details to see its shots left and the hijack warning."
+  ]
+ },
+ {
+  "createdAt": 1798238053169,
+  "introducedIn": "2026.12.25",
+  "title": "See what town buildings give before you build",
+  "why": "Choosing how many Manufactories to build showed the price but not the coin, and a batch could fail with \"slots are busy\".",
+  "changes": [
+   "Picking plots now shows the town's coin before and after, and it updates as you move the slider.",
+   "Buildings such as Ancillary Depots show their total bonus the same way.",
+   "Builds beyond your free development slots now wait in the queue instead of failing."
+  ]
+ },
+ {
+  "createdAt": 1798232387120,
+  "introducedIn": "2026.12.25",
+  "title": "Captured beacons stop showing rival reach",
+  "why": "Your land could keep a rival's stripes after you took the Relay Beacon behind them, even after a reload.",
+  "changes": [
+   "Rival reach clears as soon as the fight is won.",
+   "Reloading or reconnecting no longer brings the old stripes back."
+  ]
+ },
+ {
+  "createdAt": 1798230708179,
+  "introducedIn": "2026.12.25",
+  "title": "Reveal Empire now shows the empire's land",
+  "why": "Reveal Empire played its effect and marked the empire as revealed, but never showed any of its land.",
+  "changes": [
+   "Reveal Empire now shows every tile that empire owns, live, until you cancel it. Land it gains appears and land it loses goes back to fog",
+   "It shows their land up to the border, not what they can see beyond it",
+   "Reveal another empire to switch to it. You no longer have to cancel the first one",
+   "Your revealed empire is kept when you reload the game",
+   "You can always cancel, even during a truce or alliance. Insurgents cannot be revealed"
+  ]
+ },
+ {
+  "createdAt": 1798223662706,
+  "introducedIn": "2026.12.25",
+  "title": "Your sworn Houses may fight each other",
+  "why": "An AI House at war with one of your allies used to refuse to swear fealty to you.",
+  "changes": [
+   "Demand fealty now works on an AI House that is fighting one of your allies, if it would otherwise swear.",
+   "It still won't be your liege until that war goes quiet."
+  ]
+ },
+ {
+  "createdAt": 1798214688488,
+  "introducedIn": "2026.12.25",
+  "title": "Manifests commission at once, and no longer block Reveal Empire",
+  "why": "Commissioning a Manifest waited on the server for seconds, some requirements were hidden on phones, and every commission wrongly marked Reveal Empire as used up.",
+  "changes": [
+   "A Manifest shows as commissioned the moment you order it. If the server refuses, it goes back to available",
+   "A locked Manifest lists what it requires first, above what it unlocks",
+   "Resonance Grid Module is now Tier 4, beside Stratospheric Dockyard Module, and no longer requires it. As a Tier 4 Manifest it no longer opens AFC Tier V: if it was your only Tier V Manifest and you have not taken a Tier V upgrade, you need another one first. Upgrades you already took stay",
+   "Astral Dock Dossier and Counterphase Core Module now require both, so they take the same Manifests as before",
+   "Fixed: Reveal Empire said \"Reveal capacity full\" after any commission, even with no empire revealed",
+   "When you really are revealing an empire, the button now says so: you can reveal one at a time"
+  ]
+ },
+ {
+  "createdAt": 1798214396374,
+  "introducedIn": "2026.12.25",
+  "title": "Watch your Worldbreaker Shot land",
+  "why": "Two popups opened over the shot you had just fired, one of them naming you by a string of random letters, and the crater was a pale smear under the territory colour.",
+  "changes": [
+   "The player who fires no longer gets a popup: nothing covers the blast. Everyone else gets one report instead of two",
+   "The report names the House that fired, never its internal ID",
+   "On the 3D map, the crater and burnt ground now show on top of the territory colour, dark and clear",
+   "The crater is redrawn as a real hole: broken walls, a deep pit and a crust of cooling lava, instead of a flat ring with a few glowing lines. On the 3D map you look down into it",
+   "Trees caught in the crater are gone, on both the 2D and 3D maps"
+  ]
+ },
+ {
+  "createdAt": 1798093290335,
+  "introducedIn": "2026.12.24",
+  "title": "Marches keep to what you approved",
+  "why": "One yes to an attack on the way used to cover every later attack on that route.",
+  "changes": [
+   "Expand To makes only the attacks it asked about, on the Houses it named. If the way there needs another, it waits, and its tile offers Approve attack or Cancel.",
+   "The march sheet names a town, AFC or building you could lose if a fight is beaten back.",
+   "Your empire fell still says who took it and when after a server restart.",
+   "Aether Bridge's card says you can't land on a rival's land covered by their active Aether Tower.",
+   "On phones, the attack sheet stays where you scrolled when you pick an option."
+  ]
+ },
+ {
+  "createdAt": 1798070796530,
+  "introducedIn": "2026.12.24",
+  "title": "The Court is redesigned",
+  "why": "The shop felt clumsy to buy from, and some items showed an empty frame instead of a picture.",
+  "changes": [
+   "Every item in the Court now has a picture, even before its 3D preview loads or where 3D is unavailable.",
+   "The Void Legion set leads the Court, then the Count's title, then looks and crests as cards you can browse.",
+   "Each item has its own page with a large preview in your House colour, what it includes, and what you already own.",
+   "Buying is clearer: two plain confirmations, a locked button while checkout opens, and plain words if anything goes wrong.",
+   "After paying you land on a confirmation page, with Equip now once the item is on your account.",
+   "On phones the Court fills the screen and scrolls smoothly."
+  ]
+ },
+ {
+  "createdAt": 1798070519172,
+  "introducedIn": "2026.12.24",
+  "title": "Worldbreaker craters stay all season",
+  "why": "A Worldbreaker Shot scars the planet for good, not for a day.",
+  "changes": [
+   "Its crater stays on the map until the season ends, for every player, including those who join later"
+  ]
+ },
+ {
+  "createdAt": 1798069397644,
+  "introducedIn": "2026.12.23",
+  "title": "Chrome vanguard is withdrawn",
+  "why": "It was the standard soldiers with chrome boots and helmets, not a look worth finding or buying.",
+  "changes": [
+   "Chrome vanguard is no longer in the Court or among the looks waystations can give.",
+   "Soldiers that wore it show the standard look again. Void plate is the waystation look for ancillaries."
+  ]
+ },
+ {
+  "createdAt": 1798068731673,
+  "introducedIn": "2026.12.23",
+  "title": "Your crest fills its button again",
+  "why": "The new insignia left your House's crest as a small badge inside a dark tile in the top bar.",
+  "changes": [
+   "The profile button in the top bar is your House colour again, edge to edge, with your crest or initial on it."
+  ]
+ },
+ {
+  "createdAt": 1798068135893,
+  "introducedIn": "2026.12.24",
+  "title": "Garrison bunkers now mark exposed borders",
+  "why": "Keep developed territory readable and show where open borders need defenders.",
+  "changes": [
+   "Tiny bunkers appear only where garrisoned land borders neutral or rival land.",
+   "Land protected by a fort perimeter uses the fort walls alone."
+  ]
+ },
+ {
+  "createdAt": 1798066073373,
+  "introducedIn": "2026.12.23",
+  "title": "AI Houses build fewer Palisades",
+  "why": "AI Houses lined their borders with Palisades and left them standing behind the front, then switched off Manufactories for want of food.",
+  "changes": [
+   "AI Houses space their Palisades out along a border instead of lining it with them.",
+   "When food runs short, an AI House takes down Palisades that no longer face a rival before it switches off working buildings."
+  ]
+ },
+ {
+  "createdAt": 1798065891980,
+  "introducedIn": "2026.12.23",
+  "title": "AI Houses keep fighting for room to grow",
+  "why": "Hemmed-in AI Houses signed truce after truce with every neighbour, so late in a contest the borders froze.",
+  "changes": [
+   "An AI House with no free land left keeps one rival it can attack. If that rival is you, a truce costs as much as when it is winning a war: about 48 hours of its income, less if it likes you.",
+   "Running short of food no longer makes an AI House ask for peace.",
+   "An AI House that is being overrun still asks for peace, and pays for it."
+  ]
+ },
+ {
+  "createdAt": 1798064912296,
+  "introducedIn": "2026.12.23",
+  "title": "The Court counts the looks you have found",
+  "why": "A look found in a waystation could still be bought again, and a set cost the same whether you had found none of its pieces or two.",
+  "changes": [
+   "A look you already own, however you got it, can no longer be bought a second time.",
+   "Found some pieces of a set already? The Court offers to complete the set, and you pay only for the pieces you are missing. You still receive every piece.",
+   "If the Court cannot check what you own, it asks you to try again in a moment instead of starting a payment."
+  ]
+ },
+ {
   "createdAt": 1798049188829,
   "introducedIn": "2026.12.23",
   "title": "Scout reports show only new finds",
   "why": "A drone counted the same neighbour, towns and sites again on every flight.",
   "changes": [
    "A scout report counts only what stands on ground you hadn't explored before the flight"
+  ]
+ },
+ {
+  "createdAt": 1798039399580,
+  "introducedIn": "2026.12.23",
+  "title": "The Void Legion: a look for your whole House",
+  "why": "Looks could change a flag or a squad, but a House's towns and forts always looked like everyone else's. A set changes all of them together, so rivals know your House at a glance.",
+  "changes": [
+   "The Void Legion set dresses your towns, forts, harbours, muster standard and ancillaries in matte black armour and dark gunmetal, seamed with glowing aether-cyan light.",
+   "Every fort tier keeps its shape and its own look inside the set, so a Palisade, a Fort, a Titanium Bastion and a Thunder Bastion are still easy to tell apart. Your House colour stays on your flag, your plinth and your soldiers.",
+   "Each piece can also turn up when you open a waystation; find all three and the set is yours.",
+   "A new Buildings choice in Settings, Account lets you show the set's buildings, standard and ancillaries separately.",
+   "Looks only: nothing in the set changes how your House plays."
+  ]
+ },
+ {
+  "createdAt": 1798039141302,
+  "introducedIn": "2026.12.23",
+  "title": "Void plate ancillaries are now Void Legion troopers",
+  "why": "The Void plate look was the standard soldier recoloured, and it was hard to tell apart in battle.",
+  "changes": [
+   "Ancillaries wearing Void plate now look like Void Legion troopers: matte black armour edged in polished trim, with recessed panel lines and a few thin aether-cyan lights. They wear a helmet with a glowing visor slit, sloped shoulder plates, armoured gauntlets and a backpack emitter.",
+   "Their armour bends with the body as they run and kneel, instead of cutting into it.",
+   "They carry an energy rifle with glowing coils and hold it with both hands.",
+   "Your House colour shows on their chest, shoulders, forearms and thighs, so you can tell sides apart in battle. If your House runs a Titanium Weapons Factory, they still wear heavy armour with titanium edging."
+  ]
+ },
+ {
+  "createdAt": 1798038247942,
+  "introducedIn": "2026.12.23",
+  "title": "Watchtower sites are gone from the map",
+  "why": "The small brass Watchtower sites were a leftover that the game no longer uses. Waystations, scout drones and Relay Beacons cover scouting.",
+  "changes": [
+   "Watchtower sites no longer appear on the map, the minimap or in scout drone reports, in 2D or 3D",
+   "Watchtowers already on your map, including ones you remember under fog, are removed. Nothing you own or have earned changes",
+   "The Watchtower Engine natural wonder is a different thing and stays as it was"
+  ]
+ },
+ {
+  "createdAt": 1798032282646,
+  "introducedIn": "2026.12.23",
+  "title": "Tiny forts mark garrisoned land",
+  "why": "You can see where defenders are stationed even on open ground.",
+  "changes": [
+   "Defenders run out of a tiny fort when attacked. On hills they take the highest ground.",
+   "The flag flies your House colour and crest. Houses without a crest use gold chevrons.",
+   "Building on the tile replaces the marker. It grants no extra defense."
   ]
  },
  {
@@ -36,6 +304,20 @@
   "why": "The alert said a new AFC was free, but the replacement has always cost coin.",
   "changes": [
    "The alert gives the replacement's price and the button to look for"
+  ]
+ },
+ {
+  "createdAt": 1797975568756,
+  "introducedIn": "2026.12.22",
+  "title": "House crests redrawn as aether-age insignia",
+  "why": "The crests looked like old heraldry clip-art beside the rest of the game. They now read as the insignia of an age of starships and aether.",
+  "changes": [
+   "Every crest is redrawn as one clean line on a cut-corner insignia in your House colour, wherever your emblem shows: the HUD, ranks, diplomacy, battles, your profile and the crest picker.",
+   "The free crests have new names: Drive cog, Grav anchor, Relay spire, Beacon, Corvette, Crossed drivers, Thrust wing, Cipher key, Nav star, Void kraken, Stag and Forge hammer. You keep the crest you wear.",
+   "The Dragon, Sun lion and Kraken are simpler, so they are easier to tell apart at small sizes.",
+   "The Phoenix, Dragon, Dire wolf, Sun lion, Eclipse, Orrery, Storm cog and Ouroboros are now the Prism series: a slowly turning foil edge and a glowing device, and shimmering prism thread on your muster flags.",
+   "Crests found in waystations are marked by a dashed aether keyline.",
+   "On muster flags a crest is stitched as a patch with a dark outline, so it stays clear on every House colour, a yellow House included."
   ]
  },
  {
@@ -108,6 +390,18 @@
   ]
  },
  {
+  "createdAt": 1797880525581,
+  "introducedIn": "2026.12.21",
+  "title": "Looks of the aether age, found in waystations",
+  "why": "Opening a waystation should sometimes turn up something to keep, and the crests needed devices from an age of energy lances and warp drives.",
+  "changes": [
+   "Six new crests: the World Engine, an Aether lance, a Starship, a Comet, a Reactor core and a Nova.",
+   "Two new muster standards, the Aether circuit and the Warp chevron, and two new looks for your ancillaries, Void plate and Chrome vanguard.",
+   "Sometimes, when you open a waystation, you also find one of these looks and keep it for good. You still get the waystation's own reward. The first waystation you open always holds one, and you can find at most two each Sector Contest.",
+   "Wear a found look from Settings. As a guest, save your empire to keep what you find."
+  ]
+ },
+ {
   "createdAt": 1797880520936,
   "introducedIn": "2026.12.21",
   "title": "March sheet checks before Go",
@@ -159,178 +453,6 @@
   "changes": [
    "New Worldbreaker Shot headline in the daily sector report: who fired at whom, the lives lost, any town wiped off the map and the buildings destroyed",
    "Each morning's report covers the shot fired since the previous morning's report, so no shot is missed or told twice"
-  ]
- },
- {
-  "createdAt": 1797783266739,
-  "introducedIn": "2026.12.20",
-  "title": "AI Houses chase Economic Ascendancy",
-  "why": "An AI House aiming for Economic Ascendancy stopped building coin once its income looked healthy, far short of the majority of the map's income the win needs.",
-  "changes": [
-   "An AI House on the Economic Ascendancy path now builds Manufactories, Clearing Houses and Trade Nexuses ahead of most manpower buildings, and keeps doing so while it holds the win condition.",
-   "It still feeds a starving town first, still fixes a badly short manpower supply, and still fights when at war.",
-   "AI Houses no longer build Ancillary Depots, which only raised a manpower cap they had no use for and took a food slot."
-  ]
- },
- {
-  "createdAt": 1797715463563,
-  "introducedIn": "2026.12.19",
-  "title": "Town plot buttons no longer lead nowhere",
-  "why": "Build buttons stayed live and then failed with \"No open build plot\", Build N offered more than your FOOD could feed, and \"development slots idle\" pointed at nothing to do.",
-  "changes": [
-   "A town's plot buildings, Vivarium and Ancillary Depot included, are greyed out with the reason when no open plot can take them",
-   "A plot building is also greyed out, on the town and on the plot, when a queued build holds the last free FOOD or other slot",
-   "Build N on town plots stops at what your free FOOD and other slots cover after queued builds, and says so",
-   "Build here on a phone checks the building again (coin, tech, limits and slots) before building",
-   "The idle development slots hint only shows when there is a plot to build on or garrison, and takes you there",
-   "Farm Plots and Hydrogarden Plots are listed under In this town, with their FOOD and any still building"
-  ]
- },
- {
-  "createdAt": 1797715045639,
-  "introducedIn": "2026.12.19",
-  "title": "Town upgrades ask first and say when they land",
-  "why": "Upgrading a town took the coin with one tap, gave no sign it worked, and the price ignored the Census Hall discount.",
-  "changes": [
-   "Upgrade asks first: the coin, the FOOD slot, and Unruly if the new tier lacks sedative biota (Town to City too)",
-   "The price shown includes the Census Hall discount",
-   "The town screen and map say when the upgrade lands, the Chronicle logs it, and your coin updates at once",
-   "Upgrade buttons say Monumental City, not Metropolis",
-   "On phones, a blocked upgrade still shows its cost"
-  ]
- },
- {
-  "createdAt": 1797714852069,
-  "introducedIn": "2026.12.19",
-  "title": "A way back after losing your towns",
-  "why": "With no towns left the Towns screen said only \"No towns yet\", the fallen-empire card never said when, and a greyed-out town return never said why.",
-  "changes": [
-   "With no towns, the Towns screen offers the cheapest neutral town you can take now, with the Expand To and Garrison it needs; tap it to open that town",
-   "With none in reach it points you at ground to explore, and with no land left at Redeploy",
-   "Your empire fell now says when, as well as who",
-   "A town you can't return or ask back says why, above the list"
-  ]
- },
- {
-  "createdAt": 1797714517941,
-  "introducedIn": "2026.12.19",
-  "title": "Marches report their result",
-  "why": "A won march ended on \"Reached\" with no word of what it took or what it cost.",
-  "changes": [
-   "When a march ends, the map shows tiles won and manpower spent",
-   "A march that stops short or loses ground says so on the alert card, with the target it missed",
-   "Losing a marching flag says so: \"Lost your flag at (x, y)\"",
-   "Losing an AFC gets its own alert: \"Lost your AFC at (x, y)\""
-  ]
- },
- {
-  "createdAt": 1797707053222,
-  "introducedIn": "2026.12.19",
-  "title": "See every Worldbreaker Shot land",
-  "why": "A Worldbreaker Shot destroyed buildings but nothing else happened: no charge, no shell, no shake, no crater and no news of the strike.",
-  "changes": [
-   "Every player now sees the engine charge and fire, the shell fall and the ground shake, followed by the strike report",
-   "The crater and burnt ground a shot leaves now appear on the map, as do the burn marks from Sky Dock bombardments"
-  ]
- },
- {
-  "createdAt": 1797699004144,
-  "introducedIn": "2026.12.19",
-  "title": "AFC landings capture forts",
-  "why": "An AFC landing blew up every fort in its 3×3 landing zone, yours included, so forts were simply lost.",
-  "changes": [
-   "A landing never destroys a standing fort. Your own Palisades and Forts anywhere in the landing zone stay, and their tiles join the AFC.",
-   "A hostile House's fort in the landing zone becomes yours with its tile, at the tier it stands at. A fort still on its first build has nothing standing yet and is destroyed like any unfinished building.",
-   "The Build AFC warning names each fort you'll take over, for example \"Captures Rival's Thunder Bastion\"."
-  ]
- },
- {
-  "createdAt": 1797670986753,
-  "introducedIn": "2026.12.19",
-  "title": "Worldbreaker Shot: clearer power, main button and target picker",
-  "why": "The Sovereign Siege Engine looked ready even without an Ambaric Transformer nearby, so the only sign you needed one was the refusal after you tried to fire. Worldbreaker Shot also sat as small text under the engine instead of being its main button, and the only way to aim was to hunt for a target on the map, where one tap fired straight away.",
-  "changes": [
-   "A monument with no Ambaric Transformer within 30 tiles now shows its ability greyed out with \"Needs an Ambaric Transformer within 30 tiles\" before you try it. This covers the Worldbreaker Shot, Exchange Levy, Aegis Lock, Launch Satellite and Sky Dock Bombard. It used to name the wrong building (Aether Tower)",
-   "A monument's ability is now the gold main button on its tile. When it can't be used, it stays there greyed out with the reason",
-   "Aiming the Worldbreaker Shot starts on the best target in sight and frames it on the map. The card says what the crater would do (population lost, towns wiped out, buildings destroyed), and Prev / Next step through the 20 best targets",
-   "Tapping a tile now picks it instead of firing at once. Press Fire, or tap the picked tile again, to shoot"
-  ]
- },
- {
-  "createdAt": 1797670949098,
-  "introducedIn": "2026.12.19",
-  "title": "AFC landings clear their own ground",
-  "why": "A Palisade, Relay Beacon or any other building on or next to the tile you picked stopped Build AFC, and the button just didn't show up.",
-  "changes": [
-   "Build AFC and replacement AFCs now blow up every building in their 3×3 landing zone, yours and hostile Houses' alike. Your own Palisade or Fort on the AFC's own tile stays.",
-   "Hostile land in the landing zone becomes yours, so a new AFC can take out a rival's Relay Beacon on your border.",
-   "Towns, docks, resources, Great Projects, relics, other AFCs, any ally's or truce partner's land, and ground under a rival's Aegis Lock still block the landing. Build AFC now shows which one instead of disappearing.",
-   "Before you confirm, the button and the placement bar list what the landing destroys and whose land it takes, and the map tints each building it will destroy red."
-  ]
- },
- {
-  "createdAt": 1797627037039,
-  "introducedIn": "2026.12.18",
-  "title": "Aim the Worldbreaker Shot into fog and watch it land",
-  "why": "Only enemy land you could see right now was a valid target, and you never saw what the shot actually did to land you couldn't see.",
-  "changes": [
-   "The Worldbreaker Shot can now target enemy land hidden in fog, as long as you have explored it. Unexplored land still can't be targeted",
-   "Firing gives you a live look at the area around the target, so you see the shell land and the crater it leaves. The look lasts 5 minutes after impact"
-  ]
- },
- {
-  "createdAt": 1797582812125,
-  "introducedIn": "2026.12.18",
-  "title": "Choose how many to build with a slider",
-  "why": "Filling every open plot at once was all or nothing, and it didn't show what the lot would cost before you pressed it.",
-  "changes": [
-   "When picking plots for Manufactories, Depots or Weapons Factories, a slider sets how many to build: the further you pull it, the more plots are framed on the map, starting from the one you chose",
-   "The bar shows the total manpower (and coin, if any) for that many, and Build N builds them all",
-   "On desktop, Place several… on the town screen opens the same plot selection"
-  ]
- },
- {
-  "createdAt": 1797545952327,
-  "introducedIn": "2026.12.17",
-  "title": "The Worldbreaker Shot now tears a crater in the world",
-  "why": "The Sovereign Siege Engine's shot cost 1,000 coin and could fire every 10 minutes, which made the game's biggest weapon feel like a routine tax on one tile.",
-  "changes": [
-   "The Worldbreaker Shot is now free, but fires only once every 24 hours",
-   "Each shot blasts a huge 3x3 crater: every town in it loses 5 million people and is destroyed if that empties it, and every building in it is destroyed. Your own and allied land is spared",
-   "This is the only way to destroy a town",
-   "The engine charges first, then fires a beam into the sky before the shell falls on the target, and the whole world shakes for every player, on both the 2D and 3D maps",
-   "The crater stays on the map for 24 hours"
-  ]
- },
- {
-  "createdAt": 1797544648514,
-  "introducedIn": "2026.12.17",
-  "title": "Great Project parts: one per city, and the menu says where each one is",
-  "why": "Two different Great Project parts could end up in the same city, and every built part read \"Part already built in nearby town\", even when it stood in the city you were looking at.",
-  "changes": [
-   "Each city can hold one Great Project part; a second part in the same city is now refused",
-   "A built part now reads \"Already built in this city\" or names the town it stands in",
-   "A part blocked only because this city already holds another part now says so, and names that part"
-  ]
- },
- {
-  "createdAt": 1797544015649,
-  "introducedIn": "2026.12.17",
-  "title": "Build many town buildings in fewer taps, without the lag",
-  "why": "Building ten Manufactories took twenty-odd taps, and every build paused the game while it worked out the town again.",
-  "changes": [
-   "On a phone, Build here keeps the plot picker open with the next open plot framed for Manufactories, Depots and Weapons Factories, so each further one is one tap",
-   "The plot picker's Build button and the town screen's Place on every open plot queue one on every open plot your coin and manpower cover, in one press",
-   "Each build from the town screen does far less work, so it no longer stalls"
-  ]
- },
- {
-  "createdAt": 1797540192863,
-  "introducedIn": "2026.12.17",
-  "title": "Desktop app sign-in page",
-  "why": "The Border Empires desktop app, still in testing, could only sign in with email and password.",
-  "changes": [
-   "A sign-in page lets the desktop app sign in with Google, Twitch or Discord through your browser. Nothing changes in the web game."
   ]
  }
 ]

@@ -1,0 +1,107 @@
+// What the "I'm done" lamp on the manpower orb shows (docs/visit-as-a-turn.md §2.4). Pressed with something still
+// to do, it lists up to three things the player can do right now; with nothing left (or "I'm done anyway") it signs
+// the visit off. The suggestions stay on the player's own land: never where to explore, expand or attack (owner).
+// Pure; client-visit-done-state.ts reads ClientState into the input.
+
+import type { PersonalActivityCard } from "@border-empires/game-domain";
+import type { AgendaItem, AgendaKind } from "../client-visit-agenda/client-visit-agenda.js";
+
+export type DoneSuggestion = {
+  kind: "attack" | "flag" | "food" | "garrison" | "build" | AgendaKind;
+  title: string;
+  sub: string;
+  /** A tile whose own menu (or town screen) has the action. */
+  focus?: { x: number; y: number };
+  /** A HUD screen that has the action (data-hud-v2-open). */
+  open?: string;
+  /** Runs the HUD's one-tap FOOD fix. */
+  foodFix?: boolean;
+};
+
+export type DoneInput = {
+  /** Attacks on the player's tiles that have not landed yet, soonest first. */
+  attacks: ReadonlyArray<{ x: number; y: number; attackerName: string }>;
+  /** Flags that stopped or wait for orders (the tracker's own "Needs you" rows). */
+  flags: ReadonlyArray<{ title: string; sub: string; x?: number; y?: number }>;
+  agenda: readonly AgendaItem[];
+  /** The one-tap FOOD fix, when towns are short and something in reach fixes it. */
+  foodFix?: string | undefined;
+  manpower: number;
+  /** Manpower one garrison costs. */
+  garrisonCost: number;
+  /** Plots around own towns that a Garrison could start on now. */
+  plots: ReadonlyArray<{ town: string; x: number; y: number; count: number }>;
+  /** A town with an open plot and a building it can start now. */
+  build?: { town: string; x: number; y: number } | undefined;
+};
+
+export const DONE_SUGGESTION_CAP = 3;
+
+const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
+
+/** The agenda's rows that are an action the player can take now. The rest say "wait" or repeat the manpower figure. */
+const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
+
+/** Most plots first, as many as the pool pays for. */
+const garrisonSuggestion = (input: DoneInput): DoneSuggestion | undefined => {
+  const affordable = input.garrisonCost > 0 ? Math.floor(input.manpower / input.garrisonCost) : Infinity;
+  const best = [...input.plots].sort((a, b) => b.count - a.count)[0];
+  const plots = best ? Math.min(best.count, affordable) : 0;
+  if (!best || plots < 1) return undefined;
+  return {
+    kind: "garrison",
+    title: plots === 1 ? `Garrison a plot by ${best.town}` : `Garrison ${plots} plots by ${best.town}`,
+    sub: `${count(plots * input.garrisonCost)} manpower`,
+    focus: { x: best.x, y: best.y }
+  };
+};
+
+/** Danger first, then what is stalled, then things to buy, then ways to use manpower. */
+export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
+  const out: DoneSuggestion[] = [];
+  const attack = input.attacks[0];
+  if (attack) {
+    const n = input.attacks.length;
+    out.push({ kind: "attack", title: n === 1 ? "You are under attack" : `${n} of your tiles are under attack`, sub: `${attack.attackerName} at (${attack.x}, ${attack.y})`, focus: { x: attack.x, y: attack.y } });
+  }
+  for (const flag of input.flags) {
+    out.push({ kind: "flag", title: flag.title, sub: flag.sub, ...(flag.x !== undefined && flag.y !== undefined ? { focus: { x: flag.x, y: flag.y } } : {}) });
+  }
+  if (input.foodFix) out.push({ kind: "food", title: "Short of FOOD", sub: input.foodFix, foodFix: true });
+  for (const item of input.agenda) {
+    if (!DOABLE_AGENDA.has(item.kind)) continue;
+    if (item.kind === "town_ungarrisoned" && input.manpower < input.garrisonCost) continue;
+    out.push(item);
+  }
+  if (input.build) out.push({ kind: "build", title: `Build at ${input.build.town}`, sub: "Open build plot", focus: { x: input.build.x, y: input.build.y } });
+  const garrison = garrisonSuggestion(input);
+  if (garrison) out.push(garrison);
+  return out.slice(0, DONE_SUGGESTION_CAP);
+};
+
+const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
+
+/** What came of this visit, from the activity since it began: "+12 tiles", "3 built". Empty when nothing did. */
+export const visitResults = (cards: readonly PersonalActivityCard[], since: number): string[] => {
+  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0;
+  for (const card of cards) {
+    if (card.occurredAt < since) continue;
+    if (card.kind === "TERRITORY_FLIP_GROUP") {
+      if (card.direction === "GAINED") gained += card.tileCount;
+      else lost += card.tileCount;
+    } else if (card.kind === "BUILDING_COMPLETED") built += 1;
+    else if (card.kind === "TOWN_CAPTURED") taken += 1;
+    else if (card.kind === "TOWN_LOST") townsLost += 1;
+    else if (card.kind === "TOWN_UPGRADED") grown += 1;
+    else if (card.kind === "WAYSTATION_ACTIVATED") caches += 1;
+  }
+  return [
+    ...(gained > 0 ? [`+${plural(gained, "tile")}`] : []),
+    ...(lost > 0 ? [`−${plural(lost, "tile")}`] : []),
+    ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
+    ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),
+    ...(grown > 0 ? [`${plural(grown, "town")} upgraded`] : []),
+    ...(built > 0 ? [`${count(built)} built`] : []),
+    ...(caches > 0 ? [plural(caches, "waystation")] : [])
+  ];
+};

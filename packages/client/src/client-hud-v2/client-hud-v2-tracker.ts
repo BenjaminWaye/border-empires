@@ -64,7 +64,7 @@ export const formatRemaining = (ms: number): string => {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 };
 
-export const trackerNeeds = (input: TrackerInput): TrackerNeed[] => {
+export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "manpowerCap">): TrackerNeed[] => {
   const needs: TrackerNeed[] = [];
   const awaiting: TrackerNeed[] = [];
   if (input.afcReady > 0) needs.push({ kind: "afc", title: "AFC upgrade ready", sub: "" });

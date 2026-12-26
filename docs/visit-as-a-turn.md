@@ -142,6 +142,21 @@ return.
   back.
 - The forecast must be computed from the same rules the simulation uses, so
   it never promises something that won't happen.
+- **"I'm done" lamp (owner decision 2026-12-26).** Part of the
+  manpower orb: its frame swells at the top to hold a lamp and the words. The
+  lamp and the whole frame light once nothing is left to do. The orb's face
+  still opens the Manpower panel.
+  - Pressed early, it shows the manpower left and up to three things the
+    player can do now, each one tap away, with "I'm done anyway" always
+    beside them. Attacks and stopped flags come first, then a FOOD fix, the
+    agenda's actions, a building to start and plots to garrison.
+  - It only lists what the player can afford and has room for, on their own
+    land. It never says where to explore, expand or attack: that is the
+    player's to work out. A flag left on Hold is a choice, not a suggestion.
+  - With nothing left, or after "I'm done anyway", it signs the visit off:
+    when to come back, what came of this visit and what happens while away.
+  - Pressing it changes nothing in the game: no reward, no streak, and orders
+    can still be given.
 
 ### 2.5 Away and call back
 
@@ -192,6 +207,8 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 4. **"End visit" summary.** Shows the forecast and the suggested return time.
    ✅ Built 2026-11-23 as the Chronicle's Ahead tab, without an End visit
    button; details in `docs/replenishment-update-plan.md` workstream G.
+   Since 2026-12-26 the "I'm done" lamp on the manpower orb is that button
+   (§2.4), on the web and in the Godot client.
    Since 2026-11-28 it also lists marching or advancing muster flags and the
    player's attacks under way, and the Yours tab's "Lost while you were away"
    group only holds losses from before the current play session began.
@@ -209,8 +226,9 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 
 ## 6. Open questions
 
-1. Should "End visit" be an explicit button, or just a summary that appears
-   when the player backgrounds the app or goes idle?
+1. ~~Should "End visit" be an explicit button, or just a summary that appears
+   when the player backgrounds the app or goes idle?~~ *Decided 2026-12-26
+   (owner):* a button, "I'm done", as a lamp on the manpower orb (§2.4).
 2. ~~Push notifications (mobile/PWA) as well as email? Manpower-full is
    time-sensitive in a way email isn't.~~ *Decided 2026-12-06 (owner):* yes,
    on the native apps (Android first, iOS with the iOS app), not web/PWA for
