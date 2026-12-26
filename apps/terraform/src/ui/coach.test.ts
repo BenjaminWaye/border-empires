@@ -19,7 +19,7 @@ describe("coaching", () => {
     const game = start();
     game.day = 9;
     const me = game.houses[0];
-    if (me) Object.assign(me, { manpower: 60, resources: { ...me.resources, coins: 100 } });
+    if (me) Object.assign(me, { resources: { ...me.resources, coins: 100 } });
     fence(game);
     expect(coachFor(game)).toContain("buy out");
     for (const hex of game.hexes) if (hex.owner === 2) hex.piece = { kind: "city" };

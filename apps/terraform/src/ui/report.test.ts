@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { TRAITS } from "../rules/content.js";
 import { endDay, landRivals } from "../rules/engine.js";
 import { scoreOf } from "../rules/score.js";
 import { newGame } from "../rules/worldgen.js";
+import { tauntOf } from "./faces.js";
 import { stepsOrdered } from "./hud.js";
 import { gainOf, linesOf } from "./report.js";
 
@@ -102,5 +104,15 @@ describe("saying who did what", () => {
     expect(linesOf(game, hit).quote?.kind).toBe("struck");
     game.yesterday = game.houses.map((house) => ({ ...scoreOf(game, house), total: house.id === 0 ? 60 : 40 }));
     expect(linesOf(game, hit).quote?.kind).toBe("leader");
+  });
+});
+
+describe("rival voices", () => {
+  it("gives every House words of its own", () => {
+    // Playtest: three different leaders all said "First. Write it down."
+    for (const kind of ["leading", "milestone", "flooded", "hurt", "outbid"] as const) {
+      const own = TRAITS.map((trait) => tauntOf(kind, 4, trait.id, 0));
+      expect(new Set(own).size).toBe(TRAITS.length);
+    }
   });
 });

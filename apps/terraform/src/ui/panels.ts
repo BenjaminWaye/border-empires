@@ -48,7 +48,7 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
   const sell: Action = { type: "shift", pay: "heat" };
   return sheet("Your coins", `You have ${house.resources.coins}, and earn ${incomeOf(game, house).coins} every morning.`, close,
     h("div", { class: "list" }, ...coinSources(game).map(([from, coins]) => h("div", { class: "row", style: "display:flex;justify-content:space-between;gap:1rem" }, h("span", {}, from), h("strong", {}, `+${coins}`)))),
-    !game.lastDay && h("small", {}, `Crews left idle tonight bring ${RULES.idle.coins} coins for every ${RULES.idle.manpower} manpower.`),
+    !game.lastDay && h("small", {}, `You can keep up to ${RULES.carry} coins overnight. Anything above that is lost.`),
     house.resources.heat >= RULES.sellHeat.heat && h("div", { class: "list" }, h("button", { class: "act", disabled: !check(game, 0, sell).ok, onclick: () => order(sell) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, sell)))));
 };
 
@@ -56,7 +56,7 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
 const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || game.kind.gentle) return undefined;
-  if (house.guarded) return h("p", { class: "tip" }, "Your crews are on watch. The next strike against you fails.");
+  if (house.guarded) return h("p", { class: "tip" }, "You are on watch. The next strike against you fails.");
   const verdict = check(game, 0, { type: "guard" });
   return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "The next strike against you fails, and a scheme hits its sender instead. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
@@ -154,7 +154,7 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
-    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Orders past that still score." : "Spare heat still scores."}`),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "Spare heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };

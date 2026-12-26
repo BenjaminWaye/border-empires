@@ -23,7 +23,7 @@ export type CameraRig = {
   readonly shake: (strength: number) => void;
 };
 
-export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: number, onTap: (x: number, z: number) => void): CameraRig => {
+export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: number, onTap: (x: number, z: number, ray: Raycaster) => void): CameraRig => {
   const camera = new PerspectiveCamera(38, 1, 0.5, 220);
   const target = new Vector3(width / 2, 0, depth / 2);
   const goal = target.clone();
@@ -76,7 +76,7 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
   const release = (event: PointerEvent): void => {
     const held = pointers.delete(event.pointerId);
     pinch = 0;
-    if (held && event.type === "pointerup" && pointers.size === 0 && travelled <= TAP_SLOP) { const at = groundAt(event.clientX, event.clientY); if (at) onTap(at.x, at.z); }
+    if (held && event.type === "pointerup" && pointers.size === 0 && travelled <= TAP_SLOP) { const at = groundAt(event.clientX, event.clientY); if (at) onTap(at.x, at.z, ray); }
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);

@@ -70,7 +70,6 @@ describe("rivalry", () => {
     const game = start();
     const me = houseOf(game, 0);
     me.resources.plants = 60;
-    me.manpower = 500;
     const hex = [...reachOf(game, 0)].find((i) => check(game, 0, { type: "forest", hex: i, pay: "plants" }).ok && rivalsReaching(game, 0, i).length === 0) ?? -1;
     const before = scoreOf(game, me).total;
     const promised = pointsIf(game, 0, hex, "forest");
@@ -87,7 +86,7 @@ describe("rivalry", () => {
     spots.forEach((hex, i) => Object.assign(game.hexes[hex] ?? {}, { owner: i + 1, piece: { kind: "forest", grown: true } }));
     houseOf(game, 2).guarded = true;
     const [open = -1, watched = -1] = spots;
-    for (const hex of spots) { me.resources.coins = 200; me.manpower = 200; act(game, 0, { type: "raid", hex }); }
+    for (const hex of spots) { me.resources.coins = 200; act(game, 0, { type: "raid", hex }); }
     expect(game.hexes[open]?.piece?.grown).toBe(false);
     expect(game.hexes[watched]?.piece?.grown).toBe(true);
     expect(check(game, 0, { type: "raid", hex: watched })).toEqual({ ok: false, reason: "That House is on alert" });
@@ -152,12 +151,12 @@ describe("a defence that is always for sale", () => {
     const game = newGame(5, undefined);
     landRivals(game);
     game.day = RULES.schemesFrom;
-    for (const house of game.houses) Object.assign(house, { resources: { coins: 200, plants: 0, heat: 0 }, manpower: 60 });
+    for (const house of game.houses) Object.assign(house, { resources: { coins: 200, plants: 0, heat: 0 } });
     const [me, rival] = [game.houses[0], game.houses[1]];
     if (!me || !rival) throw new Error("no House");
     act(game, 0, { type: "guard" });
     expect(me.resources.coins).toBe(200 - RULES.guard.coins);
-    expect(check(game, 0, { type: "guard" })).toMatchObject({ ok: false, reason: "Your crews are already on watch" });
+    expect(check(game, 0, { type: "guard" })).toMatchObject({ ok: false, reason: "You are already on watch" });
     act(game, 1, { type: "sabotage", target: 0 });
     expect(me.struck.coins).toBe(0);
     expect(rival.struck.coins).toBe(RULES.sabotage.takes);

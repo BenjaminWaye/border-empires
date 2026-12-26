@@ -114,7 +114,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const sealedFor = (action: Action): Action => (rivals.length > 0 ? { ...action, bid: bidAfter(house, costIn(game, house, action), bid) } as Action : action);
   const pay = house.resources.plants >= (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
   const short = Math.max(0, (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) - house.resources.plants);
-  const air = share(game, "oxygen") < 1 ? " Oxygen rises 1 step tonight." : "";
+  const air = share(game, "oxygen") < 1 ? " 1 more point tonight, for oxygen." : "";
   const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
     row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Tap it later to let it grow wild for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),

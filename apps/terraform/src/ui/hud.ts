@@ -1,6 +1,6 @@
 import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
-import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
+import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { awardPoints, awardsOf, CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
@@ -23,7 +23,6 @@ export const stepsOrdered = (game: Game): number =>
 export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void, goHome: () => void, undo: { readonly steps: number; readonly take: () => void }): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
-  const full = dailyManpower(house);
   const income = incomeOf(game, house);
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
@@ -31,8 +30,8 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
-      h("div", { class: "crew" }, h("span", {}, h("strong", { class: game.lastDay ? "last" : "" }, game.lastDay ? "Last day" : `Day ${game.day}`), h("span", {}, `${house.manpower} of ${full} manpower`)), h("div", { class: "bar" }, h("i", { style: `width:${(100 * house.manpower) / full}%` }))),
-      h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h(resource === "coins" ? "button" : "span", { class: "store", ...(resource === "coins" ? { label: `${house.resources.coins} coins, ${income.coins} more a day. Raise coins`, onclick: () => open("coins") } : {}) }, icon(resource, resource), String(house.resources[resource]), h("small", {}, `+${income[resource]}`))),
+      h("strong", { class: `day${game.lastDay ? " last" : ""}` }, game.lastDay ? "Last day" : `Day ${game.day}`),
+      h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h(resource === "coins" ? "button" : "span", { class: "store", ...(resource === "coins" ? { label: `${house.resources.coins} coins, ${income.coins} more every morning. See where they come from`, onclick: () => open("coins") } : {}) }, icon(resource, resource), String(house.resources[resource]), h("small", {}, `+${income[resource]}`))),
         undo.steps > 0 && h("button", { class: "mute undo", label: `Undo. ${undo.steps} to take back`, onclick: undo.take }, icon("undo")),
         h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
@@ -65,10 +64,12 @@ export const watchOffer = (game: Game, order: (action: Action) => void): HTMLEle
 export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
-  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : `Nothing left you can afford. End the day.${house.manpower >= RULES.idle.manpower ? " Idle crews bring back a few coins." : ""}`;
+  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : `Nothing left you can afford. End the day.`;
+  // Coins past the limit are lost overnight, so say so while they can still be spent.
+  if (!game.lastDay && house.resources.coins > RULES.carry) return `You can keep ${RULES.carry} coins overnight. Spend ${house.resources.coins - RULES.carry} more or lose them.`;
   if (game.lastDay) return "The planet is alive. Only points count now: spend what you can, then bid the rest at the World fair in Projects.";
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
-  if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";
+  if (game.day === 1 && mine <= 1) return "Found a city on open ground, then plant forests around it: each one beside a city scores twice. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
   if (game.day === 2) return "Blue hexes flood next. Pour water from Planet, or build levees to stay dry.";
   if (game.day === 3) return "Show points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";

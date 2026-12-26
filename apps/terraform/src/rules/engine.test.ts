@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES } from "./content.js";
-import { act, check, dailyManpower, endDay, land, landRivals, optionsLeft, reachOf } from "./engine.js";
+import { act, check, costOf, endDay, incomeOf, land, landRivals, optionsLeft, reachOf } from "./engine.js";
 import { distance, neighbourSlots, within } from "./hex.js";
 import type { Game, House } from "./types.js";
 import { canLand, newGame } from "./worldgen.js";
@@ -15,7 +15,7 @@ const start = (): Game => {
   return game;
 };
 const houseOf = (game: Game, id: number): House => { const house = game.houses[id]; if (!house) throw new Error("missing House"); return house; };
-const rich = (game: Game): void => { for (const house of game.houses) { Object.assign(house.resources, { coins: 500, plants: 100, heat: 100 }); house.manpower = 500; } };
+const rich = (game: Game): void => { for (const house of game.houses) { Object.assign(house.resources, { coins: 500, plants: 100, heat: 100 }); } };
 /** Open dry ground that only the given Houses can reach. */
 const openHex = (game: Game, ids: readonly number[]): number => game.hexes.findIndex((hex, i) => hex.terrain === "land" && hex.basin < 0 && hex.owner < 0 && !hex.piece && game.houses.every((house) => reachOf(game, house.id).has(i) === ids.includes(house.id)));
 /** Gives a rival a city close enough that both Houses reach the same ground. */
@@ -42,18 +42,20 @@ describe("a day", () => {
   let game: Game;
   beforeEach(() => { game = start(); });
 
-  it("lets nobody spend more than the day's manpower, whatever they can afford", () => {
-    houseOf(game, 0).resources.coins = 10_000;
+  it("limits a day by coins alone, and keeps only so many overnight", () => {
+    const house = houseOf(game, 0);
+    house.resources.coins = 100;
     let orders = 0;
     while (check(game, 0, { type: "warm", pay: "coins" }).ok) { act(game, 0, { type: "warm", pay: "coins" }); orders += 1; }
-    expect(orders).toBe(Math.floor(dailyManpower(houseOf(game, 0)) / RULES.warmManpower));
+    expect(orders).toBe(Math.floor(100 / (costOf(house, { type: "warm", pay: "coins" }).coins ?? 0)));
+    house.resources.coins = 10_000;
     endDay(game);
-    expect(houseOf(game, 0).manpower).toBe(dailyManpower(houseOf(game, 0)));
+    expect(house.resources.coins).toBe(RULES.carry + incomeOf(game, house).coins + house.relief);
   });
 
   it("says when nothing is left to do", () => {
     expect(optionsLeft(game, 0)).toBe(true);
-    houseOf(game, 0).manpower = 0;
+    Object.assign(houseOf(game, 0).resources, { coins: 0, plants: 0, heat: 0 });
     houseOf(game, 0).hand = [];
     expect(optionsLeft(game, 0)).toBe(false);
   });
@@ -98,7 +100,8 @@ describe("contested ground", () => {
     act(game, 0, { type: "forest", hex, pay: "coins", bid: 4 });
     act(game, 1, { type: "forest", hex, pay: "coins", bid: 9 });
     expect(game.hexes[hex]?.owner).toBe(-1);
-    const before = houseOf(game, 0).resources.coins;
+    // Holding the most that can be kept, so the refund has to come on top of the limit.
+    const before = (houseOf(game, 0).resources.coins = RULES.carry);
     const events = endDay(game);
     expect(game.hexes[hex]?.owner).toBe(1);
     expect(events).toContainEqual({ type: "outbid", house: 0, winner: 1, hex, placement: "forest", bid: 9 });
@@ -138,7 +141,7 @@ describe("the planet", () => {
     endDay(game);
     expect(game.meters.temperature).toBe(game.goals.temperature);
     expect([0, 1, 2].map((id) => houseOf(game, id).rating)).toEqual([21, 21, 21]);
-    Object.assign(houseOf(game, 0), { resources: { coins: 100, plants: 0, heat: 100 }, manpower: 60 });
+    Object.assign(houseOf(game, 0), { resources: { coins: 100, plants: 0, heat: 100 } });
     expect(check(game, 0, { type: "warm", pay: "coins" })).toMatchObject({ ok: false });
     expect(check(game, 0, { type: "warm", pay: "heat" }).ok).toBe(true);
   });

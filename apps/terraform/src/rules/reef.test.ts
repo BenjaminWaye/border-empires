@@ -115,7 +115,6 @@ describe("limits that give plans time to pay off", () => {
     landRivals(game);
     const house = me(game);
     house.resources.coins = 500;
-    house.manpower = 500;
     const before = house.rating;
     for (let i = 0; i < 6; i += 1) act(game, 0, { type: "warm", pay: "coins" });
     endDay(game);
@@ -222,8 +221,8 @@ describe("bidding with little left", () => {
   it("never bids coins the order itself needs", () => {
     const house = me(start());
     house.resources.coins = 12;
-    expect(bidAfter(house, { manpower: 10, coins: 10 }, 8)).toBe(2);
-    expect(bidAfter(house, { manpower: 10 }, 8)).toBe(8);
-    expect(bidAfter(house, { manpower: 10, coins: 20 }, 8)).toBe(0);
+    expect(bidAfter(house, { coins: 10 }, 8)).toBe(2);
+    expect(bidAfter(house, {}, 8)).toBe(8);
+    expect(bidAfter(house, { coins: 20 }, 8)).toBe(0);
   });
 });

@@ -11,7 +11,6 @@ export const houseAt = (game: Game, id: number): House => {
 export const perk = (house: House, key: keyof Perks): number =>
   (traitOf(house.traitId).perks[key] ?? 0) + house.modules.reduce((sum, id) => sum + (projectOf(id).perks?.[key] ?? 0), 0);
 
-export const dailyManpower = (house: House): number => RULES.dailyManpower + perk(house, "manpower");
 export const share = (game: Game, meter: Meter): number => Math.min(1, game.meters[meter] / game.goals[meter]);
 
 // Reach per House, dropped whenever a city, a module or the AFC changes it.

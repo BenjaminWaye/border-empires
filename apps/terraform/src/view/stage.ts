@@ -79,7 +79,9 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
   const pods = createConstructionPodFxLayer(scene);
   const heightOf = (hex: number): number => { const at = centreOf(grid, hex); return terrain.heightAt(at.x, at.z, hex); };
 
-  const rig = createCamera(canvas, width, depth, (x, z) => {
+  const rig = createCamera(canvas, width, depth, (x, z, ray) => {
+    const marked = markers.hexAt(ray);
+    if (marked !== undefined) { onTap(marked); return; }
     let best = -1;
     let near = Infinity;
     for (let hex = 0; hex < grid.width * grid.height; hex += 1) {

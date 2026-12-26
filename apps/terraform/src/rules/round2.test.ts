@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
-import { act, check, costIn, endDay, landRivals, poursUntilFlood, reachOf, share, withdraw, perk } from "./engine.js";
+import { act, check, costIn, costOf, endDay, landRivals, poursUntilFlood, reachOf, share, withdraw, perk } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { MILESTONES, scoreOf } from "./score.js";
 import type { Game, House, Meter } from "./types.js";
@@ -11,7 +11,7 @@ import { newGame } from "./worldgen.js";
 vi.setConfig({ testTimeout: 60_000 });
 const start = (seed = 11): Game => { const game = newGame(seed, undefined); landRivals(game); return game; };
 const houseOf = (game: Game, id: number): House => { const house = game.houses[id]; if (!house) throw new Error("missing House"); return house; };
-const rich = (game: Game): void => { for (const house of game.houses) { Object.assign(house.resources, { coins: 500, plants: 100, heat: 100 }); house.manpower = 500; } };
+const rich = (game: Game): void => { for (const house of game.houses) { Object.assign(house.resources, { coins: 500, plants: 100, heat: 100 }); } };
 const dryHex = (game: Game, id: number): number => [...reachOf(game, id)].find((i) => { const at = game.hexes[i]; return at?.terrain === "land" && at.basin < 0 && at.owner < 0; }) ?? -1;
 
 describe("projects", () => {
@@ -51,8 +51,12 @@ describe("projects", () => {
     expect(houseOf(game, 0).hand).toHaveLength(held + 1);
   });
 
-  it("always costs manpower, so the day's limit holds", () => {
-    expect(PROJECTS.filter((project) => project.manpower <= 0)).toEqual([]);
+  it("prices everything in coins, except what plants or heat pay for", () => {
+    expect(PROJECTS.filter((project) => project.coins <= 0)).toEqual([]);
+    const house = houseOf(start(), 0);
+    for (const action of [{ type: "claim", hex: 0 }, { type: "city", hex: 0 }, { type: "grow", hex: 0 }, { type: "wall", hex: 0 }, { type: "pour", basin: 0 }, { type: "clear", hex: 0 }] as const) expect(costOf(house, action).coins ?? 0).toBeGreaterThan(0);
+    expect(costOf(house, { type: "forest", hex: 0, pay: "plants" })).toEqual({ plants: expect.any(Number) as number });
+    expect(costOf(house, { type: "warm", pay: "heat" })).toEqual({ heat: expect.any(Number) as number });
   });
 });
 
@@ -78,7 +82,7 @@ describe("holding and taking ground", () => {
       Object.assign(game.hexes[hex] ?? {}, { owner: 3, bonus: undefined });
       act(game, 0, { type: "buyout", hex, bid: 2 });
       if (built) act(game, 3, { type: "forest", hex, pay: "plants" });
-      const before = houseOf(game, 0).resources.coins;
+      const before = (houseOf(game, 0).resources.coins = RULES.carry);
       const events = endDay(game);
       expect(game.hexes[hex]?.owner).toBe(built ? 3 : 0);
       if (built) expect(houseOf(game, 0).resources.coins).toBeGreaterThanOrEqual(before + RULES.buyout.coins + 2);
@@ -120,7 +124,7 @@ describe("growing", () => {
     game.meters.temperature = game.goals.temperature;
     const hex = dryHex(game, 0);
     Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "city" } });
-    expect(costIn(game, houseOf(game, 0), { type: "grow", hex })).toEqual({ manpower: RULES.growCity.manpower, coins: RULES.growCity.coins });
+    expect(costIn(game, houseOf(game, 0), { type: "grow", hex })).toEqual({ coins: RULES.growCity.coins });
     for (const n of neighbours(game.grid, hex)) Object.assign(game.hexes[n] ?? {}, { terrain: "land", owner: 1, piece: undefined });
     expect(check(game, 0, { type: "grow", hex })).toMatchObject({ ok: false, reason: "Needs 2 forests beside it" });
     Object.assign(houseOf(game, 0), { traitId: "builders" });

@@ -35,16 +35,16 @@ export type Perks = {
   readonly warmCoins?: number;
   readonly cityCoins?: number;
   readonly projectCoins?: number;
-  readonly manpower?: number;
+  /** Off the price of buildings and lander upgrades. */
+  readonly buildCoins?: number;
   readonly coastCoins?: number;
-  readonly claimManpower?: number;
+  readonly claimCoins?: number;
   readonly reach?: number;
   /** Changes how many forests and reefs it takes to seed a plant a day, and how many an arcology needs beside it. */
   readonly seeders?: number;
   readonly arcologyForests?: number;
   readonly reefPlants?: number;
   readonly reefCoins?: number;
-  readonly warmManpower?: number;
   /** Extra projects offered each day. */
   readonly offer?: number;
   /** Empty claims never lapse. */
@@ -65,7 +65,6 @@ export type House = {
   readonly ai: boolean;
   readonly resources: Record<Resource, number>;
   readonly production: Production;
-  manpower: number;
   rating: number;
   /** Points printed on played projects. */
   projectPoints: number;
@@ -91,7 +90,7 @@ export type House = {
   /** Night watches posted so far; each makes the next cost more. */
   watches: number;
   /** Losses from rivals' strikes, taken off the next morning. */
-  struck: { coins: number; manpower: number };
+  struck: { coins: number };
 };
 
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
@@ -114,7 +113,7 @@ export type Action =
   | { readonly type: "pour"; readonly basin: number }
   | { readonly type: "play"; readonly project: string; readonly hex?: number; readonly basin?: number; readonly bid?: number; /** The House a scheme is aimed at; the leading rival if left out. */ readonly target?: number };
 
-export type Cost = { readonly manpower: number } & Partial<Record<Resource, number>>;
+export type Cost = Partial<Record<Resource, number>>;
 
 /** A placement on ground two Houses can reach: held until the day ends, then the best bid wins. */
 export type SealedOrder = {

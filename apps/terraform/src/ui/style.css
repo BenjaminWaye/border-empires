@@ -19,9 +19,8 @@ button:disabled{cursor:default;color:var(--soft)}
 button.main{background:var(--ice);border-color:var(--ice);color:var(--ice-ink);font-weight:700}
 
 .top{display:grid;gap:8px;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#2b1611f7 calc(100% - 46px),#2b161100)}
-.top .row{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
-.crew{flex:1 1 180px;display:grid;gap:4px}
-.crew span{display:flex;justify-content:space-between;gap:8px}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px}
+.day{font-size:18px;white-space:nowrap}
 .bar{height:10px;border-radius:5px;background:#160a07;overflow:hidden;position:relative}
 .bar i{display:block;height:100%;border-radius:5px;background:var(--fill,var(--ink));transition:width .5s}
 .bar i.next{position:absolute;inset:0 auto 0 0;opacity:.4}

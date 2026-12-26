@@ -54,4 +54,18 @@ const LINES: Record<Taunt, readonly string[]> = {
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]
 };
-export const tauntOf = (kind: Taunt, salt: number): string => LINES[kind][salt % LINES[kind].length] ?? "";
+/** What only this House would say. Every other time it speaks, it uses these, so seven rivals don't sound like one. */
+const OWN: Readonly<Record<string, Partial<Record<Taunt, string>>>> = {
+  verdant: { flooded: "Even drowned roots feed something.", leading: "Listen. You can hear it growing for me.", milestone: "Slow roots, first fruit.", hurt: "Trees have long memories. So have I.", outbid: "I had already chosen the seeds for it." },
+  tidal: { flooded: "High tide. You were warned.", leading: "The current is with me.", milestone: "The tide got there first.", hurt: "Water always comes back.", outbid: "Swept from under you." },
+  forge: { flooded: "Hah! Steam everywhere!", leading: "Hot work. Good work.", milestone: "Struck while it was glowing.", hurt: "Now you have lit something.", outbid: "I burn coins for warmth." },
+  builders: { flooded: "It will make a charming canal.", leading: "My towers can see your towers. Just.", milestone: "I have cut the ribbon already.", hurt: "I will be sending you the bill.", outbid: "My architects thank you." },
+  engineers: { flooded: "Within expected tolerances.", leading: "The numbers were never in doubt.", milestone: "Ahead of schedule.", hurt: "Noted. Filed. Scheduled.", outbid: "I calculated your bid, plus one." },
+  drovers: { flooded: "My lot dug that channel by hand.", leading: "Hard work. You should try it.", milestone: "Up before you were, that's all.", hurt: "Right. Boots on, everyone.", outbid: "We needed the yard space." },
+  coastal: { flooded: "A new harbour. How thoughtful.", leading: "Fair winds, and all of them mine.", milestone: "My ship came in.", hurt: "There are storms in your forecast.", outbid: "Everything has a price at my docks." },
+  rangers: { flooded: "Saw that coming from the ridge.", leading: "Walked further than you, is all.", milestone: "My flag was there at sunrise.", hurt: "I know where you camp.", outbid: "Best keep walking." }
+};
+export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number): string => {
+  const own = OWN[traitId]?.[kind];
+  return own && (day + house) % 2 === 0 ? own : LINES[kind][(day + house * 3) % LINES[kind].length] ?? "";
+};

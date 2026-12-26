@@ -8,7 +8,7 @@ import { newGame } from "./worldgen.js";
 const GAMES = Number(process.env["BALANCE_GAMES"] ?? 12);
 const FIRST_SEED = Number(process.env["BALANCE_SEED"] ?? 1000);
 
-type Day = { coins: number; idle: number; orders: number; outbid: number; lost: number; meters: string };
+type Day = { coins: number; orders: number; outbid: number; lost: number; meters: string };
 const simulate = (seed: number): { game: Game; days: Day[]; habitable: boolean } => {
   const game = newGame(seed, undefined);
   landRivals(game);
@@ -17,10 +17,9 @@ const simulate = (seed: number): { game: Game; days: Day[]; habitable: boolean }
   while (game.phase === "day") {
     const placed = playRivals(game);
     const orders = placed.length + game.pending.warm.length + game.pending.pours.length + game.pending.sealed.length;
-    const idle = game.houses.reduce((sum, house) => sum + house.manpower, 0) / 8;
     const coins = game.houses.reduce((sum, house) => sum + house.resources.coins, 0) / 8;
     const events = endDay(game);
-    days.push({ coins, idle, orders: orders / 8, outbid: events.filter((e) => e.type === "outbid").length, lost: events.filter((e) => e.type === "flooded" && e.owner >= 0).length, meters: (["temperature", "oxygen", "oceans"] as const).map((m) => Math.round((100 * game.meters[m]) / game.goals[m])).join("/") });
+    days.push({ coins, orders: orders / 8, outbid: events.filter((e) => e.type === "outbid").length, lost: events.filter((e) => e.type === "flooded" && e.owner >= 0).length, meters: (["temperature", "oxygen", "oceans"] as const).map((m) => Math.round((100 * game.meters[m]) / game.goals[m])).join("/") });
     habitable = events.some((e) => e.type === "ended" && e.reason === "habitable");
   }
   return { game, days, habitable };
@@ -56,7 +55,7 @@ describe("a contest between eight AI Houses", () => {
     console.log(`meters by day ${runs[0]?.days.map((d) => d.meters).join(" ")}`);
     for (let day = 0; day < 12; day += 1) {
       const at = runs.map((run) => run.days[day]).filter((d): d is Day => d !== undefined);
-      if (at.length) console.log(`day ${day + 1}`, `coins left ${mean(at.map((d) => d.coins)).toFixed(0)}`, `manpower left ${mean(at.map((d) => d.idle)).toFixed(0)}`, `orders ${mean(at.map((d) => d.orders)).toFixed(1)}`, `outbid ${mean(at.map((d) => d.outbid)).toFixed(1)}`, `hexes lost ${mean(at.map((d) => d.lost)).toFixed(1)}`);
+      if (at.length) console.log(`day ${day + 1}`, `coins left ${mean(at.map((d) => d.coins)).toFixed(0)}`, `orders ${mean(at.map((d) => d.orders)).toFixed(1)}`, `outbid ${mean(at.map((d) => d.outbid)).toFixed(1)}`, `hexes lost ${mean(at.map((d) => d.lost)).toFixed(1)}`);
     }
     const parts = runs.flatMap((run) => { const top = standings(run.game)[0]; return top ? [top.score] : []; });
     console.log("winner", (["rating", "forests", "cities", "projects", "milestones", "awards", "total"] as const).map((key) => `${key} ${mean(parts.map((p) => p[key])).toFixed(1)}`).join(", "));

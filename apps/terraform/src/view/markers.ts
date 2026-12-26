@@ -1,4 +1,4 @@
-import { CanvasTexture, Group, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
+import { CanvasTexture, Group, type Raycaster, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
 import type { Grid } from "../rules/hex.js";
 import { centreOf, clamp01 } from "./layout.js";
 
@@ -53,6 +53,8 @@ export type MarkersView = {
   readonly set: (markers: readonly Marker[], heightOf: (hex: number) => number) => void;
   /** Words that rise from a hex and fade, such as "+4 coins". */
   readonly float: (hex: number, text: string, color: string, nowMs: number, y: number) => void;
+  /** The hex whose icon or label a tap landed on, nearest first. They float above their hex, so the ground behind is not what was meant. */
+  readonly hexAt: (ray: Raycaster) => number | undefined;
   readonly update: (nowMs: number, zoom: number) => void;
 };
 
@@ -86,6 +88,7 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
           const sprite = new Sprite(materialOf(marker.icon));
           sprite.position.set(at.x, y + (marker.lift ?? 0.42), at.z);
           sprite.userData["size"] = 0.72;
+          sprite.userData["hex"] = marker.hex;
           fixed.add(sprite);
         } else {
           const { material, ratio } = labelOf(marker.label, marker.color);
@@ -93,11 +96,13 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
           sprite.position.set(at.x, y + marker.lift, at.z);
           sprite.renderOrder = 5;
           sprite.userData["size"] = 0.62;
+          sprite.userData["hex"] = marker.hex;
           sprite.userData["ratio"] = ratio;
           fixed.add(sprite);
         }
       }
     },
+    hexAt: (ray) => ray.intersectObjects(fixed.children, false)[0]?.object.userData["hex"] as number | undefined,
     float: (hex, text, color, nowMs, y) => {
       const at = centreOf(grid, hex);
       const { texture, ratio } = labelTexture(text, color);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { likelyEnd, playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
 import { distance } from "./hex.js";
-import { act, check, endDay, incomeOf, landRivals, reachOf, rivalsReaching } from "./engine.js";
+import { act, check, endDay, landRivals, reachOf, rivalsReaching } from "./engine.js";
 import { awardsOf, milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame, type Setup } from "./worldgen.js";
@@ -33,7 +33,7 @@ describe("faults found in playtests", () => {
     const card = PROJECTS.find((project) => project.warm && project.kind === "event" && !project.before);
     if (!card) throw new Error("no warming event");
     const house = houseOf(game, 0);
-    Object.assign(house, { offer: [card.id], manpower: 500 });
+    Object.assign(house, { offer: [card.id] });
     house.resources.coins = 500;
     act(game, 0, { type: "play", project: card.id });
     expect(house.today.steps).toBe(card.warm);
@@ -60,16 +60,6 @@ describe("faults found in playtests", () => {
     const before = basin?.filled ?? 0;
     endDay(game);
     expect((basin?.filled ?? 0) - before).toBe(RULES.poursPerNight * RULES.hexesPerPour);
-  });
-
-  it("pays for crews left idle by itself overnight, so nobody has to hire them out", () => {
-    const game = start();
-    const house = houseOf(game, 0);
-    house.manpower = 47;
-    const before = house.resources.coins;
-    endDay(game);
-    const goal = game.houses[0]?.relief ?? 0;
-    expect(house.resources.coins).toBe(before + incomeOf(game, house).coins + RULES.idle.coins * 4 + goal);
   });
 
   it("plays no schemes in the first days", () => {
@@ -110,7 +100,7 @@ describe("faults found in playtests", () => {
   it("scores built-up projects by what the House owns, once each", () => {
     const game = start();
     const house = houseOf(game, 0);
-    Object.assign(house, { offer: ["guild-charter"], manpower: 500 });
+    Object.assign(house, { offer: ["guild-charter"] });
     house.resources.coins = 500;
     const ground = [...reachOf(game, 0)].filter((hex) => game.hexes[hex]?.terrain === "land").slice(0, 3);
     for (const hex of ground) Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "building", project: "sun-field" } });
@@ -122,14 +112,14 @@ describe("faults found in playtests", () => {
   it("aims a scheme at a chosen rival, and a night watch sends it back", () => {
     const game = start();
     const house = houseOf(game, 0);
-    const ready = (): void => { Object.assign(house, { hand: ["embargo", "crew-poaching"], manpower: 500 }); house.resources.coins = 500; };
+    const ready = (): void => { Object.assign(house, { hand: ["embargo", "crew-poaching"] }); house.resources.coins = 500; };
     ready();
     act(game, 0, { type: "play", project: "embargo", target: 5 });
     expect(houseOf(game, 5).struck.coins).toBe(14);
     houseOf(game, 6).guarded = true;
     act(game, 0, { type: "play", project: "crew-poaching", target: 6 });
-    expect(houseOf(game, 6)).toMatchObject({ guarded: false, struck: { manpower: 0 } });
-    expect(house.struck.manpower).toBe(20);
+    expect(houseOf(game, 6)).toMatchObject({ guarded: false, struck: { coins: 0 } });
+    expect(house.struck.coins).toBe(16);
   });
 
   it("turns a flooded forest into a reef that still scores", () => {
@@ -170,7 +160,7 @@ describe("faults found in playtests", () => {
     const game = start();
     const house = houseOf(game, 0);
     const poach = { type: "play", project: "crew-poaching", target: 5 } as const;
-    const ready = (): void => { Object.assign(house, { hand: ["crew-poaching"], manpower: 500 }); house.resources.coins = 500; };
+    const ready = (): void => { Object.assign(house, { hand: ["crew-poaching"] }); house.resources.coins = 500; };
     ready();
     act(game, 0, poach);
     ready();

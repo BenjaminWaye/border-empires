@@ -2,7 +2,7 @@ import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
 import { contenders, fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
-import { placeOf, pointsIf, scoreOf } from "./rules/score.js";
+import { awardsOf, placeOf, pointsIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
@@ -68,6 +68,8 @@ const takeLast = (): void => {
   stage.skipEffects();
   shown = copyHexes();
   message = "Taken back";
+  spot = undefined;
+  returnTo = undefined;
   save(game);
   selected = -1;
   draw();
@@ -99,7 +101,7 @@ const markersNow = (): Marker[] => {
     return list;
   }
   if (mode === "day" && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${pointsForGrowth(hex)}`, color: "#a8e05f", lift: 0.9 }); });
-  if (mode === "day") shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends tonight", color: "#ffb3a0", lift: 0.9 }); });
+  if (mode === "day") shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
   for (const house of game.houses) if (house.afc >= 0 && house.id > 0 && performance.now() >= (landsAt.get(house.id) ?? 0)) list.push({ hex: house.afc, label: house.name.replace("House ", ""), color: traitOf(house.traitId).color, lift: 2 });
@@ -120,6 +122,7 @@ const drawWorld = (instant = false): void => {
 };
 
 const pointAt = (hexes: readonly number[], label: string): void => {
+  returnTo ??= stage.rig.view();
   const first = hexes[0];
   if (first === undefined) return;
   spot = { hexes, label };
@@ -151,7 +154,7 @@ const order = (action: Action): void => {
   const done = act(game, 0, action);
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  message = action.type === "guard" ? "Your crews keep watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
+  message = action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
@@ -188,7 +191,7 @@ const showLife = (id: string): void => {
   const far = (hex: number): number => { const at = centreOf(game.grid, hex); return Math.hypot(at.x - from.x, at.z - from.z); };
   const where = game.hexes.map((_, i) => i).filter((i) => { const hex = game.hexes[i]; return home.where === "sea" ? hex?.terrain === "ocean" : home.where === "wood" ? hex?.owner === 0 && hex.piece?.kind === "forest" : hex?.owner === 0 && hex.terrain === "land" && !hex.piece; }).sort((a, b) => far(a) - far(b))[0];
   // The way back is a button: sliding back unasked would move hexes from under the player's finger.
-  if (where !== undefined) { returnTo = stage.rig.view(); pointAt([where], projectOf(id).name); }
+  if (where !== undefined) pointAt([where], projectOf(id).name);
   message = `${message ? `${message}. ` : ""}${where === undefined ? home.later : home.now}`;
 };
 
@@ -349,11 +352,11 @@ const landHere = (hex: number): void => {
   later(down + 200, () => {
     landRivals(game);
     shown = copyHexes();
-    message = "Seven rivals have landed";
+    message = `Seven rivals have landed. This planet has prizes for the ${awardsOf(game).map(({ text }) => text.charAt(0).toLowerCase() + text.slice(1)).join(", ")}`;
     game.houses.filter((house) => house.id > 0).forEach((house, i) => { const at = performance.now() + 700 + i * 260; landsAt.set(house.id, at); stage.pulse(house.afc, traitOf(house.traitId).color, at); });
     lookAt(hex, 40);
     draw();
-    later(performance.now() + 3400, () => { mode = "day"; message = ""; sound.play("morning"); save(game); lookAt(hex, 21); draw(); });
+    later(performance.now() + 4800, () => { mode = "day"; message = ""; sound.play("morning"); save(game); lookAt(hex, 21); draw(); });
   });
 };
 

@@ -5,8 +5,9 @@ small planet, one player against seven AI Houses. It is not part of Border Empir
 has no server.
 
 A full contest takes about eleven days and a short one about eight, followed by one last day where only
-points count. Each day every House gets 60 manpower, and that is the hard limit on
-what it can do: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
+points count. Coins are the only limit on what a House can do in a day,
+and at most 60 can be kept overnight, so nobody saves up for one endless turn. Forests and reefs can be paid for in plants,
+and warmth in heat. A House can: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
 play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival, raid a rival's wild forest or arcology, or clear one of
 its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
 floods and warms the planet, and opens the next morning. When temperature, oxygen and

@@ -48,7 +48,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quoteLast(event.house, "bought"); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
       const { name, strike } = projectOf(event.project);
-      const cost = strike?.coins ? `${strike.coins} coins` : `${strike?.manpower ?? 0} manpower`;
+      const cost = `${strike?.coins ?? 0} coins`;
       const other = nameOf(game, event.house === 0 ? event.target : event.house);
       if (event.target === 0) lines.push(event.turned ? { text: `Your night watch turned ${other}'s ${name.toLowerCase()} back on them. They lose ${cost} today.`, tone: "good" } : { text: `${other} played ${name.toLowerCase()} against you: you lose ${cost} today.`, tone: "bad" });
       else lines.push(event.turned ? { text: `${other} was on watch and turned your ${name.toLowerCase()} back. You lose ${cost} today.`, tone: "bad" } : { text: `Your ${name.toLowerCase()} hit ${other}: they lose ${cost} today.`, tone: "good" });
@@ -143,8 +143,9 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
   const me = game.houses[0];
   const gain = (game.dawn[0]?.awards ?? 0) - (game.yesterday[0]?.awards ?? 0);
   if (!me || gain <= 0) return [];
+  const alone = awardsOf(game).some((award) => awardPoints(game, me, award) === RULES.awardPoints[0]);
   const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) >= RULES.awardTie).map((award) => lowerFirst(award.text));
-  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? "You lead an award" : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Yours until someone catches you.` : "Take the lead for more points."))];
+  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? (alone ? "You lead an award" : "You share the lead for an award") : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Yours until someone catches you.` : "Take the lead for more points."))];
 };
 
 /** Milestones you won last night get a medal of their own. */
@@ -166,7 +167,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     ...awardGain(game),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
-    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day + speaker.house * 3)}”`)),
+    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     list(aheadOf(game)),
     coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
     (lines.length > first || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),

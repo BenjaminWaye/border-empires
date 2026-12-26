@@ -3,7 +3,7 @@ export type Best = { readonly points: number; readonly place: number; readonly w
 export type Records = { readonly best: Readonly<Record<string, Best>>; readonly played: number; readonly won: number; /** What was last played, offered again next time. */ readonly lastShort: boolean; readonly lastRivals: "fair" | "gentle" | "ruthless"; readonly daily?: { readonly seed: number; readonly place: number; readonly points: number; readonly streak: number } };
 export type Kind = { readonly daily: boolean; readonly ruthless: boolean; readonly gentle: boolean; readonly short: boolean };
 const KEY = "terraform-prototype-records";
-const EMPTY: Records = { best: {}, played: 0, won: 0, lastShort: true, lastRivals: "fair" };
+const EMPTY: Records = { best: {}, played: 0, won: 0, lastShort: true, lastRivals: "gentle" };
 
 export const readRecords = (): Records => {
   try { const stored = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Records> | null; return stored && typeof stored.played === "number" ? { ...EMPTY, ...stored } : EMPTY; } catch { return EMPTY; }

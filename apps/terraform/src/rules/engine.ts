@@ -2,14 +2,14 @@ import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
-import { contenders, dailyManpower, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
+import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { canLand, siteScore } from "./worldgen.js";
 
-export { contenders, dailyManpower, perk, reachOf, rivalsReaching, share } from "./reach.js";
+export { contenders, perk, reachOf, rivalsReaching, share } from "./reach.js";
 
 export { sabotageCost, strikeTarget } from "./rivalry.js";
 export { coastBonus, fairBid, nightsLeft, oceansBeside, poursUntilFlood, roomAt } from "./ground.js";
@@ -56,26 +56,26 @@ export const basinRoom = (game: Game, basin: number): number => {
 
 export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
-    case "shift": return { manpower: RULES.sellHeat.manpower, heat: RULES.sellHeat.heat };
+    case "shift": return { heat: RULES.sellHeat.heat };
     case "guard": return guardCost(house);
-    case "redraw": return { manpower: 0, coins: RULES.redrawCoins };
-    case "fair": return { manpower: 0 };
+    case "redraw": return { coins: RULES.redrawCoins };
+    case "fair": return {};
     case "sabotage": return sabotageCost(house);
     case "raid": return raidCost(house);
     case "clear": return { ...RULES.clear };
-    case "keep": return { manpower: 0, coins: RULES.keepCoins };
-    case "claim": return { manpower: RULES.claimManpower + perk(house, "claimManpower") };
+    case "keep": return { coins: RULES.keepCoins };
+    case "claim": return { coins: RULES.claimCoins + perk(house, "claimCoins") };
     case "buyout": return { ...RULES.buyout };
     case "wall": return { ...RULES.wall };
-    case "reef": return action.pay === "plants" ? { manpower: RULES.reef.manpower, plants: RULES.reef.plants + perk(house, "reefPlants") } : { manpower: RULES.reef.manpower, coins: RULES.reef.coins + perk(house, "reefCoins") };
-    case "grow": return { manpower: RULES.growForest.manpower, coins: RULES.growForest.coins };
-    case "city": return { manpower: RULES.cityManpower, coins: RULES.cityCoins + perk(house, "cityCoins") };
-    case "forest": return action.pay === "plants" ? { manpower: RULES.forestManpower, plants: RULES.forestPlants + perk(house, "forestPlants") } : { manpower: RULES.forestManpower, coins: RULES.forestCoins + perk(house, "forestCoins") };
-    case "warm": return action.pay === "heat" ? { manpower: RULES.warmManpower + perk(house, "warmManpower"), heat: RULES.warmHeat + perk(house, "warmHeat") } : { manpower: RULES.warmManpower + perk(house, "warmManpower"), coins: RULES.warmCoins + perk(house, "warmCoins") };
-    case "pour": return { manpower: RULES.pourManpower, coins: RULES.pourCoins + perk(house, "pourCoins") };
+    case "reef": return action.pay === "plants" ? { plants: RULES.reef.plants + perk(house, "reefPlants") } : { coins: RULES.reef.coins + perk(house, "reefCoins") };
+    case "grow": return { coins: RULES.growForest.coins };
+    case "city": return { coins: RULES.cityCoins + perk(house, "cityCoins") };
+    case "forest": return action.pay === "plants" ? { plants: RULES.forestPlants + perk(house, "forestPlants") } : { coins: RULES.forestCoins + perk(house, "forestCoins") };
+    case "warm": return action.pay === "heat" ? { heat: RULES.warmHeat + perk(house, "warmHeat") } : { coins: RULES.warmCoins + perk(house, "warmCoins") };
+    case "pour": return { coins: RULES.pourCoins + perk(house, "pourCoins") };
     case "play": {
       const project = projectOf(action.project);
-      return { manpower: project.manpower, coins: Math.max(0, project.coins + perk(house, "projectCoins")), ...(project.plants ? { plants: project.plants } : {}) };
+      return { coins: Math.max(0, project.coins + perk(house, "projectCoins") + (project.kind === "building" || project.kind === "module" ? perk(house, "buildCoins") : 0)), ...(project.plants ? { plants: project.plants } : {}) };
     }
   }
 };
@@ -103,7 +103,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 /** What an order costs here: a city costs more to upgrade than a forest, and every reef makes the next one dearer. */
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
-  if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { manpower: RULES.growCity.manpower, coins: RULES.growCity.coins };
+  if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { coins: RULES.growCity.coins };
   if (action.type !== "reef" && action.type !== "forest") return cost;
   const grown = action.type === "reef" ? game.hexes.filter((hex) => hex.reef === house.id).length : 0;
   const plants = (costOf(house, { ...action, pay: "plants" }).plants ?? 0) + grown * RULES.reef.rise.plants;
@@ -120,7 +120,6 @@ export const check = (game: Game, id: number, action: Action): Verdict => {
   const problem = problemWith(game, house, action);
   if (problem) return no(problem);
   const cost = costIn(game, house, action);
-  if (cost.manpower > house.manpower) return no(`Needs ${cost.manpower} manpower`);
   const bid = "bid" in action && action.type !== "fair" ? Math.max(0, Math.floor(action.bid ?? 0)) : 0;
   const total = { ...cost, coins: (cost.coins ?? 0) + bid };
   for (const resource of RESOURCES) if ((total[resource] ?? 0) > house.resources[resource]) return no(`Needs ${total[resource]} ${resource}`);
@@ -139,7 +138,6 @@ export const optionsLeft = (game: Game, id: number): boolean => {
 };
 
 const pay = (house: House, cost: Cost, sign: 1 | -1): void => {
-  house.manpower -= sign * cost.manpower;
   for (const resource of RESOURCES) house.resources[resource] -= sign * (cost[resource] ?? 0);
 };
 
@@ -313,7 +311,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
         continue;
       }
       // Beaten: coins come back in full, and the project returns to hand.
-      pay(house, { ...order.cost, manpower: 0 }, -1);
+      pay(house, order.cost, -1);
       house.resources.coins += order.bid;
       if (order.project) house.hand.push(order.project);
       events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, placement: order.placement, bid: winner?.bid ?? 0 });
@@ -413,8 +411,6 @@ const startDay = (game: Game): void => {
     // Relief keeps every contest open: the further behind a House is, the more it is sent.
     const behind = lead - (game.dawn[house.id]?.total ?? 0);
     house.relief = game.day < RULES.relief.from || behind < RULES.relief.gap ? 0 : Math.min(RULES.relief.most, Math.floor(behind * RULES.relief.share));
-    if (game.day > 1) house.resources.coins += Math.floor(house.manpower / RULES.idle.manpower) * RULES.idle.coins;
-    house.manpower = Math.max(0, dailyManpower(house) - house.struck.manpower);
     house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 };
     const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);
     // Never the same goal two days running, unless it is the only one that can be met.
@@ -423,7 +419,7 @@ const startDay = (game: Game): void => {
     house.charge = goals[Math.floor(random(game) * goals.length)]?.id ?? "projects";
     if (game.day > 1) { const income = incomeOf(game, house); for (const resource of RESOURCES) house.resources[resource] += income[resource]; }
     house.resources.coins = Math.max(0, house.resources.coins + house.relief - house.struck.coins);
-    house.struck = { coins: 0, manpower: 0 };
+    house.struck = { coins: 0 };
     dealOffer(game, house, RULES.offerSize + perk(house, "offer"));
   }
 };
@@ -445,6 +441,8 @@ export const habitable = (game: Game): boolean => (["temperature", "oxygen", "oc
 /** Ends the day for everyone: sealed bids, then the planet, then milestones and the next morning. */
 export const endDay = (game: Game): GameEvent[] => {
   const events: GameEvent[] = [];
+  // Only coins left unspent are cut to what can be kept: a refund for a lost bid always comes back whole.
+  if (!game.lastDay) for (const house of game.houses) house.resources.coins = Math.min(RULES.carry, house.resources.coins);
   settleSealed(game, events);
   lapseClaims(game, events);
   game.metersBefore = { ...game.meters };

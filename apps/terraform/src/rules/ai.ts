@@ -121,10 +121,10 @@ const projectValue = (mind: Mind, project: Project): number => {
   for (const resource of ["coins", "plants", "heat"] as const) value += ((project.gain?.[resource] ?? 0) + (project.production?.[resource] ?? 0) * Math.max(0, left - 1)) * RESOURCE_VALUE[resource];
   value += ((project.warm ?? 0) * mind.taste.heat + (project.green ?? 0) * mind.taste.green + (project.pours ?? 0) * mind.taste.water) * ratingValue(mind);
   const target = project.strike ? strikeTarget(mind.game, mind.house.id) : undefined;
-  if (project.strike && target) value += ((project.strike.coins ?? 0) * 0.45 + (project.strike.manpower ?? 0) * 0.4) * mind.taste.spite * (target.id === mind.leader ? 1.4 * mind.grudge : 0.8);
+  if (project.strike && target) value += project.strike.coins * 0.45 * mind.taste.spite * (target.id === mind.leader ? 1.4 * mind.grudge : 0.8);
   if (project.guard) value += mind.leader === mind.house.id ? 9 : 2;
   const perks = project.perks;
-  if (perks) value += left * (-(perks.forestPlants ?? 0) * 0.9 - (perks.pourCoins ?? 0) * 0.45 - (perks.warmHeat ?? 0) * 0.8 - (perks.cityCoins ?? 0) * 0.35 - (perks.projectCoins ?? 0) * 0.9 + (perks.manpower ?? 0) * 0.2 + (perks.coastCoins ?? 0) * 0.9 + (perks.reach ?? 0) * 1.6 + (perks.forestPays ?? 0) * 0.9 + (perks.lifePays ?? 0) * 0.3 + (perks.pourPlants ?? 0) * 0.8 + (perks.cityPlants ?? 0) * 0.45);
+  if (perks) value += left * (-(perks.forestPlants ?? 0) * 0.9 - (perks.pourCoins ?? 0) * 0.45 - (perks.warmHeat ?? 0) * 0.8 - (perks.cityCoins ?? 0) * 0.35 - (perks.projectCoins ?? 0) * 0.9 + -(perks.buildCoins ?? 0) * 0.8 + (perks.coastCoins ?? 0) * 0.9 + (perks.reach ?? 0) * 1.6 + (perks.forestPays ?? 0) * 0.9 + (perks.lifePays ?? 0) * 0.3 + (perks.pourPlants ?? 0) * 0.8 + (perks.cityPlants ?? 0) * 0.45);
   return value * mind.taste.projects;
 };
 
@@ -149,7 +149,7 @@ const priceOf = (mind: Mind, action: Action): number => {
   const verdict = check(mind.game, mind.house.id, action);
   if (!verdict.ok) return Infinity;
   const { cost } = verdict;
-  return (cost.coins ?? 0) * mind.coin + (cost.plants ?? 0) * 0.9 + (cost.heat ?? 0) * 0.8 + cost.manpower * 0.12;
+  return (cost.coins ?? 0) * mind.coin + (cost.plants ?? 0) * 0.9 + (cost.heat ?? 0) * 0.8;
 };
 
 type Option = { readonly action: Action; readonly value: number };
@@ -230,7 +230,7 @@ const keepProjects = (game: Game, house: House): void => {
   const worth = (id: string): number => {
     const project = projectOf(id);
     const waits = (["temperature", "oxygen", "oceans"] as const).reduce((sum, meter) => sum + Math.max(0, (project.needs?.[meter] ?? 0) - share(game, meter)), 0);
-    return projectValue(mind, project) * (1 - Math.min(0.8, waits * 1.3)) - project.coins - project.manpower * 0.12;
+    return projectValue(mind, project) * (1 - Math.min(0.8, waits * 1.3)) - project.coins;
   };
   for (const id of [...house.offer].sort((a, b) => worth(b) - worth(a)).slice(0, 2)) {
     if (house.hand.length < 5 && worth(id) > RULES.keepCoins + 2 && house.resources.coins >= RULES.keepCoins + 10) act(game, house.id, { type: "keep", project: id });
