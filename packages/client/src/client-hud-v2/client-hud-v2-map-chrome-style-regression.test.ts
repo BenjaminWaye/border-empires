@@ -24,12 +24,17 @@ describe("map HUD chrome placement", () => {
     expect(Number(block?.[2])).toBeGreaterThanOrEqual(134);
   });
 
-  // UI review 2026-12-03: "Capacity 10,000" ran past the 84px phone orb's rim.
-  it("shortens the over-capacity word on phones", () => {
-    const compact = read("./client-hud-v2-compact.css");
-    expect(compact).toContain("body.hud-v2-compact .hud-v2-orb-cap-long { display: none; }");
-    expect(compact).toContain("body.hud-v2-compact .hud-v2-orb-cap-short { display: inline; }");
-    expect(read("./client-hud-v2.css")).toContain(".hud-v2-orb-cap-short { display: none; }");
+  // UI review 2026-12-03: "Capacity 10,000" ran past the phone orb's rim. Its plate has the pool alone.
+  it("keeps only the pool's figure on the phone orb's plate", () => {
+    expect(read("./client-hud-v2-orb.css")).toContain("body.hud-v2-compact :is(.hud-v2-orb-cap, .hud-v2-orb-refill, .hud-v2-orb-drain) { display: none; }");
+  });
+
+  // Checked in the browser 2026-12-26: `#hud button` won, so the ring's button took every press meant for the middle.
+  it("lets presses in the middle of the manpower ring through to the action button", () => {
+    const orb = read("./client-hud-v2-orb.css");
+    expect(orb).toContain("#hud .hud-v2-orb { pointer-events: none; }");
+    expect(orb).toMatch(/\.hud-v2-orb-frame \{[^}]*pointer-events: stroke;/);
+    expect(orb).toMatch(/\.hud-v2-orb-plate \{[^}]*pointer-events: auto;/);
   });
 
   it("hides the AFC offline launcher while a full screen is open, out-ranking the hud-v2 display rule", () => {

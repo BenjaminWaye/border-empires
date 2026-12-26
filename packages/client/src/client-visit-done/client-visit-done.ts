@@ -1,6 +1,6 @@
-// What the "I'm done" lamp on the manpower orb shows (docs/visit-as-a-turn.md §2.4). Pressed with something still
-// to do, it lists up to three things the player can do right now; with nothing left (or "I'm done anyway") it signs
-// the visit off. The suggestions stay on the player's own land: never where to explore, expand or attack (owner).
+// What the manpower orb's action button offers (docs/visit-as-a-turn.md §2.4): the next of up to three things the
+// player can do right now. Once each has been looked at it says "I'm done", which lists what is left; with nothing
+// left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land: never where to explore, expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
 
 import type { PersonalActivityCard } from "@border-empires/game-domain";
@@ -78,6 +78,30 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   if (garrison) out.push(garrison);
   return out.slice(0, DONE_SUGGESTION_CAP);
 };
+
+/** Two or three words for the round button: a verb, and what or where. */
+export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc"; word: string; sub: string };
+
+/** "Bromhall is not garrisoned" → "Bromhall"; "3 towns can grow" → "3 towns". */
+const subject = (title: string): string => /^(.+?) (?:is|are|can) /.exec(title)?.[1] ?? "";
+const place = (focus: DoneSuggestion["focus"]): string => (focus ? `(${focus.x}, ${focus.y})` : "");
+
+export const doneFace = (row: DoneSuggestion): DoneFace => {
+  switch (row.kind) {
+    case "attack": return { icon: "attack", word: "Defend", sub: place(row.focus) };
+    case "flag": return { icon: "flag", word: "Flag", sub: place(row.focus) };
+    case "food": return { icon: "food", word: "Food", sub: row.sub };
+    case "garrison": return { icon: "garrison", word: "Garrison", sub: row.title.replace(/^Garrison (?:a plot|(\d+) plots) by /, (_, n?: string) => (n ? `${n} by ` : "by ")) };
+    case "build": return { icon: "build", word: "Build", sub: row.title.replace(/^Build /, "") };
+    case "manifest": return { icon: "manifest", word: "Manifest", sub: row.sub.split(" · ")[0] ?? "" };
+    case "afc_upgrade": return { icon: "afc", word: "AFC", sub: "Upgrade ready" };
+    case "town_upgrade": return { icon: "upgrade", word: "Upgrade", sub: subject(row.title) };
+    default: return { icon: "garrison", word: "Garrison", sub: subject(row.title) };
+  }
+};
+
+/** Tells one suggestion from another. A new figure or place makes it a new one. */
+export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.title}|${place(row.focus)}`;
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 

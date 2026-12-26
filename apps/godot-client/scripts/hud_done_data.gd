@@ -1,6 +1,6 @@
 class_name HudDoneData
 extends RefCounted
-## What the "I'm done" lamp on the manpower orb shows (client-visit-done.ts,
+## What the manpower orb's action button offers (client-visit-done.ts,
 ## client-visit-done-state.ts): up to three things the player can do right now
 ## on their own land, danger first, and what came of this visit.
 
@@ -64,6 +64,52 @@ static func _garrison(session: LiveSession, rows: Array, manpower: float, each: 
 		return {}
 	return {"kind": "garrison", "title": "Garrison a plot by %s" % best["name"] if plots == 1 else "Garrison %d plots by %s" % [plots, best["name"]],
 		"sub": "%s manpower" % HudScreenBase.num(plots * each), "focus": int(best["index"])}
+
+
+## doneFace: two or three words for the round button.
+static func face(row: Dictionary, width: int) -> Dictionary:
+	var title := String(row["title"])
+	var place := "(%d, %d)" % [int(row["focus"]) % width, int(row["focus"]) / width] if row.has("focus") else ""
+	var subject := title
+	for joint: String in [" is ", " are ", " can "]:
+		subject = subject.get_slice(joint, 0)
+	match String(row["kind"]):
+		"attack": return {"icon": "attack", "word": "Defend", "sub": place}
+		"flag": return {"icon": "flag", "word": "Flag", "sub": place}
+		"food": return {"icon": "food", "word": "Food", "sub": row["sub"]}
+		"build": return {"icon": "build", "word": "Build", "sub": title.trim_prefix("Build ")}
+		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
+		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
+		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
+		"town_upgrade": return {"icon": "upgrade", "word": "Upgrade", "sub": subject}
+	return {"icon": "garrison", "word": "Garrison", "sub": subject}
+
+
+## doneKey: a new figure or place makes it a new suggestion.
+static func key(row: Dictionary) -> String:
+	return "%s|%s|%s" % [row["kind"], row["title"], row.get("focus", "")]
+
+
+## Only the building comes from the last slow check: its other rows may be done by now.
+static func with_build(rows: Array, slow: Array) -> Array:
+	var is_garrison := func(row: Dictionary) -> bool: return row["kind"] == "garrison"
+	var out := rows.filter(func(row: Dictionary) -> bool: return not is_garrison.call(row))
+	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] == "build"))
+	out.append_array(rows.filter(is_garrison))
+	return out.slice(0, CAP)
+
+
+## What the player's muster flags hold, and draw from the pool a minute (client-muster-drain.ts).
+static func flag_totals(orders: OrdersState, manpower: float) -> Vector2:
+	var staged := 0.0
+	var drain := 0.0
+	for index: int in orders.own_flags():
+		var muster: Dictionary = orders.flags[index]
+		var amount := float(muster.get("amount", 0))
+		staged += maxf(0.0, amount)
+		if manpower > 0.0 and amount < float(orders.flag_cap(int(muster.get("capLevel", 0)))) - 0.5:
+			drain += maxf(0.0, float(muster.get("ratePerMin", 0)))
+	return Vector2(staged, drain)
 
 
 static func _plural(count: int, one: String) -> String:

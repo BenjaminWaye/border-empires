@@ -1,0 +1,34 @@
+/* The manpower orb (client-hud-v2-orb.ts): a meter round the edge and a plate with the figure at its foot. The middle is
+   open, for the action button behind it (client-hud-v2-done.css): only the ring and the plate take presses here. */
+.hud-v2-orb { position: relative; display: block; width: 160px; height: 160px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+/* Out-ranks `#hud button { pointer-events: auto }` (client-style.css), which would cover the action button. */
+#hud .hud-v2-orb { pointer-events: none; }
+.hud-v2-orb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
+.hud-v2-orb-frame { fill: none; stroke: var(--v2-ink-solid); stroke-width: 24; pointer-events: stroke; }
+.hud-v2-orb-rim { fill: none; stroke: var(--v2-gold); stroke-width: 2; }
+.hud-v2-orb:hover .hud-v2-orb-rim { stroke: var(--v2-gold-hi); }
+.hud-v2-orb-empty .hud-v2-orb-rim { stroke: var(--v2-red); stroke-width: 3; }
+.hud-v2-orb-track { fill: none; stroke: #33291b; stroke-width: 12; stroke-linecap: round; }
+.hud-v2-orb-meter { fill: none; stroke: #d9a441; stroke-width: 12; stroke-linecap: round; }
+.hud-v2-orb-meter-next { opacity: 0.4; }
+.hud-v2-orb-plate {
+  position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); display: grid; justify-items: center; min-width: 92px; padding: 3px 12px 4px;
+  background: var(--v2-ink-solid); border: 1.5px solid var(--v2-gold); border-radius: 18px; white-space: nowrap; pointer-events: auto;
+}
+.hud-v2-orb-figure { display: flex; align-items: baseline; gap: 3px; font-family: var(--v2-mono); }
+.hud-v2-orb-value { font-size: 18px; font-weight: 700; line-height: 1.15; }
+.hud-v2-orb-cap { font-size: 11px; color: var(--v2-soft); }
+.hud-v2-orb-refill, .hud-v2-orb-drain { font-family: var(--v2-mono); font-size: 10px; line-height: 1.2; color: #f3e6c4; }
+/* Muster flags refilling from the pool: amber on the plate, and an amber rim arc for what flags hold. */
+.hud-v2-orb-drain, .hud-v2-orb-draining .hud-v2-orb-value { color: #f0a447; }
+.hud-v2-orb-flag-arc { fill: none; stroke: #f0a447; stroke-width: 4; stroke-linecap: round; }
+.hud-v2-orb-flag-arc-draining { animation: hud-v2-orb-flag-drain 1.6s ease-in-out infinite; }
+@keyframes hud-v2-orb-flag-drain { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .hud-v2-orb-flag-arc-draining { animation: none; } }
+
+/* Phone: the figure alone fits the plate; capacity and the next batch are in the panel it opens. */
+body.hud-v2-compact :is(.hud-v2-orb-cap, .hud-v2-orb-refill, .hud-v2-orb-drain) { display: none; }
+body.hud-v2-compact .hud-v2-orb-plate { bottom: -5px; min-width: 52px; padding: 1px 8px; border-radius: 12px; }
+body.hud-v2-compact .hud-v2-orb-value { font-size: 14px; }
+/* A finger-sized target, reaching down and out rather than over the action button. */
+body.hud-v2-compact .hud-v2-orb-plate::after { content: ""; position: absolute; inset: -4px -14px -12px; }

@@ -1,6 +1,6 @@
 class_name HudDoneTest
 extends RefCounted
-## The "I'm done" lamp's suggestions and this visit's results against the
+## The orb button's suggestions, its words and where it takes presses, and this visit's results against the
 ## web's rules (client-visit-done.test.ts).
 
 const TOWN := TownParityTest.TOWN
@@ -13,7 +13,9 @@ static func run(check: Callable) -> void:
 	_garrison(check)
 	_build(check)
 	_results(check)
-	_crown(check)
+	_presses(check)
+	_face(check)
+	_with_build(check)
 
 
 static func _ask(session: LiveSession, needs: Array = [], incoming := {}, fix := {}, builds := false) -> Array:
@@ -89,18 +91,40 @@ static func _results(check: Callable) -> void:
 	check.call(HudDoneData.results(cards, 1000.0).is_empty(), "I'm done: nothing from before the visit")
 
 
-## The crown takes presses on its own band, never on the orb's face or beside it.
-static func _crown(check: Callable) -> void:
+## The ring and plate open Manpower; everything inside is the action button's.
+static func _presses(check: Callable) -> void:
 	for phone: bool in [false, true]:
 		var orb := ManpowerOrb.new()
 		orb.set_compact(phone)
-		orb.position = Vector2(300, 500)
-		var lamp := HudDoneLamp.new()
-		lamp.fit(orb)
-		var middle := orb.position + orb.size * 0.5 - lamp.position
-		var above := Vector2(0, -(orb.size.y * 0.5 + 8.0))
-		check.call(lamp._has_point(middle + above), "I'm done: the band above the orb is pressed")
-		check.call(not lamp._has_point(middle) and not lamp._has_point(middle + Vector2(0, -orb.size.y * 0.4)), "I'm done: the orb's face still opens Manpower")
-		check.call(not lamp._has_point(middle - above) and not lamp._has_point(Vector2(1, 1)), "I'm done: nothing below or in the corners")
+		orb.set_pool(692, 870)
+		var face := HudDoneFace.new()
+		orb.add_child(face)
+		face.fit(orb)
+		var middle := orb.size * 0.5
+		var ring := Vector2(0, -orb.size.y * 0.43)
+		var plate := orb.plate_rect().get_center()
+		check.call(face._has_point(middle - face.position) and not orb._has_point(middle), "orb: the middle is the action button")
+		check.call(orb._has_point(middle + ring) and not face._has_point(middle + ring - face.position), "orb: the ring opens Manpower")
+		check.call(orb._has_point(plate) and not face._has_point(plate - face.position), "orb: the plate opens Manpower")
 		orb.free()
-		lamp.free()
+
+
+static func _face(check: Callable) -> void:
+	var said := func(row: Dictionary) -> String:
+		var face := HudDoneData.face(row, 100)
+		return "%s|%s" % [face["word"], face["sub"]]
+	check.call(said.call({"kind": "attack", "title": "You are under attack", "sub": "Konrad at (3, 4)", "focus": 403}) == "Defend|(3, 4)", "orb button: defend")
+	check.call(said.call({"kind": "garrison", "title": "Garrison 6 plots by Bromhall", "sub": ""}) == "Garrison|6 by Bromhall", "orb button: garrison plots")
+	check.call(said.call({"kind": "garrison", "title": "Garrison a plot by Bromhall", "sub": ""}) == "Garrison|by Bromhall", "orb button: garrison one plot")
+	check.call(said.call({"kind": "build", "title": "Build at Bromhall", "sub": ""}) == "Build|at Bromhall", "orb button: build")
+	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
+	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
+	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc"]:
+		check.call(HudKit.icon("actions/%s.svg" % icon, 34).texture != null, "orb button: %s icon" % icon)
+
+
+## A finished job must not linger from the slow building check.
+static func _with_build(check: Callable) -> void:
+	var garrison := {"kind": "garrison", "title": "g"}
+	var build := {"kind": "build", "title": "b"}
+	check.call(HudDoneData.with_build([garrison], [{"kind": "attack", "title": "a"}, build]) == [build, garrison], "orb button: only the building outlives the slow check")

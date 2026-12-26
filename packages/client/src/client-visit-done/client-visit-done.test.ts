@@ -1,7 +1,7 @@
 // The "I'm done" lamp's suggestions: danger first, only what can be done now, never past three rows.
 import { describe, expect, it } from "vitest";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
-import { doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
+import { doneFace, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
 
 const input = (extra: Partial<DoneInput> = {}): DoneInput => ({ attacks: [], flags: [], agenda: [], manpower: 692, garrisonCost: 20, plots: [], ...extra });
 const kinds = (extra: Partial<DoneInput>): string[] => doneSuggestions(input(extra)).map((row) => row.kind);
@@ -49,5 +49,18 @@ describe("this visit's results", () => {
   it("counts only what happened since the visit began", () => {
     expect(visitResults(cards, 100)).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
     expect(visitResults(cards, 1_000)).toEqual([]);
+  });
+});
+
+describe("the round button's words", () => {
+  it("cuts each suggestion to a verb and a place", () => {
+    const words = (row: Parameters<typeof doneFace>[0]): string => { const f = doneFace(row); return `${f.word}|${f.sub}`; };
+    expect(words({ kind: "attack", title: "You are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } })).toBe("Defend|(3, 4)");
+    expect(words({ kind: "garrison", title: "Garrison 6 plots by Bromhall", sub: "120 manpower" })).toBe("Garrison|6 by Bromhall");
+    expect(words({ kind: "garrison", title: "Garrison a plot by Bromhall", sub: "20 manpower" })).toBe("Garrison|by Bromhall");
+    expect(words({ kind: "build", title: "Build at Bromhall", sub: "Open build plot" })).toBe("Build|at Bromhall");
+    expect(words({ kind: "town_ungarrisoned", title: "Bromhall is not garrisoned", sub: "" })).toBe("Garrison|Bromhall");
+    expect(words({ kind: "town_upgrade", title: "Bromhall can become a City", sub: "" })).toBe("Upgrade|Bromhall");
+    expect(words({ kind: "manifest", title: "A Manifest can be commissioned", sub: "10 Coin · you have 10" })).toBe("Manifest|10 Coin");
   });
 });

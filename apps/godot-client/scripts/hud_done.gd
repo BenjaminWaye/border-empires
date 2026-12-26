@@ -1,8 +1,9 @@
 class_name HudDone
 extends Control
-## The "I'm done" lamp's sheet and what drives it (client-hud-v2-done.ts,
-## client-hud-v2-done-runtime.ts). Pressing the lamp changes nothing in the
-## game: it lists what can still be done now, or signs the visit off.
+## Runs the manpower orb's action button (client-hud-v2-done.ts,
+## client-hud-v2-done-runtime.ts): the next thing to do, one at a time, then
+## "I'm done". Pressing it changes nothing in the game. A suggestion goes to
+## its place; "I'm done" lists what is left, or signs the visit off.
 
 const K := preload("res://scripts/hud_screen_town_kit.gd")
 const CHECK_MS := 5000
@@ -12,11 +13,14 @@ const AHEAD_CAP := 3
 const GO := {"Towns": "Towns", "Manifest": "Manifest", "AFC": "AFC"}
 
 var game: LiveGame
-var lamp := HudDoneLamp.new()
+var face := HudDoneFace.new()
 var sheet := PanelContainer.new()
 ## "" closed, "todo" the suggestions, "off" the sign-off.
 var showing := ""
 var _anyway := false
+## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
+var _seen := {}
+var _last_manpower := -1.0
 var _rows: Array = []
 var _build_rows: Array = []
 var _checked := -CHECK_MS
@@ -30,7 +34,6 @@ static func attach(live: LiveGame) -> HudDone:
 	done.game = live
 	done.name = "HudDone"
 	live.host.hud.add_child(done)
-	live.host.hud.blockers.append(done.lamp)
 	live.host.hud.blockers.append(done.sheet)
 	return done
 
@@ -41,10 +44,9 @@ func _ready() -> void:
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet.visible = false
 	sheet.z_index = 70  # over Explore and the other raised buttons at the foot of the screen
-	lamp.visible = false
-	add_child(lamp)
+	_hud()._orb.add_child(face)
 	add_child(sheet)
-	lamp.pressed.connect(_press)
+	face.pressed.connect(_press_face)
 	game.session.raw.connect(func(type: String, body: Dictionary) -> void:
 		if type == "PERSONAL_ACTIVITY_TIMELINE" and body.get("timeline") is Dictionary:
 			_timeline = body["timeline"]
@@ -68,28 +70,64 @@ func _hud() -> Hud:
 	return game.host.hud as Hud
 
 
-## A screen, the tile panel or no orb on show: the lamp's sheet steps aside.
+## A screen, the tile panel or no orb on show: the sheet steps aside.
 func _covered() -> bool:
 	return (game.screens != null and bool(game.screens.call("is_open"))) or _hud()._tile.visible or not _hud()._orb.is_visible_in_tree()
 
 
 func _process(_delta: float) -> void:
 	var orb := _hud()._orb
-	lamp.visible = orb.is_visible_in_tree() and game.session.self_id != "" and (showing == "" or not orb.compact)
-	if not lamp.visible and showing == "":
+	face.visible = game.session.self_id != ""
+	if (not face.visible or not orb.is_visible_in_tree()) and showing == "":
 		return
 	if showing != "" and _covered():
 		close()
 		return
-	lamp.fit(orb)
+	face.fit(orb)
 	_check()
-	lamp.set_lit(_rows.is_empty() and not _hud()._pending())
+	var next := _next()
+	var lit := _rows.is_empty() and not _hud()._pending()
+	face.show_state({} if next.is_empty() else HudDoneData.face(next, game.session.world.width), lit, "I'm done" if next.is_empty() else String(next["title"]))
+	orb.set_mood("attack" if next.get("kind", "") == "attack" else ("lit" if lit else ""))
 	if showing != "":
 		if showing == "todo" and _rows.is_empty():
 			_sign_off()
 		elif showing == "off" and not _anyway and not _rows.is_empty():
 			showing = "todo"
 		_render()
+
+
+func _next() -> Dictionary:
+	if showing == "":
+		for row: Dictionary in _rows:
+			if not _seen.has(HudDoneData.key(row)):
+				return row
+	return {}
+
+
+## One that went away is new when it returns; and after spending, there may be more to build or garrison in the same town.
+func _forget_seen() -> void:
+	var manpower := float(game.session.player.get("manpower", 0))
+	var spent := manpower < _last_manpower
+	_last_manpower = manpower
+	var current := _rows.map(HudDoneData.key)
+	for key: String in _seen.keys():
+		if not key in current or (spent and (key.begins_with("build|") or key.begins_with("garrison|"))):
+			_seen.erase(key)
+
+
+func _press_face() -> void:
+	var next := _next()
+	if next.is_empty():
+		_press()
+		return
+	_go(next)
+
+
+## The Manpower panel's "I'm done": the same sheet, whatever is still offered.
+func open_sheet() -> void:
+	if showing == "":
+		_press()
 
 
 func _check() -> void:
@@ -103,20 +141,29 @@ func _check() -> void:
 	var needs: Array = game.orders.tracker.needs()
 	var fix: Dictionary = game.orders.tracker.rows.food().get("fix", {})
 	var incoming: Dictionary = game.orders.state.incoming
-	if showing == "":
-		_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
-		if not _rows.is_empty():
-			return
-	if showing != "" or now - _builds_checked >= BUILD_CHECK_MS:
+	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
+	_hud()._orb.set_flags(flags.x, flags.y)
+	if showing != "":
 		_builds_checked = now
 		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
-	_rows = _build_rows
+		_rows = _build_rows
+	else:
+		var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
+		# The slow town check waits until the player has been through everything else.
+		if now - _builds_checked >= BUILD_CHECK_MS and cheap.all(func(row: Dictionary) -> bool: return _seen.has(HudDoneData.key(row))):
+			_builds_checked = now
+			_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
+		_rows = HudDoneData.with_build(cheap, _build_rows)
+	if not _hud()._pending():
+		_forget_seen()
 
 
 func _press() -> void:
 	if showing != "":
 		close()
 		return
+	if game.screens != null and bool(game.screens.call("is_open")):
+		game.screens.call("close")  # one thing at a time over the map
 	_hud().hide_tile()
 	_hud()._tile.visible = false
 	showing = "todo"
@@ -132,6 +179,7 @@ func _sign_off() -> void:
 
 
 func _go(item: Dictionary) -> void:
+	_seen[HudDoneData.key(item)] = true
 	close()
 	if item.has("open"):
 		game.open_screen(String(item["open"]))
@@ -171,7 +219,7 @@ func _render() -> void:
 	sheet.size = Vector2(wide, 0.0)
 	sheet.reset_size()
 	sheet.size.x = wide
-	sheet.position = Vector2(0.0, view.y - _hud().nav_inset() - sheet.size.y) if phone else Vector2(view.x - 16.0 - wide, view.y - 212.0 - sheet.size.y)
+	sheet.position = Vector2(0.0, view.y - _hud().nav_inset() - sheet.size.y) if phone else Vector2(view.x - 16.0 - wide, view.y - 188.0 - sheet.size.y)
 
 
 func _body() -> Control:

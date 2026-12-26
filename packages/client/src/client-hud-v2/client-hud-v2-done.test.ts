@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The "I'm done" lamp on the manpower orb, through the HUD's own click handler.
+// The manpower orb's action button and its "I'm done", through the HUD's own click handler.
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
@@ -14,7 +14,7 @@ const START = 1_800_000_000_000;
 // One HUD for the file: it installs once per page, so each case resets its state instead.
 vi.useFakeTimers();
 vi.setSystemTime(START);
-document.body.innerHTML = '<div id="hud"></div><div id="tile-action-menu"></div>';
+document.body.innerHTML = '<div id="hud"></div><div id="tile-action-menu"></div><div id="side-panel"><button data-hud-v2-done="press"></button></div>';
 const state = createInitialState();
 Object.assign(state, { me: "me", authSessionReady: true, hasEverInitialized: true, firstChunkAt: 1, mapPrep: undefined, profileSetupRequired: false, seasonPending: false, needsSeasonJoin: false, manpower: 692, manpowerCap: 2_082 });
 const openSingleTileActionMenu = vi.fn();
@@ -30,7 +30,7 @@ installHudV2(deps);
 afterAll(() => { vi.useRealTimers(); });
 
 const q = <T extends HTMLElement>(selector: string): T | null => document.querySelector<T>(selector);
-const press = (): void => q("[data-hud-v2-done='press']")!.click();
+const press = (): void => q("#hud-v2-orb-wrap [data-hud-v2-done='press']")!.click();
 const sheet = (): HTMLElement => q("#hud-v2-done")!;
 
 const install = (setup: (s: typeof state) => void) => {
@@ -52,11 +52,15 @@ const underAttack = (state: ReturnType<typeof createInitialState>): void => {
   state.incomingAttacksByTile.set("4,4", { attackerName: "Konrad", resolvesAt: START + 3_600_000 });
 };
 
-describe("I'm done lamp", () => {
-  it("is lit with nothing left to do, and pressing it signs the visit off", () => {
+const face = (): HTMLElement => q(".hud-v2-face")!;
+const later = (ms = 6_000): void => { vi.advanceTimersByTime(ms); };
+
+describe("the orb's action button", () => {
+  it("lights up with nothing left to do, and pressing it signs the visit off", () => {
     const hud = install(() => undefined);
-    expect(hud.q(".hud-v2-done-lamp-lit")).not.toBeNull();
-    // The orb underneath still opens Manpower.
+    expect(face().className).toContain("hud-v2-face-lit");
+    expect(face().textContent).toBe("I'm done");
+    // The ring and plate round it still open Manpower.
     expect(hud.q(".hud-v2-orb")?.dataset.hudV2Open).toBe("manpower");
     hud.press();
     expect(hud.sheet().hidden).toBe(false);
@@ -67,27 +71,41 @@ describe("I'm done lamp", () => {
     expect(hud.state.activityDashboard.autoOpenedThisSession).toBe(true);
   });
 
-  it("stays dark with something to do, lists it, and lets the player leave anyway", () => {
+  it("offers the next thing and goes there, then says I'm done without lighting up", () => {
     const hud = install(underAttack);
-    expect(hud.q(".hud-v2-done-lamp")).not.toBeNull();
-    expect(hud.q(".hud-v2-done-lamp-lit")).toBeNull();
+    expect(face().textContent).toBe("Defend(4, 4)");
+    face().click();
+    expect(openSingleTileActionMenu).toHaveBeenCalledWith(expect.objectContaining({ x: 4, y: 4 }), expect.any(Number), expect.any(Number));
+    later();
+    expect(hud.sheet().hidden).toBe(true);
+    expect(face().textContent).toBe("I'm done");
+    expect(face().className).not.toContain("hud-v2-face-lit");
+    // Another attack is news.
+    hud.state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+    hud.state.incomingAttacksByTile.set("5,5", { attackerName: "Mira", resolvesAt: Date.now() + 60_000 });
+    later();
+    expect(face().textContent).toContain("Defend");
+  });
+
+  it("lists what is left when the player says they are done, and lets them leave anyway", () => {
+    const hud = install(underAttack);
+    face().click();
+    later();
     hud.press();
     expect(hud.sheet().textContent).toContain("692 manpower left");
     expect(hud.sheet().textContent).toContain("You are under attack");
     hud.q("[data-hud-v2-done='anyway']")!.click();
     expect(hud.sheet().textContent).toContain("See you");
     // It must not fall back to the list on the next checks.
-    vi.advanceTimersByTime(12_000);
+    later(12_000);
     expect(hud.sheet().textContent).toContain("See you");
   });
 
-  it("goes to the place a suggestion names and gets out of the way", () => {
+  it("can be done early from the Manpower panel, whatever is still offered", () => {
     const hud = install(underAttack);
-    hud.press();
-    hud.q(".hud-v2-done-row")!.click();
-    expect(openSingleTileActionMenu).toHaveBeenCalledWith(expect.objectContaining({ x: 4, y: 4 }), expect.any(Number), expect.any(Number));
-    vi.advanceTimersByTime(500);
-    expect(hud.sheet().hidden).toBe(true);
+    hud.q("#side-panel button")!.click();
+    expect(hud.sheet().hidden).toBe(false);
+    expect(hud.sheet().textContent).toContain("You are under attack");
   });
 
   it("closes on Esc without also opening Settings", () => {

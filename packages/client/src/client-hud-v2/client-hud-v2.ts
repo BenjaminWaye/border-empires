@@ -62,7 +62,7 @@ import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, sy
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { takeRequestedDiplomacyTarget } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { SCREEN_TARGETS, SIDE_PANEL_TARGETS } from "./client-hud-v2-targets.js";
-import { closeDoneSheet, doneClick, doneSheetOpen, DONE_LAMP_ID, DONE_SHEET_ID, renderDone } from "./client-hud-v2-done-runtime.js";
+import { closeDoneSheet, doneClick, doneSheetOpen, DONE_FACE_ID, DONE_SHEET_ID, renderDone } from "./client-hud-v2-done-runtime.js";
 import { INTEGRITY_TIP_SLOT_ID, integrityDropTipClick, syncIntegrityDropTip } from "./client-hud-v2-integrity-tip.js";
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
@@ -91,7 +91,7 @@ const shellHtml = `
   <section id="hud-v2-build" class="v2t-right hud-v2-build-side" hidden aria-label="Build"></section>
   <div id="${SCREEN_HOST_ID}" class="hud-v2-screen"></div>
   <div id="hud-v2-overlays" class="hud-v2-overlays"></div>
-  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span><div id="${DONE_LAMP_ID}"></div></div>
+  <div id="${ORB_WRAP_ID}" class="hud-v2-orb-slot"><div id="hud-v2-orb-slot"></div><span id="${ORB_GAIN_CHIP_ID}" class="hud-v2-orb-gain" aria-hidden="true"></span><div id="${DONE_FACE_ID}"></div></div>
   <section id="${DONE_SHEET_ID}" class="hud-v2-done" role="dialog" aria-label="I'm done" hidden></section>
   <div class="hud-v2-dim" data-hud-v2-dim aria-hidden="true"></div>`;
 
@@ -154,7 +154,7 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
   if (target && hudPointerClick(deps, target)) return;
   if (!target || (target.closest("#hud-v2-tile") && !target.closest("[data-hud-v2-open]"))) return;
   if (integrityDropTipClick(target, deps)) return; // the Integrity drop tip under the bar (client-hud-v2-integrity-tip.ts)
-  if (doneClick(deps, target, () => paintDone(deps, Date.now()))) return; // the "I'm done" lamp on the orb and its sheet
+  if (doneClick(deps, target, () => paintDone(deps, Date.now()))) return; // the orb's action button and its sheet
   // A HUD word's first tap explains it in one line (client-hud-explain.ts); later taps act.
   if (interceptHudExplainTap(target)) return;
   // Settings opens centred over a dimmed map; clicking the dim closes it.
