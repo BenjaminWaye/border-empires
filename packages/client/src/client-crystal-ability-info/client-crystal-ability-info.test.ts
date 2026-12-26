@@ -35,6 +35,8 @@ describe("crystal ability tech previews", () => {
     expect(html).toContain("8m");
     expect(html).toContain("Target coastal land");
     expect(html).toContain("across up to 10 sea tiles");
+    // Regression (fix check 2026-12-24): a player bought the tech for landings an enemy tower then blocked.
+    expect(html).toMatch(/can.{1,6}t land on a rival.{1,6}s land covered by their active Aether Tower/);
   });
 
   it("maps Signal Fires to the Aether Purge preview", () => {

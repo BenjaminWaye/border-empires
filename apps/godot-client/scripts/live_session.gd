@@ -368,6 +368,9 @@ func _on_message(type: String, body: Dictionary) -> void:
 			social["truceRequests"] = body.get("incomingTruceRequests", [])
 			social["outgoingTruceRequests"] = body.get("outgoingTruceRequests", [])
 			social_changed.emit()
+		"REVEAL_EMPIRE_UPDATE":
+			player["activeRevealTargets"] = body.get("activeTargets", [])
+			player_changed.emit()
 		"RESOURCE_TRADE_UPDATE":
 			social["resourceTradeOffers"] = body.get("offers", body.get("resourceTradeOffers", []))
 			social_changed.emit()

@@ -99,8 +99,22 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   opened reserve and how many FOOD slots defence can take. A Palisade may
   share a tile with an economic structure, as the runtime allows. Its
   rejection cools `BUILD_DEFENSE`. A calm AI never builds Palisades and keeps
-  attacking first. A Palisade tile is not upgraded to a Fort by the AI yet
-  (planner tiles don't carry the fort's variant).
+  attacking first. A Palisade tile is not upgraded to a Fort by the AI yet.
+  The last free FOOD slot only goes to a Palisade on a town or dock.
+- **Cover** (`build/defence-site-score.ts`): a site already inside another own
+  fortification's perimeter scores 48 less (Palisade) or 96 less (Fort tiers),
+  so a straight border gets a Palisade every other tile and ground a Fort
+  covers gets none. One under construction counts. Palisade cover doesn't
+  lower a Fort's score. Towns and docks are exempt.
+- **Stale Palisades** (`build/palisade-removal.ts`): when FOOD is full, food
+  relief removes a Palisade with no other owner within 2 tiles (the planner's
+  view)
+  (`REMOVE_STRUCTURE`, one at a time) before it switches off a working
+  building, unless FOOD is short and
+  every development slot is busy. It goes on at one
+  free slot while a switched-off building needs a second to come back. Never on a town, dock or AFC tile, or where
+  a surrounding tile is missing from the planner view. Count them with
+  `sim_ai_command_total{type="REMOVE_STRUCTURE"}`.
 - **Scoring** (`utility/decisions.ts`): a threat satisfies `BUILD_DEFENSE`'s
   enemy gate even when the frontier scan saw no enemy, floors its pressure
   term, adds the WAR boost, and, only while a defence build exists,
@@ -110,6 +124,53 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   attacks. Only the worker producer attaches the threat.
 - The AI still plans only during its turn (above), so it fortifies at its
   next refill, not the moment it is hit.
+
+## Arms and attack odds
+
+Added 2026-12-26. AI Houses had no code path to a Weapons Factory and never
+looked at the odds, so against a House with factories they fought at half
+strength both ways, lost the staged manpower and usually the launch tile, and
+stopped being a challenge. Same rules as humans, no hidden bonus.
+
+- **Tech** (`tech-domain-bridge/ai-tech-priorities.ts`): `masonry` and
+  `leatherworking` (the two factory modules) score 45, +30 with an own
+  Titanium / Umbrite deposit. They used to score 0 and came last.
+- **Factories** (`build/arms-build-planner.ts`): one of each type, Titanium
+  first. Later copies add a few percent, so the AI builds none. `BUILD_DEFENSE`
+  emits it as `BUILD_ECONOMIC_STRUCTURE` ahead of a Fort, on the same terms
+  (rival House in reach or threatened; threatened spends the war reserve).
+  Missing either type a rival owns costs the full penalty, so a threatened House
+  that can't field the rival's other type builds the Fort first
+  (`armsBuildCanCloseGap`). It needs a
+  free Titanium / Umbrite slot, which `build/refinery-build-planner.ts` supplies.
+- **Planner odds** (`ai-attack-odds-planner.ts`): each hostile neighbour in the
+  player view, dock-linked ones included (`overseas`, never a border threat),
+  carries `attackModifiers` (tech, factories, relics), and the shared
+  combat preview gives the odds. Below 25% (`ai-attack-odds-policy.ts`) a rival
+  tile is `poorOdds`: `enemyAttack` picks it only when nothing better is in
+  reach, and then neither ATTACK nor MUSTER acts (veto reason `poor_odds`).
+  `attack`, which feeds pressure and posture, is unchanged.
+- **Flag odds** (`../ai-attack-odds/ai-attack-odds-runtime.ts`): an AI flag
+  passes over rival tiles below 20%, using the same terms as the real roll
+  (`runtime-attack-combat.ts`). After 10 minutes with nothing better in reach it
+  is struck and its manpower refunded.
+- **Memory** (`../ai-attack-odds/poor-odds-memory.ts`): the planner's worker can't
+  see hills, rivers, shields, dormant forts, AFC sites or relic cover, so it can
+  like a tile the flag won't touch. The tiles a struck flag turned down go back to
+  the planner as `poorOddsTargetKeys` and count as poor for an hour, or until they
+  change hands. Without it the same flag is raised and struck in a loop. In memory
+  only, at most 256 tiles per House.
+- Never weighed: undefended frontier (it falls without a fight), Insurgents,
+  Planetary Defense camps, and flags owned by humans.
+- Metrics: `sim_ai_poor_odds_target_total`, `sim_ai_arms_build_no_site_total`,
+  `sim_ai_flag_poor_odds_target_skipped_total`,
+  `sim_ai_flag_poor_odds_disbanded_total`, `sim_ai_poor_odds_remembered_total`,
+  `sim_ai_poor_odds_memory_evicted_total`. Diagnostic: `armsBuildCandidate`,
+  `poorOddsTargetCount`.
+- Known limit: an AI without the Titanium and Umbrite access to match a rival's
+  factory types stays at half strength against it, so it leaves
+  the garrisons of a factory-armed House alone and only takes its frontier. It
+  also never commits extra manpower to improve its odds.
 
 ## Profiling per-plan cost
 

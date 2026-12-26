@@ -1,6 +1,7 @@
 import { createPopupBlockedCheck, POPUP_PENDING_DASHBOARD_GRACE_MS, type PopupGateState } from "../client-map-unobstructed/client-popup-gate.js";
 import { retireWaystationDiscoveryTip, type DiscoveryTipId } from "../client-discovery-tips/client-discovery-tips.js";
 import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
+import { expectWaystationCard } from "./client-waystation-cosmetic-found.js";
 
 // The activation popup shares z-index 32 with the Activity dashboard; see
 // client-popup-gate.ts for why it waits until What's New is gone.
@@ -46,6 +47,7 @@ const flush = (state: WaystationPopupGateState): void => {
 export const showWaystationActivationOverlayWhenClear = (info: WaystationActivationInfo, state: WaystationPopupGateState): void => {
   // The Activated card answers the Discovered tip: drop a tip still queued so it can't show after the card.
   retireWaystationDiscoveryTip(state.discoveryTipQueue, state.authEmail);
+  expectWaystationCard(info.x, info.y); // a cosmetic found in this waystation waits for its card
   if (!isWaystationPopupBlocked(state)) {
     showWaystationActivationOverlay(info);
     return;

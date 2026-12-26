@@ -38,4 +38,14 @@ export class CommandDeltaBuffer {
       tileDeltas: batch,
     });
   }
+
+  /** Buffers the tile deltas `body` emits and sends them as one batch, even if it throws. */
+  collect(commandId: string, playerId: string, emit: (event: SimulationEvent) => void, body: () => void): void {
+    this.begin();
+    try {
+      body();
+    } finally {
+      this.flush(commandId, playerId, emit);
+    }
+  }
 }

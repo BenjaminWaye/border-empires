@@ -83,6 +83,10 @@ describe("tryDrainWaypointQueue -- plan-carrying entries (steps[]/cursor)", () =
     tryDrainWaypointQueue(context, PLAYER_ID);
     expect(dispatched).toHaveLength(3);
     expect(JSON.parse(dispatched[2]!.command.payloadJson)).toMatchObject({ fromX: 3, fromY: 1, toX: 4, toY: 1 });
+    expect(summary.waypointQueue).toHaveLength(1); // the last leg may still be lost
+    tiles.set("4,1", tile(4, 1, { ownerId: PLAYER_ID }));
+    tryDrainWaypointQueue(context, PLAYER_ID);
+    expect(dispatched).toHaveLength(3);
     expect(summary.waypointQueue).toHaveLength(0); // dropped -- complete
   });
 
@@ -151,6 +155,8 @@ describe("tryDrainWaypointQueue -- plan-carrying entries (steps[]/cursor)", () =
     allow = true;
     tryDrainWaypointQueue(context, PLAYER_ID);
     expect(dispatched).toHaveLength(2);
+    tiles.set("2,1", tile(2, 1, { ownerId: PLAYER_ID }));
+    tryDrainWaypointQueue(context, PLAYER_ID);
     expect(summary.waypointQueue).toHaveLength(0); // single-step plan, now complete
   });
 
@@ -297,5 +303,55 @@ describe("tryDrainWaypointQueue -- Expand To & Attack effort (commitManpower)", 
 
     tryDrainWaypointQueue(context, PLAYER_ID);
     expect(JSON.parse(dispatched[0]!.command.payloadJson)).toMatchObject({ commitManpower: 30 });
+  });
+});
+
+// Review of PR 3383: the yes to an attack names a House; offline, nobody can be asked about another one.
+describe("an approved attack replayed offline", () => {
+  const attackOn = (holder: string) => {
+    const tiles = new Map([["1,1", tile(1, 1, { ownerId: PLAYER_ID })], ["2,1", tile(2, 1, { ownerId: holder })]]);
+    const steps = [{ origin: { x: 1, y: 1 }, target: { x: 2, y: 1 }, action: "ATTACK" as const, ownerId: "ai-3" }];
+    const made = makeContext([{ target: { x: 2, y: 1 }, queuedAt: 0, steps, cursor: 0 }], { tiles });
+    tryDrainWaypointQueue(made.context, PLAYER_ID);
+    return made;
+  };
+
+  it("goes when the approved House still holds the land", () => {
+    expect(attackOn("ai-3").dispatched).toHaveLength(1);
+  });
+
+  it("stalls for a new yes when another House took it", () => {
+    const { dispatched, summary } = attackOn("ai-7");
+    expect(dispatched).toHaveLength(0);
+    expect(summary.waypointQueue[0]).toMatchObject({ stalled: true, cursor: 0 });
+  });
+
+  // Dropped, the client took it for one the server never got, and fought the lost attack again on the same yes.
+  it("keeps the entry when its last attack is beaten back, without fighting it again", () => {
+    const { context, dispatched, summary } = attackOn("ai-3");
+    tryDrainWaypointQueue(context, PLAYER_ID);
+    expect(dispatched).toHaveLength(1);
+    expect(summary.waypointQueue[0]).toMatchObject({ target: { x: 2, y: 1 }, cursor: 1 });
+  });
+
+  it("holds a waypoint with no approved steps, and lets the ones behind it go", () => {
+    const tiles = new Map([["1,1", tile(1, 1, { ownerId: PLAYER_ID })], ["2,1", tile(2, 1, { ownerId: "barbarian-1" })], ["1,2", tile(1, 2)]]);
+    const { context, dispatched, summary } = makeContext(
+      [{ target: { x: 2, y: 1 }, queuedAt: 0, steps: [], cursor: 0 }, { target: { x: 1, y: 2 }, queuedAt: 0, steps: [step(1, 1, 1, 2)], cursor: 0 }],
+      { tiles }
+    );
+    tryDrainWaypointQueue(context, PLAYER_ID);
+    expect(dispatched.map((entry) => entry.actionType)).toEqual(["EXPAND"]);
+    expect(summary.waypointQueue).toHaveLength(2);
+  });
+
+  it("does not let a lost launch tile hold up the ones behind it", () => {
+    const tiles = new Map([["1,1", tile(1, 1, { ownerId: PLAYER_ID })], ["2,1", tile(2, 1)], ["3,1", tile(3, 1)], ["1,2", tile(1, 2)]]);
+    const { context, dispatched } = makeContext(
+      [{ target: { x: 3, y: 1 }, queuedAt: 0, steps: [step(2, 1, 3, 1)], cursor: 0 }, { target: { x: 1, y: 2 }, queuedAt: 0, steps: [step(1, 1, 1, 2)], cursor: 0 }],
+      { tiles }
+    );
+    tryDrainWaypointQueue(context, PLAYER_ID);
+    expect(dispatched).toHaveLength(1);
   });
 });

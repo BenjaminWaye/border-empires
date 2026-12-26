@@ -38,7 +38,7 @@ export type FortificationOverlayDeps = {
   wrapX: (x: number) => number;
   wrapY: (y: number) => number;
   /** When set (live 2D map only), the fort perimeter wall is drawn along covered tiles' outer edges (client-fort-perimeter.ts). */
-  perimeterWallState?: FortPerimeterCoverageState;
+  perimeterWallState?: FortPerimeterCoverageState & import("../client-garrison-post/post-neighborhood.js").PostNeighborhood;
   postAppearance?: import("../client-garrison-post/post-flag.js").PostAppearance;
   effectiveOverlayColor?: (id: string) => string;
   /** When set (live 2D map only), siege structures that just fired aim at their battle and play the firing kick (client-siege-fire-animation/). */

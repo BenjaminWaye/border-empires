@@ -1,3 +1,4 @@
+import { RENDER_ORDER } from "./client-map-3d-render-order.js";
 import {
   BoxGeometry,
   Group,
@@ -77,9 +78,8 @@ export const createDefensibilityOverlay = (scene: Scene, maxTiles: number): Defe
   for (const mesh of allMeshes) {
     mesh.frustumCulled = false;
     mesh.count = 0;
-    // Sit above ownership (renderOrder ~5) so the colour is not hidden,
-    // but below town/fort silhouettes (renderOrder 7+).
-    mesh.renderOrder = 6;
+    // Above the ownership tint and burnt ground, so the colour is not hidden.
+    mesh.renderOrder = RENDER_ORDER.defensibility;
   }
   group.add(...allMeshes);
 

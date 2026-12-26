@@ -20,7 +20,7 @@ import {
 } from "three";
 import { MAX_SUPPORT_RING_RADIUS, WORLD_HEIGHT, WORLD_WIDTH, isWhitePolarPeakAt, landBiomeAt, riverCornerWidthsForCurrentSeed, visualLandBiomeAt, worldgenVersion, type SlotResource } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
-import { isHillsTile, isTropicalForestLatitude, MIN_ZOOM } from "../client-constants.js"; import { forestTreeKeepSlot, shouldDrawForestInstance } from "../client-map-3d-forest-structure-gate.js"; import { addMusterFlagForTile, musterBadgeLookup } from "../client-map-3d-muster-fill.js";
+import { isHillsTile, MIN_ZOOM } from "../client-constants.js"; import { forestOnTile, forestTreeKeepSlot, shouldDrawForestInstance } from "../client-map-3d-forest-structure-gate.js"; import { addMusterFlagForTile, musterBadgeLookup } from "../client-map-3d-muster-fill.js";
 import { resolveTileBudget } from "../client-map-3d-tile-budget/client-map-3d-tile-budget.js"; import { markRendererFirstRenderStarted, markRendererFirstRenderCompleted } from "../client-renderer-crash-breadcrumb/client-renderer-crash-breadcrumb.js";
 import { padTerrainWindow, requiredTerrainWindow, tileChangeIsWindowRelevant, terrainWindowContainsPoint, terrainWindowCovers, type TerrainWindow } from "../client-map-3d-terrain-window/client-map-3d-terrain-window.js";
 import { createRebuildThrottle } from "./client-map-3d-rebuild-throttle.js";
@@ -334,7 +334,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     const tile = deps.state.tiles.get(deps.keyFor(wx, wy));
     return terrainWithAfcLandingHold(deps.state.afcJoinDrop, wx, wy, tile?.terrain ?? deps.terrainAt(wx, wy)); // footprint mountains stay until the join drop lands
   };
-  const harbourPieceDeps: HarbourPieceDeps = { dockOverlay, terrainAt: terrainForWorldTile, landYAt: (wx, wy) => heightfield.elevationAt(wx, wy), addShadow: (x, z, y, kind) => contactShadowOverlay.addShadow(x, z, y, kind === "quay" ? DEFAULT_CONTACT_SHADOW_RADIUS_TILES : SMALL_CONTACT_SHADOW_RADIUS_TILES) };
+  const harbourPieceDeps: HarbourPieceDeps = { dockOverlay, looks: deps.state.playerCosmetics, terrainAt: terrainForWorldTile, landYAt: (wx, wy) => heightfield.elevationAt(wx, wy), addShadow: (x, z, y, kind) => contactShadowOverlay.addShadow(x, z, y, kind === "quay" ? DEFAULT_CONTACT_SHADOW_RADIUS_TILES : SMALL_CONTACT_SHADOW_RADIUS_TILES) };
   // visualLandBiomeAt re-derives the same deterministic mechanical biome a
   // visible tile's tile.landBiome would carry, plus (from worldgenVersion 8)
   // the cosmetic-only PLAINS/JUNGLE/MARSH/SNOW promotions that field can
@@ -683,7 +683,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     const activeFrontierAttackClaimKeys = activeFrontierAttackClaimTargetKeys(deps.state, deps.keyFor, Date.now());
     const townPlacement = {
       townOverlay, villageEffects, captureAftermathFx, contactShadowOverlay,
-      upgrades: deps.state.townTierUpgradeFxByKey,
+      upgrades: deps.state.townTierUpgradeFxByKey, looks: deps.state.playerCosmetics,
       demoTierAt: (x: number, y: number) => isTownDemoTile(x, y, window.camX, window.camY),
       spawnCaptureText: (x: number, z: number, y: number, text: string) => {
         // The rebuild window becomes the scene origin after this pass.
@@ -715,7 +715,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
         const terrain = terrainForWorldTile(wx, wy);
         const x = dx + TILE_CENTER_OFFSET;
         const z = dy + TILE_CENTER_OFFSET;
-        const forestTile = isForestTileWithAfcLandingHold(deps.state.afcJoinDrop, wx, wy); const tropicalForestTile = forestTile && isTropicalForestLatitude(wy);
+        const { forestTile, standingForest, tropicalForestTile } = forestOnTile(deps.state, wx, wy);
         const ownerId = tile?.ownerId;
         const ownershipState = tile?.ownershipState;
         const isOwnedLand = terrain === "LAND" && Boolean(ownerId) && visibility === "visible";
@@ -755,7 +755,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
           // Natural terrain is not live data, so it stays -- fogged like its ground.
           const featureTint = printAsFogged ? fogFeatureTint : undefined;
           if (terrain === "MOUNTAIN") mountainMassifs.addInstance(x, z, surfaceY, wx, wy, featureTint);
-          else if (shouldDrawForestInstance(forestTile, tile)) (tropicalForestTile ? tropicalForest : forest).addInstance(x, z, surfaceY, wx, wy, featureTint, rememberedForestKeepSlot(tile, wx, wy)); // clears room for a remembered Umbrite deposit, as in sight
+          else if (shouldDrawForestInstance(standingForest, tile)) (tropicalForestTile ? tropicalForest : forest).addInstance(x, z, surfaceY, wx, wy, featureTint, rememberedForestKeepSlot(tile, wx, wy)); // clears room for a remembered Umbrite deposit, as in sight
           continue;
         }
         if (terrain === "LAND") {
@@ -783,8 +783,8 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
         const tileResource = terrain === "LAND"
           ? resolvedMapResource3D(wx, wy, terrain, tile, revealWholeMapInTrue3DMode, landBiomeAt(wx, wy), forestTile)
           : undefined;
-        if (shouldDrawForestInstance(forestTile, tile)) {
-          (tropicalForestTile ? tropicalForest : forest).addInstance(x, z, surfaceY, wx, wy, undefined, forestTreeKeepSlot(tile, tileResource, wx, wy, hillTerrain.summitAt));
+        if (shouldDrawForestInstance(standingForest, tile)) {
+          (tropicalForestTile ? tropicalForest : forest).addInstance(x, z, surfaceY, wx, wy, undefined, forestTreeKeepSlot(tile, tileResource, wx, wy, hillTerrain.summitAt, deps.state));
           contactShadowOverlay.addShadow(x, z, surfaceY, SMALL_CONTACT_SHADOW_RADIUS_TILES);
         }
         if (terrain === "LAND") addTownForTile({ tile, tileKey, x, z, surfaceY, wx, wy }, townPlacement);
@@ -794,7 +794,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
           if (dormantStructureResource) resourceBadgeOverlays[dormantStructureResource].addInstance(x, z, surfaceY);
         }
         // Rubble of a razed/wrecked structure and smoke over a captured resource, until the hold ends (both renderers).
-        if (tile && terrain === "LAND" && visibility === "visible") captureAftermathFx.addTile(tile, x, z, surfaceY, wx, wy, shouldDrawForestInstance(forestTile, tile) ? (tropicalForestTile ? "TROPICAL" : "TEMPERATE") : undefined);
+        if (tile && terrain === "LAND" && visibility === "visible") captureAftermathFx.addTile(tile, x, z, surfaceY, wx, wy, shouldDrawForestInstance(standingForest, tile) ? (tropicalForestTile ? "TROPICAL" : "TEMPERATE") : undefined);
         // Insurgents: soldiers on camps, the raised-fist mark on their frontier (remembered land too, like its owner tint).
         if (tile && isPlanetaryDefenseOwnerId(ownerId) && terrain === "LAND" && barbarianOverlay.addTile(tile, tileKey, { worldX: x, worldZ: z, surfaceY, flatOverlayY, wx, wy }) === "camp") contactShadowOverlay.addShadow(x, z, surfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES);
         if (tile?.waystation && terrain === "LAND" && visibility === "visible") { waystationOverlay.addInstance(x, z, surfaceY, wx, wy, tile.waystation); contactShadowOverlay.addShadow(x, z, surfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES); } if (tile?.naturalWonder && terrain === "LAND" && visibility === "visible") { naturalWonderOverlays.addInstance(tile.naturalWonder.type, x, z, surfaceY, wx, wy, { state: tile.naturalWonder, ownerId: tile.ownerId ?? undefined, garrisoned: Boolean(tile.ownerId && tile.ownershipState === "SETTLED"), ownerColor: normalizeColorForThree(deps.state.playerColors.get(tile.ownerId ?? "") ?? "#a8b69d") }); contactShadowOverlay.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES); }
@@ -1032,7 +1032,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
       !terrainWindowCovers(lastRebuild.builtWindow, requiredWindow, WORLD_WIDTH, WORLD_HEIGHT) ||
       tileChangeIsWindowRelevant(lastRebuild.builtWindow, deps.state.tilesRevisionChangedKeys, deps.state.tilesRevisionOverflowed, WORLD_WIDTH, WORLD_HEIGHT) ||
       map3DRebuildTriggersChanged(lastRebuild.triggers, triggersNow) ||
-      district.boundaryPassed() || structureOverlay.constructionBoundaryPassed() || relayBeaconOverlay.constructionBoundaryPassed() || fortOverlay.constructionBoundaryPassed() || captureAftermathFx.boundaryPassed();
+      district.boundaryPassed() || structureOverlay.constructionBoundaryPassed() || relayBeaconOverlay.constructionBoundaryPassed() || fortOverlay.constructionBoundaryPassed() || fortPerimeterWallOverlay.boundaryPassed() || captureAftermathFx.boundaryPassed();
     const built = lastRebuild.builtWindow;
     const cameraOutsideTerrain = built !== undefined && !terrainWindowContainsPoint(built, requiredWindow.camX, requiredWindow.camY, WORLD_WIDTH, WORLD_HEIGHT);
     if (rebuildNeeded && rebuildThrottle.ready(nowMs, cameraOutsideTerrain)) {

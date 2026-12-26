@@ -14,7 +14,7 @@ import type { PendingSettlementRecord, PlayerRuntimeSummary } from "./player-run
 import { activeDevelopmentProcessCountForSummary, cloneStrategicProduction, waypointQueueWireEntries } from "./player-runtime-summary.js";
 import { toPersistedDevQueueEntries } from "./runtime-dev-queue-restore.js";
 import { visionRadiusBonusForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
-import type { SlotResource } from "@border-empires/shared";
+import type { FrontierCombatModifiers, SlotResource } from "@border-empires/shared";
 import { autoSettlePrefsForOutput } from "@border-empires/shared";
 import type { PlannerPlayerView, PlannerTileView } from "./ai/planner-world-view.js";
 import type { PlannerOwnedStructureCounts } from "./ai/planner-owned-structure-counts.js";
@@ -23,6 +23,7 @@ import { selectExpansionObjective, sampleEnemyYieldKeysAcrossPlayers, type Expan
 import { shouldYieldAt } from "./event-loop-yield.js";
 import { musterStagedManpowerForPlayer } from "./runtime-muster-staged-manpower.js";
 import { hostileNeighboursForPlannerView } from "./ai/ai-defence-threat-view.js";
+import { poorOddsTargetKeysFor } from "./ai-attack-odds/poor-odds-memory.js";
 import type { SnapshotExportInput } from "./runtime-snapshot-sections.js";
 import { reachBorderOwnerAt } from "./runtime-aether-bridge-reach.js";
 import { waystationRewardHiddenFromViewer } from "./tile-overlay-fields/tile-overlay-fields.js";
@@ -158,6 +159,7 @@ export const buildRuntimeExportPlayers = (input: RuntimeExportInput): RuntimeExp
         ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
         autoSettle: autoSettlePrefsForOutput(player.autoSettle),
         ...(player.waystationResourceSlotBonus ? { waystationResourceSlotBonus: { ...player.waystationResourceSlotBonus } } : {}),
+        ...(player.revealedEmpireId ? { revealedEmpireId: player.revealedEmpireId } : {}),
         ...(typeof player.wonderLastFreeRushBuyAt === "number" ? { wonderLastFreeRushBuyAt: player.wonderLastFreeRushBuyAt } : {}),
         ...(typeof player.wonderMusterExtraFlag === "number" ? { wonderMusterExtraFlag: player.wonderMusterExtraFlag } : {}),
         ...(typeof player.galacticWonderManpowerRegenBonusPerMinute === "number" ? { galacticWonderManpowerRegenBonusPerMinute: player.galacticWonderManpowerRegenBonusPerMinute } : {}),
@@ -253,6 +255,7 @@ type PlannerTileKeys = {
 type ExpansionObjectiveCache = Map<string, { topologyVersion: number; beaconGeneration: number; objective: ExpansionObjective | undefined }>;
 
 type PlannerExportInput = {
+  now?: () => number;
   playerIds: string[];
   tiles: ReadonlyMap<string, DomainTileState>;
   docks: readonly DockRouteDefinition[];
@@ -289,6 +292,9 @@ type PlannerExportInput = {
   yieldBearingTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
   expansionObjectiveCacheByPlayer: ExpansionObjectiveCache;
   musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Who-fights-whom combat terms for the AI planner's odds check (runtime-attack-combat.ts). */
+  attackSideModifiers?: (attackerId: string, defenderId: string) => FrontierCombatModifiers;
+  landingTileKeysByOriginDockKey?: ReadonlyMap<string, readonly string[]>;
   // Instrumentation only (2026-07-29 login-stall investigation): a single-player
   // exportPlannerPlayerViews call was clocked at 6.6s in staging with no GC
   // pause to explain it, but every piece here reads as O(1)/bounded on
@@ -399,7 +405,7 @@ export function buildRuntimePlannerPlayerViews(input: PlannerExportInput): Plann
         nonHostilePlayerIds: [...player.allies, ...(player.truces ?? [])],
         musterStagedManpower: musterStagedManpowerForPlayer(playerId, input.musterTilesByOwner.get(playerId), input.tiles),
         ...(player.truceEndsAt?.size ? { truceEndsAt: [...player.truceEndsAt.values()] } : {}),
-        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)) } : {}),
+        ...(player.isAi ? { hostileNeighbours: track("planner_view_hostile_neighbours", playerId, () => hostileNeighboursForPlannerView(input, player, tileKeys)), poorOddsTargetKeys: poorOddsTargetKeysFor(input.tiles, playerId, input.now?.() ?? Date.now()) } : {}),
         ownedTileCount,
         frontierTileCount,
         ...(input.playerManpowerCap ? { manpowerCapacity: input.playerManpowerCap(playerId) } : {}),

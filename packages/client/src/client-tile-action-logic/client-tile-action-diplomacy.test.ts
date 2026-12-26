@@ -54,6 +54,31 @@ const truceRequest = (fromPlayerId: string, toPlayerId: string) => ({
   durationHours: 12 as const
 });
 
+describe("Reveal Empire on the tile menu", () => {
+  const rowFor = (options: { ownerId?: string; revealed?: string[]; deps?: object }) => {
+    const state = createInitialState();
+    state.me = "me";
+    state.techIds = ["beacon-towers"];
+    state.activeRevealTargets = options.revealed ?? [];
+    return menuActionsForSingleTile(state, { ...rivalTile, ownerId: options.ownerId ?? "ai-1" }, { ...baseDeps, ...options.deps } as never).find((action) => action.id === "reveal_empire");
+  };
+  const allied = { isTileOwnedByAlly: () => true };
+  const truced = { activeTruceWithPlayer: () => ({ otherPlayerId: "ai-1", otherPlayerName: "AI", startedAt: 1, endsAt: Date.now() + 60_000, createdByPlayerId: "me" }) };
+
+  it("is offered on a rival, also to switch, but never on Insurgents", () => {
+    expect(rowFor({})).toMatchObject({ label: "Reveal Empire", disabled: false });
+    expect(rowFor({ revealed: ["ai-2"] })).toMatchObject({ label: "Reveal Empire", disabled: false });
+    expect(rowFor({ ownerId: "barbarian-1" })).toBeUndefined();
+  });
+
+  it("can only be cancelled once the empire is an ally or under truce", () => {
+    expect(rowFor({ deps: allied })).toBeUndefined();
+    expect(rowFor({ revealed: ["ai-1"], deps: allied })).toMatchObject({ label: "Cancel Reveal Empire", disabled: false });
+    expect(rowFor({ deps: truced })).toMatchObject({ disabled: true, disabledReason: "Truce active with this empire" });
+    expect(rowFor({ revealed: ["ai-1"], deps: truced })).toMatchObject({ label: "Cancel Reveal Empire", disabled: false });
+  });
+});
+
 describe("tile action diplomacy", () => {
   it("offers one Diplomacy action on a rival tile instead of per-duration truce offers", () => {
     const state = createInitialState();

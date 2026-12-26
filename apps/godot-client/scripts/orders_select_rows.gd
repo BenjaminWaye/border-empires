@@ -243,8 +243,8 @@ func run(index: int, id: String) -> bool:
 		"remove":
 			return select.confirm.remove(index)
 		"expand_to":
-			select.confirm.expand_to(index, func() -> void:
-				session.send("WAYPOINT_ENQUEUE", select.orders.state.route.enqueue_fields(index)))
+			select.confirm.expand_to(index, func(plan: Dictionary) -> void:
+				session.send("WAYPOINT_ENQUEUE", select.orders.state.route.enqueue_fields(index, plan)))
 		"build_afc":
 			select.place.begin("AFC", index)
 		"call_down_afc":

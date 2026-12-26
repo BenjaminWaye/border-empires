@@ -1,5 +1,7 @@
 import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, NormalBlending, Object3D, PlaneGeometry, ShaderMaterial } from "three";
 import { LATTICE_HASH_GLSL } from "../client-map-3d-lattice-hash/client-map-3d-lattice-hash-glsl.js";
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
+import { CRATER_GLSL } from "./crater-glsl.js";
 import type { ScorchMark } from "@border-empires/shared";
 import { scorchMarkHash, scorchMarkStrength } from "../client-scorch-marks/client-scorch-marks.js";
 
@@ -11,8 +13,7 @@ import { scorchMarkHash, scorchMarkStrength } from "../client-scorch-marks/clien
 // hash of its tile, glows with embers for its first minutes, and weathers
 // away over its last hours (scorchMarkStrength). One draw call for all.
 // A Worldbreaker Shot's "crater" mark is drawn by the same decals as a whole
-// 3x3 hole: a deep pit lit from one side, a raised rim and rays of thrown
-// earth, with molten seams in its floor while fresh (2D twin: crater-2d.ts).
+// 3x3 hole with real depth (crater-glsl.ts; 2D twin: crater-2d.ts).
 // Craters go last so the burns round their rims never paint over the pit.
 
 export const MAX_SCORCH_DECALS = 1024;
@@ -34,9 +35,15 @@ varying float vFade;
 varying float vHeat;
 varying float vSeed;
 varying float vCrater;
+varying vec2 vGround;
+varying vec3 vToEye;
 void main() {
   vUv = uv; vFade = aFade; vHeat = aHeat; vSeed = aSeed; vCrater = aCrater;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
+  // Offset from the decal's centre in half-widths: x east, y south.
+  vGround = (mat3(instanceMatrix) * position).xz * 2.0 / length(instanceMatrix[1].xyz);
+  vToEye = (cameraPosition - world.xyz).xzy;
+  gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 
@@ -47,6 +54,8 @@ varying float vFade;
 varying float vHeat;
 varying float vSeed;
 varying float vCrater;
+varying vec2 vGround;
+varying vec3 vToEye;
 ${LATTICE_HASH_GLSL}
 // Exact integer lattice hash, salted per burn by a whole-number offset (see client-map-3d-lattice-hash/).
 float hash(vec2 p) { return latticeHash2(p + vec2(floor(vSeed * 97.0), 0.0)); }
@@ -54,38 +63,15 @@ float noise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-vec4 crater(vec2 p, float angle) {
-  float r = length(p) / (0.96 + 0.04 * sin(angle * 5.0 + vSeed * 6.28) + 0.08 * (noise(p * 3.0 + vSeed * 5.0) - 0.5));
-  float grain = noise(p * 9.0 + vSeed * 13.0);
-  // Rays of thrown earth past the rim, thinning out with distance.
-  float rays = smoothstep(0.5, 0.8, noise(vec2(cos(angle), sin(angle)) * 5.0 + vSeed * 9.0)) * (1.0 - smoothstep(0.7, 1.0, r));
-  float apron = 1.0 - smoothstep(0.62, 0.82, r);
-  float alpha = max(apron, rays * 0.75);
-  if (alpha <= 0.004) return vec4(0.0);
-  // Linear-space colours: the colorspace pass lifts them.
-  vec3 earth = mix(vec3(0.05, 0.034, 0.02), vec3(0.08, 0.055, 0.035), grain);
-  vec3 rim = vec3(0.17, 0.12, 0.075) * (0.8 + 0.4 * grain);
-  float pitEdge = 0.52;
-  float inPit = 1.0 - smoothstep(pitEdge - 0.03, pitEdge + 0.01, r);
-  // Pit walls: the side facing the light (+x, -z on the map) is lit, the other in shadow; the floor nearly black.
-  float facing = dot(normalize(p + vec2(1e-4)), normalize(vec2(0.7, 0.7)));
-  float wall = smoothstep(0.12, pitEdge, r);
-  vec3 pit = mix(vec3(0.004, 0.003, 0.002), mix(vec3(0.015, 0.01, 0.006), vec3(0.1, 0.072, 0.048), facing * 0.5 + 0.5), wall);
-  float rimBand = smoothstep(pitEdge - 0.01, pitEdge + 0.04, r) * (1.0 - smoothstep(pitEdge + 0.08, 0.72, r));
-  vec3 color = mix(earth, rim, rimBand);
-  color = mix(color, pit, inPit);
-  // Molten seams across the floor while it is fresh.
-  float seams = smoothstep(0.86, 0.97, 1.0 - abs(noise(p * 6.0 + vSeed * 3.0) * 2.0 - 1.0)) * (1.0 - smoothstep(0.1, pitEdge, r));
-  color += vec3(1.0, 0.32, 0.05) * seams * vHeat * (0.7 + 0.3 * sin(uTime * 3.0 + vSeed * 17.0));
-  return vec4(color, alpha * vFade);
-}
+${CRATER_GLSL}
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float angle = atan(p.y, p.x);
   if (vCrater > 0.5) {
-    vec4 hole = crater(p, angle);
+    // Map-aligned, not turned with the decal, so every crater is lit from the same side.
+    vec4 hole = crater(vGround, normalize(vToEye), vHeat);
     if (hole.a <= 0.004) discard;
-    gl_FragColor = hole;
+    gl_FragColor = vec4(hole.rgb, hole.a * vFade);
     #include <colorspace_fragment>
     return;
   }
@@ -146,7 +132,7 @@ export const createScorchMarkLayer3D = (parent: Object3D): ScorchMarkLayer3D => 
   const mesh = new InstancedMesh(geometry, material, MAX_SCORCH_DECALS);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
+  mesh.renderOrder = RENDER_ORDER.scorchMarks;
   mesh.count = 0;
   group.add(mesh);
   const matrix = new Matrix4();

@@ -15,6 +15,7 @@ import { backfillMissingHouseModules, rebalanceOverfullAfcs } from "./afc-module
 import { createHumanRuntimePlayer, isAiControlledActor } from "./runtime-player-factory.js";
 import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
+import { knockOutRecord } from "./knock-out-record/knock-out-record.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 
 export type RuntimeRespawnContext = SpawnSearchLookups & {
@@ -142,8 +143,10 @@ export const preparePlayerRespawnNotice = (
   if (player?.isAi === true) return;
   // A withdrawal is the player's own choice: nobody "took" the empire.
   const fellToPlayerId = reasonCode === "eliminated" && !options?.withdrawn ? ctx.topCaptorOf?.(playerId) : undefined;
+  const at = ctx.now();
+  if (player && reasonCode === "eliminated" && !options?.fellAtUnknown) player.knockOut = knockOutRecord(at, fellToPlayerId, options?.withdrawn);
   ctx.pendingRespawnNoticeByPlayerId.set(playerId, {
-    at: ctx.now(),
+    at,
     reasonCode,
     triggerEvent,
     previousTerritoryTiles: territoryTiles,
@@ -176,6 +179,7 @@ export const finalizeRespawnNotice = (ctx: RuntimeRespawnContext, playerId: stri
   });
   ctx.lastRespawnNoticeByPlayerId.set(playerId, notice);
   ctx.pendingRespawnNoticeByPlayerId.delete(playerId);
+  if (player) delete player.knockOut;
   ctx.emitEvent({
     eventType: "PLAYER_MESSAGE",
     commandId: `respawn-notice:${playerId}:${ctx.now()}`,
@@ -203,7 +207,7 @@ const announceKnockOut = (ctx: RuntimeRespawnContext, playerId: string, commandI
     commandId: `knock-out-notice:${playerId}:${ctx.now()}`,
     playerId,
     messageType: "PLAYER_RESPAWNED",
-    payloadJson: JSON.stringify({ reason: "eliminated", awaitingRedeploy: true, ...(pending?.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}) })
+    payloadJson: JSON.stringify({ reason: "eliminated", awaitingRedeploy: true, ...(pending ? { fellAt: pending.at } : {}), ...(pending?.fellToPlayerId ? { fellToPlayerId: pending.fellToPlayerId } : {}) })
   });
   ctx.runtimeLogInfo({ type: "player_eliminated", playerId, commandId, isAi: false }, "player eliminated — awaiting redeploy");
   // Its PLAYER_UPDATE carries landless: true, which opens the client's "Your empire fell" + Redeploy.
@@ -285,7 +289,7 @@ export const ensurePlayerHasSpawnTerritory = (
   if (territoryTiles > 0) return false;
   // A knock-out that found no free landing site leaves its "eliminated" notice pending, so this landing is that
   // House's redeploy. A first landing has no such notice, and a withdrawal is the House's own choice. The notice
-  // is in memory only: after a restart such a landing is not counted.
+  // is rebuilt after a restart from the saved knock-out (knock-out-record.ts).
   const pendingNotice = ctx.pendingRespawnNoticeByPlayerId.get(playerId);
   const redeploy = pendingNotice?.reasonCode === "eliminated" && pendingNotice.withdrawn !== true;
   // World-sanity guard: territoryTiles reads 0 from the same in-memory

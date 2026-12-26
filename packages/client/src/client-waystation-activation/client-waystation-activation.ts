@@ -1,6 +1,7 @@
 import { WAYSTATION_MANPOWER_GRANT, WAYSTATION_POP_BURST, WAYSTATION_VISION_REVEAL_TTL_MS, type WaystationGoldTier, type WaystationGrantedEffect } from "@border-empires/shared";
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
+import { cosmeticFoundLineHtml, cosmeticFoundStyles, takeCosmeticFoundForCard, waystationCardWontShow } from "./client-waystation-cosmetic-found.js";
 
 export type { WaystationGrantedEffect };
 
@@ -120,7 +121,10 @@ const modifierForEffect = (info: WaystationActivationInfo): string | undefined =
  * waystation card already waiting for its turn.
  */
 export const showWaystationActivationOverlay = (info: WaystationActivationInfo): void => {
-  if (!narrativeForEffect(info) || !modifierForEffect(info)) return; // TECH-no-op fallback: nothing was actually granted.
+  if (!narrativeForEffect(info) || !modifierForEffect(info)) {
+    waystationCardWontShow(info.x, info.y); // a cosmetic found here still gets a map marker
+    return; // TECH-no-op fallback: nothing was actually granted.
+  }
   enqueueFullscreenCard({ key: "waystation-activation", show: (close) => mountWaystationActivationOverlay(info, close) });
 };
 
@@ -134,7 +138,8 @@ const mountWaystationActivationOverlay = (info: WaystationActivationInfo, close:
 
   const overlay = document.createElement("div");
   overlay.id = "waystation-activation-overlay";
-  overlay.innerHTML = overlayHtml(info, narrative, modifier);
+  overlay.setAttribute("data-waystation-tile", `${info.x},${info.y}`); // a COSMETIC_FOUND for this tile adds its line here
+  overlay.innerHTML = overlayHtml(info, narrative, modifier, takeCosmeticFoundForCard(info.x, info.y));
 
   injectStyles();
   document.body.appendChild(overlay);
@@ -174,7 +179,7 @@ const jumpButtonLabel = (info: WaystationActivationInfo): string | undefined => 
   return undefined;
 };
 
-const overlayHtml = (info: WaystationActivationInfo, narrative: string, modifier: string): string => {
+const overlayHtml = (info: WaystationActivationInfo, narrative: string, modifier: string, cosmeticFound: string | undefined): string => {
   const jumpLabel = jumpButtonLabel(info);
   const modifierIsTechLink = info.grantedEffect === "TECH" && Boolean(info.grantedTechId) && Boolean(info.onViewTech);
   const modifierHtml = modifierIsTechLink
@@ -192,6 +197,7 @@ const overlayHtml = (info: WaystationActivationInfo, narrative: string, modifier
       <div id="waystation-activation-body">
         <div id="waystation-activation-narrative">${escapeHtml(narrative)}</div>
         ${modifierHtml}
+        ${cosmeticFound ? cosmeticFoundLineHtml(cosmeticFound) : ""}
         ${jumpLabel ? `<button id="waystation-activation-jump" class="waystation-activation-jump-btn" type="button">${jumpLabel}</button>` : ""}
       </div>
     </div>`;
@@ -205,7 +211,7 @@ const injectStyles = (): void => {
   if (injected) return;
   injected = true;
   const style = document.createElement("style");
-  style.textContent = styles;
+  style.textContent = styles + cosmeticFoundStyles;
   document.head.appendChild(style);
 };
 

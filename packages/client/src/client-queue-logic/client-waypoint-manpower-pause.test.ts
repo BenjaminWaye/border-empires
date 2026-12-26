@@ -21,7 +21,7 @@ describe("pauseWaypointForManpowerIfNeeded", () => {
   });
 
   it("never pauses ATTACK steps on the pool", () => {
-    const waypoint = { pausedForManpower: false, attacksConfirmed: true };
+    const waypoint = { pausedForManpower: false, attackApproval: { remaining: 1 } };
     const attack = { action: "ATTACK" as const, manpowerMin: 60, target: { x: 3, y: 4 } };
     expect(pauseWaypointForManpowerIfNeeded(waypoint, attack, 0, vi.fn(), 15)).toBe(false);
   });
@@ -38,13 +38,17 @@ describe("unapproved attack on a re-planned route", () => {
     expect(pauseWaypointForManpowerIfNeeded(waypoint, attack, 1_000, pushFeed)).toBe(true);
     expect(pauseWaypointForManpowerIfNeeded(waypoint, attack, 1_000, pushFeed)).toBe(true);
     expect(pushFeed).toHaveBeenCalledTimes(1);
-    expect(pushFeed).toHaveBeenCalledWith(expect.stringContaining("now needs an attack"), "combat", "warn");
+    expect(pushFeed).toHaveBeenCalledWith(expect.stringContaining("needs another attack"), "combat", "warn");
     expect(pauseWaypointForManpowerIfNeeded(waypoint, expandStep(10), 1_000, pushFeed)).toBe(false);
     expect(waypoint.pausedForAttack).toBe(false);
   });
 
   it("goes ahead when the player approved attacks or the waypoint chases a barbarian", () => {
-    expect(pauseWaypointForManpowerIfNeeded({ attacksConfirmed: true }, attack, 1_000, vi.fn())).toBe(false);
-    expect(pauseWaypointForManpowerIfNeeded({ trackBarbarian: true }, attack, 1_000, vi.fn())).toBe(false);
+    expect(pauseWaypointForManpowerIfNeeded({ attackApproval: { remaining: 1 } }, attack, 1_000, vi.fn())).toBe(false);
+    expect(pauseWaypointForManpowerIfNeeded({ trackBarbarian: true }, attack, 1_000, vi.fn(), 0, { ownerId: "barbarian-1" })).toBe(false);
+  });
+
+  it("does not let a barbarian chase attack a House", () => {
+    expect(pauseWaypointForManpowerIfNeeded({ trackBarbarian: true }, attack, 1_000, vi.fn(), 0, { ownerId: "ai-3" })).toBe(true);
   });
 });

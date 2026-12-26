@@ -94,7 +94,7 @@ export const drawTileFortificationOverlays2D = (
   epochMs: number = Date.now(),
   remembered = false
 ): void => {
-  if (!remembered) drawPost(ctx, tile, px, py, size, deps.postAppearance, deps.effectiveOverlayColor);
+  if (!remembered) drawPost(ctx, tile, px, py, size, deps.perimeterWallState ?? deps, deps.postAppearance, deps.effectiveOverlayColor);
   if (!remembered && deps.perimeterWallState) {
     drawFortPerimeterWall2D(ctx, tile, fortPerimeterCoverage(deps.perimeterWallState), px, py, size);
     // A wall whose fort was purged, captured or lost falls instead of blinking out.

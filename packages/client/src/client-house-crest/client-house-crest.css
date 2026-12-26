@@ -1,13 +1,24 @@
-/* House crest glyph inside any emblem (client-house-crest.ts). Sized from the
-   emblem's font size, so each emblem keeps its own scale; the drop shadows
-   outline the whole glyph so it reads on a light House colour. */
-.house-crest-glyph {
-  display: block;
-  width: 1.4em;
-  height: 1.4em;
-  max-width: 82%;
-  max-height: 82%;
+/* House emblems (client-house-crest.ts): the insignia SVG
+   (client-house-crest-insignia.ts) fills its emblem, under any initial. The
+   emblem itself draws no box: the cut-corner field is the SVG. Flat: no
+   gloss, bevel or drop shadow. */
+.house-emblem {
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+.house-emblem > .house-insignia {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
   pointer-events: none;
 }
+.house-emblem-letter { position: relative; text-shadow: none; }
+/* One weight for every device; small emblems (24 px and under) set heavier ones (5 and 6.6) so the line survives. */
+.house-insignia-device { stroke-width: var(--insignia-weight, 3.8); }
+.house-insignia-foil { stroke-width: var(--insignia-foil-weight, 5.4); }
+/* A state edge round the field ("you", a truce): set --emblem-edge (and --emblem-edge-dash) on the emblem. */
+.house-insignia-edge { stroke: var(--emblem-edge, none); stroke-width: 3; stroke-dasharray: var(--emblem-edge-dash, none); }

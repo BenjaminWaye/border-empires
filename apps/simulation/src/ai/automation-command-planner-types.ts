@@ -1,4 +1,5 @@
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
+import type { HostileNeighbour } from "./ai-defence-threat.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 /**
  * Public types, constants, and small helpers for the automation command planner.
@@ -10,7 +11,7 @@ import type { AiTacticalView } from "./ai-tactical-view.js";
 
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
-import { type EconomicStructureType, type ExpandPriceAnchor, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
+import { type EconomicStructureType, type ExpandPriceAnchor, type FortVariant, type RefineryFieldAssignment, type SlotResource, type Terrain } from "@border-empires/shared";
 import type { DecisionClass } from "./utility/decisions.js";
 import type { FrontierOriginExplanation } from "./planner-candidate-index.js";
 import type { NeedVector } from "./build/build-need-vector.js";
@@ -87,6 +88,8 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
   ownerId?: string | undefined;
   ownershipState?: DomainTileState["ownershipState"] | undefined;
   afc?: { ownerId?: string; status?: string } | undefined;
+  /** Capture-hold deadline: a held FRONTIER tile is a real fight, not a free capture (planner-world-view.ts). */
+  captureHoldUntil?: number | undefined;
   resource?: DomainTileState["resource"] | undefined;
   dockId?: string | undefined;
   town?: {
@@ -97,7 +100,7 @@ export type AutomationPlannerTile = AiTacticalTileFields & {
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   } | null | undefined;
-  fort?: { ownerId?: string; status?: string } | null | undefined;
+  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null | undefined;
   observatory?: { ownerId?: string; status?: string } | null | undefined;
   siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null | undefined;
   economicStructure?: { ownerId?: string; type?: EconomicStructureType; status?: string; inactiveReason?: string | undefined; refineryField?: RefineryFieldAssignment | undefined } | null | undefined;
@@ -168,6 +171,10 @@ export type AutomationPlannerInput<TTile extends AutomationPlannerTile> = {
   truceEndsAt?: readonly number[];
   /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts): defence may spend the war reserve. */
   defenceThreatened?: boolean;
+  /** Bordering hostile Houses with the combat terms of an attack on each (ai-attack-odds-planner.ts). */
+  hostileNeighbours?: readonly HostileNeighbour[];
+  /** Rival tiles a struck flag turned down lately; not worth another flag yet. */
+  poorOddsTargetKeys?: ReadonlySet<string>;
   /** The Houses behind that threat; defence builds go only on garrisons bordering them. */
   defenceThreatPlayerIds?: ReadonlySet<string>;
   /** Per-decision-class rejection cooldowns — true means the class is on cooldown. */
@@ -300,6 +307,12 @@ export type AutomationPlannerDiagnostic = {
    *  tick (relay-beacon-site-rules.ts); feeds
    *  sim_ai_relay_beacon_site_skipped_total. Omitted when nothing was skipped. */
   relayBeaconSiteSkips?: { spacing: number };
+  /** Rival tiles this plan turned down because the House would most likely lose (ai-attack-odds-planner.ts); feeds sim_ai_poor_odds_target_total. */
+  poorOddsTargetCount?: number;
+  /** A Weapons Factory was affordable but no town had an open support tile; feeds sim_ai_arms_build_no_site_total. */
+  armsBuildNoSite?: boolean;
+  /** Debug-only: "x,y:STRUCTURE_TYPE" of the Weapons Factory chooseArmsBuild picked. */
+  armsBuildCandidate?: string;
   // Utility AI fields — populated on every result from the main planner.
   tacticalOmittedOriginCount?: number | undefined;
   tacticalVisibleTileCount?: number | undefined;

@@ -555,7 +555,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const galaxy = await wireGatewayGalaxy({ options, storeOptions: commandStoreFactoryOptions, simulationClient, authBindingStore, log: app.log, numberSectors: options.hostedSector === undefined });
   const { galaxyPlanetStore, hostedGalaxy, sectorNumbering, listGalaxyArchives, galaxySenateStore, galaxyDefenseCampaignStore, galaxyEconomyStore } = galaxy;
   const { galaxyBattleLogStore, galaxyExplorationStore, galaxyFleetStore, galaxyDukeService, stopGalaxySchedulers } = galaxy;
-  const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions);
+  const sovereignSiegeEngineStrike = await createSovereignSiegeEngineStrikeGatewayIntegration(commandStoreFactoryOptions, (playerId) => profileOverrides.get(playerId)?.name ?? socialState.playerNameOf(playerId));
   const scorchMarks = await createScorchMarkGatewayIntegration({ ...commandStoreFactoryOptions, onPersistError: (error) => app.log.warn({ err: error }, "scorch mark persist failed"), onEvicted: (count) => app.log.warn({ count }, "scorch marks evicted by cap") });
   const emailAlerts = createEmailAlertService({
     authBindingStore,
@@ -885,7 +885,7 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
   const seasonLobby = createSeasonLobbyGatewayIntegration({ preSerializeBroadcast, allSockets: () => playerSubscriptions.allSockets(), queueOrSendSessionPayload: (s, p) => queueOrSendSessionPayload(s, p), profileOverrides, profileStore, invalidateProfileCache, fallbackName: (playerId) => socialRegistrationNameFor(playerId, playerId), getTitle: (playerId) => accountCosmetics.titleOf(playerId) }); const getWorldPulseActivity = createWorldPulseActivitySource({ getActivityDashboard: () => simulationClient.getActivityDashboard(), getSeasonPowerScore: async () => { const season = await simulationClient.getCurrentSeasonSummary(); return { seasonId: season.seasonId, powerScore: (await hydrateCurrentSeasonSummaryDisplayNames(season, profileStore)).overall }; }, getSocialSnapshot: () => socialStore.loadSnapshot(), growthBaselineStore });
   const nextContest = createGatewayNextContest({
     simulationClient, store: sectorWaitlistStore, singleContest: options.hostedSector !== undefined, recordGatewayEvent: (level, event, payload) => recordGatewayEvent(level, event, payload),
-    onSeasonStarted: (seasonId, force) => { socialStore.clearSeasonData(); socialState.resetAfcCampaign(); diplomacySocket.resetAiDiplomacyMemory(); seasonLobby.roster.reset(); slackAlerter?.alertSeasonStarted(seasonId, force); notifySeasonStarted(); },
+    onSeasonStarted: (seasonId, force) => { socialStore.clearSeasonData(); void scorchMarks.store.clear().catch((error: unknown) => app.log.warn({ err: error }, "scorch mark clear failed")); socialState.resetAfcCampaign(); diplomacySocket.resetAiDiplomacyMemory(); seasonLobby.roster.reset(); slackAlerter?.alertSeasonStarted(seasonId, force); notifySeasonStarted(); },
     broadcast: (payload) => { const updatePayload = preSerializeBroadcast(payload); for (const s of playerSubscriptions.allSockets()) queueOrSendSessionPayload(s, updatePayload); }
   });
 
@@ -1236,17 +1236,16 @@ export const createRealtimeGatewayApp = async (options: RealtimeGatewayAppOption
           });
         }
         const playerId = event.playerId;
-        // sockets === playerSubscriptions.socketsForPlayer(playerId) (assigned at line 899),
-        // so every entry already belongs to this player; no need to re-filter.
-        const playerSockets = sockets;
         playerSubscriptions.updateSnapshot(playerId, (snapshot) => applyTileDeltasToSnapshot(snapshot, tileDeltas));
         syncGatewaySnapshotMetricsFromCache(playerId);
+        // A waystation this player opened may also drop a cosmetic (waystation-cosmetic-drop.ts).
+        accountCosmetics.waystationDrops.onTileDeltas(playerId, tileDeltas);
         const tileDeltaBroadcast = preSerializeBroadcast({
           type: "TILE_DELTA_BATCH",
           commandId: event.commandId,
           tiles: jsonSafeTileDeltaBatch(tileDeltas)
         });
-        for (const targetSocket of selectSocketsForTileDeltaBatchByPlayer(playerSockets, (candidate) => sessionsBySocket.get(candidate))) {
+        for (const targetSocket of selectSocketsForTileDeltaBatchByPlayer(sockets, (candidate) => sessionsBySocket.get(candidate))) {
           if (sessionsBySocket.get(targetSocket)?.fogDisabled !== true) queueOrSendSessionPayload(targetSocket, tileDeltaBroadcast);
         }
         return;

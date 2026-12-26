@@ -21,11 +21,14 @@
 // ADVANCE cues are the same for every design, and no design covers more of
 // the owner's colour than the standard one does. The High-noble standard's
 // gilded metalwork is separate geometry (muster-banner-regalia-geometry.ts).
+// The waystation standards (2, 3) are muster-banner-waystation-designs.ts.
 //
-// Per instance, `aBannerCrest` puts the owner's House crest (a free cosmetic)
-// in place of the device, the cog or the sun, stitched in the same thread
-// with the same dark outline (muster-banner-crest-atlas.ts). 0 keeps the device,
-// and so does a crest whose atlas cell has not loaded yet.
+// Per instance, `aBannerCrest` puts the owner's House crest in place of the
+// device, the cog or the sun, stitched as a patch: its device inside the insignia's cut-corner outline
+// (muster-banner-crest-atlas.ts), in pale thread, or shimmering prism thread
+// for a Prism crest. Its outline is always near-black, so the thread reads on
+// every House colour (the brass thread once vanished on a yellow House).
+// 0 keeps the device, and so does a crest whose atlas cell has not loaded yet.
 import {
   Color,
   DoubleSide,
@@ -36,13 +39,26 @@ import {
 } from "three";
 import type { MusterFlagDesign } from "../client-cosmetics/client-cosmetics.js";
 import { BANNER_CLOTH } from "./muster-banner-geometry.js";
-import { CREST_ATLAS_COLUMNS, CREST_ATLAS_ROWS, sharedBannerCrestAtlas } from "./muster-banner-crest-atlas.js";
+import {
+  BANNER_WAYSTATION_DESIGN_FUNCTIONS,
+  BANNER_WAYSTATION_DESIGN_PATCH,
+  BANNER_WAYSTATION_PAINT_PATCH,
+  BANNER_WAYSTATION_THREAD_PATCH
+} from "./muster-banner-waystation-designs.js";
+import { CREST_ATLAS_COLUMNS, CREST_ATLAS_ROWS, FIRST_PRISM_CREST_INDEX, sharedBannerCrestAtlas } from "./muster-banner-crest-atlas.js";
+import { BANNER_CREST_STITCH_GLSL } from "./muster-banner-crest-thread.js";
 
 /**
  * `aBannerDesign` value per muster flag design. 0 is the standard livery and
  * is what a geometry without the attribute (the relic banner) reads.
  */
-export const BANNER_DESIGN_INDEX = { default: 0, "flag-high-noble": 1 } as const satisfies Record<MusterFlagDesign, number>;
+export const BANNER_DESIGN_INDEX = {
+  default: 0,
+  "flag-high-noble": 1,
+  "flag-aether-circuit": 2,
+  "flag-warp-chevron": 3,
+  "flag-void-legion": 4
+} as const satisfies Record<MusterFlagDesign, number>;
 
 /** The shader clock wraps every this many seconds, so float precision never degrades. */
 const TIME_PERIOD = 3600;
@@ -121,14 +137,16 @@ uniform float uBannerTime;
 uniform vec3 uBannerTrim;
 // How much of this fragment is the High-noble standard's gold thread: it shines as metal.
 float gBannerGold = 0.0;
-uniform vec3 uBannerBand;
+// A Prism crest's shimmer: emitted, so it glows on a dark map.
+vec3 gBannerGlow = vec3(0.0);
+${BANNER_CREST_STITCH_GLSL}uniform vec3 uBannerBand;
 ${SHAPE_CONSTANTS}
 // Antialiased 1 inside / 0 outside for a signed distance d (negative inside).
 float bannerFill(float d) {
   float aa = max(fwidth(d), 1e-4);
   return 1.0 - smoothstep(-aa, aa, d);
 }
-// Embroidered cog: a toothed ring round a hub. p is in half-widths.
+${BANNER_WAYSTATION_DESIGN_FUNCTIONS}// Embroidered cog: a toothed ring round a hub. p is in half-widths.
 float bannerCog(vec2 p) {
   float r = length(p);
   float teeth = smoothstep(-0.25, 0.25, sin(atan(p.y, p.x) * 8.0));
@@ -155,7 +173,10 @@ float bannerSun(vec2 p) {
 vec3 bannerCrest(vec2 p, float crest) {
   vec2 local = p / 0.9 + 0.5;
   float inside = step(0.0, local.x) * step(local.x, 1.0) * step(0.0, local.y) * step(local.y, 1.0);
-  float cell = max(crest - 1.0, 0.0);
+  // Rounded: the varying can arrive as 12.9999 for 13, which put a crest at
+  // the start of an atlas row (Airship, Compass, Phoenix, Eclipse) into the
+  // wrong row and column, and the flag showed a speckle of other crests' edges.
+  float cell = floor(max(crest - 1.0, 0.0) + 0.5);
   float column = mod(cell, ${CREST_ATLAS_COLUMNS}.0);
   float row = floor(cell / ${CREST_ATLAS_COLUMNS}.0);
   vec2 uv = vec2((column + clamp(local.x, 0.0, 1.0)) / ${CREST_ATLAS_COLUMNS}.0, 1.0 - (row + 1.0 - clamp(local.y, 0.0, 1.0)) / ${CREST_ATLAS_ROWS}.0);
@@ -188,7 +209,9 @@ const COLOR_PATCH = /* glsl */ `
   float device = bannerCog(cogP / 0.8);
   float outline = clamp(bannerCog(cogP / 0.92) - device, 0.0, 1.0);
   float damask = 0.0;
-  if (vBannerDesign > 0.5) {
+  // 1 for the High-noble standard only (2 and 3 are the waystation standards).
+  float noble = 1.0 - step(0.5, abs(vBannerDesign - 1.0));
+  if (noble > 0.5) {
     // High-noble standard. The field stays the owner's colour, woven as a
     // damask of lozenges a shade lighter and darker, inside a doubled gold
     // border, under a gold sun in splendour. Hem and fringe are shared with
@@ -212,7 +235,7 @@ const COLOR_PATCH = /* glsl */ `
     device = bannerSun(sunP / 0.78);
     outline = clamp(bannerSun(sunP / 0.86) - device, 0.0, 1.0);
   }
-  // Sampled outside any branch so the atlas's mipmaps see smooth derivatives.
+${BANNER_WAYSTATION_DESIGN_PATCH}  // Sampled outside any branch so the atlas's mipmaps see smooth derivatives.
   vec3 crestTexel = bannerCrest(deviceP, vBannerCrest);
   // Only a crest whose atlas cell has loaded replaces the device.
   float hasCrest = step(0.5, vBannerCrest) * step(0.5, crestTexel.z);
@@ -226,13 +249,23 @@ const COLOR_PATCH = /* glsl */ `
   diffuseColor.rgb *= 1.0 + 0.16 * damask;
   diffuseColor.rgb = mix(diffuseColor.rgb, uBannerBand, band);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.45, outline);
+  // A crest's outline is near-black whatever the cloth, so its thread never melts into a light House colour.
+  diffuseColor.rgb = mix(diffuseColor.rgb, BANNER_CREST_OUTLINE, outline * hasCrest);
   diffuseColor.rgb = mix(diffuseColor.rgb, thread * 0.7, seam);
   // High-noble standard: a glint runs down the gold thread every few seconds.
-  float glint = step(0.5, vBannerDesign) * pow(max(0.0, sin((drop * 1.6 + u * 0.7) * 3.14159 - uBannerTime * 1.1)), 40.0);
+  float glint = noble * pow(max(0.0, sin((drop * 1.6 + u * 0.7) * 3.14159 - uBannerTime * 1.1)), 40.0);
   thread = mix(thread, vec3(1.0, 0.96, 0.78), glint * 0.75);
-  diffuseColor.rgb = mix(diffuseColor.rgb, thread, max(max(trim, device), fringe));
-  gBannerGold = step(0.5, vBannerDesign) * max(max(trim, device), fringe);
-  diffuseColor.rgb *= shade;
+${BANNER_WAYSTATION_THREAD_PATCH}  diffuseColor.rgb = mix(diffuseColor.rgb, thread, max(max(trim, fringe), device * (1.0 - hasCrest)));
+  // A crest is stitched in pale thread, never darkened on a light cloth (its outline separates it).
+  // A Prism crest (atlas index from FIRST_PRISM_CREST_INDEX on; the free and waystation crests sit
+  // before it) is stitched in prism thread: cyan, violet and gold running across it, faintly lit and sheened.
+  float prism = hasCrest * step(${FIRST_PRISM_CREST_INDEX}.0 - 0.5, vBannerCrest);
+  vec3 prismThread = bannerPrism(deviceP.x * 0.9 + deviceP.y * 0.6 + uBannerTime * 0.12);
+  vec3 crestThread = mix(BANNER_CREST_THREAD, prismThread, prism);
+  gBannerGlow = prism * prismThread * device * 0.3;
+  diffuseColor.rgb = mix(diffuseColor.rgb, crestThread, device * hasCrest);
+  gBannerGold = max(noble * max(max(trim, device), fringe), prism * device * 0.35);
+${BANNER_WAYSTATION_PAINT_PATCH}  diffuseColor.rgb *= shade;
 }
 `;
 
@@ -284,9 +317,10 @@ export const createMusterBannerClothMaterials = (): MusterBannerClothMaterials =
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${FRAGMENT_DECLARATIONS}`)
       .replace("#include <color_fragment>", COLOR_PATCH)
-      // Only the High-noble standard's thread: gBannerGold is 0 for every other design, which leaves them as they were.
+      // The High-noble standard's thread and a Prism crest's sheen: gBannerGold is 0 everywhere else, which leaves the rest as it was.
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.32, gBannerGold);")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gBannerGold);");
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, gBannerGold);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += gBannerGlow;");
   };
   cloth.customProgramCacheKey = () => "muster-banner-cloth";
 

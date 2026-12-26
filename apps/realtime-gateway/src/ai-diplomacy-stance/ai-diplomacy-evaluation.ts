@@ -12,11 +12,12 @@ import { AT_WAR_WINDOW_MS, atWarFromMemory, computeAiOpinion, type AiOpinion } f
 import { aiDiplomacyPricing, goodwillIncomePerHour, REPARATION_HOURS_PER_TILE, TRUCE_COOLDOWN_AFTER_ATTACK_MS } from "./ai-diplomacy-pricing.js";
 import { aiToRequesterStrength, computeAiDiplomacyStance, type AiDiplomacyStance } from "./ai-diplomacy-stance.js";
 import { bordersAnyInTiles, buildAiDiplomacyStanceInput, type AiDiplomacySnapshot } from "./ai-diplomacy-stance-input.js";
+import type { AiFrontState } from "./ai-last-front.js";
 import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
 import { aiTemperamentForId, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiRetaliationReadiness } from "./ai-retaliation-readiness.js";
-import { aiWarOutlook, type AiWarOutlook } from "./ai-war-outlook.js";
+import { aiWarOutlook, isOverrun, type AiWarOutlook } from "./ai-war-outlook.js";
 import { guideTruceWelcomeApplies, welcomeGuideTruce } from "./ai-guide-truce-welcome.js";
 
 export type AiDiplomacyEvaluation = {
@@ -34,6 +35,8 @@ export type AiDiplomacyEvaluation = {
   /** What a gift buys: coin per opinion point and the goodwill already paid. */
   gift: AiGiftView;
   temperament: AiTemperament;
+  /** Whether a truce with the requester would close the AI's last open front (ai-last-front.ts). */
+  front: AiFrontState;
   /** The AI's read on the next couple of hours of war (ai-war-outlook.ts). */
   outlook: AiWarOutlook;
 };
@@ -59,6 +62,8 @@ export type AiDiplomacyContext = AiDiplomacyGrudges & {
   requesterAlliesAtWarWithAi: readonly string[];
   /** Whether the AI is at war with a player: counts its fronts before it turns on a weak neighbour (ai-war-fronts.ts). */
   aiAtWarWith?: (playerId: string) => boolean;
+  /** Whether the AI is allied or truced with a player: finds its last open front (ai-last-front.ts). */
+  aiAtPeaceWith: (playerId: string) => boolean;
   /** The requester's tutorial guide is on its truce step: the AI welcomes them with a free truce (ai-guide-truce-welcome.ts). */
   requesterOnGuideTruceStep?: boolean;
   /** Set with requesterOnGuideTruceStep: the requester already made a truce with some AI this season. */
@@ -101,7 +106,9 @@ export const spareCoinPerHour = (snapshot: AiDiplomacySnapshot | undefined): num
   return Math.max(0, Math.floor(player.incomePerMinute * 60 - pledged));
 };
 
-export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutlook, fallback: string): string => {
+const lastFrontReason = (aiName: string): string => `Your land is the only way ${aiName} can still grow.`;
+
+export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutlook, fallback: string, closesLastFront = false): string => {
   // Don't announce when its armies reload. (Refill offsets are derivable from the
   // player id, so this is flavour, not secrecy.)
   if (opinion.war.atWar && (outlook.kind === "HOLD_FOR_REFILL" || outlook.kind === "RETAKE_NOW")) {
@@ -110,6 +117,8 @@ export const warReason = (aiName: string, opinion: AiOpinion, outlook: AiWarOutl
   if (opinion.war.aiLosing && outlook.kind === "SUE_FOR_PEACE") {
     return `${aiName} is losing ground fast and can't stop you before its armies reload, so it wants the war over.`;
   }
+  // Its price is the winning one here (ai-diplomacy-pricing.ts), so don't say it wants the war over.
+  if (opinion.war.atWar && !opinion.war.aiWinning && closesLastFront) return lastFrontReason(aiName);
   if (opinion.war.aiLosing) {
     // Say what "losing" rests on: net ground lost to you, or being outmatched while gaining none.
     // From the rounded counts the war tally shows, so the two always agree.
@@ -227,6 +236,7 @@ export const evaluateAiDiplomacy = (input: {
     retaliation: aiRetaliationReadiness(stanceInput.ai, cooldownRemainingMs(input.memory.lastPlayerAttackAt, input.now)),
     temperament,
     outlook,
+    closesLastFront: stanceInput.front === "LAST_FRONT",
     aiPlayerId: input.aiPlayerId,
     requesterAlliesAtWarWithAi: input.requesterAlliesAtWarWithAi,
     ...(input.returnableTowns ? { returnableTowns: input.returnableTowns } : {}),
@@ -237,11 +247,14 @@ export const evaluateAiDiplomacy = (input: {
     now: input.now
   });
   const priced = guideTruceWelcomeApplies(input) ? welcomeGuideTruce(pricedAsUsual) : pricedAsUsual;
+  // Only where it sets the price: not for a truce-breaker, an AI being overrun or the guide's free truce.
+  const sayLastFront = stanceInput.front === "LAST_FRONT" && stance.kind !== "DISTRUSTFUL" && !isOverrun(outlook) && priced === pricedAsUsual;
   return {
     stance,
     opinion,
     pricing: { ...priced.pricing, ...requesterSpareField(spareCoinPerHour(input.requesterSnapshot)), ...aiGivesField(input, aiIncome, temperament) },
-    reason: warReason(input.aiName, opinion, outlook, stance.reason),
+    front: stanceInput.front,
+    reason: warReason(input.aiName, opinion, outlook, sayLastFront ? lastFrontReason(input.aiName) : stance.reason, sayLastFront),
     ...(priced.truceRefusal ? { truceRefusal: priced.truceRefusal } : {}),
     ...(priced.allianceRefusal ? { allianceRefusal: priced.allianceRefusal } : {}),
     ...(priced.aiSwornRefusal ? { aiSwornRefusal: priced.aiSwornRefusal } : {}),

@@ -150,3 +150,8 @@ describe("Expand To & Attack effort (commitManpower)", () => {
     expect(waypointQueueWireEntries(replanned.queue)[0]).toMatchObject({ x: 3, y: 4, commitManpower: 200 });
   });
 });
+
+it("keeps the approved House on an attack step", () => {
+  const steps = [{ origin: { x: 1, y: 1 }, target: { x: 2, y: 1 }, action: "ATTACK", ownerId: "ai-3" }];
+  expect(parseWaypointEnqueuePayload(JSON.stringify({ x: 2, y: 1, steps }))?.steps).toEqual(steps);
+});

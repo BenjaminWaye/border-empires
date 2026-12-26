@@ -306,6 +306,46 @@ product, including paid Houses.
   once per Sector Contest, with its own allowance; the first crest pick (letter
   to crest) counts (owner decision, 2026-11-27). The catalogue flags each crest `free`, so paid crests can be added
   later without new plumbing. Details: [`cosmetics.md`](cosmetics.md#house-crests).
+- **Paid House crests, USD 0.99 each** (owner request, 2026-12-15). Eight
+  more crests (Phoenix, Dragon, Dire wolf, Sun lion, Eclipse, Orrery, Storm
+  cog, Ouroboros), each sold on its own, one-time, on the web shop and in the
+  crest picker on web. The 12 free crests stay free, and AI and guest Houses
+  are only ever given free ones. A bought crest still uses the House's
+  once-per-contest crest change. Paid crests are gilded (owner request,
+  2026-12-16): cast as engraved gold relics set with a stone, each with its
+  own motion, and stitched in gold thread on muster flags with a glow in the
+  stone's colour, in the same footprint as a free crest. When its House takes
+  a tile, a gilded crest rises over that ground in a burst of its stone's
+  colour, seen by the rival who lost it (2026-12-16).
+  Details: [`cosmetics.md`](cosmetics.md#paid-crests).
+- **Crests redrawn as aether-age insignia** (owner decision, 2026-12-22).
+  Every crest is one line device on a flat cut-corner field of the House
+  colour, with no gloss or bevel, and the free crests took aether-age names
+  (Drive cog, Grav anchor, Void kraken, ...); ids did not change. The eight
+  gilded paid crests became the **Prism series**: a slowly turning foil edge
+  in aether cyan, violet and gold and a lit device in the HUD, and prism
+  thread on muster flags. Price and footprint are unchanged.
+  Details: [`cosmetics.md`](cosmetics.md#house-crests).
+- **Looks found in waystations** (owner decisions, 2026-12-21). A cheap tier
+  of aether-age looks in every slot (six crests, two muster standards, one
+  ancillary skin; Chrome vanguard was withdrawn 2026-12-23), each sold for USD 0.99 and not drop-only. Opening a
+  waystation keeps its normal reward and has a 5% chance to also give one of
+  these looks the account lacks, at most two per contest; an account's first
+  waystation after launch always gives one. AI Houses never get one.
+  Details: [`cosmetics.md`](cosmetics.md#found-in-waystations).
+- **Set skins, Void Legion first** (owner decision, 2026-12-23). A set skin
+  is one themed look across everything rivals see of a House: its muster
+  standard, ancillaries and buildings (towns, forts, harbours), with
+  silhouettes unchanged and the House colour where it is today. The first is
+  the Void Legion (matte black, gunmetal, aether-cyan light; no gold), sold
+  only as a whole set for USD 7.99. Its pieces can also be found in
+  waystations, and finding every piece owns the set.
+  Owner decision, 2026-12-23: the shop never sells a look the account already
+  owns, however it got it. A set charges only for the pieces the account is
+  missing: each piece has a fixed share of the set price (standard 300,
+  buildings 400 and Void plate 99 cents). Buying still grants every piece.
+  Void plate stays on sale alone at USD 0.99.
+  Details: [`cosmetics.md`](cosmetics.md#set-skins).
 - **Purchases belong to the account, not the device.** The web is the main
   shop. Payments go through Stripe (decided 2026-11-23). Stripe collects
   the money but does not file sales tax or VAT for the owner; registration and

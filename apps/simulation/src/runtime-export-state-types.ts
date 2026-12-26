@@ -82,6 +82,8 @@ export type RuntimeExportState = {
     // and permanently wipes it (the tile's one-shot `activated` guard means
     // it can never be re-granted).
     waystationResourceSlotBonus?: Partial<Record<StrategicResourceKey, number>>;
+    /** DomainPlayer.revealedEmpireId; only the player themself is ever sent it. */
+    revealedEmpireId?: string;
     // Quickforge wonder: ms timestamp of this player's last discounted
     // rush-buy (0/absent = never used). Sent to the client purely so the
     // rush-buy price preview (client-tile-menu-view.ts) can replicate the

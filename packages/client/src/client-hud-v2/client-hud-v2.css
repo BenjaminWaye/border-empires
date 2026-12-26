@@ -104,14 +104,18 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
   padding: 4px 2px;
   border-radius: 8px;
 }
+/* Your House's crest fills its button: the button is the House colour
+   (inline style) and the insignia (client-house-crest-insignia.ts) covers it
+   edge to edge, so the cut corners blend into the same colour. */
 .hud-v2-crest {
+  overflow: hidden;
   border: 0;
   background-color: var(--v2-edge-strong);
   font: 700 25px/1 var(--v2-display);
-  color: #fff;
-  text-shadow: 0 1px 2px #000;
 }
-.hud-v2-crest-active { box-shadow: inset 0 0 0 2px var(--v2-gold-hi); }
+.hud-v2-crest-emblem { position: absolute; inset: 0; display: grid; place-items: center; }
+/* An outline, not an inset shadow: it paints above the insignia that covers the button. */
+.hud-v2-crest-active { outline: 2px solid var(--v2-gold-hi); outline-offset: -2px; }
 .hud-v2-bubble {
   border: 1px solid var(--v2-edge-strong);
   background: var(--v2-ink-solid);
@@ -153,11 +157,10 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
 .hud-v2-rivals { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 8px; }
 .hud-v2-rival { display: grid; justify-items: center; gap: 3px; width: 58px; padding: 0; border: 0; background: none; }
 .hud-v2-rival-token {
-  position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--v2-text);
-  font-family: var(--v2-display); font-weight: 700; font-size: 19px; color: #f6ecd4; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+  position: relative; display: grid; place-items: center; width: 40px; height: 40px;
+  font-family: var(--v2-display); font-weight: 700; font-size: 19px; color: #f6ecd4;
 }
-.hud-v2-rival-truce .hud-v2-rival-token { border-style: dashed; }
+.hud-v2-rival-truce .hud-v2-rival-token { --emblem-edge: var(--v2-text); --emblem-edge-dash: 5 4; }
 .hud-v2-rival-name { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--v2-mono); font-size: 10px; text-shadow: 0 1px 2px #000; }
 .hud-v2-rival-stance { font-family: var(--v2-mono); font-size: 9px; color: var(--v2-soft); text-shadow: 0 1px 2px #000; }
 .hud-v2-rival-truce .hud-v2-rival-stance { color: var(--v2-amber); }

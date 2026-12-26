@@ -3,6 +3,7 @@
 // so a strong economy can buy off weak neighbours cheaply. A truce costs:
 //   - 2h between empires where the player hasn't attacked the AI in the last day
 //   - 12h for neighbours who attacked the AI in the last day, 24h at war, 48h if the AI is winning
+//   - 48h too when it would close a boxed-in AI's last open front (ai-last-front.ts), unless the AI is suing for peace
 //   - plus 1h per tile the player recently took from the AI (reparations)
 //   - scaled by attitude, and up 50% for every truce the player bought recently
 //     while taking the AI's land (peaceful renewals aren't surcharged)
@@ -25,8 +26,9 @@
 // also overrides fury: an AI that hates you still wants a war it is losing
 // over -- unless you broke a truce with it, which it never deals past.
 // Alliances need an AI that is at least Pleased, hasn't fought the player for
-// a day, and isn't at war with any House bound to the player by oath
-// (ai-enemy-allies.ts: no price buys an oath with a friend of its enemy);
+// a day, and, to be the player's liege, isn't at war with any House bound to
+// the player by oath (ai-enemy-allies.ts; it may still swear to the player:
+// sworn Houses of one liege may fight each other, owner 2026-12-25);
 // the AI never pays to join one. An AI below Pleased that payments could still win over (the
 // goodwill cap allows it) asks tribute instead of refusing: the coin that
 // lifts it to Pleased -- deal payments count as goodwill once accepted.
@@ -55,7 +57,7 @@ import type { AiDiplomacyStanceKind } from "./ai-diplomacy-stance.js";
 import { AI_TEMPERAMENTS, type AiTemperament } from "./ai-diplomacy-temperament.js";
 import { joinNames } from "./ai-enemy-allies.js";
 import type { AiRetaliationReadiness } from "./ai-retaliation-readiness.js";
-import type { AiWarOutlook } from "./ai-war-outlook.js";
+import { isOverrun, type AiWarOutlook } from "./ai-war-outlook.js";
 import { pricedReturnableTowns } from "./ai-town-return-value.js";
 import { aiSwornPrice, aiSwornRefusal } from "./ai-fealty-sworn-pricing.js";
 import type { FealtyRealmSizes } from "./ai-fealty-survival.js";
@@ -142,6 +144,8 @@ export const aiDiplomacyPricing = (input: {
   temperament?: AiTemperament;
   /** The AI's read on the next couple of hours of war; STEADY when omitted. */
   outlook?: AiWarOutlook;
+  /** The truce would leave a boxed-in AI with no rival to attack (ai-last-front.ts). */
+  closesLastFront?: boolean;
   /** How many times stronger the AI is than the requester (ai-diplomacy-stance.ts aiToRequesterStrength); 1 when omitted. */
   aiToRequesterStrength?: number;
   /**
@@ -157,7 +161,7 @@ export const aiDiplomacyPricing = (input: {
   returnableTowns?: readonly ReturnableTown[];
   /** This AI's id, to pick its own towns out of returnableTowns. */
   aiPlayerId?: string;
-  /** Names of the requester's allies this AI is at war with (ai-enemy-allies.ts); it won't ally with their friend. */
+  /** Names of the requester's allies this AI is at war with (ai-enemy-allies.ts); it won't be their friend's liege. */
   requesterAlliesAtWarWithAi?: readonly string[];
   now: number;
 }): AiDiplomacyPricingResult => {
@@ -200,7 +204,9 @@ export const aiDiplomacyPricing = (input: {
     let truce24: number | null = null;
     let parts: TrucePriceParts | undefined;
     const suing = input.outlook?.kind === "SUE_FOR_PEACE" ? input.outlook : undefined;
-    if (war.aiLosing && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
+    // Keeping its last front open is worth as much to the AI as a war it is winning, unless it is being overrun.
+    const lastFront = input.closesLastFront === true && !isOverrun(input.outlook);
+    if (war.aiLosing && !lastFront && !memory.aiAlreadyPaidThisWar && (!freshAttack || suing)) {
       // The loser pays: offer up to a capped sum to end a war it is losing.
       // Being overrun, it pays for the land it would otherwise lose.
       const hours = suing
@@ -212,7 +218,7 @@ export const aiDiplomacyPricing = (input: {
       );
       truce12 = -payment;
       truce24 = -payment;
-    } else if (war.aiLosing) {
+    } else if (war.aiLosing && !lastFront) {
       // A losing AI fresh from an attack still wants the war over, but the attacker pays for the ground it took.
       const reparationHours = freshAttack ? memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge * (input.requesterTruceCostMult ?? 1) : 0;
       truce12 = hoursToCoin(reparationHours, aiIncome);
@@ -228,11 +234,11 @@ export const aiDiplomacyPricing = (input: {
       // borders you: the neighbour price is for neighbours who attacked this AI in
       // the last day. Someone the AI raided pays the peace price.
       const attackedLately = memory.lastPlayerAttackAt !== undefined && input.now - memory.lastPlayerAttackAt < NEIGHBOUR_PRICE_WINDOW_MS;
-      const baseHours = war.atWar
+      const baseHours = lastFront ? TRUCE_HOURS.aiWinning : war.atWar
         ? war.aiWinning ? TRUCE_HOURS.aiWinning : TRUCE_HOURS.atWar
         : input.bordersTouch && attackedLately ? TRUCE_HOURS.neighboursAtPeace : TRUCE_HOURS.apartAtPeace;
       const reparationHours = memory.tilesTakenFromAi * REPARATION_HOURS_PER_TILE * temperament.tileGrudge;
-      const desperation = input.stanceKind === "SEEKING_PEACE" && (input.bordersTouch || war.atWar) ? DESPERATE_DISCOUNT : 1;
+      const desperation = !lastFront && input.stanceKind === "SEEKING_PEACE" && (input.bordersTouch || war.atWar) ? DESPERATE_DISCOUNT : 1;
       // The repeat surcharge stops "take land, buy peace, repeat"; a House that
       // keeps renewing peace without taking the AI's land pays the same each time.
       const repeat = memory.tilesTakenFromAi >= 1 ? 1 + REPEAT_TRUCE_SURCHARGE * memory.truceDeals : 1;
@@ -251,6 +257,7 @@ export const aiDiplomacyPricing = (input: {
       parts = {
         base: base + (truce12 - (steps[3] ?? truce12)),
         baseReason: war.atWar ? (war.aiWinning ? "aiWinning" : "atWar") : input.bordersTouch && attackedLately ? "attackedLately" : "peace",
+        ...(lastFront ? { lastFront: true as const } : {}),
         attitude: opinion.attitude,
         attitudeMultiplier,
         tilesTaken: memory.tilesTakenFromAi,
@@ -269,7 +276,8 @@ export const aiDiplomacyPricing = (input: {
   const townReturn = retakePrices ? { truce12: floorAtZero(retakePrices.truce12), truce24: floorAtZero(retakePrices.truce24) } : undefined;
 
   // --- alliance ---
-  let allianceRefusal: string | undefined;
+  // Refusals that hold whichever side of the bond the AI would take.
+  let eitherSideRefusal: string | undefined;
   const foughtRecently = memory.lastCombatAt !== undefined && input.now - memory.lastCombatAt < ALLIANCE_NO_FIGHTING_MS;
   // Below Pleased, tribute that wins the AI over stands in for the attitude it lacks.
   const belowPleased = ATTITUDE_RANK[opinion.attitude] < ATTITUDE_RANK.PLEASED;
@@ -279,25 +287,29 @@ export const aiDiplomacyPricing = (input: {
     input.aiCanOpenFront !== false;
   const enemyAllies = input.requesterAlliesAtWarWithAi ?? [];
   // Refusals that don't depend on bloc sizes come first, so the player hears the real reason.
-  if (input.requesterBrokeTruceWithAi) allianceRefusal = `${aiName} will never bind itself by oath to someone who broke a truce with them.`;
-  else if (foughtRecently) allianceRefusal = `${aiName} won't bind itself by oath to an empire it fought within the last day.`;
-  // No tribute buys this one: allying would bind the AI to peace with its enemy's friend mid-war.
-  else if (enemyAllies.length > 0) allianceRefusal = `${aiName} is at war with ${joinNames(enemyAllies)} and won't bind itself by oath to a friend of theirs.`;
-  else if (wouldRatherConquer) allianceRefusal = `${aiName} would rather take your land. Fortify the towns and resources on your border with them, and they may think again.`;
-  else if (belowPleased && tribute === undefined) allianceRefusal = `${aiName} doesn't think well enough of you for a bond of fealty.`;
-  const allianceHours = allianceRefusal ? undefined : tribute !== undefined ? ALLIANCE_HOURS.PLEASED : ALLIANCE_HOURS[opinion.attitude];
-  const alliance = allianceHours === undefined ? null : hoursToCoin(allianceHours, aiIncome) + (tribute ?? 0);
+  if (input.requesterBrokeTruceWithAi) eitherSideRefusal = `${aiName} will never bind itself by oath to someone who broke a truce with them.`;
+  else if (foughtRecently) eitherSideRefusal = `${aiName} won't bind itself by oath to an empire it fought within the last day.`;
+  else if (wouldRatherConquer) eitherSideRefusal = `${aiName} would rather take your land. Fortify the towns and resources on your border with them, and they may think again.`;
+  else if (belowPleased && tribute === undefined) eitherSideRefusal = `${aiName} doesn't think well enough of you for a bond of fealty.`;
+  // Only as liege, and no tribute buys it: the AI won't take in its enemy's friend mid-war. Swearing to the
+  // requester is fine: Houses sworn to the same liege may fight each other.
+  const allianceRefusal = enemyAllies.length > 0 && !input.requesterBrokeTruceWithAi && !foughtRecently
+    ? `${aiName} is at war with ${joinNames(enemyAllies)} and won't take the oath of a friend of theirs.`
+    : eitherSideRefusal;
+  const allianceHours = eitherSideRefusal ? undefined : tribute !== undefined ? ALLIANCE_HOURS.PLEASED : ALLIANCE_HOURS[opinion.attitude];
+  const eitherSidePrice = allianceHours === undefined ? null : hoursToCoin(allianceHours, aiIncome) + (tribute ?? 0);
+  const alliance = allianceRefusal ? null : eitherSidePrice;
   // Losing a war it can't turn around, the AI may kneel to the winner: a surrender past the fight and its mood.
   // Only once it has actually lost land: an outmatched AI that repelled an attack hasn't lost a war.
   const aiLosingWar = ((war.aiLosing && war.balance < 0) || input.outlook?.kind === "SUE_FOR_PEACE") && !canRetake;
   const surrendering = aiLosingWar && !input.requesterBrokeTruceWithAi;
   const aiToRequesterSize = finite(input.aiToRequesterSize ?? strength) || strength;
   const swornRefusal = aiSwornRefusal({
-    aiName, liegeRefusal: allianceRefusal, surrendering, aiLosingWar, fealtyRealm: input.fealtyRealm, aiToRequesterSize,
+    aiName, eitherSideRefusal, surrendering, aiLosingWar, fealtyRealm: input.fealtyRealm, aiToRequesterSize,
     ...(input.aiToRequesterStrength !== undefined ? { aiToRequesterStrength: input.aiToRequesterStrength } : {})
   });
   const sworn = aiSwornPrice({
-    aiName, alliance: surrendering ? 0 : alliance, allianceRefusal: swornRefusal, surrendering, aiToRequesterSize,
+    aiName, alliance: surrendering ? 0 : eitherSidePrice, allianceRefusal: swornRefusal, surrendering, aiToRequesterSize,
     hoursToCoin: (hours) => hoursToCoin(hours, aiIncome)
   });
 

@@ -18,6 +18,11 @@
 //
 // Each town is turned a quarter-turn picked from its world tile, so
 // neighbouring towns of the same tier don't read as stamped copies.
+//
+// A town whose owner shows a building skin (client-building-skin/) is drawn
+// through a further set of tier meshes in that skin's materials and
+// recoloured bake, made the first time such a town is on screen; until then
+// no House's skin costs a draw call or a byte.
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -43,6 +48,9 @@ import { TOWN_PLINTH_LEDGES } from "./client-map-3d-town-overlay/town-parts.js";
 import { getTownTierGeometry, TOWN_TIERS, type TownTier } from "./client-map-3d-town-overlay/town-tier-geometry.js";
 import { applyTownGrowth, TOWN_GROW_NONE, type TownGrowMode } from "./client-map-3d-town-overlay/town-growth-shader.js";
 import { addTownInstanceWithGrowth } from "./client-town-tier-upgrade-fx/client-map-3d-town-growth.js";
+import type { BuildingSkin } from "./client-building-skin/building-skin.js";
+import { getSkinnedTownTierGeometry, type SkinnedBuildingSkin } from "./client-building-skin/town-skin-geometry.js";
+import { applyTownSkinFinish } from "./client-building-skin/town-skin-materials.js";
 import type { TownTierUpgradeFxEntry } from "./client-town-tier-upgrade-fx/client-town-tier-upgrade-fx.js";
 
 export { TOWN_TIERS, type TownTier } from "./client-map-3d-town-overlay/town-tier-geometry.js";
@@ -79,10 +87,11 @@ export type TownOverlay = {
   readonly clear: () => void;
   /** (tileX, tileY) are the world tile coords, used only to pick the town's rotation.
    * `still`: remembered under fog -- drawn without animation, lights dimmed.
-   * `growth`: live towns only -- the town is mid tier-upgrade (rising or sinking). */
-  readonly addInstance: (centerX: number, centerZ: number, surfaceY: number, tier: TownTier, tileX?: number, tileY?: number, still?: boolean, growth?: TownInstanceGrowth) => void;
+   * `growth`: live towns only -- the town is mid tier-upgrade (rising or sinking).
+   * `skin`: the owner's building skin. */
+  readonly addInstance: (centerX: number, centerZ: number, surfaceY: number, tier: TownTier, tileX?: number, tileY?: number, still?: boolean, growth?: TownInstanceGrowth, skin?: BuildingSkin) => void;
   /** A live town; mid tier-upgrade it is drawn growing out of its old tier (client-map-3d-town-growth.ts). */
-  readonly addInstanceWithUpgrade: (centerX: number, centerZ: number, surfaceY: number, tier: TownTier, tileX: number, tileY: number, upgrade: TownTierUpgradeFxEntry | undefined) => void;
+  readonly addInstanceWithUpgrade: (centerX: number, centerZ: number, surfaceY: number, tier: TownTier, tileX: number, tileY: number, upgrade: TownTierUpgradeFxEntry | undefined, skin?: BuildingSkin) => void;
   readonly commit: () => void;
   readonly dispose: () => void;
 };
@@ -108,7 +117,7 @@ type TownMaterials = {
   readonly all: readonly Material[];
 };
 
-const createTownMaterials = (envMap: Texture | undefined, animated: boolean): TownMaterials => {
+const createTownMaterials = (envMap: Texture | undefined, animated: boolean, skin: BuildingSkin = "default"): TownMaterials => {
   const body = new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.02, flatShading: true });
   applyBuildingEnvMap(body, envMap);
   // Matches the AFC's iron/brass finish (client-map-3d-fabrication-complex.ts).
@@ -137,8 +146,10 @@ const createTownMaterials = (envMap: Texture | undefined, animated: boolean): To
   // Without the muster's clearcoat: this covers every town's whole
   // footprint, so it skips that second specular lobe per fragment.
   const plinth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0, flatShading: true });
-  applyMarbleFinish(plinth, TOWN_PLINTH_LEDGES);
+  if (skin === "default") applyMarbleFinish(plinth, TOWN_PLINTH_LEDGES);
   applyBuildingEnvMap(plinth, envMap);
+  // A skin's finish and marble go on before the spin and growth hooks, which ride on top of it.
+  if (skin !== "default") applyTownSkinFinish(skin, { body, metal, glass, plinth }, TOWN_PLINTH_LEDGES);
   // Shadow pass: spins like the visible meshes, so a circling airship's shadow follows it.
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
   const plinthDepth = animated ? new MeshDepthMaterial({ depthPacking: RGBADepthPacking }) : depth;
@@ -167,10 +178,10 @@ const createTownMaterials = (envMap: Texture | undefined, animated: boolean): To
   return { body, metal, glass, glow, halo, steam, plinth, depth, plinthDepth, all };
 };
 
-const createTierSlots = (scene: Scene, materials: TownMaterials, capacity: number, namePrefix: string, animated: boolean): Map<TownTier, TierSlot> => {
+const createTierSlots = (scene: Scene, materials: TownMaterials, capacity: number, namePrefix: string, animated: boolean, skin: BuildingSkin = "default"): Map<TownTier, TierSlot> => {
   const slots = new Map<TownTier, TierSlot>();
   for (const tier of TOWN_TIERS) {
-    const shared = getTownTierGeometry(tier);
+    const shared = skin === "default" ? getTownTierGeometry(tier) : getSkinnedTownTierGeometry(tier, skin);
     // Live towns read a per-instance growth attribute. The tier geometry is
     // shared (with the remembered-town slots too), so each live slot draws
     // through its own light copies that reuse the shared vertex buffers.
@@ -240,6 +251,27 @@ export const createTownOverlay = (scene: Scene, maxTiles: number, envMap?: Textu
   const slots = createTierSlots(scene, liveMaterials, capacity, "town", true);
   const stillSlots = createTierSlots(scene, stillMaterials, Math.max(1, Math.ceil(maxTiles * REMEMBERED_TOWN_CAPACITY_SHARE)), "town-still", false);
   const allSlots = [...slots.values(), ...stillSlots.values()];
+  const stillCapacity = Math.max(1, Math.ceil(maxTiles * REMEMBERED_TOWN_CAPACITY_SHARE));
+  const allMaterials: Material[] = [...liveMaterials.all, ...stillMaterials.all];
+
+  // Skinned towns: live and remembered slots per skin, made on first use.
+  type SkinSlots = { readonly live: Map<TownTier, TierSlot>; readonly still: Map<TownTier, TierSlot> };
+  const skinSlots = new Map<SkinnedBuildingSkin, SkinSlots>();
+  const slotsForSkin = (skin: SkinnedBuildingSkin): SkinSlots => {
+    let made = skinSlots.get(skin);
+    if (!made) {
+      const live = createTownMaterials(envMap, true, skin);
+      const still = createTownMaterials(envMap, false, skin);
+      allMaterials.push(...live.all, ...still.all);
+      made = {
+        live: createTierSlots(scene, live, capacity, `town-${skin}`, true, skin),
+        still: createTierSlots(scene, still, stillCapacity, `town-still-${skin}`, false, skin)
+      };
+      allSlots.push(...made.live.values(), ...made.still.values());
+      skinSlots.set(skin, made);
+    }
+    return made;
+  };
 
   const matrix = new Matrix4();
   const position = new Vector3();
@@ -247,8 +279,9 @@ export const createTownOverlay = (scene: Scene, maxTiles: number, envMap?: Textu
   const unitScale = new Vector3(1, 1, 1);
   const yAxis = new Vector3(0, 1, 0);
 
-  const addInstance: TownOverlay["addInstance"] = (centerX, centerZ, surfaceY, tier, tileX = 0, tileY = 0, still = false, growth) => {
-    const slot = (still ? stillSlots : slots).get(tier);
+  const addInstance: TownOverlay["addInstance"] = (centerX, centerZ, surfaceY, tier, tileX = 0, tileY = 0, still = false, growth, skin = "default") => {
+    const set = skin === "default" ? { live: slots, still: stillSlots } : slotsForSkin(skin);
+    const slot = (still ? set.still : set.live).get(tier);
     if (!slot || slot.count >= slot.capacity) return;
     quaternion.setFromAxisAngle(yAxis, townQuarterTurnForTile(tileX, tileY) * (Math.PI / 2));
     position.set(centerX, surfaceY + TOWN_BASE_LIFT, centerZ);
@@ -257,8 +290,8 @@ export const createTownOverlay = (scene: Scene, maxTiles: number, envMap?: Textu
     slot.count += 1;
   };
 
-  const addInstanceWithUpgrade: TownOverlay["addInstanceWithUpgrade"] = (centerX, centerZ, surfaceY, tier, tileX, tileY, upgrade) =>
-    addTownInstanceWithGrowth({ addInstance }, upgrade, centerX, centerZ, surfaceY, tier, tileX, tileY);
+  const addInstanceWithUpgrade: TownOverlay["addInstanceWithUpgrade"] = (centerX, centerZ, surfaceY, tier, tileX, tileY, upgrade, skin = "default") =>
+    addTownInstanceWithGrowth({ addInstance }, upgrade, centerX, centerZ, surfaceY, tier, tileX, tileY, undefined, undefined, skin);
 
   const clear = (): void => {
     for (const slot of allSlots) slot.count = 0;
@@ -294,7 +327,8 @@ export const createTownOverlay = (scene: Scene, maxTiles: number, envMap?: Textu
     }
     slots.clear();
     stillSlots.clear();
-    for (const material of [...liveMaterials.all, ...stillMaterials.all]) material.dispose();
+    skinSlots.clear();
+    for (const material of allMaterials) material.dispose();
   };
 
   return { clear, addInstance, addInstanceWithUpgrade, commit, dispose };

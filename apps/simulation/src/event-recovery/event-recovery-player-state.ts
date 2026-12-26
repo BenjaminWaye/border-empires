@@ -40,6 +40,8 @@ export type RecoveredPlayerState = {
   achievements?: import("@border-empires/game-domain").PlayerAchievementState;
   // Redeploys after a knock-out (DomainPlayer.redeploys); a TILE_DELTA_BATCH's `redeployPlayerIds` bump it on replay.
   redeploys?: number;
+  // The knock-out this House waits to redeploy from (DomainPlayer.knockOut); replayed from its PLAYER_RESPAWNED message.
+  knockOut?: import("@border-empires/game-domain").PlayerKnockOut;
   islandNames?: IslandNameClaim[];
   houseCharges?: import("@border-empires/shared").HouseChargesState;
   regiments?: import("@border-empires/shared").RegimentState[];
@@ -58,6 +60,7 @@ export type RecoveredPlayerState = {
   // overflowed manpower back down to the cap.
   waystationManpowerOverflow?: number;
   wonderLastFreeRushBuyAt?: number;
+  revealedEmpireId?: string;
   // Galactic meta-layer v0 (§5, §12) — see DomainPlayer in game-domain.
   galacticWonderManpowerRegenBonusPerMinute?: number;
   galacticWonderVisionRadiusBonus?: number;
@@ -98,6 +101,8 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
     ? { waypointQueue: player.waypointQueue.map((entry) => ({ ...entry, target: { ...entry.target } })) }
     : {}),
   ...(player.devQueue ? { devQueue: player.devQueue.map((entry) => ({ ...entry })) } : {}),
+  ...(player.revealedEmpireId ? { revealedEmpireId: player.revealedEmpireId } : {}),
+  ...(player.knockOut ? { knockOut: { ...player.knockOut } } : {}),
   ...(player.islandNames ? { islandNames: player.islandNames.map((claim) => ({ ...claim })) } : {}),
   ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
   ...(player.regiments?.length ? { regiments: structuredClone(player.regiments) } : {}),

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createAccountCosmeticsService } from "./account-cosmetics-service.js";
 import { InMemoryAccountCosmeticsStore } from "./account-cosmetics-store.js";
 import { createHostedCosmeticGrantVerifier, registerHostedCosmeticGrantRoute } from "./hosted-cosmetic-grant-route.js";
+import { createHostedCosmeticOwnershipVerifier } from "./hosted-cosmetic-ownership-route.js";
 
 const sign = (privateKey: CryptoKey, instruction: unknown, audience = HOSTED_COSMETIC_GRANT_AUDIENCE) =>
   new SignJWT({ instruction }).setProtectedHeader({ alg: "EdDSA" }).setIssuer(HOSTED_SECTOR_TICKET_ISSUER).setAudience(audience)
@@ -23,6 +24,7 @@ const setup = async () => {
   const app = Fastify();
   registerHostedCosmeticGrantRoute(app, {
     verify: createHostedCosmeticGrantVerifier(publicKeyBase64),
+    verifyOwnership: createHostedCosmeticOwnershipVerifier(publicKeyBase64),
     cosmetics,
     playerIdFor: async (uid) => BINDINGS.get(uid),
     onEvent: (event) => { events.push(event); }

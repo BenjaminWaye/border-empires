@@ -13,6 +13,7 @@ import { resolvedMapResource3D } from "../client-resource-networks/network-resou
 import { fishingWaterDirection } from "../client-food-tile-placement.js";
 import { forestTreeKeepSlot } from "../client-map-3d-forest-structure-gate.js";
 import type { TownOverlay } from "../client-map-3d-town-overlay.js";
+import { buildingSkinFor } from "../client-building-skin/building-skin.js";
 import type { DockOverlay } from "../client-map-3d-dock-overlay.js";
 import type { WaystationOverlay } from "../client-map-3d-waystation-overlay.js";
 import type { AfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
@@ -78,12 +79,12 @@ export const addRememberedBuildingsForTile = (
   const shadows = layers.buildings.contactShadowOverlay;
   if (tile.dockId || context.dockEndpointKeys.has(site.tileKey)) {
     const dockSurfaceY = Math.max(context.elevationAt(wx, wy), -0.04) + 0.02;
-    layers.dockOverlay.addInstance(x, z, dockSurfaceY, rotationForFacing(harbourFacingAt(context.terrainAt, wx, wy)), wx, wy);
+    layers.dockOverlay.addInstance(x, z, dockSurfaceY, rotationForFacing(harbourFacingAt(context.terrainAt, wx, wy)), wx, wy, buildingSkinFor(context.state.playerCosmetics, tile.ownerId));
     shadows.addShadow(x, z, dockSurfaceY, DEFAULT_CONTACT_SHADOW_RADIUS_TILES);
   }
   const townTier = townIdentityForTile(tile)?.populationTier;
   if (townTier) {
-    layers.townOverlay.addInstance(x, z, surfaceY, townTier, wx, wy, true);
+    layers.townOverlay.addInstance(x, z, surfaceY, townTier, wx, wy, true, undefined, buildingSkinFor(context.state.playerCosmetics, tile.ownerId));
     shadows.addShadow(x, z, surfaceY, LARGE_CONTACT_SHADOW_RADIUS_TILES);
   }
   if (tile.waystation) {

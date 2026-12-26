@@ -95,7 +95,7 @@ const sideHtml = (side: BattleSide, breakdown: FrontierCombatSideBreakdown | und
        <div class="v2b-eff"><span>Effective</span><b>${Math.round(breakdown.effective)}</b></div>`
     : `<div class="v2s-empty">Reading the odds…</div>`;
   return `<section class="v2b-side v2b-side-${mine ? "you" : "them"}">
-    <div class="v2b-side-head"><span class="v2b-crest" style="background:${esc(side.color ?? "#5a4828")}" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest)}</span>
+    <div class="v2b-side-head"><span class="v2b-crest house-emblem" aria-hidden="true">${emblemFaceHtml(emblemInitial(side.name), side.crest, side.color ?? "#5a4828")}</span>
       <span><span class="v2b-role">${esc(side.role)}</span><span class="v2b-name">${esc(side.name)}</span><span class="v2b-sub">${esc(side.sub)}</span></span></div>
     ${body}
   </section>`;
@@ -133,7 +133,7 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}
     ${sideHtml(input.you, input.breakdown?.attacker, true)}
     ${sideHtml(input.them, input.breakdown?.defender, false)}
-    <div class="v2b-panel">
+    <div class="v2b-panel" data-v2-scroll="battle">
       <div class="v2b-panel-top">
         ${ring(pct ?? 0, "#d9b25c", pct !== undefined ? `<b>${pct}</b><small>%</small>` : "<small>—</small>", pct !== undefined ? `${pct} percent win chance` : "Win chance unknown")}
         <div class="v2b-panel-main"><span class="v2b-panel-title">Win chance</span><div class="v2b-efforts" role="radiogroup" aria-label="Effort">${efforts}</div>

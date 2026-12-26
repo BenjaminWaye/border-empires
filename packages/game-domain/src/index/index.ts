@@ -59,6 +59,8 @@ export const fortAttackManpowerMultiplier = (tile: Pick<DomainTileState, "fort">
 export type FrontierCommandType = "ATTACK" | "EXPAND";
 export type DomainStrategicResourceKey = "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE";
 
+export type PlayerKnockOut = { at: number; fellToPlayerId?: string; withdrawn?: true };
+
 export type DomainPlayer = {
   id: string;
   isAi: boolean;
@@ -82,6 +84,8 @@ export type DomainPlayer = {
   wonderTechGoldDiscount?: number;
   relicDevelopmentBonus?: number;
   wonderLastFreeRushBuyAt?: number;
+  /** The House this player holds Reveal Empire on: all its land is in their sight until they cancel. */
+  revealedEmpireId?: string;
   // Galactic meta-layer v0 (docs/galactic-campaign-design.md §5, §12): a
   // simplified stand-in for the full Wonder system, which needs a persistent
   // Production economy, supersession, and Influence/Senate that don't exist
@@ -136,6 +140,9 @@ export type DomainPlayer = {
   // in the current season; a voluntary Withdraw and redeploy is not counted.
   // Persisted with the player; decides the season awards (shared season-awards.ts).
   redeploys?: number;
+  // The knock-out this House has not landed again from: when, and who took the most of its land. Set when its last
+  // land falls, cleared by the next landing. Persisted, so "Your empire fell" can still say who and when after a restart.
+  knockOut?: PlayerKnockOut;
   // Islands this player renamed (shared island-names.ts). Persisted with the
   // player; the sim drops a claim when its fade runs out or a rival renames.
   islandNames?: IslandNameClaim[];

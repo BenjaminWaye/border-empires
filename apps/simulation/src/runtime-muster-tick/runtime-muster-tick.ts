@@ -12,8 +12,9 @@ import { musterSpeedMultiplier, outpostTileKeysForPlayer, type Position } from "
 import { musterPoolFloorFor } from "../ai-build-manpower-floor.js";
 import { creditManpower } from "../runtime-manpower-ceiling.js";
 import { returnFlagToHouse } from "../regiments/flag-regiments-home.js";
-import { aiFlagHasTargetInReach } from "./muster-ai-disband.js";
+import { shouldDisbandAiFlag } from "./muster-ai-disband.js";
 import { runtimeLogInfo } from "../runtime-log/runtime-log.js";
+import type { AttackOddsFor } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
 import { isSimulationMusterGround } from "../muster-allied-ground/muster-allied-ground.js";
 import { incrementMusterFillPaused, isMusterFillPaused } from "./muster-fill-pause.js";
@@ -47,6 +48,9 @@ export type MusterTickInput = {
   // already committed to a fight and enforce one attack in flight per flag via
   // LockRecord.musterSourceKey.
   locksByTile: CombatLockTileReader;
+  // The odds an AI House's flag weighs before it attacks (ai-attack-odds-runtime.ts). Human flags
+  // never ask: their owner chose the front. Absent (test fixtures): AI flags attack regardless.
+  attackOddsForPlayer?: ((playerId: string) => AttackOddsFor) | undefined;
   // Per-flag cooldown state (mutated in place, lives on the Runtime instance).
   advanceCooldowns: MusterAdvanceCooldowns;
   // Dock crossings (dock tile -> landing ground of every dock it links to:
@@ -211,7 +215,7 @@ export const tickMusterAutoFire = (input: MusterTickInput): void => {
  *
  * Stale musters (set more than MUSTER_STALE_MS ago) are auto-cleared with a
  * full manpower refund so the pool doesn't stay permanently locked. So are AI
- * flags with nothing left to attack in reach (aiFlagHasTargetInReach).
+ * flags with nothing left to attack in reach (shouldDisbandAiFlag).
  *
  */
 export const tickMuster = (input: MusterTickInput): void => {
@@ -256,10 +260,11 @@ export const tickMuster = (input: MusterTickInput): void => {
       if (!tile?.muster || tile.muster.ownerId !== playerId) continue;
 
       // Auto-clear stale musters, and AI flags with nothing left to attack
-      // (war over by truce/alliance/enemy gone, and no barbarians in reach --
+      // (war over by truce/alliance/enemy gone, and no barbarians in reach) or
+      // only fights they would lose (weapons gap --
       // see muster-ai-disband.ts): its regiments walk home, the rest of its manpower goes back to the pool.
       const stale = tile.muster.setAt != null && input.nowMs - tile.muster.setAt > MUSTER_STALE_MS;
-      const warOver = !stale && player.isAi === true && !aiFlagHasTargetInReach(input, tile, playerId);
+      const warOver = !stale && player.isAi === true && shouldDisbandAiFlag(input, tile, playerId);
       // A flag on an ally's land stays only while that land is still an ally's
       // and still connected to the flag owner's own (muster-allied-ground.ts).
       const offAlliedGround = !stale && !warOver && tile.ownerId !== playerId && !isSimulationMusterGround(input.tiles, player, tile);
@@ -270,7 +275,7 @@ export const tickMuster = (input: MusterTickInput): void => {
         batchDeltas.push({ ...input.tileDeltaFromState(clearedTile), musterJson: "", ...(offAlliedGround ? { forceVisibleForPlayerId: playerId } : {}) });
         clearedBroadcastDeltas.push({ x: clearedTile.x, y: clearedTile.y, ownerId: clearedTile.ownerId, ownershipState: clearedTile.ownershipState, musterJson: "" });
         if (offAlliedGround) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] cleared flag no longer on connected allied ground");
-        if (warOver) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] disbanded AI flag with nothing left to attack in reach");
+        if (warOver) runtimeLogInfo({ playerId, tileKey, refunded: tile.muster.amount }, "[muster] disbanded AI flag with nothing worth attacking in reach");
         continue;
       }
 

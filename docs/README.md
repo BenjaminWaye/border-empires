@@ -31,6 +31,7 @@ remain authoritative for runtime behavior.
 | Documentation review and upkeep | [`agents/documentation-maintenance.md`](agents/documentation-maintenance.md) |
 | AI planning | [`agents/topics/ai-planner.md`](agents/topics/ai-planner.md) |
 | AI progression recovery, aether and proactive diplomacy review | [`ai-progression-improvements-plan.md`](ai-progression-improvements-plan.md) |
+| AI conquest: boxed-in AIs keep a front open, campaigns, taking towns and docks (proposal) | [`ai-conquest-plan.md`](ai-conquest-plan.md) |
 | AI economic synergy: stacking Manufactory/Depot, Clearing House, Trade Nexus, Neural Works, Reserve Lattice (implemented) | [`ai-economic-synergy-plan.md`](ai-economic-synergy-plan.md) |
 | Local gameplay verification | [`agents/topics/agent-gameplay-testing.md`](agents/topics/agent-gameplay-testing.md) |
 | Game design north star (audience, priorities, scope, business model) | [`gdd.md`](gdd.md) |

@@ -74,6 +74,18 @@ describe("Aether branch layout", () => {
     expect(owners("unlockRevealEmpire")).toEqual(["beacon-towers"]);
   });
 
+  // Resonance Grid sat in Tier 5 beside the Astral Dock and Counterphase Core that need it (playtest 2026-12-25).
+  it("puts every Aether Manifest in a later tier than what it requires", () => {
+    for (const tech of aether)
+      for (const prereqId of tech.prereqIds ?? []) expect(techById.get(prereqId)!.tier, `${tech.id} -> ${prereqId}`).toBeLessThan(tech.tier);
+  });
+
+  it("keeps the whole branch behind Astral Dock and Aether EMP", () => {
+    for (const id of ["astral-dock", "cryptography"]) {
+      expect(techById.get(id)?.prereqIds).toEqual(["aeronautics", "radar"]);
+    }
+  });
+
   it("only references prerequisites that exist", () => {
     for (const tech of techs) for (const prereqId of tech.prereqIds ?? []) expect(techById.has(prereqId), `${tech.id} -> ${prereqId}`).toBe(true);
   });

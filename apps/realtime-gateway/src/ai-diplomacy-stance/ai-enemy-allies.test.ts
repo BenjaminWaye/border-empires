@@ -4,7 +4,7 @@ import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
 import { createAiDiplomacyMemory } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
 import { AT_WAR_WINDOW_MS } from "./ai-diplomacy-opinion.js";
-import { HOUR, memory, NOW } from "./ai-diplomacy-pricing-test-helpers.js";
+import { HOUR, memory, NOW, price } from "./ai-diplomacy-pricing-test-helpers.js";
 import { joinNames, requesterAlliesAtWarWithAi } from "./ai-enemy-allies.js";
 import { answerDiplomacyStanceQuery } from "./diplomacy-stance-query.js";
 
@@ -13,7 +13,7 @@ const nameOf = (id: string): string => NAMES[id] ?? id;
 
 // Playtest 2026-11-20 (pt-strategist): Kara and Rasmus, the two sides of the
 // Chronicle's "Open War", each sold him an alliance for ~10 coin minutes apart.
-describe("an AI won't ally with a friend of its enemy", () => {
+describe("an AI won't be liege to a friend of its enemy", () => {
   const rasmusSnapshot = {
     playerId: "ai-rasmus",
     tiles: [],
@@ -54,8 +54,21 @@ describe("an AI won't ally with a friend of its enemy", () => {
 
   it("refuses the alliance while Rasmus is at war with Kara, whatever its attitude", async () => {
     const reply = await rasmusReads(HOUR);
-    expect(reply).toEqual(expect.objectContaining({ allianceRefusal: "Rasmus is at war with Kara and won't bind itself by oath to a friend of theirs." }));
+    expect(reply).toEqual(expect.objectContaining({ allianceRefusal: "Rasmus is at war with Kara and won't take the oath of a friend of theirs." }));
     expect(reply).toEqual(expect.objectContaining({ pricing: expect.objectContaining({ required: expect.objectContaining({ alliance: null }) }) }));
+  });
+
+  // Owner 2026-12-25: Houses sworn to the same liege may fight each other.
+  it("still swears fealty to Kara's friend, at the price it asks in peace", async () => {
+    const sworn = (extra: Parameters<typeof price>[0]) => price({ stanceKind: "OUTMATCHED", bordersTouch: false, memory: memory({ goodwillCoin: 600 }), aiToRequesterSize: 0.5, ...extra });
+    const atWar = sworn({ requesterAlliesAtWarWithAi: ["Kara"] });
+    expect(atWar.pricing.required.alliance).toBeNull();
+    expect(atWar).not.toHaveProperty("aiSwornRefusal");
+    expect(atWar.pricing.required.aiSworn).toBe(sworn({}).pricing.required.aiSworn);
+    expect(atWar.pricing.required.aiSworn).not.toBeNull();
+    // Its other refusals still hold when it is asked to swear.
+    expect(sworn({ requesterAlliesAtWarWithAi: ["Kara"], brokeTruce: true }).aiSwornRefusal).toContain("broke a truce");
+    expect(sworn({ requesterAlliesAtWarWithAi: ["Kara"], stanceKind: "WARY", memory: memory() }).aiSwornRefusal).toContain("doesn't think well enough");
   });
 
   it("leaves truce prices alone", async () => {

@@ -30,7 +30,7 @@ const host = (html: string): HTMLElement => {
 describe("House emblems show the crest or the letter", () => {
   it("HUD emblem", () => {
     const base = { name: "Harrow", color: "#abc", afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: undefined };
-    expect(host(navHtml({ ...base, crest: "crest-cog" })).querySelector('[data-hud-v2-open="self"] svg.house-crest-glyph')).not.toBeNull();
+    expect(host(navHtml({ ...base, crest: "crest-cog" })).querySelector('[data-hud-v2-open="self"] svg.house-insignia .house-insignia-device')).not.toBeNull();
     expect(host(navHtml(base)).querySelector('[data-hud-v2-open="self"]')?.textContent).toBe("H");
   });
 

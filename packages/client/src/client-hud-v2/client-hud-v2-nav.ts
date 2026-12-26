@@ -34,7 +34,7 @@ export const navHtml = (input: NavInput): string => {
     { open: "ranks", icon: "leaderboard", label: "Ranks" },
     { open: "chronicle", icon: "activity", label: "Chronicle", badge: input.chronicleUnread }
   ];
-  const face = emblemFaceHtml(emblemInitial(input.name), input.crest);
+  const face = `<span class="hud-v2-crest-emblem house-emblem">${emblemFaceHtml(emblemInitial(input.name), input.crest, input.color)}</span>`;
   const crest = `<button type="button" class="hud-v2-crest${input.active === "self" ? " hud-v2-crest-active" : ""}" data-hud-v2-open="self" aria-pressed="${input.active === "self"}" aria-label="${esc(input.name)}, your profile" title="${CREST_HINT}" style="background-color:${esc(input.color)}">${face}</button>`;
   const items = bubbles.map((b) => {
     const active = b.open === input.active;

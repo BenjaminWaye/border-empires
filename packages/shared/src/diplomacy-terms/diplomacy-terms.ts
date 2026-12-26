@@ -200,6 +200,8 @@ export const LONG_TRUCE_PRICE_MULTIPLIER = 1.5;
 export type TrucePriceParts = {
   base: number;
   baseReason: "peace" | "attackedLately" | "atWar" | "aiWinning";
+  /** The base is what the AI asks to close its last open front; says why instead of baseReason. A separate field so older apps still read a known baseReason. */
+  lastFront?: true;
   attitude: AiAttitudeLevel;
   attitudeMultiplier: number;
   tilesTaken: number;

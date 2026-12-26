@@ -1,12 +1,12 @@
 import { announceQueuedBehindEarlierWaypoints } from "./client-adjacent-expand-claim/client-adjacent-expand-claim.js";
 import { planWaypoint } from "./client-waypoint-planner/client-waypoint-planner.js";
 import { authoritativeIsInReach } from "./client-reach-authoritative/client-reach-authoritative.js";
-import { garrisonExemptionTile, wireStepsForPlan } from "@border-empires/shared";
+import { garrisonExemptionTile } from "@border-empires/shared";
 import {
   persistWaypointQueueForPlayer,
   waypointCancelAllWirePayload,
   waypointCancelWirePayload,
-  waypointEnqueueWirePayload,
+  waypointEnqueueFor,
   WAYPOINT_QUEUE_CLIENT_CAP
 } from "./client-waypoint-planner/client-waypoint-persistence.js";
 import { showVisibleActionWarning } from "./client-visible-action-warning.js";
@@ -17,6 +17,8 @@ import { dispatchDockCrossAction } from "./client-dock-navigator/client-dock-nav
 import type { ClientState } from "./client-state/client-state.js";
 import type { Tile } from "./client-types.js";
 import type { WaypointPlan } from "./client-waypoint-planner/client-waypoint-planner.js";
+import { approvalCovers, approvalForPlan, newPlanStamp, type WaypointAttackApproval } from "./client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { approveWaypointAttack } from "./client-waypoint-attack-approval/client-waypoint-approve-action.js";
 import { confirmWaypointAttacks } from "./client-waypoint-attack-confirm/client-waypoint-attack-confirm.js";
 import { confirmWaypointReach, waypointEndsOutsideReach } from "./client-waypoint-reach-confirm/client-waypoint-reach-confirm.js";
 import { rivalReachNamesForUnclaimedTile } from "./client-tile-menu-status/client-tile-menu-reach-owners.js";
@@ -50,8 +52,8 @@ const setWaypointForSelected = (
     processActionQueue: () => boolean;
     renderHud: () => void;
     sendGameMessage?: (payload: unknown) => boolean;
-    /** How many attacks the player approved on this route (confirmWaypointAttacks); more on a re-plan asks again. */
-    approvedAttacks?: number;
+    /** What the player approved on this route (confirmWaypointAttacks); more attacks or another House on a re-plan asks again. */
+    approved?: WaypointAttackApproval;
     /** The player confirmed ending outside reach (confirmWaypointReach); a re-plan on confirm does not ask again. */
     reachConfirmed?: boolean;
     /** Clear every queued waypoint first, but only once the route is approved: a cancelled prompt keeps the queue. */
@@ -78,11 +80,12 @@ const setWaypointForSelected = (
     renderHud();
     return true;
   }
-  // Asks again when the route now needs more attacks than were approved (it is re-planned on confirm).
-  if (plan.attackCount > (params.approvedAttacks ?? 0)) {
+  // Asks again when the route now needs more than was approved (it is re-planned on confirm).
+  const attackApproval = approvalForPlan(plan, state, keyFor);
+  if (attackApproval && !approvalCovers(params.approved, attackApproval)) {
     hideTileActionMenu();
     confirmWaypointAttacks(plan, state, keyFor, () => {
-      setWaypointForSelected({ ...params, approvedAttacks: plan.attackCount }, feedPrefix);
+      setWaypointForSelected({ ...params, approved: attackApproval }, feedPrefix);
     });
     renderHud();
     return true;
@@ -104,24 +107,16 @@ const setWaypointForSelected = (
   }
   if (params.clearQueueFirst) feedPrefix = clearAllWaypoints({ state, ...(sendGameMessage ? { sendGameMessage } : {}) });
   const trackBarbarian = selectedTile?.ownerId === "barbarian-1";
-  const planId = `plan-${state.me}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const plannedAt = Date.now();
-  state.waypoint.push({
+  const waypoint = {
     target: { x: selected.x, y: selected.y },
     plan,
     trackBarbarian,
-    planId,
-    plannedAt,
-    ...(plan.attackCount > 0 ? { attacksConfirmed: true } : {})
-  });
+    ...newPlanStamp(state.me),
+    ...(attackApproval ? { attackApproval } : {})
+  };
+  state.waypoint.push(waypoint);
   persistWaypointQueueForPlayer(state.me, state.waypoint);
-  sendGameMessage?.(
-    waypointEnqueueWirePayload({ x: selected.x, y: selected.y }, trackBarbarian, {
-      planId,
-      plannedAt,
-      steps: wireStepsForPlan(plan.steps)
-    })
-  );
+  sendGameMessage?.(waypointEnqueueFor(waypoint, state));
   const summary = plan.attackCount > 0
     ? `${plan.expandCount} expand + ${plan.attackCount} attack`
     : `${plan.expandCount} expand`;
@@ -176,6 +171,13 @@ export const handleWaypointAction = (deps: WaypointHandlerDeps): boolean => {
   }
   // Your dock's Cross the sea: open the far dock's sheet (client-dock-navigator.ts).
   if (dispatchDockCrossAction(actionId, selected, state, (tile) => deps.openTileMenu?.(tile))) {
+    renderHud();
+    return true;
+  }
+
+  if (actionId === "approve_waypoint_attack" && selected) {
+    hideTileActionMenu();
+    approveWaypointAttack(selected, { state, keyFor, pushFeed, processActionQueue, renderHud, ...(sendGameMessage ? { sendGameMessage } : {}) });
     renderHud();
     return true;
   }

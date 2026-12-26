@@ -14,6 +14,7 @@ const makeState = (overrides: Record<string, unknown> = {}) => ({
   playerCosmetics: new Map<string, PlayerCosmeticSelection>(),
   ownedCosmetics: [] as CosmeticId[],
   authSessionReady: true,
+  authIsGuest: false,
   ...overrides
 });
 

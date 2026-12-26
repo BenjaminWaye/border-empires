@@ -38,6 +38,7 @@ export const createState = () =>
     authRetrying: false,
     authBusyTitle: "",
     authBusyDetail: "",
+    waypoint: [],
     actionInFlight: true,
     capture: { startAt: 1, resolvesAt: 2, target: { x: 60, y: 302 } },
     pendingCombatReveal: undefined,

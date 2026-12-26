@@ -15,6 +15,7 @@ import type { WebSocket } from "ws";
 
 import { combatFromSimulationEvent, createAiDiplomacyMemory } from "../ai-diplomacy-memory/ai-diplomacy-memory.js";
 import { aiPaymentFromDeal } from "../ai-diplomacy-memory/ai-deal-payment.js";
+import { atPeaceLookup } from "../ai-diplomacy-stance/ai-last-front.js";
 import { atWarFromMemory } from "../ai-diplomacy-stance/ai-diplomacy-opinion.js";
 import { createDiplomacyMemoryWriter, type DiplomacyMemoryPersistence } from "../ai-diplomacy-memory/ai-diplomacy-memory-writer.js";
 import { dominanceSizingFor, type SeasonSizes } from "../ai-diplomacy-stance/ai-alliance-bloc.js";
@@ -233,6 +234,7 @@ export const buildDiplomacySocketHandler = (deps: DiplomacySocketHandlerDeps): D
       memory: memory.view(aiPlayerId, requesterId),
       now,
       aiAtWarWith: (playerId) => atWarFromMemory(memory.view(aiPlayerId, playerId), now),
+      aiAtPeaceWith: atPeaceLookup(socialState.snapshotForPlayer(aiPlayerId)),
       returnableTowns,
       aiReturnableTowns,
       alliesOf,

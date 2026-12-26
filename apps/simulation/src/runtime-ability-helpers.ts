@@ -20,20 +20,6 @@ import { simulationTileKey } from "./seed-state/seed-state.js";
 import { isObservatoryShielding, isTileShieldedByOwnersIndexedTowers, isTileShieldedByOwnersObservatory, type ObservatoryShotCapacity } from "./aether-shield/aether-shield.js";
 import type { ActiveAetherBridgeView, ActiveAetherWallView, AetherWallDirection, StrategicResourceKey } from "./runtime-types.js";
 
-export function revealCapacityForPlayer(player: DomainPlayer, revealTargetCount: number): number {
-  return player.techIds.has("beacon-towers") || revealTargetCount > 0 ? 1 : 0;
-}
-
-/** The player's live REVEAL_EMPIRE target set, created empty on first use. */
-export function revealTargetsForPlayer(revealTargetsByPlayer: Map<string, Set<string>>, playerId: string): Set<string> {
-  let targets = revealTargetsByPlayer.get(playerId);
-  if (!targets) {
-    targets = new Set<string>();
-    revealTargetsByPlayer.set(playerId, targets);
-  }
-  return targets;
-}
-
 export function getAbilityCooldownUntil(
   abilityCooldowns: ReadonlyMap<string, ReadonlyMap<string, number>>,
   playerId: string,

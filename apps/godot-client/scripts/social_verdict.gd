@@ -144,6 +144,24 @@ static func _next_target(score: float) -> int:
 	return SocialTerms.PLEASED if score < SocialTerms.PLEASED else (SocialTerms.FRIENDLY if score < SocialTerms.FRIENDLY else -1)
 
 
+## What a gift does for the AI's own oath to the player, when it won't be their liege; "" when it won't swear either.
+## `more` is the coin still short of Pleased, -1 when this gift reaches it. swornOathHint in client-diplomacy-gift-view.ts.
+static func _sworn_oath_hint(reply: Dictionary, view: Dictionary, score: float, more: int) -> String:
+	var pricing: Variant = reply.get("pricing")
+	var required: Variant = pricing.get("required") if pricing is Dictionary else null
+	var price: Variant = required.get("aiSworn") if required is Dictionary else null
+	if price == null:
+		return ""
+	# Losing a war to the player it kneels for nothing, whatever its opinion: a gift buys no oath.
+	if int(price) <= 0:
+		return " They would swear fealty to you already, without a gift."
+	# A bigger AI asks more than its goodwill: that part is still due once it is Pleased.
+	var win := SocialTerms.gift_to_reach(view, score, SocialTerms.PLEASED)
+	var rest := maxi(0, int(price) - win) if win >= 0 else 0
+	var oath := "enough for them to swear fealty to you%s." % (" for %d more coin" % rest if rest > 0 else "")
+	return " Pleased is %s" % oath if more < 0 else " About %d more coin would make them Pleased, %s" % [more, oath]
+
+
 static func gift(named: String, reply: Dictionary, terms: Dictionary, own: Dictionary) -> Dictionary:
 	var label := "Offer gift"
 	var fade := SocialTerms.FADE_NOTE
@@ -175,16 +193,20 @@ static func gift(named: String, reply: Dictionary, terms: Dictionary, own: Dicti
 	var change := "still %s" % to if from == to else "%s → %s" % [from, to]
 	var hint := ""
 	var target := _next_target(after)
+	var more := -1
 	if score < SocialTerms.PLEASED and after >= SocialTerms.PLEASED:
 		hint = " Pleased is enough for an oath of fealty."
 	elif target == SocialTerms.PLEASED:
 		var grown: Dictionary = view.duplicate()
 		grown["goodwillPoints"] = minf(float(view.get("maxPoints", 25)), float(view.get("goodwillPoints", 0)) + value / float(view.get("coinPerPoint", 1)))
-		var more := SocialTerms.gift_to_reach(grown, after, target)
+		more = SocialTerms.gift_to_reach(grown, after, target)
 		if more >= 0:
 			hint = " About %d more coin would make them Pleased, enough for an oath of fealty." % more
 	if hint != "" and String(reply.get("allianceRefusal", "")) != "":
-		hint = " Gifts won't win their oath right now: %s" % String(reply["allianceRefusal"])
+		# An AI that refuses only as liege may still swear to the player: say that side.
+		hint = _sworn_oath_hint(reply, view, score, more)
+		if hint == "":
+			hint = " Gifts won't win their oath right now: %s" % String(reply["allianceRefusal"])
 	return _out("good", "%s's opinion of you: +%d (%s).%s %s" % [named, gain, change, hint, fade], true, label)
 
 

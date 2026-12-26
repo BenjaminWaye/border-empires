@@ -17,6 +17,7 @@ import type { AiDiplomacySnapshot } from "../ai-diplomacy-stance/ai-diplomacy-st
 
 import { evaluateAiDiplomacy, type AiDiplomacyContextSource } from "../ai-diplomacy-stance/ai-diplomacy-evaluation.js";
 import type { SocialAllianceRequest, SocialOfferOptions, SocialTruceRequest } from "../social-state/social-state-types.js";
+import { aiTruceCounters, type AiTruceCounters } from "../ai-truce-counters/ai-truce-counters.js";
 import { createKeyedSerialQueue } from "./keyed-serial-queue.js";
 import { addAiTruceAcceptFailureNotice, aiTruceAcceptFailureIsNews } from "./ai-truce-accept-failure.js";
 
@@ -102,6 +103,8 @@ export type SeededAiDiplomacyResponderDeps = {
   // and alliances silently fail to block combat/observatory actions.
   syncTruceToSimulation: (input: { playerId: string; targetPlayerId: string; truced: boolean }) => Promise<boolean>;
   syncAllianceToSimulation: (input: { playerId: string; targetPlayerId: string; allied: boolean }) => Promise<boolean>;
+  /** Defaults to the process's own (ai-truce-counters.ts). */
+  truceCounters?: AiTruceCounters;
 };
 
 export type SeededAiDiplomacyResponder = {
@@ -239,7 +242,7 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
     };
 
     let response: SocialActionResult;
-    let outcome: string = decision.kind;
+    let outcome: Decision["kind"] | "settlement_failed" = decision.kind;
     let acceptFailure: string | undefined;
     if (decision.kind === "accept") {
       const announcementByPlayerId = announce(true, decision.reason);
@@ -256,6 +259,14 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
       }
     } else {
       response = decline(decision.reason, decision.kind === "decline" ? decision.startCooldown : true, decision.kind !== "counter");
+    }
+    if (offer.kind === "truce") {
+      (deps.truceCounters ?? aiTruceCounters).increment({
+        outcome: response.ok ? outcome : "response_failed",
+        stance: evaluation?.stance.kind ?? "UNAVAILABLE",
+        front: evaluation?.front ?? "UNAVAILABLE",
+        counterparty: deps.seededAiPlayerIds.has(offer.fromPlayerId) ? "ai" : "human"
+      });
     }
     if (!response.ok) {
       const synced = deps.syncPlayers([offer.fromPlayerId, offer.toPlayerId]).payloadsByPlayerId;
@@ -329,7 +340,7 @@ export const createSeededAiDiplomacyResponder = (deps: SeededAiDiplomacyResponde
       }
     },
     // One at a time per requester, so the second answer sees the alliance the
-    // first formed (an AI won't ally with a friend of its enemy, ai-enemy-allies.ts).
+    // first formed (an AI won't be liege to a friend of its enemy, ai-enemy-allies.ts).
     maybeAutoRespondToSeededAiAlliance: async (request) => {
       if (request) await allianceAnswers(request.fromPlayerId, () => respond({ kind: "alliance", ...request }));
     }

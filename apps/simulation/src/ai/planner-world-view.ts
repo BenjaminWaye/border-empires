@@ -2,7 +2,7 @@ import type { AiSurveyObjective } from "./ai-survey-objective.js";
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 import type { DomainStrategicResourceKey, DomainTileState } from "@border-empires/game-domain";
-import type { EconomicStructureType, RefineryFieldAssignment, SlotResource, Terrain } from "@border-empires/shared";
+import type { EconomicStructureType, FortVariant, RefineryFieldAssignment, SlotResource, Terrain } from "@border-empires/shared";
 import type { PlannerOwnedStructureCounts } from "./planner-owned-structure-counts.js";
 import type { WorldVictoryProgress } from "./victory-path-scoring.js";
 import type { TownEconomyEntry } from "./build/town-economy-view.js";
@@ -38,7 +38,8 @@ export type PlannerTileView = AiTacticalTileFields & {
     name?: string;
     populationTier?: "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
   } | null;
-  fort?: { ownerId?: string; status?: string } | null;
+  /** variant: tells a Palisade (one FOOD slot) from the Fort tiers; read by build/defence-site-score.ts and build/palisade-removal.ts. upgradingFrom: the tier that still defends during an upgrade. */
+  fort?: { ownerId?: string; status?: string; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null;
   observatory?: { ownerId?: string; status?: string } | null;
   /** variant: the siege tier, read by build/siege-aura-coverage.ts. */
   siegeBattery?: { ownerId?: string; status?: string; variant?: string | undefined } | null;
@@ -150,6 +151,8 @@ export type PlannerPlayerView = {
   truceEndsAt?: number[];
   /** Hostile players bordering this AI House and their available manpower (ai-defence-threat-view.ts). AI Houses only. */
   hostileNeighbours?: HostileNeighbour[];
+  /** Rival tiles a struck flag of this AI House turned down lately (ai-attack-odds/poor-odds-memory.ts). */
+  poorOddsTargetKeys?: string[];
   /** Whether a stronger or attacking hostile threatens this AI House (ai-defence-threat-runtime.ts). */
   defenceThreat?: DefenceThreat;
   /** Total owned tiles (territoryTileKeys.length = settled + frontier). */

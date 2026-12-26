@@ -36,6 +36,9 @@ regen), `RESERVE_LATTICE`, `NEURAL_WORKS`, `HYDROWORKS`, `SEED_INCUBATION_ENGINE
 `docs/AI_DEBUGGING.md` records the Observatory gap but not this one, which is
 far larger.
 
+Update 2026-12-26: both weapons factories now have a path
+(`ai/build/arms-build-planner.ts`; see `docs/agents/topics/ai-planner.md`, "Arms and attack odds").
+
 ### §1.2 Nothing checks manpower before proposing a build
 
 Build gold costs are globally zeroed

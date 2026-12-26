@@ -394,7 +394,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
         z.object({
           origin: z.object({ x: z.number().int(), y: z.number().int() }),
           target: z.object({ x: z.number().int(), y: z.number().int() }),
-          action: z.enum(["EXPAND", "ATTACK"])
+          action: z.enum(["EXPAND", "ATTACK"]),
+          ownerId: z.string().optional()
         })
       )
       .optional(),

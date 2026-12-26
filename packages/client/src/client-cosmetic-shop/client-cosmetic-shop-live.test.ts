@@ -29,28 +29,39 @@ const mountShop = (owned: string[] = []) => {
   return { shop, mounted };
 };
 
+const press = (selector: string): void => document.querySelector<HTMLElement>(selector)?.click();
+
 describe("the shop's live pictures", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
   });
 
-  it("draws the flag and the guard in the House colour on the pitch", async () => {
+  it("runs none on the shelves, so opening the Court opens no WebGL context", async () => {
     const { shop, mounted } = mountShop();
     await shop.open();
-    expect(mounted.map((m) => m.kind).sort()).toEqual(["flag", "guard"]);
-    expect(mounted.every((m) => m.color === "#2e86c1" && !m.disposed)).toBe(true);
+    expect(document.querySelectorAll(".shop-card").length).toBeGreaterThan(0);
+    expect(mounted).toEqual([]);
   });
 
-  it("stops them when the page moves on or closes", async () => {
+  it("draws a product's own live pictures on its page, in the House colour, and stops them on the way back or on close", async () => {
     const { shop, mounted } = mountShop();
     await shop.open();
-    document.querySelector<HTMLElement>("[data-shop-claim]")?.click();
-    // The confirm step has no pictures: both are stopped, none started.
-    expect(mounted).toHaveLength(2);
+    press('[data-shop-open="set-void-legion"]');
+    expect(mounted.map((m) => m.kind)).toEqual(["set-diorama", "set-flags"]);
+    expect(mounted.every((m) => m.color === "#2e86c1" && !m.disposed)).toBe(true);
+    press("[data-shop-back]");
     expect(mounted.every((m) => m.disposed)).toBe(true);
-    document.querySelector<HTMLElement>("[data-shop-back]")?.click();
-    expect(mounted).toHaveLength(4);
-    document.querySelector<HTMLElement>("[data-shop-close]")?.click();
+    press('[data-shop-open="flag-warp-chevron"]');
+    expect(mounted.at(-1)?.kind).toBe("look-flag-warp-chevron");
+    press("[data-shop-close]");
     expect(mounted.every((m) => m.disposed)).toBe(true);
+  });
+
+  it("draws one picture for a single look, and none for a crest", async () => {
+    const { shop, mounted } = mountShop();
+    await shop.open(undefined, "ancillaries-void-plate");
+    expect(mounted.map((m) => m.kind)).toEqual(["look-ancillaries-void-plate"]);
+    await shop.open(undefined, "crest-phoenix");
+    expect(mounted.filter((m) => !m.disposed)).toEqual([]);
   });
 });

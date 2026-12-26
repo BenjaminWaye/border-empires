@@ -129,6 +129,8 @@ const PLAYER_MERGE_RULES = {
   lostTiles: () => undefined,
   rememberedTiles: () => undefined,
   wonderLastFreeRushBuyAt: () => undefined,
+  // Its own message, REVEAL_EMPIRE_UPDATE (below), names the list activeTargets.
+  activeRevealTargets: (p) => (p.type === "REVEAL_EMPIRE_UPDATE" && Array.isArray(p.activeTargets) ? { activeRevealTargets: p.activeTargets as string[] } : undefined),
   relicMapHints: p => "relicMapHints" in p ? { relicMapHints: parseRelicMapHints(p.relicMapHints) } : undefined,
   guideTownLead: p => "guideTownLead" in p ? { guideTownLead: parseGuideTownLead(p.guideTownLead) } : undefined,
   guideCampLead: p => "guideCampLead" in p ? { guideCampLead: parseGuideCampLead(p.guideCampLead) } : undefined,
@@ -189,6 +191,10 @@ export const applyPlayerMessageToSnapshot = (
 
   if (payload.type === "PLAYER_UPDATE" && snapshot.player) {
     return { ...snapshot, player: mergePlayerFields(snapshot.player as PlayerStateSnapshot, payload, ALL_PLAYER_MERGE_KEYS) };
+  }
+
+  if (payload.type === "REVEAL_EMPIRE_UPDATE" && snapshot.player) {
+    return { ...snapshot, player: mergePlayerFields(snapshot.player as PlayerStateSnapshot, payload, ["activeRevealTargets"]) };
   }
 
   if ((payload.type === "TECH_UPDATE" || payload.type === "DOMAIN_UPDATE") && snapshot.player) {

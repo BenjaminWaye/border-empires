@@ -31,7 +31,7 @@
 import { AnimationClip, Group, SkinnedMesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Object3D } from "three";
-import type { MarineModelKey } from "./popup-marine-gear.js";
+import { marineModelBake, type MarineBakeKey, type MarineModelKey } from "./popup-marine-gear.js";
 
 // Served straight from packages/client/public (Vite serves that directory's
 // contents unprocessed at the site root), matching how every other static
@@ -59,12 +59,21 @@ export const LANCET_TITAN_POPUP_MARINE_MODEL_URL = "/models/popup-marine-lancet-
 // rifle on a Meshy sculpt of a riveted-steel garrison trooper, built by
 // packages/client/scripts/bake-popup-marine-planetary-defense-model.py.
 export const PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL = "/models/popup-marine-planetary-defense-24bone.glb";
-const MODEL_URL_BY_KEY: Record<MarineModelKey, string> = {
+// The Void Legion: the waystation "ancillaries-void-plate" look -- black
+// plate lit by aether seams, an angular visored helmet, finned pauldrons, a
+// backpack emitter and an energy rifle, built onto the standard marine (and,
+// for a House with a Titanium Weapons Factory, onto the heavy armour) by
+// packages/client/scripts/bake-popup-marine-void-legion-model.py.
+export const VOID_LEGION_POPUP_MARINE_MODEL_URL = "/models/popup-marine-void-legion-24bone.glb";
+export const VOID_LEGION_TITAN_POPUP_MARINE_MODEL_URL = "/models/popup-marine-void-legion-titan-24bone.glb";
+const MODEL_URL_BY_BAKE: Record<MarineBakeKey, string> = {
   standard: ACTIVE_POPUP_MARINE_MODEL_URL,
   heavy: HEAVY_POPUP_MARINE_MODEL_URL,
   lancet: LANCET_POPUP_MARINE_MODEL_URL,
   lancetTitan: LANCET_TITAN_POPUP_MARINE_MODEL_URL,
-  planetaryDefense: PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL
+  planetaryDefense: PLANETARY_DEFENSE_POPUP_MARINE_MODEL_URL,
+  voidPlate: VOID_LEGION_POPUP_MARINE_MODEL_URL,
+  voidPlateTitan: VOID_LEGION_TITAN_POPUP_MARINE_MODEL_URL
 };
 
 // Kept only as documented, easy revert targets: models this file used before
@@ -91,8 +100,12 @@ export type PopupMarineTemplate = {
   clips: Map<string, AnimationClip>;
 };
 
-// One entry per model at most, so this never grows past MarineModelKey's size.
-const cachedByModel = new Map<MarineModelKey, Promise<PopupMarineTemplate>>();
+/** The .glb a model key loads: a waystation look shares its bake's file. */
+export const marineModelUrl = (model: MarineModelKey): string => MODEL_URL_BY_BAKE[marineModelBake(model)];
+
+// One entry per baked model at most, so this never grows past MarineBakeKey's
+// size, and a look worn over a bake never fetches or parses it twice.
+const cachedByBake = new Map<MarineBakeKey, Promise<PopupMarineTemplate>>();
 
 export const firstSkinnedMesh = (root: Object3D): SkinnedMesh => {
   let found: SkinnedMesh | undefined;
@@ -107,14 +120,16 @@ export const firstSkinnedMesh = (root: Object3D): SkinnedMesh => {
 /** Loads (and caches) the marine template every pooled per-marine clone (see
  * popup-marine-overlay-fx.ts, via SkeletonUtils.clone) is copied from. Safe
  * to call from multiple overlay instances — the GLTF fetch/parse only ever
- * happens once per page load per model. */
+ * happens once per page load per baked model. A waystation look gets its
+ * bake's template; its own material is put on each clone. */
 export const loadPopupMarineTemplate = (model: MarineModelKey = "standard"): Promise<PopupMarineTemplate> => {
-  let cached = cachedByModel.get(model);
+  const bake = marineModelBake(model);
+  let cached = cachedByBake.get(bake);
   if (!cached) {
     const loader = new GLTFLoader();
     cached = new Promise<PopupMarineTemplate>((resolve, reject) => {
       loader.load(
-        MODEL_URL_BY_KEY[model],
+        MODEL_URL_BY_BAKE[bake],
         (gltf) => {
           try {
             // Throws if the model has no skin at all, so a broken asset
@@ -133,7 +148,7 @@ export const loadPopupMarineTemplate = (model: MarineModelKey = "standard"): Pro
         (err) => reject(err instanceof Error ? err : new Error(String(err)))
       );
     });
-    cachedByModel.set(model, cached);
+    cachedByBake.set(bake, cached);
   }
   return cached;
 };
