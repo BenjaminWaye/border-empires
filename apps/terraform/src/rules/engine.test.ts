@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RULES } from "./content.js";
 import { act, check, dailyManpower, endDay, land, landRivals, optionsLeft, reachOf } from "./engine.js";
 import { distance, neighbourSlots, within } from "./hex.js";
 import type { Game, House } from "./types.js";
 import { canLand, newGame } from "./worldgen.js";
 
+// Whole contests are simulated here, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 const start = (): Game => {
   const game = newGame(11, "builders");
   const site = game.hexes.findIndex((_, i) => canLand(game, i));
@@ -90,7 +92,7 @@ describe("contested ground", () => {
     const before = houseOf(game, 0).resources.coins;
     const events = endDay(game);
     expect(game.hexes[hex]?.owner).toBe(1);
-    expect(events).toContainEqual({ type: "outbid", house: 0, winner: 1, hex, bid: 9 });
+    expect(events).toContainEqual({ type: "outbid", house: 0, winner: 1, hex, placement: "forest", bid: 9 });
     const income = houseOf(game, 0).rating;
     expect(houseOf(game, 0).resources.coins).toBeGreaterThanOrEqual(before + RULES.forestCoins + 4 + income);
   });

@@ -1,5 +1,5 @@
 import { projectOf, RULES } from "../rules/content.js";
-import { check, coastBonus, costIn, incomeOf, meltShare, poursUntilFlood, reachOf, rivalsReaching, share } from "../rules/engine.js";
+import { check, coastBonus, costIn, costOf, incomeOf, meltShare, poursUntilFlood, reachOf, rivalsReaching, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
@@ -26,7 +26,7 @@ const factsOf = (game: Game, index: number): string[] => {
   const facts: string[] = [];
   const pours = poursUntilFlood(game, index);
   if (hex.walled) facts.push("A levee keeps the sea out.");
-  if (pours > 0) facts.push(`${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}.`);
+  if (pours > 0) facts.push(`${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.terrain === "ice") facts.push(`Melts into new land once warmth reaches ${Math.round(meltShare(game, index) * 100)}%.`);
   if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${hex.bonus.kind === "project" ? "a" : hex.bonus.amount} ${BONUS_NAMES[hex.bonus.kind]}.`);
   if (hex.piece?.kind === "city") facts.push(`Scores ${RULES.cityPoints + forestsBeside(game, index) + (hex.piece.grown ? RULES.growCity.points : 0)}: 1, plus ${count(forestsBeside(game, index), "forest")} beside it${hex.piece.grown ? `, plus ${RULES.growCity.points} for its towers` : ""}.`);
@@ -70,11 +70,11 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const row = (name: string, effect: string, action: Action, hide = false): HTMLElement | undefined => {
     const verdict = check(game, 0, action);
     if (hide && !verdict.ok) return undefined;
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : action.type === "forest" && verdict.reason.endsWith("coins") ? `Needs ${costOf(house, { ...action, pay: "plants" }).plants} plants, or ${costOf(house, action).coins} coins` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "This hex never floods.", { type: "wall", hex: index }) : undefined;
   const bidding = (text: string): HTMLElement => h("div", { class: "card" }, h("p", {}, text),
-    h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, count(bid, "coin")), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")));
+    h("div", { class: "bid" }, h("span", {}, "Your sealed bid"), h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, count(bid, "coin")), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")));
 
   if (hex.terrain === "land" && hex.owner > 0) {
     const rival = game.houses[hex.owner];
@@ -86,7 +86,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {
     const upgrade = hex.piece.grown || hex.piece.kind === "building" ? undefined : hex.piece.kind === "forest" ? row("Let it grow wild", `Birds and beasts move in. ${RULES.growForest.points} more points.`, { type: "grow", hex: index }) : row("Raise an arcology", `Towers over the domes. ${RULES.growCity.points} more points.`, { type: "grow", hex: index });
-    return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall));
+    return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && row("Clear the site", "Takes this building down, and what it pays each day, so you can build here again.", { type: "clear", hex: index })));
   }
 
   if (hex.owner < 0 && !reachOf(game, 0).has(index)) return sheet(titleOf(game, hex), "Out of reach. Your lander and each of your cities reach 2 hexes.", close, facts.length > 0 && h("p", {}, facts.join(" ")));
@@ -106,6 +106,6 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   ];
   const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${coastNote}`, { type: "play", project: project.id, hex: index, ...sealed }, only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-    rivals.length > 0 && bidding(`${rivals.map((id) => `${game.houses[id]?.name} (${count(game.houses[id]?.resources.coins ?? 0, "coin")})`).join(" and ")} can build here too. The best bid wins tonight. Ties go to the lower Terraform Rating, and losers get their coins back.`),
+    rivals.length > 0 && bidding(`${rivals.map((id) => `${game.houses[id]?.name} (${count(game.houses[id]?.resources.coins ?? 0, "coin")})`).join(" and ")} can build here too. The best bid wins tonight. Ties go to the lower Terraform Rating, and losers get their coins back.${game.wonBids.length ? ` Lately bids of ${game.wonBids.join(", ")} won.` : ""}`),
     h("div", { class: "list" }, ...(only === undefined ? [...rows, ...buildings] : buildings)));
 };

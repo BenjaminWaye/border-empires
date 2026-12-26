@@ -1,50 +1,19 @@
-import { PROJECTS, projectOf, RULES, traitOf, type Project } from "./content.js";
-import { neighbours, within, yOf } from "./hex.js";
+import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
+import { bidAtFair, clearProblem, clearSite, sabotage, sabotageCost, sabotageProblem, scheme, settleFair, strikeTarget } from "./rivalry.js";
+import { neighbours, yOf } from "./hex.js";
+import { dailyManpower, houseAt, perk, reachChanged, reachOf, rivalsReaching, share } from "./reach.js";
 import { random, shuffle } from "./rng.js";
-import { CHARGES, MILESTONES, scoreOf, pointsNow } from "./score.js";
-import type { Action, Cost, Game, GameEvent, House, Meter, Perks, Placement, Resource, SealedOrder } from "./types.js";
+import { CHARGES, milestonesOf, scoreOf, pointsNow, chargesFor } from "./score.js";
+import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { canLand, siteScore } from "./worldgen.js";
+
+export { dailyManpower, perk, reachOf, rivalsReaching, share } from "./reach.js";
+
+export { sabotageCost, strikeTarget } from "./rivalry.js";
 
 export type Verdict = { readonly ok: true; readonly cost: Cost; readonly sealed: boolean } | { readonly ok: false; readonly reason: string };
 const no = (reason: string): Verdict => ({ ok: false, reason });
 const RESOURCES: readonly Resource[] = ["coins", "plants", "heat"];
-
-const houseAt = (game: Game, id: number): House => {
-  const house = game.houses[id];
-  if (!house) throw new Error(`No House ${id}`);
-  return house;
-};
-
-export const perk = (house: House, key: keyof Perks): number =>
-  (traitOf(house.traitId).perks[key] ?? 0) + house.modules.reduce((sum, id) => sum + (projectOf(id).perks?.[key] ?? 0), 0);
-
-export const dailyManpower = (house: House): number => RULES.dailyManpower + perk(house, "manpower");
-export const share = (game: Game, meter: Meter): number => Math.min(1, game.meters[meter] / game.goals[meter]);
-
-// Reach per House, dropped whenever a city, a module or the AFC changes it.
-const reachCache = new WeakMap<Game, Map<number, ReadonlySet<number>>>();
-const reachChanged = (game: Game): void => { reachCache.delete(game); };
-
-/** Every hex a House's AFC and cities let it claim and build on. */
-export const reachOf = (game: Game, id: number): ReadonlySet<number> => {
-  let cached = reachCache.get(game);
-  if (!cached) reachCache.set(game, (cached = new Map()));
-  let reach = cached.get(id);
-  if (!reach) cached.set(id, (reach = computeReach(game, id)));
-  return reach;
-};
-
-const computeReach = (game: Game, id: number): ReadonlySet<number> => {
-  const reach = new Set<number>();
-  const house = houseAt(game, id);
-  if (house.afc >= 0) for (const h of within(game.grid, house.afc, RULES.reach + perk(house, "reach"))) reach.add(h);
-  game.hexes.forEach((hex, i) => { if (hex.owner === id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
-  return reach;
-};
-
-/** The other Houses that could also build on this unowned hex today. */
-export const rivalsReaching = (game: Game, id: number, hex: number): number[] =>
-  game.hexes[hex]?.owner === -1 ? game.houses.filter((other) => other.id !== id && reachOf(game, other.id).has(hex)).map((other) => other.id) : [];
 
 export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
 export const coastBonus = (game: Game, house: House, hex: number): number => oceansBeside(game, hex) * (RULES.coastCoins + perk(house, "coastCoins"));
@@ -74,7 +43,7 @@ const groundProblem = (game: Game, house: House, hex: number, placement: Placeme
 };
 
 /** Whether this House could put a building here, cost aside. */
-export const roomAt = (game: Game, id: number, hex: number): boolean => groundProblem(game, houseAt(game, id), hex, "building") === undefined;
+export const roomAt = (game: Game, id: number, hex: number, placement: Placement = "building"): boolean => groundProblem(game, houseAt(game, id), hex, placement) === undefined;
 
 const growProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
@@ -100,6 +69,9 @@ const wallProblem = (game: Game, house: House, hex: number): string | undefined 
 
 const METER_NAMES: Record<Meter, string> = { temperature: "warmth", oxygen: "oxygen", oceans: "oceans" };
 
+/** On the last day, only points, coins and plants still count for anything. */
+const uselessNow = (game: Game, house: House, project: Project): boolean => !pointsNow(game, house, project) && (project.strike !== undefined || !(project.gain?.coins || project.gain?.plants));
+
 const projectProblem = (game: Game, house: House, project: Project, action: Extract<Action, { type: "play" }>): string | undefined => {
   if (!house.hand.includes(project.id) && !house.offer.includes(project.id)) return "Not on offer today";
   for (const meter of ["temperature", "oxygen", "oceans"] as const) {
@@ -108,12 +80,14 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
     const before = project.before?.[meter];
     if (before !== undefined && share(game, meter) > before) return `Too late: ${METER_NAMES[meter]} is past ${percent(before)}`;
   }
+  if (project.strike && (action.target === undefined ? strikeTarget(game, house.id) === undefined : houseAt(game, action.target).alertUntil > game.day)) return "That House is on alert";
+  if (game.lastDay && uselessNow(game, house, project)) return "Too late to help";
   if (project.kind === "module" && house.modules.length >= RULES.moduleSockets) return "All six lander upgrades are fitted";
   if (project.kind === "building") return groundProblem(game, house, action.hex ?? -1, "building");
   if (project.pours) {
     const basin = game.basins[action.basin ?? -1];
     if (!basin) return "Choose a basin";
-    if (basinRoom(game, action.basin ?? -1) <= 0) return "This basin is already filling up";
+    if (basinRoom(game, action.basin ?? -1) <= 0) return "This basin takes no more water tonight";
   }
   return undefined;
 };
@@ -122,12 +96,16 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
 export const basinRoom = (game: Game, basin: number): number => {
   const at = game.basins[basin];
   if (!at || game.meters.oceans + game.pending.pours.length >= game.goals.oceans) return 0;
-  return (at.hexes.length - at.filled) / RULES.hexesPerPour - game.pending.pours.filter((pour) => pour.basin === basin).length;
+  const queued = game.pending.pours.filter((pour) => pour.basin === basin).length;
+  return Math.min(RULES.poursPerNight, (at.hexes.length - at.filled) / RULES.hexesPerPour) - queued;
 };
 
 export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
-    case "shift": return { manpower: RULES.shift.manpower };
+    case "shift": return action.pay === "heat" ? { manpower: RULES.sellHeat.manpower, heat: RULES.sellHeat.heat } : { manpower: RULES.shift.manpower * (action.pay === "all" ? Math.max(1, Math.floor(house.manpower / RULES.shift.manpower)) : 1) };
+    case "fair": return { manpower: 0 };
+    case "sabotage": return sabotageCost(house);
+    case "clear": return { ...RULES.clear };
     case "keep": return { manpower: 0, coins: RULES.keepCoins };
     case "claim": return { manpower: RULES.claimManpower + perk(house, "claimManpower") };
     case "buyout": return { ...RULES.buyout };
@@ -151,8 +129,11 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "grow": return growProblem(game, house, action.hex);
     case "wall": return wallProblem(game, house, action.hex);
     case "shift": return undefined;
+    case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
+    case "sabotage": return sabotageProblem(game, house, action.target);
+    case "clear": return clearProblem(game, house, action.hex);
     case "warm": return game.meters.temperature >= game.goals.temperature ? "The planet is warm enough" : undefined;
-    case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "No room for more water" : undefined;
+    case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "This basin takes no more water tonight" : undefined;
     case "play": return projectProblem(game, house, projectOf(action.project), action);
   }
 };
@@ -167,7 +148,7 @@ export const check = (game: Game, id: number, action: Action): Verdict => {
   if (problem) return no(problem);
   const cost = costIn(game, house, action);
   if (cost.manpower > house.manpower) return no(`Needs ${cost.manpower} manpower`);
-  const bid = "bid" in action ? Math.max(0, Math.floor(action.bid ?? 0)) : 0;
+  const bid = "bid" in action && action.type !== "fair" ? Math.max(0, Math.floor(action.bid ?? 0)) : 0;
   const total = { ...cost, coins: (cost.coins ?? 0) + bid };
   for (const resource of RESOURCES) if ((total[resource] ?? 0) > house.resources[resource]) return no(`Needs ${total[resource]} ${resource}`);
   const hex = "hex" in action ? action.hex : undefined;
@@ -193,12 +174,13 @@ const pay = (house: House, cost: Cost, sign: 1 | -1): void => {
 const stillUseful = (game: Game, house: House, project: Project): boolean => {
   const full = (meter: Meter): boolean => game.meters[meter] >= game.goals[meter];
   if (Object.entries(project.before ?? {}).some(([meter, limit]) => share(game, meter as Meter) > limit)) return false;
+  if (project.strike && game.day < RULES.schemesFrom) return false;
   if (project.pours && full("oceans")) return false;
   // The big scoring projects come once to each House, so the last days don't repeat themselves.
   if ((project.per || (project.points ?? 0) >= 3) && house.played.some(({ id }) => id === project.id)) return false;
   if (((project.warm && full("temperature")) || (project.green && full("oxygen"))) && !project.points && !(project.production && !game.lastDay)) return false;
   // On the last day only what still turns into points is worth offering.
-  if (game.lastDay && !pointsNow(game, house, project) && (project.strike || !(project.gain?.coins || project.gain?.plants))) return false;
+  if (game.lastDay && uselessNow(game, house, project)) return false;
   if (project.guard && (house.guarded || game.lastDay)) return false;
   if (project.kind !== "module") return true;
   if (house.modules.length >= RULES.moduleSockets || house.modules.includes(project.id) || game.lastDay) return false;
@@ -237,24 +219,9 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
     house.resources.coins += coastBonus(game, house, order.hex);
   }
   if (order.placement === "city") { house.production.coins += RULES.cityProduction; reachChanged(game); }
-  if (order.placement === "forest") game.pending.green.push(house.id);
+  if (order.placement === "city") house.resources.plants += perk(house, "cityPlants");
+  if (order.placement === "forest") { game.pending.green.push(house.id); house.resources.coins += perk(house, "forestPays"); }
   events.push({ type: "placed", house: house.id, hex: order.hex, placement: order.placement, ...(order.project ? { project: order.project } : {}) });
-};
-
-/** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
-export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
-
-/** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
-const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
-  if (project.guard) house.guarded = true;
-  const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
-  if (!project.strike || !target) return;
-  const turned = target.guarded;
-  if (turned) target.guarded = false;
-  const hit = turned ? house : target;
-  hit.struck.coins += project.strike.coins ?? 0;
-  hit.struck.manpower += project.strike.manpower ?? 0;
-  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(turned ? { turned } : {}) });
 };
 
 const applyProject = (game: Game, house: House, project: Project, action: { readonly basin?: number; readonly target?: number }, events: GameEvent[]): void => {
@@ -265,6 +232,8 @@ const applyProject = (game: Game, house: House, project: Project, action: { read
   }
   const points = pointsNow(game, house, project);
   house.projectPoints += points;
+  if (project.kind === "life") house.resources.coins += perk(house, "lifePays");
+  house.resources.plants += perk(house, "pourPlants") * (project.pours ?? 0);
   house.today.projects += 1;
   house.today.steps += (project.warm ?? 0) + (project.pours ?? 0);
   house.played.push({ id: project.id, points });
@@ -295,8 +264,11 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
     }
     place(game, order, events);
   }
+  if (action.type === "fair") bidAtFair(game, house, action.bid);
+  if (action.type === "sabotage") sabotage(game, house, action.target, events);
+  if (action.type === "clear") clearSite(game, house, action.hex);
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
-  if (action.type === "shift") house.resources.coins += RULES.shift.coins;
+  if (action.type === "shift") house.resources.coins += action.pay === "heat" ? RULES.sellHeat.coins : (verdict.cost.manpower / RULES.shift.manpower) * RULES.shift.coins;
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
   if (action.type === "grow") {
     const at = game.hexes[action.hex];
@@ -311,7 +283,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
     events.push({ type: "walled", house: id, hex: action.hex });
   }
   if (action.type === "warm") game.pending.warm.push(id);
-  if (action.type === "pour") game.pending.pours.push({ house: id, basin: action.basin });
+  if (action.type === "pour") { game.pending.pours.push({ house: id, basin: action.basin }); house.resources.plants += perk(house, "pourPlants"); }
   if (action.type === "play") applyProject(game, house, projectOf(action.project), action, events);
   return events;
 };
@@ -333,6 +305,8 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
   for (const order of game.pending.sealed) byHex.set(order.hex, [...(byHex.get(order.hex) ?? []), order]);
   // Ties go to the House with the lower Terraform Rating, then to chance.
   const ranked = shuffle(game, [...byHex.values()]).map((orders) => shuffle(game, orders).sort((a, b) => b.bid - a.bid || houseAt(game, a.house).rating - houseAt(game, b.house).rating));
+  game.wonBids.unshift(...ranked.filter((orders) => orders.length > 1).map((orders) => orders[0]?.bid ?? 0));
+  game.wonBids.splice(6);
   for (const orders of ranked) {
     let winner: SealedOrder | undefined;
     for (const order of orders) {
@@ -350,7 +324,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       pay(house, { ...order.cost, manpower: 0 }, -1);
       house.resources.coins += order.bid;
       if (order.project) house.hand.push(order.project);
-      events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, bid: winner?.bid ?? 0 });
+      events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, placement: order.placement, bid: winner?.bid ?? 0 });
     }
   }
 };
@@ -368,6 +342,8 @@ const flood = (game: Game, basinIndex: number, by: number, events: GameEvent[]):
       for (const resource of RESOURCES) houseAt(game, at.owner).production[resource] -= lost?.[resource] ?? 0;
     }
     events.push({ type: "flooded", hex, basin: basinIndex, owner: at.owner, by, lost: at.piece, refund });
+    // Sunken trees become a reef that keeps scoring for the House that planted them.
+    if (at.piece?.kind === "forest") { at.reef = at.owner; houseAt(game, at.owner).resources.plants += RULES.reefPlants; }
     Object.assign(at, { terrain: "ocean", owner: -1, piece: undefined, bonus: undefined, paid: 0 });
   }
   basin.filled = Math.min(basin.hexes.length, basin.filled + RULES.hexesPerPour);
@@ -403,7 +379,7 @@ const changePlanet = (game: Game, events: GameEvent[]): void => {
 };
 
 const awardMilestones = (game: Game, events: GameEvent[]): void => {
-  for (const milestone of MILESTONES) {
+  for (const milestone of milestonesOf(game)) {
     if (game.milestones[milestone.id]) continue;
     const reached = game.houses.filter((house) => milestone.progress(game, house) >= milestone.target).map((house) => house.id);
     if (reached.length === 0) continue;
@@ -424,11 +400,11 @@ const startDay = (game: Game): void => {
   game.phase = "day";
   game.yesterday = game.dawn;
   game.dawn = game.houses.map((house) => scoreOf(game, house));
-  const charges = CHARGES.filter((charge) => game.day >= charge.from && !(charge.id === "steps" && game.lastDay));
   for (const house of game.houses) {
     house.manpower = Math.max(0, dailyManpower(house) - house.struck.manpower);
     house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0 };
-    house.charge = charges[Math.floor(random(game) * charges.length)]?.id ?? "claims";
+    const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);
+    house.charge = charges[Math.floor(random(game) * charges.length)]?.id ?? "projects";
     if (game.day > 1) { const income = incomeOf(game, house); for (const resource of RESOURCES) house.resources[resource] += income[resource]; }
     house.resources.coins = Math.max(0, house.resources.coins - house.struck.coins);
     house.struck = { coins: 0, manpower: 0 };
@@ -458,6 +434,7 @@ export const endDay = (game: Game): GameEvent[] => {
   changePlanet(game, events);
   awardMilestones(game, events);
   settleCharges(game, events);
+  settleFair(game, events);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };
   // The night the planet comes alive is followed by one last day, so nobody is caught out by the end.
   if (game.lastDay) {

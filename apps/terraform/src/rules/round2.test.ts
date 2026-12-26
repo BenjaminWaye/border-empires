@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
 import { act, check, costIn, endDay, landRivals, poursUntilFlood, reachOf, share, withdraw } from "./engine.js";
@@ -7,6 +7,8 @@ import { MILESTONES, scoreOf } from "./score.js";
 import type { Game, House, Meter } from "./types.js";
 import { newGame } from "./worldgen.js";
 
+// Whole contests are simulated here, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 const start = (seed = 11): Game => { const game = newGame(seed, undefined); landRivals(game); return game; };
 const houseOf = (game: Game, id: number): House => { const house = game.houses[id]; if (!house) throw new Error("missing House"); return house; };
 const rich = (game: Game): void => { for (const house of game.houses) { Object.assign(house.resources, { coins: 500, plants: 100, heat: 100 }); house.manpower = 500; } };

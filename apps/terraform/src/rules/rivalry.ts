@@ -1,0 +1,66 @@
+import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
+import { houseAt } from "./reach.js";
+import type { Cost, Game, GameEvent, House } from "./types.js";
+
+/** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
+export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
+
+/** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
+export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
+  if (project.guard) house.guarded = true;
+  const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
+  if (!project.strike || !target) return;
+  const turned = target.guarded;
+  if (turned) target.guarded = false;
+  const hit = turned ? house : target;
+  hit.struck.coins += project.strike.coins ?? 0;
+  hit.struck.manpower += project.strike.manpower ?? 0;
+  hit.alertUntil = game.day + RULES.alertDays;
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(turned ? { turned } : {}) });
+};
+
+/** Sabotage needs no project, but every time a House does it the next one costs more. */
+export const sabotageCost = (house: House): Cost => ({ manpower: RULES.sabotage.manpower, coins: RULES.sabotage.coins + RULES.sabotage.rise * house.sabotages });
+
+export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
+  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  if (game.lastDay) return "Too late to hurt them";
+  const other = game.houses[target];
+  if (!other || other.id === house.id) return "Choose a rival";
+  return other.alertUntil > game.day ? "That House is on alert" : undefined;
+};
+
+export const sabotage = (game: Game, house: House, target: number, events: GameEvent[]): void => {
+  house.sabotages += 1;
+  scheme(game, house, SABOTAGE, target, events);
+};
+
+export const clearProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  return at?.owner === house.id && at.piece?.kind === "building" ? undefined : "Only your own buildings can be cleared";
+};
+
+/** Takes down one of your buildings, and what it paid each day, so the hex can hold something else. */
+export const clearSite = (game: Game, house: House, hex: number): void => {
+  const at = game.hexes[hex];
+  if (!at?.piece?.project) return;
+  const lost = projectOf(at.piece.project).production;
+  for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] -= lost?.[resource] ?? 0;
+  at.piece = undefined;
+};
+
+/** A new bid replaces the House's old one. */
+export const bidAtFair = (game: Game, house: House, bid: number): void => {
+  house.resources.coins += (game.fair.bids[house.id] ?? 0) - Math.floor(bid);
+  game.fair.bids[house.id] = Math.floor(bid);
+};
+
+/** On the last night the biggest bid takes the World fair's points. Ties go to the lower Terraform Rating. */
+export const settleFair = (game: Game, events: GameEvent[]): void => {
+  if (!game.lastDay) return;
+  const [best] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
+  if (!best) return;
+  game.fair.winner = best.house.id;
+  best.house.projectPoints += RULES.fairPoints;
+  events.push({ type: "fair", house: best.house.id, bid: best.bid });
+};

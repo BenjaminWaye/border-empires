@@ -70,7 +70,7 @@ export const createBorders = (scene: Scene, grid: Grid, terrain: TerrainView): B
       if (reach) ribbons([{ hexes: reach, color: "#ffffff", same: (_, b) => reach.has(b), width: 0.08, inset: 0.02, lift: 0.03 }], 0.8);
       ribbons(every.filter((i) => (owners[i] ?? -1) >= 0).map((i) => ({ hexes: [i], color: colors[owners[i] ?? 0] ?? "#fff", same: (a: number, b: number) => owners[a] === owners[b], width: 0.13, inset: 0.05, lift: 0.035 })), 0.95);
       if (doomed.length) ribbons([{ hexes: doomed, color: "#52c8f5", same: () => false, width: 0.09, inset: 0.32, lift: 0.04 }], 0.9);
-      if (allowed) ribbons([{ hexes: allowed, color: "#fff2c4", same: () => false, width: 0.08, inset: 0.22, lift: 0.045 }], 0.85);
+      if (allowed) ribbons([{ hexes: allowed, color: "#7fe8ff", same: () => false, width: 0.16, inset: 0.2, lift: 0.045 }], 0.85);
       if (selected >= 0) ribbons([{ hexes: [selected], color: "#ffffff", same: () => false, width: 0.16, inset: 0.02, lift: 0.05 }], 1);
     }
   };

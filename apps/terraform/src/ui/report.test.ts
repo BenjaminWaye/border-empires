@@ -17,6 +17,7 @@ describe("morning report", () => {
     const game = newGame(3, undefined);
     landRivals(game);
     for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter];
+    Object.assign(game, { prizes: ["landlord"] });
     const spare = game.hexes.flatMap((hex, i) => (hex.terrain === "land" && hex.owner < 0 && hex.basin < 0 ? [i] : [])).slice(0, 12);
     for (const hex of spare) Object.assign(game.hexes[hex] ?? {}, { owner: 0 });
     endDay(game);

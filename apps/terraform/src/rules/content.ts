@@ -30,8 +30,20 @@ export const RULES = {
   moduleSockets: 6,
   coastCoins: 2,
   hexesPerPour: 2,
-  temperatureGoal: 32,
-  oxygenGoal: 32,
+  temperatureGoal: 29,
+  oxygenGoal: 29,
+  /** Water one basin can take in a night, so a hex that is 3 pours from flooding is safe tonight. */
+  poursPerNight: 2,
+  /** A standing order against one rival; each use makes the next cost more. */
+  sabotage: { manpower: 10, coins: 8, rise: 6, takes: 12 },
+  /** Takes down one of your own buildings. */
+  clear: { manpower: 10 },
+  /** What the biggest bid wins on the last night. */
+  fairPoints: 5,
+  /** No schemes in the first days. */
+  schemesFrom: 4,
+  /** The planet is habitable before every last basin is full. */
+  sparePours: 3,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 18, oxygen: 18, oceans: 9 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
@@ -43,8 +55,12 @@ export const RULES = {
   wall: { manpower: 10, coins: 8 },
   buyout: { manpower: 15, coins: 10 },
   chargeCoins: 6,
+  reefPlants: 4,
+  /** A House hit by a scheme can't be hit again before this many days pass. */
+  alertDays: 2,
   /** Idle crews can hire themselves out. */
   shift: { manpower: 10, coins: 4 },
+  sellHeat: { manpower: 5, heat: 5, coins: 6 },
   lastDay: 20,
   milestonePoints: 5,
   awardPoints: [5, 2]
@@ -54,12 +70,12 @@ export type Trait = { readonly id: string; readonly house: string; readonly titl
 
 export const TRAITS: readonly Trait[] = [
   { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Forests cost 1 fewer plant. Start with 1 plant a day.", color: "#8bd450", perks: { forestPlants: -1 }, start: { plants: 4 }, production: { plants: 1 } },
-  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Pouring water costs 6 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -6 }, start: {}, production: { coins: 5 } },
-  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat. 1 more coin a day.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
+  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Pouring water costs 5 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5 }, start: {}, production: { coins: 5 } },
+  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat. 2 more coins a day.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5, coins: 2 } },
   { id: "builders", house: "House Aurelin", title: "City founders", text: "Cities cost 8 fewer coins. 3 more coins a day.", color: "#ffd166", perks: { cityCoins: -8 }, start: {}, production: { coins: 3 } },
   { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Projects cost 2 fewer coins. 2 more coins a day.", color: "#c792ff", perks: { projectCoins: -2 }, start: {}, production: { coins: 2 } },
   { id: "drovers", house: "House Orrick", title: "Work crews", text: "10 more manpower every day. 2 more coins a day.", color: "#ff5d8f", perks: { manpower: 10 }, start: {}, production: { coins: 2 } },
-  { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 3 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 3 } },
+  { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 4 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 4 } },
   { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claiming a hex costs 3 less manpower. Start with 4 more coins, and 3 more a day.", color: "#a9b4c6", perks: { claimManpower: -3 }, start: { coins: 4 }, production: { coins: 3 } }
 ];
 
@@ -157,10 +173,17 @@ export const PROJECTS: readonly Project[] = [
   { id: "habitat-press", name: "Habitat press", kind: "module", model: "trade", coins: 12, manpower: 10, perks: { cityCoins: -6 }, text: "Cities cost 6 fewer coins." },
   { id: "survey-mast", name: "Survey mast", kind: "module", model: "radar", coins: 8, manpower: 10, perks: { reach: 1 }, text: "Your lander reaches 1 hex further." },
   { id: "patent-core", name: "Patent core", kind: "module", model: "crystal-lattices", coins: 10, manpower: 10, perks: { projectCoins: -2 }, text: "Projects cost 2 fewer coins." },
+  { id: "nursery", name: "Drone nursery", kind: "module", model: "terrain-engineering", coins: 12, manpower: 10, perks: { forestPays: 4 }, text: "Every forest you plant pays 4 coins." },
+  { id: "rain-seeder", name: "Rain seeder", kind: "module", model: "navigation", coins: 10, manpower: 10, perks: { pourPlants: 3 }, text: "Every pour you order gives 3 plants." },
+  { id: "field-station", name: "Field station", kind: "module", model: "radar", coins: 10, manpower: 10, perks: { lifePays: 6 }, text: "Every life project you play pays 6 coins." },
+  { id: "garden-charter", name: "Garden charter", kind: "module", model: "trade", coins: 9, manpower: 10, perks: { cityPlants: 8 }, text: "Every city you found gives 8 plants." },
   { id: "tide-works", name: "Tide works", kind: "module", model: "harborcraft", coins: 8, manpower: 10, perks: { coastCoins: 1 }, production: { coins: 1 }, text: "Building by the ocean pays 1 more per ocean hex. 1 coin a day." }
 ];
 
-const PROJECTS_BY_ID = new Map(PROJECTS.map((project) => [project.id, project]));
+/** Never drawn as a card: any House can order it, for a price that rises. */
+export const SABOTAGE: Project = { id: "sabotage", name: "Sabotage", kind: "event", coins: RULES.sabotage.coins, manpower: RULES.sabotage.manpower, strike: { coins: RULES.sabotage.takes }, text: "A rival of your choice loses coins tomorrow." };
+
+const PROJECTS_BY_ID = new Map([...PROJECTS, SABOTAGE].map((project) => [project.id, project]));
 export const projectOf = (id: string): Project => {
   const project = PROJECTS_BY_ID.get(id);
   if (!project) throw new Error(`Unknown project ${id}`);

@@ -1,9 +1,9 @@
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
 import { basinRoom, check, costOf, incomeOf, roomAt, share } from "../rules/engine.js";
-import { AWARDS, awardPoints, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
+import { awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
-import { costChips, count, h, sheet } from "./dom.js";
+import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { ordinal } from "./report.js";
 
@@ -16,12 +16,13 @@ export type PanelDeps = {
   readonly lookAt: (hex: number) => void;
 };
 
-const KINDS: Record<Project["kind"], string> = { event: "Event", building: "Building", life: "Life", module: "Lander upgrade" };
 const METERS: Record<Meter, string> = { temperature: "warmth", oxygen: "oxygen", oceans: "oceans" };
 const needText = (project: Project): string => [
   ...Object.entries(project.needs ?? {}).map(([meter, value]) => `Needs ${METERS[meter as Meter]} at ${Math.round(value * 100)}%.`),
   ...Object.entries(project.before ?? {}).map(([meter, value]) => `Only until ${METERS[meter as Meter]} reaches ${Math.round(value * 100)}%.`)
 ].join(" ");
+
+const emblemOf = (project: Project): IconName => (project.strike ? "scheme" : project.guard ? "shield" : project.kind === "module" ? "gear" : project.kind === "building" ? "works" : project.pours ? "drop" : project.warm ? "heat" : project.kind === "life" || project.green || project.gain?.plants ? "plants" : project.gain?.coins ? "coins" : "star");
 
 export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
@@ -37,18 +38,34 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
     const blocked = !room ? "No free hex in reach" : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
     const keep = check(game, 0, { type: "keep", project: id });
     const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
-    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points`))) : undefined;
-    return h("div", { class: "card" },
-      h("div", { class: "row" }, h("div", {}, h("h3", {}, project.name), h("small", {}, KINDS[project.kind])), costChips(costOf(house, action))),
-      h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${pointsNow(game, house, project)} now.`) : undefined, needs ? ` ${needs}` : undefined),
+    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points`))) : undefined;
+    const now = pointsNow(game, house, project);
+    const suits = !blocked && ((project.per !== undefined && now >= project.per.most * 0.6) || (house.charge === "projects" && house.today.projects < 2));
+    return h("div", { class: "card project" },
+      h("div", { class: `art ${project.kind}` }, icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
+      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per ? "Suits you" : "Goal")), h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
       targets,
       h("div", { class: "pair" },
         h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Choose a hex" : project.pours ? "Choose a basin" : project.kind === "module" ? "Fit to the lander" : "Play now")),
         !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, `Save, ${RULES.keepCoins} coins`)));
   };
+  const fair = (): HTMLElement => {
+    const held = game.fair.bids[0] ?? 0;
+    const most = house.resources.coins + held;
+    let bid = held || Math.ceil(most / 2);
+    const shown = h("output", {}, count(bid, "coin"));
+    const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
+    const rich = game.houses.slice(1).sort((a, b) => b.resources.coins - a.resources.coins).slice(0, 3).map((other) => `${other.name.replace("House ", "")} ${other.resources.coins}`);
+    return h("div", { class: "card" }, h("h3", {}, `World fair: ${RULES.fairPoints} points`), h("p", {}, `Tonight's biggest sealed bid wins. Most coins this morning: ${rich.join(", ")}, though they will spend some first.${held ? ` You have bid ${held}.` : ""}`),
+      h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
+      h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
+  };
   return sheet("Projects", `Play one now, or save it for a later day. ${house.modules.length} of ${RULES.moduleSockets} upgrades fitted.`, close,
+    game.lastDay && fair(),
     h("p", {}, "Buildings, wildlife and lander upgrades all come from projects."),
     h("button", { class: "act", disabled: !check(game, 0, { type: "shift" }).ok, onclick: () => order({ type: "shift" }) }, h("h3", {}, "Hire out idle crews"), h("small", {}, `Swap ${RULES.shift.manpower} manpower for ${RULES.shift.coins} coins.`), costChips(costOf(house, { type: "shift" }))),
+    house.manpower >= RULES.shift.manpower * 2 && h("button", { class: "act", onclick: () => order({ type: "shift", pay: "all" }) }, h("h3", {}, "Hire out everyone left"), h("small", {}, `Gives ${Math.floor(house.manpower / RULES.shift.manpower) * RULES.shift.coins} coins and ends your building today.`), costChips(costOf(house, { type: "shift", pay: "all" }))),
+    house.resources.heat >= RULES.sellHeat.heat && h("button", { class: "act", disabled: !check(game, 0, { type: "shift", pay: "heat" }).ok, onclick: () => order({ type: "shift", pay: "heat" }) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, { type: "shift", pay: "heat" }))),
     house.hand.length > 0 && h("h3", {}, "Saved"),
     h("div", { class: "list" }, ...house.hand.map((id) => card(id, true))),
     h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
@@ -100,46 +117,53 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
     h("h3", {}, "Pour water into a basin"), h("div", { class: "list" }, ...basins));
 };
 
+const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
+  const me = game.houses[0];
+  const verdict = check(game, 0, { type: "sabotage", target });
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `They lose ${RULES.sabotage.takes} coins tomorrow. Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costOf(me, { type: "sabotage", target })));
+};
+
 /** Everything about one House's score and income, open to all. */
-const houseCard = (game: Game, id: number): HTMLElement => {
+const houseCard = (game: Game, id: number, order?: (action: Action) => void): HTMLElement => {
   const house = game.houses[id];
   if (!house) return h("div", {});
   const income = incomeOf(game, house);
   const cards = house.played.filter(({ points }) => points > 0).map(({ id: card, points }) => `${projectOf(card).name} (+${points})`);
   const goals = house.projectPoints - house.played.reduce((sum, { points }) => sum + points, 0);
-  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${RULES.milestonePoints})`), ...AWARDS.map((award) => ({ award, points: awardPoints(game, house, award) })).filter(({ points }) => points > 0).map(({ award, points }) => `${award.text} (+${points})`)];
+  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${RULES.milestonePoints})`), ...awardsOf(game).map((award) => ({ award, points: awardPoints(game, house, award) })).filter(({ points }) => points > 0).map(({ award, points }) => `${award.text} (+${points})`)];
   return h("div", { class: "card" },
     h("div", { class: "who" }, portrait(house.traitId), h("div", {}, h("h3", {}, id === 0 ? "You" : `${leaderOf(house.traitId)}, ${house.name}`), h("small", {}, traitOf(house.traitId).text))),
-    h("p", {}, `Earns ${income.coins} coins, ${income.plants} plants and ${income.heat} heat a day. Holds ${house.resources.coins} coins.`),
+    h("p", {}, `Earns ${count(income.coins, "coin")}, ${count(income.plants, "plant")} and ${income.heat} heat a day. Holds ${house.resources.coins} coins and ${house.hand.length ? count(house.hand.length, "saved project") : "no saved projects"}.`),
     h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals (+${goals})`] : [])].join(", ") || "none yet"}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
-    house.modules.length > 0 && h("p", {}, `Modules: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`));
+    house.modules.length > 0 && h("p", {}, `Modules: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
+    id > 0 && order && sabotageRow(game, id, order));
 };
 
-export const scoreTable = (game: Game): HTMLElement => {
+export const scoreTable = (game: Game, order?: (action: Action) => void): HTMLElement => {
   const detail = h("div", {});
-  return h("div", { class: "list" }, table(game, (id) => { detail.replaceChildren(houseCard(game, id)); detail.scrollIntoView({ block: "nearest" }); }), detail);
+  return h("div", { class: "list" }, table(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail);
 };
 const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", { class: "scroll" }, h("table", {},
   h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Prizes"].map((name) => h("th", {}, name)))),
   h("tbody", {}, ...standings(game).map(({ house, score }) => h("tr", { class: house.id === 0 ? "me" : "" },
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
-    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.milestones + (game.lastDay ? score.awards : 0)].map((n) => h("td", {}, String(n))))))));
+    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.milestones + score.awards].map((n) => h("td", {}, String(n))))))));
 
-export const scoresPanel = ({ game, close }: PanelDeps): HTMLElement => {
+export const scoresPanel = ({ game, close, order }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
   if (!me) return h("div", {});
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "");
-  return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close, scoreTable(game), h("small", {}, "Tap a House to see everything it has. Planet is the Terraform Rating. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards."),
+  return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close, scoreTable(game, order), h("small", {}, "Tap a House to see everything it has, or to sabotage it. Planet is the Terraform Rating. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards."),
     h("h3", {}, `Milestones: ${RULES.milestonePoints} points to the first House there`),
-    h("div", { class: "list" }, ...MILESTONES.map((milestone) => {
+    h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     })),
-    h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardPoints[1]} for second. ${game.lastDay ? "In the totals now." : "Added on the last day."}`),
-    h("div", { class: "list" }, ...AWARDS.map((award) => {
+    h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardPoints[1]} for second. They move when someone passes you.`),
+    h("div", { class: "list" }, ...awardsOf(game).map((award) => {
       const best = [...game.houses].sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, best && award.progress(game, best) > 0 ? `${best.id === 0 ? "You lead" : `${best.name} leads`} with ${award.progress(game, best)}. You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.` : "Nobody yet")));
     })));

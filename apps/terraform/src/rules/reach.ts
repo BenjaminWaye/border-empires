@@ -1,0 +1,46 @@
+import { projectOf, RULES, traitOf } from "./content.js";
+import { distance, within } from "./hex.js";
+import type { Game, House, Meter, Perks } from "./types.js";
+
+export const houseAt = (game: Game, id: number): House => {
+  const house = game.houses[id];
+  if (!house) throw new Error(`No House ${id}`);
+  return house;
+};
+
+export const perk = (house: House, key: keyof Perks): number =>
+  (traitOf(house.traitId).perks[key] ?? 0) + house.modules.reduce((sum, id) => sum + (projectOf(id).perks?.[key] ?? 0), 0);
+
+export const dailyManpower = (house: House): number => RULES.dailyManpower + perk(house, "manpower");
+export const share = (game: Game, meter: Meter): number => Math.min(1, game.meters[meter] / game.goals[meter]);
+
+// Reach per House, dropped whenever a city, a module or the AFC changes it.
+const reachCache = new WeakMap<Game, Map<number, ReadonlySet<number>>>();
+export const reachChanged = (game: Game): void => { reachCache.delete(game); };
+
+/** The hexes touching a lander are home ground: no rival can build there, unless their own lander touches it too. */
+const isHomeOfRival = (game: Game, house: House, hex: number): boolean =>
+  distance(game.grid, house.afc, hex) > 1 && game.houses.some((other) => other.id !== house.id && other.afc >= 0 && distance(game.grid, other.afc, hex) === 1);
+
+const computeReach = (game: Game, id: number): ReadonlySet<number> => {
+  const reach = new Set<number>();
+  const house = houseAt(game, id);
+  if (house.afc < 0) return reach;
+  for (const h of within(game.grid, house.afc, RULES.reach + perk(house, "reach"))) reach.add(h);
+  game.hexes.forEach((hex, i) => { if (hex.owner === id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
+  for (const hex of reach) if (isHomeOfRival(game, house, hex)) reach.delete(hex);
+  return reach;
+};
+
+/** Every hex a House's AFC and cities let it claim and build on. */
+export const reachOf = (game: Game, id: number): ReadonlySet<number> => {
+  let cached = reachCache.get(game);
+  if (!cached) reachCache.set(game, (cached = new Map()));
+  let reach = cached.get(id);
+  if (!reach) cached.set(id, (reach = computeReach(game, id)));
+  return reach;
+};
+
+/** The other Houses that could also build on this unowned hex today. */
+export const rivalsReaching = (game: Game, id: number, hex: number): number[] =>
+  game.hexes[hex]?.owner === -1 ? game.houses.filter((other) => other.id !== id && reachOf(game, other.id).has(hex)).map((other) => other.id) : [];

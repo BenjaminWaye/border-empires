@@ -11,17 +11,15 @@ export type CameraRig = {
   readonly zoom: () => number;
   /** Glides to a point; `zoom` keeps the current distance when omitted. */
   readonly flyTo: (x: number, z: number, zoom?: number) => void;
+  /** Where the view is heading, and how many times the player has moved it. */
+  readonly view: () => { readonly x: number; readonly z: number; readonly zoom: number; readonly moves: number };
   readonly jumpTo: (x: number, z: number, zoom: number) => void;
   readonly update: (dt: number, nowMs: number) => void;
   readonly resize: (width: number, height: number) => void;
   /** Leaves this much of the screen's bottom clear of the point looked at. */
-  /** Goes back to where the map was before `reveal`, unless the player has moved it since. */
-  readonly restore: () => void;
   readonly setCovered: (pixels: number) => void;
   /** Moves the view sideways a little, for a slow tour. */
   readonly nudge: (dx: number) => void;
-  /** Pans only as far as needed to keep a point between two screen heights. */
-  readonly reveal: (x: number, z: number, top: number, bottom: number) => void;
   readonly shake: (strength: number) => void;
 };
 
@@ -39,8 +37,8 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
   const ground = new Plane(new Vector3(0, 1, 0), -0.25);
   const pointers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
-  let hidden: number | undefined;
   let pinch = 0;
+  let moves = 0;
 
   const groundAt = (x: number, y: number): Vector3 | null => {
     const box = canvas.getBoundingClientRect();
@@ -63,7 +61,7 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
       travelled += Math.hypot(event.clientX - last.x, event.clientY - last.y);
       const from = groundAt(last.x, last.y);
       const to = groundAt(event.clientX, event.clientY);
-      if (from && to && travelled > TAP_SLOP) { hidden = undefined; goal.x += from.x - to.x; goal.z += from.z - to.z; keepInside(); target.copy(goal); }
+      if (from && to && travelled > TAP_SLOP) { goal.x += from.x - to.x; goal.z += from.z - to.z; keepInside(); target.copy(goal); moves += 1; }
     }
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size === 2) {
@@ -71,7 +69,7 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
       const [a, b] = [...pointers.values()];
       if (!a || !b) return;
       const spread = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch > 0 && spread > 0) { setZoom(distanceGoal * (pinch / spread)); distance = distanceGoal; }
+      if (pinch > 0 && spread > 0) { setZoom(distanceGoal * (pinch / spread)); distance = distanceGoal; moves += 1; }
       pinch = spread;
     }
   });
@@ -82,7 +80,7 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
-  canvas.addEventListener("wheel", (event) => { event.preventDefault(); setZoom(distanceGoal * Math.exp(event.deltaY * 0.0012)); }, { passive: false });
+  canvas.addEventListener("wheel", (event) => { event.preventDefault(); moves += 1; setZoom(distanceGoal * Math.exp(event.deltaY * 0.0012)); }, { passive: false });
   addEventListener("keydown", (event) => {
     if (event.target instanceof HTMLElement && event.target.closest("button, input, select, dialog")) return;
     const step = distance * 0.09;
@@ -97,12 +95,12 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
     target,
     zoom: () => distance,
     flyTo: (x, z, zoom) => {
-      hidden = undefined;
       // Take the short way round the planet.
       goal.set(target.x + (x - target.x) - Math.round((x - target.x) / width) * width, 0, z);
       keepInside();
       if (zoom !== undefined) setZoom(zoom);
     },
+    view: () => ({ x: goal.x, z: goal.z, zoom: distanceGoal, moves }),
     jumpTo: (x, z, zoom) => { goal.set(x, 0, z); keepInside(); target.copy(goal); setZoom(zoom); distance = distanceGoal; },
     update: (dt, nowMs) => {
       const step = 1 - Math.exp(-dt * 5);
@@ -121,21 +119,6 @@ export const createCamera = (canvas: HTMLCanvasElement, width: number, depth: nu
     },
     resize: (w, h) => { screen = { width: w, height: h }; camera.aspect = w / h; camera.fov = w < h ? 46 : 38; camera.updateProjectionMatrix(); },
     nudge: (dx) => { goal.x += dx; target.x += dx; },
-    reveal: (x, z, top, bottom) => {
-      const near = target.x + (x - target.x) - Math.round((x - target.x) / width) * width;
-      const point = new Vector3(near, 0.25, z).project(camera);
-      const at = ((1 - point.y) / 2) * screen.height;
-      const want = Math.max(top, Math.min(bottom, at));
-      if (Math.abs(point.x) > 0.92) goal.x = near;
-      if (want === at) return;
-      const from = groundAt(canvas.getBoundingClientRect().left + screen.width / 2, canvas.getBoundingClientRect().top + at);
-      const to = groundAt(canvas.getBoundingClientRect().left + screen.width / 2, canvas.getBoundingClientRect().top + want);
-      if (!from || !to) return;
-      hidden ??= goal.z;
-      goal.z += from.z - to.z;
-      keepInside();
-    },
-    restore: () => { if (hidden !== undefined) goal.z = hidden; hidden = undefined; },
     setCovered: (pixels) => { coveredGoal = pixels; },
     shake: (strength) => { tremor = Math.max(tremor, strength); }
   };

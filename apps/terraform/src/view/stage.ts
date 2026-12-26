@@ -256,6 +256,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         elders: where((hex) => hex.piece?.kind === "forest" && elder.has(hex.owner)),
         herds: where((hex, i) => open(hex) && (graze.has(hex.owner) || (climate.oxygen >= 0.45 && hash(i, 31) < climate.oxygen * 0.45))),
         flowers: where((hex) => open(hex) && bloom.has(hex.owner)),
+        reefs: where((hex) => hex.reef !== undefined && hex.terrain === "ocean"),
         fish: [...new Set([...fish].flatMap((owner) => [...seas].sort((a, b) => from(owner, a) - from(owner, b)).slice(0, 5)))]
       });
       shownAfcs = afcs;

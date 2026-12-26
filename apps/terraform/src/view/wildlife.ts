@@ -5,12 +5,13 @@ import { centreOf, hash, HEX } from "./layout.js";
 import type { TerrainView } from "./terrain.js";
 
 /** Hexes where each kind of life shows. */
-export type Habitat = { readonly birds: readonly number[]; readonly songbirds: readonly number[]; readonly elders: readonly number[]; readonly herds: readonly number[]; readonly flowers: readonly number[]; readonly fish: readonly number[] };
+export type Habitat = { readonly birds: readonly number[]; readonly songbirds: readonly number[]; readonly elders: readonly number[]; readonly herds: readonly number[]; readonly flowers: readonly number[]; readonly fish: readonly number[]; readonly reefs: readonly number[] };
 export type WildlifeView = { readonly set: (next: Habitat) => void; readonly update: (nowMs: number) => void };
 
 const SONG = ["#ff6b5e", "#ffd24a", "#5ec8ff", "#ff9ad5"].map((color) => new Color(color));
 const PALE = new Color("#fbf4e2");
 const BLOOMS = ["#ffd24a", "#ff7fb0", "#ffffff", "#b58cff"].map((color) => new Color(color));
+const REEF = ["#ff8a6b", "#ff6fa3", "#ffc65c", "#b58cff"].map((color) => new Color(color));
 const FLOWERS_EACH = 46;
 const LEAP_S = 1.5;
 
@@ -62,7 +63,8 @@ export const createWildlife = (scene: Scene, grid: Grid, terrain: TerrainView): 
   const elders = pool(elderTree(), new MeshLambertMaterial({ vertexColors: true }), 60, true);
   const flowers = pool(new IcosahedronGeometry(0.045, 0), new MeshLambertMaterial({ emissive: "#3a3030" }), 1800);
   const fish = pool(fishBody(), new MeshLambertMaterial({ color: "#c7d8e2", emissive: "#23313a" }), 80, true);
-  let life: Habitat = { birds: [], songbirds: [], elders: [], herds: [], flowers: [], fish: [] };
+  const coral = pool(mergeGeometries([new ConeGeometry(0.09, 0.34, 5).toNonIndexed(), new IcosahedronGeometry(0.1, 0).translate(0.13, -0.04, 0.05), new ConeGeometry(0.05, 0.26, 4).translate(-0.1, 0, 0.07).toNonIndexed()]), new MeshLambertMaterial({ emissive: "#5a2a30" }), 600);
+  let life: Habitat = { birds: [], songbirds: [], elders: [], herds: [], flowers: [], fish: [], reefs: [] };
   const matrix = new Matrix4();
   const at = new Vector3();
   const size = new Vector3();
@@ -110,6 +112,7 @@ export const createWildlife = (scene: Scene, grid: Grid, terrain: TerrainView): 
   const plant = (): void => {
     elders.count = 0;
     flowers.count = 0;
+    coral.count = 0;
     for (const hex of life.elders) {
       const c = centreOf(grid, hex);
       const x = c.x + (hash(hex, 21) - 0.5) * 0.7;
@@ -126,7 +129,15 @@ export const createWildlife = (scene: Scene, grid: Grid, terrain: TerrainView): 
       at.set(x, terrain.heightAt(x, z, hex) + 0.05, z);
       if (place(flowers, size.setScalar(0.8 + hash(hex * 50 + i, 28) * 0.7))) flowers.setColorAt(flowers.count - 1, BLOOMS[(hex + Math.floor(i / 8)) % BLOOMS.length] ?? PALE);
     }
-    for (const mesh of [elders, flowers]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+    for (const hex of life.reefs) for (let i = 0; i < 16; i += 1) {
+      const c = centreOf(grid, hex);
+      const a = i * 2.4 + hash(hex) * 6;
+      const r = Math.sqrt((i + 0.5) / 16) * HEX * 0.72;
+      at.set(c.x + Math.cos(a) * r, -0.16 + hash(hex * 20 + i, 29) * 0.08, c.z + Math.sin(a) * r);
+      turn.setFromAxisAngle(up, a);
+      if (place(coral, size.setScalar(1 + hash(hex * 20 + i, 30) * 0.7))) coral.setColorAt(coral.count - 1, REEF[i % REEF.length] ?? PALE);
+    }
+    for (const mesh of [elders, flowers, coral]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
   };
   let plantUntil = 0;
   return {

@@ -111,7 +111,19 @@ td .open{background:none;border:0;padding:0;min-height:32px;text-align:left;text
 @keyframes fall{to{transform:translate(20px,105vh) rotate(var(--spin));opacity:.2}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
 .say.title{font-size:34px;font-weight:700;line-height:1.1;background:none;text-shadow:0 2px 18px #000c,0 1px 3px #000a}
-.undo{justify-self:end;padding-inline:18px}
+.tools{display:flex;justify-content:space-between;gap:8px;width:100%}.tools button{padding-inline:16px;font-size:15px}.tools [aria-pressed=true]{border-color:var(--ice)}
 select{font:inherit;color:var(--ink);background:#2b1611;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
 .finish .how{grid-column:2/-1;font-size:13px}.finish .last{font-size:13px}
 summary{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.tip{background:var(--raised);border-left:4px solid var(--ice);border-radius:0 10px 10px 0;padding:8px 12px}
+.project{grid-template-columns:60px minmax(0,1fr);gap:8px 12px;padding:10px 12px}
+.project>.pair,.project>select{grid-column:1/-1}
+.project p{font-size:15px;line-height:1.3;margin:2px 0 4px}
+.art{position:relative;height:76px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(160deg,#8b5a3c,#3d2118)}
+.art .i{width:34px;height:34px}
+.art.building{background:linear-gradient(160deg,#a86a35,#47291a)}.art.life{background:linear-gradient(160deg,#5d8a35,#22391a)}.art.module{background:linear-gradient(160deg,#5a7590,#212f3f)}.art.event{background:linear-gradient(160deg,#8a4a68,#381c2c)}
+.art b{position:absolute;right:-6px;top:-6px;background:var(--ice);color:#12262f;border-radius:10px;padding:1px 7px;font-size:14px}
+.suits{font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:9px;background:var(--leaf);color:#15250a;vertical-align:2px}
+.aims{display:flex;flex-wrap:wrap;gap:6px}.race{min-height:0;border:0;text-align:left;font-weight:400;border-radius:10px}
+.sheet>.main:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 13px var(--ground)}
+.locked{font-size:15px;color:var(--soft);grid-column:1/-1}

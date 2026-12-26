@@ -69,7 +69,15 @@ export const siteScore = (game: Game, hex: number): number =>
     return score + near * (at.basin >= 0 ? 0.45 : 1) + (at.bonus ? 0.8 : 0);
   }, 0);
 
-export type Setup = { readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
+export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
+
+const MILESTONE_POOL = ["founder", "forester", "machinist", "harbourmaster", "patron", "warden"];
+const AWARD_POOL = ["landlord", "shoreline", "woodland", "industrialist", "mayor", "keeper"];
+/** Every planet offers World shaper and three more milestones, and four of the six awards. */
+const drawPrizes = (seed: number): string[] => {
+  const holder = { rng: (seed ^ 0x5bd1e995) | 0 };
+  return ["shaper", ...shuffle(holder, MILESTONE_POOL).slice(0, 3), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
+};
 
 export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
   const holder = { rng: seed | 0 };
@@ -104,6 +112,8 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     played: [],
     charge: "",
     today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0 },
+    alertUntil: 0,
+    sabotages: 0,
     guarded: false,
     struck: { coins: 0, manpower: 0 }
   }));
@@ -116,15 +126,18 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     basins,
     houses,
     meters: { temperature: 0, oxygen: 0, oceans: 0 },
-    goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) },
+    goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) - RULES.sparePours },
     pending: { warm: [], green: [], pours: [], sealed: [] },
     milestones: {},
     deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id)),
     lastDay: false,
     dawn: [],
     yesterday: [],
-    kind: { daily: setup.daily === true, ruthless: setup.ruthless === true, short: setup.short === true },
+    wonBids: [],
+    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true },
     seed,
+    prizes: drawPrizes(seed),
+    fair: { bids: {} },
     metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
   };
 };

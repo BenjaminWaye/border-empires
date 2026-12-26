@@ -1,9 +1,12 @@
-import { TRAITS, traitOf } from "../rules/content.js";
+import { RULES, TRAITS, traitOf } from "../rules/content.js";
 import { placeOf, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
+import { lessonOf } from "./coach.js";
 import { count, h } from "./dom.js";
 import { portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
+import { readRecords } from "../records.js";
+import { justOpened } from "./start.js";
 import { gainOf, ordinal } from "./report.js";
 
 const REVEAL_MS = 750;
@@ -33,13 +36,17 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
   const box = h("section", { class: "sheet finale", label: "Final result" }, title, h("div", { class: "finishes" }, ...rows.map((entry) => entry.row)), rest);
   const finish = (): void => {
     const runner = table[1];
-    title.textContent = place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You came ${ordinal(place)}`;
+    const joined = justOpened(readRecords().played);
+    title.textContent = place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
-    rest.replaceChildren(
+    rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
+      game.fair.winner !== undefined && h("p", {}, `${game.fair.winner === 0 ? "You" : game.houses[game.fair.winner]?.name} won the World fair with a bid of ${count(game.fair.bids[game.fair.winner] ?? 0, "coin")}: ${RULES.fairPoints} points.`),
+      lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
+      joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
-      h("details", {}, h("summary", {}, "Where the points came from"), scoreTable(game)));
+      h("details", {}, h("summary", {}, "Where the points came from"), scoreTable(game))].filter((node) => node instanceof Node));
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };

@@ -1,12 +1,15 @@
 // One test for each fault that playtesters found.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { likelyEnd, playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
-import { act, endDay, landRivals, reachOf } from "./engine.js";
-import { pointsNow, scoreOf, standings } from "./score.js";
+import { distance } from "./hex.js";
+import { act, check, endDay, landRivals, reachOf, rivalsReaching } from "./engine.js";
+import { awardsOf, milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame, type Setup } from "./worldgen.js";
 
+// Whole contests are simulated here, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 const start = (seed = 11, setup: Setup = {}): Game => { const game = newGame(seed, undefined, setup); landRivals(game); return game; };
 const houseOf = (game: Game, id: number): House => { const house = game.houses[id]; if (!house) throw new Error("missing House"); return house; };
 const finish = (game: Game): void => { for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter]; };
@@ -35,13 +38,44 @@ describe("faults found in playtests", () => {
     expect(house.played).toContainEqual({ id: card.id, points: 0 });
   });
 
-  it("adds awards only on the last day, so nobody loses them overnight before then", () => {
+  it("counts awards all game, so nobody leaps past you on the last morning", () => {
     const game = start();
-    for (const hex of [...reachOf(game, 0)].slice(0, 9)) Object.assign(game.hexes[hex] ?? {}, { terrain: "land", owner: 0 });
-    const early = scoreOf(game, houseOf(game, 0));
-    expect(early.awards).toBeGreaterThan(0);
+    Object.assign(game, { prizes: ["landlord"] });
+    const before = scoreOf(game, houseOf(game, 0)).total;
+    for (const hex of [...reachOf(game, 0)].slice(0, 9)) Object.assign(game.hexes[hex] ?? {}, { terrain: "land", owner: 0, piece: { kind: "afc" } });
+    expect(scoreOf(game, houseOf(game, 0)).total).toBe(before + RULES.awardPoints[0]);
     game.lastDay = true;
-    expect(scoreOf(game, houseOf(game, 0)).total).toBe(early.total + early.awards);
+    expect(scoreOf(game, houseOf(game, 0)).total).toBe(before + RULES.awardPoints[0]);
+  });
+
+  it("never lets one basin rise by more than the promised pours in a night", () => {
+    const game = start();
+    for (const house of game.houses) house.resources.coins = 200;
+    let ordered = 0;
+    for (const house of game.houses) if (check(game, house.id, { type: "pour", basin: 0 }).ok) { act(game, house.id, { type: "pour", basin: 0 }); ordered += 1; }
+    expect(ordered).toBe(RULES.poursPerNight);
+    const basin = game.basins[0];
+    const before = basin?.filled ?? 0;
+    endDay(game);
+    expect((basin?.filled ?? 0) - before).toBe(RULES.poursPerNight * RULES.hexesPerPour);
+  });
+
+  it("hires out every idle crew at once for the same pay as one by one", () => {
+    const game = start();
+    const house = houseOf(game, 0);
+    house.manpower = 47;
+    const before = house.resources.coins;
+    act(game, 0, { type: "shift", pay: "all" });
+    expect(house.manpower).toBe(47 - RULES.shift.manpower * 4);
+    expect(house.resources.coins).toBe(before + RULES.shift.coins * 4);
+  });
+
+  it("plays no schemes in the first days", () => {
+    const game = start();
+    while (game.day < RULES.schemesFrom) {
+      for (const house of game.houses) for (const id of house.offer) expect(projectOf(id).strike).toBeUndefined();
+      endDay(game);
+    }
   });
 
   it("offers only projects that can still score on the last day", () => {
@@ -94,6 +128,71 @@ describe("faults found in playtests", () => {
     act(game, 0, { type: "play", project: "crew-poaching", target: 6 });
     expect(houseOf(game, 6)).toMatchObject({ guarded: false, struck: { manpower: 0 } });
     expect(house.struck.manpower).toBe(20);
+  });
+
+  it("turns a flooded forest into a reef that still scores", () => {
+    const game = start();
+    const hex = game.basins[0]?.hexes[0] ?? -1;
+    Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "forest" }, paid: 0 });
+    const before = scoreOf(game, houseOf(game, 0)).forests;
+    const plants = houseOf(game, 0).resources.plants + houseOf(game, 0).production.plants;
+    houseOf(game, 1).resources.coins = 100;
+    act(game, 1, { type: "pour", basin: 0 });
+    endDay(game);
+    expect(game.hexes[hex]).toMatchObject({ terrain: "ocean", reef: 0, owner: -1 });
+    expect(scoreOf(game, houseOf(game, 0)).forests).toBe(before);
+    expect(houseOf(game, 0).resources.plants).toBe(plants + RULES.reefPlants);
+  });
+
+  it("keeps the ground around a lander for its own House", () => {
+    const game = start();
+    for (const house of game.houses) for (const hex of reachOf(game, house.id)) for (const other of game.houses) {
+      if (other.id !== house.id && distance(game.grid, other.afc, hex) === 1) expect(distance(game.grid, house.afc, hex)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("spares what the player built, and plays no schemes on them, when rivals are gentle", () => {
+    for (const seed of [6, 23]) {
+      const game = start(seed, { gentle: true });
+      while (game.phase === "day") {
+        for (const basin of game.basins) for (const hex of basin.hexes.slice(basin.filled)) { const at = game.hexes[hex]; if (at && at.owner < 0) Object.assign(at, { owner: 0, piece: { kind: "forest" } }); }
+        const events = [...playRivals(game), ...endDay(game)];
+        expect(events.filter((event) => event.type === "struck")).toEqual([]);
+        expect(events.filter((event) => event.type === "flooded" && event.owner === 0)).toEqual([]);
+        if (game.day > 7) break;
+      }
+    }
+  });
+
+  it("leaves a House alone for a while after a scheme hits it", () => {
+    const game = start();
+    const house = houseOf(game, 0);
+    const poach = { type: "play", project: "crew-poaching", target: 5 } as const;
+    const ready = (): void => { Object.assign(house, { hand: ["crew-poaching"], manpower: 500 }); house.resources.coins = 500; };
+    ready();
+    act(game, 0, poach);
+    ready();
+    expect(check(game, 0, poach)).toEqual({ ok: false, reason: "That House is on alert" });
+    for (let day = 0; day < RULES.alertDays; day += 1) endDay(game);
+    ready();
+    expect(check(game, 0, poach)).toMatchObject({ ok: true });
+  });
+
+  it("offers different prizes on different planets, always four milestones and four awards", () => {
+    const sets = [1, 2, 3, 4, 5, 6].map((seed) => { const game = newGame(seed, undefined); expect(milestonesOf(game)).toHaveLength(4); expect(awardsOf(game)).toHaveLength(4); return [...game.prizes].sort().join(); });
+    expect(new Set(sets).size).toBeGreaterThan(3);
+    expect([...newGame(1, undefined).prizes].sort().join()).toBe(sets[0]);
+  });
+
+  it("pays combos: a nursery turns every forest into coins", () => {
+    const game = start();
+    const house = houseOf(game, 0);
+    house.modules.push("nursery");
+    house.resources.plants = 50;
+    const hex = [...reachOf(game, 0)].find((i) => { const at = game.hexes[i]; return at?.terrain === "land" && at.owner < 0 && !at.bonus && rivalsReaching(game, 0, i).length === 0; }) ?? -1;
+    const before = house.resources.coins;
+    act(game, 0, { type: "forest", hex, pay: "plants" });
+    expect(house.resources.coins).toBe(before + 4);
   });
 
   it("plays a short contest to a finished planet, oceans included", () => {

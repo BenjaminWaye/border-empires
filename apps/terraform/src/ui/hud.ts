@@ -1,6 +1,6 @@
 import { RULES } from "../rules/content.js";
 import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { CHARGES, placeOf, scoreOf } from "../rules/score.js";
+import { CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { ordinal } from "./report.js";
@@ -13,6 +13,8 @@ const METERS: readonly { readonly meter: Meter; readonly name: string; readonly 
   { meter: "oceans", name: "Oceans", color: "var(--ice)" }
 ];
 
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
 export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void, goHome: () => void): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
@@ -20,6 +22,8 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const income = incomeOf(game, house);
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && `${order.placement}s`.replace("citys", "cities") === charge.id).length : 0)) : 0;
+  const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
+  const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
       h("div", { class: "crew" }, h("span", {}, h("strong", { class: game.lastDay ? "last" : "" }, game.lastDay ? "Last day" : `Day ${game.day}`), h("span", {}, `${house.manpower} of ${full} manpower`)), h("div", { class: "bar" }, h("i", { style: `width:${(100 * house.manpower) / full}%` }))),
@@ -27,7 +31,8 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
         h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
-    charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? `Goal done. 1 point and 6 coins tonight.` : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). Pays 1 point, 6 coins`));
+    h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). Pays 1 point${game.lastDay ? "" : ", 6 coins"}`),
+      race && h("button", { class: "charge race", onclick: () => open("scores") }, `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`)));
 };
 
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {
@@ -46,7 +51,7 @@ export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
   if (!optionsLeft(game, 0)) return game.lastDay ? house.manpower >= RULES.shift.manpower ? `Out of coins? Hire out idle crews from Projects.` : "Nothing left you can afford. Finish the contest." : house.manpower >= RULES.shift.manpower ? `Out of coins? Hire out idle crews from Projects.` : "Nothing left you can afford. End the day.";
-  if (game.lastDay) return "The planet is alive. Only points count now: spend everything.";
+  if (game.lastDay) return "The planet is alive. Only points count now: spend what you can, then bid the rest at the World fair in Projects.";
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
