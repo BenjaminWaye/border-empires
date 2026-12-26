@@ -77,31 +77,83 @@ const ownedMonumentPartTown = (
   return { found: false, town: undefined };
 };
 
-// Every monument part standing in `town`'s own support ring. Computed once
-// per menu build and handed to monumentPartPlacementBlockedReason for each of
-// the 18 part buttons (each lookup is a ring scan).
-export const monumentPartsInTown = (
+type PartType = NonNullable<Tile["economicStructure"]>["type"];
+
+const PART_TYPE_SET: ReadonlySet<string> = new Set(MONUMENT_COMPONENT_TYPES);
+
+const baseTypeForPart = (partType: string): string => partType.replace(/_PART_\d$/, "");
+
+const MONUMENT_BASE_TYPES: ReadonlySet<string> = new Set(MONUMENT_COMPONENT_TYPES.map(baseTypeForPart));
+
+// What the 18 part buttons are gated on, read once per menu build: each field
+// is a ring, map or queue scan that would otherwise repeat for every button.
+export type MonumentPartPlacementContext = {
+  /** Parts standing in this town's own support ring. */
+  partsInTown: readonly SupportTownStructureKey[];
+  /**
+   * Finished monuments standing now: the player's own, and rivals' in current sight. While one stands nobody can
+   * build its parts, but a destroyed one reopens them, so a rival's last seen in fog doesn't count (the server
+   * still rejects the order if it stands).
+   */
+  finishedMonuments: ReadonlySet<string>;
+  /** Parts ordered but not started yet, one entry per order, with the town its plot serves. */
+  queuedParts: readonly { type: string; town: Tile | undefined }[];
+};
+
+export const monumentPartPlacementContext = (
+  state: ClientState,
   town: Tile,
   townHasSupportStructure: (townTile: Tile | undefined, structureType: SupportTownStructureKey) => boolean
-): SupportTownStructureKey[] => MONUMENT_COMPONENT_TYPES.filter((type) => townHasSupportStructure(town, type));
+): MonumentPartPlacementContext => {
+  const finishedMonuments = new Set<string>();
+  for (const { economicStructure, fogged } of state.tiles.values()) {
+    if (!economicStructure || !MONUMENT_BASE_TYPES.has(economicStructure.type)) continue;
+    if (fogged && economicStructure.ownerId !== state.me) continue;
+    // A switched-off monument is still built.
+    if (economicStructure.status === "active" || economicStructure.status === "inactive") finishedMonuments.add(economicStructure.type);
+  }
+  const queuedParts: { type: string; town: Tile | undefined }[] = [];
+  const addQueued = (structureType: string, tileKey: string): void => {
+    if (!PART_TYPE_SET.has(structureType)) return;
+    const tile = state.tiles.get(tileKey);
+    queuedParts.push({ type: structureType, town: tile?.town ? tile : tile && assignedTownForSupportTile(state.tiles, tile, state.me) });
+  };
+  for (const entry of state.developmentQueue) {
+    if (entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE") addQueued(entry.payload.structureType, entry.tileKey);
+  }
+  // Builds waiting for their plot to be claimed or garrisoned first.
+  for (const [tileKey, structureType] of state.autoBuildTargets) addQueued(structureType, tileKey);
+  return {
+    partsInTown: MONUMENT_COMPONENT_TYPES.filter((type) => townHasSupportStructure(town, type)),
+    finishedMonuments,
+    queuedParts
+  };
+};
 
-// Why a monument part can't go up in `town`, most specific first: the part
-// already stands HERE, it stands in another (named) town, or this city
-// already holds a different part (one Great Project part per city). Returns
-// undefined when none of the part-placement gates block it.
+const isSameTown = (a: Tile | undefined, b: Tile): boolean => a !== undefined && a.x === b.x && a.y === b.y;
+
+const whereReason = (verb: "built" | "queued", partTown: Tile | undefined, town: Tile): string =>
+  isSameTown(partTown, town) ? `Already ${verb} in this city` : `Already ${verb} in ${partTown?.town?.name ?? "another town"}`;
+
+// Why a monument part can't go up in `town`, most specific first: the monument
+// itself is finished, the part already stands or is queued (here or in a named
+// town), or this city already holds or has queued a different part (one Great
+// Project part per city). Returns undefined when none of these gates block it.
 export const monumentPartPlacementBlockedReason = (
   state: ClientState,
   town: Tile,
-  partType: NonNullable<Tile["economicStructure"]>["type"],
-  partsInTown: readonly SupportTownStructureKey[]
+  partType: PartType,
+  context: MonumentPartPlacementContext
 ): string | undefined => {
+  const baseType = baseTypeForPart(partType);
+  if (context.finishedMonuments.has(baseType)) return `${structureDisplayName(baseType)} already built`;
   const owned = ownedMonumentPartTown(state, partType);
-  if (owned.found) {
-    if (owned.town && owned.town.x === town.x && owned.town.y === town.y) return "Already built in this city";
-    const townName = owned.town?.town?.name;
-    return townName ? `Already built in ${townName}` : "Already built in another town";
-  }
-  const otherPartHere = partsInTown.find((type) => type !== partType);
+  if (owned.found) return whereReason("built", owned.town, town);
+  const queued = context.queuedParts.filter((part) => part.type === partType);
+  if (queued.length > 0) return whereReason("queued", (queued.find((part) => isSameTown(part.town, town)) ?? queued[0])?.town, town);
+  const otherPartHere = context.partsInTown.find((type) => type !== partType);
   if (otherPartHere) return `This city already has ${structureDisplayName(otherPartHere)} (one Great Project part per city)`;
+  const otherQueuedHere = context.queuedParts.find((part) => isSameTown(part.town, town))?.type;
+  if (otherQueuedHere) return `This city already has ${structureDisplayName(otherQueuedHere)} queued (one Great Project part per city)`;
   return undefined;
 };

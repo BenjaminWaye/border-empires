@@ -238,4 +238,103 @@ describe("monument component build-menu gate", () => {
     expect(action?.disabled).toBe(true);
     expect(action?.disabledReason).toMatch(/^This city already has .+ \(one Great Project part per city\)$/);
   });
+
+  // Player report: with the finished Siege Engine standing, its three parts
+  // were offered again (finishing the monument uses the parts up).
+  it.each(["active", "inactive"])("blocks every part of a monument that is already finished (%s)", (status) => {
+    const state = setupState();
+    const city = namedCity(0, 0, "Aurispire");
+    const monument = partTile(9, 9, "IMPERIAL_EXCHANGE");
+    state.tiles.set(keyFor(0, 0), city);
+    state.tiles.set(keyFor(0, 1), openPlot(0, 1));
+    state.tiles.set(keyFor(9, 9), { ...monument, economicStructure: { ...monument.economicStructure, status } } as Tile);
+
+    const actions = menuActionsForSingleTile(state, city, realDeps(state) as never);
+    for (const part of [1, 2, 3] as const) {
+      expect(findAction(actions, `build_imperial_exchange_part_${part}`)).toMatchObject({
+        disabled: true,
+        disabledReason: "Imperial Exchange already built"
+      });
+    }
+  });
+
+  it("blocks a finished monument's parts when a rival owns it", () => {
+    const state = setupState();
+    const city = namedCity(0, 0, "Aurispire");
+    state.tiles.set(keyFor(0, 0), city);
+    state.tiles.set(keyFor(0, 1), openPlot(0, 1));
+    state.tiles.set(keyFor(9, 9), {
+      ...openPlot(9, 9),
+      ownerId: "rival",
+      economicStructure: { type: "IMPERIAL_EXCHANGE", ownerId: "rival", status: "active" }
+    } as Tile);
+
+    const action = findAction(menuActionsForSingleTile(state, city, realDeps(state) as never), "build_imperial_exchange_part_1");
+    expect(action).toMatchObject({ disabled: true, disabledReason: "Imperial Exchange already built" });
+  });
+
+  // Player report: a queued Shield Lattice could be queued again on another plot.
+  const queuePart = (state: ClientState, x: number, y: number, structureType: string): void => {
+    state.developmentQueue.push({
+      kind: "BUILD", x, y, tileKey: keyFor(x, y), label: structureType, optimisticKind: structureType as never,
+      payload: { type: "BUILD_STRUCTURE", x, y, structureType }
+    });
+  };
+  const twoCityState = (): { state: ClientState; city: Tile; other: Tile } => {
+    const state = setupState();
+    const city = namedCity(0, 0, "Aurispire");
+    const other = namedCity(20, 20, "Velmora");
+    for (const tile of [city, other, openPlot(0, 1), openPlot(1, 1), openPlot(20, 21), openPlot(21, 21)]) state.tiles.set(keyFor(tile.x, tile.y), tile);
+    return { state, city, other };
+  };
+
+  it("blocks a queued part here and in every other city, and frees it when the order is cancelled", () => {
+    const { state, city, other } = twoCityState();
+    const part1In = (town: Tile) => findAction(menuActionsForSingleTile(state, town, realDeps(state) as never), "build_imperial_exchange_part_1");
+    expect(part1In(city)?.disabled).not.toBe(true);
+
+    queuePart(state, 0, 1, "IMPERIAL_EXCHANGE_PART_1");
+    expect(part1In(city)).toMatchObject({ disabled: true, disabledReason: "Already queued in this city" });
+    expect(part1In(other)).toMatchObject({ disabled: true, disabledReason: "Already queued in Aurispire" });
+
+    state.developmentQueue = [];
+    expect(part1In(city)?.disabled).not.toBe(true);
+  });
+
+  it("blocks a different part in the city with one queued, but not in another city", () => {
+    const { state, city, other } = twoCityState();
+    queuePart(state, 0, 1, "IMPERIAL_EXCHANGE_PART_1");
+    const part2In = (town: Tile) => findAction(menuActionsForSingleTile(state, town, realDeps(state) as never), "build_imperial_exchange_part_2");
+    expect(part2In(city)?.disabled).toBe(true);
+    expect(part2In(city)?.disabledReason).toMatch(/^This city already has .+ queued \(one Great Project part per city\)$/);
+    expect(part2In(other)?.disabled).not.toBe(true);
+  });
+
+  it("counts a part waiting for its plot to be garrisoned as queued", () => {
+    const { state, city } = twoCityState();
+    state.autoBuildTargets.set(keyFor(1, 1), "IMPERIAL_EXCHANGE_PART_1");
+    const action = findAction(menuActionsForSingleTile(state, city, realDeps(state) as never), "build_imperial_exchange_part_1");
+    expect(action).toMatchObject({ disabled: true, disabledReason: "Already queued in this city" });
+  });
+
+  it("names this city for each copy when the same part was already queued twice", () => {
+    const { state, city, other } = twoCityState();
+    queuePart(state, 0, 1, "IMPERIAL_EXCHANGE_PART_1");
+    queuePart(state, 20, 21, "IMPERIAL_EXCHANGE_PART_1");
+    for (const town of [city, other]) {
+      const actions = menuActionsForSingleTile(state, town, realDeps(state) as never);
+      expect(findAction(actions, "build_imperial_exchange_part_1")?.disabledReason).toBe("Already queued in this city");
+      expect(findAction(actions, "build_imperial_exchange_part_2")?.disabled).toBe(true);
+    }
+  });
+
+  it.each([
+    ["a rival's, last seen in fog (it may have been destroyed since)", { ownerId: "rival", fogged: true, status: "active" }],
+    ["being removed", { ownerId: "me", fogged: false, status: "removing" }]
+  ])("offers the parts of a monument that is %s", (_name, { ownerId, fogged, status }) => {
+    const { state, city } = twoCityState();
+    state.tiles.set(keyFor(9, 9), { ...openPlot(9, 9), ownerId, fogged, economicStructure: { type: "IMPERIAL_EXCHANGE", ownerId, status } } as Tile);
+    const action = findAction(menuActionsForSingleTile(state, city, realDeps(state) as never), "build_imperial_exchange_part_1");
+    expect(action?.disabled).not.toBe(true);
+  });
 });
