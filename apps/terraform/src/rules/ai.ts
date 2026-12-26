@@ -218,7 +218,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   const mark = game.kind.gentle && first?.id === 0 ? undefined : first ? (first.id !== house.id && first.alertUntil <= game.day ? first : undefined) : game.kind.ruthless ? strikeTarget(game, house.id) : undefined;
   const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
   if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
-  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, 20 * spite * mind.grudge);
+  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
   // Whoever leads with something worth striking may pay for a quiet night.
   if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
   return withAwards(mind, options);

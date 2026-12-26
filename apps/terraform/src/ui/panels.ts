@@ -1,7 +1,7 @@
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
-import { basinRoom, check, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
+import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
@@ -159,10 +159,11 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
 
+const dearer = (game: Game, target: number): string => ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "");
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${game.houses[target]?.guarded ? "They are on watch, so it would backfire. " : ""}They lose ${RULES.sabotage.takes} coins tomorrow. Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costOf(me, { type: "sabotage", target })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${game.houses[target]?.guarded ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${RULES.sabotage.takes} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -172,7 +173,7 @@ const raidRows = (game: Game, target: number, order: (action: Action) => void): 
   if (hex < 0 || !me) return [];
   const verdict = check(game, 0, { type: "raid", hex });
   const points = kind === "city" ? RULES.growCity.points : RULES.growForest.points;
-  return [h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "raid", hex }) }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? game.houses[target]?.guarded ? "They are on watch, so this would fail and use up their watch." : `They lose ${points} points at once.` : verdict.reason), costChips(costOf(me, { type: "raid", hex })))];
+  return [h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "raid", hex }) }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? game.houses[target]?.guarded ? "They are on watch, so this would fail and use up their watch." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex })))];
 });
 
 /** Everything about one House's score and income, open to all. */
@@ -190,7 +191,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
     id > 0 && house.guarded && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
-    ...(id > 0 && order ? [...raidRows(game, id, order), ...(game.lastDay ? [] : [sabotageRow(game, id, order)])] : []));
+    ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
 };
 
 export const scoreTable = (game: Game, order?: (action: Action) => void): HTMLElement => {

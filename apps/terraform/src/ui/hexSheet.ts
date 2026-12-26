@@ -75,7 +75,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     if (hide && !verdict.ok) return undefined;
     // When this order leaves too little for the bid chosen above, say what will really be bid.
     const cut = "bid" in action && verdict.ok && (action.bid ?? 0) < bid ? `You can only afford to bid ${action.bid ?? 0} on top of this, not ${bid}. ` : "";
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? `${cut}${effect}` : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `${verdict.reason}. Each plant you save up makes it cheaper` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? `${cut}${effect}` : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `${verdict.reason}. Each plant you save up makes it cheaper` : action.type === "grow" ? `${verdict.reason}. ${effect}` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "A wall against the sea. This hex never floods.", { type: "wall", hex: index }) : undefined;
   const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, h("strong", {}, text)),

@@ -123,6 +123,7 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 .art.building{background:linear-gradient(160deg,#a86a35,#47291a)}.art.life{background:linear-gradient(160deg,#5d8a35,#22391a)}.art.module{background:linear-gradient(160deg,#5a7590,#212f3f)}.art.event{background:linear-gradient(160deg,#8a4a68,#381c2c)}
 .art b{position:absolute;right:-6px;top:-6px;background:var(--ice);color:#12262f;border-radius:10px;padding:1px 7px;font-size:14px}
 .suits{font-size:12px;font-weight:600;margin-left:8px;padding:2px 8px;border-radius:9px;background:var(--leaf);color:#15250a;vertical-align:2px}
+.top{position:relative}.undo{display:flex;align-items:center;gap:6px;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:-46px;background:#2b1611e6}
 .aims{display:flex;flex-wrap:wrap;gap:6px}.race{min-height:0;border:0;text-align:left;font-weight:400;border-radius:10px}
 .sheet>.main:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 13px var(--ground)}
 .locked{font-size:15px;color:var(--soft);grid-column:1/-1}

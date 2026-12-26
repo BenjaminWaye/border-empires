@@ -40,7 +40,7 @@ export const RULES = {
   /** Water one basin can take in a night, so a hex that is 3 pours from flooding is safe tonight. */
   poursPerNight: 2,
   /** A standing order against one rival; each use makes the next cost more. */
-  sabotage: { coins: 8, rise: 6, takes: 12 },
+  sabotage: { coins: 8, rise: 6, takes: 12, /** Points it costs on the last day, when coins no longer matter. */ points: 2 },
   /** Undoes the growth of one rival wild forest or arcology. Its price rises together with sabotage. */
   raid: { coins: 16 },
   /** Takes down one of your own buildings. */
@@ -88,6 +88,8 @@ export const RULES = {
   relief: { from: 3, gap: 3, share: 1, most: 32 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
+  /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
+  alertCoins: 10,
   /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
   guard: { coins: 6, rise: 4 },
   sellHeat: { heat: 5, coins: 6 },
@@ -209,7 +211,7 @@ export const PROJECTS: readonly Project[] = [
   { id: "nursery", name: "Drone nursery", kind: "module", model: "terrain-engineering", coins: 12, perks: { forestPays: 4 }, text: "Every forest you plant pays 4 coins." },
   { id: "rain-seeder", name: "Rain seeder", kind: "module", model: "navigation", coins: 10, perks: { pourPlants: 3 }, text: "Every pour you order gives 3 plants." },
   { id: "field-station", name: "Field station", kind: "module", model: "radar", coins: 10, perks: { lifePays: 6 }, text: "Every life project you play pays 6 coins." },
-  { id: "garden-charter", name: "Garden charter", kind: "module", model: "trade", coins: 9, perks: { cityPlants: 8 }, text: "Every city you found gives 8 plants." },
+  { id: "garden-charter", name: "Garden charter", kind: "module", model: "trade", coins: 9, perks: { cityPlants: 5 }, text: "Every city you found gives 5 plants." },
   { id: "tide-works", name: "Tide works", kind: "module", model: "harborcraft", coins: 8, perks: { coastCoins: 1 }, production: { coins: 1 }, text: "Building by the ocean pays 1 more per ocean hex. 1 coin a day." }
 ];
 

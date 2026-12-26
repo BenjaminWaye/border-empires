@@ -48,7 +48,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quoteLast(event.house, "bought"); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
       const { name, strike } = projectOf(event.project);
-      const cost = `${strike?.coins ?? 0} coins`;
+      const cost = event.points ? `${event.points} points` : `${strike?.coins ?? 0} coins`;
       const other = nameOf(game, event.house === 0 ? event.target : event.house);
       if (event.target === 0) lines.push(event.turned ? { text: `Your night watch turned ${other}'s ${name.toLowerCase()} back on them. They lose ${cost} today.`, tone: "good" } : { text: `${other} played ${name.toLowerCase()} against you: you lose ${cost} today.`, tone: "bad" });
       else lines.push(event.turned ? { text: `${other} was on watch and turned your ${name.toLowerCase()} back. You lose ${cost} today.`, tone: "bad" } : { text: `Your ${name.toLowerCase()} hit ${other}: they lose ${cost} today.`, tone: "good" });

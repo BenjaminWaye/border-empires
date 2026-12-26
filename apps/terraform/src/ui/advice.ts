@@ -41,12 +41,19 @@ export const ideasFor = (game: Game): readonly Idea[] => {
   return ideas;
 };
 
+/** Forests ready to grow wild that today's coins can pay for. Late on there are many, and one tap each is a chore. */
+export const readyToGrow = (game: Game): readonly number[] => {
+  const ready = [...game.hexes.keys()].filter((hex) => game.hexes[hex]?.piece?.kind === "forest" && check(game, 0, { type: "grow", hex }).ok);
+  return ready.slice(0, Math.floor((game.houses[0]?.resources.coins ?? 0) / RULES.growForest.coins));
+};
+
 /** Three good moves for a player in a hurry. Each can be ordered from here, after a look at where it goes. */
-export const advicePanel = (game: Game, order: (action: Action) => void, lookAt: (hex: number) => void, close: () => void): HTMLElement => {
+export const advicePanel = (game: Game, order: (action: Action) => void, orderAll: (actions: readonly Action[]) => void, lookAt: (hex: number) => void, close: () => void): HTMLElement => {
   const me = game.houses[0];
   const ideas = ideasFor(game);
+  const grove = readyToGrow(game);
   return sheet("Ideas for today", ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
-    h("div", { class: "list" }, ...ideas.map(({ action, title, why }) => {
+    h("div", { class: "list" }, grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${grove.length * RULES.growForest.points} points, all at once.`)), costChips({ coins: grove.length * RULES.growForest.coins })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
       const hex = "hex" in action ? action.hex : undefined;
       const spare = me ? me.resources.coins - (costIn(game, me, action).coins ?? 0) : 0;
       const bid = hex !== undefined && action.type !== "reef" && contenders(game, 0, hex).length > 0 ? Math.max(0, Math.min(spare, fairBid(game))) : 0;

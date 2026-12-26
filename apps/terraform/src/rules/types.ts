@@ -134,7 +134,7 @@ export type GameEvent =
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
   | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
-  | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Sent back by a House on watch. */ readonly turned?: boolean }
+  | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }

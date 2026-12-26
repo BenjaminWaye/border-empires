@@ -1,5 +1,5 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
+import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
@@ -104,6 +104,8 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
   if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { coins: RULES.growCity.coins };
+  if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + alertPrice(game, action.target) };
+  if (action.type === "raid") return { coins: (cost.coins ?? 0) + alertPrice(game, game.hexes[action.hex]?.owner ?? -1) };
   if (action.type !== "reef" && action.type !== "forest") return cost;
   const grown = action.type === "reef" ? game.hexes.filter((hex) => hex.reef === house.id).length : 0;
   const plants = (costOf(house, { ...action, pay: "plants" }).plants ?? 0) + grown * RULES.reef.rise.plants;
@@ -152,7 +154,8 @@ const stillUseful = (game: Game, house: House, project: Project): boolean => {
   if (((project.warm && full("temperature")) || (project.green && full("oxygen"))) && !project.points && !(project.production && !game.lastDay)) return false;
   // On the last day only what still turns into points is worth offering.
   if (game.lastDay && uselessNow(game, house, project)) return false;
-  if (project.guard && (house.guarded || game.lastDay)) return false;
+  // Gentle rivals never strike, so a watch would guard the player against nothing.
+  if (project.guard && (house.guarded || game.lastDay || (game.kind.gentle && house.id === 0))) return false;
   if (project.kind !== "module") return true;
   if (house.modules.length >= RULES.moduleSockets || house.modules.includes(project.id) || game.lastDay) return false;
   return !(project.perks?.pourCoins && full("oceans")) && !(project.perks?.warmHeat && full("temperature"));

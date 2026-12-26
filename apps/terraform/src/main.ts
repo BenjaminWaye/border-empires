@@ -137,6 +137,14 @@ const closeAll = (): void => { spot = undefined; returnTo = undefined; selected 
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
+/** Several orders given with one press: they are taken back with one press too. */
+const orderAll = (actions: readonly Action[]): void => {
+  const [before, had] = [undo, game.houses[0] ? scoreOf(game, game.houses[0]).total : 0];
+  actions.forEach(order);
+  undo = [...before, ...undo.slice(before.length, before.length + 1)];
+  message = `${(game.houses[0] ? scoreOf(game, game.houses[0]).total : 0) - had} more points`;
+  drawUi();
+};
 const takeBack = (hex: number): void => { undo = []; withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
 
 const order = (action: Action): void => {
@@ -156,7 +164,7 @@ const order = (action: Action): void => {
   const gained = house ? scoreOf(game, house).total - before : 0;
   message = action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
   const hit = done.find((event) => event.type === "struck");
-  if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
+  if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
   if (raided?.type === "raided") message = raided.turned ? `${game.houses[raided.target]?.name} was on watch and lost nothing` : `${game.houses[raided.target]?.name} will not forget this`;
   const stay = action.type === "keep" || action.type === "redraw" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
@@ -314,7 +322,7 @@ const comeAlive = (): void => {
     climate = today;
     message = "The planet is alive";
     sound.play("win");
-    shown.forEach((hex, i) => { if (hex.piece?.kind === "forest") bornAt.set(i, performance.now() + 500 + (i % 9) * 120); });
+    shown.forEach((hex, i) => { if (hex.piece?.kind === "forest") bornAt.set(i, performance.now() - 700 + (i % 9) * 60); });
     stage.drift(true);
     draw();
   });
@@ -408,7 +416,7 @@ const openSheet = (): HTMLElement | undefined => {
   if (panel === "projects") return projectsPanel(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
   if (panel === "coins") return coinsPanel(deps());
-  if (panel === "ideas") return advicePanel(game, order, (hex) => pointAt([hex], "Here"), closeAll);
+  if (panel === "ideas") return advicePanel(game, order, orderAll, (hex) => pointAt([hex], "Here"), closeAll);
   if (panel === "scores") return scoresPanel(deps());
   return undefined;
 };

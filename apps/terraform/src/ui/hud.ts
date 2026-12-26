@@ -32,10 +32,10 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
     h("div", { class: "row" },
       h("strong", { class: `day${game.lastDay ? " last" : ""}` }, game.lastDay ? "Last day" : `Day ${game.day}`),
       h("div", { class: "purse" }, ...(["coins", "plants", "heat"] as const).map((resource) => h(resource === "coins" ? "button" : "span", { class: "store", ...(resource === "coins" ? { label: `${house.resources.coins} coins, ${income.coins} more every morning. See where they come from`, onclick: () => open("coins") } : {}) }, icon(resource, resource), String(house.resources[resource]), !game.lastDay && h("small", {}, `+${income[resource]}`))),
-        undo.steps > 0 && h("button", { class: "mute undo", label: `Undo your last order. ${undo.steps} can be undone`, onclick: undo.take }, icon("undo")),
         h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
+    undo.steps > 0 && h("button", { class: "undo", label: `Undo your last order. ${undo.steps} can be undone`, onclick: undo.take }, icon("undo"), "Undo"),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). +1 point`),
       race && game.day > 2 && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: ${lowerFirst(race.goal.text)}. ${RULES.milestonePoints} points tonight, or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`)));
 };

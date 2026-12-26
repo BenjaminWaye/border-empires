@@ -213,3 +213,30 @@ describe("what a hex would score", () => {
     expect(gain.total - gain.awards).toBeGreaterThanOrEqual(RULES.cityPoints);
   });
 });
+
+describe("a leader who can always be fought", () => {
+  const ready = (game: Game): House => { game.day = 6; const me = houseOf(game, 0); me.resources.coins = 200; return me; };
+  it("lets you strike a leader who was just struck, for more coins, but nobody else", () => {
+    // Playtest: the leader was off limits on both of the last two days, so the contest could not be fought for.
+    const game = start();
+    const me = ready(game);
+    for (const house of game.houses) { house.alertUntil = 99; Object.assign(game.dawn[house.id] ?? {}, { total: house.id === 3 ? 60 : 40 }); }
+    expect(check(game, 0, { type: "sabotage", target: 4 })).toEqual({ ok: false, reason: ON_ALERT });
+    expect(check(game, 0, { type: "sabotage", target: 3 })).toMatchObject({ ok: true, cost: { coins: RULES.sabotage.coins + RULES.alertCoins } });
+    act(game, 0, { type: "sabotage", target: 3 });
+    expect(me.resources.coins).toBe(200 - RULES.sabotage.coins - RULES.alertCoins);
+  });
+
+  it("takes points at once on the last day, and backfires on a House on watch", () => {
+    const game = start();
+    const me = ready(game);
+    game.lastDay = true;
+    const [open, watching] = [houseOf(game, 3), houseOf(game, 4)];
+    const before = [me, open, watching].map((house) => scoreOf(game, house).total);
+    act(game, 0, { type: "sabotage", target: 3 });
+    watching.guarded = true;
+    act(game, 0, { type: "sabotage", target: 4 });
+    expect([me, open, watching].map((house, i) => scoreOf(game, house).total - (before[i] ?? 0))).toEqual([-RULES.sabotage.points, -RULES.sabotage.points, 0]);
+    expect(open.struck.coins).toBe(0);
+  });
+});

@@ -8,6 +8,11 @@ export const ON_ALERT = `Struck in the last ${RULES.alertDays} days, so it is on
 /** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
 export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
 
+/** Whether a House that was just struck is still off limits. The leader never is: it only costs more, so whoever is winning can always be fought. */
+const topRival = (game: Game, id: number): number => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0]?.id ?? -1;
+const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target;
+export const alertPrice = (game: Game, target: number): number => (houseAt(game, target).alertUntil > game.day ? RULES.alertCoins : 0);
+
 /** The House running away with the contest this morning, if any: everyone may turn on it. */
 export const runawayHouse = (game: Game): House | undefined => {
   const [first, second] = game.houses.map((house) => ({ house, total: game.dawn[house.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
@@ -24,9 +29,11 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
   const turned = target.guarded;
   if (turned) target.guarded = false;
   const hit = turned ? house : target;
-  hit.struck.coins += project.strike.coins;
+  const points = game.lastDay ? RULES.sabotage.points : 0;
+  if (points) hit.projectPoints -= points;
+  else hit.struck.coins += project.strike.coins;
   hit.alertUntil = alertFrom(game, hit);
-  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(turned ? { turned } : {}) });
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : {}), ...(turned ? { turned } : {}) });
 };
 
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
@@ -46,7 +53,7 @@ export const raidProblem = (game: Game, house: House, hex: number): string | und
   const at = game.hexes[hex];
   if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
   if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
-  return houseAt(game, at.owner).alertUntil > game.day ? ON_ALERT : undefined;
+  return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
 };
 
 /** Burns a wild forest back to young trees, or darkens an arcology's towers. A House on watch loses nothing. */
@@ -65,10 +72,9 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
 
 export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
   if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
-  if (game.lastDay) return "Too late to hurt them";
   const other = game.houses[target];
   if (!other || other.id === house.id) return "Choose a rival";
-  return other.alertUntil > game.day ? ON_ALERT : undefined;
+  return offLimits(game, house.id, target) ? ON_ALERT : undefined;
 };
 
 export const sabotage = (game: Game, house: House, target: number, events: GameEvent[]): void => {
