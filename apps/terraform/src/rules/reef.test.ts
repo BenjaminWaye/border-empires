@@ -178,3 +178,27 @@ describe("prices and rivals that feel fair", () => {
     }
   });
 });
+
+describe("a race that stays open", () => {
+  it("pays a smaller prize to a House that reaches a milestone late, once", () => {
+    const game = start();
+    Object.assign(game, { prizes: ["shaper"] });
+    const [first, second] = [game.houses[2], game.houses[4]];
+    if (!first || !second) throw new Error("no House");
+    first.rating = 30;
+    endDay(game);
+    second.rating = 30;
+    expect(endDay(game)).toContainEqual({ type: "milestone", house: 4, milestone: "shaper", late: true });
+    expect(scoreOf(game, first).milestones).toBe(RULES.milestonePoints);
+    expect(scoreOf(game, second).milestones).toBe(RULES.followerPoints);
+    expect(endDay(game).filter(({ type }) => type === "milestone")).toEqual([]);
+  });
+
+  it("keeps the planet moving when nobody orders a step", () => {
+    const game = start();
+    while (game.day < RULES.driftFrom) endDay(game);
+    const { temperature, oceans } = game.meters;
+    endDay(game);
+    expect(game.meters).toMatchObject({ temperature: temperature + 1, oceans: oceans + 1 });
+  });
+});

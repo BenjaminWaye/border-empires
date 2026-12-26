@@ -114,7 +114,7 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
   const warm = (pay: "heat" | "coins"): HTMLElement => {
     const action: Action = { type: "warm", pay };
     const verdict = check(game, 0, action);
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, `Raise warmth with ${pay}`), h("small", {}, verdict.ok ? "1 point, and 1 coin a day." : verdict.reason), costChips(costOf(house, action)));
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, share(game, "temperature") >= 1 ? `Keep the air mild with ${pay}` : `Raise warmth with ${pay}`), h("small", {}, verdict.ok ? "1 point, and 1 coin a day." : verdict.reason), costChips(costOf(house, action)));
   };
   const basins = game.basins.map((basin, i) => {
     const action: Action = project ? { type: "play", project, basin: i } : { type: "pour", basin: i };
@@ -129,7 +129,7 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
-    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Orders past that still score." : ""}`),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Orders past that still score." : "Spare heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
@@ -157,7 +157,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
   const income = incomeOf(game, house);
   const cards = house.played.filter(({ points }) => points > 0).map(({ id: card, points }) => `${projectOf(card).name} (+${points})`);
   const goals = house.projectPoints - house.played.reduce((sum, { points }) => sum + points, 0);
-  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${RULES.milestonePoints})`), ...awardsOf(game).map((award) => ({ award, points: awardPoints(game, house, award) })).filter(({ points }) => points > 0).map(({ award, points }) => `${award.text} (+${points})`)];
+  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${RULES.milestonePoints})`), ...MILESTONES.filter((m) => game.followers[m.id]?.includes(id)).map((m) => `${m.text}, later (+${RULES.followerPoints})`), ...awardsOf(game).map((award) => ({ award, points: awardPoints(game, house, award) })).filter(({ points }) => points > 0).map(({ award, points }) => `${award.text} (+${points})`)];
   return h("div", { class: "card" },
     h("div", { class: "who" }, portrait(house.traitId), h("div", {}, h("h3", {}, id === 0 ? "You" : `${leaderOf(house.traitId)}, ${house.name}`), h("small", {}, traitOf(house.traitId).text))),
     h("p", {}, `Earns ${count(income.coins, "coin")}, ${count(income.plants, "plant")} and ${income.heat} heat a day. Holds ${house.resources.coins} coins and ${house.hand.length ? count(house.hand.length, "saved project") : "no saved projects"}.`),
@@ -196,12 +196,12 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
   return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close,
     race(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail,
     h("small", {}, "Tap a House to see what it has, or to strike at it."),
-    h("h3", {}, `Milestones: ${RULES.milestonePoints} points each to whoever gets there on the first night`),
+    h("h3", {}, `Milestones: ${RULES.milestonePoints} points for the first there, ${RULES.followerPoints} for the rest`),
     h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
-      return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
+      return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     })),
     h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardPoints[1]} for second. They move when someone passes you.`),
     h("div", { class: "list" }, ...awardsOf(game).map((award) => {

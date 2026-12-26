@@ -38,8 +38,8 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
-    if (event.type === "milestone" && event.house > 0) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quotes.push({ house: event.house, kind: "milestone" }); }
-    if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quotes.unshift({ house: event.by, kind: "flooded" }); }
+    if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quotes.push({ house: event.house, kind: "milestone" }); }
+    if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${event.by < 0 ? "The rising sea" : nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quotes.unshift({ house: event.by, kind: "flooded" }); }
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quotes.unshift({ house: event.house, kind: "bought" }); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
       const { name, strike } = projectOf(event.project);
@@ -137,7 +137,7 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
 };
 
 /** Milestones you won last night get a medal of their own. */
-const prizesOf = (events: readonly GameEvent[]): readonly { readonly name: string; readonly text: string }[] => events.flatMap((event) => (event.type === "milestone" && event.house === 0 ? MILESTONES.filter((entry) => entry.id === event.milestone) : []));
+const prizesOf = (events: readonly GameEvent[]): readonly { readonly name: string; readonly text: string; readonly points: number }[] => events.flatMap((event) => (event.type === "milestone" && event.house === 0 ? MILESTONES.filter((entry) => entry.id === event.milestone).map((entry) => ({ ...entry, points: event.late ? RULES.followerPoints : RULES.milestonePoints })) : []));
 
 export const morningReport = (game: Game, events: readonly GameEvent[], begin: () => void): HTMLElement => {
   const { lines, quote } = linesOf(game, events);
@@ -152,7 +152,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`)),
     ...awardGain(game),
-    ...prizesOf(events).map(({ name, text }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${RULES.milestonePoints}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone won: ${lowerFirst(text)}`))),
+    ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, SHOWN) : [{ text: "A quiet night. Nothing of yours changed." }]),
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day + speaker.house * 3)}”`)),
     list(aheadOf(game)),

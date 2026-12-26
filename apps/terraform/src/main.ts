@@ -13,6 +13,7 @@ import { finale } from "./ui/finale.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, navBar, topBar, type Panel } from "./ui/hud.js";
+import { noteAwards } from "./rules/prizes.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
 import { linesOf, morningReport } from "./ui/report.js";
@@ -187,6 +188,7 @@ const night = (): void => {
   mode = "night";
   nightBar = barNow();
   stage.setNight(true);
+  noteAwards(game, 0);
   const rivals = playRivals(game);
   const events = endDay(game);
   // The game is already in tomorrow; what follows only shows how it got there.

@@ -131,6 +131,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) - RULES.sparePours },
     pending: { warm: [], green: [], pours: [], sealed: [] },
     milestones: {},
+    followers: {},
     deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id)),
     lastDay: false,
     dawn: [],

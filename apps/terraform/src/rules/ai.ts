@@ -130,9 +130,9 @@ const projectValue = (mind: Mind, project: Project): number => {
 
 const milestonePull = (mind: Mind, id: string): number => {
   const milestone = milestonesOf(mind.game).find((entry) => entry.id === id);
-  if (!milestone || mind.game.milestones[id]) return 0;
+  if (!milestone || mind.game.milestones[id]?.includes(mind.house.id)) return 0;
   const missing = milestone.target - milestone.progress(mind.game, mind.house);
-  return missing <= 0 ? 0 : (RULES.milestonePoints * mind.point) / (missing * missing * 2);
+  return missing <= 0 ? 0 : ((mind.game.milestones[id] ? RULES.followerPoints : RULES.milestonePoints) * mind.point) / (missing * missing * 2);
 };
 
 const POINT_FOR_CHARGE = 1;

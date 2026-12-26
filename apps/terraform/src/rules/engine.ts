@@ -3,8 +3,9 @@ import { bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabota
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, dailyManpower, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
+import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
-import { awardPoints, awardsOf, CHARGES, milestonesOf, scoreOf, pointsNow, chargesFor } from "./score.js";
+import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { canLand, siteScore } from "./worldgen.js";
 
@@ -91,7 +92,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
     case "clear": return clearProblem(game, house, action.hex);
-    case "warm": return game.meters.temperature >= game.goals.temperature ? "The planet is warm enough" : undefined;
+    case "warm": return game.meters.temperature >= game.goals.temperature && action.pay === "coins" ? "The planet is warm enough. Spare heat still scores" : undefined;
     case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "This basin takes no more water tonight" : undefined;
     case "play": return projectProblem(game, house, projectOf(action.project), action);
   }
@@ -175,7 +176,7 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
     houseAt(game, at.owner).resources.coins += order.cost.coins ?? 0;
     events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex });
   }
-  if (at.owner !== house.id && (order.placement === "claim" || order.placement === "buyout")) house.today.claims += 1;
+  if (at.owner !== house.id) house.today.claims += 1;
   if (order.placement === "forest") house.today.forests += 1;
   if (order.placement === "city") house.today.cities += 1;
   if (at.owner < 0 && at.bonus) {
@@ -339,6 +340,17 @@ const flood = (game: Game, basinIndex: number, by: number, events: GameEvent[]):
   basin.filled = Math.min(basin.hexes.length, basin.filled + RULES.hexesPerPour);
 };
 
+/** Where the sea rises by itself: the basin where it drowns least, and never what a gentle contest's player built. */
+const quietBasin = (game: Game): number | undefined => {
+  const drowns = (index: number): number => {
+    const basin = game.basins[index];
+    const next = (basin?.hexes ?? []).slice(basin?.filled ?? 0, (basin?.filled ?? 0) + RULES.hexesPerPour).map((hex) => game.hexes[hex]);
+    if (game.kind.gentle && next.some((at) => at?.owner === 0 && at.piece)) return Infinity;
+    return next.filter((at) => at?.piece && !at.walled).length;
+  };
+  return game.basins.map((_, i) => i).filter((i) => basinRoom(game, i) > 0 && drowns(i) < Infinity).sort((a, b) => drowns(a) - drowns(b))[0];
+};
+
 /** The share of the warmth goal at which this ice becomes land. */
 export const meltShare = (game: Game, hex: number): number => ((hex + yOf(game.grid, hex)) % 2 === 0 ? RULES.meltAt[0] : RULES.meltAt[1]);
 
@@ -351,13 +363,19 @@ const changePlanet = (game: Game, events: GameEvent[]): void => {
     events.push({ type: "poured", house, basin });
     flood(game, basin, house, events);
   }
-  // On the last steps every order still counts, so nobody loses a race they couldn't see.
-  const wasCold = game.meters.temperature < game.goals.temperature;
+  // Warmth past the goal keeps the air mild: it still scores, so spare heat is never dead weight.
   const wasThin = game.meters.oxygen < game.goals.oxygen;
-  if (wasCold) for (const house of warm) { houseAt(game, house).rating += 1; events.push({ type: "warmed", house }); }
+  for (const house of warm) { houseAt(game, house).rating += 1; events.push({ type: "warmed", house }); }
   if (wasThin) for (const house of green) { houseAt(game, house).rating += 1; events.push({ type: "greened", house }); }
+  // A living planet keeps going: where nobody ordered a step last night, it takes one of its own.
+  const drifts = game.day >= RULES.driftFrom;
+  const warmer = drifts && warm.length === 0 ? 1 : warm.length;
+  if (drifts && pours.length === 0 && game.meters.oceans < game.goals.oceans) {
+    const basin = quietBasin(game);
+    if (basin !== undefined) { game.meters.oceans += 1; flood(game, basin, -1, events); }
+  }
   const before = share(game, "temperature");
-  game.meters.temperature = Math.min(game.goals.temperature, game.meters.temperature + Math.min(warm.length, stepsPerNight(game).temperature));
+  game.meters.temperature = Math.min(game.goals.temperature, game.meters.temperature + Math.min(warmer, stepsPerNight(game).temperature));
   game.meters.oxygen = Math.min(game.goals.oxygen, game.meters.oxygen + Math.min(green.length, stepsPerNight(game).oxygen));
   const after = share(game, "temperature");
   RULES.meltAt.forEach((threshold) => {
@@ -366,17 +384,6 @@ const changePlanet = (game: Game, events: GameEvent[]): void => {
     for (const i of melted) { const at = game.hexes[i]; if (at) at.terrain = "land"; }
     events.push({ type: "melted", hexes: melted });
   });
-};
-
-const awardMilestones = (game: Game, events: GameEvent[]): void => {
-  for (const milestone of milestonesOf(game)) {
-    if (game.milestones[milestone.id]) continue;
-    const reached = game.houses.filter((house) => milestone.progress(game, house) >= milestone.target).map((house) => house.id);
-    if (reached.length === 0) continue;
-    // Everyone who gets there on the first night it is reached shares it, so nobody is beaten to a goal they had met.
-    game.milestones[milestone.id] = reached;
-    for (const house of reached) events.push({ type: "milestone", house, milestone: milestone.id });
-  }
 };
 
 export const incomeOf = (game: Game, house: House): Record<Resource, number> => ({
@@ -417,25 +424,6 @@ const lapseClaims = (game: Game, events: GameEvent[]): void => {
     events.push({ type: "lapsed", house: at.owner, hex });
     Object.assign(at, { owner: -1, paid: 0, claimedOn: undefined });
   });
-};
-
-/** Says who gained or lost an award since the morning, so a change of hands is never just a number. */
-const settleAwards = (game: Game, events: GameEvent[]): void => {
-  for (const award of awardsOf(game)) for (const house of game.houses) {
-    const [from, to] = [house.held[award.id] ?? 0, awardPoints(game, house, award)];
-    if (from !== to) events.push({ type: "award", award: award.id, house: house.id, from, to });
-    house.held[award.id] = to;
-  }
-};
-
-const settleCharges = (game: Game, events: GameEvent[]): void => {
-  for (const house of game.houses) {
-    const charge = CHARGES.find((entry) => entry.id === house.charge);
-    if (!charge || house.today[charge.id] < charge.target) continue;
-    house.projectPoints += 1;
-    house.resources.coins += RULES.chargeCoins;
-    events.push({ type: "charge", house: house.id, charge: charge.id });
-  }
 };
 
 export const earliestEnd = (game: Game): number => RULES.earliestEnd[game.kind.short ? "short" : "full"];

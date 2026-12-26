@@ -48,6 +48,10 @@ export const RULES = {
   runaway: 7,
   /** What the biggest bid wins on the last night. */
   fairPoints: 5,
+  /** For reaching a milestone after someone else did. */
+  followerPoints: 2,
+  /** From this day the planet takes a step by itself where nobody ordered one. */
+  driftFrom: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */
   fairGuess: [0.25, 0.5],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
@@ -59,7 +63,7 @@ export const RULES = {
   /** The planet is habitable before every last basin is full. */
   sparePours: 9,
   /** A short contest needs less of everything. */
-  shortGoals: { temperature: 10, oxygen: 10, oceans: 4 },
+  shortGoals: { temperature: 11, oxygen: 11, oceans: 5 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
   ruthless: { coins: 10, daily: 3 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
@@ -79,11 +83,11 @@ export const RULES = {
   /** Forests and reefs that together seed 1 plant a day. */
   seedersPerPlant: 4,
   /** Coins for Houses well behind the leader: a share of the gap, every morning. */
-  relief: { from: 3, gap: 5, share: 0.75, most: 24 },
+  relief: { from: 3, gap: 4, share: 1, most: 32 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
   /** Idle crews can hire themselves out. */
-  shift: { manpower: 10, coins: 4 },
+  shift: { manpower: 10, coins: 5 },
   sellHeat: { manpower: 5, heat: 5, coins: 6 },
   lastDay: 20,
   milestonePoints: 5,

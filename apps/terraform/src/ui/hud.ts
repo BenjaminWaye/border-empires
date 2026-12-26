@@ -1,6 +1,6 @@
 import { RULES } from "../rules/content.js";
 import { check, dailyManpower, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
+import { awardPoints, awardsOf, CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { ordinal } from "./report.js";
@@ -21,7 +21,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const full = dailyManpower(house);
   const income = incomeOf(game, house);
   const charge = CHARGES.find((entry) => entry.id === house.charge);
-  const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && `${order.placement}s`.replace("citys", "cities") === charge.id).length : 0)) : 0;
+  const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
   const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
@@ -39,11 +39,14 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {
   const house = game.houses[0];
   const playable = house ? [...house.hand, ...house.offer].filter((project) => check(game, 0, { type: "play", project }).ok).length : 0;
-  const points = house ? scoreOf(game, house).total : 0;
+  // Steps ordered today score tonight whatever rivals do, so they are counted already.
+  const ordered = [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house)].filter((id) => id === 0).length + (game.meters.oxygen < game.goals.oxygen ? game.pending.green.filter((id) => id === 0).length : 0);
+  const points = house ? scoreOf(game, house).total + ordered : 0;
+  const shaky = house && game.lastDay ? awardsOf(game).reduce((sum, award) => { const mine = awardPoints(game, house, award); return sum + (mine > 0 && game.houses.some((other) => other.id > 0 && Math.abs(award.progress(game, other) - award.progress(game, house)) <= 1) ? mine : 0); }, 0) : 0;
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, `${ordinal(placeOf(game.dawn, 0))} at dawn`))),
+    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, shaky > 0 ? `${points - shaky} are safe` : `${ordinal(placeOf(game.dawn, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 

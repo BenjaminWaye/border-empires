@@ -138,6 +138,8 @@ describe("the planet", () => {
     endDay(game);
     expect(game.meters.temperature).toBe(game.goals.temperature);
     expect([0, 1, 2].map((id) => houseOf(game, id).rating)).toEqual([21, 21, 21]);
-    expect(check(game, 0, { type: "warm", pay: "heat" })).toMatchObject({ ok: false });
+    Object.assign(houseOf(game, 0), { resources: { coins: 100, plants: 0, heat: 100 }, manpower: 60 });
+    expect(check(game, 0, { type: "warm", pay: "coins" })).toMatchObject({ ok: false });
+    expect(check(game, 0, { type: "warm", pay: "heat" }).ok).toBe(true);
   });
 });

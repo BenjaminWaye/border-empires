@@ -85,7 +85,7 @@ export const pointsNow = (game: Game, house: House, { points = 0, per }: Project
 
 /** One small goal a day for every House. */
 export const CHARGES: readonly { readonly id: keyof Today; readonly text: string; readonly target: number; readonly from: number }[] = [
-  { id: "claims", text: "Claim 2 hexes", target: 2, from: 1 },
+  { id: "claims", text: "Take 2 new hexes", target: 2, from: 1 },
   { id: "forests", text: "Plant 2 forests", target: 2, from: 2 },
   { id: "steps", text: "Order 2 steps of heat or water", target: 2, from: 2 },
   { id: "projects", text: "Play 2 projects", target: 2, from: 1 },
@@ -120,7 +120,7 @@ export const scoreOf = (game: Game, house: House): Score => {
   const forests = pieces(game, house, "forest").length + reefs + grown("forest") * RULES.growForest.points;
   const towns = pieces(game, house, "city");
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
-  const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).length * RULES.milestonePoints;
+  const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).length * RULES.milestonePoints + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
   return { rating, forests, cities, projects: house.projectPoints, milestones, awards, total: rating + forests + cities + house.projectPoints + milestones + awards };
 };

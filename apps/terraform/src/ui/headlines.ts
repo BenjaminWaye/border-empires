@@ -30,7 +30,7 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
       const mine = events.some((other) => other.type === "award" && other.award === event.award && other.house === 0 && other.to < other.from);
       return mine && event.to > event.from ? { text: `${nameOf(event.house)} passes you for an award: ${lowerFirst(award.text)}`, hex: landerOf(event.house), weight: 9 } : undefined;
     }
-    case "milestone": return event.house === 0 ? undefined : { text: `${nameOf(event.house)} takes a milestone for ${RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
+    case "milestone": return event.house === 0 || event.late ? undefined : { text: `${nameOf(event.house)} takes a milestone for ${RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
     case "grown": return event.house === 0 || game.hexes[event.hex]?.piece?.kind !== "city" ? undefined : { text: `${nameOf(event.house)} raises an arcology`, hex: event.hex, weight: 4 };
     case "placed": return event.house === 0 || event.placement !== "city" ? undefined : { text: `${nameOf(event.house)} founds a city`, hex: event.hex, weight: 3 };
     default: return undefined;
