@@ -50,6 +50,9 @@ describe("AI progression admission", () => {
     const access = { hasTown: false, hasDock: false, hasFoodSite: false, hasCrystalSite: false, hasTitaniumSite: false };
     expect(currentAiTechPriority("agriculture", { ...access, hasFoodSite: true })).toBeGreaterThan(currentAiTechPriority("agriculture", access));
     expect(currentAiTechPriority("toolmaking", access)).toBe(0);
+    // Both Weapons Factory modules: at 0 the AI researched them last and fought every armed rival at half strength.
+    for (const id of ["masonry", "leatherworking"]) expect(currentAiTechPriority(id, access), id).toBeGreaterThan(currentAiTechPriority("toolmaking", access));
+    expect(currentAiTechPriority("leatherworking", { ...access, hasUmbriteSite: true })).toBeGreaterThan(currentAiTechPriority("leatherworking", access));
   });
   it("preserves and clears active siphon stamps through backfill and deltas", () => {
     const tile = { x: 1, y: 2, terrain: "LAND" as const, sabotage: { ownerId: "ai-1", endsAt: 9000 } };

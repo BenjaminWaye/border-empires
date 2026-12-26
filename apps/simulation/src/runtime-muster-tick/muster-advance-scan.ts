@@ -6,6 +6,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES, isNearerAdvanceCandidate, musterWalkFilter, type AdvanceCandidate } from "./muster-auto-fire-shared.js";
+import { countPoorOddsFlagTargetSkipped } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { OrderTargeting } from "./muster-order-targets.js";
 
 /** With orders, the order's rank decides first; then fewest hops, then distance (isNearerAdvanceCandidate). */
@@ -32,7 +33,9 @@ export const scanAdvanceCandidates = (
   musterTile: DomainTileState,
   playerId: string,
   availableMuster: number,
-  order?: OrderTargeting
+  order?: OrderTargeting,
+  /** AI flags only: true for a target not worth attacking at these odds. */
+  isPoorOdds?: (attack: { from: DomainTileState; enemy: DomainTileState; manpower: number; flagKey: string }) => boolean
 ): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined } => {
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
   const getTile = (x: number, y: number): DomainTileState | undefined =>
@@ -137,8 +140,16 @@ export const scanAdvanceCandidates = (
           dist: chebyshevDistanceSimple(musterTile.x, musterTile.y, neighbor.x, neighbor.y),
           required: input.requiredMusterForTarget(neighbor, playerId)
         };
-        if (isBetterCandidate(candidate, nearest, order)) nearest = candidate;
-        if (availableMuster >= candidate.required && isBetterCandidate(candidate, nearestAffordable, order)) nearestAffordable = candidate;
+        const nearer = isBetterCandidate(candidate, nearest, order);
+        const nearerAffordable = availableMuster >= candidate.required && isBetterCandidate(candidate, nearestAffordable, order);
+        if (!nearer && !nearerAffordable) continue;
+        // Weighed last, so only a tile that would otherwise be chosen costs an odds check.
+        if (isPoorOdds?.({ from: current, enemy: neighbor, manpower: candidate.required, flagKey: originKey })) {
+          countPoorOddsFlagTargetSkipped();
+          continue;
+        }
+        if (nearer) nearest = candidate;
+        if (nearerAffordable) nearestAffordable = candidate;
       }
     }
   }

@@ -3,11 +3,13 @@ import type { DomainTileState, FrontierCommandType } from "@border-empires/game-
 import type { FrontierCommandResult } from "../runtime-frontier-command.js";
 import { activeAetherBridgeNeighborKeysForPlayer } from "../runtime-encirclement-application.js";
 import { neuralWorksPositionsForPlayer } from "../runtime/runtime-neural-works-positions.js";
-import type { ActiveAetherBridgeView, RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js";
+import type { ActiveAetherBridgeView, RuntimePlayer } from "../runtime-types.js";
 import type { MusterAdvanceCooldowns, MusterTickContext } from "./runtime-muster-tick.js";
 import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
+import { createAttackOdds } from "../ai-attack-odds/ai-attack-odds-runtime.js";
+import type { RuntimeCombatSupportContext } from "../runtime-combat-support.js";
 import type { RuntimeFogMemoryStores } from "../runtime/runtime-snapshot-sidecars.js";
 
 export type MusterTickContextDeps = {
@@ -21,10 +23,8 @@ export type MusterTickContextDeps = {
   activeAetherBridgesForPlayer: (playerId: string) => ActiveAetherBridgeView[];
   applyManpowerRegen: (player: RuntimePlayer, at?: number) => void;
   playerManpowerCap: (player: RuntimePlayer) => number;
-  replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => void;
-  emitEvent: (event: SimulationEvent) => void;
-  emitPlayerStateUpdate: (input: { commandId: string; playerId: string }) => void;
-  tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
+  /** Tile writes, events and the combat terms an AI flag weighs, as the combat code uses them. */
+  combat: RuntimeCombatSupportContext;
   requiredMusterForTarget: (target: DomainTileState, attackerId?: string) => number;
   nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, at: number) => string;
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => FrontierCommandResult;
@@ -51,10 +51,10 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
     ),
   applyManpowerRegen: (player: RuntimePlayer, at?: number) => deps.applyManpowerRegen(player, at),
   playerManpowerCap: (player: RuntimePlayer) => deps.playerManpowerCap(player),
-  replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => deps.replaceTileState(tileKey, tile, commandId),
-  emitEvent: (event: SimulationEvent) => deps.emitEvent(event),
-  emitPlayerStateUpdate: (input: { commandId: string; playerId: string }) => deps.emitPlayerStateUpdate(input),
-  tileDeltaFromState: (tile: DomainTileState) => deps.tileDeltaFromState(tile),
+  replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => deps.combat.replaceTileState(tileKey, tile, commandId),
+  emitEvent: (event: SimulationEvent) => deps.combat.emitEvent(event),
+  emitPlayerStateUpdate: (input: { commandId: string; playerId: string }) => deps.combat.emitPlayerStateUpdate(input),
+  tileDeltaFromState: (tile: DomainTileState) => deps.combat.tileDeltaFromState(tile),
   // An attack on any tile of an AFC/relic site fights the centre (runtime-frontier-command.ts), so
   // price it there too: a fort on an AFC must count for a flag aimed at one of its footprint tiles.
   requiredMusterForTarget: (target: DomainTileState, attackerId?: string) =>
@@ -63,6 +63,7 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
     deps.nextTerritoryAutomationCommandId(label, playerId, tileKey, at),
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => deps.handleFrontierCommand(command, actionType),
   locksByTile: deps.state.locksByTile,
+  attackOddsForPlayer: (playerId: string) => createAttackOdds(deps.combat, playerId, deps.activeSiegeBatteriesByOwner.get(playerId) ?? []),
   advanceCooldowns: deps.advanceCooldowns,
   dockCrossingTargetsByDockTileKey: deps.state.dockLanding.landingTileKeysByOriginDockKey,
   aetherBridgeNeighborKeysForPlayer: (playerId: string) =>
