@@ -85,9 +85,20 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 
 
-## doneKey: a new figure or place makes it a new suggestion.
+## doneKey. A garrison goes by its place: its plot count follows the pool up and down.
 static func key(row: Dictionary) -> String:
-	return "%s|%s|%s" % [row["kind"], row["title"], row.get("focus", "")]
+	return "%s|%s|%s" % [row["kind"], "" if row["kind"] == "garrison" else row["title"], row.get("focus", "")]
+
+
+## stillSeen: one that went away is new when it returns; once something has `started` there may be more to build or
+## garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+static func still_seen(seen: Dictionary, rows: Array, started: bool) -> Dictionary:
+	var current := rows.map(key)
+	var out := {}
+	for one: String in seen:
+		if one in current and not (started and (one.begins_with("build|") or one.begins_with("garrison|"))):
+			out[one] = true
+	return out
 
 
 ## Only the building comes from the last slow check: its other rows may be done by now.

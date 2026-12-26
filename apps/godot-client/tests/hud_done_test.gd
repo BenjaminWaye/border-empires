@@ -16,6 +16,7 @@ static func run(check: Callable) -> void:
 	_presses(check)
 	_face(check)
 	_with_build(check)
+	_seen(check)
 
 
 static func _ask(session: LiveSession, needs: Array = [], incoming := {}, fix := {}, builds := false) -> Array:
@@ -128,3 +129,11 @@ static func _with_build(check: Callable) -> void:
 	var garrison := {"kind": "garrison", "title": "g"}
 	var build := {"kind": "build", "title": "b"}
 	check.call(HudDoneData.with_build([garrison], [{"kind": "attack", "title": "a"}, build]) == [build, garrison], "orb button: only the building outlives the slow check")
+
+
+static func _seen(check: Callable) -> void:
+	var six := {"kind": "garrison", "title": "Garrison 6 plots by Bromhall", "focus": 7}
+	var five := {"kind": "garrison", "title": "Garrison 5 plots by Bromhall", "focus": 7}
+	var seen := {HudDoneData.key(six): true}
+	check.call(HudDoneData.still_seen(seen, [five], false) == seen, "orb button: stays looked at while flags draw the pool down")
+	check.call(HudDoneData.still_seen(seen, [five], true).is_empty() and HudDoneData.still_seen(seen, [], false).is_empty(), "orb button: offered again once something started, or after it went away")

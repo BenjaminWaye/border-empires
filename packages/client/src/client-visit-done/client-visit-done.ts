@@ -100,8 +100,17 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
   }
 };
 
-/** Tells one suggestion from another. A new figure or place makes it a new one. */
-export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.title}|${place(row.focus)}`;
+/** Tells one suggestion from another. A garrison goes by its place: its plot count follows the pool up and down. */
+export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.kind === "garrison" ? "" : row.title}|${place(row.focus)}`;
+
+/**
+ * The suggestions still counted as looked at. One that went away is new when it returns. Once something has `started`,
+ * there may be more to build or garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+ */
+export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[], started: boolean): string[] => {
+  const current = new Set(rows.map(doneKey));
+  return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison)\|/.test(key)));
+};
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 

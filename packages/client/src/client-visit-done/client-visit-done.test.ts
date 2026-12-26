@@ -1,7 +1,7 @@
 // The "I'm done" lamp's suggestions: danger first, only what can be done now, never past three rows.
 import { describe, expect, it } from "vitest";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
-import { doneFace, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
+import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
 
 const input = (extra: Partial<DoneInput> = {}): DoneInput => ({ attacks: [], flags: [], agenda: [], manpower: 692, garrisonCost: 20, plots: [], ...extra });
 const kinds = (extra: Partial<DoneInput>): string[] => doneSuggestions(input(extra)).map((row) => row.kind);
@@ -62,5 +62,19 @@ describe("the round button's words", () => {
     expect(words({ kind: "town_ungarrisoned", title: "Bromhall is not garrisoned", sub: "" })).toBe("Garrison|Bromhall");
     expect(words({ kind: "town_upgrade", title: "Bromhall can become a City", sub: "" })).toBe("Upgrade|Bromhall");
     expect(words({ kind: "manifest", title: "A Manifest can be commissioned", sub: "10 Coin · you have 10" })).toBe("Manifest|10 Coin");
+  });
+});
+
+describe("what the round button has already offered", () => {
+  const garrison = (plots: number) => ({ kind: "garrison" as const, title: `Garrison ${plots} plots by Bromhall`, sub: "", focus: { x: 1, y: 2 } });
+  const seen = [doneKey(garrison(6))];
+
+  it("stays looked at while flags draw the pool down and fewer plots are affordable", () => {
+    expect(stillSeen(seen, [garrison(5)], false)).toEqual(seen);
+  });
+
+  it("is offered again once something started, or after it went away", () => {
+    expect(stillSeen(seen, [garrison(5)], true)).toEqual([]);
+    expect(stillSeen(seen, [], false)).toEqual([]);
   });
 });

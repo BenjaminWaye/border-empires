@@ -4,7 +4,7 @@
 import { requestPersonalActivity } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
 import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
-import { DONE_SUGGESTION_CAP, doneKey, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
+import { DONE_SUGGESTION_CAP, doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -31,8 +31,9 @@ let anyway = false;
 let suggestions: { at: number; rows: DoneSuggestion[] } | undefined;
 let builds: { at: number; rows: DoneSuggestion[] } | undefined;
 /** Suggestions already looked at: the button moves on to the next, and says "I'm done" once it has been through them. */
-const seen = new Set<string>();
-let lastManpower: number | undefined;
+let seen = new Set<string>();
+/** Buildings and garrisons under way at the last look. */
+let lastBusy: number | undefined;
 let panelWired = false;
 let repaintLast: (() => void) | undefined;
 let forecast: { at: number; value: VisitForecast } | undefined;
@@ -48,7 +49,7 @@ export const closeDoneSheet = (): void => {
 /** Test-only: a fresh button for each case. */
 export const resetDoneForTests = (): void => {
   closeDoneSheet();
-  suggestions = builds = forecast = lastManpower = undefined;
+  suggestions = builds = forecast = lastBusy = undefined;
   seen.clear();
   written.clear();
 };
@@ -109,12 +110,9 @@ const signOff = (deps: HudV2Deps): void => {
   requestPersonalActivity(deps.state, deps);
 };
 
-/** One that went away is new when it returns; and after spending, there may be more to build or garrison in the same town. */
-const forgetSeen = (rows: readonly DoneSuggestion[], manpower: number): void => {
-  const spent = lastManpower !== undefined && manpower < lastManpower;
-  lastManpower = manpower;
-  const current = new Set(rows.map(doneKey));
-  for (const key of seen) if (!current.has(key) || (spent && /^(build|garrison)\|/.test(key))) seen.delete(key);
+const forgetSeen = (rows: readonly DoneSuggestion[], busy: number): void => {
+  seen = new Set(stillSeen(seen, rows, lastBusy !== undefined && busy > lastBusy));
+  lastBusy = busy;
 };
 
 /** The Manpower panel's own "I'm done" sits outside the HUD layer whose clicks reach doneClick. */
@@ -139,7 +137,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   if (sheet === "todo" && rows.length === 0) signOff(deps);
   else if (sheet === "off" && !anyway && rows.length > 0) sheet = "todo";
   const open = sheet !== "closed";
-  if (!waiting) forgetSeen(rows, state.manpower);
+  if (!waiting) forgetSeen(rows, state.activeDevelopmentProcessCount);
   const next = open ? undefined : rows.find((row) => !seen.has(doneKey(row)));
   write(DONE_FACE_ID, doneFaceHtml(next, !waiting && rows.length === 0, open));
   wirePanel(deps);

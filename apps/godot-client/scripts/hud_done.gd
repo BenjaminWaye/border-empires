@@ -20,7 +20,8 @@ var showing := ""
 var _anyway := false
 ## Suggestions already looked at: the button moves on, and says "I'm done" once it has been through them.
 var _seen := {}
-var _last_manpower := -1.0
+## Buildings and garrisons under way at the last look.
+var _last_busy := -1
 var _rows: Array = []
 var _build_rows: Array = []
 var _checked := -CHECK_MS
@@ -105,15 +106,10 @@ func _next() -> Dictionary:
 	return {}
 
 
-## One that went away is new when it returns; and after spending, there may be more to build or garrison in the same town.
 func _forget_seen() -> void:
-	var manpower := float(game.session.player.get("manpower", 0))
-	var spent := manpower < _last_manpower
-	_last_manpower = manpower
-	var current := _rows.map(HudDoneData.key)
-	for key: String in _seen.keys():
-		if not key in current or (spent and (key.begins_with("build|") or key.begins_with("garrison|"))):
-			_seen.erase(key)
+	var busy := int(game.session.player.get("activeDevelopmentProcessCount", 0))
+	_seen = HudDoneData.still_seen(_seen, _rows, _last_busy >= 0 and busy > _last_busy)
+	_last_busy = busy
 
 
 func _press_face() -> void:
