@@ -60,8 +60,8 @@ export const createWildlife = (scene: Scene, grid: Grid, terrain: TerrainView): 
   const feather = new MeshLambertMaterial({ side: DoubleSide, emissive: "#4a4336" });
   const wings = ([1, -1] as const).map((side) => pool(wing(side), feather, 480));
   const herd = pool(grazer(), new MeshLambertMaterial({ color: "#8a5a34" }), 320, true);
-  const elders = pool(elderTree(), new MeshLambertMaterial({ vertexColors: true }), 60, true);
-  const flowers = pool(new IcosahedronGeometry(0.045, 0), new MeshLambertMaterial({ emissive: "#3a3030" }), 1800);
+  const elders = pool(elderTree(), new MeshLambertMaterial({ vertexColors: true }), 120, true);
+  const flowers = pool(new IcosahedronGeometry(0.045, 0), new MeshLambertMaterial({ emissive: "#3a3030" }), 4600);
   const fish = pool(fishBody(), new MeshLambertMaterial({ color: "#c7d8e2", emissive: "#23313a" }), 80, true);
   const coral = pool(mergeGeometries([new ConeGeometry(0.09, 0.34, 5).toNonIndexed(), new IcosahedronGeometry(0.1, 0).translate(0.13, -0.04, 0.05), new ConeGeometry(0.05, 0.26, 4).translate(-0.1, 0, 0.07).toNonIndexed()]), new MeshLambertMaterial({ emissive: "#5a2a30" }), 600);
   let life: Habitat = { birds: [], songbirds: [], elders: [], herds: [], flowers: [], fish: [], reefs: [] };

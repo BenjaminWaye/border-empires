@@ -23,9 +23,10 @@ export const coachFor = (game: Game): string | undefined => {
     const buys = [...reachOf(game, 0)].filter((hex) => check({ ...game, phase: "day" }, 0, { type: "buyout", hex }).ok).length;
     if (buys > 0) return `Tip: no free land left in reach, but you can buy out ${count(buys, "empty rival claim")}. Tap a flag with no building on it.`;
   }
-  if (free <= 5 && game.day <= 7) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, or found a city to reach further.`;
+  if (free > 0 && free <= 5 && game.day >= 4 && game.day <= 6) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, then fill it.`;
   if (cities === 0 && game.day >= 3 && game.day <= 6) return "Tip: you have no city. Each one reaches 2 hexes further, pays a coin a day and makes forests beside it score twice.";
-  if (game.day === 3) return "Tip: planet steps raise your Terraform Rating. Each one is a point now and a coin every day after.";
+  if (game.day >= 5 && own("forest") >= 2 && !mine.some((hex) => hex.piece?.grown) && me.resources.coins >= RULES.growForest.coins) return `Tip: tap one of your forests to let it grow wild. A giant tree moves in, and it scores ${RULES.growForest.points} more.`;
+  if (game.day === 3) return "Tip: planet steps raise your planet score. Each one is a point now and a coin every day after.";
   if (own("building") === 0 && game.day <= 6) return "Tip: buildings pay every day, so they are worth most early. They come from Projects.";
   return undefined;
 };
@@ -33,7 +34,7 @@ export const coachFor = (game: Game): string | undefined => {
 const ADVICE: readonly { readonly key: keyof Score; readonly text: (mine: number, theirs: number) => string }[] = [
   { key: "cities", text: (mine, theirs) => `Your cities scored ${mine}, the winner's ${theirs}. Next time, ring more cities with forests.` },
   { key: "projects", text: (mine, theirs) => `Your projects scored ${mine}, the winner's ${theirs}. Next time, save coins for scoring projects near the end.` },
-  { key: "rating", text: (mine, theirs) => `Your Terraform Rating was ${mine}, the winner's ${theirs}. Next time, order more warmth, water and forests early.` },
+  { key: "rating", text: (mine, theirs) => `Your planet score was ${mine}, the winner's ${theirs}. Next time, order more warmth, water and forests early.` },
   { key: "forests", text: (mine, theirs) => `Your forests scored ${mine}, the winner's ${theirs}. Next time, plant more and let them grow wild.` },
   { key: "milestones", text: () => "The winner took more milestones. Next time, race for one from day 3." },
   { key: "awards", text: () => "The winner held more awards. Next time, check who leads them on the last day." }

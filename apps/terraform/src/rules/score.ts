@@ -27,7 +27,7 @@ export type Goal = { readonly id: string; readonly name: string; readonly text: 
 export const MILESTONES: readonly Goal[] = [
   { id: "founder", name: "Founder", text: "Own 3 cities", target: 3, progress: (game, house) => pieces(game, house, "city").length },
   { id: "forester", name: "Forester", text: "Own 6 forests", target: 6, progress: (game, house) => pieces(game, house, "forest").length },
-  { id: "shaper", name: "World shaper", text: "Reach Terraform Rating 30", target: 30, progress: (_, house) => house.rating },
+  { id: "shaper", name: "World shaper", text: "Reach planet score 30", target: 30, progress: (_, house) => house.rating },
   { id: "machinist", name: "Machinist", text: "Fit 3 lander upgrades", target: 3, progress: (_, house) => house.modules.length },
   { id: "harbourmaster", name: "Harbourmaster", text: "Own 4 hexes beside the ocean", target: 4, progress: coast },
   { id: "patron", name: "Patron", text: "Play 8 projects", target: 8, progress: (_, house) => house.played.length },
@@ -101,5 +101,18 @@ export const scoreOf = (game: Game, house: House): Score => {
 /** Houses level on points share a place. */
 export const placeOf = (scores: readonly Score[], id: number): number => 1 + scores.filter((score) => score.total > (scores[id]?.total ?? 0)).length;
 
+/** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
-  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || b.house.resources.coins - a.house.resources.coins);
+  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
+
+/** What a House's score would rise by at once if it built this here: the piece, its neighbours and any award it tips. */
+export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city"): number => {
+  const [at, house] = [game.hexes[hex], game.houses[id]];
+  if (!at || !house) return 0;
+  const was = { owner: at.owner, piece: at.piece };
+  const before = scoreOf(game, house).total;
+  Object.assign(at, { owner: id, piece: { kind } });
+  const after = scoreOf(game, house).total;
+  Object.assign(at, was);
+  return after - before;
+};

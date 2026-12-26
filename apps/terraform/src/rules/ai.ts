@@ -181,8 +181,10 @@ export const optionsFor = (game: Game, house: House): Option[] => {
       if (basin !== undefined && pourValue(mind, basin, project.pours) > SPARED) offer({ type: "play", project: id, basin }, worth);
     } else offer({ type: "play", project: id }, worth);
   }
-  // Ruthless rivals go after whoever leads, cards or no cards.
-  const mark = game.kind.ruthless ? strikeTarget(game, house.id) : undefined;
+  // Rivals gang up on a House that is running away with it; ruthless ones go after any leader. Gentle ones leave the player be.
+  const [first, second] = game.houses.map((other) => ({ other, total: game.dawn[other.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
+  const ahead = (first?.total ?? 0) - (second?.total ?? 0);
+  const mark = game.kind.gentle && first?.other.id === 0 ? undefined : game.kind.ruthless ? strikeTarget(game, house.id) : ahead >= RULES.runaway && first?.other.id !== house.id ? first?.other : undefined;
   if (mark && house.resources.coins > 50) offer({ type: "sabotage", target: mark.id }, 24 * mind.taste.spite);
   return options.sort((a, b) => b.value - a.value);
 };

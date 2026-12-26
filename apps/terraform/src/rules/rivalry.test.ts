@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, costOf, endDay, landRivals } from "./engine.js";
-import { scoreOf } from "./score.js";
+import { neighbours } from "./hex.js";
+import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
+import { pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
 
@@ -55,14 +57,51 @@ describe("rivalry", () => {
     expect(check(game, 0, { type: "clear", hex: me.afc }).ok).toBe(false);
   });
 
-  it("has only ruthless rivals sabotage", () => {
-    const seen = (setup: object): number => {
+  it("keeps rivals off the hexes touching your cities", () => {
+    const game = start();
+    const city = [...reachOf(game, 1)].find((hex) => { const at = game.hexes[hex]; return at?.terrain === "land" && at.owner < 0 && neighbours(game.grid, hex).some((n) => reachOf(game, 1).has(n) && game.hexes[n]?.owner === -1 && game.hexes[n]?.terrain === "land"); }) ?? -1;
+    Object.assign(game.hexes[city] ?? {}, { owner: 0, piece: { kind: "city" } });
+    reachChanged(game);
+    const theirs = game.houses.slice(1).map((house) => house.afc);
+    for (const hex of neighbours(game.grid, city)) if (!theirs.some((afc) => neighbours(game.grid, afc).includes(hex))) expect(rivalsReaching(game, 0, hex)).toEqual([]);
+  });
+
+  it("previews exactly what a placement will add to the score, and changes nothing", () => {
+    const game = start();
+    const me = houseOf(game, 0);
+    me.resources.plants = 60;
+    me.manpower = 500;
+    const hex = [...reachOf(game, 0)].find((i) => check(game, 0, { type: "forest", hex: i, pay: "plants" }).ok && rivalsReaching(game, 0, i).length === 0) ?? -1;
+    const before = scoreOf(game, me).total;
+    const promised = pointsIf(game, 0, hex, "forest");
+    expect(scoreOf(game, me).total).toBe(before);
+    act(game, 0, { type: "forest", hex, pay: "plants" });
+    expect(scoreOf(game, me).total - before).toBe(promised);
+  });
+
+  it("gives a milestone to both Houses when they reach it level on the same night", () => {
+    const game = start();
+    houseOf(game, 2).rating = 31;
+    houseOf(game, 4).rating = 31;
+    endDay(game);
+    expect(game.milestones["shaper"]).toEqual([2, 4]);
+  });
+
+  it("has fair rivals sabotage only a House that is running away with it", () => {
+    let seen = 0;
+    for (const setup of [{}, { ruthless: true }]) {
       const game = start(setup);
-      let count = 0;
-      while (game.phase === "day") { count += playRivals(game).filter((event) => event.type === "struck" && event.project === "sabotage").length; endDay(game); }
-      return count;
-    };
-    expect(seen({})).toBe(0);
-    expect(seen({ ruthless: true })).toBeGreaterThan(0);
+      while (game.phase === "day") {
+        const [first, second] = game.dawn.map((score, id) => ({ id, total: score.total })).sort((a, b) => b.total - a.total);
+        const runaway = (first?.total ?? 0) - (second?.total ?? 0) >= RULES.runaway;
+        for (const event of playRivals(game)) {
+          if (event.type !== "struck" || event.project !== "sabotage") continue;
+          seen += 1;
+          if (!game.kind.ruthless) { expect(runaway).toBe(true); expect(event.target).toBe(first?.id); }
+        }
+        endDay(game);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

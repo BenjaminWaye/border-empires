@@ -97,7 +97,7 @@ describe("contested ground", () => {
     expect(houseOf(game, 0).resources.coins).toBeGreaterThanOrEqual(before + RULES.forestCoins + 4 + income);
   });
 
-  it("goes to the lower Terraform Rating on a tie", () => {
+  it("goes to the lower planet score on a tie", () => {
     const { game, hex } = contest();
     houseOf(game, 0).rating = 25;
     act(game, 0, { type: "claim", hex, bid: 3 });

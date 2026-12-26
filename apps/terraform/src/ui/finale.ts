@@ -37,7 +37,7 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
   const finish = (): void => {
     const runner = table[1];
     const joined = justOpened(readRecords().played);
-    title.textContent = place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
+    title.textContent = place === 1 && runner?.score.total === me?.score.total ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
     rest.replaceChildren(...[

@@ -13,7 +13,7 @@ export const justOpened = (played: number): string | undefined => (played > 0 ? 
 
 export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {
   let chosen = "verdant";
-  let short = records.played === 0;
+  let short = records.lastShort;
   let rivals: "fair" | "gentle" | "ruthless" = "fair";
   const houses = h("div", { class: "houses" });
   const options = h("div", { class: "options" });
@@ -28,7 +28,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
         h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won against ruthless rivals" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
-      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short: about 8 days" : "Full: about 11 days"),
+      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short: about 7 days" : "Full: about 11 days"),
       h("button", { pressed: rivals !== "fair", onclick: () => { rivals = rivals === "fair" ? "gentle" : rivals === "gentle" ? "ruthless" : "fair"; fill(); } }, rivals === "gentle" ? "Gentle: no schemes, no flooding what you build" : rivals === "ruthless" ? `Ruthless: +${RULES.ruthless.coins} coins, +${RULES.ruthless.daily} a day, and sabotage` : "Rivals: fair"));
   };
   fill();

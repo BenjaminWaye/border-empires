@@ -303,7 +303,7 @@ export const withdraw = (game: Game, id: number, hex: number): void => {
 const settleSealed = (game: Game, events: GameEvent[]): void => {
   const byHex = new Map<number, SealedOrder[]>();
   for (const order of game.pending.sealed) byHex.set(order.hex, [...(byHex.get(order.hex) ?? []), order]);
-  // Ties go to the House with the lower Terraform Rating, then to chance.
+  // Ties go to the House with the lower planet score, then to chance.
   const ranked = shuffle(game, [...byHex.values()]).map((orders) => shuffle(game, orders).sort((a, b) => b.bid - a.bid || houseAt(game, a.house).rating - houseAt(game, b.house).rating));
   game.wonBids.unshift(...ranked.filter((orders) => orders.length > 1).map((orders) => orders[0]?.bid ?? 0));
   game.wonBids.splice(6);
@@ -344,7 +344,9 @@ const flood = (game: Game, basinIndex: number, by: number, events: GameEvent[]):
     events.push({ type: "flooded", hex, basin: basinIndex, owner: at.owner, by, lost: at.piece, refund });
     // Sunken trees become a reef that keeps scoring for the House that planted them.
     if (at.piece?.kind === "forest") { at.reef = at.owner; houseAt(game, at.owner).resources.plants += RULES.reefPlants; }
+    const drownedCity = at.piece?.kind === "city";
     Object.assign(at, { terrain: "ocean", owner: -1, piece: undefined, bonus: undefined, paid: 0 });
+    if (drownedCity) reachChanged(game);
   }
   basin.filled = Math.min(basin.hexes.length, basin.filled + RULES.hexesPerPour);
 };
@@ -383,9 +385,11 @@ const awardMilestones = (game: Game, events: GameEvent[]): void => {
     if (game.milestones[milestone.id]) continue;
     const reached = game.houses.filter((house) => milestone.progress(game, house) >= milestone.target).map((house) => house.id);
     if (reached.length === 0) continue;
-    const first = [...reached].sort((a, b) => milestone.progress(game, houseAt(game, b)) - milestone.progress(game, houseAt(game, a)) || houseAt(game, a).rating - houseAt(game, b).rating)[0] ?? 0;
-    game.milestones[milestone.id] = [first];
-    events.push({ type: "milestone", house: first, milestone: milestone.id });
+    // Two Houses level on the same night both get it.
+    const best = Math.max(...reached.map((id) => milestone.progress(game, houseAt(game, id))));
+    const winners = reached.filter((id) => milestone.progress(game, houseAt(game, id)) === best);
+    game.milestones[milestone.id] = winners;
+    for (const house of winners) events.push({ type: "milestone", house, milestone: milestone.id });
   }
 };
 

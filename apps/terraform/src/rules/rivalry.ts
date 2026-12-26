@@ -55,7 +55,7 @@ export const bidAtFair = (game: Game, house: House, bid: number): void => {
   game.fair.bids[house.id] = Math.floor(bid);
 };
 
-/** On the last night the biggest bid takes the World fair's points. Ties go to the lower Terraform Rating. */
+/** On the last night the biggest bid takes the World fair's points. Ties go to the lower planet score. */
 export const settleFair = (game: Game, events: GameEvent[]): void => {
   if (!game.lastDay) return;
   const [best] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);

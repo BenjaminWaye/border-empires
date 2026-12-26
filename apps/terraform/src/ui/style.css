@@ -127,3 +127,8 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 .aims{display:flex;flex-wrap:wrap;gap:6px}.race{min-height:0;border:0;text-align:left;font-weight:400;border-radius:10px}
 .sheet>.main:last-child{position:sticky;bottom:0;z-index:1;box-shadow:0 0 0 13px var(--ground)}
 .locked{font-size:15px;color:var(--soft);grid-column:1/-1}
+.prize{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#ffd65c22;border:1px solid #ffd65c88}
+.prize .medal{animation:prize .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes prize{from{transform:scale(0) rotate(-140deg)}}
+@media (prefers-reduced-motion:reduce){.prize .medal{animation:none}}
+.finale .rest>.pair{position:sticky;bottom:0;z-index:1;background:var(--ground);box-shadow:0 0 0 13px var(--ground)}

@@ -1,5 +1,5 @@
 import { projectOf, RULES, traitOf } from "./content.js";
-import { distance, within } from "./hex.js";
+import { neighbours, within } from "./hex.js";
 import type { Game, House, Meter, Perks } from "./types.js";
 
 export const houseAt = (game: Game, id: number): House => {
@@ -18,9 +18,12 @@ export const share = (game: Game, meter: Meter): number => Math.min(1, game.mete
 const reachCache = new WeakMap<Game, Map<number, ReadonlySet<number>>>();
 export const reachChanged = (game: Game): void => { reachCache.delete(game); };
 
-/** The hexes touching a lander are home ground: no rival can build there, unless their own lander touches it too. */
-const isHomeOfRival = (game: Game, house: House, hex: number): boolean =>
-  distance(game.grid, house.afc, hex) > 1 && game.houses.some((other) => other.id !== house.id && other.afc >= 0 && distance(game.grid, other.afc, hex) === 1);
+/** The hexes touching a House's lander or one of its cities are its home ground. */
+const homeOf = (game: Game, id: number): ReadonlySet<number> => {
+  const home = new Set<number>();
+  game.hexes.forEach((hex, i) => { if (hex.owner === id && (hex.piece?.kind === "city" || hex.piece?.kind === "afc")) for (const h of neighbours(game.grid, i)) home.add(h); });
+  return home;
+};
 
 const computeReach = (game: Game, id: number): ReadonlySet<number> => {
   const reach = new Set<number>();
@@ -28,7 +31,9 @@ const computeReach = (game: Game, id: number): ReadonlySet<number> => {
   if (house.afc < 0) return reach;
   for (const h of within(game.grid, house.afc, RULES.reach + perk(house, "reach"))) reach.add(h);
   game.hexes.forEach((hex, i) => { if (hex.owner === id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
-  for (const hex of reach) if (isHomeOfRival(game, house, hex)) reach.delete(hex);
+  // No rival can build on home ground, unless it is their home ground too.
+  const own = homeOf(game, id);
+  for (const other of game.houses) if (other.id !== id) for (const hex of homeOf(game, other.id)) if (!own.has(hex)) reach.delete(hex);
   return reach;
 };
 

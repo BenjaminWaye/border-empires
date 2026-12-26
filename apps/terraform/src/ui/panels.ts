@@ -110,8 +110,8 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
       basinRoom(game, i) > 0 && h("button", { class: verdict.ok ? "main act" : "act", disabled: !verdict.ok, onclick: () => order(action) }, h("span", {}, verdict.ok ? "Pour here" : verdict.reason), costChips(costOf(house, action))));
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
-  return sheet("The planet", "Each step you cause raises your Terraform Rating by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
-    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
+  return sheet("The planet", "Each step you cause raises your planet score by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
+    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("div", { class: "list" }, ...basins));
@@ -154,7 +154,7 @@ export const scoresPanel = ({ game, close, order }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
   if (!me) return h("div", {});
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "");
-  return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close, scoreTable(game, order), h("small", {}, "Tap a House to see everything it has, or to sabotage it. Planet is the Terraform Rating. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards."),
+  return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close, scoreTable(game, order), h("small", {}, "Tap a House to see everything it has, or to sabotage it. Planet is the planet score: every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Prizes are milestones and awards."),
     h("h3", {}, `Milestones: ${RULES.milestonePoints} points to the first House there`),
     h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];

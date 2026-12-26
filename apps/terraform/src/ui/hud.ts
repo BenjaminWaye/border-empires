@@ -56,7 +56,7 @@ export const hintFor = (game: Game): string | undefined => {
   if (game.day === 1 && mine <= 1) return "Tap a hex inside your white outline to build there. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
   if (game.day === 2) return "Blue hexes flood next. Pour water from Planet, or build levees to stay dry.";
-  if (game.day === 3) return "Forests beside a city score twice: once each, and once for the city.";
+  if (game.day === 3) return "Show points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";
   if (game.day === 4) return "Rivals' empty flags inside your outline can be bought out.";
   return undefined;
 };

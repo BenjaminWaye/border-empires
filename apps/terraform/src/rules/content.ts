@@ -38,6 +38,8 @@ export const RULES = {
   sabotage: { manpower: 10, coins: 8, rise: 6, takes: 12 },
   /** Takes down one of your own buildings. */
   clear: { manpower: 10 },
+  /** Rivals gang up on a House this far ahead of the next one. */
+  runaway: 8,
   /** What the biggest bid wins on the last night. */
   fairPoints: 5,
   /** No schemes in the first days. */
@@ -45,7 +47,7 @@ export const RULES = {
   /** The planet is habitable before every last basin is full. */
   sparePours: 3,
   /** A short contest needs less of everything. */
-  shortGoals: { temperature: 18, oxygen: 18, oceans: 9 },
+  shortGoals: { temperature: 10, oxygen: 10, oceans: 4 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
   ruthless: { coins: 10, daily: 3 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
@@ -73,7 +75,7 @@ export const TRAITS: readonly Trait[] = [
   { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Pouring water costs 5 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5 }, start: {}, production: { coins: 5 } },
   { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat. 2 more coins a day.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5, coins: 2 } },
   { id: "builders", house: "House Aurelin", title: "City founders", text: "Cities cost 8 fewer coins. 3 more coins a day.", color: "#ffd166", perks: { cityCoins: -8 }, start: {}, production: { coins: 3 } },
-  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Projects cost 2 fewer coins. 2 more coins a day.", color: "#c792ff", perks: { projectCoins: -2 }, start: {}, production: { coins: 2 } },
+  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Projects cost 2 fewer coins. 1 more coin a day.", color: "#c792ff", perks: { projectCoins: -2 }, start: {}, production: { coins: 1 } },
   { id: "drovers", house: "House Orrick", title: "Work crews", text: "10 more manpower every day. 2 more coins a day.", color: "#ff5d8f", perks: { manpower: 10 }, start: {}, production: { coins: 2 } },
   { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 4 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 4 } },
   { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claiming a hex costs 3 less manpower. Start with 4 more coins, and 3 more a day.", color: "#a9b4c6", perks: { claimManpower: -3 }, start: { coins: 4 }, production: { coins: 3 } }

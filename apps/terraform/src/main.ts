@@ -2,8 +2,7 @@ import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
 import { act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
-import { neighbours } from "./rules/hex.js";
-import { placeOf, scoreOf } from "./rules/score.js";
+import { placeOf, pointsIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
@@ -82,8 +81,8 @@ const markersNow = (): Marker[] => {
   if (mode === "day" && scouting) {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
-      const beside = neighbours(game.grid, hex).filter((n) => { const at = game.hexes[n]; return scouting === "city" ? at?.piece?.kind === "forest" : at?.owner === 0 && at.piece?.kind === "city"; }).length;
-      list.push({ hex, label: `+${1 + beside}`, color: beside > 1 ? "#ffe07a" : beside ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      const points = pointsIf(game, 0, hex, scouting);
+      list.push({ hex, label: `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
     }
     return list;
   }
@@ -239,14 +238,14 @@ const night = (): void => {
       const me = game.houses[0];
       const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
       const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place, game.kind);
-      report = finale({ game, record, again: restart, look: () => { touring = true; drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
+      report = finale({ game, record, again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
       lookAt(mine, 27);
       stage.drift(true);
     } else {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; lookBack(); draw(); });
+      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; lookBack(); draw(); });
     }
     draw();
     if (mode === "alive") comeAlive();

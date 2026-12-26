@@ -1,7 +1,8 @@
 import { projectOf, RULES } from "../rules/content.js";
 import { check, coastBonus, costIn, costOf, incomeOf, meltShare, poursUntilFlood, reachOf, rivalsReaching, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
-import { scoreOf } from "../rules/score.js";
+import { perk } from "../rules/reach.js";
+import { pointsIf, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
 import { costChips, count, h, sheet } from "./dom.js";
@@ -72,24 +73,25 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     if (hide && !verdict.ok) return undefined;
     return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : action.type === "forest" && verdict.reason.endsWith("coins") ? `Needs ${costOf(house, { ...action, pay: "plants" }).plants} plants, or ${costOf(house, action).coins} coins` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
-  const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "This hex never floods.", { type: "wall", hex: index }) : undefined;
-  const bidding = (text: string): HTMLElement => h("div", { class: "card" }, h("p", {}, text),
-    h("div", { class: "bid" }, h("span", {}, "Your sealed bid"), h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, count(bid, "coin")), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")));
+  const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "A wall against the sea. This hex never floods.", { type: "wall", hex: index }) : undefined;
+  const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, h("strong", {}, text)),
+    h("div", { class: "bid" }, h("span", {}, "Your sealed bid"), h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, count(bid, "coin")), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")),
+    h("details", {}, h("summary", {}, "How bidding works"), h("p", {}, more)));
 
   if (hex.terrain === "land" && hex.owner > 0) {
     const rival = game.houses[hex.owner];
     const buy = { type: "buyout", hex: index, bid } as const;
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-      !hex.piece && h("div", { class: "list" }, bidding(`An empty claim can be bought out: ${rival?.name} gets ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or a rival bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
+      !hex.piece && h("div", { class: "list" }, bidding(`Buy this claim for ${RULES.buyout.coins} coins, plus a bid if you expect competition.`, `${rival?.name} gets the ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or another House bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
       rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${scoreOf(game, rival).total} points.`)));
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {
-    const upgrade = hex.piece.grown || hex.piece.kind === "building" ? undefined : hex.piece.kind === "forest" ? row("Let it grow wild", `Birds and beasts move in. ${RULES.growForest.points} more points.`, { type: "grow", hex: index }) : row("Raise an arcology", `Towers over the domes. ${RULES.growCity.points} more points.`, { type: "grow", hex: index });
+    const upgrade = hex.piece.grown || hex.piece.kind === "building" ? undefined : hex.piece.kind === "forest" ? row("Let it grow wild", `A giant tree, flowers and birds move in. ${RULES.growForest.points} more points.`, { type: "grow", hex: index }) : row("Raise an arcology", `Towers over the domes. ${RULES.growCity.points} more points.`, { type: "grow", hex: index });
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && row("Clear the site", "Takes this building down, and what it pays each day, so you can build here again.", { type: "clear", hex: index })));
   }
 
-  if (hex.owner < 0 && !reachOf(game, 0).has(index)) return sheet(titleOf(game, hex), "Out of reach. Your lander and each of your cities reach 2 hexes.", close, facts.length > 0 && h("p", {}, facts.join(" ")));
+  if (hex.owner < 0 && !reachOf(game, 0).has(index)) return sheet(titleOf(game, hex), `Out of reach. Your lander reaches ${RULES.reach + perk(house, "reach")} hexes and each of your cities ${RULES.reach}.`, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   const rivals = rivalsReaching(game, 0, index);
   const forests = forestsBeside(game, index);
   const room = neighbours(game.grid, index).filter((n) => { const at = game.hexes[n]; return at?.terrain === "land" && !at.piece && at.basin < 0; }).length;
@@ -98,14 +100,15 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const sealed = rivals.length > 0 ? { bid } : {};
   const pay = house.resources.plants >= (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
   const air = share(game, "oxygen") < 1 ? " Oxygen rises 1 step tonight." : "";
+  const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
-    row("Plant a forest", `${count(1 + mine, "point")}${mine ? `, ${mine} of them from your ${mine === 1 ? "city" : "cities"}` : ""}.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, { type: "forest", hex: index, pay, ...sealed }),
-    row("Found a city", `${count(RULES.cityPoints + forests, "point")} now, room for ${count(room, "more forest")}. Reaches 2 hexes further.${coastNote}`, { type: "city", hex: index, ...sealed }),
+    row("Plant a forest", `${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""}${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, { type: "forest", hex: index, pay, ...sealed }),
+    row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")}. Reaches 2 hexes further.${coastNote}`, { type: "city", hex: index, ...sealed }),
     hex.owner === 0 ? undefined : row("Claim it", "Holds the hex. Every 2 empty hexes pay 1 coin a day, but rivals can buy them out.", { type: "claim", hex: index, ...sealed }),
     wall
   ];
   const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${coastNote}`, { type: "play", project: project.id, hex: index, ...sealed }, only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-    rivals.length > 0 && bidding(`${rivals.map((id) => `${game.houses[id]?.name} (${count(game.houses[id]?.resources.coins ?? 0, "coin")})`).join(" and ")} can build here too. The best bid wins tonight. Ties go to the lower Terraform Rating, and losers get their coins back.${game.wonBids.length ? ` Lately bids of ${game.wonBids.join(", ")} won.` : ""}`),
+    rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} could want this hex too. The highest bid gets it.`, `Whatever you order here waits until tonight, so any gift or bonus arrives tomorrow. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet points. ${rivals.map((id) => `${game.houses[id]?.name} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ")}.${game.wonBids.length ? ` Recent winning bids: ${game.wonBids.join(", ")}.` : ""}`),
     h("div", { class: "list" }, ...(only === undefined ? [...rows, ...buildings] : buildings)));
 };

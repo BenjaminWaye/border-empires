@@ -50,6 +50,6 @@ const LINES: Record<Taunt, readonly string[]> = {
   struck: ["Heavy is the head that leads.", "Nothing personal. You were winning.", "Let us see you do it on half rations.", "Someone had to slow you down."],
   leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me."],
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
-  hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "You will want a levee."]
+  hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]
 };
 export const tauntOf = (kind: Taunt, salt: number): string => LINES[kind][salt % LINES[kind].length] ?? "";
