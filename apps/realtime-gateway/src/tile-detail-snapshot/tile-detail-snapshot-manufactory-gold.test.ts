@@ -61,4 +61,24 @@ describe("buildSnapshotTileDetail — Manufactory flat gold bonus", () => {
     // + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN(8/1440) * 1 = 0.013194.
     expect(town?.goldPerMinute).toBeCloseTo(0.013194, 5);
   });
+
+  // The client projects what further Manufactories add from the coin sent here and this flag; without it, coin
+  // counted at 35% per Manufactory was read as 10% (review of #3391).
+  it("says a Clearing House is counted in the coin it sends", () => {
+    const settled = { terrain: "LAND" as const, ownerId: "player-1", ownershipState: "SETTLED" as const };
+    const townFor = (extra: { economicStructureJson?: string }): Record<string, unknown> => {
+      const snapshot: PlayerSubscriptionSnapshot = {
+        playerId: "player-1",
+        tiles: [
+          { x: 241, y: 150, ...settled, townType: "MARKET", townPopulationTier: "TOWN",
+            townJson: JSON.stringify({ name: "Velorreach", type: "MARKET", populationTier: "TOWN", isFed: true, population: 20671, maxPopulation: 10_000_000 }) },
+          { x: 240, y: 149, ...settled, economicStructureJson: JSON.stringify({ type: "MANUFACTORY", status: "active" }) },
+          { x: 242, y: 149, ...settled, ...extra }
+        ]
+      };
+      return JSON.parse(buildSnapshotTileDetail(snapshot, "player-1", 241, 150)!.townJson as string) as Record<string, unknown>;
+    };
+    expect(townFor({ economicStructureJson: JSON.stringify({ type: "CLEARING_HOUSE", status: "active" }) }).clearingHouseActive).toBe(true);
+    expect(townFor({}).clearingHouseActive).toBeUndefined();
+  });
 });

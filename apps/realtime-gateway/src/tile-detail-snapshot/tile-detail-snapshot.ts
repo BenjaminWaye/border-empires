@@ -275,6 +275,8 @@ export const buildSnapshotTileDetail = (
         hasManufactory: supportStructures.hasManufactory,
         manufactoryActive: supportStructures.hasManufactory && isFed,
         manufactoryCount: supportStructures.manufactoryCount,
+        // The coin above counts it, and the client projects further Manufactories from both.
+        ...(supportStructures.clearingHouseActive ? { hasClearingHouse: true, clearingHouseActive: true } : {}),
         hasIncubationEngine: supportStructures.hasIncubationEngine,
         incubationEngineActive: supportStructures.hasIncubationEngine,
         baseGoldPerMinute,

@@ -3,7 +3,10 @@
 // (townPlotPickSelection), and the bar shows what that many cost together before anything is built.
 import type { BuildableStructureType } from "@border-empires/shared";
 import { setTownPlotPlacement, townPlotPlacement, type TownPlotPlacement } from "../client-town-plot-placement/client-town-plot-placement.js";
+import { structureTypeForTileAction } from "../client-tile-action-support/client-tile-action-support.js";
+import type { TileActionDef } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
+import { plotBuildEffectText } from "./client-hud-v2-town-plot-effect.js";
 import { plotBuildLimit, plotBuildsCost, repeatablePlotBuilding, type PlotBuildLimit } from "./client-hud-v2-town-plot-fill.js";
 
 const fmt = (value: number): string => Math.round(value).toLocaleString("en-US");
@@ -68,6 +71,13 @@ const totalFor = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: num
   return plotBuildsCost(state, type, count);
 };
 
+/** What the pick's builds add to the town (plotBuildEffectText), "" when that is not a plain figure. */
+export const pickEffectText = (state: HudV2Deps["state"], pick: TownPlotPlacement, count: number): string => {
+  const town = state.tiles.get(pick.townKey);
+  const type = structureTypeForTileAction(pick.actionId as TileActionDef["id"]);
+  return town && type ? plotBuildEffectText(state, town, type, count) : "";
+};
+
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -107,6 +117,8 @@ export const installTownPlotCountBinding = (deps: HudV2Deps): void => {
     const name = slider.dataset.v2PlotName ?? "";
     const total = bar?.querySelector(".v2t-pick-total");
     if (total) total.textContent = pickTotalText(count, name, totalFor(latestDeps.state, pick, count));
+    const effect = bar?.querySelector(".v2t-pick-effect");
+    if (effect) effect.textContent = pickEffectText(latestDeps.state, pick, count);
     const confirm = bar?.querySelector("[data-v2-plot-pick=\"confirm\"]");
     if (confirm) confirm.textContent = pickConfirmLabel(count);
     const hint = bar?.querySelector(".v2t-pick-hint");
