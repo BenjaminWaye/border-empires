@@ -6,11 +6,18 @@
 // Main-thread side, bounded: the border scan is cached per AI House for two minutes and capped
 // at BORDER_OWNER_SCAN_TILE_CAP tiles; the attack tracker is TTL- and
 // size-bounded with an eviction counter (state-and-persistence-discipline.md).
-import { MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, type FrontierCombatModifiers } from "@border-empires/shared";
 
 import { forEachFrontierNeighbor } from "../frontier-topology.js";
 
-export type HostileNeighbour = { playerId: string; availableManpower: number };
+export type HostileNeighbour = {
+  playerId: string;
+  availableManpower: number;
+  /** Tech, weapons-factory and relic terms of an attack by this AI on them (runtime-attack-combat.ts), for the planner's odds check. */
+  attackModifiers?: FrontierCombatModifiers;
+  /** Met only across a dock link: weighed as a target, not counted as a border threat. */
+  overseas?: true;
+};
 export type DefenceThreat = { threatened: boolean; threatPlayerIds: string[] };
 
 export const HOSTILE_NEIGHBOUR_MAX = 8;
@@ -50,7 +57,7 @@ export const defenceThreatFor = (input: {
 }): DefenceThreat => {
   const threatPlayerIds = new Set<string>();
   for (const neighbour of input.hostileNeighbours) {
-    if (neighbour.availableManpower > input.ownAvailableManpower) threatPlayerIds.add(neighbour.playerId);
+    if (!neighbour.overseas && neighbour.availableManpower > input.ownAvailableManpower) threatPlayerIds.add(neighbour.playerId);
   }
   for (const attackerId of input.recentAttackerIds) {
     if (!input.nonHostileIds?.has(attackerId) && !isNonPlayerOwner(attackerId)) threatPlayerIds.add(attackerId);

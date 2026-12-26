@@ -50,7 +50,9 @@ describe("waypoint queue wire payloads", () => {
 describe("syncWaypointQueueToServer", () => {
   it("cancels everything then re-enqueues each target in order", () => {
     const sendGameMessage = vi.fn(() => true);
-    const state: Pick<ClientState, "waypoint"> = {
+    const state: Pick<ClientState, "waypoint" | "tiles" | "me"> = {
+      me: "me",
+      tiles: new Map(),
       waypoint: [
         { target: { x: 1, y: 1 }, plan: { reachable: true, path: [], expandCount: 0, attackCount: 0 } as any },
         { target: { x: 2, y: 2 }, plan: { reachable: true, path: [], expandCount: 0, attackCount: 0 } as any, trackBarbarian: true }
@@ -61,13 +63,13 @@ describe("syncWaypointQueueToServer", () => {
 
     expect(sendGameMessage.mock.calls).toEqual([
       [{ type: "WAYPOINT_CANCEL_ALL" }],
-      [{ type: "WAYPOINT_ENQUEUE", x: 1, y: 1 }],
-      [{ type: "WAYPOINT_ENQUEUE", x: 2, y: 2, trackBarbarian: true }]
+      [{ type: "WAYPOINT_ENQUEUE", x: 1, y: 1, steps: [] }],
+      [{ type: "WAYPOINT_ENQUEUE", x: 2, y: 2, trackBarbarian: true, steps: [] }]
     ]);
   });
 
   it("is a no-op without a sendGameMessage dep", () => {
-    const state: Pick<ClientState, "waypoint"> = { waypoint: [] };
+    const state: Pick<ClientState, "waypoint" | "tiles" | "me"> = { me: "me", tiles: new Map(), waypoint: [] };
     expect(() => syncWaypointQueueToServer(state, undefined)).not.toThrow();
   });
 });
@@ -189,8 +191,8 @@ describe("restorePersistedWaypointQueueForPlayer: server merge", () => {
     syncWaypointQueueToServer(state, sendGameMessage);
 
     expect(sendGameMessage).toHaveBeenCalledWith(waypointCancelAllWirePayload());
-    expect(sendGameMessage).toHaveBeenCalledWith(waypointEnqueueWirePayload({ x: 5, y: 5 }));
-    expect(sendGameMessage).toHaveBeenCalledWith(waypointEnqueueWirePayload({ x: 6, y: 6 }));
+    expect(sendGameMessage).toHaveBeenCalledWith({ ...waypointEnqueueWirePayload({ x: 5, y: 5 }), steps: [] });
+    expect(sendGameMessage).toHaveBeenCalledWith({ ...waypointEnqueueWirePayload({ x: 6, y: 6 }), steps: [] });
     expect(sendGameMessage).toHaveBeenCalledTimes(3);
   });
 });
@@ -202,7 +204,7 @@ describe("Expand To & Attack effort survives the server mirror and reconnects", 
 
     const sendGameMessage = vi.fn(() => true);
     syncWaypointQueueToServer(
-      { waypoint: [{ target: { x: 3, y: 0 }, plan: { reachable: false } as never, commitManpower: 150 }] },
+      { me: "me", tiles: new Map(), waypoint: [{ target: { x: 3, y: 0 }, plan: { reachable: false } as never, commitManpower: 150 }] },
       sendGameMessage
     );
     expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "WAYPOINT_ENQUEUE", commitManpower: 150 }));

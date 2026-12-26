@@ -33,6 +33,8 @@ export type FrontierSelection = {
   frontierClass?: FrontierClass;
   /** Part of score that is only a "stop the leader" target preference (ai-victory-focus.ts). */
   victoryFocusBonus?: number;
+  /** The House would most likely lose this attack (ai-attack-odds-planner.ts); picked only when no better rival tile is in reach. */
+  poorOdds?: true;
   /** EXPAND candidates only: the manpower the runtime will charge (ai-expand-pricing.ts). */
   expandManpowerCost?: number;
 };
@@ -227,6 +229,17 @@ export const isBetterSelection = (next: FrontierSelection, current: FrontierSele
   (next.score === current.score &&
     (sortTiles(next.from, current.from) < 0 ||
       (sortTiles(next.from, current.from) === 0 && sortTiles(next.target, current.target) < 0)));
+
+/** isBetterSelection for rival-House targets: any fair fight beats every one the House would most likely lose. */
+export const betterEnemySelection = (
+  next: FrontierSelection,
+  current: FrontierSelection | undefined,
+  isPoorOdds: ((target: PlannerTile) => boolean) | undefined
+): FrontierSelection => {
+  const candidate: FrontierSelection = isPoorOdds?.(next.target) ? { ...next, poorOdds: true } : next;
+  if (current && Boolean(candidate.poorOdds) !== Boolean(current.poorOdds)) return current.poorOdds ? candidate : current;
+  return isBetterSelection(candidate, current) || !current ? candidate : current;
+};
 
 export const createFrontierCommand = (
   selection: FrontierSelection,

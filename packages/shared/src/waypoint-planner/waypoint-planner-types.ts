@@ -19,6 +19,8 @@ export type WaypointWireStep = {
   origin: { x: number; y: number };
   target: { x: number; y: number };
   action: WaypointAction;
+  /** ATTACK only: the House the player approved attacking here. The offline replay attacks nobody else. */
+  ownerId?: string;
 };
 
 export type WaypointStep = {

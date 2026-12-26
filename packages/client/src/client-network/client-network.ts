@@ -1,3 +1,4 @@
+import { recoverBusyDevelopmentAttempt, refusedDevelopmentTileKey } from "../client-busy-development-recovery/client-busy-development-recovery.js";
 import { applyPlayerResourceState, applyResourceTradeMessage } from "../client-diplomacy-trade/client-player-resource-state.js";
 import { announceRelicWakesForClient, applyRelicAndProgressionUpdate } from "../client-relic-overlay/relic-map-hints.js";
 import { handleIntelResult } from "./client-network-intel-result.js";
@@ -39,7 +40,8 @@ import { applyGatewayInitialState, applyGatewayTileDeltaBatch, hasGatewayOverlay
 import { applyCommonTileFields, combatResultIncomingTile, recordTileRevisionChange, tileRevisionRelevantChange } from "../client-tile-merge/client-tile-merge.js";
 import { applyRespawnNoticeToState, normalizeRespawnNotice } from "../client-respawn-notice/client-respawn-notice.js";
 import { applyTechUpdateToState, updateTechAffordabilityPulses } from "../client-tech-update-state/client-tech-update-state.js";
-import { logUnmatchedCombatResult, logUnmatchedFrontierResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
+import { noteWaypointAttackAccepted } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
+import { logUnmatchedActionAccepted, logUnmatchedCombatResult, logUnmatchedFrontierResult, unmatchedCombatResultShown } from "./client-unmatched-combat-result.js";
 import { recordMarchClaim } from "../client-march-summary/client-march-tally.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, fogRevealLog, recordClientDebugEvent, tileMatchesDebugKey, tileSyncDebugEnabled, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import { createDebugTileStateLogger } from "./client-network-debug-tile-log.js";
@@ -455,80 +457,16 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }, boundedDelayMs);
   };
 
-  // The server only ever sends the bare "development slots are busy" (see
-  // apps/simulation/src/runtime-structure-command-handlers.ts,
-  // runtime-structure-lifecycle-command-handlers.ts, runtime/runtime.ts) —
-  // it never includes a count, so there is nothing to parse out of the
-  // message. Getting this rejection at all means the client's own busy
-  // count was stale (it thought a slot was free), so clamp the local
-  // tracker up to the limit rather than trying to extract a number that
-  // was never there.
-  const syncBusyDevelopmentSlotStateFromError = (errorMessage: string): void => {
-    if (!errorMessage.includes("development slots are busy")) return;
-    state.activeDevelopmentProcessCount = Math.max(state.activeDevelopmentProcessCount ?? 0, state.developmentProcessLimit);
-  };
-
-  const alreadyQueuedBusyDevelopmentAction = (errorCode: string, errorTileKey: string): boolean => {
-    if (!errorTileKey) return false;
-    const queuedKind =
-      errorCode === "SETTLE_INVALID"
-        ? "SETTLE"
-        : errorCode.endsWith("_BUILD_INVALID") || errorCode === "STRUCTURE_REMOVE_INVALID"
-          ? "BUILD"
-          : undefined;
-    if (!queuedKind) return false;
-    return state.developmentQueue.some((entry) => entry.tileKey === errorTileKey && entry.kind === queuedKind);
-  };
-
-  const canRecoverBusySettlementWithoutAttempt = (errorTileKey: string): boolean =>
-    Boolean(errorTileKey) &&
-    (state.latestSettleTargetKey === errorTileKey || state.settleProgressByTile.has(errorTileKey) || state.queuedDevelopmentDispatchPending);
-
-  const maybeRecoverBusyDevelopmentAttempt = (errorCode: string, errorMessage: string, errorTileKey: string): boolean => {
-    if (!errorMessage.includes("development slots are busy")) return false;
-    if (errorCode !== "SETTLE_INVALID" && !errorCode.endsWith("_BUILD_INVALID") && errorCode !== "STRUCTURE_REMOVE_INVALID") return false;
-    syncBusyDevelopmentSlotStateFromError(errorMessage);
-    if (alreadyQueuedBusyDevelopmentAction(errorCode, errorTileKey)) return true;
-    const attempt = state.lastDevelopmentAttempt;
-    const tile = state.tiles.get(errorTileKey);
-    if (!attempt || attempt.tileKey !== errorTileKey) {
-      if (
-        errorCode !== "SETTLE_INVALID" ||
-        !canRecoverBusySettlementWithoutAttempt(errorTileKey) ||
-        !tile ||
-        tile.ownerId !== state.me ||
-        tile.ownershipState !== "FRONTIER"
-      ) {
-        return false;
+  const maybeRecoverBusyDevelopmentAttempt = (code: string, message: string, tileKey: string | undefined): boolean =>
+    recoverBusyDevelopmentAttempt(state, { code, message, tileKey }, {
+      clearOptimisticTileState: clearOptimisticTileStateSafely,
+      clearSettlementProgress: clearSettlementProgressSafely,
+      queue: {
+        pushFeed: pushFeedSafely,
+        renderHud: typeof renderHud === "function" ? renderHud : () => {},
+        ...(typeof sendGameMessage === "function" ? { sendGameMessage } : {})
       }
-      clearOptimisticTileState(errorTileKey, true);
-      clearSettlementProgressSafely(errorTileKey);
-      state.queuedDevelopmentDispatchPending = false;
-      return queueDevelopmentActionFromModule(
-        state,
-        { kind: "SETTLE", x: tile.x, y: tile.y, tileKey: errorTileKey, label: `Garrison at (${tile.x}, ${tile.y})` },
-        {
-          pushFeed: typeof pushFeed === "function" ? pushFeed : () => {},
-          renderHud: typeof renderHud === "function" ? renderHud : () => {},
-          sendGameMessage: typeof sendGameMessage === "function" ? sendGameMessage : undefined
-        }
-      );
-    }
-    const matchesOptimisticState =
-      attempt.kind === "SETTLE"
-        ? state.settleProgressByTile.has(errorTileKey)
-        : tile?.optimisticPending === (attempt.payload.type === "REMOVE_STRUCTURE" ? "structure_remove" : "structure_build");
-    if (!matchesOptimisticState) return false;
-    clearOptimisticTileState(errorTileKey, true);
-    if (attempt.kind === "SETTLE") clearSettlementProgressSafely(errorTileKey);
-    state.queuedDevelopmentDispatchPending = false;
-    state.lastDevelopmentAttempt = undefined;
-    return queueDevelopmentActionFromModule(state, attempt, {
-      pushFeed: typeof pushFeed === "function" ? pushFeed : () => {},
-      renderHud: typeof renderHud === "function" ? renderHud : () => {},
-      sendGameMessage: typeof sendGameMessage === "function" ? sendGameMessage : undefined
     });
-  };
 
   const settleAlreadySettlingRetried = new Set<string>(); // one-shot per tile: repeat "already settling" rejections spammed SETTLE_INVALID/COMMAND_RATE_LIMITED forever
   const maybeRecoverTransientSettlementAttempt = (errorCode: string, errorMessage: string, errorTileKey: string): boolean => {
@@ -1132,19 +1070,11 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
 
     if (msg.type === "ACTION_ACCEPTED") {
+      // Even when it answers late: the fight is on, whatever the client gave up waiting for.
+      if (msg.actionType === "ATTACK") noteWaypointAttackAccepted(state, (msg.target as { x: number; y: number }).x, (msg.target as { x: number; y: number }).y, sendGameMessage);
       if (handleMusterAdvanceExpandAccepted(state, keyFor, msg as Record<string, unknown>)) return;
       if (!matchesCurrentOrLateFrontierAck(msg)) {
-        attackSyncLog("action-accepted-ignored-command-mismatch", {
-          actionType: msg.actionType,
-          commandId: msg.commandId,
-          clientSeq: msg.clientSeq,
-          currentCommandId: state.actionCurrent?.commandId,
-          currentClientSeq: state.actionCurrent?.clientSeq,
-          currentAction: state.actionCurrent,
-          actionTargetKey: state.actionTargetKey,
-          target: msg.target,
-          origin: msg.origin
-        });
+        logUnmatchedActionAccepted(state, msg as Record<string, unknown>);
         return;
       }
       clearFrontierStatusAlert(state);
@@ -1384,7 +1314,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       return;
     }
     if (msg.type === "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT") {
-      applySovereignSiegeEngineStrikeAnnouncement(msg as Record<string, unknown>, { state, appendFeedEntry, requestViewRefresh });
+      applySovereignSiegeEngineStrikeAnnouncement(msg as Record<string, unknown>, { state, requestViewRefresh });
       renderHud();
       return;
     }
@@ -1870,7 +1800,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       if (applyProfileSaveRejection({ state, authProfileColorEl, setAuthStatus, syncAuthOverlay, pushFeed }, errorCode, msg as { message?: unknown; suggestion?: unknown })) return;
       // Queue-mirror dedup and rate-limit backoff: handled silently, never a popup.
       if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>)) return;
-      const errorTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : state.latestSettleTargetKey;
+      const namedTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : undefined;
+      // The server names no tile when it refuses a build: take the build last sent, so its ghost is cleared too.
+      const errorTileKey = refusedDevelopmentTileKey(state, { code: errorCode, tileKey: namedTileKey });
       const backendUnavailableError = errorCode === "SIMULATION_UNAVAILABLE" || errorCode === "SERVER_STARTING";
       const serverErrorContext = buildServerErrorContext(state, { code: msg.code, message: msg.message, failedTargetKey, failedTargetTile });
       const failedCurrentKey = state.actionCurrent ? keyFor(state.actionCurrent.x, state.actionCurrent.y) : "";
@@ -1952,7 +1884,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
           }
         });
       }
-      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, errorTileKey)) return;
+      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, namedTileKey)) return;
       const failureExplanationOptions = {
         ...(typeof msg.cooldownRemainingMs === "number" ? { cooldownRemainingMs: msg.cooldownRemainingMs } : {}),
         formatCooldownShort

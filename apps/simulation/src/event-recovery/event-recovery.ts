@@ -1,6 +1,6 @@
 import type { ResourceSupplyAgreement } from "@border-empires/shared";
 import { applyRecoveredResourceTrade } from "./event-recovery-resource-trades.js";
-import { applyRecoveredDiplomacy } from "./event-recovery-diplomacy.js";
+import { applyRecoveredPlayerMessage } from "./event-recovery-player-messages.js";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import type { SimulationSeasonState } from "@border-empires/sim-protocol";
 import { type DomainTileState, type FairSpawnSite } from "@border-empires/game-domain";
@@ -300,10 +300,7 @@ export const applySimulationEventsToRecoveredAccumulator = (
       applyRecoveredResourceTrade(accumulator, event.messageType, event.payloadJson);
       continue;
     }
-    if (event.eventType === "PLAYER_MESSAGE" && event.messageType === "SOCIAL_STATE_SYNCED") {
-      applyRecoveredDiplomacy(accumulator.players, event.playerId, event.payloadJson);
-      continue;
-    }
+    if (event.eventType === "PLAYER_MESSAGE" && applyRecoveredPlayerMessage(accumulator.players, event)) continue;
     if (event.eventType === "TILE_DELTA_BATCH") {
       spendRecoveredPlayerGold(accumulator, event.playerId, event.goldCost);
       for (const redeployedId of event.redeployPlayerIds ?? []) countRecoveredRedeploy(accumulator, redeployedId);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPlannerTileSlice } from "./planner-world-view-slice.js";
+import { buildPlannerTileSlice, toPlannerTileView } from "./planner-world-view-slice.js";
 
 type MinimalTile = {
   x: number;
@@ -12,6 +12,13 @@ type MinimalTile = {
 
 const tileMap = (tiles: MinimalTile[]): Map<string, MinimalTile> =>
   new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile]));
+
+describe("toPlannerTileView", () => {
+  it("keeps the tier that still defends while a fort is upgraded", () => {
+    const fort = { ownerId: "p2", status: "under_construction" as const, variant: "TITANIUM_BASTION" as const, upgradingFrom: "FORT" as const };
+    expect(toPlannerTileView({ x: 1, y: 1, terrain: "LAND", ownerId: "p2", fort }).fort).toEqual(fort);
+  });
+});
 
 describe("buildPlannerTileSlice", () => {
   it("scopes planner tiles to player territory neighborhoods instead of the whole world", () => {

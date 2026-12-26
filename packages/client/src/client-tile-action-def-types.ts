@@ -114,7 +114,7 @@ export type TileActionDef = {
     | "purge_siphon"
     | "create_mountain"
     | "remove_mountain"
-    | "cancel_waypoint"
+    | "cancel_waypoint" | "approve_waypoint_attack"
     | "cancel_all_waypoints" | "clear_waypoint_and_expand_here"
     | "expand_here"
     | "march_attack_flag" | "march_attack_flag_2" | "march_attack_flag_3" | "march_attack_new_flag"

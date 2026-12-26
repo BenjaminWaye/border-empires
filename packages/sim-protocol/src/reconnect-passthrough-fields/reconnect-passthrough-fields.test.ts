@@ -85,6 +85,11 @@ describe("reconnectPassthroughFields", () => {
     expect(result.wonderLastFreeRushBuyAt).toBe(123);
   });
 
+  it("carries activeRevealTargets through, the empty list included, so a client drops a stale reveal", () => {
+    expect(reconnectPassthroughFields(basePlayer({ activeRevealTargets: ["ai-3"] })).activeRevealTargets).toEqual(["ai-3"]);
+    expect(reconnectPassthroughFields(basePlayer({ activeRevealTargets: [] })).activeRevealTargets).toEqual([]);
+  });
+
   it("omits a passthrough field entirely when the live snapshot doesn't have it", () => {
     const result = reconnectPassthroughFields(basePlayer());
     expect(result.devQueue).toBeUndefined();

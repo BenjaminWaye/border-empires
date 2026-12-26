@@ -478,7 +478,7 @@ func _select_tile(tile: Vector2i) -> void:
 	if game != null and HudScreenTownTap.take(game.screens, selected):
 		return
 	if game != null:
-		game.select(selected)
+		game.tap(selected)
 	else:
 		_show_selected()
 

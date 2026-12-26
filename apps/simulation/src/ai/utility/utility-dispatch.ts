@@ -23,6 +23,7 @@ import type {
   chooseBestEconomicBuild,
   chooseBestSiegeBatteryBuild
 } from "../structure-command-planner.js";
+import type { ArmsBuild } from "../build/arms-build-planner.js";
 import type { DefenceBuild } from "../build/defence-build-planner.js";
 import type { chooseBestRelayBeaconBuild } from "../relay-beacon-command-planner.js";
 import type { FoodSlotReenableTarget, FoodSlotReliefPlan } from "../food-slot-relief.js";
@@ -47,6 +48,8 @@ export type UtilityDispatchState<TTile extends AutomationPlannerTile> = {
   /** Rivals near/holding a season win (ai-victory-focus.ts); undefined = nobody. */
   victoryFocusTargets?: VictoryFocusTargets | undefined;
   economicBuild: ReturnType<typeof chooseBestEconomicBuild> | undefined;
+  /** First Weapons Factory of a missing type (build/arms-build-planner.ts); built ahead of a fort. */
+  armsBuild?: ArmsBuild | undefined;
   /** Best Fort tier, else a Palisade (build/defence-build-planner.ts). */
   fortBuild: DefenceBuild | undefined;
   /** A stronger or attacking hostile borders this AI House (ai-defence-threat.ts). */
@@ -80,6 +83,12 @@ const targetStalemated = <TTile extends AutomationPlannerTile>(
   state: UtilityDispatchState<TTile>
 ): boolean =>
   Boolean(sel && state.attackStalemateTargetTileKeys?.has(`${sel.target.x},${sel.target.y}`));
+
+/** Not given up on, and not a fight the House would most likely lose (ai-attack-odds-planner.ts). */
+const worthFighting = <TTile extends AutomationPlannerTile>(
+  sel: FrontierAnalysis["attack"] | undefined,
+  state: UtilityDispatchState<TTile>
+): boolean => !targetStalemated(sel, state) && sel?.poorOdds !== true;
 
 /** An attack the planner may actually emit: selected, not stalemated, and fundable from a muster flag. */
 const attackActionable = <TTile extends AutomationPlannerTile>(
@@ -145,7 +154,8 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
       fa.frontierOpportunityScout +
       fa.frontierOpportunityScaffold,
     hasWeakEnemyBorder:
-      fa.frontierEnemyPlayerTargetCount > 0 && !targetStalemated(fa.enemyAttack, state),
+      fa.frontierEnemyPlayerTargetCount > 0 && worthFighting(fa.enemyAttack, state),
+    enemyAttackPoorOdds: fa.enemyAttack?.poorOdds === true,
     hasBarbTarget:
       fa.frontierBarbarianTargetCount > 0 && !targetStalemated(fa.barbarianAttack, state),
     insurgentMusterNeeded: unfundedInsurgentAttack(state) !== undefined,
@@ -183,7 +193,7 @@ export const buildDecisionInputs = <TTile extends AutomationPlannerTile>(
     // tick's path and world progress, so this tick's path alone can disagree.
     pursuingEconomicVictory: strategic.primaryVictoryPath === "ECONOMIC_HEGEMONY" && COIN_CHAIN_TYPES.has(state.economicBuild?.structureType ?? ""),
     hasEconomicBuild: Boolean(state.economicBuild),
-    hasFortBuild: Boolean(state.fortBuild),
+    hasFortBuild: Boolean(state.armsBuild ?? state.fortBuild),
     hasSiegeBattery: Boolean(state.siegeBatteryBuild),
     hasRelayBeaconBuild: Boolean(state.relayBeaconBuild),
     relayBeaconSiteValue: state.relayBeaconBuild?.siteValue ?? 0,
@@ -211,8 +221,6 @@ const executeClass = <TTile extends AutomationPlannerTile>(
 ): AutomationPlannerResult | undefined => {
   const { context, strategic, canAttack, canExpand } = state;
   const fa = context.frontierAnalysis;
-  const notStalemated = (sel: FrontierAnalysis["attack"] | undefined): boolean =>
-    !targetStalemated(sel, state);
 
   switch (cls) {
     case "EXPAND": {
@@ -230,7 +238,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
       const musterWillHandle =
         strategic.musterReady &&
         fa.frontierEnemyPlayerTargetCount > 0 &&
-        notStalemated(fa.enemyAttack);
+        worthFighting(fa.enemyAttack, state);
       const canDirectAttack = canAttack && strategic.attackReady && !musterWillHandle;
       if (attackActionable(state.preferredEnemyAttack, state) && canDirectAttack) {
         return buildPlannerFrontierCommand(context, state.preferredEnemyAttack, "ATTACK");
@@ -246,7 +254,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
       // otherwise a HOLD flag that funds the Insurgent attack ATTACK then
       // makes. HOLD, so the flag never auto-fires on a rival House the
       // planner did not choose to fight.
-      const enemyFront = fa.enemyAttack && fa.frontierEnemyPlayerTargetCount > 0 && notStalemated(fa.enemyAttack) ? fa.enemyAttack : undefined;
+      const enemyFront = fa.enemyAttack && fa.frontierEnemyPlayerTargetCount > 0 && worthFighting(fa.enemyAttack, state) ? fa.enemyAttack : undefined;
       const enemyFrontFlagged = enemyFront !== undefined && strategic.musterTileKeys?.has(tileKeyOf(enemyFront.from.x, enemyFront.from.y));
       const insurgent = enemyFront === undefined || enemyFrontFlagged ? unfundedInsurgentAttack(state) : undefined;
       const target = insurgent ?? enemyFront;
@@ -272,6 +280,10 @@ const executeClass = <TTile extends AutomationPlannerTile>(
     }
 
     case "BUILD_DEFENSE":
+      // Arms first: without its own factories every garrison and attack fights an armed rival at half strength.
+      if (state.armsBuild && (fa.frontierEnemyTargetCount > 0 || state.defenceThreatened)) {
+        return buildPlannerCommand(context, "BUILD_ECONOMIC_STRUCTURE", { ...state.armsBuild });
+      }
       if (state.fortBuild && (fa.frontierEnemyTargetCount > 0 || state.defenceThreatened)) {
         // BUILD_FORT only builds Fort tiers; a Palisade goes as a structure build.
         if (state.fortBuild.variant === "PALISADE") {
@@ -282,7 +294,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
           y: state.fortBuild.y
         });
       }
-      if (state.siegeBatteryBuild && state.preferredEnemyAttack) {
+      if (state.siegeBatteryBuild && (state.preferredEnemyAttack || fa.enemyAttack)) {
         return buildPlannerCommand(context, "BUILD_SIEGE_BATTERY", {
           x: state.siegeBatteryBuild.x,
           y: state.siegeBatteryBuild.y

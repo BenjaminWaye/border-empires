@@ -1,22 +1,17 @@
 import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
 import { recordSeasonTileLoss } from "./deadliest-tiles/season-tile-player-losses.js";
-import { activeRelicTiles, fieldGeneratorForTarget } from "./runtime-relics.js";
-import { targetFortPerimeterVariantFor, targetHasActiveFortFor, targetTownBesiegedFor } from "./runtime-combat-target-fort/runtime-combat-target-fort.js";
-import { breakthroughTileCount, flagMomentumAttackMult, pickBreakthroughTargets } from "./afc-specializations/afc-battle-effects.js";
+import { targetHasActiveFortFor } from "./runtime-combat-target-fort/runtime-combat-target-fort.js";
+import { breakthroughTileCount, pickBreakthroughTargets } from "./afc-specializations/afc-battle-effects.js";
 import type { CommandEnvelope, LockedFrontierCombatResult, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
   BREAKTHROUGH_DURATION_MS,
   attackManpowerLoss,
-  commitOddsMultiplier,
   defendingFortVariant,
   isFortDefending,
   isCaptureHoldActive,
-  terrainCombatModifiers,
-  isCommitOddsEligibleTarget,
   isUndefendedFrontierTile,
   rollFrontierCombat,
-  shieldDefenseMultiplier,
   targetOutpostMult,
   WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -26,25 +21,13 @@ import {
   type FrontierCombatPreview,
   type OutpostPosition
 } from "@border-empires/shared";
-import { requiredMusterForTarget } from "./runtime-combat-resolution.js";
-import { findShieldForDefender, shieldMatchAmount } from "./runtime-shield-flags.js";
-import * as wonderEffects from "./runtime-natural-wonders.js"; import { simulationTileKey } from "./seed-state/seed-state.js";
+import { attackCombatFor, attackSideModifiers, type ShieldConsumption } from "./runtime-attack-combat/runtime-attack-combat.js";
+import { simulationTileKey } from "./seed-state/seed-state.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import { isTownInCaptureShock } from "./runtime-structure-rules/runtime-structure-rules.js";
 import type { LockRecord, LockedCombatResolution, RuntimePlayer, SimulationTileWireDelta, StrategicResourceKey } from "./runtime-types.js";
 import type { CombatManpowerLoss } from "./combat-manpower-log/combat-manpower-log.js";
-import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
-import {
-  battleWarGearFor,
-  noWarIndustryEdgeForAttacker,
-  noWarIndustryEdgeForDefender,
-  titaniumWeaponsFactoryAttackMultForPlayer,
-  titaniumWeaponsFactoryDefenseMultForPlayer,
-  umbriteWeaponsFactoryAttackMultForPlayer,
-  umbriteWeaponsFactoryDefenseMultForPlayer, salvageArmsMultForPlayer,
-  weaponsWorkshopAttackMultForPlayer,
-  weaponsWorkshopDefenseMultForPlayer
-} from "./runtime-weapons-factory-mults.js";
+import { battleWarGearFor } from "./runtime-weapons-factory-mults.js";
 import { CombatLockIndex, type CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 import { isPlanetaryDefenseOwner, planetaryDefenseCaptureFields } from "./planetary-defense-camps/camp-rules.js";
 
@@ -226,97 +209,17 @@ const GUARANTEED_CAPTURE_COMBAT_PREVIEW: FrontierCombatPreview & { attackerWon: 
 };
 
 
-export type ShieldConsumption = { tileKey: string; x: number; y: number; matched: number };
-
 const resolveAttackCombat = (
   ctx: RuntimeCombatSupportContext,
   lock: LockedCombatInput,
-  previousTarget: DomainTileState | undefined,
-  defenderOwnerId: string | undefined,
-  defender: RuntimePlayer | undefined
+  previousTarget: DomainTileState | undefined
 ): FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption } => {
-  const outpostMult = attackerOutpostMult(ctx, lock.playerId, lock.targetX, lock.targetY);
-  const attacker = ctx.players.get(lock.playerId); const dockAttackMult = wonderEffects.dockAttackMultiplierForOrigin(attacker, ctx.tiles.get(lock.originKey), lock.playerId);
-  const targetHasActiveFort = targetHasActiveFortFor(ctx, previousTarget, defenderOwnerId, lock.targetKey);
-  const attackEdge = noWarIndustryEdgeForAttacker(ctx, lock.playerId, defenderOwnerId);
-  const defenseEdge = noWarIndustryEdgeForDefender(ctx, lock.playerId, defenderOwnerId);
-  const combatModifiers = {
-    relicAttackMult: activeRelicTiles(ctx, lock.playerId, "WARPRESS").length ? 1.5 : 1,
-    relicDefenseMult: previousTarget && defenderOwnerId && fieldGeneratorForTarget(ctx, defenderOwnerId, previousTarget) ? 1.5 : 1,
-    attackerOutpostMult: outpostMult,
-    dockAttackMult,
-    attackVsSettledMult: attacker ? multiplicativeEffectForPlayer(attacker, "attackVsSettledMult") : 1,
-    attackVsFortsMult: attacker ? multiplicativeEffectForPlayer(attacker, "attackVsFortsMult") : 1,
-    attackVsBarbariansMult: attacker ? multiplicativeEffectForPlayer(attacker, "attackVsBarbariansMult") : 1,
-    defenderOwnerId: defenderOwnerId,
-    fortDefenseMult: defender ? (multiplicativeEffectForPlayer(defender, "fortDefenseMult") + (defender.wonderFortDefenseBonus ?? 0)) : 1,
-    nowMs: ctx.now(),
-    // Legacy Weapons Workshop — retired (structure-registry-economic.ts),
-    // kept wired for any copy a player already owns.
-    weaponsWorkshopAttackMult: weaponsWorkshopAttackMultForPlayer(ctx, lock.playerId),
-    weaponsWorkshopDefenseMult: weaponsWorkshopDefenseMultForPlayer(ctx, defenderOwnerId),
-    // Titanium/Umbrite Weapons Factory — empire-wide, same convention as
-    // weaponsWorkshopAttackMult/DefenseMult above (each side only ever
-    // supplies its own side's field).
-    titaniumWeaponsFactoryAttackMult: titaniumWeaponsFactoryAttackMultForPlayer(ctx, lock.playerId),
-    titaniumWeaponsFactoryDefenseMult: titaniumWeaponsFactoryDefenseMultForPlayer(ctx, defenderOwnerId),
-    umbriteWeaponsFactoryAttackMult: umbriteWeaponsFactoryAttackMultForPlayer(ctx, lock.playerId),
-    umbriteWeaponsFactoryDefenseMult: umbriteWeaponsFactoryDefenseMultForPlayer(ctx, defenderOwnerId),
-    salvageArmsAttackMult: salvageArmsMultForPlayer(ctx, lock.playerId), salvageArmsDefenseMult: salvageArmsMultForPlayer(ctx, defenderOwnerId),
-    noWarIndustryVulnerabilityMult: attackEdge.mult,
-    noWarIndustryVulnerabilityLabel: attackEdge.label,
-    noWarIndustryDefenseVulnerabilityMult: defenseEdge.mult,
-    noWarIndustryDefenseVulnerabilityLabel: defenseEdge.label,
-    // General tech/domain "attack"/"defense" stat mods (e.g. Titanium Dominion's
-    // +18% attack/defense) — persistent infrastructure, same tier as weapons
-    // factories, previously computed but never actually applied to combat.
-    attackerStatMult: (attacker?.mods?.attack ?? 1) * flagMomentumAttackMult(attacker, ctx.tiles.get(lock.musterSourceKey ?? lock.originKey)?.muster, ctx.now()),
-    defenderStatMult: (defender?.mods?.defense ?? 1) * (targetHasActiveFort && previousTarget?.town && defender ? multiplicativeEffectForPlayer(defender, "fortifiedTownDefenseMult") : 1),
-    // Hills defense / river crossing (terrain-combat.ts), mirrored by the gateway's attack preview.
-    ...terrainCombatModifiers({ x: lock.originX, y: lock.originY }, { x: lock.targetX, y: lock.targetY })
-  };
-  const targetForCombat: Parameters<typeof rollFrontierCombat>[0] = previousTarget
-    ? {
-        terrain: previousTarget.terrain,
-        ownershipState: previousTarget.ownershipState,
-        dockId: previousTarget.dockId,
-        townType: previousTarget.town?.type,
-        fortVariant: targetHasActiveFort ? defendingFortVariant(previousTarget.fort) : undefined,
-        fortPerimeterVariant: targetFortPerimeterVariantFor(ctx, previousTarget, defenderOwnerId),
-        townBesieged: targetTownBesiegedFor(ctx, previousTarget, defenderOwnerId),
-        breachShockUntil: previousTarget.breachShockUntil,
-        captureHoldUntil: previousTarget.captureHoldUntil
-      }
-    : { terrain: "LAND" };
-  // docs/replenishment-update-plan.md D6, revised: the odds ratio is scaled by
-  // commit / base (applyOddsScale) for a SETTLED target -- `base` is the same attack-muster ladder cost
-  // (structure-costs.ts requiredMusterForFort) the attack was required to
-  // meet to launch at all, so committing exactly the floor (today's only
-  // option until the commitment-choice UI ships) reproduces today's base_odds
-  // unchanged. A FRONTIER tile still holding captured ground (capture-hold.ts)
-  // rolls real combat too, so it scales the same way against its
-  // FRONTIER_ATTACK_MUSTER_COST floor; plain FRONTIER is a guaranteed capture
-  // and never reaches here. Barbarian-ORIGIN attacks (D6 "barbarians
-  // keep a flat cost") are excluded too: validateFrontierCommand gives them
-  // manpowerCost 0 (cooldown-gated, not manpower-gated), which would
-  // otherwise divide-to-zero the odds here.
-  const isCommitEligible = isCommitOddsEligibleTarget(previousTarget, ctx.now()) && lock.playerId !== "barbarian-1";
-  const base = previousTarget ? requiredMusterForTarget({ ...previousTarget, fort: targetHasActiveFort ? previousTarget.fort : undefined }, attacker, defender) : 1;
-  const commitMultiplier = isCommitEligible ? commitOddsMultiplier(lock.manpowerCost, base) : 1;
-  // docs/muster-fronts-proposal.md §4: a shield flag (HOLD-mode, within
-  // SHIELD_RADIUS_TILES, or any mode on its own tile) matches the attacker's
-  // commitment up to what it holds, dividing shieldDefenseMultiplier back into
-  // the attack-side boost commitOddsMultiplier just applied -- same gating as
-  // the commit rule itself, but SETTLED targets only (not held FRONTIER).
-  const shieldFlag = isCommitEligible && previousTarget?.ownershipState === "SETTLED" && defenderOwnerId
-    ? findShieldForDefender(ctx.musterTilesByOwner, ctx.tiles, ctx.musterReservedByKey, defenderOwnerId, lock.targetKey, lock.targetX, lock.targetY)
-    : undefined;
-  const shieldMatched = shieldFlag ? shieldMatchAmount(shieldFlag.amount, lock.manpowerCost) : 0;
-  const shieldMultiplier = shieldMatched > 0 ? shieldDefenseMultiplier(shieldMatched, base) : 1;
-  const rolled = rollFrontierCombat(targetForCombat, "ATTACK", undefined, combatModifiers, commitMultiplier / shieldMultiplier);
-  return shieldFlag && shieldMatched > 0
-    ? { ...rolled, shield: { tileKey: shieldFlag.tileKey, x: shieldFlag.x, y: shieldFlag.y, matched: shieldMatched } }
-    : rolled;
+  const combat = attackCombatFor(ctx, lock, previousTarget, {
+    outpostMult: attackerOutpostMult(ctx, lock.playerId, lock.targetX, lock.targetY),
+    sides: attackSideModifiers(ctx, lock.playerId, previousTarget?.ownerId)
+  });
+  const rolled = rollFrontierCombat(combat.target, "ATTACK", undefined, combat.modifiers, combat.oddsScale);
+  return combat.shield ? { ...rolled, shield: combat.shield } : rolled;
 };
 
 export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lock: LockedCombatInput): LockedCombatResolution | undefined => {
@@ -326,7 +229,7 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
   const combat: FrontierCombatPreview & { attackerWon: boolean; shield?: ShieldConsumption } =
     lock.actionType === "EXPAND" || isUndefendedFrontierTile(previousTarget, ctx.now())
       ? GUARANTEED_CAPTURE_COMBAT_PREVIEW
-      : resolveAttackCombat(ctx, lock, previousTarget, defenderOwnerId, defender);
+      : resolveAttackCombat(ctx, lock, previousTarget);
   const targetWasSettled = previousTarget?.ownershipState === "SETTLED";
   const flagKey = lock.musterSourceKey ?? lock.originKey;
   const flag = ctx.tiles.get(flagKey)?.muster;

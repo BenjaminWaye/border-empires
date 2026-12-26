@@ -167,6 +167,7 @@ const actionIcon = (id: TileActionDef["id"]): string => {
   if (id.startsWith("march_attack_") || id === "march_to_pick_origin") return "⚑";
   if (id === "clear_waypoint_and_expand_here") return "↺⚐";
   if (id === "cancel_waypoint") return "✕";
+  if (id === "approve_waypoint_attack") return "⚔";
   if (id === "cancel_all_waypoints") return "✕⚐";
   if (id === "settle_land") return "⌂";
   if (id === "settle_many") return "⌂+";

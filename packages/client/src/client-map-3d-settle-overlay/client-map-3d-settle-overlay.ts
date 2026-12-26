@@ -1,3 +1,4 @@
+import { RENDER_ORDER } from "../client-map-3d-render-order.js";
 import {
   BoxGeometry,
   BufferAttribute,
@@ -132,7 +133,7 @@ export const createSettleOverlay = (scene: Scene, maxTiles: number): SettleOverl
   for (const m of allMeshes) {
     m.frustumCulled = false;
     m.count = 0;
-    m.renderOrder = 5;
+    m.renderOrder = RENDER_ORDER.settle;
   }
   scene.add(...allMeshes);
 
@@ -145,7 +146,7 @@ export const createSettleOverlay = (scene: Scene, maxTiles: number): SettleOverl
   // it has no normals, so it is unlit like the ownership overlay's hill drape.
   const hillTintMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#ffffff", vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
   const hillTintMesh = new Mesh(hillTintGeom, hillTintMaterial);
-  hillTintMesh.renderOrder = 5;
+  hillTintMesh.renderOrder = RENDER_ORDER.settle;
   hillTintMesh.frustumCulled = false;
   scene.add(hillTintMesh);
   let hillTintCount = 0;

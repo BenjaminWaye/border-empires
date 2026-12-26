@@ -103,7 +103,8 @@ const primaryAction = (view: BarView): TileActionDef | undefined => {
   if (monumentAbility) return monumentAbility;
   // The active waypoint's target (incl. a plain Expand click, which queues one): Cancel is gold
   // unless an attack/march above applies, ahead of the fallback suggestions below.
-  return view.actions.find((a) => a.id === "cancel_waypoint")
+  return view.actions.find((a) => a.id === "approve_waypoint_attack")
+    ?? view.actions.find((a) => a.id === "cancel_waypoint")
     ?? view.actions.find((a) => isGarrison(a) && a.recommended && !a.disabled)
     ?? availableResourceImprovement(view)
     ?? relayBeacon(view)
@@ -188,6 +189,12 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
   const truceAttack = view.actions.find((a) => a.breaksTruce && !a.disabled && a !== primary);
   if (truceAttack) {
     buttons.push({ kind: "action", action: truceAttack, primary: false });
+    secondary += 1;
+  }
+  // Next to a parked march's Approve attack: the other answer.
+  const cancelParked = (primary ?? displaced)?.id === "approve_waypoint_attack" ? view.actions.find((a) => a.id === "cancel_waypoint") : undefined;
+  if (cancelParked) {
+    buttons.push({ kind: "action", action: cancelParked, primary: false });
     secondary += 1;
   }
   for (const id of SECONDARY_ORDER) {

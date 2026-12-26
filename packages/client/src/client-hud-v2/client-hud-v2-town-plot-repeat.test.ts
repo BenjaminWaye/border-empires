@@ -134,6 +134,8 @@ describe("building many plot buildings in a town", () => {
     expect(siteKeys()).toHaveLength(3);
     expect(siteKeys()).toContain(townPlotPlacement()!.chosenKey);
     expect(document.querySelector(".v2t-pick-total")?.textContent).toBe("3 × Manufactory · 1,800 manpower");
+    // What the three do to the town moves with the slider too (2026-12-25 playtest).
+    expect(document.querySelector(".v2t-pick-effect")?.textContent).toBe("Town coin 0 → 24/day (+24)");
     expect(document.querySelector('[data-v2-plot-pick="confirm"]')?.textContent).toBe("Build 3");
     const framed = siteKeys();
     click('[data-v2-plot-pick="confirm"]');

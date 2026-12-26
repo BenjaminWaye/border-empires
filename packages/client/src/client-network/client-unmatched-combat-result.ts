@@ -44,6 +44,21 @@ export const logUnmatchedFrontierResult = (state: Pick<ClientState, "actionCurre
   });
 };
 
+/** An ACTION_ACCEPTED for a command that is no longer the current one. */
+export const logUnmatchedActionAccepted = (state: Pick<ClientState, "actionCurrent" | "actionTargetKey">, msg: Record<string, unknown>): void => {
+  attackSyncLog("action-accepted-ignored-command-mismatch", {
+    actionType: msg.actionType,
+    commandId: msg.commandId,
+    clientSeq: msg.clientSeq,
+    currentCommandId: state.actionCurrent?.commandId,
+    currentClientSeq: state.actionCurrent?.clientSeq,
+    currentAction: state.actionCurrent,
+    actionTargetKey: state.actionTargetKey,
+    target: msg.target,
+    origin: msg.origin
+  });
+};
+
 /**
  * Whether an unmatched result is still shown: an ATTACK the player sent. Not an EXPAND (a waypoint or claim
  * the player already sees land), and not one the server sent for them (`territory-auto:` ids, such as an

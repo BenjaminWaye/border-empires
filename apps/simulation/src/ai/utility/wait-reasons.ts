@@ -40,7 +40,7 @@ const attackVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined =
   // Same order as scoreAttack's vetoes.
   if (!inp.canAttack) return "cannot_attack";
   if (!inp.attackReady) return "not_ready";
-  if (!inp.hasAnyAttackCandidate) return atPeace(inp, ctx) ? "neighbors_at_peace" : "no_target";
+  if (!inp.hasAnyAttackCandidate) return atPeace(inp, ctx) ? "neighbors_at_peace" : inp.enemyAttackPoorOdds ? "poor_odds" : "no_target";
   if (inp.musterReady && inp.hasWeakEnemyBorder) return "muster_handles_it";
   if (!(inp.frontPosture === "BREAK" || inp.frontPosture === "WAR" || inp.hasBarbTarget || victoryFocusOverridesPosture(inp))) return `posture_${inp.frontPosture.toLowerCase()}`;
   return undefined;
@@ -48,7 +48,7 @@ const attackVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined =
 
 const musterVeto = (inp: DecisionInputs, ctx: WaitContext): string | undefined => {
   if (!inp.musterReady) return "not_ready";
-  if (!inp.hasWeakEnemyBorder && !inp.insurgentMusterNeeded) return atPeace(inp, ctx) ? "neighbors_at_peace" : "no_weak_enemy_border";
+  if (!inp.hasWeakEnemyBorder && !inp.insurgentMusterNeeded) return atPeace(inp, ctx) ? "neighbors_at_peace" : inp.enemyAttackPoorOdds ? "poor_odds" : "no_weak_enemy_border";
   if (inp.stalemated && !inp.insurgentMusterNeeded) return "stalemated";
   return undefined;
 };

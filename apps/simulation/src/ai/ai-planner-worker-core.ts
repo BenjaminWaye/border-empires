@@ -281,6 +281,8 @@ export const createAiPlannerWorkerCore = (post: (msg: Record<string, unknown>) =
       ...(typeof player.musterStagedManpower === "number" ? { musterStagedManpower: player.musterStagedManpower } : {}),
       ...(player.truceEndsAt?.length ? { truceEndsAt: player.truceEndsAt } : {}),
       ...(player.defenceThreat?.threatened ? { defenceThreatened: true, defenceThreatPlayerIds: new Set(player.defenceThreat.threatPlayerIds) } : {}),
+      ...(player.hostileNeighbours ? { hostileNeighbours: player.hostileNeighbours } : {}),
+      ...(player.poorOddsTargetKeys?.length ? { poorOddsTargetKeys: new Set(player.poorOddsTargetKeys) } : {}),
       // Phase 1 of docs/ai-structure-building-rewrite-plan.md (§9): pass
       // through only if the sync_players payload actually carried them (see
       // PlannerPlayerView's doc comment) — planAutomationCommand's needVector

@@ -193,7 +193,7 @@ export type ManifestInput = {
   choices: ReadonlySet<string>;
   /** Highest AFC upgrade tier the owned Manifests open. */
   afcTier: number;
-  /** The Manifest sent to the server and not yet confirmed, if any. */
+  /** The Manifest sent to the server and not yet confirmed, if any; `owned` already counts it unless it is in doubt (see ownedWithPending). */
   pendingId?: string;
   /** Net coin per minute; when set, an unaffordable Manifest says when coin covers it (in coin per day). */
   netPerMinute?: number;
@@ -202,6 +202,12 @@ export type ManifestInput = {
   /** Slots its buildings need that you can't spare (clientManifestSlotNeeds); greys those chips and says why. */
   slotNeedsFor?: (tech: TechInfo) => readonly ManifestSlotNeed[];
 };
+
+/**
+ * Owned Manifests plus the one on its way, so a tap shows as commissioned at once: a busy server can take seconds to
+ * answer. A refusal (or the pending timeout) drops the pending id, and the Manifest goes back to available.
+ */
+export const ownedWithPending = (techIds: readonly string[], pendingId: string): Set<string> => new Set(pendingId ? [...techIds, pendingId] : techIds);
 
 /** The current price: every Manifest costs the same at any moment. */
 export const nextManifestCost = (techs: readonly TechInfo[], owned: ReadonlySet<string>): number | undefined =>
@@ -223,10 +229,12 @@ export const manifestDiscountNote = (tech: Pick<TechInfo, "requirements">): stri
   return `${base.toLocaleString("en-US")} − ${Math.round(fraction * 100)}% ${source}`;
 };
 
-export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned">): string => {
+export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owned" | "pendingId">): string => {
   const next = input.techs.find((t) => !input.owned.has(t.id));
-  const cost = nextManifestCost(input.techs, input.owned);
-  const note = next ? manifestDiscountNote(next) : undefined;
+  const raised = input.pendingId !== undefined && input.owned.has(input.pendingId);
+  // The catalog still holds the old price until the server confirms, so work out the raised one here.
+  const cost = next && raised ? manifestGoldCost(input.owned.size, next.requirements.goldDiscountFraction ?? 0) : nextManifestCost(input.techs, input.owned);
+  const note = next && !raised ? manifestDiscountNote(next) : undefined;
   const count = input.techs.filter((t) => input.owned.has(t.id)).length;
   return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
 };
@@ -326,11 +334,17 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
     ? `<button type="button" class="v2s-btn" disabled>Commissioned</button>`
     : input.pendingId === tech.id
       ? `<button type="button" class="v2s-btn v2s-btn-primary" disabled aria-busy="true">Commissioning…</button>`
+      : input.pendingId && (state === "available" || (!missing && !tech.lockedReason))
+      ? `<button type="button" class="v2s-btn" disabled aria-busy="true">Confirming last order…</button>`
       : state === "available"
         ? `<button type="button" class="v2s-btn v2s-btn-primary" data-v2-manifest-commission="${esc(tech.id)}"${affordable ? "" : " disabled"} title="${affordable ? "" : `Need ${cost.toLocaleString("en-US")} Coin`}">Commission · ${cost.toLocaleString("en-US")} Coin</button>`
         : `<button type="button" class="v2s-btn" disabled>Locked</button>`;
+  const reqLine = `<span class="v2m-req${missing || tech.lockedReason ? " v2m-req-missing" : ""}">${req}</span>`;
+  // The current price is out of date while another commission is on its way.
+  const priced = state === "available" && !input.pendingId;
+  // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
   return `<div class="v2m-detail-name"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
-    <div class="v2m-detail-mid"><div class="v2m-chips">${chips}</div>${needs}${where}<span class="v2m-req${missing || tech.lockedReason ? " v2m-req-missing" : ""}">${req}</span>${state === "available" && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${state === "available" ? manifestCoinShortHtml(input, cost) : ""}${state === "available" ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
+    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
 

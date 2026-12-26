@@ -49,8 +49,6 @@ export type RuntimeAbilityCommandContext = {
   now: () => number;
   emitEvent: (event: SimulationEvent) => void;
   emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
-  revealTargetsForPlayer: (playerId: string) => Set<string>;
-  revealCapacityForPlayer: (player: DomainPlayer) => number;
   pickReadyOwnedObservatoryAny: (playerId: string, now: number) => string | undefined;
   pickReadyOwnedObservatoryForTarget: (
     playerId: string,
@@ -142,44 +140,6 @@ function buildSurveySweepPings(
     `[survey-sweep-debug] server buildSurveySweepPings playerId=${playerId} center=(${centerX},${centerY}) scannedTiles=${scannedTiles} missingTiles=${missingTiles} candidateKindTiles=${candidateKindTiles} filteredAsVisible=${filteredAsVisible} finalPingCount=${pings.length}`
   );
   return pings.sort((left, right) => left.kind.localeCompare(right.kind) || left.y - right.y || left.x - right.x);
-}
-
-export function handleRevealEmpireCommand(context: RuntimeAbilityCommandContext, command: CommandEnvelope): void {
-  const actor = context.players.get(command.playerId);
-  const payload = parseRevealPayload(command.payloadJson);
-  if (!actor || !payload) {
-    rejectCommand(context, command, "BAD_COMMAND", "invalid command payload");
-    return;
-  }
-  if (!playerHasAbilityTech(actor.techIds, "reveal_empire") && context.revealTargetsForPlayer(actor.id).size === 0) {
-    rejectCommand(context, command, "REVEAL_EMPIRE_INVALID", "unlock reveal capability via Manifests or Domains first");
-    return;
-  }
-  if (payload.targetPlayerId === actor.id) {
-    rejectCommand(context, command, "REVEAL_EMPIRE_INVALID", "cannot reveal yourself");
-    return;
-  }
-  if (!context.players.has(payload.targetPlayerId) || isAlliedOrTruced(actor, payload.targetPlayerId)) {
-    rejectCommand(context, command, "REVEAL_EMPIRE_INVALID", "target empire not found or not hostile");
-    return;
-  }
-  const reveals = context.revealTargetsForPlayer(actor.id);
-  if (reveals.has(payload.targetPlayerId)) {
-    reveals.delete(payload.targetPlayerId);
-  } else {
-    if (context.revealCapacityForPlayer(actor) < 1 || reveals.size >= 1) {
-      rejectCommand(context, command, "REVEAL_EMPIRE_INVALID", "only one revealed empire allowed");
-      return;
-    }
-    reveals.clear();
-    reveals.add(payload.targetPlayerId);
-  }
-  context.emitPlayerMessage(command, {
-    type: "REVEAL_EMPIRE_UPDATE",
-    activeTargets: [...reveals].sort(),
-    revealCapacity: context.revealCapacityForPlayer(actor)
-  });
-  context.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
 }
 
 export function handleRevealEmpireStatsCommand(context: RuntimeAbilityCommandContext, command: CommandEnvelope): void {

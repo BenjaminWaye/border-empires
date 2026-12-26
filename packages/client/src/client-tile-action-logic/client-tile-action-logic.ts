@@ -1,4 +1,5 @@
 import { tileActionAvailability } from "./client-tile-action-availability.js";
+import { revealEmpireAction } from "./client-reveal-empire-action.js";
 import { regionAttackAction } from "./client-tile-action-region-attack.js";
 import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
 import { resourceBuildActions } from "./client-resource-build-actions.js";
@@ -33,7 +34,7 @@ import type { SupportTownStructureKey } from "../client-support-structures/clien
 import {
   MONUMENT_COMPONENT_BUILD_DEFS,
   monumentPartPlacementBlockedReason,
-  monumentPartsInTown
+  monumentPartPlacementContext
 } from "../client-tile-action-monument-parts/client-tile-action-monument-parts.js";
 import { settleDurationMsForState, type DevelopmentSlotSummary } from "../client-queue-logic/client-queue-logic.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
@@ -1123,12 +1124,12 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
           )
         )
       });
-      // Monument-component build defs and the part-placement gates (already
-      // built here / in a named town / one part per city) live in client-tile-action-monument-parts.ts
+      // Monument-component build defs and the part-placement gates (monument
+      // finished / part built or queued / one part per city) live in client-tile-action-monument-parts.ts
       // (500-line file budget, AGENTS.md).
-      const partsInTown = monumentPartsInTown(townBuildSource, deps.townHasSupportStructure);
+      const partContext = monumentPartPlacementContext(state, townBuildSource, deps.townHasSupportStructure);
       for (const def of MONUMENT_COMPONENT_BUILD_DEFS) {
-        const partBlockedReason = monumentPartPlacementBlockedReason(state, townBuildSource, def.structureType, partsInTown);
+        const partBlockedReason = monumentPartPlacementBlockedReason(state, townBuildSource, def.structureType, partContext);
         out.push({
           id: def.actionId,
           label: def.actionLabel,
@@ -1224,7 +1225,7 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
     if (tile.town?.populationTier !== "SETTLEMENT" && tile.afc?.ownerId !== tile.ownerId) out.push({ id: "abandon_territory", label: "Abandon Territory", detail: deps.buildDetailTextForAction("abandon_territory", tile) });
     return out;
   }
-  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false)))] : []), ...buildMusterActions(tile, state), ...crystalCoreActions(), createMountainAction()];
+  if (deps.isTileOwnedByAlly(tile)) return [...(tile.ownerId ? [diplomacyActionForOwner(state, tile.ownerId, deps), allyLaunchAttackAction(state, tile.ownerId, Boolean(deps.pickOriginForTarget(tile.x, tile.y, false))), ...(state.activeRevealTargets.includes(tile.ownerId) ? [revealEmpireAction(true, true, true)] : [])] : []), ...buildMusterActions(tile, state), ...crystalCoreActions(), createMountainAction()];
   if (tile.ownerId === "barbarian") {
     const previewDetail = deps.attackPreviewDetailForTarget(tile);
     const previewPending = deps.attackPreviewPendingForTarget(tile);
@@ -1284,17 +1285,8 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
       if (activeTruce) out.push(breakTruceAction(activeTruce));
     }
     const revealActive = state.activeRevealTargets.includes(tile.ownerId);
-    const hasCapability = hasRevealCapability(state);
-    const hasCapacity = state.revealCapacity > 0 && state.activeRevealTargets.length < 1;
-    out.push({
-      id: "reveal_empire",
-      label: revealActive ? "Cancel Reveal Empire" : "Reveal Empire",
-      ...tileActionAvailability(
-        revealActive || (hasCapability && hasCapacity),
-        revealActive ? "Stop revealing this empire" : !hasCapability ? "Requires Augury Office" : !hasCapacity ? "Reveal capacity full" : "",
-        revealActive ? "Cancel current reveal" : "Free • toggle, no cooldown"
-      )
-    });
+    // Insurgents are not a House; the server refuses to reveal them.
+    if (!isBarbarianOwner) out.push(revealEmpireAction(revealActive, hasRevealCapability(state), state.activeRevealTargets.length > 0, Boolean(activeTruce)));
     const obsCooldownForOther = ownTowerReadyInMs(state, tile, Date.now());
     const revealStatsCooldown = Math.max(obsCooldownForOther, deps.abilityCooldownRemainingMs("reveal_empire_stats"));
     out.push({

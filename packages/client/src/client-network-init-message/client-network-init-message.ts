@@ -22,10 +22,10 @@ import {
 } from "../client-development-queue/client-development-queue.js";
 import {
   restorePersistedWaypointQueueForPlayer,
-  waypointEnqueueWirePayload,
   type ServerWaypointQueueWireEntry
 } from "../client-waypoint-planner/client-waypoint-persistence.js";
-import { DEV_QUEUE_SERVER_CAP, wireStepsForPlan } from "@border-empires/shared";
+import { syncWaypointsOnInit } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
+import { DEV_QUEUE_SERVER_CAP } from "@border-empires/shared";
 import {
   notifyActiveAllianceBreaksOnInit,
   notifyIncomingDiplomacyRequestsOnInit,
@@ -316,12 +316,7 @@ export const applyInitMessage = (msg: Record<string, unknown>, deps: ClientNetwo
   if (state.waypoint.length === 0) {
     state.waypoint = restorePersistedWaypointQueueForPlayer(state.me, { state, keyFor }, serverWaypointQueue);
   }
-  // Backfill on every INIT (not just right after a restore): re-mirror any local waypoint missing from the server -- WAYPOINT_ENQUEUE can silently fail pre-auth, unretried by callers. Same guarantee the dev-queue backfill above gives BUILD/SETTLE.
-  const serverWaypointTargetKeys = new Set((serverWaypointQueue ?? []).map((entry) => keyFor(entry.x, entry.y)));
-  for (const waypoint of state.waypoint) {
-    if (serverWaypointTargetKeys.has(keyFor(waypoint.target.x, waypoint.target.y))) continue;
-    deps.sendGameMessage?.(waypointEnqueueWirePayload(waypoint.target, waypoint.trackBarbarian, { ...(waypoint.planId ? { planId: waypoint.planId } : {}), ...(waypoint.plannedAt !== undefined ? { plannedAt: waypoint.plannedAt } : {}), steps: waypoint.plan.reachable ? wireStepsForPlan(waypoint.plan.steps ?? []) : [], ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {}) }));
-  }
+  syncWaypointsOnInit(state, serverWaypointQueue, deps.sendGameMessage);
   applyAutoSettlementQueueFromServer(
     state,
     player.autoSettlementQueue as Array<{ x: number; y: number }> | undefined,

@@ -1,3 +1,4 @@
+import type { WaypointAttackApproval } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
 import type { WaypointPlan } from "../client-waypoint-planner/client-waypoint-planner.js";
 import type { WaypointBlockReason } from "@border-empires/shared";
 
@@ -26,10 +27,20 @@ export type ClientWaypoint = {
   trackBarbarian?: boolean;
   // Paused on an unaffordable EXPAND leg — see client-waypoint-manpower-pause.ts.
   pausedForManpower?: boolean;
-  // The player approved attacks on this route (Expand To's "Attack on the way?", client-waypoint-attack-confirm.ts).
-  // Without it a re-plan that turns the next leg into an ATTACK parks the waypoint instead of attacking.
-  attacksConfirmed?: boolean;
-  // Parked because the next leg became an unapproved ATTACK; resumes when the route is clear again.
+  // The attacks the player approved on this route (Expand To's "Attack on the way?", client-waypoint-attack-approval.ts).
+  // A re-plan that needs any other ATTACK next parks the waypoint instead of attacking.
+  attackApproval?: WaypointAttackApproval;
+  // Tile of the attack ordered for this route and not yet accepted by the server (client-waypoint-server-sync.ts).
+  queuedAttackKey?: string;
+  // Tile of the last one it accepted.
+  sentAttackKey?: string;
+  // Ticks its attack has been filling a flag, marching or fighting (client-waypoint-halt.ts).
+  underWayTicks?: number;
+  // Ticks an ordered attack has been missing without the server accepting it.
+  lostOrderTicks?: number;
+  // When it was parked at the head of the queue (client-waypoint-halt.ts).
+  parkedAt?: number;
+  // Parked because the next leg is an unapproved ATTACK; resumes when the route is clear again or the player approves.
   pausedForAttack?: boolean;
   // The planner found no way there this turn (e.g. NO_PATH: beyond your reach). Only the head waypoint runs, so
   // a blocked head used to hold every expansion behind it, silently (first-15 playtest round 2); it now moves to

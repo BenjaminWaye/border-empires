@@ -19,7 +19,7 @@ export const waypointQueueStatus = (
   index: number
 ): { status: string; waiting: boolean } => {
   if (waypoint.pausedForManpower) return { status: "Paused · needs manpower", waiting: true };
-  if (waypoint.pausedForAttack) return { status: "Waiting · the way there needs an attack", waiting: true };
+  if (waypoint.pausedForAttack) return { status: "Waiting · approve the next attack", waiting: true };
   if (waypoint.blockedReason) return { status: BLOCKED[waypoint.blockedReason] ?? "No way there yet", waiting: true };
   if (waypoint.stalledKey) return { status: "Stuck · the next claim keeps failing", waiting: true };
   if (index > 0) return { status: "Next in line · one claims at a time", waiting: false };

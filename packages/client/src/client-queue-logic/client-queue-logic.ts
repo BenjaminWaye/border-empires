@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
+import { dropUncoveredAttackOrders } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
 import { createNextFrontierCommandIdentity } from "../client-frontier-command/client-frontier-command.js";
@@ -6,16 +6,16 @@ import { findClosestMuster, holdUnfundedPendingMusterAttack, isDockCrossingBetwe
 import { dispatchMusterFundedAttack } from "./client-queue-muster-dispatch.js";
 import { requiredMusterWithCommit, noteWaypointStepEnqueued } from "../client-attack-commit/client-attack-commit.js";
 import { enqueueTarget } from "./client-queue-enqueue-target.js"; export { enqueueTarget };
-import { pauseWaypointForManpowerIfNeeded } from "./client-waypoint-manpower-pause.js";
+import { retargetBarbarianChase } from "./client-nearest-barbarian.js";
+import { pauseWaypointForManpowerIfNeeded, waypointStepTarget } from "./client-waypoint-manpower-pause.js";
 import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { parkUnreachableWaypoint } from "./client-waypoint-blocked.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
-import { registerWaypointNoProgressTick, isWaypointStepStillPending } from "./client-waypoint-halt.js"; import { settleProgressSetChanged } from "./client-settle-progress-diff.js"; import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
+import { registerWaypointNoProgressTick, isWaypointStepStillPending, letOthersPassParkedWaypoint, mayRepeatApprovedAttack, waypointAttackUnderWay } from "./client-waypoint-halt.js"; import { settleProgressSetChanged } from "./client-settle-progress-diff.js"; import { recordTileRevisionChange } from "../client-tile-merge/client-tile-merge.js";
 import {
   persistWaypointQueueForPlayer,
-  waypointCancelWirePayload,
-  waypointEnqueueWirePayload
+  waypointCancelWirePayload
 } from "../client-waypoint-planner/client-waypoint-persistence.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -250,29 +250,6 @@ export const primarySettlementProgress = (
   return deps.activeSettlementProgressEntries()[0];
 };
 
-const BARBARIAN_TRACK_RADIUS = 5;
-
-const findNearestBarbarian = (
-  cx: number,
-  cy: number,
-  radius: number,
-  state: Pick<ClientState, "tiles">,
-  keyFor: (x: number, y: number) => string
-): { x: number; y: number } | undefined => {
-  for (let r = 0; r <= radius; r++) {
-    for (let dx = -r; dx <= r; dx++) {
-      for (let dy = -r; dy <= r; dy++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = wrapX(cx + dx, WORLD_WIDTH);
-        const y = wrapY(cy + dy, WORLD_HEIGHT);
-        const tile = state.tiles.get(keyFor(x, y));
-        if (tile?.ownerId === "barbarian-1") return { x, y };
-      }
-    }
-  }
-  return undefined;
-};
-
 // Walk the active waypoint plan one tile forward into the action queue.
 // Called when the action queue is empty so manual taps always take
 // priority. Re-plans against current state on every call so fog reveals,
@@ -286,6 +263,8 @@ export const topUpFromWaypoint = (
   const waypoint = state.waypoint[0];
   if (!waypoint) return false;
   if (waypoint.lastEnqueuedKey && isWaypointStepStillPending(state, waypoint.lastEnqueuedKey)) return false;
+  dropUncoveredAttackOrders(state);
+  if (waypointAttackUnderWay(state, waypoint, { persistWaypointQueue: persistWaypointQueueForPlayer, sendGameMessage })) return false;
 
   let target = waypoint.target;
   const targetTile = state.tiles.get(keyFor(target.x, target.y));
@@ -296,35 +275,23 @@ export const topUpFromWaypoint = (
     return state.waypoint.length > 0;
   }
 
-  // Barbarian tracking: if the original tile is no longer barbarian-owned,
-  // scan for where it moved and retarget.
-  if (waypoint.trackBarbarian && targetTile?.ownerId !== "barbarian-1") {
-    const moved = findNearestBarbarian(target.x, target.y, BARBARIAN_TRACK_RADIUS, state, keyFor);
-    if (moved) {
-      const previousTarget = target;
-      waypoint.target = moved;
-      target = moved;
-      // The server mirror is keyed by target coordinates -- swap it too, or
-      // the durable entry keeps pointing at the barbarian's old position.
-      sendGameMessage?.(waypointCancelWirePayload(previousTarget));
-      sendGameMessage?.(waypointEnqueueWirePayload(moved, true));
-    }
-  }
-
+  target = retargetBarbarianChase(state, waypoint, keyFor, sendGameMessage);
   const plan = planWaypoint(target, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   waypoint.plan = plan;
   if (!plan.reachable) return parkUnreachableWaypoint(state, waypoint, plan, pushFeed, sendGameMessage);
   delete waypoint.blockedReason;
   const firstStep = plan.steps[0];
   if (!firstStep) return false;
-  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, expandManpowerCostForTarget(state, firstStep.target, firstStep.origin))) return false;
   const stepKey = keyFor(firstStep.target.x, firstStep.target.y);
-  // If the planner re-emits the exact step we just enqueued, ownership has not advanced yet. Two common causes: (a) FRONTIER_RESULT arrives
-  // before the TILE_DELTA that flips ownerId, so the next top-up sees a
-  // stale neutral tile; (b) the server is actively rejecting (e.g.,
+  if (pauseWaypointForManpowerIfNeeded(waypoint, firstStep, state.manpower, pushFeed, expandManpowerCostForTarget(state, firstStep.target, firstStep.origin), waypointStepTarget(state, waypoint, stepKey))) {
+    letOthersPassParkedWaypoint(state, waypoint, { persistWaypointQueue: persistWaypointQueueForPlayer });
+    return false;
+  }
+  // If the planner re-emits the exact step we just enqueued, ownership has not advanced yet. Two common causes: (a) FRONTIER_RESULT
+  // arrives before the TILE_DELTA that flips ownerId; (b) the server is actively rejecting (e.g.,
   // EXPAND_TARGET_OWNED). Tolerate a few ticks for (a) before halting
   // on (b) — the next top-up that sees fresh state advances naturally.
-  if (waypoint.lastEnqueuedKey === stepKey) {
+  if (waypoint.lastEnqueuedKey === stepKey && !mayRepeatApprovedAttack(waypoint, firstStep)) {
     registerWaypointNoProgressTick(state, waypoint, plan, { persistWaypointQueue: persistWaypointQueueForPlayer });
     return false; // nothing enqueued this tick, whether still waiting or now halted
   }

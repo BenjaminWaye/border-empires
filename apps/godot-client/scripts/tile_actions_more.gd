@@ -115,6 +115,8 @@ func amend(index: int, rows: Array) -> Array:
 		if place > 0:
 			out.append(_row("queue_front", "Jump to front of queue", "", "muster"))
 	if _waypoint(index):
+		if orders.state.expansions.needs_approval(index):
+			out.append(_row("waypoint_approve", "Approve attack", "", "attack"))
 		out.append(_row("waypoint_cancel", "Cancel waypoint", "", "muster"))
 	# The target of a march offers to call it off (appendMarchCancelAction).
 	var marchers: Array = []
@@ -285,6 +287,11 @@ func run(index: int, id: String) -> bool:
 			session.send("DEV_QUEUE_CANCEL", {"tileKey": _key(index)})
 		"queue_front":
 			session.send("DEV_QUEUE_MOVE_TO_FRONT", {"tileKey": _key(index)})
+		"waypoint_approve":
+			orders.select.confirm.expand_to(index, func(plan: Dictionary) -> void:
+				var queued: Dictionary = orders.state.expansions.entry_on(index)
+				if not queued.is_empty():  # cancelled or finished while the question was open
+					session.send("WAYPOINT_ENQUEUE", orders.state.route.enqueue_fields(index, plan, queued)))
 		"waypoint_cancel":
 			session.send("WAYPOINT_CANCEL", {"x": x, "y": y})
 		"muster_hold":

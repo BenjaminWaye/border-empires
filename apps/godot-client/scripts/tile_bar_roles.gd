@@ -57,6 +57,7 @@ static func _primary(actions: Array, builds: Array) -> Dictionary:
 			return hit
 	var both := actions + builds
 	for test: Callable in [
+		func(r: Dictionary) -> bool: return String(r["id"]) == "waypoint_approve",
 		func(r: Dictionary) -> bool: return String(r["id"]) == "waypoint_cancel",
 		func(r: Dictionary) -> bool: return is_garrison(r) and bool(r.get("recommended", false)) and _on(r),
 		func(r: Dictionary) -> bool: return bool(r.get("resource_build", false)) and _on(r),

@@ -314,7 +314,7 @@ describe("Expand To through barbarian land", () => {
     expect(state.waypoint).toHaveLength(0);
     document.querySelector<HTMLButtonElement>("[data-pact-go]")!.click();
     expect(state.waypoint).toHaveLength(1);
-    expect(state.waypoint[0]!.attacksConfirmed).toBe(true);
+    expect(state.waypoint[0]!.attackApproval).toEqual({ remaining: 1, ownerIds: ["barbarian-1"] });
   });
 
   // Regression: the queue was cleared before the prompt, so cancelling it wiped every waypoint.
