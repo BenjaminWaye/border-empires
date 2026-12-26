@@ -58,5 +58,7 @@ describe("town plot pick effect", () => {
   it("totals other stacking buildings, and says nothing for one without a plain figure", () => {
     expect(plotBuildEffectText({ domainIds: [] }, hub(), "ANCILLARY_DEPOT", 3)).toMatch(/^Manpower cap \+\d+$/);
     expect(plotBuildEffectText({ domainIds: [] }, hub(), "CENSUS_HALL", 1)).toBe("");
+    // New works refine: no Sell Off coin to promise (review of #3391).
+    expect(plotBuildEffectText({ domainIds: [] }, hub(), "UMBRITE_WORKS", 1)).toBe("");
   });
 });

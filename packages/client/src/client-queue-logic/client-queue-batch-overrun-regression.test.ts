@@ -53,6 +53,26 @@ describe("dispatching a batch of queued builds", () => {
     expect(sent).toHaveLength(2);
   });
 
+  // Review of #3391: with nothing queued, quick builds one after another skipped the queue and all went out.
+  it("queues a second build pressed before the server has answered the first", () => {
+    const { state, sent } = setup();
+    const entries = state.developmentQueue.splice(0);
+    const queued: string[] = [];
+    const slots = () => ({ busy: 2, limit: 3, available: 1 });
+    for (const entry of entries) {
+      if (entry.kind !== "BUILD") continue;
+      sendDevelopmentBuild(state, entry.payload, () => {
+        const now = Date.now();
+        state.tiles.set(entry.tileKey, { ...state.tiles.get(entry.tileKey)!, optimisticPending: "structure_build", economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "under_construction", startedAt: now, completesAt: now + 60_000 } as NonNullable<Tile["economicStructure"]> });
+      }, entry, {
+        keyFor: (x, y) => `${x},${y}`, queueDevelopmentAction: (next) => { queued.push(next.tileKey); return true; }, developmentSlotSummary: slots, developmentSlotReason: () => "Busy",
+        renderHud: vi.fn(), pushFeed: vi.fn(), showCaptureAlert: vi.fn(), sendGameMessage: (message) => { sent.push(message); return true; }
+      });
+    }
+    expect(sent).toHaveLength(1);
+    expect(queued).toEqual(["2,1", "3,1"]);
+  });
+
   it("does not hold the queue for good when no answer comes", () => {
     vi.useFakeTimers();
     try {

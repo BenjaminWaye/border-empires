@@ -22,9 +22,9 @@ export type BusyDevelopmentRecoveryDeps = {
 const isBuildCode = (code: string): boolean => code === "BUILD_INVALID" || code.endsWith("_BUILD_INVALID");
 
 /** The tile a refusal is about: the one named, else the last build (or removal) sent, else the last garrison. */
-const refusedTileKey = (state: ClientState, error: BusyDevelopmentError): string => {
+export const refusedDevelopmentTileKey = (state: ClientState, error: Pick<BusyDevelopmentError, "code" | "tileKey">): string => {
   if (error.tileKey) return error.tileKey;
-  if (error.code === "SETTLE_INVALID") return state.latestSettleTargetKey;
+  if (!isBuildCode(error.code) && error.code !== "STRUCTURE_REMOVE_INVALID") return state.latestSettleTargetKey;
   const attempt = state.lastDevelopmentAttempt;
   if (attempt?.kind !== "BUILD") return "";
   const sentRemoval = attempt.payload.type === "REMOVE_STRUCTURE";
@@ -49,7 +49,7 @@ export const recoverBusyDevelopmentAttempt = (state: ClientState, error: BusyDev
   if (!settle && !isBuildCode(error.code) && error.code !== "STRUCTURE_REMOVE_INVALID") return false;
   // The server never sends a count, only that none is free: raise the stale local one to the limit.
   state.activeDevelopmentProcessCount = Math.max(state.activeDevelopmentProcessCount ?? 0, state.developmentProcessLimit);
-  const tileKey = refusedTileKey(state, error);
+  const tileKey = refusedDevelopmentTileKey(state, error);
   if (!tileKey) return false;
   if (state.developmentQueue.some((entry) => entry.tileKey === tileKey && entry.kind === (settle ? "SETTLE" : "BUILD"))) return true;
   const attempt = state.lastDevelopmentAttempt;

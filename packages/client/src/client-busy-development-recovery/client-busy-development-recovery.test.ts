@@ -2,7 +2,7 @@
 // the third was dropped. The server sends plain BUILD_INVALID with no tile, which the requeue never matched.
 import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
-import { recoverBusyDevelopmentAttempt } from "./client-busy-development-recovery.js";
+import { recoverBusyDevelopmentAttempt, refusedDevelopmentTileKey } from "./client-busy-development-recovery.js";
 
 const BUSY = "development slots are busy";
 
@@ -52,5 +52,13 @@ describe("build refused because every slot was busy", () => {
     expect(recoverBusyDevelopmentAttempt(state, { code: "BUILD_INVALID", message: "tile already has structure", tileKey: undefined }, deps)).toBe(false);
     expect(state.developmentQueue).toEqual([]);
     expect(state.activeDevelopmentProcessCount).toBe(1);
+  });
+
+  // Review of #3391: any other refusal cleared the last garrison's tile instead, leaving a ghost that held the queue.
+  it("names the refused build's own tile, and the last garrison only for a garrison", () => {
+    const { state } = setup();
+    expect(refusedDevelopmentTileKey(state, { code: "BUILD_INVALID", tileKey: undefined })).toBe("3,4");
+    expect(refusedDevelopmentTileKey(state, { code: "SETTLE_INVALID", tileKey: undefined })).toBe("9,9");
+    expect(refusedDevelopmentTileKey(state, { code: "BUILD_INVALID", tileKey: "7,7" })).toBe("7,7");
   });
 });

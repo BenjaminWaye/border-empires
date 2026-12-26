@@ -5,6 +5,7 @@
 import type { BuildableStructureType } from "@border-empires/shared";
 import { townFocusMultipliers } from "@border-empires/shared";
 import {
+  CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES,
   MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
   townModifierTotalsFromCounts,
@@ -65,6 +66,8 @@ const manufactoryCoinText = (tile: Tile, count: number, upliftMult: number): str
 
 /** What `count` more of `type` add once built; "" for a building whose effect is not a plain town total. */
 export const plotBuildEffectText = (state: Pick<ClientState, "domainIds">, tile: Tile, type: BuildableStructureType, count: number): string => {
+  // Works start out refining; the totals below count them as selling off, which a new one is not.
+  if ((CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES as readonly string[]).includes(type)) return "";
   const clearingHouseUpliftMult = afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult");
   const coin = type === "MANUFACTORY" ? manufactoryCoinText(tile, count, clearingHouseUpliftMult) : undefined;
   if (coin) return coin;

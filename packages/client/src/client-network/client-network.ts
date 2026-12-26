@@ -1,4 +1,4 @@
-import { recoverBusyDevelopmentAttempt } from "../client-busy-development-recovery/client-busy-development-recovery.js";
+import { recoverBusyDevelopmentAttempt, refusedDevelopmentTileKey } from "../client-busy-development-recovery/client-busy-development-recovery.js";
 import { applyPlayerResourceState, applyResourceTradeMessage } from "../client-diplomacy-trade/client-player-resource-state.js";
 import { announceRelicWakesForClient, applyRelicAndProgressionUpdate } from "../client-relic-overlay/relic-map-hints.js";
 import { handleIntelResult } from "./client-network-intel-result.js";
@@ -1800,7 +1800,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       if (applyProfileSaveRejection({ state, authProfileColorEl, setAuthStatus, syncAuthOverlay, pushFeed }, errorCode, msg as { message?: unknown; suggestion?: unknown })) return;
       // Queue-mirror dedup and rate-limit backoff: handled silently, never a popup.
       if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>)) return;
-      const errorTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : state.latestSettleTargetKey;
+      const namedTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : undefined;
+      // The server names no tile when it refuses a build: take the build last sent, so its ghost is cleared too.
+      const errorTileKey = refusedDevelopmentTileKey(state, { code: errorCode, tileKey: namedTileKey });
       const backendUnavailableError = errorCode === "SIMULATION_UNAVAILABLE" || errorCode === "SERVER_STARTING";
       const serverErrorContext = buildServerErrorContext(state, { code: msg.code, message: msg.message, failedTargetKey, failedTargetTile });
       const failedCurrentKey = state.actionCurrent ? keyFor(state.actionCurrent.x, state.actionCurrent.y) : "";
@@ -1882,7 +1884,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
           }
         });
       }
-      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, typeof msg.x === "number" && typeof msg.y === "number" ? errorTileKey : undefined)) return;
+      if (maybeRecoverBusyDevelopmentAttempt(errorCode, errorMessage, namedTileKey)) return;
       const failureExplanationOptions = {
         ...(typeof msg.cooldownRemainingMs === "number" ? { cooldownRemainingMs: msg.cooldownRemainingMs } : {}),
         formatCooldownShort
