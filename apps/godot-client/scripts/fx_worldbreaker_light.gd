@@ -47,4 +47,3 @@ func update(age_ms: float, _now_ms: float) -> bool:
 	_light.light_energy = light[0]
 	_light.light_color = light[1]
 	return true
-
