@@ -49,6 +49,10 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
       else lines.push(event.turned ? { text: `${other} was on watch and turned your ${name.toLowerCase()} back. You lose ${cost} today.`, tone: "bad" } : { text: `Your ${name.toLowerCase()} hit ${other}: they lose ${cost} today.`, tone: "good" });
       if (event.target === 0 && !event.turned) quotes.unshift({ house: event.house, kind: "struck" });
     }
+    if (event.type === "raided" && event.target === 0) {
+      lines.push(event.turned ? { text: `Your night watch stopped ${nameOf(game, event.house)} at your ${event.kind}.`, tone: "good" } : { text: event.kind === "city" ? `${nameOf(game, event.house)} blacked out your arcology. You can raise its towers again.` : `${nameOf(game, event.house)} burned your wild forest back. You can let it grow wild again.`, tone: "bad" });
+      if (!event.turned) quotes.unshift({ house: event.house, kind: "struck" });
+    }
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
       lines.push({ text: gone ? `Your sealed ${event.placement} couldn't go ahead: that hex was built on or changed hands first. You got your coins back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });

@@ -136,12 +136,12 @@ describe("the end", () => {
     expect(events).toContainEqual({ type: "ended", reason: "habitable" });
   });
 
-  it("gives each milestone to one House, the furthest past the target", () => {
+  it("shares a milestone between everyone who reaches it on the same night", () => {
     const game = start();
     houseOf(game, 2).rating = 33;
     houseOf(game, 4).rating = 31;
     endDay(game);
     expect(MILESTONES.some((milestone) => milestone.id === "shaper")).toBe(true);
-    expect(game.milestones["shaper"]).toEqual([2]);
+    expect(game.milestones["shaper"]).toEqual([2, 4]);
   });
 });

@@ -8,7 +8,7 @@ import { siteScore } from "../rules/worldgen.js";
 import { costChips, count, h, sheet } from "./dom.js";
 import { portrait } from "./faces.js";
 
-const BONUS_NAMES = { plants: "plants", heat: "heat", coins: "coins", project: "free project" } as const;
+const BONUS_NAMES = { plants: "plants", heat: "heat", coins: "coins", project: "project card" } as const;
 
 const titleOf = (game: Game, hex: Hex): string => {
   if (hex.terrain === "ocean") return `Ocean, ${game.basins[hex.basin]?.name ?? ""}`;
@@ -83,6 +83,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     const buy = { type: "buyout", hex: index, bid } as const;
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
       !hex.piece && h("div", { class: "list" }, bidding(`Buy this claim for ${RULES.buyout.coins} coins, plus a bid if you expect competition.`, `${rival?.name} gets the ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or another House bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
+      hex.piece?.grown && h("div", { class: "list" }, row(hex.piece.kind === "city" ? "Black out the towers" : "Start a wildfire", `${rival?.name} loses ${hex.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points now, and must pay to grow it again.`, { type: "raid", hex: index })),
       rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${scoreOf(game, rival).total} points.`)));
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));

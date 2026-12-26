@@ -10,6 +10,7 @@ import { keepAcrossReloads, load, save } from "./save.js";
 import { createSound } from "./sound.js";
 import { h, icon } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
+import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, navBar, topBar, type Panel } from "./ui/hud.js";
 import { planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
@@ -47,7 +48,7 @@ let nightBar: HTMLElement | undefined;
 let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
 let scouting: "forest" | "city" | undefined;
-const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : undefined; message = scouting ? `Points for a ${scouting} on each hex` : ""; sound.play("tap"); draw(); };
+const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
 /** The day as it was before the last order. */
 let undo: { readonly before: Game; readonly hex: number | undefined } | undefined;
 const takeLast = (): void => {
@@ -121,16 +122,18 @@ const order = (action: Action): void => {
   const hex = "hex" in action ? action.hex : undefined;
   const before = house ? scoreOf(game, house).total : 0;
   const bonus = hex === undefined || action.type === "buyout" ? undefined : game.hexes[hex]?.bonus;
-  const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" ? 0 : coastBonus(game, house, hex);
+  const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" || action.type === "raid" ? 0 : coastBonus(game, house, hex);
   const done = act(game, 0, action);
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
   message = action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? `${gained} more ${gained === 1 ? "point" : "points"}` : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
+  const raided = done.find((event) => event.type === "raided");
+  if (raided?.type === "raided") message = raided.turned ? `${game.houses[raided.target]?.name} was on watch and lost nothing` : `${game.houses[raided.target]?.name} will not forget this`;
   const stay = action.type === "keep" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
   const keepOpen = stay ? panel : undefined;
-  if (hex !== undefined && house && !verdict.sealed && action.type !== "clear") {
+  if (hex !== undefined && house && !verdict.sealed && action.type !== "clear" && action.type !== "raid") {
     const touchdown = stage.deliver(house.afc, hex, performance.now());
     if (action.type !== "wall" && action.type !== "grow") bornAt.set(hex, touchdown);
     later(touchdown, () => sound.play("land"));
@@ -170,6 +173,7 @@ const showLife = (id: string): void => {
 let myView: { readonly x: number; readonly z: number; readonly zoom: number } | undefined;
 const lookBack = (): void => { if (myView) stage.rig.flyTo(myView.x, myView.z, myView.zoom); };
 
+const HEADLINE_MS = 1500;
 const night = (): void => {
   myView = stage.rig.view();
   scouting = undefined;
@@ -197,12 +201,12 @@ const night = (): void => {
   const placed = [...rivals, ...events].filter((event): event is Extract<GameEvent, { type: "placed" }> => event.type === "placed");
   let last = start;
   placed.forEach((event, i) => { const touch = stage.deliver(game.houses[event.house]?.afc ?? event.hex, event.hex, start + i * Math.min(140, 3200 / placed.length)); last = Math.max(last, touch); put(event, touch); });
-  const changed = [...rivals, ...events].flatMap((event) => (event.type === "grown" || event.type === "walled" ? [event] : []));
+  const changed = [...rivals, ...events].flatMap((event) => (event.type === "grown" || event.type === "walled" || (event.type === "raided" && !event.turned) ? [event] : []));
   changed.forEach((event, i) => later(start + 600 + i * 160, () => {
     const hex = shown[event.hex];
     if (!hex || hex.terrain !== "land") return;
     if (event.type === "walled") hex.walled = true;
-    else if (hex.piece) hex.piece = { ...hex.piece, grown: true };
+    else if (hex.piece) hex.piece = { ...hex.piece, grown: event.type === "grown" };
     stage.pulse(event.hex, colors()[event.house] ?? "#fff", performance.now());
     drawWorld();
   }));
@@ -211,7 +215,10 @@ const night = (): void => {
   const mine = game.houses[0]?.afc ?? 0;
   lookAt(mine, Math.max(30, stage.rig.zoom()));
 
-  const planetAt = last + 700;
+  // The night's biggest moves, one at a time, with the map on each.
+  const news = headlinesOf(game, [...rivals, ...events]);
+  news.forEach(({ text, hex }, i) => later(last + 300 + i * HEADLINE_MS, () => { message = text; if (hex !== undefined) { lookAt(hex, 22); stage.pulse(hex, "#fff2c4", performance.now() + 250); } drawUi(); }));
+  const planetAt = last + 700 + news.length * HEADLINE_MS;
   later(planetAt, () => { message = "The planet changes"; sound.play("warm"); readClimate(); drawWorld(); drawUi(); });
   const floods = events.filter((event): event is Extract<GameEvent, { type: "flooded" }> => event.type === "flooded");
   const wet = floods.find((event) => event.owner === 0) ?? floods[0];
@@ -380,7 +387,7 @@ function drawUi(): void {
   const open = touring ? undefined : openSheet();
   const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
-    mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "free project" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
+    mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "project card" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
     say !== undefined && say !== "" && h("p", { class: mode === "alive" ? "say title" : "say" }, say),
     mode === "alive" && h("button", { onclick: wake }, "Go on"),
     open,

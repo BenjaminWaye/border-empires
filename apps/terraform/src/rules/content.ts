@@ -36,6 +36,8 @@ export const RULES = {
   poursPerNight: 2,
   /** A standing order against one rival; each use makes the next cost more. */
   sabotage: { manpower: 10, coins: 8, rise: 6, takes: 12 },
+  /** Undoes the growth of one rival wild forest or arcology. Its price rises together with sabotage. */
+  raid: { manpower: 15, coins: 16 },
   /** Takes down one of your own buildings. */
   clear: { manpower: 10 },
   /** Rivals gang up on a House this far ahead of the next one. */

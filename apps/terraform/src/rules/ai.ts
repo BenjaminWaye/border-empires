@@ -133,7 +133,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -185,6 +185,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   const [first, second] = game.houses.map((other) => ({ other, total: game.dawn[other.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
   const ahead = (first?.total ?? 0) - (second?.total ?? 0);
   const mark = game.kind.gentle && first?.other.id === 0 ? undefined : game.kind.ruthless ? strikeTarget(game, house.id) : ahead >= RULES.runaway && first?.other.id !== house.id ? first?.other : undefined;
+  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * mind.taste.spite); });
   if (mark && house.resources.coins > 50) offer({ type: "sabotage", target: mark.id }, 24 * mind.taste.spite);
   return options.sort((a, b) => b.value - a.value);
 };

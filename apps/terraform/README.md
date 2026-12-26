@@ -7,7 +7,7 @@ has no server.
 A full contest takes about eleven days and a short one about eight, followed by one last day where only
 points count. Each day every House gets 60 manpower, and that is the hard limit on
 what it can do: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
-play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival or clear one of
+play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival, raid a rival's wild forest or arcology, or clear one of
 its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair.

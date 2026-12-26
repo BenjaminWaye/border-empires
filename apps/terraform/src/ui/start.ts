@@ -14,7 +14,7 @@ export const justOpened = (played: number): string | undefined => (played > 0 ? 
 export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {
   let chosen = "verdant";
   let short = records.lastShort;
-  let rivals: "fair" | "gentle" | "ruthless" = "fair";
+  let rivals: "fair" | "gentle" | "ruthless" = records.lastRivals;
   const houses = h("div", { class: "houses" });
   const options = h("div", { class: "options" });
   const fill = (): void => {

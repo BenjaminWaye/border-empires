@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
-import { act, check, costOf, endDay, landRivals } from "./engine.js";
+import { act, check, costOf, endDay, landRivals, poursUntilFlood } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
@@ -79,12 +79,38 @@ describe("rivalry", () => {
     expect(scoreOf(game, me).total - before).toBe(promised);
   });
 
-  it("gives a milestone to both Houses when they reach it level on the same night", () => {
+  it("raids a grown forest back to a plain one, unless its House is on watch", () => {
     const game = start();
-    houseOf(game, 2).rating = 31;
-    houseOf(game, 4).rating = 31;
-    endDay(game);
-    expect(game.milestones["shaper"]).toEqual([2, 4]);
+    while (game.day < RULES.schemesFrom) endDay(game);
+    const me = houseOf(game, 0);
+    const spots = game.hexes.flatMap((at, i) => (at.terrain === "land" && at.owner < 0 ? [i] : [])).slice(0, 2);
+    spots.forEach((hex, i) => Object.assign(game.hexes[hex] ?? {}, { owner: i + 1, piece: { kind: "forest", grown: true } }));
+    houseOf(game, 2).guarded = true;
+    const [open = -1, watched = -1] = spots;
+    for (const hex of spots) { me.resources.coins = 200; me.manpower = 200; act(game, 0, { type: "raid", hex }); }
+    expect(game.hexes[open]?.piece?.grown).toBe(false);
+    expect(game.hexes[watched]?.piece?.grown).toBe(true);
+    expect(check(game, 0, { type: "raid", hex: watched })).toEqual({ ok: false, reason: "That House is on alert" });
+  });
+
+  it("stops warning about floods once the oceans are full", () => {
+    const game = start();
+    const hex = game.basins[0]?.hexes.find((i) => game.hexes[i]?.terrain === "land") ?? -1;
+    expect(poursUntilFlood(game, hex)).toBeGreaterThan(0);
+    game.meters.oceans = game.goals.oceans;
+    expect(poursUntilFlood(game, hex)).toBe(0);
+  });
+
+  it("counts a buyout towards the goal to claim hexes", () => {
+    const game = start();
+    const me = houseOf(game, 0);
+    me.resources.coins = 200;
+    const hex = [...reachOf(game, 0)].find((i) => game.hexes[i]?.terrain === "land" && game.hexes[i]?.owner === -1) ?? -1;
+    Object.assign(game.hexes[hex] ?? {}, { owner: 1 });
+    Object.assign(me, { charge: "claims" });
+    me.today.claims = 1;
+    act(game, 0, { type: "buyout", hex, bid: 5 });
+    expect(endDay(game)).toContainEqual({ type: "charge", house: 0, charge: "claims" });
   });
 
   it("has fair rivals sabotage only a House that is running away with it", () => {

@@ -22,6 +22,29 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
 export const sabotageCost = (house: House): Cost => ({ manpower: RULES.sabotage.manpower, coins: RULES.sabotage.coins + RULES.sabotage.rise * house.sabotages });
 
+export const raidCost = (house: House): Cost => ({ manpower: RULES.raid.manpower, coins: RULES.raid.coins + RULES.sabotage.rise * house.sabotages });
+
+export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
+  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  return houseAt(game, at.owner).alertUntil > game.day ? "That House is on alert" : undefined;
+};
+
+/** Burns a wild forest back to young trees, or darkens an arcology's towers. A House on watch loses nothing. */
+export const raid = (game: Game, house: House, hex: number, events: GameEvent[]): void => {
+  const at = game.hexes[hex];
+  const kind = at?.piece?.kind;
+  if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
+  const target = houseAt(game, at.owner);
+  const turned = target.guarded;
+  target.guarded = false;
+  if (!turned) at.piece = { ...at.piece, grown: false };
+  target.alertUntil = game.day + RULES.alertDays;
+  house.sabotages += 1;
+  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned });
+};
+
 export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
   if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
   if (game.lastDay) return "Too late to hurt them";

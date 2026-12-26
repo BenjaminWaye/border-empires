@@ -1,5 +1,5 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { bidAtFair, clearProblem, clearSite, sabotage, sabotageCost, sabotageProblem, scheme, settleFair, strikeTarget } from "./rivalry.js";
+import { bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, scheme, settleFair, strikeTarget } from "./rivalry.js";
 import { neighbours, yOf } from "./hex.js";
 import { dailyManpower, houseAt, perk, reachChanged, reachOf, rivalsReaching, share } from "./reach.js";
 import { random, shuffle } from "./rng.js";
@@ -59,7 +59,9 @@ export const poursUntilFlood = (game: Game, hex: number): number => {
   const at = game.hexes[hex];
   const basin = game.basins[at?.basin ?? -1];
   if (!basin || at?.terrain !== "land" || at.walled) return 0;
-  return Math.floor((basin.hexes.indexOf(hex) - basin.filled) / RULES.hexesPerPour) + 1;
+  const pours = Math.floor((basin.hexes.indexOf(hex) - basin.filled) / RULES.hexesPerPour) + 1;
+  // Once the oceans are full no more water falls, so the hex stays dry for good.
+  return pours > game.goals.oceans - game.meters.oceans ? 0 : pours;
 };
 const wallProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
@@ -105,6 +107,7 @@ export const costOf = (house: House, action: Action): Cost => {
     case "shift": return action.pay === "heat" ? { manpower: RULES.sellHeat.manpower, heat: RULES.sellHeat.heat } : { manpower: RULES.shift.manpower * (action.pay === "all" ? Math.max(1, Math.floor(house.manpower / RULES.shift.manpower)) : 1) };
     case "fair": return { manpower: 0 };
     case "sabotage": return sabotageCost(house);
+    case "raid": return raidCost(house);
     case "clear": return { ...RULES.clear };
     case "keep": return { manpower: 0, coins: RULES.keepCoins };
     case "claim": return { manpower: RULES.claimManpower + perk(house, "claimManpower") };
@@ -131,6 +134,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "shift": return undefined;
     case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
     case "sabotage": return sabotageProblem(game, house, action.target);
+    case "raid": return raidProblem(game, house, action.hex);
     case "clear": return clearProblem(game, house, action.hex);
     case "warm": return game.meters.temperature >= game.goals.temperature ? "The planet is warm enough" : undefined;
     case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "This basin takes no more water tonight" : undefined;
@@ -204,7 +208,8 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
   if (order.placement === "buyout") {
     houseAt(game, at.owner).resources.coins += order.cost.coins ?? 0;
     events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex });
-  } else if (order.placement === "claim") house.today.claims += 1;
+  }
+  if (order.placement === "claim" || order.placement === "buyout") house.today.claims += 1;
   if (order.placement === "forest") house.today.forests += 1;
   if (order.placement === "city") house.today.cities += 1;
   if (at.owner < 0 && at.bonus) {
@@ -266,6 +271,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   }
   if (action.type === "fair") bidAtFair(game, house, action.bid);
   if (action.type === "sabotage") sabotage(game, house, action.target, events);
+  if (action.type === "raid") raid(game, house, action.hex, events);
   if (action.type === "clear") clearSite(game, house, action.hex);
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += action.pay === "heat" ? RULES.sellHeat.coins : (verdict.cost.manpower / RULES.shift.manpower) * RULES.shift.coins;
@@ -385,11 +391,9 @@ const awardMilestones = (game: Game, events: GameEvent[]): void => {
     if (game.milestones[milestone.id]) continue;
     const reached = game.houses.filter((house) => milestone.progress(game, house) >= milestone.target).map((house) => house.id);
     if (reached.length === 0) continue;
-    // Two Houses level on the same night both get it.
-    const best = Math.max(...reached.map((id) => milestone.progress(game, houseAt(game, id))));
-    const winners = reached.filter((id) => milestone.progress(game, houseAt(game, id)) === best);
-    game.milestones[milestone.id] = winners;
-    for (const house of winners) events.push({ type: "milestone", house, milestone: milestone.id });
+    // Everyone who gets there on the first night it is reached shares it, so nobody is beaten to a goal they had met.
+    game.milestones[milestone.id] = reached;
+    for (const house of reached) events.push({ type: "milestone", house, milestone: milestone.id });
   }
 };
 

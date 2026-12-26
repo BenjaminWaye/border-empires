@@ -88,7 +88,7 @@ export type Action =
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
   | { readonly type: "fair"; readonly bid: number }
   | { readonly type: "sabotage"; readonly target: number }
-  | { readonly type: "clear"; readonly hex: number }
+  | { readonly type: "clear" | "raid"; readonly hex: number }
   | { readonly type: "shift"; readonly pay?: "heat" | "all" }
   | { readonly type: "warm"; readonly pay: "heat" | "coins" }
   | { readonly type: "pour"; readonly basin: number }
@@ -117,6 +117,7 @@ export type GameEvent =
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
   | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Sent back by a House on watch. */ readonly turned?: boolean }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
+  | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
   | { readonly type: "milestone"; readonly house: number; readonly milestone: string }

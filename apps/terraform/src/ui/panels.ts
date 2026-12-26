@@ -164,8 +164,9 @@ export const scoresPanel = ({ game, close, order }: PanelDeps): HTMLElement => {
     })),
     h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardPoints[1]} for second. They move when someone passes you.`),
     h("div", { class: "list" }, ...awardsOf(game).map((award) => {
-      const best = [...game.houses].sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
-      return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, best && award.progress(game, best) > 0 ? `${best.id === 0 ? "You lead" : `${best.name} leads`} with ${award.progress(game, best)}. You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.` : "Nobody yet")));
+      const most = Math.max(...game.houses.map((house) => award.progress(game, house)));
+      const leaders = game.houses.filter((house) => award.progress(game, house) === most);
+      return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.` : "Nobody yet")));
     })));
 };
 
