@@ -1,0 +1,52 @@
+import { RULES } from "../rules/content.js";
+import { check, reachOf, roomAt } from "../rules/engine.js";
+import { awardsOf, awardPoints, scoreOf } from "../rules/score.js";
+import type { Game, Score } from "../rules/types.js";
+import { count } from "./dom.js";
+
+const freeLand = (game: Game): number => [...reachOf(game, 0)].filter((i) => { const hex = game.hexes[i]; return hex?.owner === -1 && hex.terrain === "land" && hex.basin < 0; }).length;
+
+/** One piece of advice a morning, and only when it fits what the player is facing. */
+export const coachFor = (game: Game): string | undefined => {
+  const me = game.houses[0];
+  if (!me) return undefined;
+  const mine = game.hexes.filter((hex) => hex.owner === 0);
+  const own = (kind: string): number => mine.filter((hex) => hex.piece?.kind === kind).length;
+  const cities = own("city");
+  const free = freeLand(game);
+  if (game.lastDay) {
+    const held = awardsOf(game).find((award) => awardPoints(game, me, award) === RULES.awardPoints[1]);
+    return held ? `You are second for an award: ${held.text.toLowerCase()}. Taking the lead is worth ${RULES.awardPoints[0] - RULES.awardPoints[1]} more points.` : undefined;
+  }
+  if (game.day === 2) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
+  const growable = [...game.hexes.keys()].some((hex) => check({ ...game, phase: "day" }, 0, { type: "grow", hex }).ok);
+  if (growable && !mine.some((hex) => hex.piece?.grown)) return `Tip: some of your forests or cities can grow now. Tap one marked ▲: a wild forest scores ${RULES.growForest.points} more, an arcology ${RULES.growCity.points} more.`;
+  if (free <= 2 && game.day > 3 && [...reachOf(game, 0)].some((hex) => roomAt(game, 0, hex, "reef")) && !game.hexes.some((hex) => hex.reef === 0)) return "Tip: land is running out, but the sea is open. Tap a sea hex in reach to grow a reef. Beside your city it scores 2.";
+  if (free === 0 && game.day > 3) {
+    const buys = [...reachOf(game, 0)].filter((hex) => check({ ...game, phase: "day" }, 0, { type: "buyout", hex }).ok).length;
+    if (buys > 0) return `Tip: no free land left in reach, but you can buy out ${count(buys, "empty rival claim")}. Tap a flag with no building on it.`;
+  }
+  if (free > 0 && free <= 5 && game.day >= 4 && game.day <= 6) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, then fill it.`;
+  if (cities === 0 && game.day >= 3 && game.day <= 6) return `Tip: you have no city. Each one reaches 2 hexes further, pays ${RULES.cityPays} coins a day and makes forests beside it score twice.`;
+  if (game.day === 3) return "Tip: every step of warmth, oxygen or water you order is a point now and a coin every day after.";
+  if (own("building") === 0 && game.day <= 6) return "Tip: buildings pay every day, so they are worth most early. They come from Projects.";
+  return undefined;
+};
+
+const ADVICE: readonly { readonly key: keyof Score; readonly text: (mine: number, theirs: number) => string }[] = [
+  { key: "cities", text: (mine, theirs) => `Your cities scored ${mine}, the winner's ${theirs}. Next time, ring more cities with forests.` },
+  { key: "projects", text: (mine, theirs) => `Your projects scored ${mine}, the winner's ${theirs}. Next time, save coins for scoring projects near the end.` },
+  { key: "rating", text: (mine, theirs) => `You ordered ${mine - RULES.startRating} planet steps, the winner ${theirs - RULES.startRating}. Next time, order more warmth, water and forests early.` },
+  { key: "forests", text: (mine, theirs) => `Your forests scored ${mine}, the winner's ${theirs}. Next time, plant more and let them grow wild.` },
+  { key: "milestones", text: () => "The winner took more milestones. Next time, race for one from day 3." },
+  { key: "awards", text: () => "The winner held more awards. Next time, check who leads them on the last day." }
+];
+
+/** Where the contest was lost, as something to try next time. */
+export const lessonOf = (game: Game, winner: number): string | undefined => {
+  const [me, them] = [game.houses[0], game.houses[winner]];
+  if (!me || !them || winner === 0) return undefined;
+  const [mine, theirs] = [scoreOf(game, me), scoreOf(game, them)];
+  const [worst] = [...ADVICE].sort((a, b) => theirs[b.key] - mine[b.key] - (theirs[a.key] - mine[a.key]));
+  return worst && theirs[worst.key] > mine[worst.key] ? worst.text(mine[worst.key], theirs[worst.key]) : undefined;
+};

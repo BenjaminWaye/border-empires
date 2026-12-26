@@ -1,0 +1,39 @@
+# Terraforming prototype
+
+A single-player prototype of a separate game built on the Border Empires engine: no armies, one very
+small planet, one player against seven AI Houses. It is not part of Border Empires, is not deployed and
+has no server.
+
+A full contest takes about eleven days and a short one about eight, followed by one last day where only
+points count. Coins are the only limit on what a House can do in a day,
+and at most 60 can be kept overnight, so nobody saves up for one endless turn. Forests and reefs can be paid for in plants,
+and warmth in heat. A House can: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
+play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival, raid a rival's wild forest or arcology, or clear one of
+its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
+floods and warms the planet, and opens the next morning. When temperature, oxygen and
+oceans are all full the last day begins, and Houses bid their spare coins for the World fair.
+
+Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
+
+Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
+morning, so contests stay close.
+
+Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (a head
+start, and they sabotage the leader). Each planet draws its own milestones and awards. Every finished
+contest, won or lost, opens another House.
+
+```bash
+pnpm --filter @border-empires/terraform dev      # http://localhost:5180, add ?seed=7 for a fixed planet
+pnpm --filter @border-empires/terraform test
+pnpm --filter @border-empires/terraform balance  # plays 60 AI contests and prints pace, wins and scores
+```
+
+- `src/rules/`: the game itself, with no browser code. `content.ts` holds every number, House and
+  project; `engine.ts` checks and applies orders;
+  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `ai.ts` plays through the same checks as the player.
+- `src/view/`: the three.js planet. The AFC, its landing, the courier drones and the trees are the
+  Border Empires client's own modules, imported through the `@client` alias.
+- `src/ui/`: panels, reports and styles.
+
+After changing numbers in `content.ts`, run `balance`: contests should end habitable in 8 to 14 days,
+with no House winning far more than one in eight.

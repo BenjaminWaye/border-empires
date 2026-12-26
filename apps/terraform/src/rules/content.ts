@@ -1,0 +1,228 @@
+import type { Meter, Perks, Production, Resource } from "./types.js";
+
+// Every number a playtest might want to change lives here.
+export const RULES = {
+  width: 20,
+  height: 12,
+  houses: 8,
+  afcSpacing: 4,
+  /** Coins a House can keep overnight. Coins are the only limit on a day, so nobody can save up for one endless turn. */
+  carry: 60,
+  startRating: 20,
+  startCoins: 36,
+  offerSize: 4,
+  keepCoins: 3,
+  /** Swaps today's offered projects for new ones, once a day. */
+  redrawCoins: 4,
+  claimCoins: 4,
+  forestPlants: 8,
+  forestCoins: 23,
+  warmHeat: 8,
+  warmCoins: 14,
+  pourCoins: 14,
+  cityCoins: 25,
+  /** Coins each city, and each arcology on top, brings in every day. This is the engine a House builds. */
+  cityPays: 3,
+  arcologyPays: 3,
+  /** Trade with the rest of the system: coins a day for every House once the planet is fully alive. */
+  trade: 24,
+  cityPoints: 1,
+  reach: 2,
+  /** Nights an empty claim lasts before it is open ground again. */
+  claimNights: 4,
+  /** Unbuilt hexes needed for each coin of ground rent a day. */
+  hexesPerRent: 2,
+  moduleSockets: 6,
+  coastCoins: 2,
+  hexesPerPour: 2,
+  temperatureGoal: 24,
+  oxygenGoal: 29,
+  /** Water one basin can take in a night, so a hex that is 3 pours from flooding is safe tonight. */
+  poursPerNight: 2,
+  /** A standing order against one rival; each use makes the next cost more. */
+  sabotage: { coins: 8, rise: 6, takes: 12, /** Points it costs on the last day, when coins no longer matter. */ points: 2 },
+  /** Undoes the growth of one rival wild forest or arcology. Its price rises together with sabotage. */
+  raid: { coins: 16 },
+  /** Takes down one of your own buildings. */
+  clear: { coins: 4 },
+  /** Rivals gang up on a House this far ahead of the next one. */
+  runaway: 7,
+  /** What the biggest bid wins on the last night. */
+  fairPoints: 7,
+  fairSecond: 3,
+  /** For reaching a milestone after someone else did. */
+  followerPoints: 2,
+  /** From this day the planet takes a step by itself where nobody ordered one. */
+  driftFrom: 3,
+  /** The winning bid, as shares of what the richest rival holds that morning. */
+  fairGuess: [0.25, 0.5],
+  /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
+  auctionsFrom: 4,
+  /** What a player is advised to bid before any auction has shown the going rate. */
+  firstBid: 3,
+  /** No schemes in the first days. */
+  schemesFrom: 4,
+  /** The planet is habitable before every last basin is full. */
+  sparePours: 9,
+  /** A short contest needs less of everything. */
+  shortGoals: { temperature: 16, oxygen: 17, oceans: 7 },
+  /** What each rival gets on top when the player asks for ruthless rivals. */
+  ruthless: { coins: 8, daily: 2 },
+  /** Share of the temperature goal at which each half of the polar ice melts. */
+  meltAt: [0.35, 0.7],
+  growForest: { coins: 14, points: 2, oxygen: 0.4 },
+  growCity: { coins: 24, points: 3, temperature: 0.5, forests: 2 },
+  wall: { coins: 8 },
+  buyout: { coins: 10 },
+  chargeCoins: 6,
+  reefPlants: 4,
+  /** A reef planted on open sea: 1 point, 1 more beside your city, 1 more beside another of your reefs. */
+  reef: { plants: 5, coins: 14, rise: { plants: 1, coins: 3 } },
+  /** The most steps each meter can take in one night. Orders past that still score. */
+  stepsPerNight: { short: { temperature: 3, oxygen: 3, oceans: 2 }, full: { temperature: 5, oxygen: 6, oceans: 4 } },
+  /** The air needs time to settle: no last day comes before this one. */
+  earliestEnd: { short: 7, full: 10 },
+  /** Forests and reefs that together seed 1 plant a day. */
+  seedersPerPlant: 4,
+  /** Coins for Houses well behind the leader: a share of the gap, every morning. */
+  relief: { from: 3, gap: 3, share: 1, most: 32 },
+  /** A House hit by a scheme can't be hit again before this many days pass. */
+  alertDays: 2,
+  /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
+  alertCoins: 10,
+  /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
+  guard: { coins: 6, rise: 4 },
+  sellHeat: { heat: 5, coins: 6 },
+  lastDay: 20,
+  milestonePoints: 5,
+  /** What each House takes when several reach a milestone on the same night. */
+  milestoneTie: 3,
+  awardPoints: [5, 2],
+  /** For each House sharing the lead for an award: breaking a tie is worth something. */
+  awardTie: 3
+} as const;
+
+export type Trait = { readonly id: string; readonly house: string; readonly title: string; readonly text: string; readonly color: string; readonly perks: Perks; readonly start: Partial<Record<Resource, number>>; readonly production: Partial<Production> };
+
+export const TRAITS: readonly Trait[] = [
+  { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Every 3 forests seed a plant a day, not every 4. Forests cost 2 fewer plants. 3 more coins a day.", color: "#8bd450", perks: { forestPlants: -2, seeders: -1 }, start: { plants: 4 }, production: { plants: 1, coins: 3 } },
+  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Reefs cost about half. Pouring water costs 5 fewer coins. 7 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5, reefPlants: -2, reefCoins: -6 }, start: {}, production: { coins: 7 } },
+  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Raising warmth costs 2 less heat, or 4 fewer coins. Start with 8 heat, and 5 more a day.", color: "#ff7a45", perks: { warmHeat: -2, warmCoins: -4 }, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
+  { id: "builders", house: "House Aurelin", title: "City founders", text: "Arcologies need no forests beside them. Cities cost 6 fewer coins. 1 more coin a day.", color: "#ffd166", perks: { cityCoins: -6, arcologyForests: -2 }, start: {}, production: { coins: 1 } },
+  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Six projects offered every day, not four. Projects cost 3 fewer coins. 1 more coin a day.", color: "#c792ff", perks: { projectCoins: -3, offer: 2 }, start: {}, production: { coins: 1 } },
+  { id: "drovers", house: "House Orrick", title: "Work crews", text: "Buildings and lander upgrades cost 4 fewer coins. 5 more coins a day.", color: "#ff5d8f", perks: { buildCoins: -4 }, start: {}, production: { coins: 5 } },
+  { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 5 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 5 } },
+  { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claims never run out, and cost 2 fewer coins. 1 more coin a day.", color: "#a9b4c6", perks: { claimCoins: -2, lasting: 1 }, start: { coins: 4 }, production: { coins: 1 } }
+];
+
+export const traitOf = (id: string): Trait => {
+  const trait = TRAITS.find((entry) => entry.id === id);
+  if (!trait) throw new Error(`Unknown trait ${id}`);
+  return trait;
+};
+
+export type Look = "reactor" | "solar" | "greenhouse" | "mine" | "lab" | "market" | "tower";
+export type Project = {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: "event" | "building" | "life" | "module";
+  readonly coins: number;
+  readonly text: string;
+  /** Meter shares (0..1) the planet must have reached, or must not have passed yet. */
+  readonly needs?: Partial<Record<Meter, number>>;
+  readonly before?: Partial<Record<Meter, number>>;
+  readonly gain?: Partial<Record<Resource, number>>;
+  readonly production?: Partial<Production>;
+  readonly rating?: number;
+  readonly warm?: number;
+  readonly pours?: number;
+  readonly green?: number;
+  readonly points?: number;
+  /** Points for what the House has built, counted when the project is played. */
+  readonly per?: { readonly count: "coast" | "cities" | "buildings" | "wood" | "wild" | "claims"; readonly each: number; readonly every: number; readonly most: number };
+  /** Plants it costs on top of coins. */
+  readonly plants?: number;
+  readonly perks?: Perks;
+  /** What the leading House, or the runner-up if you lead, loses tomorrow. */
+  readonly guard?: boolean;
+  readonly strike?: { readonly coins: number };
+  readonly look?: Look;
+  /** The Border Empires AFC machine drawn in the socket. */
+  readonly model?: string;
+};
+
+export const PROJECTS: readonly Project[] = [
+  { id: "ice-comet", name: "Ice comet", kind: "event", coins: 26, pours: 2, text: "Pour water twice into one basin." },
+  { id: "ember-shower", name: "Ember shower", kind: "event", coins: 21, warm: 2, text: "Raise warmth 2 steps." },
+  { id: "aquifer", name: "Tapped aquifer", kind: "event", coins: 13, pours: 1, text: "Pour water into one basin." },
+  { id: "seed-barrage", name: "Seed barrage", kind: "event", coins: 9, gain: { plants: 8 }, text: "Gain 8 plants." },
+  { id: "supply-drop", name: "Supply drop", kind: "event", coins: 3, gain: { coins: 8, heat: 2 }, text: "Gain 8 coins and 2 heat." },
+  { id: "algal-tide", name: "Algal tide", kind: "event", coins: 12, needs: { oceans: 0.35 }, green: 1, gain: { plants: 4 }, text: "Raise oxygen 1 step and gain 4 plants." },
+  { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, points: 2, text: "Worth 2 points." },
+  { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
+
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow. Gain 4 coins. Backfires if they are on watch." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 10 }, text: "A rival loses 16 coins tomorrow. Gain 10 coins. Backfires if they are on watch." },
+
+  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "The next night rivals strike, all their strikes fail." },
+
+  { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, production: { heat: 3 }, text: "3 heat a day." },
+  { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, production: { heat: 5 }, text: "5 heat a day." },
+  { id: "sun-field", name: "Sun field", kind: "building", look: "solar", coins: 10, production: { coins: 2 }, text: "2 coins a day." },
+  { id: "ore-works", name: "Ore works", kind: "building", look: "mine", coins: 17, production: { coins: 4 }, text: "4 coins a day." },
+  { id: "glasshouse", name: "Glasshouse", kind: "building", look: "greenhouse", coins: 11, production: { plants: 2 }, text: "2 plants a day." },
+  { id: "trade-hall", name: "Trade hall", kind: "building", look: "market", coins: 14, production: { coins: 2 }, points: 1, text: "2 coins a day. Worth 1 point." },
+  { id: "field-lab", name: "Field laboratory", kind: "building", look: "lab", coins: 15, production: { coins: 1 }, points: 2, text: "1 coin a day. Worth 2 points." },
+  { id: "greenhouse-stacks", name: "Vapour stacks", kind: "building", look: "reactor", coins: 15, before: { temperature: 0.6 }, warm: 1, production: { heat: 2 }, text: "Raise warmth 1 step. 2 heat a day." },
+  { id: "biodome", name: "Biodome", kind: "building", look: "greenhouse", coins: 18, green: 1, production: { plants: 2 }, text: "Raise oxygen 1 step. 2 plants a day." },
+  { id: "harbour", name: "Shipping guild", kind: "building", look: "market", coins: 17, needs: { oceans: 0.4 }, production: { coins: 4 }, points: 1, text: "4 coins a day. Worth 1 point." },
+
+  { id: "lichen", name: "Lichen fields", kind: "life", coins: 8, needs: { temperature: 0.2 }, production: { plants: 2 }, text: "2 plants a day." },
+  { id: "tundra-moss", name: "Tundra moss", kind: "life", coins: 7, before: { temperature: 0.5 }, production: { plants: 1 }, gain: { plants: 3 }, text: "1 plant a day and 3 plants now." },
+  { id: "grassland", name: "Grassland", kind: "life", coins: 12, needs: { temperature: 0.4 }, production: { plants: 3 }, text: "3 plants a day." },
+  { id: "plankton", name: "Plankton blooms", kind: "life", coins: 10, needs: { oceans: 0.3 }, green: 1, production: { plants: 1 }, text: "Raise oxygen 1 step. 1 plant a day." },
+  { id: "pollinators", name: "Pollinators", kind: "life", coins: 11, needs: { oxygen: 0.35 }, production: { plants: 1, coins: 1 }, points: 1, text: "1 plant and 1 coin a day. Worth 1 point." },
+  { id: "herds", name: "Grazing herds", kind: "life", coins: 18, needs: { oxygen: 0.5 }, production: { coins: 2 }, points: 2, text: "2 coins a day. Worth 2 points." },
+  { id: "great-fish", name: "Great fish", kind: "life", coins: 20, needs: { oceans: 0.6 }, points: 3, text: "Worth 3 points." },
+  { id: "songbirds", name: "Songbirds", kind: "life", coins: 24, needs: { oxygen: 0.65 }, points: 4, text: "Worth 4 points." },
+
+  { id: "sky-elevator", name: "Sky elevator", kind: "building", look: "tower", coins: 44, production: { coins: 3 }, points: 5, text: "3 coins a day. Worth 5 points." },
+  { id: "magnetic-shield", name: "Magnetic shield", kind: "event", coins: 42, warm: 1, green: 1, points: 3, text: "Raise warmth and oxygen 1 step. Worth 3 points." },
+  { id: "world-archive", name: "World archive", kind: "building", look: "lab", coins: 38, needs: { oxygen: 0.3 }, points: 5, text: "Worth 5 points." },
+  { id: "cloud-weavers", name: "Cloud weavers", kind: "event", coins: 36, needs: { temperature: 0.4 }, pours: 2, points: 1, text: "Pour water twice into one basin. Worth 1 point." },
+  { id: "old-growth", name: "Old growth", kind: "life", coins: 30, needs: { oxygen: 0.5 }, points: 4, text: "Worth 4 points." },
+
+  { id: "shore-parks", name: "Shore parks", kind: "event", coins: 28, needs: { oceans: 0.35 }, per: { count: "coast", each: 1, every: 2, most: 6 }, text: "1 point for every 2 hexes you own beside the sea, up to 6." },
+  { id: "guild-charter", name: "Guild charter", kind: "event", coins: 27, per: { count: "buildings", each: 1, every: 1, most: 6 }, text: "1 point for each building you own, up to 6." },
+  { id: "city-league", name: "League of cities", kind: "event", coins: 36, per: { count: "cities", each: 2, every: 1, most: 8 }, text: "2 points for each city you own, up to 8." },
+  { id: "long-walk", name: "The long walk", kind: "event", coins: 33, needs: { oxygen: 0.4 }, per: { count: "wood", each: 1, every: 1, most: 7 }, text: "1 point for each forest in your largest connected wood, up to 7." },
+  { id: "wild-census", name: "Wildlife census", kind: "event", coins: 32, needs: { oxygen: 0.5 }, per: { count: "wild", each: 2, every: 1, most: 8 }, text: "2 points for each forest you let grow wild, up to 8." },
+  { id: "open-range", name: "Open range", kind: "event", coins: 20, needs: { oxygen: 0.4 }, per: { count: "claims", each: 1, every: 2, most: 5 }, text: "1 point for every 2 empty hexes you own, up to 5." },
+  { id: "landing-day", name: "Landing day festival", kind: "event", coins: 16, gain: { plants: 3 }, points: 2, text: "Gain 3 plants. Worth 2 points." },
+  { id: "seed-ark", name: "Seed ark", kind: "event", coins: 10, plants: 12, points: 3, text: "Seeds for the next world. Worth 3 points." },
+
+  { id: "seed-foundry", name: "Seed foundry", kind: "module", model: "terrain-engineering", coins: 12, perks: { forestPlants: -2, forestCoins: -4 }, text: "Forests cost 2 fewer plants, or 4 fewer coins." },
+  { id: "pump-array", name: "Pump array", kind: "module", model: "navigation", coins: 11, perks: { pourCoins: -4 }, text: "Pouring water costs 4 fewer coins." },
+  { id: "heat-exchanger", name: "Heat exchanger", kind: "module", model: "masonry", coins: 11, perks: { warmHeat: -2, warmCoins: -3 }, text: "Warming costs 2 less heat, or 3 fewer coins." },
+  { id: "drone-bay", name: "Drone bay", kind: "module", model: "aeronautics", coins: 14, production: { coins: 3 }, text: "3 coins a day." },
+  { id: "habitat-press", name: "Habitat press", kind: "module", model: "trade", coins: 12, perks: { cityCoins: -6 }, text: "Cities cost 6 fewer coins." },
+  { id: "survey-mast", name: "Survey mast", kind: "module", model: "radar", coins: 8, perks: { reach: 1 }, text: "Your lander reaches 1 hex further." },
+  { id: "patent-core", name: "Patent core", kind: "module", model: "crystal-lattices", coins: 10, perks: { projectCoins: -2 }, text: "Projects cost 2 fewer coins." },
+  { id: "nursery", name: "Drone nursery", kind: "module", model: "terrain-engineering", coins: 12, perks: { forestPays: 4 }, text: "Every forest you plant pays 4 coins." },
+  { id: "rain-seeder", name: "Rain seeder", kind: "module", model: "navigation", coins: 10, perks: { pourPlants: 3 }, text: "Every pour you order gives 3 plants." },
+  { id: "field-station", name: "Field station", kind: "module", model: "radar", coins: 10, perks: { lifePays: 6 }, text: "Every life project you play pays 6 coins." },
+  { id: "garden-charter", name: "Garden charter", kind: "module", model: "trade", coins: 9, perks: { cityPlants: 5 }, text: "Every city you found gives 5 plants." },
+  { id: "tide-works", name: "Tide works", kind: "module", model: "harborcraft", coins: 8, perks: { coastCoins: 1 }, production: { coins: 1 }, text: "Building by the ocean pays 1 more per ocean hex. 1 coin a day." }
+];
+
+/** Never drawn as a card: any House can order it, for a price that rises. */
+export const SABOTAGE: Project = { id: "sabotage", name: "Sabotage", kind: "event", coins: RULES.sabotage.coins, strike: { coins: RULES.sabotage.takes }, text: "A rival of your choice loses coins tomorrow." };
+
+const PROJECTS_BY_ID = new Map([...PROJECTS, SABOTAGE].map((project) => [project.id, project]));
+export const projectOf = (id: string): Project => {
+  const project = PROJECTS_BY_ID.get(id);
+  if (!project) throw new Error(`Unknown project ${id}`);
+  return project;
+};
+
+export const BASIN_NAMES = ["Mirror Deep", "Sorrow Basin", "The Bowl", "Long Hollow", "Quiet Reach", "Cradle"];

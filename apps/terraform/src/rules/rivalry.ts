@@ -1,0 +1,122 @@
+import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
+import { houseAt } from "./reach.js";
+import type { Cost, Game, GameEvent, House } from "./types.js";
+
+/** A House that was just struck gets a few days in peace. */
+export const ON_ALERT = `Struck in the last ${RULES.alertDays} days, so it is on its guard`;
+
+/** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
+export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
+
+/** Whether a House that was just struck is still off limits. The leader never is: it only costs more, so whoever is winning can always be fought. */
+const topRival = (game: Game, id: number): number => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0]?.id ?? -1;
+const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target;
+export const alertPrice = (game: Game, target: number): number => (houseAt(game, target).alertUntil > game.day ? RULES.alertCoins : 0);
+
+/** The House running away with the contest this morning, if any: everyone may turn on it. */
+export const runawayHouse = (game: Game): House | undefined => {
+  const [first, second] = game.houses.map((house) => ({ house, total: game.dawn[house.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
+  return first && first.total - (second?.total ?? 0) >= RULES.runaway ? first.house : undefined;
+};
+/** A House just hit is left alone for a while. Only ruthless rivals hit a runaway leader every night. */
+const alertFrom = (game: Game, house: House): number => game.day + (game.kind.ruthless && runawayHouse(game) === house ? 1 : RULES.alertDays);
+
+export const onWatch = (game: Game, house: House): boolean => house.guarded || house.caughtOn === game.day;
+/** Whether a watch stops this strike. The first one it stops uses it up, but only once the night is over. */
+const caught = (game: Game, target: House): boolean => {
+  if (!onWatch(game, target)) return false;
+  target.guarded = false;
+  target.caughtOn = game.day;
+  return true;
+};
+
+/** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
+export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
+  if (project.guard) house.guarded = true;
+  const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
+  if (!project.strike || !target) return;
+  const turned = caught(game, target);
+  const hit = turned ? house : target;
+  const points = game.lastDay ? RULES.sabotage.points : 0;
+  if (points) hit.projectPoints -= points;
+  else hit.struck.coins += project.strike.coins;
+  hit.alertUntil = alertFrom(game, hit);
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : {}), ...(turned ? { turned } : {}) });
+};
+
+/** Sabotage needs no project, but every time a House does it the next one costs more. */
+export const sabotageCost = (house: House): Cost => ({ coins: RULES.sabotage.coins + RULES.sabotage.rise * house.sabotages });
+
+export const guardCost = (house: House): Cost => ({ coins: RULES.guard.coins + RULES.guard.rise * house.watches });
+export const guardProblem = (game: Game, house: House): string | undefined => {
+  if (onWatch(game, house)) return "You are already on watch";
+  if (game.kind.gentle) return "Gentle rivals never strike";
+  return game.day < RULES.schemesFrom - 1 ? `Nobody strikes before day ${RULES.schemesFrom}` : undefined;
+};
+export const postWatch = (house: House): void => { house.guarded = true; house.watches += 1; };
+
+export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RULES.sabotage.rise * house.sabotages });
+
+export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
+  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
+};
+
+/** Burns a wild forest back to young trees, or darkens an arcology's towers. A House on watch loses nothing. */
+export const raid = (game: Game, house: House, hex: number, events: GameEvent[]): void => {
+  const at = game.hexes[hex];
+  const kind = at?.piece?.kind;
+  if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
+  const target = houseAt(game, at.owner);
+  const turned = caught(game, target);
+  if (!turned) at.piece = { ...at.piece, grown: false };
+  target.alertUntil = alertFrom(game, target);
+  house.sabotages += 1;
+  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned });
+};
+
+export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
+  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  const other = game.houses[target];
+  if (!other || other.id === house.id) return "Choose a rival";
+  return offLimits(game, house.id, target) ? ON_ALERT : undefined;
+};
+
+export const sabotage = (game: Game, house: House, target: number, events: GameEvent[]): void => {
+  house.sabotages += 1;
+  scheme(game, house, SABOTAGE, target, events);
+};
+
+export const clearProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  return at?.owner === house.id && at.piece?.kind === "building" ? undefined : "Only your own buildings can be cleared";
+};
+
+/** Takes down one of your buildings, and what it paid each day, so the hex can hold something else. */
+export const clearSite = (game: Game, house: House, hex: number): void => {
+  const at = game.hexes[hex];
+  if (!at?.piece?.project) return;
+  const lost = projectOf(at.piece.project).production;
+  for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] -= lost?.[resource] ?? 0;
+  at.piece = undefined;
+  at.claimedOn = game.day;
+};
+
+/** A new bid replaces the House's old one. */
+export const bidAtFair = (game: Game, house: House, bid: number): void => {
+  house.resources.coins += (game.fair.bids[house.id] ?? 0) - Math.floor(bid);
+  game.fair.bids[house.id] = Math.floor(bid);
+};
+
+/** On the last night the biggest bid takes the World fair's points. Ties go to the lower planet score. */
+export const settleFair = (game: Game, events: GameEvent[]): void => {
+  if (!game.lastDay) return;
+  const [best, second] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
+  if (!best) return;
+  game.fair.winner = best.house.id;
+  best.house.projectPoints += RULES.fairPoints;
+  if (second) second.house.projectPoints += RULES.fairSecond;
+  events.push({ type: "fair", house: best.house.id, bid: best.bid });
+};

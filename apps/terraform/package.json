@@ -1,0 +1,24 @@
+{
+  "name": "@border-empires/terraform",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5180 --strictPort",
+    "build": "vite build",
+    "balance": "BALANCE_GAMES=60 vitest run src/rules/balance.test.ts --disable-console-intercept",
+    "test": "vitest run",
+    "lint": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@border-empires/client": "workspace:*",
+    "@border-empires/shared": "workspace:*",
+    "three": "^0.179.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.179.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4"
+  }
+}

@@ -1,0 +1,146 @@
+import { BASIN_NAMES, PROJECTS, RULES, TRAITS, traitOf } from "./content.js";
+import { distance, neighbours, within, yOf, type Grid } from "./hex.js";
+import { random, shuffle } from "./rng.js";
+import type { Basin, Bonus, Game, Hex, House } from "./types.js";
+
+const BASIN_COUNT = 5;
+const BASIN_SPACING = 5;
+
+const smoothHeights = (grid: Grid, holder: { rng: number }): number[] => {
+  let heights = Array.from({ length: grid.width * grid.height }, () => random(holder));
+  for (let pass = 0; pass < 2; pass += 1) {
+    heights = heights.map((h, i) => {
+      const around = neighbours(grid, i);
+      return (h * 2 + around.reduce((sum, n) => sum + (heights[n] ?? 0), 0)) / (2 + around.length);
+    });
+  }
+  const low = Math.min(...heights);
+  const high = Math.max(...heights);
+  return heights.map((h) => (h - low) / (high - low));
+};
+
+/** Grows each basin from its lowest point outward; the order is the order in which it floods. */
+const carveBasins = (grid: Grid, heights: readonly number[], holder: { rng: number }): number[][] => {
+  const inner = heights.map((_, i) => i).filter((i) => yOf(grid, i) >= 2 && yOf(grid, i) <= grid.height - 3);
+  const centres: number[] = [];
+  for (let spacing = BASIN_SPACING; centres.length < BASIN_COUNT && spacing > 2; spacing -= 1) {
+    for (const i of [...inner].sort((a, b) => (heights[a] ?? 0) - (heights[b] ?? 0))) {
+      if (centres.length < BASIN_COUNT && centres.every((c) => distance(grid, c, i) >= spacing)) centres.push(i);
+    }
+  }
+  const taken = new Set(centres);
+  return centres.map((centre) => {
+    const hexes = [centre];
+    const size = 6 + 2 * Math.floor(random(holder) * 2);
+    while (hexes.length < size) {
+      const rim = hexes.flatMap((h) => neighbours(grid, h)).filter((n) => !taken.has(n) && yOf(grid, n) >= 1 && yOf(grid, n) <= grid.height - 2);
+      const next = rim.sort((a, b) => distance(grid, centre, a) + (heights[a] ?? 0) - distance(grid, centre, b) - (heights[b] ?? 0))[0];
+      if (next === undefined) break;
+      taken.add(next);
+      hexes.push(next);
+    }
+    if (hexes.length % RULES.hexesPerPour === 1) taken.delete(hexes.pop() ?? -1);
+    return hexes;
+  });
+};
+
+const rollBonus = (holder: { rng: number }): Bonus | undefined => {
+  const roll = random(holder);
+  if (roll < 0.14) return { kind: "plants", amount: 2 };
+  if (roll < 0.24) return { kind: "heat", amount: 3 };
+  if (roll < 0.36) return { kind: "coins", amount: 4 };
+  if (roll < 0.4) return { kind: "project", amount: 1 };
+  return undefined;
+};
+
+/** Ground an AFC may land on: dry land outside every basin. */
+export const canLand = (game: Game, hex: number): boolean => {
+  const at = game.hexes[hex];
+  return at !== undefined && at.terrain === "land" && at.basin < 0 && at.owner < 0 && game.houses.every((house) => house.afc < 0 || distance(game.grid, house.afc, hex) >= RULES.afcSpacing);
+};
+
+/** How good a landing site is: open dry ground and bonuses close by, with a coast to come. */
+export const siteScore = (game: Game, hex: number): number =>
+  within(game.grid, hex, RULES.reach).reduce((score, i) => {
+    const at = game.hexes[i];
+    if (!at || i === hex) return score;
+    const near = distance(game.grid, hex, i) === 1 ? 1 : 0.6;
+    if (at.terrain === "ice") return score - 0.2;
+    return score + near * (at.basin >= 0 ? 0.45 : 1) + (at.bonus ? 0.8 : 0);
+  }, 0);
+
+export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
+
+const MILESTONE_POOL = ["founder", "forester", "machinist", "harbourmaster", "patron", "warden"];
+const AWARD_POOL = ["landlord", "shoreline", "woodland", "industrialist", "mayor", "keeper"];
+/** Every planet offers World shaper and three more milestones, and four of the six awards. */
+const drawPrizes = (seed: number): string[] => {
+  const holder = { rng: (seed ^ 0x5bd1e995) | 0 };
+  return ["shaper", ...shuffle(holder, MILESTONE_POOL).slice(0, 3), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
+};
+
+export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
+  const holder = { rng: seed | 0 };
+  const grid: Grid = { width: RULES.width, height: RULES.height };
+  const heights = smoothHeights(grid, holder);
+  const carved = carveBasins(grid, heights, holder);
+  const basinOf = new Map(carved.flatMap((hexes, basin) => hexes.map((hex) => [hex, basin] as const)));
+  const hexes: Hex[] = heights.map((height, i) => {
+    const row = yOf(grid, i);
+    const ice = row === 0 || row === grid.height - 1;
+    return { terrain: ice ? "ice" : "land", basin: basinOf.get(i) ?? -1, height, owner: -1, piece: undefined, bonus: rollBonus(holder), paid: 0 };
+  });
+  const names = shuffle(holder, BASIN_NAMES);
+  const basins: Basin[] = carved.map((list, i) => ({ name: names[i] ?? `Basin ${i + 1}`, hexes: list, filled: 0 }));
+
+  const rivals = shuffle(holder, TRAITS.filter((trait) => trait.id !== humanTrait));
+  const seats = humanTrait === undefined ? rivals : [traitOf(humanTrait), ...rivals];
+  const houses: House[] = seats.slice(0, RULES.houses).map((trait, id) => ({
+    id,
+    name: trait.house,
+    traitId: trait.id,
+    ai: humanTrait === undefined || id > 0,
+    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.coins : 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
+    production: { coins: (trait.production.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.daily : 0), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
+    rating: RULES.startRating,
+    projectPoints: 0,
+    afc: -1,
+    offer: [],
+    hand: [],
+    modules: [],
+    played: [],
+    charge: "",
+    today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 },
+    alertUntil: 0,
+    sabotages: 0, watches: 0,
+    relief: 0,
+    held: {},
+    guarded: false,
+    caughtOn: 0,
+    struck: { coins: 0 }
+  }));
+  return {
+    grid,
+    rng: holder.rng,
+    day: 0,
+    phase: "landing",
+    hexes,
+    basins,
+    houses,
+    meters: { temperature: 0, oxygen: 0, oceans: 0 },
+    goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) - RULES.sparePours },
+    pending: { warm: [], green: [], pours: [], sealed: [] },
+    milestones: {},
+    followers: {},
+    deck: shuffle(holder, [...PROJECTS, ...PROJECTS].map((project) => project.id)),
+    lastDay: false,
+    dawn: [],
+    yesterday: [],
+    wonBids: [],
+    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true },
+    seed,
+    prizes: drawPrizes(seed),
+    fair: { bids: {} },
+    metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
+  };
+};

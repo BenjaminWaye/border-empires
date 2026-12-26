@@ -1,0 +1,62 @@
+import { RULES, TRAITS } from "../rules/content.js";
+import type { Setup } from "../rules/worldgen.js";
+import { todaysSeed, type Records } from "../records.js";
+import { count, h } from "./dom.js";
+import { portrait } from "./faces.js";
+import { ordinal } from "./report.js";
+
+const ORDER = ["verdant", "drovers", "tidal", "engineers", "forge", "rangers", "builders", "coastal"];
+const OPEN_AT_FIRST = 3;
+/** Every finished contest, won or lost, opens one more House. */
+export const openHouses = (played: number): readonly string[] => ORDER.slice(0, OPEN_AT_FIRST + played);
+export const justOpened = (played: number): string | undefined => (played > 0 ? ORDER[OPEN_AT_FIRST + played - 1] : undefined);
+
+const RIVALS = {
+  gentle: "Gentle rivals never scheme against you, outbid you, or take or flood what is yours.",
+  fair: "Fair rivals bid, scheme now and then, and go after anyone who runs away with it.",
+  ruthless: `Ruthless rivals start with ${RULES.ruthless.coins} more coins, earn ${RULES.ruthless.daily} more a day and go after the leader every night.`
+} as const;
+
+export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {
+  let chosen = "verdant";
+  let short = records.lastShort;
+  let rivals: "fair" | "gentle" | "ruthless" = records.lastRivals;
+  const houses = h("div", { class: "houses" });
+  const options = h("div", { class: "options" });
+  const fill = (): void => {
+    const open = openHouses(records.played);
+    const shown = open.flatMap((id) => TRAITS.filter((trait) => trait.id === id));
+    houses.replaceChildren(...shown.map((trait) => {
+      const best = records.best[trait.id];
+      const note = best ? (best.wins ? `${count(best.wins, "win")}. ` : `Best place ${ordinal(best.place)}. `) + (best.points ? `Best score ${best.points}. ` : "") : trait.id === "verdant" && records.played === 0 ? "Good first pick. " : "";
+      return h("button", { pressed: trait.id === chosen, style: `--house:${trait.color}`, onclick: () => { chosen = trait.id; fill(); } },
+        portrait(trait.id, trait.id === chosen ? "glad" : "calm"),
+        h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won on the hardest setting" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
+    }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
+    options.replaceChildren(
+      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short contest: about 8 days" : "Full contest: about 11 days"),
+      h("p", { class: "locked" }, RIVALS[rivals]),
+      h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`))));
+  };
+  fill();
+  const wins = TRAITS.filter((trait) => records.best[trait.id]?.wins).length;
+  const { daily } = records;
+  const today = daily?.seed === todaysSeed() ? `Today's planet: ${ordinal(daily.place)}, ${daily.points} points` : `Today's planet${daily && daily.streak > 1 ? `, ${daily.streak} days running` : ""}`;
+  // A saved contest is only given up on purpose: the first press asks, the second starts afresh.
+  let sure = resume === undefined;
+  const starts = h("div", { class: "list" });
+  const offerStart = (asked = false): void => {
+    const fresh = (go: () => void) => (): void => { if (sure) go(); else { sure = true; offerStart(true); } };
+    starts.replaceChildren(
+      ...(resume ? [h("button", { class: "main", onclick: resume.go }, `Continue your contest, day ${resume.day}`)] : []),
+      ...(asked && resume ? [h("p", { class: "tip" }, `Starting again gives up your contest on day ${resume.day}. Press once more if you mean it.`)] : []),
+      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short, ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)));
+  };
+  offerStart();
+  return h("main", { class: "start" },
+    h("h1", {}, "Terraform a dead world"),
+    h("p", {}, records.played ? `You have won with ${wins} of 8 Houses in ${count(records.played, "contest")}.` : "Warm it, flood it, turn it green. You and seven rival Houses share one planet. When it can support life there is one last day, and the most points wins."),
+    houses, options,
+    starts);
+
+};

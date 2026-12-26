@@ -1,0 +1,181 @@
+import type { Grid } from "./hex.js";
+
+export type Resource = "coins" | "plants" | "heat";
+export type Meter = "temperature" | "oxygen" | "oceans";
+export type Terrain = "land" | "ice" | "ocean";
+export type Bonus = { readonly kind: Resource | "project"; readonly amount: number };
+export type Piece = { readonly kind: "afc" | "city" | "forest" | "building"; readonly project?: string; /** Upgraded: a forest with wildlife, or a city with towers. */ readonly grown?: boolean };
+
+export type Hex = {
+  terrain: Terrain;
+  /** Index into `basins`, or -1 on ground that can never flood. */
+  readonly basin: number;
+  readonly height: number;
+  owner: number;
+  piece: Piece | undefined;
+  bonus: Bonus | undefined;
+  /** What the owner paid here in coins; half comes back if it floods. */
+  paid: number;
+  /** A levee: floods pass this hex by. */
+  walled?: boolean;
+  /** The day this hex was claimed, while nothing stands on it. */
+  claimedOn?: number;
+  /** The House whose reef grows here, planted or left by a sunken forest. */
+  reef?: number;
+};
+
+export type Basin = { readonly name: string; readonly hexes: readonly number[]; filled: number };
+
+/** Standing advantages, from a House's trait or a docked AFC module. */
+export type Perks = {
+  readonly forestPlants?: number;
+  readonly forestCoins?: number;
+  readonly pourCoins?: number;
+  readonly warmHeat?: number;
+  readonly warmCoins?: number;
+  readonly cityCoins?: number;
+  readonly projectCoins?: number;
+  /** Off the price of buildings and lander upgrades. */
+  readonly buildCoins?: number;
+  readonly coastCoins?: number;
+  readonly claimCoins?: number;
+  readonly reach?: number;
+  /** Changes how many forests and reefs it takes to seed a plant a day, and how many an arcology needs beside it. */
+  readonly seeders?: number;
+  readonly arcologyForests?: number;
+  readonly reefPlants?: number;
+  readonly reefCoins?: number;
+  /** Extra projects offered each day. */
+  readonly offer?: number;
+  /** Empty claims never lapse. */
+  readonly lasting?: number;
+  /** Coins each time this House plants a forest or plays a life project, and plants each time it pours or founds a city. */
+  readonly forestPays?: number;
+  readonly lifePays?: number;
+  readonly pourPlants?: number;
+  readonly cityPlants?: number;
+};
+
+export type Production = Record<Resource, number>;
+
+export type House = {
+  readonly id: number;
+  readonly name: string;
+  readonly traitId: string;
+  readonly ai: boolean;
+  readonly resources: Record<Resource, number>;
+  readonly production: Production;
+  rating: number;
+  /** Points printed on played projects. */
+  projectPoints: number;
+  afc: number;
+  offer: string[];
+  hand: string[];
+  modules: string[];
+  /** Every project played, for anyone who wants to see where a score came from. */
+  played: { readonly id: string; readonly points: number }[];
+  /** Today's small goal and what the House has done towards it. */
+  charge: string;
+  today: Today;
+  /** Nobody can aim a scheme at this House again before this day. */
+  alertUntil: number;
+  /** Turns the next scheme against this House back on its sender. */
+  guarded: boolean;
+  /** The day its watch last caught somebody. It holds for the rest of that day and night, however many strike. */
+  caughtOn: number;
+  /** Coins this House was sent this morning for being behind. */
+  relief: number;
+  /** What each award paid this House this morning. */
+  held: Record<string, number>;
+  /** How often this House has ordered sabotage. */
+  sabotages: number;
+  /** Night watches posted so far; each makes the next cost more. */
+  watches: number;
+  /** Losses from rivals' strikes, taken off the next morning. */
+  struck: { coins: number };
+};
+
+export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
+export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly awards: number; readonly total: number };
+
+export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
+
+export type Action =
+  | { readonly type: "keep"; readonly project: string }
+  | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
+  | { readonly type: "grow" | "wall"; readonly hex: number }
+  | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
+  | { readonly type: "redraw" | "guard" }
+  | { readonly type: "fair"; readonly bid: number }
+  | { readonly type: "sabotage"; readonly target: number }
+  | { readonly type: "clear" | "raid"; readonly hex: number }
+  | { readonly type: "reef"; readonly hex: number; readonly pay: "plants" | "coins" }
+  | { readonly type: "shift"; readonly pay: "heat" }
+  | { readonly type: "warm"; readonly pay: "heat" | "coins" }
+  | { readonly type: "pour"; readonly basin: number }
+  | { readonly type: "play"; readonly project: string; readonly hex?: number; readonly basin?: number; readonly bid?: number; /** The House a scheme is aimed at; the leading rival if left out. */ readonly target?: number };
+
+export type Cost = Partial<Record<Resource, number>>;
+
+/** A placement on ground two Houses can reach: held until the day ends, then the best bid wins. */
+export type SealedOrder = {
+  readonly house: number;
+  readonly hex: number;
+  readonly placement: Placement;
+  readonly project?: string;
+  readonly cost: Cost;
+  readonly bid: number;
+};
+
+export type GameEvent =
+  | { readonly type: "placed"; readonly house: number; readonly hex: number; readonly placement: Placement; readonly project?: string }
+  | { readonly type: "played"; readonly house: number; readonly project: string }
+  | { readonly type: "warmed" | "greened"; readonly house: number }
+  | { readonly type: "poured"; readonly house: number; readonly basin: number }
+  | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number }
+  | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
+  | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
+  | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
+  | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean }
+  | { readonly type: "charge"; readonly house: number; readonly charge: string }
+  | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
+  | { readonly type: "fair"; readonly house: number; readonly bid: number }
+  | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
+  | { readonly type: "award"; readonly award: string; readonly house: number; readonly from: number; readonly to: number }
+  | { readonly type: "melted"; readonly hexes: readonly number[] }
+  | { readonly type: "milestone"; readonly house: number; readonly milestone: string; /** Someone else was there first. */ readonly late?: boolean; readonly shared?: boolean }
+  | { readonly type: "ended"; readonly reason: "habitable" | "time" };
+
+export type Game = {
+  readonly grid: Grid;
+  rng: number;
+  day: number;
+  phase: "landing" | "day" | "over";
+  readonly hexes: Hex[];
+  readonly basins: Basin[];
+  readonly houses: House[];
+  readonly meters: Record<Meter, number>;
+  readonly goals: Record<Meter, number>;
+  /** Bids for the World fair, held on the last day. */
+  readonly fair: { readonly bids: Record<number, number>; winner?: number };
+  /** Orders that change the planet when the day ends. */
+  pending: { warm: number[]; green: number[]; pours: { house: number; basin: number }[]; sealed: SealedOrder[] };
+  readonly milestones: Record<string, number[]>;
+  deck: string[];
+  /** The planet is finished and this is everyone's last day. */
+  lastDay: boolean;
+  /** How this contest was set up. */
+  readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean };
+  readonly seed: number;
+  /** The milestones and awards up for grabs on this planet. */
+  readonly prizes: readonly string[];
+  /** Houses that reached a milestone after it was taken. */
+  followers: Record<string, readonly number[]>;
+  /** Every House's score this morning, and the morning before. */
+  dawn: Score[];
+  yesterday: Score[];
+  /** What the latest contested orders were won with, newest first. */
+  wonBids: number[];
+  /** The meters as they stood the morning before. */
+  metersBefore: Record<Meter, number>;
+};
