@@ -1,6 +1,6 @@
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
-import { basinRoom, check, costOf, incomeOf, roomAt, share } from "../rules/engine.js";
+import { basinRoom, check, costOf, incomeOf, roomAt, share, stepsPerNight } from "../rules/engine.js";
 import { awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
@@ -78,7 +78,7 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
 };
 
 const meterRow = (game: Game, meter: Meter, name: string, color: string, ordered: number): HTMLElement => h("div", {},
-  h("div", { class: "row", style: "display:flex;justify-content:space-between" }, h("span", {}, name), h("small", {}, `${game.meters[meter]} of ${game.goals[meter]}${ordered && game.meters[meter] < game.goals[meter] ? `, ${ordered} more tonight` : ""}`)),
+  h("div", { class: "row", style: "display:flex;justify-content:space-between" }, h("span", {}, name), h("small", {}, `${game.meters[meter]} of ${game.goals[meter]}${ordered && game.meters[meter] < game.goals[meter] ? `, ${Math.min(ordered, stepsPerNight(game)[meter])} more tonight` : ""}`)),
   h("div", { class: "bar", style: `--fill:${color}` }, h("i", { class: "next", style: `width:${Math.min(100, (100 * (game.meters[meter] + ordered)) / game.goals[meter])}%` }), h("i", { style: `width:${share(game, meter) * 100}%` })));
 
 /** Whose land the next pour puts under water. */
@@ -119,6 +119,7 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
   return sheet("The planet", "Each step you cause raises your planet score by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. Extra warmth and forests still score.`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
@@ -171,7 +172,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
   return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close,
     race(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail,
     h("small", {}, "Tap a House to see what it has, or to sabotage it."),
-    h("h3", {}, `Milestones: ${RULES.milestonePoints} points to the first House there`),
+    h("h3", {}, `Milestones: ${RULES.milestonePoints} points each to whoever gets there on the first night`),
     h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));

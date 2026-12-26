@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
-import { act, check, endDay, landRivals, nightsLeft, reachOf } from "./engine.js";
+import { act, check, costIn, endDay, landRivals, nightsLeft, reachOf } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { reachChanged } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
@@ -92,5 +92,44 @@ describe("claims and pacing", () => {
     for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter];
     while (!game.lastDay) endDay(game);
     expect(game.day).toBe(RULES.earliestEnd.short);
+  });
+});
+
+describe("limits that give plans time to pay off", () => {
+  it("lets each meter rise only so far a night, while every order still scores", () => {
+    const game = newGame(7, undefined, { short: true });
+    landRivals(game);
+    const house = me(game);
+    house.resources.coins = 500;
+    house.manpower = 500;
+    const before = house.rating;
+    for (let i = 0; i < 6; i += 1) act(game, 0, { type: "warm", pay: "coins" });
+    endDay(game);
+    expect(game.meters.temperature).toBe(RULES.stepsPerNight.short.temperature);
+    expect(house.rating).toBe(before + 6);
+  });
+
+  it("makes a forest wait a night before it can grow wild", () => {
+    const game = start();
+    const house = me(game);
+    game.meters.oxygen = game.goals.oxygen - 1;
+    Object.assign(house.resources, { coins: 200, plants: 50 });
+    const hex = [...reachOf(game, 0)].find((at) => { const verdict = check(game, 0, { type: "forest", hex: at, pay: "plants" }); return verdict.ok && !verdict.sealed; });
+    if (hex === undefined) throw new Error("no land");
+    act(game, 0, { type: "forest", hex, pay: "plants" });
+    expect(check(game, 0, { type: "grow", hex })).toMatchObject({ ok: false });
+    endDay(game);
+    Object.assign(house.resources, { coins: 200 });
+    expect(check(game, 0, { type: "grow", hex }).ok).toBe(true);
+  });
+
+  it("prices each reef above the last", () => {
+    const game = start();
+    const [a, b] = openSea(game);
+    const house = me(game);
+    house.resources.plants = 50;
+    const first = costIn(game, house, { type: "reef", hex: a, pay: "plants" }).plants ?? 0;
+    act(game, 0, { type: "reef", hex: a, pay: "plants" });
+    expect(costIn(game, house, { type: "reef", hex: b, pay: "plants" }).plants).toBe(first + RULES.reef.rise.plants);
   });
 });

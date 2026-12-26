@@ -43,9 +43,12 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
 };
 
 /** Pours a basin can still take, counting those already ordered today. */
+export const stepsPerNight = (game: Game): Record<Meter, number> => RULES.stepsPerNight[game.kind.short ? "short" : "full"];
+
 export const basinRoom = (game: Game, basin: number): number => {
   const at = game.basins[basin];
   if (!at || game.meters.oceans + game.pending.pours.length >= game.goals.oceans) return 0;
+  if (game.pending.pours.length >= stepsPerNight(game).oceans) return 0;
   const queued = game.pending.pours.filter((pour) => pour.basin === basin).length;
   return Math.min(RULES.poursPerNight, (at.hexes.length - at.filled) / RULES.hexesPerPour) - queued;
 };
@@ -62,11 +65,11 @@ export const costOf = (house: House, action: Action): Cost => {
     case "claim": return { manpower: RULES.claimManpower + perk(house, "claimManpower") };
     case "buyout": return { ...RULES.buyout };
     case "wall": return { ...RULES.wall };
-    case "reef": return action.pay === "plants" ? { manpower: RULES.reef.manpower, plants: RULES.reef.plants } : { manpower: RULES.reef.manpower, coins: RULES.reef.coins };
+    case "reef": return action.pay === "plants" ? { manpower: RULES.reef.manpower, plants: RULES.reef.plants + perk(house, "reefPlants") } : { manpower: RULES.reef.manpower, coins: RULES.reef.coins + perk(house, "reefCoins") };
     case "grow": return { manpower: RULES.growForest.manpower, coins: RULES.growForest.coins };
     case "city": return { manpower: RULES.cityManpower, coins: RULES.cityCoins + perk(house, "cityCoins") };
     case "forest": return action.pay === "plants" ? { manpower: RULES.forestManpower, plants: RULES.forestPlants + perk(house, "forestPlants") } : { manpower: RULES.forestManpower, coins: RULES.forestCoins + perk(house, "forestCoins") };
-    case "warm": return action.pay === "heat" ? { manpower: RULES.warmManpower, heat: RULES.warmHeat + perk(house, "warmHeat") } : { manpower: RULES.warmManpower, coins: RULES.warmCoins + perk(house, "warmCoins") };
+    case "warm": return action.pay === "heat" ? { manpower: RULES.warmManpower + perk(house, "warmManpower"), heat: RULES.warmHeat + perk(house, "warmHeat") } : { manpower: RULES.warmManpower + perk(house, "warmManpower"), coins: RULES.warmCoins + perk(house, "warmCoins") };
     case "pour": return { manpower: RULES.pourManpower, coins: RULES.pourCoins + perk(house, "pourCoins") };
     case "play": {
       const project = projectOf(action.project);
@@ -94,8 +97,14 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
   }
 };
 
-/** What an order costs here: upgrading a city costs more than upgrading a forest. */
-export const costIn = (game: Game, house: House, action: Action): Cost => (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city" ? { manpower: RULES.growCity.manpower, coins: RULES.growCity.coins } : costOf(house, action));
+/** What an order costs here: a city costs more to upgrade than a forest, and every reef makes the next one dearer. */
+export const costIn = (game: Game, house: House, action: Action): Cost => {
+  const cost = costOf(house, action);
+  if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { manpower: RULES.growCity.manpower, coins: RULES.growCity.coins };
+  if (action.type !== "reef") return cost;
+  const grown = game.hexes.filter((hex) => hex.reef === house.id).length;
+  return action.pay === "plants" ? { ...cost, plants: (cost.plants ?? 0) + grown * RULES.reef.rise.plants } : { ...cost, coins: (cost.coins ?? 0) + grown * RULES.reef.rise.coins };
+};
 
 export const check = (game: Game, id: number, action: Action): Verdict => {
   if (game.phase !== "day") return no("The day hasn't started");
@@ -343,8 +352,8 @@ const changePlanet = (game: Game, events: GameEvent[]): void => {
   if (wasCold) for (const house of warm) { houseAt(game, house).rating += 1; events.push({ type: "warmed", house }); }
   if (wasThin) for (const house of green) { houseAt(game, house).rating += 1; events.push({ type: "greened", house }); }
   const before = share(game, "temperature");
-  game.meters.temperature = Math.min(game.goals.temperature, game.meters.temperature + warm.length);
-  game.meters.oxygen = Math.min(game.goals.oxygen, game.meters.oxygen + green.length);
+  game.meters.temperature = Math.min(game.goals.temperature, game.meters.temperature + Math.min(warm.length, stepsPerNight(game).temperature));
+  game.meters.oxygen = Math.min(game.goals.oxygen, game.meters.oxygen + Math.min(green.length, stepsPerNight(game).oxygen));
   const after = share(game, "temperature");
   RULES.meltAt.forEach((threshold) => {
     if (before >= threshold || after < threshold) return;
@@ -367,7 +376,7 @@ const awardMilestones = (game: Game, events: GameEvent[]): void => {
 
 export const incomeOf = (game: Game, house: House): Record<Resource, number> => ({
   coins: house.rating + house.production.coins + Math.floor(game.hexes.filter((hex) => hex.owner === house.id && !hex.piece).length / RULES.hexesPerRent),
-  plants: house.production.plants + Math.floor(game.hexes.filter((hex) => (hex.owner === house.id && hex.piece?.kind === "forest") || hex.reef === house.id).length / RULES.seedersPerPlant),
+  plants: house.production.plants + Math.floor(game.hexes.filter((hex) => (hex.owner === house.id && hex.piece?.kind === "forest") || hex.reef === house.id).length / (RULES.seedersPerPlant + perk(house, "seeders"))),
   heat: house.production.heat
 });
 
@@ -391,7 +400,7 @@ const startDay = (game: Game): void => {
     if (game.day > 1) { const income = incomeOf(game, house); for (const resource of RESOURCES) house.resources[resource] += income[resource]; }
     house.resources.coins = Math.max(0, house.resources.coins + house.relief - house.struck.coins);
     house.struck = { coins: 0, manpower: 0 };
-    dealOffer(game, house, RULES.offerSize);
+    dealOffer(game, house, RULES.offerSize + perk(house, "offer"));
   }
 };
 

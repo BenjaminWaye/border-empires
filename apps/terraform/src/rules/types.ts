@@ -39,6 +39,16 @@ export type Perks = {
   readonly coastCoins?: number;
   readonly claimManpower?: number;
   readonly reach?: number;
+  /** Changes how many forests and reefs it takes to seed a plant a day, and how many an arcology needs beside it. */
+  readonly seeders?: number;
+  readonly arcologyForests?: number;
+  readonly reefPlants?: number;
+  readonly reefCoins?: number;
+  readonly warmManpower?: number;
+  /** Extra projects offered each day. */
+  readonly offer?: number;
+  /** Empty claims never lapse. */
+  readonly lasting?: number;
   /** Coins each time this House plants a forest or plays a life project, and plants each time it pours or founds a city. */
   readonly forestPays?: number;
   readonly lifePays?: number;

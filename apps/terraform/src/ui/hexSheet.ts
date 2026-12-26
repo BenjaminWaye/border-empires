@@ -1,5 +1,5 @@
 import { projectOf, RULES } from "../rules/content.js";
-import { basinRoom, check, coastBonus, costIn, costOf, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, rivalsReaching, share } from "../rules/engine.js";
+import { basinRoom, check, coastBonus, costIn, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, rivalsReaching, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
 import { pointsIf, reefPoints, scoreOf } from "../rules/score.js";
@@ -72,7 +72,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const row = (name: string, effect: string, action: Action, hide = false): HTMLElement | undefined => {
     const verdict = check(game, 0, action);
     if (hide && !verdict.ok) return undefined;
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `Needs ${costOf(house, { ...action, pay: "plants" }).plants} plants, or ${costOf(house, action).coins} coins` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name), h("small", {}, verdict.ok ? effect : (action.type === "forest" || action.type === "reef") && verdict.reason.endsWith("coins") ? `Needs ${costIn(game, house, { ...action, pay: "plants" }).plants} plants, or ${costIn(game, house, action).coins} coins` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "A wall against the sea. This hex never floods.", { type: "wall", hex: index }) : undefined;
   const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, h("strong", {}, text)),
@@ -92,8 +92,8 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   }
   if (hex.terrain === "ocean") {
     if (hex.reef !== undefined) return sheet(titleOf(game, hex), `Scores ${reefPoints(game, hex.reef, index)}: 1, plus 1 beside a city of the same House and 1 beside another of its reefs.`, close, h("div", { class: "list" }, pourHere));
-    const paid = house.resources.plants >= RULES.reef.plants ? "plants" : "coins";
-    return sheet(titleOf(game, hex), "Open sea. A reef can grow here.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs.`, { type: "reef", hex: index, pay: paid }), pourHere));
+    const paid = house.resources.plants >= (costIn(game, house, { type: "reef", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
+    return sheet(titleOf(game, hex), "Open sea. A reef can grow here.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs. Each one makes the next dearer.`, { type: "reef", hex: index, pay: paid }), pourHere));
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {

@@ -119,7 +119,13 @@ const aheadOf = (game: Game): Line[] => {
     if (missing === 1) lines.unshift({ text: `${near.length ? `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} also 1 away. ` : ""}You are 1 away from a milestone: ${lowerFirst(milestone.text)}.`, tone: "good" });
     else if (near.length && missing <= 3) lines.unshift({ text: `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} 1 away from a milestone: ${lowerFirst(milestone.text)}. You need ${missing}.` });
   }
-  return lines.slice(0, 1);
+  for (const award of awardsOf(game)) {
+    if (!me || game.day < 4 || awardPoints(game, me, award) !== RULES.awardPoints[0]) continue;
+    const mineNow = award.progress(game, me);
+    const close = game.houses.find((house) => house.id > 0 && mineNow - award.progress(game, house) <= 1);
+    if (close) { lines.push({ text: `${close.name} could take an award from you tonight: ${lowerFirst(award.text)}. You have ${mineNow}, they have ${award.progress(game, close)}.` }); break; }
+  }
+  return lines.slice(0, 2);
 };
 
 /** A medal when awards brought you more points than yesterday, naming the ones you lead. */

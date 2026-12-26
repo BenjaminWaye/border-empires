@@ -1,5 +1,5 @@
 import { projectOf, RULES, type Project } from "./content.js";
-import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, strikeTarget } from "./engine.js";
+import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { runawayHouse } from "./rivalry.js";
@@ -32,7 +32,7 @@ export const daysLeft = (game: Game): number => {
   const slowest = Math.max(...(["temperature", "oxygen", "oceans"] as const).map((meter) => {
     // Half the average so far, half last night's: over 40 simulated contests this misses by 0.6 days on average from 5 days out.
     const average = game.meters[meter] / Math.max(1, game.day - 1);
-    const pace = Math.max(game.goals[meter] / PACE_DAYS, (average + game.meters[meter] - game.metersBefore[meter]) / 2);
+    const pace = Math.min(stepsPerNight(game)[meter], Math.max(game.goals[meter] / PACE_DAYS, (average + game.meters[meter] - game.metersBefore[meter]) / 2));
     return (game.goals[meter] - game.meters[meter]) / pace;
   }));
   return Math.max(1, Math.min(RULES.lastDay - game.day + 1, slowest));

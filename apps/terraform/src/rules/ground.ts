@@ -44,7 +44,7 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
 /** Nights until an empty claim is open ground again, counting tonight; 0 for ground that is built on or unowned. */
 export const nightsLeft = (game: Game, hex: number): number => {
   const at = game.hexes[hex];
-  return !at || at.owner < 0 || at.piece ? 0 : Math.max(1, (at.claimedOn ?? game.day) + RULES.claimNights - game.day);
+  return !at || at.owner < 0 || at.piece || perk(houseAt(game, at.owner), "lasting") ? 0 : Math.max(1, (at.claimedOn ?? game.day) + RULES.claimNights - game.day);
 };
 
 /** Whether this House could put a building here, cost aside. */
@@ -54,9 +54,10 @@ export const growProblem = (game: Game, house: House, hex: number): string | und
   const at = game.hexes[hex];
   if (at?.owner !== house.id || (at.piece?.kind !== "forest" && at.piece?.kind !== "city")) return "Only your forests and cities can be upgraded";
   if (at.piece.grown) return "Already upgraded";
+  if (at.piece.kind === "forest" && at.claimedOn === game.day) return "Planted today. Give it a night to take root";
   if (at.piece.kind === "forest") return share(game, "oxygen") < RULES.growForest.oxygen ? `Needs oxygen at ${percent(RULES.growForest.oxygen)}` : undefined;
   if (share(game, "temperature") < RULES.growCity.temperature) return `Needs warmth at ${percent(RULES.growCity.temperature)}`;
-  return neighbours(game.grid, hex).filter((n) => game.hexes[n]?.piece?.kind === "forest").length < RULES.growCity.forests ? `Needs ${RULES.growCity.forests} forests beside it` : undefined;
+  return neighbours(game.grid, hex).filter((n) => game.hexes[n]?.piece?.kind === "forest").length < RULES.growCity.forests + perk(house, "arcologyForests") ? `Needs ${RULES.growCity.forests} forests beside it` : undefined;
 };
 
 /** Pours until this hex is under water, or 0 if it can't flood. */

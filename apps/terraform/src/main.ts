@@ -49,13 +49,13 @@ let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
 let scouting: "forest" | "city" | "reef" | undefined;
 const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
-/** The day as it was before the last order. */
-let undo: { readonly before: Game; readonly hex: number | undefined } | undefined;
+/** The day as it was before each order that can still be taken back, newest last. */
+let undo: { readonly before: Game; readonly hex: number | undefined }[] = [];
 const takeLast = (): void => {
-  if (!undo) return;
-  game = undo.before;
-  if (undo.hex !== undefined) bornAt.delete(undo.hex);
-  undo = undefined;
+  const last = undo.pop();
+  if (!last) return;
+  game = last.before;
+  if (last.hex !== undefined) bornAt.delete(last.hex);
   timers.forEach((id) => clearTimeout(id));
   timers = [];
   stage.skipEffects();
@@ -114,7 +114,7 @@ const closeAll = (): void => { selected = -1; panel = undefined; placing = undef
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
-const takeBack = (hex: number): void => { undo = undefined; withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
+const takeBack = (hex: number): void => { undo = []; withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
 
 const order = (action: Action): void => {
   const verdict = check(game, 0, action);
@@ -122,7 +122,7 @@ const order = (action: Action): void => {
   // A gift project would let you look at the deck and take it back, so that order stands.
   // A scheme shows at once whether its target was on watch, so it can't be taken back either.
   const peeks = action.type === "sabotage" || action.type === "raid" || (action.type === "play" && projectOf(action.project).strike !== undefined) || ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
-  undo = peeks ? undefined : { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined };
+  undo = peeks ? [] : [...undo, { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined }];
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
   const before = house ? scoreOf(game, house).total : 0;
@@ -182,7 +182,7 @@ const HEADLINE_MS = 1500;
 const night = (): void => {
   myView = stage.rig.view();
   scouting = undefined;
-  undo = undefined;
+  undo = [];
   closeAll();
   mode = "night";
   nightBar = barNow();
@@ -382,7 +382,7 @@ function drawUi(): void {
   if (mode === "start") {
     const saved = load();
     ui.replaceChildren(startScreen(readRecords(), saved ? { day: saved.day, go: () => { game = saved; mode = "day"; reset(); lookAt(game.houses[0]?.afc ?? 0, 22); } } : undefined, (trait, daily, setup) => {
-      undo = undefined;
+      undo = [];
       game = newGame(daily ? todaysSeed() : seedNow(), trait, daily ? { daily } : setup);
       mode = "landing";
       message = "";
@@ -402,7 +402,7 @@ function drawUi(): void {
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
-    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), undo !== undefined && h("button", { onclick: takeLast }, "Undo")),
+    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), undo.length > 0 && h("button", { onclick: takeLast }, undo.length > 1 ? `Undo (${undo.length})` : "Undo")),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

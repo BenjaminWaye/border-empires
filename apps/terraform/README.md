@@ -12,7 +12,7 @@ its own buildings. Pressing **End day** lets the rivals play, settles sealed bid
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair.
 
-Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
+Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
 
 Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
 morning, so contests stay close.

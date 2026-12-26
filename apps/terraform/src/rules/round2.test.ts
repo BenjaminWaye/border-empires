@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
-import { act, check, costIn, endDay, landRivals, poursUntilFlood, reachOf, share, withdraw } from "./engine.js";
+import { act, check, costIn, endDay, landRivals, poursUntilFlood, reachOf, share, withdraw, perk } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { MILESTONES, scoreOf } from "./score.js";
 import type { Game, House, Meter } from "./types.js";
@@ -15,13 +15,13 @@ const rich = (game: Game): void => { for (const house of game.houses) { Object.a
 const dryHex = (game: Game, id: number): number => [...reachOf(game, id)].find((i) => { const at = game.hexes[i]; return at?.terrain === "land" && at.basin < 0 && at.owner < 0; }) ?? -1;
 
 describe("projects", () => {
-  it("offers four playable projects every morning until the end", () => {
+  it("offers a full hand of playable projects every morning until the end", () => {
     // Playtest bug: from day 5 the deck was empty, so offers froze and gifts of a project gave nothing.
     for (const seed of [3, 21, 77]) {
       const game = start(seed);
       while (game.phase === "day") {
         for (const house of game.houses) {
-          expect(house.offer).toHaveLength(RULES.offerSize);
+          expect(house.offer).toHaveLength(RULES.offerSize + perk(house, "offer"));
           for (const id of house.offer) {
             const { pours, before } = projectOf(id);
             if (pours) expect(share(game, "oceans")).toBeLessThan(1);
