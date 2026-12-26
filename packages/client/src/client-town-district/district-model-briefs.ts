@@ -38,7 +38,7 @@ export const DISTRICT_MODEL_BRIEFS: Readonly<Record<DistrictBuildingKind, Distri
   CRYSTAL_CUTTER: brief(`Adds +${REFINERY_BOOSTER_SLOTS_PER_TILE} slot to every tile this town's Crystal refineries process.`, "Cutting bench with a large upright wheel and sorted stones."),
   MINISTRY_HALL: brief("Reduces nearby towns' FOOD-slot demand through provincial provisioning.", "Administrative wings around a provisioning and distribution court."),
   RESONANCE_GRID: brief("Blocks hostile aerial bombardment and reveals its origin; requires Ambaric power.", "Broad counterphase tuning frame and horizontal resonator."),
-  SKY_DOCK: brief("Launches aerial bombardment that strips hostile ownership in an area; requires Ambaric power.", "Armed aircraft berth, launch rails and visible ordnance servicing."),
+  SKY_DOCK: brief("Launches aerial bombardment that strips hostile ownership in an area and destroys Relay Beacons, siege structures and unfinished builds there; requires Ambaric power.", "Armed aircraft berth, launch rails and visible ordnance servicing."),
   AMBARIC_TRANSFORMER: brief(`Supplies advanced structures and monuments within a ${AMBARIC_TRANSFORMER_RADIUS}-tile radius; other Transformers extend the power chain.`, "Paired fin banks, high-voltage insulators and a connected busbar."),
   IMPERIAL_EXCHANGE_PART_1: brief("Golden Ledger: account-record component commissioned for the Imperial Exchange.", "Large brass-bound ledger on a terraced account archive."),
   IMPERIAL_EXCHANGE_PART_2: brief("Counting Engine: tallying drum commissioned to reconcile the Imperial Exchange's treasuries.", "Stepped computing drums with luminous readouts."),
