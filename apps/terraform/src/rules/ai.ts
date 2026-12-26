@@ -133,7 +133,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", redraw: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 

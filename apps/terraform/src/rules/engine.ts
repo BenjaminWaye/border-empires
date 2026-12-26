@@ -105,6 +105,7 @@ export const basinRoom = (game: Game, basin: number): number => {
 export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
     case "shift": return action.pay === "heat" ? { manpower: RULES.sellHeat.manpower, heat: RULES.sellHeat.heat } : { manpower: RULES.shift.manpower * (action.pay === "all" ? Math.max(1, Math.floor(house.manpower / RULES.shift.manpower)) : 1) };
+    case "redraw": return { manpower: 0, coins: RULES.redrawCoins };
     case "fair": return { manpower: 0 };
     case "sabotage": return sabotageCost(house);
     case "raid": return raidCost(house);
@@ -132,6 +133,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "grow": return growProblem(game, house, action.hex);
     case "wall": return wallProblem(game, house, action.hex);
     case "shift": return undefined;
+    case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
     case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
@@ -250,6 +252,14 @@ const applyProject = (game: Game, house: House, project: Project, action: { read
   events.push({ type: "played", house: house.id, project: project.id });
 };
 
+/** Puts a House's offered projects at the bottom of the deck and deals new ones. */
+const dealOffer = (game: Game, house: House, size: number): void => {
+  const old = shuffle(game, house.offer);
+  house.offer = [];
+  for (let i = 0; i < size; i += 1) { const drawn = drawProject(game, house); if (drawn) house.offer.push(drawn); }
+  game.deck.push(...old);
+};
+
 /** Carries out one order. Ground only you can reach is built at once; shared ground is sealed until the day ends. */
 export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   const verdict = check(game, id, action);
@@ -269,6 +279,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
     }
     place(game, order, events);
   }
+  if (action.type === "redraw") { const swapped = house.offer.length; dealOffer(game, house, swapped); house.today.redraws += 1; }
   if (action.type === "fair") bidAtFair(game, house, action.bid);
   if (action.type === "sabotage") sabotage(game, house, action.target, events);
   if (action.type === "raid") raid(game, house, action.hex, events);
@@ -410,15 +421,13 @@ const startDay = (game: Game): void => {
   game.dawn = game.houses.map((house) => scoreOf(game, house));
   for (const house of game.houses) {
     house.manpower = Math.max(0, dailyManpower(house) - house.struck.manpower);
-    house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0 };
+    house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0 };
     const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);
     house.charge = charges[Math.floor(random(game) * charges.length)]?.id ?? "projects";
     if (game.day > 1) { const income = incomeOf(game, house); for (const resource of RESOURCES) house.resources[resource] += income[resource]; }
     house.resources.coins = Math.max(0, house.resources.coins - house.struck.coins);
     house.struck = { coins: 0, manpower: 0 };
-    game.deck.push(...shuffle(game, house.offer));
-    house.offer = [];
-    for (let i = 0; i < RULES.offerSize; i += 1) { const drawn = drawProject(game, house); if (drawn) house.offer.push(drawn); }
+    dealOffer(game, house, RULES.offerSize);
   }
 };
 

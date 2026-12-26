@@ -69,7 +69,8 @@ export const projectsPanel = ({ game, order, close, pickHexFor, pickBasinFor }: 
     house.hand.length > 0 && h("h3", {}, "Saved"),
     h("div", { class: "list" }, ...house.hand.map((id) => card(id, true))),
     h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
-    h("div", { class: "list" }, ...house.offer.map((id) => card(id, false))));
+    h("div", { class: "list" }, ...house.offer.map((id) => card(id, false))),
+    house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))));
 };
 
 const meterRow = (game: Game, meter: Meter, name: string, color: string, ordered: number): HTMLElement => h("div", {},
@@ -107,14 +108,15 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
     const middle = basin.hexes[Math.min(basin.filled, basin.hexes.length - 1)] ?? 0;
     return h("div", { class: "card" },
       h("div", { class: "row" }, h("div", {}, h("h3", {}, basin.name), h("small", {}, `${floodNote(game, i)}. ${basin.filled} of ${basin.hexes.length} hexes under water.`)), h("button", { onclick: () => lookAt(middle) }, "Show")),
-      basinRoom(game, i) > 0 && h("button", { class: verdict.ok ? "main act" : "act", disabled: !verdict.ok, onclick: () => order(action) }, h("span", {}, verdict.ok ? "Pour here" : verdict.reason), costChips(costOf(house, action))));
+      basinRoom(game, i) > 0 && h("button", { class: verdict.ok ? "main act" : "act", disabled: !verdict.ok, onclick: () => order(action) }, h("span", {}, verdict.ok ? "Pour here" : verdict.reason), costChips(costOf(house, action))),
+      basinRoom(game, i) <= 0 && h("small", {}, "No more water tonight."));
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Each step you cause raises your planet score by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
-    h("h3", {}, "Pour water into a basin"), h("div", { class: "list" }, ...basins));
+    h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
 
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {

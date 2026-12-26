@@ -132,3 +132,5 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 @keyframes prize{from{transform:scale(0) rotate(-140deg)}}
 @media (prefers-reduced-motion:reduce){.prize .medal{animation:none}}
 .finale .rest>.pair{position:sticky;bottom:0;z-index:1;background:var(--ground);box-shadow:0 0 0 13px var(--ground)}
+.low>.say{pointer-events:none}
+.sheet>header{position:sticky;top:-14px;z-index:2;background:var(--ground);margin:-14px -14px 0;padding:14px 14px 6px}

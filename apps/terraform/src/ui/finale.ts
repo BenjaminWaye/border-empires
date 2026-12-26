@@ -43,6 +43,7 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
     rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
       game.fair.winner !== undefined && h("p", {}, `${game.fair.winner === 0 ? "You" : game.houses[game.fair.winner]?.name} won the World fair with a bid of ${count(game.fair.bids[game.fair.winner] ?? 0, "coin")}: ${RULES.fairPoints} points.`),
+      place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),

@@ -113,6 +113,21 @@ describe("rivalry", () => {
     expect(endDay(game)).toContainEqual({ type: "charge", house: 0, charge: "claims" });
   });
 
+  it("swaps the offered projects once a day, for a price", () => {
+    const game = start();
+    const me = houseOf(game, 0);
+    me.resources.coins = 50;
+    const before = [...me.offer];
+    act(game, 0, { type: "redraw" });
+    expect(me.offer).toHaveLength(before.length);
+    expect(me.offer).not.toEqual(before);
+    expect(me.resources.coins).toBe(50 - RULES.redrawCoins);
+    expect(check(game, 0, { type: "redraw" })).toEqual({ ok: false, reason: "Once a day" });
+    endDay(game);
+    me.resources.coins = 50;
+    expect(check(game, 0, { type: "redraw" }).ok).toBe(true);
+  });
+
   it("has fair rivals sabotage only a House that is running away with it", () => {
     let seen = 0;
     for (const setup of [{}, { ruthless: true }]) {

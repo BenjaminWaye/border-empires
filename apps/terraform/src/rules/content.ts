@@ -11,6 +11,8 @@ export const RULES = {
   startCoins: 30,
   offerSize: 4,
   keepCoins: 3,
+  /** Swaps today's offered projects for new ones, once a day. */
+  redrawCoins: 4,
   claimManpower: 10,
   forestManpower: 10,
   forestPlants: 8,
@@ -49,7 +51,7 @@ export const RULES = {
   /** The planet is habitable before every last basin is full. */
   sparePours: 3,
   /** A short contest needs less of everything. */
-  shortGoals: { temperature: 10, oxygen: 10, oceans: 4 },
+  shortGoals: { temperature: 10, oxygen: 10, oceans: 5 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
   ruthless: { coins: 10, daily: 3 },
   /** Share of the temperature goal at which each half of the polar ice melts. */

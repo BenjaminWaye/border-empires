@@ -76,7 +76,7 @@ export type House = {
   struck: { coins: number; manpower: number };
 };
 
-export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number };
+export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; /** Times the offered projects were swapped today. */ redraws: number };
 export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly awards: number; readonly total: number };
 
 export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
@@ -86,6 +86,7 @@ export type Action =
   | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
+  | { readonly type: "redraw" }
   | { readonly type: "fair"; readonly bid: number }
   | { readonly type: "sabotage"; readonly target: number }
   | { readonly type: "clear" | "raid"; readonly hex: number }

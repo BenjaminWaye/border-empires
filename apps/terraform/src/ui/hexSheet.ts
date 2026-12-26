@@ -103,7 +103,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const air = share(game, "oxygen") < 1 ? " Oxygen rises 1 step tonight." : "";
   const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
-    row("Plant a forest", `${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""}${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, { type: "forest", hex: index, pay, ...sealed }),
+    row("Plant a forest", `${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Can grow wild later for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, { type: "forest", hex: index, pay, ...sealed }),
     row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")}. Reaches 2 hexes further.${coastNote}`, { type: "city", hex: index, ...sealed }),
     hex.owner === 0 ? undefined : row("Claim it", "Holds the hex. Every 2 empty hexes pay 1 coin a day, but rivals can buy them out.", { type: "claim", hex: index, ...sealed }),
     wall

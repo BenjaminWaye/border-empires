@@ -116,7 +116,7 @@ const order = (action: Action): void => {
   const verdict = check(game, 0, action);
   if (!verdict.ok) { message = verdict.reason; drawUi(); return; }
   // A gift project would let you look at the deck and take it back, so that order stands.
-  const peeks = "hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project";
+  const peeks = ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
   undo = peeks ? undefined : { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined };
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
@@ -131,7 +131,7 @@ const order = (action: Action): void => {
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you tomorrow instead` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
   if (raided?.type === "raided") message = raided.turned ? `${game.houses[raided.target]?.name} was on watch and lost nothing` : `${game.houses[raided.target]?.name} will not forget this`;
-  const stay = action.type === "keep" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
+  const stay = action.type === "keep" || action.type === "redraw" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
   const keepOpen = stay ? panel : undefined;
   if (hex !== undefined && house && !verdict.sealed && action.type !== "clear" && action.type !== "raid") {
     const touchdown = stage.deliver(house.afc, hex, performance.now());
