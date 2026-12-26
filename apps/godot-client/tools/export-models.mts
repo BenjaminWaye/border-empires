@@ -418,6 +418,8 @@ for (const file of authored.filter((name) => !only || only.test(name))) {
 
 // Map-layer buildings (bld-*): AFC modules and landing rig, dimmed Aether Tower, Umbrite rig.
 await (await import("./bld-bake.mts")).bakeBuildings({ THREE, writeModel, clientSrc });
+// The Worldbreaker's gun in moving pieces (bld-siege-gun-*).
+await (await import("./siege-gun-bake.mts")).bakeSiegeGun({ THREE, writeModel, clientSrc });
 await (await import("./bldx-bake.mts")).bakeBuildingsX({ THREE, writeModel, clientSrc });
 await (await import("./bldx-hydro-bake.mts")).bakeHydrogarden({ THREE, writeModel, clientSrc });
 await (await import("./fxw-bake.mts")).bakeFxw({ THREE, writeModel, clientSrc });

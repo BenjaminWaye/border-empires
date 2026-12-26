@@ -5,8 +5,10 @@ extends Node
 ## client-crystal-targeting.ts, client-afc-tower-action.ts): every crystal and
 ## monument ability plays its bespoke 3D layer plus its physics recipe on the
 ## caster's own client right after the command is sent; survey pings come from
-## SURVEY_SWEEP_RESULT; the camera shakes on every
-## SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT; a module docking on one of our
+## SURVEY_SWEEP_RESULT; a Worldbreaker Shot plays for everyone, the caster too,
+## from its SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT (the charge at the
+## engine, the shell at the target and the world shake, all on
+## WorldbreakerTimeline); a module docking on one of our
 ## AFCs (TILE_DELTA_BATCH) plays the module delivery.
 ##
 ## Test flag: --fx-test=<names> (comma list, or "all") fires the casts at the
@@ -21,7 +23,7 @@ const MARKER_RISE := 0.012
 const CASTS := {
 	"AETHER_LANCE": "xy", "SURVEY_SWEEP": "xy", "SIPHON_TILE": "xy", "RETORT_RECAST": "xy",
 	"REVEAL_EMPIRE": "selected", "REVEAL_EMPIRE_STATS": "selected",
-	"SOVEREIGN_SIEGE_ENGINE_STRIKE": "to", "IMPERIAL_EXCHANGE_LEVY": "from",
+	"IMPERIAL_EXCHANGE_LEVY": "from",
 	"AEGIS_LOCK": "from", "ASTRAL_DOCK_LAUNCH": "from",
 }
 
@@ -41,6 +43,7 @@ static func attach(live: LiveGame) -> FxCasts:
 	casts.game = live
 	casts.kit = FxKit.attach(live.sites)
 	current = casts
+	FxWorldbreakerGun.reset()
 	live.add_child(casts)
 	live.session.sent.connect(casts._on_sent)
 	live.session.raw.connect(casts._on_raw)
@@ -105,7 +108,10 @@ func cast(type: String, index: int, fields := {}) -> void:
 		"REVEAL_EMPIRE_STATS":
 			_both(FxCastRevealStats.new(), Callable(FxRecipeRevealEmpireStats, "reveal_empire_stats_fx"), at)
 		"SOVEREIGN_SIEGE_ENGINE_STRIKE":
-			_both(FxCastMonumentPulse.new(FxCastMonumentPulse.STRIKE_RED), Callable(FxRecipeSiegeStrike, "sovereign_siege_engine_strike_fx"), at)
+			# No flat pulse: the blast is volume and real light, and lands on the timeline.
+			_both(FxWorldbreakerLight.new(), Callable(FxRecipeSiegeStrike, "sovereign_siege_engine_strike_fx").bind(fields.get("from", Vector2.ZERO), bool(fields.get("arrives", false))), at)
+		"SOVEREIGN_SIEGE_ENGINE_CHARGE":
+			_fire_gun(index, at, fields)
 		"IMPERIAL_EXCHANGE_LEVY":
 			_both(FxCastMonumentPulse.new(FxCastMonumentPulse.LEVY_GOLD), Callable(FxRecipeExchangeLevy, "imperial_exchange_levy_fx"), at)
 		"AEGIS_LOCK":
@@ -127,7 +133,58 @@ func _on_raw(type: String, body: Dictionary) -> void:
 		if strike == "" or _seen_strikes.has(strike):
 			return
 		_seen_strikes[strike] = true
+		var plays := strike_plays(body)
+		var way := _strike_way(plays)
+		for play: Array in plays:
+			cast(String(play[0]), _index(play[1].x, play[1].y), way)
 		kit.play(FxCameraShake.new(game.host.rig.camera), Vector3.ZERO)
+
+
+## The Worldbreaker on `index` charging and firing at fields.to: the gun itself in motion, and its fire and smoke.
+func _fire_gun(index: int, at: Vector3, fields: Dictionary) -> void:
+	var shot := {}
+	if fields.has("to"):
+		shot = {"to": fields["to"], "arrives": fields["arrives"]}
+		var placed: Variant = game.sites._placed.get(FxWorldbreakerGun.MODEL, {}).get("econ:%d" % index)
+		if placed is Transform3D:
+			# Beside another structure the engine stands smaller, off the tile's centre.
+			var origin := (placed as Transform3D).origin
+			var aside := Vector3(origin.x - at.x, 0.0, origin.z - at.z)
+			at += aside
+			shot["to"] -= aside
+			shot["scale"] = (placed as Transform3D).basis.get_scale().x
+			shot["still"] = not FxWorldbreakerGun.stands(game, index)
+		kit.play(FxWorldbreakerGun.new(game, index, shot["to"], shot["arrives"]), at)
+	kit.play(FxScriptEffect.new(Callable(FxRecipeSiegeCharge, "sovereign_siege_engine_charge_fx").bind(shot)), at)
+
+
+## Between the gun and its target, the short way round the world: `to` the
+## target's ground point from the gun's, `from` the level way back, `arrives`
+## when the shell is drawn the whole way. Empty when the gun is not named.
+func _strike_way(plays: Array) -> Dictionary:
+	if plays.size() < 2:
+		return {}
+	var gun := _index(plays[0][1].x, plays[0][1].y)
+	var target := _index(plays[1][1].x, plays[1][1].y)
+	var step := WorldWrap.delta(Vector2(plays[0][1]), Vector2(plays[1][1]), Vector2(game.world.width, game.world.height))
+	var to := Vector3(step.x, ground_at(target).y - ground_at(gun).y, step.y)
+	return {"to": to, "from": -step, "arrives": bool(WorldbreakerGun.flight(to)["arc"]) and FxWorldbreakerGun.stands(game, gun)}
+
+
+## What a strike announcement plays where: [cast, tile] pairs, the charge at
+## the engine (sourceX/Y) and the shell at the target (targetX/Y), each only
+## when the announcement names it.
+static func strike_plays(body: Dictionary) -> Array:
+	var out: Array = []
+	var sx: Variant = body.get("sourceX")
+	var sy: Variant = body.get("sourceY")
+	if (sx is float or sx is int) and (sy is float or sy is int):
+		out.append(["SOVEREIGN_SIEGE_ENGINE_CHARGE", Vector2i(int(sx), int(sy))])
+	var tx := int(body.get("targetX", -1))
+	var ty := int(body.get("targetY", -1))
+	if tx >= 0 and ty >= 0:
+		out.append(["SOVEREIGN_SIEGE_ENGINE_STRIKE", Vector2i(tx, ty)])
+	return out
 
 
 func _add_pings(list: Array) -> void:
