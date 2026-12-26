@@ -91,7 +91,7 @@ export const planetPanel = ({ game, order, close, lookAt }: PanelDeps, project: 
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Each step you cause raises your Terraform Rating by 1. That is 1 point, and 1 more coin every day. It all happens tonight.", close,
-    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : `At this pace the last day is day ${likelyEnd(game)}. Faster steps end it sooner.`),
+    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     h("h3", {}, "Pour water into a basin"), h("div", { class: "list" }, ...basins));

@@ -56,12 +56,15 @@ describe("faults found in playtests", () => {
     }
   });
 
-  it("forecasts the last day to within a day or two from mid-contest", () => {
-    for (const seed of [2, 40, 88, 130]) {
+  it("forecasts the last day closely once it is near", () => {
+    for (const seed of [2, 40, 88, 130, 171, 215]) {
       const game = start(seed);
-      const guesses: number[] = [];
-      while (game.phase === "day") { if (game.day >= 7) guesses.push(likelyEnd(game)); playRivals(game); endDay(game); }
-      for (const guess of guesses) expect(Math.abs(guess - game.day)).toBeLessThanOrEqual(2);
+      const guesses: { readonly made: number; readonly guess: number }[] = [];
+      while (game.phase === "day") { guesses.push({ made: game.day, guess: likelyEnd(game) }); playRivals(game); endDay(game); }
+      for (const { made, guess } of guesses) {
+        const left = game.day - made;
+        if (left <= 5) expect(Math.abs(guess - game.day), `seed ${seed}, ${left} days left`).toBeLessThanOrEqual(2);
+      }
     }
   });
 

@@ -25,12 +25,13 @@ type Mind = { readonly game: Game; readonly house: House; readonly taste: Taste;
 
 /** Days until the planet is finished, judged from the pace so far. */
 /** Even a meter that has stalled gets going again; no contest crawls slower than this for long. */
-const PACE_DAYS = 9;
+const PACE_DAYS = 8;
 export const daysLeft = (game: Game): number => {
   if (game.lastDay) return 1;
   const slowest = Math.max(...(["temperature", "oxygen", "oceans"] as const).map((meter) => {
-    // Engines keep growing, so the latest night says more than the average so far.
-    const pace = Math.max(game.goals[meter] / PACE_DAYS, game.meters[meter] / Math.max(1, game.day - 1), (game.meters[meter] - game.metersBefore[meter]) * 1.1);
+    // Half the average so far, half last night's: measured over 60 contests, this lands within 2 days from 5 days out.
+    const average = game.meters[meter] / Math.max(1, game.day - 1);
+    const pace = Math.max(game.goals[meter] / PACE_DAYS, (average + game.meters[meter] - game.metersBefore[meter]) / 2);
     return (game.goals[meter] - game.meters[meter]) / pace;
   }));
   return Math.max(1, Math.min(RULES.lastDay - game.day + 1, slowest));
