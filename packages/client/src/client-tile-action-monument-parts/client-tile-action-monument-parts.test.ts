@@ -284,7 +284,7 @@ describe("monument component build-menu gate", () => {
     const state = setupState();
     const city = namedCity(0, 0, "Aurispire");
     const other = namedCity(20, 20, "Velmora");
-    for (const tile of [city, other, openPlot(0, 1), openPlot(1, 1), openPlot(20, 21)]) state.tiles.set(keyFor(tile.x, tile.y), tile);
+    for (const tile of [city, other, openPlot(0, 1), openPlot(1, 1), openPlot(20, 21), openPlot(21, 21)]) state.tiles.set(keyFor(tile.x, tile.y), tile);
     return { state, city, other };
   };
 
@@ -315,5 +315,26 @@ describe("monument component build-menu gate", () => {
     state.autoBuildTargets.set(keyFor(1, 1), "IMPERIAL_EXCHANGE_PART_1");
     const action = findAction(menuActionsForSingleTile(state, city, realDeps(state) as never), "build_imperial_exchange_part_1");
     expect(action).toMatchObject({ disabled: true, disabledReason: "Already queued in this city" });
+  });
+
+  it("names this city for each copy when the same part was already queued twice", () => {
+    const { state, city, other } = twoCityState();
+    queuePart(state, 0, 1, "IMPERIAL_EXCHANGE_PART_1");
+    queuePart(state, 20, 21, "IMPERIAL_EXCHANGE_PART_1");
+    for (const town of [city, other]) {
+      const actions = menuActionsForSingleTile(state, town, realDeps(state) as never);
+      expect(findAction(actions, "build_imperial_exchange_part_1")?.disabledReason).toBe("Already queued in this city");
+      expect(findAction(actions, "build_imperial_exchange_part_2")?.disabled).toBe(true);
+    }
+  });
+
+  it.each([
+    ["a rival's, last seen in fog (it may have been destroyed since)", { ownerId: "rival", fogged: true, status: "active" }],
+    ["being removed", { ownerId: "me", fogged: false, status: "removing" }]
+  ])("offers the parts of a monument that is %s", (_name, { ownerId, fogged, status }) => {
+    const { state, city } = twoCityState();
+    state.tiles.set(keyFor(9, 9), { ...openPlot(9, 9), ownerId, fogged, economicStructure: { type: "IMPERIAL_EXCHANGE", ownerId, status } } as Tile);
+    const action = findAction(menuActionsForSingleTile(state, city, realDeps(state) as never), "build_imperial_exchange_part_1");
+    expect(action?.disabled).not.toBe(true);
   });
 });

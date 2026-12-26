@@ -90,10 +90,14 @@ const MONUMENT_BASE_TYPES: ReadonlySet<string> = new Set(MONUMENT_COMPONENT_TYPE
 export type MonumentPartPlacementContext = {
   /** Parts standing in this town's own support ring. */
   partsInTown: readonly SupportTownStructureKey[];
-  /** Finished monuments on the known map, anyone's: finishing one uses up its parts and closes it for the season. */
+  /**
+   * Finished monuments standing now: the player's own, and rivals' in current sight. While one stands nobody can
+   * build its parts, but a destroyed one reopens them, so a rival's last seen in fog doesn't count (the server
+   * still rejects the order if it stands).
+   */
   finishedMonuments: ReadonlySet<string>;
-  /** Parts ordered but not started yet, with the town each one's plot serves. */
-  queuedParts: ReadonlyMap<string, Tile | undefined>;
+  /** Parts ordered but not started yet, one entry per order, with the town its plot serves. */
+  queuedParts: readonly { type: string; town: Tile | undefined }[];
 };
 
 export const monumentPartPlacementContext = (
@@ -102,15 +106,17 @@ export const monumentPartPlacementContext = (
   townHasSupportStructure: (townTile: Tile | undefined, structureType: SupportTownStructureKey) => boolean
 ): MonumentPartPlacementContext => {
   const finishedMonuments = new Set<string>();
-  for (const { economicStructure } of state.tiles.values()) {
+  for (const { economicStructure, fogged } of state.tiles.values()) {
     if (!economicStructure || !MONUMENT_BASE_TYPES.has(economicStructure.type)) continue;
+    if (fogged && economicStructure.ownerId !== state.me) continue;
+    // A switched-off monument is still built.
     if (economicStructure.status === "active" || economicStructure.status === "inactive") finishedMonuments.add(economicStructure.type);
   }
-  const queuedParts = new Map<string, Tile | undefined>();
+  const queuedParts: { type: string; town: Tile | undefined }[] = [];
   const addQueued = (structureType: string, tileKey: string): void => {
     if (!PART_TYPE_SET.has(structureType)) return;
     const tile = state.tiles.get(tileKey);
-    queuedParts.set(structureType, tile?.town ? tile : tile && assignedTownForSupportTile(state.tiles, tile, state.me));
+    queuedParts.push({ type: structureType, town: tile?.town ? tile : tile && assignedTownForSupportTile(state.tiles, tile, state.me) });
   };
   for (const entry of state.developmentQueue) {
     if (entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE") addQueued(entry.payload.structureType, entry.tileKey);
@@ -143,10 +149,11 @@ export const monumentPartPlacementBlockedReason = (
   if (context.finishedMonuments.has(baseType)) return `${structureDisplayName(baseType)} already built`;
   const owned = ownedMonumentPartTown(state, partType);
   if (owned.found) return whereReason("built", owned.town, town);
-  if (context.queuedParts.has(partType)) return whereReason("queued", context.queuedParts.get(partType), town);
+  const queued = context.queuedParts.filter((part) => part.type === partType);
+  if (queued.length > 0) return whereReason("queued", (queued.find((part) => isSameTown(part.town, town)) ?? queued[0])?.town, town);
   const otherPartHere = context.partsInTown.find((type) => type !== partType);
   if (otherPartHere) return `This city already has ${structureDisplayName(otherPartHere)} (one Great Project part per city)`;
-  const otherQueuedHere = [...context.queuedParts].find(([, queuedTown]) => isSameTown(queuedTown, town))?.[0];
+  const otherQueuedHere = context.queuedParts.find((part) => isSameTown(part.town, town))?.type;
   if (otherQueuedHere) return `This city already has ${structureDisplayName(otherQueuedHere)} queued (one Great Project part per city)`;
   return undefined;
 };
