@@ -48,7 +48,7 @@ const labelTexture = (text: string, color: string): { texture: CanvasTexture; ra
   }) };
 };
 
-export type Marker = { readonly hex: number; readonly icon: Icon } | { readonly hex: number; readonly label: string; readonly color: string; readonly lift: number };
+export type Marker = { readonly hex: number; readonly icon: Icon; readonly lift?: number } | { readonly hex: number; readonly label: string; readonly color: string; readonly lift: number };
 export type MarkersView = {
   readonly set: (markers: readonly Marker[], heightOf: (hex: number) => number) => void;
   /** Words that rise from a hex and fade, such as "+4 coins". */
@@ -84,7 +84,7 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
         const y = heightOf(marker.hex);
         if ("icon" in marker) {
           const sprite = new Sprite(materialOf(marker.icon));
-          sprite.position.set(at.x, y + 0.42, at.z);
+          sprite.position.set(at.x, y + (marker.lift ?? 0.42), at.z);
           sprite.userData["size"] = 0.72;
           fixed.add(sprite);
         } else {

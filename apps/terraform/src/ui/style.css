@@ -134,3 +134,10 @@ summary{text-decoration:underline;text-decoration-color:var(--line);text-underli
 .finale .rest>.pair{position:sticky;bottom:0;z-index:1;background:var(--ground);box-shadow:0 0 0 13px var(--ground)}
 .low>.say{pointer-events:none}
 .sheet>header{position:sticky;top:-14px;z-index:2;background:var(--ground);margin:-14px -14px 0;padding:14px 14px 6px}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.hand .project{grid-template-columns:minmax(0,1fr);align-content:start;grid-template-rows:auto 1fr auto auto;padding:8px;gap:6px}
+.hand .art{height:44px}.hand .art .i{width:28px;height:28px}.sheet:has(>.hand){max-height:min(62vh,600px)}.hand .pair .i{width:14px;height:14px}.hand .art b{right:-4px;top:-4px}
+.hand .project h3{font-size:15px;line-height:1.2}.hand .project p{font-size:14px;line-height:1.3}
+.hand .pair{gap:6px;flex-wrap:nowrap}.hand .pair>*{flex:1 1 0;padding:4px;font-size:14px;line-height:1.15}
+button.finish{border:0;background:none;padding:2px 0;grid-template-columns:32px 84px minmax(0,1fr) 40px;text-align:left}
+.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.options>button:first-child{grid-column:1/-1}

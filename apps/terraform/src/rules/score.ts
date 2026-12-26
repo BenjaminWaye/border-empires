@@ -1,6 +1,8 @@
 import { RULES, type Project } from "./content.js";
+import { roomAt } from "./ground.js";
 import { neighbours } from "./hex.js";
-import type { Game, House, Score, Today } from "./types.js";
+import { reachOf } from "./reach.js";
+import type { Game, Hex, House, Score, Today } from "./types.js";
 
 const owned = (game: Game, house: House): number[] => game.hexes.map((_, i) => i).filter((i) => game.hexes[i]?.owner === house.id);
 const pieces = (game: Game, house: House, kind: string): number[] => owned(game, house).filter((i) => game.hexes[i]?.piece?.kind === kind);
@@ -63,6 +65,20 @@ const TALLIES: Record<NonNullable<Project["per"]>["count"], (game: Game, house: 
   claims: (game, house) => owned(game, house).filter((i) => !game.hexes[i]?.piece).length
 };
 
+/** What an order on this hex would bring in awards, counting what it takes from the House in the lead. */
+export const awardPull = (game: Game, id: number, leader: number, hex: number, change: Partial<Hex>): number => {
+  const [at, house, first] = [game.hexes[hex], game.houses[id], game.houses[leader]];
+  if (!at || !house) return 0;
+  const sum = (who: House | undefined): number => (who ? awardsOf(game).reduce((all, award) => all + awardPoints(game, who, award), 0) : 0);
+  const rival = first === house ? undefined : first;
+  const was = { owner: at.owner, piece: at.piece };
+  const [mine, theirs] = [sum(house), sum(rival)];
+  Object.assign(at, change);
+  const gain = sum(house) - mine + (theirs - sum(rival)) * 0.5;
+  Object.assign(at, was);
+  return gain;
+};
+
 /** What a project would score for this House if it were played now. */
 export const pointsNow = (game: Game, house: House, { points = 0, per }: Project): number =>
   points + (per ? Math.min(per.most, Math.floor(TALLIES[per.count](game, house) / per.every) * per.each) : 0);
@@ -74,6 +90,7 @@ export const CHARGES: readonly { readonly id: keyof Today; readonly text: string
   { id: "steps", text: "Order 2 steps of heat or water", target: 2, from: 2 },
   { id: "projects", text: "Play 2 projects", target: 2, from: 1 },
   { id: "cities", text: "Found a city", target: 1, from: 2 },
+  { id: "reefs", text: "Grow a reef", target: 1, from: 3 },
   { id: "grown", text: "Upgrade a forest or city", target: 1, from: 6 }
 ];
 
@@ -82,7 +99,11 @@ export const chargesFor = (game: Game, house: House, freeLand: number): typeof C
   if (game.day < charge.from) return false;
   if (charge.id === "steps") return !game.lastDay;
   if (charge.id === "claims") return freeLand >= 5 && !game.lastDay;
-  if (charge.id === "forests" || charge.id === "cities") return freeLand + TALLIES.claims(game, house) >= charge.target + 1;
+  if (charge.id === "forests") return freeLand + TALLIES.claims(game, house) >= charge.target + 1;
+  const ground = [...reachOf(game, house.id), ...game.hexes.keys()];
+  if (charge.id === "cities") return new Set(ground.filter((hex) => roomAt(game, house.id, hex, "city"))).size >= 2;
+  if (charge.id === "reefs") return ground.some((hex) => roomAt(game, house.id, hex, "reef"));
+  if (charge.id === "grown") return pieces(game, house, "forest").some((hex) => !game.hexes[hex]?.piece?.grown);
   return true;
 });
 

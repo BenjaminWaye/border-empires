@@ -11,6 +11,12 @@ const OPEN_AT_FIRST = 3;
 export const openHouses = (played: number): readonly string[] => ORDER.slice(0, OPEN_AT_FIRST + played);
 export const justOpened = (played: number): string | undefined => (played > 0 ? ORDER[OPEN_AT_FIRST + played - 1] : undefined);
 
+const RIVALS = {
+  gentle: "Gentle rivals play no schemes on you and never flood what you build.",
+  fair: "Fair rivals play by your rules, and gang up on anyone who runs away with it.",
+  ruthless: `Ruthless rivals start with ${RULES.ruthless.coins} more coins, earn ${RULES.ruthless.daily} more a day and go after the leader every night.`
+} as const;
+
 export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {
   let chosen = "verdant";
   let short = records.lastShort;
@@ -28,8 +34,9 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
         h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won against ruthless rivals" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
-      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short: about 7 days" : "Full: about 11 days"),
-      h("button", { pressed: rivals !== "fair", onclick: () => { rivals = rivals === "fair" ? "gentle" : rivals === "gentle" ? "ruthless" : "fair"; fill(); } }, rivals === "gentle" ? "Gentle: no schemes, no flooding what you build" : rivals === "ruthless" ? `Ruthless: +${RULES.ruthless.coins} coins, +${RULES.ruthless.daily} a day, and sabotage` : "Rivals: fair"));
+      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short contest: about 8 days" : "Full contest: about 12 days"),
+      h("p", { class: "locked" }, RIVALS[rivals]),
+      h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`))));
   };
   fill();
   const wins = TRAITS.filter((trait) => records.best[trait.id]?.wins).length;

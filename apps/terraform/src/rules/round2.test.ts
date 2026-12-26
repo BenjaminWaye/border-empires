@@ -128,6 +128,7 @@ describe("growing", () => {
 describe("the end", () => {
   it("gives everyone one last day after the planet is finished", () => {
     const game = start();
+    game.day = RULES.earliestEnd.full - 1;
     for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter];
     endDay(game);
     expect(game).toMatchObject({ phase: "day", lastDay: true });

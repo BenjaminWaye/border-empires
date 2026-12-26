@@ -19,6 +19,8 @@ export const coachFor = (game: Game): string | undefined => {
     return held ? `You are second for an award: ${held.text.toLowerCase()}. Taking the lead is worth ${RULES.awardPoints[0] - RULES.awardPoints[1]} more points.` : undefined;
   }
   if (game.day === 2) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
+  const growable = [...game.hexes.keys()].some((hex) => check({ ...game, phase: "day" }, 0, { type: "grow", hex }).ok);
+  if (growable && !mine.some((hex) => hex.piece?.grown)) return `Tip: some of your forests or cities can grow now. Tap one marked ▲: a wild forest scores ${RULES.growForest.points} more, an arcology ${RULES.growCity.points} more.`;
   if (free <= 2 && game.day > 3 && [...reachOf(game, 0)].some((hex) => roomAt(game, 0, hex, "reef")) && !game.hexes.some((hex) => hex.reef === 0)) return "Tip: land is running out, but the sea is open. Tap a sea hex in reach to grow a reef. Beside your city it scores 2.";
   if (free === 0 && game.day > 3) {
     const buys = [...reachOf(game, 0)].filter((hex) => check({ ...game, phase: "day" }, 0, { type: "buyout", hex }).ok).length;
@@ -26,7 +28,6 @@ export const coachFor = (game: Game): string | undefined => {
   }
   if (free > 0 && free <= 5 && game.day >= 4 && game.day <= 6) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, then fill it.`;
   if (cities === 0 && game.day >= 3 && game.day <= 6) return "Tip: you have no city. Each one reaches 2 hexes further, pays a coin a day and makes forests beside it score twice.";
-  if (game.day >= 5 && own("forest") >= 2 && !mine.some((hex) => hex.piece?.grown) && me.resources.coins >= RULES.growForest.coins) return `Tip: tap one of your forests to let it grow wild. A giant tree moves in, and it scores ${RULES.growForest.points} more.`;
   if (game.day === 3) return "Tip: planet steps raise your planet score. Each one is a point now and a coin every day after.";
   if (own("building") === 0 && game.day <= 6) return "Tip: buildings pay every day, so they are worth most early. They come from Projects.";
   return undefined;

@@ -29,4 +29,4 @@ const headlineOf = (game: Game, event: GameEvent): Headline | undefined => {
 
 /** The few things rivals did tonight that are most worth watching, the ones aimed at the player first. */
 export const headlinesOf = (game: Game, events: readonly GameEvent[]): readonly Headline[] =>
-  events.flatMap((event) => { const line = headlineOf(game, event); return line ? [line] : []; }).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();
+  events.flatMap((event) => { const line = headlineOf(game, event); return line ? [line] : []; }).filter((line) => line.weight >= 4).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();

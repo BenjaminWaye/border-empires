@@ -27,12 +27,14 @@ export const RULES = {
   cityProduction: 1,
   cityPoints: 1,
   reach: 2,
+  /** Nights an empty claim lasts before it is open ground again. */
+  claimNights: 4,
   /** Unbuilt hexes needed for each coin of ground rent a day. */
   hexesPerRent: 2,
   moduleSockets: 6,
   coastCoins: 2,
   hexesPerPour: 2,
-  temperatureGoal: 29,
+  temperatureGoal: 24,
   oxygenGoal: 29,
   /** Water one basin can take in a night, so a hex that is 3 pours from flooding is safe tonight. */
   poursPerNight: 2,
@@ -43,13 +45,13 @@ export const RULES = {
   /** Takes down one of your own buildings. */
   clear: { manpower: 10 },
   /** Rivals gang up on a House this far ahead of the next one. */
-  runaway: 8,
+  runaway: 7,
   /** What the biggest bid wins on the last night. */
   fairPoints: 5,
   /** No schemes in the first days. */
   schemesFrom: 4,
   /** The planet is habitable before every last basin is full. */
-  sparePours: 3,
+  sparePours: 5,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 10, oxygen: 10, oceans: 5 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
@@ -63,9 +65,13 @@ export const RULES = {
   chargeCoins: 6,
   reefPlants: 4,
   /** A reef planted on open sea: 1 point, 1 more beside your city, 1 more beside another of your reefs. */
-  reef: { manpower: 10, plants: 7, coins: 14 },
-  /** Coins for Houses well behind the leader: half the gap, every morning. */
-  relief: { from: 3, gap: 6, most: 14 },
+  reef: { manpower: 10, plants: 5, coins: 14 },
+  /** The air needs time to settle: no last day comes before this one. */
+  earliestEnd: { short: 7, full: 10 },
+  /** Forests and reefs that together seed 1 plant a day. */
+  seedersPerPlant: 4,
+  /** Coins for Houses well behind the leader: a share of the gap, every morning. */
+  relief: { from: 3, gap: 5, share: 0.75, most: 24 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
   /** Idle crews can hire themselves out. */
@@ -136,8 +142,8 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, manpower: 5, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, manpower: 10, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, manpower: 10, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival of your choice loses 14 coins tomorrow. Gain 4 coins." },
-  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 12, manpower: 5, strike: { manpower: 20 }, text: "A rival of your choice has 20 less manpower tomorrow." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, manpower: 10, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow. Gain 4 coins. Backfires if they are on watch." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 12, manpower: 5, strike: { manpower: 20 }, text: "A rival has 20 less manpower tomorrow. Backfires if they are on watch." },
 
   { id: "night-watch", name: "Night watch", kind: "event", coins: 5, manpower: 5, guard: true, text: "The next scheme against you hits its sender instead." },
 

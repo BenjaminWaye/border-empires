@@ -18,6 +18,8 @@ export type Hex = {
   paid: number;
   /** A levee: floods pass this hex by. */
   walled?: boolean;
+  /** The day this hex was claimed, while nothing stands on it. */
+  claimedOn?: number;
   /** The House whose reef grows here, planted or left by a sunken forest. */
   reef?: number;
 };
@@ -78,7 +80,7 @@ export type House = {
   struck: { coins: number; manpower: number };
 };
 
-export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; /** Times the offered projects were swapped today. */ redraws: number };
+export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
 export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly awards: number; readonly total: number };
 
 export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
@@ -123,6 +125,7 @@ export type GameEvent =
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
+  | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
   | { readonly type: "milestone"; readonly house: number; readonly milestone: string }
   | { readonly type: "ended"; readonly reason: "habitable" | "time" };

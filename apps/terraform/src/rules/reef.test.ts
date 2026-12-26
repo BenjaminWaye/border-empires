@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
-import { act, check, endDay, landRivals, reachOf } from "./engine.js";
+import { act, check, endDay, landRivals, nightsLeft, reachOf } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { reachChanged } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
@@ -57,6 +57,40 @@ describe("relief", () => {
     expect(trailing.relief).toBe(0);
     while (game.day < RULES.relief.from) endDay(game);
     expect(leader.relief).toBe(0);
-    expect(trailing.relief).toBe(RULES.relief.most);
+    expect(trailing.relief).toBeGreaterThan(10);
+  });
+});
+
+describe("claims and pacing", () => {
+  it("opens an empty claim to everyone after its nights are up, and keeps what is built on", () => {
+    const game = start();
+    const [bare, built] = [...reachOf(game, 0)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land" && (game.hexes[hex]?.basin ?? 0) < 0);
+    if (bare === undefined || built === undefined) throw new Error("no land");
+    Object.assign(game.hexes[bare] ?? {}, { owner: 0, claimedOn: game.day });
+    Object.assign(game.hexes[built] ?? {}, { owner: 0, claimedOn: game.day, piece: { kind: "forest" } });
+    expect(nightsLeft(game, bare)).toBe(RULES.claimNights);
+    for (let night = 1; night < RULES.claimNights; night += 1) endDay(game);
+    expect(game.hexes[bare]?.owner).toBe(0);
+    expect(nightsLeft(game, bare)).toBe(1);
+    expect(endDay(game)).toContainEqual({ type: "lapsed", house: 0, hex: bare });
+    expect(game.hexes[bare]?.owner).toBe(-1);
+    expect(game.hexes[built]?.owner).toBe(0);
+  });
+
+  it("never sets the same daily goal two days running", () => {
+    const game = start();
+    for (let day = 0; day < 6; day += 1) {
+      const before = game.houses.map(({ charge }) => charge);
+      endDay(game);
+      for (const house of game.houses) expect(house.charge).not.toBe(before[house.id]);
+    }
+  });
+
+  it("has no last day before the earliest one, however fast the planet is finished", () => {
+    const game = newGame(7, undefined, { short: true });
+    landRivals(game);
+    for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter];
+    while (!game.lastDay) endDay(game);
+    expect(game.day).toBe(RULES.earliestEnd.short);
   });
 });

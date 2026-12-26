@@ -1,6 +1,6 @@
 import type { Game } from "./rules/types.js";
 
-const KEY = "terraform-prototype-v5";
+const KEY = "terraform-prototype-v6";
 type Hot = { readonly data?: unknown; readonly snapshot?: (take: () => unknown) => void };
 const hot = (globalThis as { claude?: { hot?: Hot } }).claude?.hot;
 

@@ -12,7 +12,9 @@ import { newGame, type Setup } from "./worldgen.js";
 vi.setConfig({ testTimeout: 60_000 });
 const start = (seed = 11, setup: Setup = {}): Game => { const game = newGame(seed, undefined, setup); landRivals(game); return game; };
 const houseOf = (game: Game, id: number): House => { const house = game.houses[id]; if (!house) throw new Error("missing House"); return house; };
-const finish = (game: Game): void => { for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter]; };
+const finish = (game: Game): void => {
+  game.day = Math.max(game.day, RULES.earliestEnd.full - 1);
+  for (const meter of ["temperature", "oxygen", "oceans"] as const) game.meters[meter] = game.goals[meter]; };
 
 describe("faults found in playtests", () => {
   it("does not turn leftover plants into free forests on the final night", () => {

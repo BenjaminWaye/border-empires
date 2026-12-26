@@ -27,7 +27,7 @@ export const gainOf = (game: Game, id: number): { readonly total: number; readon
   return { total: now.total - before.total, parts: changes.map((part) => `${part.name} ${part.by > 0 ? "+" : "−"}${Math.abs(part.by)}`).join(", ") };
 };
 
-const SHOWN = 3;
+const SHOWN = 2;
 /** Losses come before other news, so the first few lines are the ones that matter. */
 const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? 1 : line.tone === "good" ? 2 : 3);
 export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
@@ -60,6 +60,8 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     }
     if (event.type === "melted") lines.push({ text: `Polar ice melted: ${count(event.hexes.length, "new hex", "new hexes")} to build on.` });
   }
+  const lapsed = events.filter((event) => event.type === "lapsed" && event.house === 0).length;
+  if (lapsed) lines.push({ text: `${count(lapsed, "empty claim")} of yours ran out. Claims last ${RULES.claimNights} nights unless you build.`, tone: "bad" });
   const won = events.filter((e) => (e.type === "placed" || e.type === "bought") && e.house === 0).length - events.filter((e) => e.type === "bought" && e.house === 0).length;
   const taken = events.flatMap((e) => (e.type === "placed" && e.house === 0 ? [e.placement === "building" ? projectOf(e.project ?? "").name.toLowerCase() : e.placement === "buyout" ? "buyout" : e.placement] : []));
   if (won) lines.push({ text: `You won ${count(won, "sealed bid")}: ${taken.join(", ")}.`, tone: "good" });
@@ -114,10 +116,10 @@ const aheadOf = (game: Game): Line[] => {
     if (game.milestones[milestone.id]) continue;
     const near = game.houses.filter((house) => house.id > 0 && milestone.target - milestone.progress(game, house) === 1);
     const missing = me ? milestone.target - milestone.progress(game, me) : 9;
-    if (missing === 1) lines.push({ text: `You are 1 away from a milestone: ${lowerFirst(milestone.text)}.`, tone: "good" });
-    else if (near.length && missing <= 3) lines.push({ text: `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} 1 away from a milestone: ${lowerFirst(milestone.text)}. You need ${missing}.` });
+    if (missing === 1) lines.unshift({ text: `${near.length ? `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} also 1 away. ` : ""}You are 1 away from a milestone: ${lowerFirst(milestone.text)}.`, tone: "good" });
+    else if (near.length && missing <= 3) lines.unshift({ text: `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} 1 away from a milestone: ${lowerFirst(milestone.text)}. You need ${missing}.` });
   }
-  return lines.slice(0, 2);
+  return lines.slice(0, 1);
 };
 
 /** A medal when awards brought you more points than yesterday, naming the ones you lead. */

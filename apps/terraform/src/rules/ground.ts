@@ -1,19 +1,21 @@
 // What may stand on a hex: ground, sea, growth and levees.
 import { RULES } from "./content.js";
 import { neighbours } from "./hex.js";
-import { houseAt, perk, reachOf, share } from "./reach.js";
+import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
 import type { Game, House, Placement } from "./types.js";
 
 export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
 export const coastBonus = (game: Game, house: House, hex: number): number => oceansBeside(game, hex) * (RULES.coastCoins + perk(house, "coastCoins"));
 
 export const percent = (value: number): string => `${Math.round(value * 100)}%`;
+const outOfReach = (game: Game, house: House, hex: number): string => (onRivalHome(game, house.id, hex) ? "Too close to a rival's city or lander" : "Out of reach: found a city closer");
+
 /** Reefs grow on open sea in reach, one to a hex. */
 export const reefProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
   if (at?.terrain !== "ocean") return "Reefs only grow in the sea";
   if (at.reef !== undefined) return "A reef already grows here";
-  return reachOf(game, house.id).has(hex) ? undefined : "Out of reach: found a city closer";
+  return reachOf(game, house.id).has(hex) ? undefined : outOfReach(game, house, hex);
 };
 
 export const groundProblem = (game: Game, house: House, hex: number, placement: Placement): string | undefined => {
@@ -24,19 +26,25 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
   if (placement === "buyout") {
     if (at.owner < 0 || at.owner === house.id) return "No rival owns this hex";
     if (at.piece) return "Only empty claims can be bought out";
-    if (!reachOf(game, house.id).has(hex)) return "Out of reach: found a city closer";
+    if (!reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
     return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
   }
   if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";
   if (at.piece) return "Something already stands here";
   if (placement === "claim" && at.owner === house.id) return "You already own this hex";
-  if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return "Out of reach: found a city closer";
+  if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
   if (game.pending.sealed.some((order) => order.house === house.id && order.hex === hex)) return "You already have an order here";
   if (placement === "city") {
     if (at.basin >= 0) return "Cities can't stand in a basin";
     if (neighbours(game.grid, hex).some((n) => game.hexes[n]?.piece?.kind === "city")) return "Too close to another city";
   }
   return undefined;
+};
+
+/** Nights until an empty claim is open ground again, counting tonight; 0 for ground that is built on or unowned. */
+export const nightsLeft = (game: Game, hex: number): number => {
+  const at = game.hexes[hex];
+  return !at || at.owner < 0 || at.piece ? 0 : Math.max(1, (at.claimedOn ?? game.day) + RULES.claimNights - game.day);
 };
 
 /** Whether this House could put a building here, cost aside. */

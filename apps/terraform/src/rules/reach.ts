@@ -25,12 +25,19 @@ const homeOf = (game: Game, id: number): ReadonlySet<number> => {
   return home;
 };
 
-const computeReach = (game: Game, id: number): ReadonlySet<number> => {
+/** Whether a hex would be in reach, were it not beside a rival's lander or city. */
+export const onRivalHome = (game: Game, id: number, hex: number): boolean => rawReach(game, houseAt(game, id)).has(hex) && !reachOf(game, id).has(hex);
+
+const rawReach = (game: Game, house: House): Set<number> => {
   const reach = new Set<number>();
-  const house = houseAt(game, id);
   if (house.afc < 0) return reach;
   for (const h of within(game.grid, house.afc, RULES.reach + perk(house, "reach"))) reach.add(h);
-  game.hexes.forEach((hex, i) => { if (hex.owner === id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
+  game.hexes.forEach((hex, i) => { if (hex.owner === house.id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
+  return reach;
+};
+
+const computeReach = (game: Game, id: number): ReadonlySet<number> => {
+  const reach = rawReach(game, houseAt(game, id));
   // No rival can build on home ground, unless it is their home ground too.
   const own = homeOf(game, id);
   for (const other of game.houses) if (other.id !== id) for (const hex of homeOf(game, other.id)) if (!own.has(hex)) reach.delete(hex);

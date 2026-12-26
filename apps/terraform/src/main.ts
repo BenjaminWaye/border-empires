@@ -77,6 +77,7 @@ const readClimate = (): void => {
   sound.climate(climate.oxygen * 0.7 + climate.temperature * 0.3, climate.oceans);
 };
 
+const pointsForGrowth = (hex: Hex): number => (hex.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points);
 const markersNow = (): Marker[] => {
   const list: Marker[] = [];
   if (mode === "day" && scouting) {
@@ -84,9 +85,12 @@ const markersNow = (): Marker[] => {
       if (!roomAt(game, 0, hex, scouting)) continue;
       const points = pointsIf(game, 0, hex, scouting);
       list.push({ hex, label: `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      const gift = shown[hex]?.bonus;
+      if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
     return list;
   }
+  if (mode === "day" && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${pointsForGrowth(hex)}`, color: "#a8e05f", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
   for (const house of game.houses) if (house.afc >= 0 && house.id > 0 && performance.now() >= (landsAt.get(house.id) ?? 0)) list.push({ hex: house.afc, label: house.name.replace("House ", ""), color: traitOf(house.traitId).color, lift: 2 });
@@ -116,7 +120,8 @@ const order = (action: Action): void => {
   const verdict = check(game, 0, action);
   if (!verdict.ok) { message = verdict.reason; drawUi(); return; }
   // A gift project would let you look at the deck and take it back, so that order stands.
-  const peeks = ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
+  // A scheme shows at once whether its target was on watch, so it can't be taken back either.
+  const peeks = action.type === "sabotage" || action.type === "raid" || (action.type === "play" && projectOf(action.project).strike !== undefined) || ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
   undo = peeks ? undefined : { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined };
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
@@ -201,6 +206,7 @@ const night = (): void => {
   const placed = [...rivals, ...events].filter((event): event is Extract<GameEvent, { type: "placed" }> => event.type === "placed");
   let last = start;
   placed.forEach((event, i) => { const touch = stage.deliver(game.houses[event.house]?.afc ?? event.hex, event.hex, start + i * Math.min(140, 3200 / placed.length)); last = Math.max(last, touch); put(event, touch); });
+  events.forEach((event) => { if (event.type === "lapsed") later(start + 200, () => { const hex = shown[event.hex]; if (hex && !hex.piece) { hex.owner = -1; drawWorld(); } }); });
   const changed = [...rivals, ...events].flatMap((event) => (event.type === "grown" || event.type === "walled" || event.type === "reefed" || (event.type === "raided" && !event.turned) ? [event] : []));
   changed.forEach((event, i) => later(start + 600 + i * 160, () => {
     const hex = shown[event.hex];
@@ -298,6 +304,7 @@ const wake = (): void => {
   draw();
 };
 
+const leave = (): void => { closeAll(); report = undefined; touring = false; mode = "start"; drawUi(); };
 const restart = (): void => { save(undefined); report = undefined; touring = false; stage.drift(false); mode = "start"; game = newGame(seedNow(), "builders"); reset(); };
 const reset = (): void => {
   bornAt.clear();
@@ -347,6 +354,7 @@ function tapped(hex: number): void {
 }
 
 const deps = (): PanelDeps => ({
+  leave,
   game,
   order,
   close: closeAll,

@@ -5,6 +5,14 @@ import type { Cost, Game, GameEvent, House } from "./types.js";
 /** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
 export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
 
+/** The House running away with the contest this morning, if any: everyone may turn on it. */
+export const runawayHouse = (game: Game): House | undefined => {
+  const [first, second] = game.houses.map((house) => ({ house, total: game.dawn[house.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
+  return first && first.total - (second?.total ?? 0) >= RULES.runaway ? first.house : undefined;
+};
+/** A House just hit is left alone for a while, but a runaway leader can be hit every night. */
+const alertFrom = (game: Game, house: House): number => game.day + (runawayHouse(game) === house ? 1 : RULES.alertDays);
+
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
   if (project.guard) house.guarded = true;
@@ -15,7 +23,7 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
   const hit = turned ? house : target;
   hit.struck.coins += project.strike.coins ?? 0;
   hit.struck.manpower += project.strike.manpower ?? 0;
-  hit.alertUntil = game.day + RULES.alertDays;
+  hit.alertUntil = alertFrom(game, hit);
   events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(turned ? { turned } : {}) });
 };
 
@@ -40,7 +48,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
   const turned = target.guarded;
   target.guarded = false;
   if (!turned) at.piece = { ...at.piece, grown: false };
-  target.alertUntil = game.day + RULES.alertDays;
+  target.alertUntil = alertFrom(game, target);
   house.sabotages += 1;
   events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned });
 };
@@ -70,6 +78,7 @@ export const clearSite = (game: Game, house: House, hex: number): void => {
   const lost = projectOf(at.piece.project).production;
   for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] -= lost?.[resource] ?? 0;
   at.piece = undefined;
+  at.claimedOn = game.day;
 };
 
 /** A new bid replaces the House's old one. */
