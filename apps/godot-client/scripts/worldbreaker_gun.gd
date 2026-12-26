@@ -119,14 +119,15 @@ static func muzzle(age_ms: float, yaw: float) -> Array:
 ## gun's ground point in tiles: `to` is the target's ground point. A near shell
 ## leaves along the barrel and lands on the target as the blast goes off; a far
 ## one is lost in the sky, and comes down on the target in FxRecipeSiegeStrike.
-static func flight(to: Vector3, scale := 1.0) -> Dictionary:
+## `arc` false sends a near one up too, when that fall is already on its way.
+static func flight(to: Vector3, scale := 1.0, arc := true) -> Dictionary:
 	var yaw := yaw_to(Vector2(to.x, to.z))
 	var mouth: Array = muzzle(FIRE_MS, yaw)
 	var from: Vector3 = mouth[0] * scale
 	var along: Vector3 = mouth[1]
 	var seconds := WorldbreakerTimeline.FLIGHT_SEC
 	var level := Vector2(to.x - from.x, to.z - from.z).length()
-	if level > ARC_REACH:
+	if level > ARC_REACH or not arc:
 		return {"from": from, "velocity": along * SKY_SPEED, "drop": SKY_DROP, "seconds": seconds, "arc": false}
 	var speed := level / seconds / maxf(0.01, Vector2(along.x, along.z).length())
 	var velocity := along * speed

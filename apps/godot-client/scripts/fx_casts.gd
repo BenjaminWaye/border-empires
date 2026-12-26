@@ -43,6 +43,7 @@ static func attach(live: LiveGame) -> FxCasts:
 	casts.game = live
 	casts.kit = FxKit.attach(live.sites)
 	current = casts
+	FxWorldbreakerGun.reset()
 	live.add_child(casts)
 	live.session.sent.connect(casts._on_sent)
 	live.session.raw.connect(casts._on_raw)
@@ -143,11 +144,17 @@ func _on_raw(type: String, body: Dictionary) -> void:
 func _fire_gun(index: int, at: Vector3, fields: Dictionary) -> void:
 	var shot := {}
 	if fields.has("to"):
-		shot = {"to": fields["to"]}
+		shot = {"to": fields["to"], "arrives": fields["arrives"]}
 		var placed: Variant = game.sites._placed.get(FxWorldbreakerGun.MODEL, {}).get("econ:%d" % index)
 		if placed is Transform3D:
+			# Beside another structure the engine stands smaller, off the tile's centre.
+			var origin := (placed as Transform3D).origin
+			var aside := Vector3(origin.x - at.x, 0.0, origin.z - at.z)
+			at += aside
+			shot["to"] -= aside
 			shot["scale"] = (placed as Transform3D).basis.get_scale().x
-		kit.play(FxWorldbreakerGun.new(game, index, fields["to"]), at)
+			shot["still"] = not FxWorldbreakerGun.stands(game, index)
+		kit.play(FxWorldbreakerGun.new(game, index, shot["to"], shot["arrives"]), at)
 	kit.play(FxScriptEffect.new(Callable(FxRecipeSiegeCharge, "sovereign_siege_engine_charge_fx").bind(shot)), at)
 
 

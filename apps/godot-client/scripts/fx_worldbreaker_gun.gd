@@ -19,6 +19,8 @@ var game: LiveGame
 var index := -1
 ## The target's ground point, from the gun's (tiles).
 var to := Vector3.ZERO
+## Whether the shell is drawn all the way to the target, settled as the shot was announced.
+var arrives := false
 var _yaw := 0.0
 var _shot := {}
 var _body: Node3D
@@ -31,10 +33,16 @@ var _light: OmniLight3D
 var _standing := false
 
 
-func _init(live: LiveGame, tile: int, target: Vector3) -> void:
+func _init(live: LiveGame, tile: int, target: Vector3, all_the_way: bool) -> void:
 	game = live
 	index = tile
 	to = target
+	arrives = all_the_way
+
+
+## A new live game: guns cut off mid-shot (a reload) no longer hold their tiles.
+static func reset() -> void:
+	_firing.clear()
 
 
 static func hides(tile: int) -> bool:
@@ -68,7 +76,7 @@ func _stand() -> void:
 	_standing = true
 	_firing[index] = true
 	var size := (placed as Transform3D).basis.get_scale().x
-	_shot = WorldbreakerGun.flight(to, size)
+	_shot = WorldbreakerGun.flight(to, size, arrives)
 	var stand := Node3D.new()
 	stand.position = (placed as Transform3D).origin - anchor
 	stand.scale = Vector3.ONE * size

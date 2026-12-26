@@ -13,9 +13,9 @@ static func run(check: Callable) -> void:
 		var mouth: Array = WorldbreakerGun.muzzle(fire, yaw)
 		var level := Vector2(mouth[1].x, mouth[1].z).normalized()
 		check.call(level.distance_to(Vector2(sin(yaw), cos(yaw))) < 0.05, "the barrel points at the target when it fires (yaw %.1f)" % yaw)
-	var still: Vector3 = WorldbreakerGun.muzzle(fire, 0.0)[0]
+	var ready: Vector3 = WorldbreakerGun.muzzle(fire, 0.0)[0]
 	var kicked: Vector3 = WorldbreakerGun.muzzle(fire + 90.0, 0.0)[0]
-	check.call(still.z - kicked.z > 0.15, "the barrel slams back when it fires (%.2f)" % (still.z - kicked.z))
+	check.call(ready.z - kicked.z > 0.15, "the barrel slams back when it fires (%.2f)" % (ready.z - kicked.z))
 	check.call(WorldbreakerGun.body(fire + 90.0, 0.0).origin.z < -0.05, "the whole gun is shoved back, not only the barrel")
 	check.call(WorldbreakerGun.rock_at(fire + 140.0) > 0.1 and WorldbreakerGun.rock_at(fire + 500.0) < -0.02, "the gun rears up, then rocks forward")
 	var lowest := 1.0
@@ -31,7 +31,14 @@ static func run(check: Callable) -> void:
 	var far := WorldbreakerGun.flight(Vector3(200, 0, 60))
 	check.call(not bool(far["arc"]) and WorldbreakerGun.shell_at(far, 0.9).y > 6.0, "a far shell climbs out of sight")
 	check.call((far["from"] as Vector3).is_equal_approx(WorldbreakerGun.muzzle(fire, WorldbreakerGun.yaw_to(Vector2(200, 60)))[0]), "the shell starts at the mouth of the barrel")
-	check.call(not FxWorldbreakerGun.hides(5), "the still model stands while nothing fires")
+	var sent_up := WorldbreakerGun.flight(Vector3(6, 0, 0), 1.0, false)
+	check.call(not bool(sent_up["arc"]) and WorldbreakerGun.shell_at(sent_up, 0.9).y > 6.0, "a gun revealed after the shot was announced does not land a second shell")
+	FxWorldbreakerGun._firing[5] = true
+	check.call(FxWorldbreakerGun.hides(5), "the still model is off its tile while the gun fires")
+	FxWorldbreakerGun.reset()
+	check.call(not FxWorldbreakerGun.hides(5), "a reload in mid-shot gives the engine back to the map")
+	var still := {"to": Vector3(-9, 0, 0), "still": true}
+	check.call(FxRecipeSiegeCharge._mouth(still, 1.9).is_equal_approx(WorldbreakerGun.muzzle(0.0, 0.0)[0]), "an unmoving model's fire leaves the barrel it shows")
 	_recipes(check)
 
 

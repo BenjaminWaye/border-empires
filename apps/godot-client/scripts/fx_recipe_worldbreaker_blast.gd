@@ -6,8 +6,7 @@ extends RefCounted
 ## burning stem climbing into a mushroom cloud that spreads over the land, a
 ## wall of dust and rock racing out along the ground, a curtain of ejecta
 ## thrown up to ten tiles that rains down still burning, and smoke and
-## embers rising off the crater long after (the crater itself is cut into
-## the ground: CraterGround). The real light of it is FxWorldbreakerLight.
+## embers rising off the crater long after. The real light of it is FxWorldbreakerLight.
 
 const IMPACT_SEC := WorldbreakerTimeline.IMPACT_SEC
 const HOT_WHITE := Color(1.0, 0.97, 0.88)

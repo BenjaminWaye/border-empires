@@ -15,7 +15,8 @@ extends RefCounted
 #      shell's trail of fire and smoke.
 #
 # `shot` ties it to the gun drawn there (FxWorldbreakerGun): {to: the target's
-# ground point from the gun's, scale}. Empty: a gun as the map draws it.
+# ground point from the gun's, arrives: the shell is drawn all the way, scale,
+# still: the map's unmoving model stands there}. Empty: an unmoving gun.
 
 const FIRE_SEC := WorldbreakerTimeline.CHARGE_SEC
 const BEAM_SPEED := 9.0
@@ -110,7 +111,7 @@ static func emit_charge_streams(sim, rand, density, shot: Dictionary):
 
 static func emit_firing(sim, rand, density, shot: Dictionary):
 	var size := _size(shot)
-	var gun: Array = WorldbreakerGun.muzzle(FIRE_SEC * 1000.0, _yaw(shot))
+	var gun: Array = _muzzle(shot, FIRE_SEC)
 	var mouth: Vector3 = gun[0] * size
 	var along: Vector3 = gun[1]
 	# The jet: white-hot fire driven out along the barrel behind the shell.
@@ -162,7 +163,7 @@ static func emit_firing(sim, rand, density, shot: Dictionary):
 
 ## Fire and smoke shed along the shell's path, each puff where the shell was then.
 static func emit_shell_trail(sim, rand, density, shot: Dictionary):
-	var path := WorldbreakerGun.flight(shot["to"], _size(shot))
+	var path := WorldbreakerGun.flight(shot["to"], _size(shot), bool(shot.get("arrives", true)))
 	var n: int = int(FxScript.count(70.0, density))
 	for i in range(n):
 		# Bunched up at the start, where the camera is.
@@ -196,7 +197,14 @@ static func _yaw(shot: Dictionary) -> float:
 
 ## The mouth of the barrel `sec` into the shot.
 static func _mouth(shot: Dictionary, sec: float) -> Vector3:
-	return WorldbreakerGun.muzzle(sec * 1000.0, _yaw(shot))[0] * _size(shot)
+	return _muzzle(shot, sec)[0] * _size(shot)
+
+
+## [mouth, direction]; a gun that does not move keeps the pose the map draws.
+static func _muzzle(shot: Dictionary, sec: float) -> Array:
+	if bool(shot.get("still", not shot.has("to"))):
+		return WorldbreakerGun.muzzle(0.0, 0.0)
+	return WorldbreakerGun.muzzle(sec * 1000.0, _yaw(shot))
 
 
 ## Thin rings only: the ground is lit by the gun's own light (FxWorldbreakerGun), never by flat discs.
@@ -209,6 +217,6 @@ const MARKS := [
 static func sovereign_siege_engine_charge_fx(sim, rand, density, shot := {}):
 	emit_charge_streams(sim, rand, density, shot)
 	emit_firing(sim, rand, density, shot)
-	if shot.has("to"):
+	if shot.has("to") and not bool(shot.get("still", false)):
 		emit_shell_trail(sim, rand, density, shot)
 	return MARKS.duplicate()

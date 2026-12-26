@@ -10,6 +10,8 @@ extends FxEffect
 ## the frame the shake ends.
 
 const AMPLITUDE := 1.1
+## With the system's reduced motion on, the ground only stirs.
+const CALM_SHARE := 0.15
 
 var camera: Camera3D
 
@@ -25,5 +27,5 @@ func begin() -> void:
 func update(age: float, _now: float) -> bool:
 	if camera == null or not is_instance_valid(camera):
 		return false
-	camera.position += WorldbreakerTimeline.shake_offset(age) * AMPLITUDE
+	camera.position += WorldbreakerTimeline.shake_offset(age) * AMPLITUDE * (CALM_SHARE if ScoutMotionGate.prefers_reduced_motion() else 1.0)
 	return true
