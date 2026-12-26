@@ -29,7 +29,7 @@ export type Goal = { readonly id: string; readonly name: string; readonly text: 
 export const MILESTONES: readonly Goal[] = [
   { id: "founder", name: "Founder", text: "Own 3 cities", target: 3, progress: (game, house) => pieces(game, house, "city").length },
   { id: "forester", name: "Forester", text: "Own 6 forests", target: 6, progress: (game, house) => pieces(game, house, "forest").length },
-  { id: "shaper", name: "World shaper", text: "Order 10 steps of warmth, oxygen or water", target: 10, progress: (_, house) => house.rating - RULES.startRating },
+  { id: "shaper", name: "World shaper", text: "Order 10 planet steps", target: 10, progress: (_, house) => house.rating - RULES.startRating },
   { id: "machinist", name: "Machinist", text: "Fit 3 lander upgrades", target: 3, progress: (_, house) => house.modules.length },
   { id: "harbourmaster", name: "Harbourmaster", text: "Own 4 hexes beside the ocean", target: 4, progress: coast },
   { id: "patron", name: "Patron", text: "Play 8 projects", target: 8, progress: (_, house) => house.played.length },
@@ -97,7 +97,7 @@ export const CHARGES: readonly { readonly id: keyof Today; readonly text: string
 /** The goals a House could meet today, given how much free land it can still reach. */
 export const chargesFor = (game: Game, house: House, freeLand: number): typeof CHARGES => CHARGES.filter((charge) => {
   if (game.day < charge.from) return false;
-  if (charge.id === "steps") return !game.lastDay;
+  if (charge.id === "steps") return !game.lastDay && (game.meters.temperature < game.goals.temperature || game.goals.oceans - game.meters.oceans >= charge.target);
   if (charge.id === "claims") return freeLand >= 5 && !game.lastDay;
   if (charge.id === "forests") return freeLand + TALLIES.claims(game, house) >= charge.target + 1;
   const ground = [...reachOf(game, house.id), ...game.hexes.keys()];

@@ -53,6 +53,9 @@ export const reachOf = (game: Game, id: number): ReadonlySet<number> => {
   return reach;
 };
 
+/** Rivals to outbid for this hex, once auctions have begun. Among gentle rivals there are none. */
+export const contenders = (game: Game, id: number, hex: number): number[] => (game.day < RULES.auctionsFrom || game.kind.gentle ? [] : rivalsReaching(game, id, hex));
+
 /** The other Houses that could also build on this unowned hex today. */
 export const rivalsReaching = (game: Game, id: number, hex: number): number[] =>
   game.hexes[hex]?.owner === -1 ? game.houses.filter((other) => other.id !== id && reachOf(game, other.id).has(hex)).map((other) => other.id) : [];

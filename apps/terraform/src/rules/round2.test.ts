@@ -116,12 +116,15 @@ describe("growing", () => {
   it("charges the city price for a city, and needs forests beside it", () => {
     const game = start();
     rich(game);
+    Object.assign(houseOf(game, 0), { traitId: "verdant" });
     game.meters.temperature = game.goals.temperature;
     const hex = dryHex(game, 0);
     Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "city" } });
     expect(costIn(game, houseOf(game, 0), { type: "grow", hex })).toEqual({ manpower: RULES.growCity.manpower, coins: RULES.growCity.coins });
     for (const n of neighbours(game.grid, hex)) Object.assign(game.hexes[n] ?? {}, { terrain: "land", owner: 1, piece: undefined });
     expect(check(game, 0, { type: "grow", hex })).toMatchObject({ ok: false, reason: "Needs 2 forests beside it" });
+    Object.assign(houseOf(game, 0), { traitId: "builders" });
+    expect(check(game, 0, { type: "grow", hex }).ok).toBe(true);
   });
 });
 

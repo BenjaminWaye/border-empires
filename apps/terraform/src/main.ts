@@ -1,7 +1,7 @@
 import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
-import { fairBid, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
+import { contenders, fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
 import { placeOf, pointsIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
@@ -13,8 +13,9 @@ import { finale } from "./ui/finale.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, navBar, topBar, type Panel } from "./ui/hud.js";
-import { planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
-import { morningReport } from "./ui/report.js";
+import { advicePanel } from "./ui/advice.js";
+import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
+import { linesOf, morningReport } from "./ui/report.js";
 import { startScreen } from "./ui/start.js";
 import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
 import type { Marker } from "./view/markers.js";
@@ -85,13 +86,14 @@ const markersNow = (): Marker[] => {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
       const points = pointsIf(game, 0, hex, scouting);
-      list.push({ hex, label: `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      list.push({ hex, label: scouting !== "reef" && contenders(game, 0, hex).length > 0 ? `+${points} if you win it` : `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
     return list;
   }
   if (mode === "day" && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${pointsForGrowth(hex)}`, color: "#a8e05f", lift: 0.9 }); });
+  if (mode === "day") shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends tonight", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
   for (const house of game.houses) if (house.afc >= 0 && house.id > 0 && performance.now() >= (landsAt.get(house.id) ?? 0)) list.push({ hex: house.afc, label: house.name.replace("House ", ""), color: traitOf(house.traitId).color, lift: 2 });
@@ -167,11 +169,8 @@ const showLife = (id: string): void => {
   const from = centreOf(game.grid, game.houses[0]?.afc ?? 0);
   const far = (hex: number): number => { const at = centreOf(game.grid, hex); return Math.hypot(at.x - from.x, at.z - from.z); };
   const where = game.hexes.map((_, i) => i).filter((i) => { const hex = game.hexes[i]; return home.where === "sea" ? hex?.terrain === "ocean" : home.where === "wood" ? hex?.owner === 0 && hex.piece?.kind === "forest" : hex?.owner === 0 && hex.terrain === "land" && !hex.piece; }).sort((a, b) => far(a) - far(b))[0];
-  if (where !== undefined) {
-    const before = stage.rig.view();
-    lookAt(where, 14);
-    later(performance.now() + 4200, () => { if (mode === "day" && stage.rig.view().moves === before.moves) stage.rig.flyTo(before.x, before.z, before.zoom); });
-  }
+  // The map stays there: sliding back later would move hexes from under the player's finger.
+  if (where !== undefined) lookAt(where, 20);
   message = `${message ? `${message}. ` : ""}${where === undefined ? home.later : home.now}`;
 };
 
@@ -253,7 +252,7 @@ const night = (): void => {
       const me = game.houses[0];
       const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
       const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place, game.kind);
-      report = finale({ game, record, again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
+      report = finale({ game, record, losses: linesOf(game, [...rivals, ...events]).lines.filter(({ text, tone }) => tone === "bad" && !text.startsWith("You lost")).map(({ text }) => text), again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
       lookAt(mine, 27);
       stage.drift(true);
     } else {
@@ -359,12 +358,13 @@ const deps = (): PanelDeps => ({
   game,
   order,
   close: closeAll,
+  open: openPanel,
   pickHexFor: (project) => { closeAll(); placing = project; message = `Choose a hex for the ${projectOf(project).name.toLowerCase()}`; draw(); },
   pickBasinFor: (project) => { closeAll(); pouring = project; drawUi(); },
   lookAt: (hex) => lookAt(hex, 20)
 });
 
-const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); });
+const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); }, { steps: mode === "day" ? undo.length : 0, take: takeLast });
 
 const openSheet = (): HTMLElement | undefined => {
   if (report && mode !== "alive") return report;
@@ -374,6 +374,8 @@ const openSheet = (): HTMLElement | undefined => {
   if (pouring) return planetPanel(deps(), pouring);
   if (panel === "projects") return projectsPanel(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
+  if (panel === "coins") return coinsPanel(deps());
+  if (panel === "ideas") return advicePanel(game, order, (hex) => { lookAt(hex, 20); stage.pulse(hex, "#fff2c4", performance.now()); }, closeAll);
   if (panel === "scores") return scoresPanel(deps());
   return undefined;
 };
@@ -394,7 +396,6 @@ function drawUi(): void {
     return;
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;
-  const unfolded = ui.querySelector<HTMLDetailsElement>("#raise")?.open === true;
   const open = touring ? undefined : openSheet();
   const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (mode === "day" && !open && !placing ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
@@ -404,13 +405,11 @@ function drawUi(): void {
     open,
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
-    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), undo.length > 0 && h("button", { onclick: takeLast }, undo.length > 1 ? `Undo (${undo.length})` : "Undo")),
+    mode === "day" && !open && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas")),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;
   ui.replaceChildren(bar ?? h("div", {}), low);
-  const fold = ui.querySelector<HTMLDetailsElement>("#raise");
-  if (fold && unfolded) fold.open = true;
   if (open) open.scrollTop = scroll;
 }
 function draw(): void { drawWorld(); drawUi(); }

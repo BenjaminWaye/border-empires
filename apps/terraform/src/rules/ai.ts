@@ -194,7 +194,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     if (at.owner === house.id && at.piece && !at.piece.grown && (at.piece.kind === "forest" || at.piece.kind === "city")) offer({ type: "grow", hex }, mind.point * (at.piece.kind === "forest" ? RULES.growForest.points : RULES.growCity.points) * (poursUntilFlood(game, hex) > 0 ? 0.3 : 1) + (at.piece.kind === "forest" ? milestonePull(mind, "warden") : 0));
     const pours = at.owner === house.id && at.piece ? poursUntilFlood(game, hex) : 0;
     if (pours > 0 && pours <= 2) offer({ type: "wall", hex }, forestValue(mind, hex) * 0.55);
-    if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 * mind.grudge : 2));
+    if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex) && !(game.kind.gentle && at.owner === 0)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 * mind.grudge : 2));
   });
   for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef"));
   const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
@@ -217,7 +217,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   const first = runawayHouse(game);
   const mark = game.kind.gentle && first?.id === 0 ? undefined : first ? (first.id !== house.id && first.alertUntil <= game.day ? first : undefined) : game.kind.ruthless ? strikeTarget(game, house.id) : undefined;
   if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * mind.taste.spite * mind.grudge); });
-  if (mark && house.resources.coins > 30) offer({ type: "sabotage", target: mark.id }, 20 * mind.taste.spite * mind.grudge);
+  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, 20 * mind.taste.spite * mind.grudge);
   return withAwards(mind, options);
 };
 

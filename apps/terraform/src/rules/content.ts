@@ -2,7 +2,7 @@ import type { Meter, Perks, Production, Resource } from "./types.js";
 
 // Every number a playtest might want to change lives here.
 export const RULES = {
-  width: 18,
+  width: 20,
   height: 12,
   houses: 8,
   afcSpacing: 4,
@@ -48,12 +48,16 @@ export const RULES = {
   runaway: 7,
   /** What the biggest bid wins on the last night. */
   fairPoints: 5,
+  /** The winning bid, as shares of what the richest rival holds that morning. */
+  fairGuess: [0.25, 0.5],
+  /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
+  auctionsFrom: 4,
   /** What a player is advised to bid before any auction has shown the going rate. */
   firstBid: 3,
   /** No schemes in the first days. */
   schemesFrom: 4,
   /** The planet is habitable before every last basin is full. */
-  sparePours: 5,
+  sparePours: 9,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 10, oxygen: 10, oceans: 4 },
   /** What each rival gets on top when the player asks for ruthless rivals. */

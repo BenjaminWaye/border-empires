@@ -2,13 +2,13 @@ import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, scheme, settleFair, strikeTarget } from "./rivalry.js";
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
-import { dailyManpower, houseAt, perk, reachChanged, reachOf, rivalsReaching, share } from "./reach.js";
+import { contenders, dailyManpower, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { random, shuffle } from "./rng.js";
 import { awardPoints, awardsOf, CHARGES, milestonesOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { canLand, siteScore } from "./worldgen.js";
 
-export { dailyManpower, perk, reachOf, rivalsReaching, share } from "./reach.js";
+export { contenders, dailyManpower, perk, reachOf, rivalsReaching, share } from "./reach.js";
 
 export { sabotageCost, strikeTarget } from "./rivalry.js";
 export { coastBonus, fairBid, nightsLeft, oceansBeside, poursUntilFlood, roomAt } from "./ground.js";
@@ -101,9 +101,14 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
   if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { manpower: RULES.growCity.manpower, coins: RULES.growCity.coins };
-  if (action.type !== "reef") return cost;
-  const grown = game.hexes.filter((hex) => hex.reef === house.id).length;
-  return action.pay === "plants" ? { ...cost, plants: (cost.plants ?? 0) + grown * RULES.reef.rise.plants } : { ...cost, coins: (cost.coins ?? 0) + grown * RULES.reef.rise.coins };
+  if (action.type !== "reef" && action.type !== "forest") return cost;
+  const grown = action.type === "reef" ? game.hexes.filter((hex) => hex.reef === house.id).length : 0;
+  const plants = (costOf(house, { ...action, pay: "plants" }).plants ?? 0) + grown * RULES.reef.rise.plants;
+  if (action.pay === "plants") return { ...cost, plants };
+  // Coins only have to cover the plants a House is short of.
+  const held = house.resources.plants;
+  const full = (cost.coins ?? 0) + grown * RULES.reef.rise.coins;
+  return held > 0 && held < plants ? { ...cost, plants: held, coins: Math.ceil((full * (plants - held)) / plants) } : { ...cost, coins: full };
 };
 
 export const check = (game: Game, id: number, action: Action): Verdict => {
@@ -117,7 +122,7 @@ export const check = (game: Game, id: number, action: Action): Verdict => {
   const total = { ...cost, coins: (cost.coins ?? 0) + bid };
   for (const resource of RESOURCES) if ((total[resource] ?? 0) > house.resources[resource]) return no(`Needs ${total[resource]} ${resource}`);
   const hex = "hex" in action ? action.hex : undefined;
-  return { ok: true, cost, sealed: action.type === "buyout" || (action.type !== "reef" && hex !== undefined && rivalsReaching(game, id, hex).length > 0) };
+  return { ok: true, cost, sealed: action.type === "buyout" || (action.type !== "reef" && hex !== undefined && contenders(game, id, hex).length > 0) };
 };
 
 /** Whether a House can still afford anything on the ground or for the planet today. */
@@ -170,7 +175,7 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
     houseAt(game, at.owner).resources.coins += order.cost.coins ?? 0;
     events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex });
   }
-  if (order.placement === "claim" || order.placement === "buyout") house.today.claims += 1;
+  if (at.owner !== house.id && (order.placement === "claim" || order.placement === "buyout")) house.today.claims += 1;
   if (order.placement === "forest") house.today.forests += 1;
   if (order.placement === "city") house.today.cities += 1;
   if (at.owner < 0 && at.bonus) {

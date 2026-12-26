@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
-import { act, check, costIn, endDay, landRivals, nightsLeft, reachOf } from "./engine.js";
+import { act, check, contenders, costIn, endDay, land, landRivals, nightsLeft, reachOf } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { reachChanged } from "./reach.js";
 import { pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
-import { newGame } from "./worldgen.js";
+import { canLand, newGame } from "./worldgen.js";
 
 const start = (): Game => { const game = newGame(7, undefined); landRivals(game); return game; };
 const me = (game: Game): House => { const house = game.houses[0]; if (!house) throw new Error("no House"); return house; };
@@ -77,6 +77,19 @@ describe("claims and pacing", () => {
     expect(game.hexes[built]?.owner).toBe(0);
   });
 
+  it("can be held longer for the price of a new claim, without counting towards the daily goal", () => {
+    const game = start();
+    const hex = [...reachOf(game, 0)].find((at) => game.hexes[at]?.owner === -1 && game.hexes[at]?.terrain === "land");
+    if (hex === undefined) throw new Error("no land");
+    act(game, 0, { type: "claim", hex });
+    expect(check(game, 0, { type: "claim", hex }).ok).toBe(false);
+    endDay(game);
+    const { claims } = me(game).today;
+    act(game, 0, { type: "claim", hex });
+    expect(nightsLeft(game, hex)).toBe(RULES.claimNights);
+    expect(me(game).today.claims).toBe(claims);
+  });
+
   it("never sets the same daily goal two days running", () => {
     const game = start();
     for (let day = 0; day < 6; day += 1) {
@@ -131,5 +144,37 @@ describe("limits that give plans time to pay off", () => {
     const first = costIn(game, house, { type: "reef", hex: a, pay: "plants" }).plants ?? 0;
     act(game, 0, { type: "reef", hex: a, pay: "plants" });
     expect(costIn(game, house, { type: "reef", hex: b, pay: "plants" }).plants).toBe(first + RULES.reef.rise.plants);
+  });
+});
+
+describe("prices and rivals that feel fair", () => {
+  it("lets coins cover only the plants a House is short of", () => {
+    const game = start();
+    const house = me(game);
+    const need = costIn(game, house, { type: "forest", hex: 0, pay: "plants" }).plants ?? 0;
+    house.resources.plants = need - 1;
+    const { plants, coins } = costIn(game, house, { type: "forest", hex: 0, pay: "coins" });
+    expect(plants).toBe(need - 1);
+    expect(coins).toBe(Math.ceil(RULES.forestCoins / need));
+    house.resources.plants = 0;
+    expect(costIn(game, house, { type: "forest", hex: 0, pay: "coins" }).coins).toBe(RULES.forestCoins);
+  });
+
+  it("has no auctions among gentle rivals", () => {
+    for (const gentle of [true, false]) {
+      const game = newGame(7, "verdant", { gentle });
+      const site = game.hexes.findIndex((_, i) => canLand(game, i));
+      land(game, 0, site);
+      landRivals(game);
+      game.day = RULES.auctionsFrom;
+      const rival = game.houses[1];
+      const mine = [...reachOf(game, 0)].find((i) => game.hexes[i]?.owner === -1 && neighbours(game.grid, i).every((n) => n !== site));
+      if (!rival || mine === undefined) throw new Error("no ground");
+      const beside = neighbours(game.grid, mine).flatMap((n) => neighbours(game.grid, n)).find((i) => i !== mine && game.hexes[i]?.owner === -1 && !neighbours(game.grid, i).includes(mine));
+      if (beside === undefined) throw new Error("no ground");
+      Object.assign(game.hexes[beside] ?? {}, { terrain: "land", owner: rival.id, piece: { kind: "city" } });
+      reachChanged(game);
+      expect(contenders(game, 0, mine).length > 0).toBe(!gentle);
+    }
   });
 });

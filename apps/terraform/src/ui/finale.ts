@@ -14,10 +14,10 @@ const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
 const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
 
-export type FinaleDeps = { readonly game: Game; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
+export type FinaleDeps = { readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
 
 /** Counts the Houses in from last to first, then hands over the result. */
-export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTMLElement => {
+export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDeps): HTMLElement => {
   const table = standings(game);
   const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
   const most = table[0]?.score.total ?? 1;
@@ -42,6 +42,7 @@ export const finale = ({ game, record, again, look, onReveal }: FinaleDeps): HTM
     rest.setAttribute("style", "");
     rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
+      losses.length > 0 && h("p", { class: "bad" }, `On the last night: ${losses.slice(0, 2).join(" ")}`),
       game.fair.winner !== undefined && h("p", {}, `${game.fair.winner === 0 ? "You" : game.houses[game.fair.winner]?.name} won the World fair with a bid of ${count(game.fair.bids[game.fair.winner] ?? 0, "coin")}: ${RULES.fairPoints} points.`),
       place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),

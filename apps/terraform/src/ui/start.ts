@@ -12,8 +12,8 @@ export const openHouses = (played: number): readonly string[] => ORDER.slice(0, 
 export const justOpened = (played: number): string | undefined => (played > 0 ? ORDER[OPEN_AT_FIRST + played - 1] : undefined);
 
 const RIVALS = {
-  gentle: "Gentle rivals play no schemes on you and never flood what you build.",
-  fair: "Fair rivals play by your rules, and gang up on anyone who runs away with it.",
+  gentle: "Gentle rivals never scheme against you, outbid you, or take or flood what is yours.",
+  fair: "Fair rivals bid, scheme now and then, and go after anyone who runs away with it.",
   ruthless: `Ruthless rivals start with ${RULES.ruthless.coins} more coins, earn ${RULES.ruthless.daily} more a day and go after the leader every night.`
 } as const;
 

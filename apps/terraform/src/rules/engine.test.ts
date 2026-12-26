@@ -80,9 +80,18 @@ describe("contested ground", () => {
   const contest = (): { game: Game; hex: number } => {
     const game = withRivalCity(start());
     rich(game);
+    game.day = RULES.auctionsFrom;
     const hex = game.hexes.findIndex((at, i) => at.terrain === "land" && at.basin < 0 && at.owner < 0 && reachOf(game, 0).has(i) && reachOf(game, 1).has(i));
     return { game, hex };
   };
+
+  it("goes to whoever builds first before auctions begin", () => {
+    const { game, hex } = contest();
+    game.day = RULES.auctionsFrom - 1;
+    act(game, 0, { type: "forest", hex, pay: "coins" });
+    expect(game.hexes[hex]?.owner).toBe(0);
+    expect(check(game, 1, { type: "forest", hex, pay: "coins" }).ok).toBe(false);
+  });
 
   it("goes to the higher bid, and hands the loser every coin back", () => {
     const { game, hex } = contest();

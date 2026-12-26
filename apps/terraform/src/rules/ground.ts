@@ -31,7 +31,7 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
   }
   if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";
   if (at.piece) return "Something already stands here";
-  if (placement === "claim" && at.owner === house.id) return "You already own this hex";
+  if (placement === "claim" && at.owner === house.id && (nightsLeft(game, hex) === 0 || nightsLeft(game, hex) === RULES.claimNights)) return "You already hold this hex";
   if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
   if (game.pending.sealed.some((order) => order.house === house.id && order.hex === hex)) return "You already have an order here";
   if (placement === "city") {

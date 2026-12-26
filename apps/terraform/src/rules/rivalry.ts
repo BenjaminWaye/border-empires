@@ -10,8 +10,8 @@ export const runawayHouse = (game: Game): House | undefined => {
   const [first, second] = game.houses.map((house) => ({ house, total: game.dawn[house.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);
   return first && first.total - (second?.total ?? 0) >= RULES.runaway ? first.house : undefined;
 };
-/** A House just hit is left alone for a while, but a runaway leader can be hit every night. */
-const alertFrom = (game: Game, house: House): number => game.day + (runawayHouse(game) === house ? 1 : RULES.alertDays);
+/** A House just hit is left alone for a while. Only ruthless rivals hit a runaway leader every night. */
+const alertFrom = (game: Game, house: House): number => game.day + (game.kind.ruthless && runawayHouse(game) === house ? 1 : RULES.alertDays);
 
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {

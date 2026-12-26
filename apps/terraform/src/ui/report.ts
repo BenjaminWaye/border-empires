@@ -106,7 +106,7 @@ const aheadOf = (game: Game): Line[] => {
     const mineNow = game.dawn[0]?.total ?? 0;
     const chasing = standings(game).filter(({ house, score }) => house.id > 0 && Math.abs(score.total - mineNow) <= CATCH_UP).map(({ house, score }) => `${house.name.replace("House ", "")} ${score.total}`);
     if (chasing.length) lines.push({ text: `You have ${mineNow}. Close enough to pass or be passed today: ${chasing.join(", ")}.` });
-    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight.` });
+    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight. A rival's wild forests and arcologies can still be struck, from Standings.` });
   }
   if (!game.lastDay && likelyEnd(game) <= game.day + 1) lines.push({ text: "The planet could come alive tonight. If it does, tomorrow is the last day." });
   const wet = game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${pieceName(hex.piece)} in ${game.basins[hex.basin]?.name}`] : []));
@@ -121,10 +121,10 @@ const aheadOf = (game: Game): Line[] => {
   for (const award of awardsOf(game)) {
     if (!me || game.day < 4 || awardPoints(game, me, award) !== RULES.awardPoints[0]) continue;
     const mineNow = award.progress(game, me);
-    const close = game.houses.find((house) => house.id > 0 && mineNow - award.progress(game, house) <= 1);
-    if (close) { lines.push({ text: `${close.name} could take an award from you tonight: ${lowerFirst(award.text)}. You have ${mineNow}, they have ${award.progress(game, close)}.` }); break; }
+    const close = game.houses.find((house) => house.id > 0 && mineNow - award.progress(game, house) <= (game.lastDay ? 2 : 1));
+    if (close) { lines.push({ text: `${close.name} could take an award from you tonight: ${lowerFirst(award.text)}. You have ${mineNow}, they have ${award.progress(game, close)}.` }); if (!game.lastDay) break; }
   }
-  return lines.slice(0, 2);
+  return lines.slice(0, game.lastDay ? 3 : 1);
 };
 
 /** A medal when awards brought you more points than yesterday, naming the ones you lead. */
@@ -156,7 +156,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     list(lines.length ? lines.slice(0, SHOWN) : [{ text: "A quiet night. Nothing of yours changed." }]),
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day + speaker.house * 3)}”`)),
     list(aheadOf(game)),
-    coachFor(game) !== undefined && h("p", { class: "tip" }, coachFor(game)),
+    coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
     (lines.length > SHOWN || news.total > 0) && h("details", {}, h("summary", {}, "More from the night"), list([...lines.slice(SHOWN), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));
 };
