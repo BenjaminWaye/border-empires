@@ -1,0 +1,137 @@
+import type { Meter, Perks, Production, Resource } from "./types.js";
+
+// Every number a playtest might want to change lives here.
+export const RULES = {
+  width: 18,
+  height: 12,
+  houses: 8,
+  afcSpacing: 4,
+  dailyManpower: 60,
+  startRating: 20,
+  startCoins: 30,
+  offerSize: 4,
+  keepCoins: 3,
+  claimManpower: 10,
+  forestManpower: 10,
+  forestPlants: 8,
+  forestCoins: 23,
+  warmManpower: 15,
+  warmHeat: 8,
+  warmCoins: 14,
+  pourManpower: 15,
+  pourCoins: 14,
+  cityManpower: 25,
+  cityCoins: 25,
+  cityProduction: 1,
+  reach: 2,
+  /** Unbuilt hexes needed for each coin of ground rent a day. */
+  hexesPerRent: 2,
+  moduleSockets: 6,
+  coastCoins: 2,
+  hexesPerPour: 2,
+  temperatureGoal: 36,
+  oxygenGoal: 36,
+  /** Share of the temperature goal at which each half of the polar ice melts. */
+  meltAt: [0.35, 0.7],
+  lastDay: 20,
+  milestonePoints: 5,
+  awardPoints: [5, 2]
+} as const;
+
+export type Trait = { readonly id: string; readonly house: string; readonly title: string; readonly text: string; readonly color: string; readonly perks: Perks; readonly start: Partial<Record<Resource, number>>; readonly production: Partial<Production> };
+
+export const TRAITS: readonly Trait[] = [
+  { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Forests cost 1 fewer plant. Start with 1 plant a day.", color: "#8bd450", perks: { forestPlants: -1 }, start: { plants: 4 }, production: { plants: 1 } },
+  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Pouring water costs 6 fewer coins. 5 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -6 }, start: {}, production: { coins: 5 } },
+  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Start with 5 heat a day and 8 heat.", color: "#ff7a45", perks: {}, start: { heat: 8 }, production: { heat: 5 } },
+  { id: "builders", house: "House Aurelin", title: "City founders", text: "Cities cost 5 fewer coins.", color: "#ffd166", perks: { cityCoins: -5 }, start: {}, production: {} },
+  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Projects cost 3 fewer coins. 4 more coins a day.", color: "#c792ff", perks: { projectCoins: -3 }, start: {}, production: { coins: 4 } },
+  { id: "drovers", house: "House Orrick", title: "Work crews", text: "10 more manpower every day. 2 more coins a day.", color: "#ff5d8f", perks: { manpower: 10 }, start: {}, production: { coins: 2 } },
+  { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 3 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 3 } },
+  { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claiming a hex costs 3 less manpower. Start with 4 more coins.", color: "#e8e2d0", perks: { claimManpower: -3 }, start: { coins: 4 }, production: {} }
+];
+
+export const traitOf = (id: string): Trait => {
+  const trait = TRAITS.find((entry) => entry.id === id);
+  if (!trait) throw new Error(`Unknown trait ${id}`);
+  return trait;
+};
+
+export type Look = "reactor" | "solar" | "greenhouse" | "mine" | "lab" | "market" | "tower";
+export type Project = {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: "event" | "building" | "life" | "module";
+  readonly coins: number;
+  readonly manpower: number;
+  readonly text: string;
+  /** Meter shares (0..1) the planet must have reached, or must not have passed yet. */
+  readonly needs?: Partial<Record<Meter, number>>;
+  readonly before?: Partial<Record<Meter, number>>;
+  readonly gain?: Partial<Record<Resource, number>>;
+  readonly production?: Partial<Production>;
+  readonly rating?: number;
+  readonly warm?: number;
+  readonly pours?: number;
+  readonly green?: number;
+  readonly points?: number;
+  readonly perks?: Perks;
+  readonly look?: Look;
+  /** The Border Empires AFC machine drawn in the socket. */
+  readonly model?: string;
+};
+
+export const PROJECTS: readonly Project[] = [
+  { id: "ice-comet", name: "Ice comet", kind: "event", coins: 26, manpower: 15, pours: 2, text: "Pour water twice into one basin." },
+  { id: "ember-shower", name: "Ember shower", kind: "event", coins: 21, manpower: 15, warm: 2, text: "Raise temperature 2 steps." },
+  { id: "aquifer", name: "Tapped aquifer", kind: "event", coins: 13, manpower: 10, pours: 1, text: "Pour water into one basin." },
+  { id: "seed-barrage", name: "Seed barrage", kind: "event", coins: 9, manpower: 5, gain: { plants: 8 }, text: "Gain 8 plants." },
+  { id: "supply-drop", name: "Supply drop", kind: "event", coins: 1, manpower: 5, gain: { coins: 8, heat: 2 }, text: "Gain 8 coins and 2 heat." },
+  { id: "algal-tide", name: "Algal tide", kind: "event", coins: 12, manpower: 10, needs: { oceans: 0.35 }, green: 1, gain: { plants: 4 }, text: "Raise oxygen 1 step and gain 4 plants." },
+  { id: "survey-prize", name: "Survey prize", kind: "event", coins: 6, manpower: 5, points: 2, text: "Worth 2 points." },
+  { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, manpower: 10, warm: 1, gain: { heat: 3 }, text: "Raise temperature 1 step and gain 3 heat." },
+
+  { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, manpower: 15, production: { heat: 3 }, text: "3 heat a day." },
+  { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, manpower: 15, production: { heat: 5 }, text: "5 heat a day." },
+  { id: "sun-field", name: "Sun field", kind: "building", look: "solar", coins: 10, manpower: 10, production: { coins: 2 }, text: "2 coins a day." },
+  { id: "ore-works", name: "Ore works", kind: "building", look: "mine", coins: 17, manpower: 15, production: { coins: 4 }, text: "4 coins a day." },
+  { id: "glasshouse", name: "Glasshouse", kind: "building", look: "greenhouse", coins: 11, manpower: 15, production: { plants: 2 }, text: "2 plants a day." },
+  { id: "trade-hall", name: "Trade hall", kind: "building", look: "market", coins: 14, manpower: 10, production: { coins: 2 }, points: 1, text: "2 coins a day. Worth 1 point." },
+  { id: "field-lab", name: "Field laboratory", kind: "building", look: "lab", coins: 13, manpower: 15, production: { coins: 1 }, points: 2, text: "1 coin a day. Worth 2 points." },
+  { id: "greenhouse-stacks", name: "Vapour stacks", kind: "building", look: "reactor", coins: 15, manpower: 15, before: { temperature: 0.6 }, warm: 1, production: { heat: 2 }, text: "Raise temperature 1 step. 2 heat a day." },
+  { id: "biodome", name: "Biodome", kind: "building", look: "greenhouse", coins: 18, manpower: 15, green: 1, production: { plants: 2 }, text: "Raise oxygen 1 step. 2 plants a day." },
+  { id: "harbour", name: "Deepwater harbour", kind: "building", look: "market", coins: 17, manpower: 15, needs: { oceans: 0.4 }, production: { coins: 4 }, points: 1, text: "4 coins a day. Worth 1 point." },
+
+  { id: "lichen", name: "Lichen fields", kind: "life", coins: 8, manpower: 5, needs: { temperature: 0.2 }, production: { plants: 2 }, text: "2 plants a day." },
+  { id: "tundra-moss", name: "Tundra moss", kind: "life", coins: 7, manpower: 5, before: { temperature: 0.5 }, production: { plants: 1 }, gain: { plants: 3 }, text: "1 plant a day and 3 plants now." },
+  { id: "grassland", name: "Grassland", kind: "life", coins: 12, manpower: 10, needs: { temperature: 0.4 }, production: { plants: 3 }, text: "3 plants a day." },
+  { id: "plankton", name: "Plankton blooms", kind: "life", coins: 10, manpower: 5, needs: { oceans: 0.3 }, green: 1, production: { plants: 1 }, text: "Raise oxygen 1 step. 1 plant a day." },
+  { id: "pollinators", name: "Pollinators", kind: "life", coins: 9, manpower: 5, needs: { oxygen: 0.35 }, production: { plants: 1, coins: 1 }, points: 1, text: "1 plant and 1 coin a day. Worth 1 point." },
+  { id: "herds", name: "Grazing herds", kind: "life", coins: 14, manpower: 10, needs: { oxygen: 0.5 }, production: { coins: 2 }, points: 3, text: "2 coins a day. Worth 3 points." },
+  { id: "great-fish", name: "Great fish", kind: "life", coins: 13, manpower: 10, needs: { oceans: 0.6 }, points: 4, text: "Worth 4 points." },
+  { id: "songbirds", name: "Songbirds", kind: "life", coins: 14, manpower: 10, needs: { oxygen: 0.65 }, points: 5, text: "Worth 5 points." },
+
+  { id: "sky-elevator", name: "Sky elevator", kind: "building", look: "tower", coins: 42, manpower: 20, production: { coins: 3 }, points: 7, text: "3 coins a day. Worth 7 points." },
+  { id: "magnetic-shield", name: "Magnetic shield", kind: "event", coins: 40, manpower: 15, warm: 1, green: 1, points: 5, text: "Raise temperature and oxygen 1 step. Worth 5 points." },
+  { id: "world-archive", name: "World archive", kind: "building", look: "lab", coins: 34, manpower: 15, needs: { oxygen: 0.3 }, points: 7, text: "Worth 7 points." },
+  { id: "cloud-weavers", name: "Cloud weavers", kind: "event", coins: 36, manpower: 15, needs: { temperature: 0.4 }, pours: 2, points: 2, text: "Pour water twice into one basin. Worth 2 points." },
+  { id: "old-growth", name: "Old growth", kind: "life", coins: 30, manpower: 10, needs: { oxygen: 0.5 }, points: 6, text: "Worth 6 points." },
+
+  { id: "seed-foundry", name: "Seed foundry", kind: "module", model: "terrain-engineering", coins: 12, manpower: 10, perks: { forestPlants: -2, forestCoins: -4 }, text: "Forests cost 2 fewer plants, or 4 fewer coins." },
+  { id: "pump-array", name: "Pump array", kind: "module", model: "navigation", coins: 11, manpower: 10, perks: { pourCoins: -4 }, text: "Pouring water costs 4 fewer coins." },
+  { id: "heat-exchanger", name: "Heat exchanger", kind: "module", model: "masonry", coins: 11, manpower: 10, perks: { warmHeat: -2, warmCoins: -3 }, text: "Warming costs 2 less heat, or 3 fewer coins." },
+  { id: "drone-bay", name: "Drone bay", kind: "module", model: "aeronautics", coins: 14, manpower: 10, perks: { manpower: 10 }, text: "10 more manpower every day." },
+  { id: "habitat-press", name: "Habitat press", kind: "module", model: "trade", coins: 12, manpower: 10, perks: { cityCoins: -6 }, text: "Cities cost 6 fewer coins." },
+  { id: "survey-mast", name: "Survey mast", kind: "module", model: "radar", coins: 8, manpower: 10, perks: { reach: 1 }, text: "Your AFC reaches 1 hex further." },
+  { id: "patent-core", name: "Patent core", kind: "module", model: "crystal-lattices", coins: 10, manpower: 10, perks: { projectCoins: -2 }, text: "Projects cost 2 fewer coins." },
+  { id: "tide-works", name: "Tide works", kind: "module", model: "harborcraft", coins: 8, manpower: 10, perks: { coastCoins: 1 }, production: { coins: 1 }, text: "Building by the ocean pays 1 more per ocean hex. 1 coin a day." }
+];
+
+const PROJECTS_BY_ID = new Map(PROJECTS.map((project) => [project.id, project]));
+export const projectOf = (id: string): Project => {
+  const project = PROJECTS_BY_ID.get(id);
+  if (!project) throw new Error(`Unknown project ${id}`);
+  return project;
+};
+
+export const BASIN_NAMES = ["Mirror Deep", "Sorrow Basin", "The Bowl", "Long Hollow", "Quiet Reach", "Cradle"];

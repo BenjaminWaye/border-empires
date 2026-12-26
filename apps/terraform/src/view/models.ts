@@ -1,0 +1,140 @@
+import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, IcosahedronGeometry, MeshStandardMaterial, SphereGeometry, TorusGeometry, type Material, type Texture } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Look } from "../rules/content.js";
+
+// Colony architecture: white shells, dark footings, warm light and one band in the House's colour.
+export type Finish = "shell" | "dark" | "accent" | "glass" | "glow" | "leaf" | "panel";
+export type ModelId = Look | "camp" | "city0" | "city1" | "city2";
+export type Model = { readonly parts: readonly { readonly finish: Finish; readonly geometry: BufferGeometry }[] };
+
+export const createFinishes = (environment: Texture): Record<Finish, Material> => {
+  const metal = (color: string, roughness: number, metalness: number): MeshStandardMaterial => new MeshStandardMaterial({ color, roughness, metalness, envMap: environment, envMapIntensity: 0.6 });
+  return {
+    shell: metal("#e6e0d4", 0.55, 0.1),
+    dark: metal("#3a3f48", 0.6, 0.45),
+    accent: metal("#ffffff", 0.5, 0.15),
+    glass: new MeshStandardMaterial({ color: "#a9e4ee", roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.34, envMap: environment, envMapIntensity: 1.4, side: DoubleSide, depthWrite: false }),
+    glow: new MeshStandardMaterial({ color: "#5a3a12", emissive: "#ffb648", emissiveIntensity: 1.5, roughness: 0.6 }),
+    leaf: new MeshStandardMaterial({ color: "#5f9a3f", roughness: 0.9 }),
+    panel: metal("#1d3d78", 0.22, 0.55)
+  };
+};
+
+type Bag = Map<Finish, BufferGeometry[]>;
+const kit = (): { bag: Bag; add: (finish: Finish, geometry: BufferGeometry, x: number, y: number, z: number, turn?: number) => void } => {
+  const bag: Bag = new Map();
+  return { bag, add: (finish, geometry, x, y, z, turn = 0) => { const plain = geometry.index ? geometry.toNonIndexed() : geometry; plain.rotateY(turn).translate(x, y, z); bag.set(finish, [...(bag.get(finish) ?? []), plain]); } };
+};
+const box = (w: number, h: number, d: number): BufferGeometry => new BoxGeometry(w, h, d);
+const tube = (top: number, bottom: number, h: number, sides = 20): BufferGeometry => new CylinderGeometry(top, bottom, h, sides);
+const domeShell = (r: number): BufferGeometry => new SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+
+const build = (id: ModelId): Bag => {
+  const { bag, add } = kit();
+  const dome = (x: number, z: number, r: number, planted = true): void => {
+    add("dark", tube(r * 1.08, r * 1.16, 0.09, 28), x, 0.03, z);
+    add("accent", new TorusGeometry(r * 1.04, 0.025, 6, 32).rotateX(Math.PI / 2), x, 0.09, z);
+    add("glass", domeShell(r), x, 0.08, z);
+    if (planted) for (let i = 0; i < 4; i += 1) { const a = i * 1.7 + r; add("leaf", new IcosahedronGeometry(r * 0.2, 0), x + Math.cos(a) * r * 0.5, 0.08 + r * 0.15, z + Math.sin(a) * r * 0.5); }
+    add("shell", tube(r * 0.13, r * 0.17, r * 0.62, 8), x, 0.08 + r * 0.31, z);
+    add("glow", tube(r * 0.14, r * 0.14, r * 0.06, 8), x, 0.08 + r * 0.45, z);
+  };
+  const tower = (x: number, z: number, h: number, w: number): void => {
+    add("shell", tube(w * 0.8, w, h, 8), x, h / 2, z, Math.PI / 8);
+    for (let y = h * 0.25; y < h * 0.9; y += 0.17) add("glow", tube(w * 0.93, w * 0.95, 0.025, 8), x, y, z, Math.PI / 8);
+    add("accent", tube(w * 0.84, w * 0.84, 0.05, 8), x, h, z, Math.PI / 8);
+    add("dark", tube(0.012, 0.02, 0.25, 5), x, h + 0.13, z);
+  };
+  const block = (x: number, z: number, w: number, h: number, d: number, turn = 0): void => {
+    add("shell", box(w, h, d), x, h / 2, z, turn);
+    add("glow", box(w * 1.01, 0.03, d * 1.01), x, h * 0.6, z, turn);
+    add("dark", box(w * 0.9, 0.03, d * 0.9), x, h + 0.015, z, turn);
+  };
+  switch (id) {
+    case "camp":
+      add("dark", tube(0.16, 0.2, 0.05, 6), 0, 0.02, 0);
+      add("shell", tube(0.025, 0.035, 0.75, 6), 0, 0.38, 0);
+      add("accent", box(0.34, 0.19, 0.012), 0.18, 0.63, 0);
+      add("glow", new SphereGeometry(0.035, 8, 6), 0, 0.78, 0);
+      break;
+    case "city0": case "city1": case "city2": {
+      const level = Number(id.at(-1));
+      dome(0, 0, 0.5);
+      dome(0.68, 0.3, 0.27);
+      dome(-0.55, 0.5, 0.3);
+      block(-0.62, -0.32, 0.3, 0.16, 0.22, 0.4);
+      add("dark", box(0.5, 0.05, 0.08), 0.42, 0.06, 0.18, -0.4);
+      if (level >= 1) { tower(0.5, -0.55, 0.85, 0.13); tower(0.76, -0.3, 0.55, 0.11); block(0.05, 0.85, 0.42, 0.2, 0.2, 0.1); dome(-0.2, -0.85, 0.26); }
+      if (level >= 2) { tower(0.2, -0.75, 1.35, 0.16); tower(-0.85, 0.08, 0.95, 0.13); tower(0.62, 0.78, 0.7, 0.12); block(-0.5, -0.72, 0.3, 0.32, 0.24, 0.9); block(1, 0.05, 0.22, 0.26, 0.3, 0.2); }
+      break;
+    }
+    case "reactor":
+      add("dark", tube(0.72, 0.78, 0.07, 6), 0, 0.03, 0);
+      for (const [x, z, s] of [[-0.28, -0.12, 1], [0.32, 0.2, 0.78]] as const) {
+        add("shell", tube(0.17 * s, 0.29 * s, 0.75 * s, 24), x, 0.375 * s + 0.05, z);
+        add("accent", tube(0.185 * s, 0.185 * s, 0.05, 24), x, 0.7 * s + 0.05, z);
+        add("glow", tube(0.13 * s, 0.13 * s, 0.03, 20), x, 0.755 * s + 0.05, z);
+      }
+      block(0.2, -0.38, 0.4, 0.2, 0.24, 0.3);
+      add("dark", tube(0.035, 0.035, 0.6, 8).rotateZ(Math.PI / 2), 0, 0.14, 0.42);
+      break;
+    case "solar":
+      for (let row = 0; row < 3; row += 1) for (let col = 0; col < 2; col += 1) {
+        const x = (col - 0.5) * 0.78;
+        const z = (row - 1) * 0.5;
+        add("dark", tube(0.02, 0.03, 0.2, 6), x, 0.1, z);
+        add("panel", box(0.66, 0.02, 0.36).rotateX(0.5), x, 0.24, z);
+        add("accent", box(0.68, 0.03, 0.025), x, 0.33, z - 0.16);
+      }
+      block(0, 0.98, 0.26, 0.17, 0.18);
+      break;
+    case "greenhouse":
+      for (const z of [-0.45, 0, 0.45]) {
+        add("dark", box(1.2, 0.06, 0.34), 0, 0.03, z);
+        add("glass", new CylinderGeometry(0.17, 0.17, 1.16, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2), 0, 0.06, z);
+        for (let i = -2; i <= 2; i += 1) add("leaf", new IcosahedronGeometry(0.075, 0), i * 0.22, 0.12, z);
+        add("accent", box(0.03, 0.2, 0.36), 0.6, 0.12, z);
+      }
+      block(-0.78, 0, 0.2, 0.28, 0.5);
+      break;
+    case "mine":
+      add("dark", tube(0.42, 0.5, 0.06, 10), 0.18, 0.03, 0.1);
+      for (const [x, z] of [[-0.02, -0.1], [0.38, -0.1], [0.38, 0.3], [-0.02, 0.3]] as const) add("shell", tube(0.02, 0.03, 0.9, 5), x, 0.47, z);
+      add("accent", box(0.5, 0.06, 0.5), 0.18, 0.9, 0.1);
+      add("glow", tube(0.09, 0.02, 0.8, 8), 0.18, 0.45, 0.1);
+      block(-0.55, 0.25, 0.42, 0.26, 0.34, 0.2);
+      add("dark", new ConeGeometry(0.27, 0.25, 9), -0.45, 0.12, -0.5);
+      add("dark", box(0.75, 0.05, 0.1).rotateZ(0.3), -0.2, 0.28, -0.32);
+      break;
+    case "lab":
+      block(-0.3, 0.1, 0.62, 0.26, 0.42, 0.15);
+      block(-0.35, 0.05, 0.3, 0.46, 0.26, 0.15);
+      add("dark", tube(0.04, 0.07, 0.4, 8), 0.45, 0.2, -0.15);
+      add("shell", new SphereGeometry(0.34, 20, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38).rotateX(0.65), 0.45, 0.72, -0.15);
+      add("accent", tube(0.012, 0.012, 0.3, 5).rotateX(0.65), 0.45, 0.6, -0.05);
+      dome(0.35, 0.55, 0.22, false);
+      break;
+    case "market":
+      add("dark", tube(0.85, 0.9, 0.05, 6), 0, 0.02, 0);
+      for (let i = 0; i < 3; i += 1) { const a = i * 2.1; block(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.42, 0.2 + i * 0.07, 0.3, -a); }
+      add("accent", new ConeGeometry(0.34, 0.24, 6), 0, 0.42, 0);
+      add("shell", tube(0.05, 0.05, 0.36, 6), 0, 0.18, 0);
+      for (const [x, z] of [[-0.1, -0.68], [0.12, -0.7], [0, -0.55]] as const) add("panel", box(0.16, 0.12, 0.1), x, 0.1, z);
+      break;
+    case "tower":
+      add("dark", tube(0.6, 0.75, 0.12, 8), 0, 0.06, 0);
+      add("shell", tube(0.06, 0.24, 3.4, 12), 0, 1.75, 0);
+      for (const y of [0.7, 1.4, 2.1, 2.8]) add("glow", new TorusGeometry(0.24 - y * 0.05, 0.02, 6, 20).rotateX(Math.PI / 2), 0, y, 0);
+      add("accent", tube(0.2, 0.1, 0.16, 12), 0, 3.4, 0);
+      for (let i = 0; i < 3; i += 1) block(Math.cos(i * 2.1) * 0.55, Math.sin(i * 2.1) * 0.55, 0.26, 0.22, 0.26, i);
+      break;
+  }
+  return bag;
+};
+
+export const createModel = (id: ModelId): Model => ({
+  parts: [...build(id)].map(([finish, list]) => {
+    const merged = mergeGeometries(list.map((geometry) => { geometry.deleteAttribute("uv"); return geometry; }));
+    return { finish, geometry: merged };
+  })
+});

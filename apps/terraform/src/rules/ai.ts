@@ -1,0 +1,190 @@
+import { projectOf, RULES, type Project } from "./content.js";
+import { act, basinRoom, check, coastBonus, reachOf, share } from "./engine.js";
+import { neighbours, within } from "./hex.js";
+import { random, shuffle } from "./rng.js";
+import { MILESTONES, scoreOf } from "./score.js";
+import type { Action, Game, GameEvent, House, Resource } from "./types.js";
+
+// The AI plays through the same `check` and `act` as a player, with no bonuses. It values every
+// legal order in coins, takes the best one, and repeats until nothing is worth doing.
+
+type Taste = { readonly green: number; readonly water: number; readonly heat: number; readonly city: number; readonly projects: number; readonly spite: number };
+const PLAIN: Taste = { green: 1, water: 1, heat: 1, city: 1, projects: 1, spite: 0.6 };
+const TASTES: Readonly<Record<string, Partial<Taste>>> = {
+  verdant: { green: 1.3 },
+  tidal: { water: 1.3, spite: 1 },
+  forge: { heat: 1.3 },
+  builders: { city: 1.35 },
+  engineers: { projects: 1.25 },
+  drovers: { spite: 1.2 },
+  coastal: { water: 1.15, city: 1.1 },
+  rangers: { city: 1.1, green: 1.1 }
+};
+
+type Mind = { readonly game: Game; readonly house: House; readonly taste: Taste; readonly daysLeft: number; readonly point: number; readonly leader: number; readonly coin: number };
+
+/** Days until the planet is finished, judged from the pace so far. */
+export const daysLeft = (game: Game): number => {
+  const slowest = Math.max(...(["temperature", "oxygen", "oceans"] as const).map((meter) => {
+    const pace = Math.max(1.2, game.meters[meter] / Math.max(1, game.day - 1));
+    return (game.goals[meter] - game.meters[meter]) / pace;
+  }));
+  return Math.max(1, Math.min(RULES.lastDay - game.day + 1, slowest));
+};
+
+/** Coins are only worth what they can still buy: a full treasury near the end is worth little. */
+const coinWorth = (house: House, left: number): number => Math.max(0.25, Math.min(1, (left * 26) / (house.resources.coins + 60)));
+
+const mindOf = (game: Game, house: House): Mind => {
+  const left = Math.min(10, daysLeft(game));
+  const totals = game.houses.map((other) => scoreOf(game, other).total);
+  return { game, house, taste: { ...PLAIN, ...TASTES[house.traitId] }, daysLeft: left, point: 4 + 6 / left, leader: totals.indexOf(Math.max(...totals)), coin: coinWorth(house, left) };
+};
+
+const RESOURCE_VALUE: Record<Resource, number> = { coins: 1, plants: 1.9, heat: 1.4 };
+const ratingValue = (mind: Mind): number => mind.point + mind.daysLeft * 0.75;
+
+/** Expected return of owning this hex: income, its bonus, and what the site could become. */
+const groundValue = (mind: Mind, hex: number): number => {
+  const { game, house } = mind;
+  const at = game.hexes[hex];
+  if (!at || at.owner === house.id) return 0;
+  const bonus = !at.bonus ? 0 : at.bonus.kind === "project" ? 4 : at.bonus.amount * RESOURCE_VALUE[at.bonus.kind];
+  return bonus - (at.basin >= 0 ? 1.5 : 0);
+};
+
+const forestValue = (mind: Mind, hex: number): number => {
+  const { game, house, point } = mind;
+  const at = game.hexes[hex];
+  let cities = 0;
+  for (const n of neighbours(game.grid, hex)) {
+    const piece = game.hexes[n]?.piece;
+    if (piece?.kind === "city") cities += game.hexes[n]?.owner === house.id ? 1 : -0.35;
+  }
+  const lasts = at && at.basin >= 0 ? 0.35 : 1;
+  const oxygen = share(game, "oxygen") < 1 ? ratingValue(mind) : 0;
+  return mind.taste.green * (point * (1 + cities) * lasts + oxygen) + groundValue(mind, hex) + coastBonus(game, house, hex);
+};
+
+const cityValue = (mind: Mind, hex: number, reach: ReadonlySet<number>): number => {
+  const { game, house, point } = mind;
+  let green = 0;
+  for (const n of neighbours(game.grid, hex)) {
+    const at = game.hexes[n];
+    if (at?.piece?.kind === "forest") green += 1;
+    else if (at?.terrain === "land" && !at.piece && at.basin < 0) green += at.owner === house.id ? 0.55 : at.owner < 0 ? 0.4 : 0.1;
+  }
+  const opened = within(game.grid, hex, RULES.reach).filter((n) => !reach.has(n) && game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0).length;
+  return mind.taste.city * (point * green * Math.min(1, 0.4 + mind.daysLeft / 8) + mind.daysLeft * RULES.cityProduction * 0.8 + opened * Math.min(1.4, mind.daysLeft * 0.25)) + groundValue(mind, hex) + coastBonus(game, house, hex);
+};
+
+const pourValue = (mind: Mind, basinIndex: number): number => {
+  const { game, house } = mind;
+  const basin = game.basins[basinIndex];
+  if (!basin) return 0;
+  const queued = game.pending.pours.filter((pour) => pour.basin === basinIndex).length * RULES.hexesPerPour;
+  let value = ratingValue(mind);
+  for (const hex of basin.hexes.slice(basin.filled + queued, basin.filled + queued + RULES.hexesPerPour)) {
+    const at = game.hexes[hex];
+    if (!at) continue;
+    const worth = at.piece ? mind.point + 4 : 2;
+    if (at.owner === house.id) value -= worth * 1.4;
+    else if (at.owner >= 0) value += worth * mind.taste.spite * (at.owner === mind.leader ? 0.9 : 0.4);
+    value += neighbours(game.grid, hex).filter((n) => game.hexes[n]?.owner === house.id && !game.hexes[n]?.piece).length * 0.8;
+  }
+  return value * mind.taste.water;
+};
+
+const projectValue = (mind: Mind, project: Project): number => {
+  const { daysLeft: left, point } = mind;
+  let value = (project.points ?? 0) * point;
+  for (const resource of ["coins", "plants", "heat"] as const) value += ((project.gain?.[resource] ?? 0) + (project.production?.[resource] ?? 0) * Math.max(0, left - 1)) * RESOURCE_VALUE[resource];
+  value += ((project.warm ?? 0) * mind.taste.heat + (project.green ?? 0) * mind.taste.green + (project.pours ?? 0) * mind.taste.water) * ratingValue(mind);
+  const perks = project.perks;
+  if (perks) value += left * (-(perks.forestPlants ?? 0) * 0.9 - (perks.pourCoins ?? 0) * 0.45 - (perks.warmHeat ?? 0) * 0.8 - (perks.cityCoins ?? 0) * 0.35 - (perks.projectCoins ?? 0) * 0.9 + (perks.manpower ?? 0) * 0.2 + (perks.coastCoins ?? 0) * 0.9 + (perks.reach ?? 0) * 1.6);
+  return value * mind.taste.projects;
+};
+
+const milestonePull = (mind: Mind, id: string): number => {
+  const milestone = MILESTONES.find((entry) => entry.id === id);
+  if (!milestone || mind.game.milestones[id]) return 0;
+  const missing = milestone.target - milestone.progress(mind.game, mind.house);
+  return missing <= 0 ? 0 : (RULES.milestonePoints * mind.point) / (missing * missing * 2);
+};
+
+const priceOf = (mind: Mind, action: Action): number => {
+  const verdict = check(mind.game, mind.house.id, action);
+  if (!verdict.ok) return Infinity;
+  const { cost } = verdict;
+  return (cost.coins ?? 0) * mind.coin + (cost.plants ?? 0) * 0.9 + (cost.heat ?? 0) * 0.8 + cost.manpower * 0.12;
+};
+
+type Option = { readonly action: Action; readonly value: number };
+
+export const optionsFor = (game: Game, house: House): Option[] => {
+  const mind = mindOf(game, house);
+  const options: Option[] = [];
+  const offer = (action: Action, worth: number): void => { const price = priceOf(mind, action); if (price < Infinity) options.push({ action, value: worth - price }); };
+  const reach = reachOf(game, house.id);
+  const ground = game.hexes.map((_, i) => i).filter((i) => { const at = game.hexes[i]; return at?.terrain === "land" && !at.piece && (at.owner === house.id || (at.owner < 0 && reach.has(i))); });
+  for (const hex of ground) {
+    const forest = forestValue(mind, hex) + milestonePull(mind, "forester");
+    offer({ type: "forest", hex, pay: "plants" }, forest);
+    offer({ type: "forest", hex, pay: "coins" }, forest);
+    offer({ type: "city", hex }, cityValue(mind, hex, reach) + milestonePull(mind, "founder"));
+    if (game.hexes[hex]?.owner !== house.id) offer({ type: "claim", hex }, groundValue(mind, hex) + mind.daysLeft / RULES.hexesPerRent + 2.5);
+  }
+  const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
+  offer({ type: "warm", pay: "heat" }, warm);
+  offer({ type: "warm", pay: "coins" }, warm);
+  game.basins.forEach((_, basin) => { if (basinRoom(game, basin) > 0) offer({ type: "pour", basin }, pourValue(mind, basin)); });
+  for (const id of house.hand) {
+    const project = projectOf(id);
+    const worth = projectValue(mind, project) + (project.kind === "module" ? milestonePull(mind, "machinist") : 0);
+    if (project.kind === "building") {
+      const site = ground.filter((hex) => (game.hexes[hex]?.basin ?? 0) < 0).sort((a, b) => groundValue(mind, b) + coastBonus(game, house, b) - forestValue(mind, b) * 0.2 - (groundValue(mind, a) + coastBonus(game, house, a) - forestValue(mind, a) * 0.2))[0];
+      if (site !== undefined) offer({ type: "play", project: id, hex: site }, worth + groundValue(mind, site) + coastBonus(game, house, site));
+    } else if (project.pours) {
+      const basin = game.basins.map((_, i) => i).filter((i) => basinRoom(game, i) >= Math.min(project.pours ?? 1, 2)).sort((a, b) => pourValue(mind, b) - pourValue(mind, a))[0];
+      if (basin !== undefined) offer({ type: "play", project: id, basin }, worth);
+    } else offer({ type: "play", project: id }, worth);
+  }
+  return options.sort((a, b) => b.value - a.value);
+};
+
+const keepProjects = (game: Game, house: House): void => {
+  const mind = mindOf(game, house);
+  if (mind.daysLeft < 2) return;
+  const worth = (id: string): number => {
+    const project = projectOf(id);
+    const waits = (["temperature", "oxygen", "oceans"] as const).reduce((sum, meter) => sum + Math.max(0, (project.needs?.[meter] ?? 0) - share(game, meter)), 0);
+    return projectValue(mind, project) * (1 - Math.min(0.8, waits * 1.3)) - project.coins - project.manpower * 0.12;
+  };
+  for (const id of [...house.offer].sort((a, b) => worth(b) - worth(a)).slice(0, 2)) {
+    if (house.hand.length < 5 && worth(id) > RULES.keepCoins + 2 && house.resources.coins >= RULES.keepCoins + 10) act(game, house.id, { type: "keep", project: id });
+  }
+};
+
+/** Plays one AI House's whole day. */
+export const playDay = (game: Game, id: number): GameEvent[] => {
+  const house = game.houses[id];
+  if (!house) return [];
+  const events: GameEvent[] = [];
+  keepProjects(game, house);
+  for (let turn = 0; turn < 30; turn += 1) {
+    const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
+    const pick = best[random(game) < 0.85 ? 0 : Math.floor(random(game) * best.length)];
+    if (!pick) break;
+    let action = pick.action;
+    if ("hex" in action && action.hex !== undefined) {
+      const verdict = check(game, id, action);
+      const spare = house.resources.coins - (verdict.ok ? verdict.cost.coins ?? 0 : 0);
+      if (verdict.ok && verdict.sealed && spare > 0) action = { ...action, bid: Math.min(spare, Math.floor(pick.value * random(game) * 0.45)) } as Action;
+    }
+    events.push(...act(game, id, action));
+  }
+  return events;
+};
+
+/** Every AI House takes its day, in a random order. */
+export const playRivals = (game: Game): GameEvent[] => shuffle(game, game.houses.filter((house) => house.ai)).flatMap((house) => playDay(game, house.id));
