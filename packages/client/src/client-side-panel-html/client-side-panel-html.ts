@@ -2,6 +2,8 @@ import { MANPOWER_REFILL_WINDOW_MS, REGIMENT_SIZE, regimentWaitText, type FlagRe
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 
 export type ManpowerPanelMusterFlag = {
   x: number;
@@ -151,20 +153,24 @@ export const musterFillText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "c
 export const musterFillGoal = (flag: Pick<ManpowerPanelMusterFlag, "cap" | "strike">): number | undefined =>
   flag.strike ?? (flag.cap !== undefined && Number.isFinite(flag.cap) ? flag.cap : undefined);
 
-const musterFlagsSectionHtml = (flags: ManpowerPanelMusterFlag[]): string => {
-  const rows = flags.length
-    ? flags
-        .map(
-          (flag) => `
+/** A flag's row: with regiments on it holds regiments (no pool draw, no fill to a cap), like the Flags list. */
+const musterFlagRowHtml = (flag: ManpowerPanelMusterFlag, regimentsOnly: boolean): string => {
+  const status = regimentsOnly ? regimentFlagStatus(musterStatusText(flag), flag.regiments, "") : musterStatusText(flag);
+  const draw = regimentsOnly ? "" : `<small class="muster-flag-draw">${musterFlagDrawText(flag)}</small>`;
+  return `
             <button class="panel-btn economy-line muster-flag-row" type="button" data-muster-focus-x="${flag.x}" data-muster-focus-y="${flag.y}">
-              <span>(${flag.x}, ${flag.y})<small>${musterStatusText(flag)}</small><small class="muster-flag-draw">${musterFlagDrawText(flag)}</small></span>
-              <strong>${musterFillText(flag)}</strong>
+              <span>(${flag.x}, ${flag.y})<small>${status}</small>${draw}</span>
+              <strong>${regimentsOnly ? regimentCountText(flag.regiments) : musterFillText(flag)}</strong>
             </button>
-          `
-        )
-        .join("")
+          `;
+};
+
+const musterFlagsSectionHtml = (flags: ManpowerPanelMusterFlag[]): string => {
+  const regimentsOnly = flagsFillFromRegimentsOnly();
+  const rows = flags.length
+    ? flags.map((flag) => musterFlagRowHtml(flag, regimentsOnly)).join("")
     : `<div class="economy-footnote">No active muster flags.</div>`;
-  const drain = musterFlagDrainText(flags);
+  const drain = regimentsOnly ? "" : musterFlagDrainText(flags);
   return `
     <section class="card manpower-detail-card">
       <h4>Active muster flags</h4>

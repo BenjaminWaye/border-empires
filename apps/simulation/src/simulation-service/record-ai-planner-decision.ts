@@ -1,5 +1,6 @@
 import { recordAiDecisionDiagnosticFromPlanner } from "../ai/ai-decision-diagnostics.js";
 import { countAiArmsBuildNoSite, countAiPoorOddsTargets } from "../metrics/metrics-ai-arms.js";
+import { countAiRegimentTrainOutcome } from "../metrics/metrics-ai-regiments.js";
 import type { AutomationPlannerDiagnostic } from "../ai/automation-command-planner.js";
 import type { SimulationMetrics } from "../metrics/metrics.js";
 import type { SimulationRuntime } from "../runtime/runtime.js";
@@ -40,6 +41,7 @@ export const recordAiPlannerDecision = (
   if (diagnostic.relayBeaconSiteSkips) simulationMetrics.observeSimAiRelayBeaconSiteSkips(diagnostic.relayBeaconSiteSkips);
   if (diagnostic.poorOddsTargetCount) countAiPoorOddsTargets(diagnostic.poorOddsTargetCount);
   if (diagnostic.armsBuildNoSite) countAiArmsBuildNoSite();
+  if (diagnostic.regimentTrain) countAiRegimentTrainOutcome(diagnostic.regimentTrain);
   if (diagnostic.utilityWinner) simulationMetrics.observeSimAiUtilityDecision(diagnostic.utilityWinner, diagnostic.playerId);
   if (source === "worker") runtime.recordAiAutomationDiagnosticFeedback(diagnostic.playerId, diagnostic);
   recordAiDecisionDiagnosticFromPlanner(diagnostic);

@@ -36,6 +36,8 @@ import { fittedCapLevelField } from "../runtime-muster-cap-upgrade-command.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
+import { refillRegimentAtHome } from "./regiment-refill.js";
+import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
 
 export type RegimentsRuntimeDeps = {
@@ -275,6 +277,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     delete regiment.departedAt;
     delete regiment.arrivesAt;
     delete regiment.returning;
+    delete regiment.fromX;
+    delete regiment.fromY;
   };
 
   /** Advances one House's regiments; true when any changed. */
@@ -283,6 +287,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (!regiments?.length) return false;
     const tiles = deps.tiles();
     let changed = false;
+    let refilled = false;
     const kept: RegimentState[] = [];
     for (const regiment of regiments) {
       const homeHeld = homeAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
@@ -316,8 +321,12 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         marchToOrderedFlag(player, regiment, readyAt);
         changed = true;
       }
+      if (regiment.status === "STATIONED" && regiment.size < REGIMENT_SIZE && regiment.refilledAt !== undefined) deps.applyManpowerRegen(player);
+      if (refillRegimentAtHome(player, regiment, nowMs, player.isAi ? AI_BUILD_MANPOWER_FLOOR : 0) > 0) refilled = changed = true;
       kept.push(regiment);
     }
+    // The pool paid for a refill: the House's manpower changed too.
+    if (refilled) deps.emitPlayerStateUpdate({ commandId: `regiment-refill:${player.id}:${nowMs}`, playerId: player.id });
     if (!changed) return false;
     if (kept.length > 0) player.regiments = kept;
     else delete player.regiments;
@@ -350,7 +359,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       }
       if (defender) regimentsLost += applyLossesOnFlags(defender, battle.regimentLosses, `regiment-battle:${x},${y}:${at}`);
       const defenderLoss = Math.round((battle.militiaLoss + Object.values(battle.regimentLosses).reduce((sum, loss) => sum + loss, 0)) * 10) / 10;
-      const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length };
+      const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length, why: battle.why };
       const record = (playerId: string, report: RegimentBattleReport): void => {
         battlesByPlayer.set(playerId, [report, ...(battlesByPlayer.get(playerId) ?? [])].slice(0, REGIMENT_BATTLE_REPORTS_KEPT));
         const player = deps.players().get(playerId);

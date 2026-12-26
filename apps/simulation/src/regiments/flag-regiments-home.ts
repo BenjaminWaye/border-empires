@@ -19,6 +19,8 @@ export const sendFlagRegimentsHome = (player: DomainPlayer, regiments: readonly 
     departedAt: now,
     arrivesAt: now + regimentMarchMs(flagX, flagY, regiment.homeX, regiment.homeY),
     returning: true as const,
+    fromX: flagX,
+    fromY: flagY,
     // The regiment tick sends the House its regiments, so it sees them marching home.
     pushPending: true as const
   }));

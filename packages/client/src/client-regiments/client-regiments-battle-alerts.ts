@@ -27,6 +27,28 @@ const writeSeen = (ids: string[]): void => {
 
 const n = (value: number): string => String(Math.round(value));
 
+const LUCK_EVEN = 0.1;
+
+/**
+ * Why it went this way, from this House's side: the odds before the dice, what moved the edge, whose luck
+ * mattered and how it ended (playtest 2026-12-26: "battle reports don't say why I lost").
+ */
+export const regimentBattleWhyText = (battle: RegimentBattleReport): string => {
+  const why = battle.why;
+  if (!why) return "";
+  const attacking = battle.side === "ATTACKER";
+  const odds = Math.round((attacking ? why.winChance : 1 - why.winChance) * 100);
+  const ours = attacking ? why.attackerLuck : why.defenderLuck;
+  const theirs = attacking ? why.defenderLuck : why.attackerLuck;
+  const luck = Math.abs(ours - theirs) < LUCK_EVEN ? "Luck even" : ours > theirs ? "Luck with you" : "Luck against you";
+  const edge = attacking ? why.edge : 1 / Math.max(0.01, why.edge);
+  // Each factor as this House felt it: the attacker's Fort ×0.67 is the defender's Fort ×1.5.
+  const factors = why.factors.map((f) => `${f.label} ×${Math.round((attacking ? f.mult : 1 / Math.max(0.01, f.mult)) * 100) / 100}`);
+  const edgeText = `edge ×${Math.round(edge * 100) / 100}${factors.length ? ` (${factors.join(", ")})` : ""}`;
+  const ended = why.ended === "GAVE_UP" ? "The attack gave up after the last round." : battle.won ? "Their morale broke." : "Your morale broke.";
+  return `Odds ${odds}% · ${edgeText} · ${luck} (${ours.toFixed(2)} vs ${theirs.toFixed(2)}). ${ended}`;
+};
+
 /** The alert text for one battle, from this House's side. */
 export const regimentBattleAlert = (battle: RegimentBattleReport): { title: string; text: string } => {
   const where = `(${battle.x}, ${battle.y})`;
@@ -35,13 +57,13 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
   if (battle.side === "ATTACKER") {
     return {
       title: battle.won ? `Battle won at ${where}` : `Battle lost at ${where}`,
-      text: `${rounds}. You lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}. They lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}).`
+      text: [`${rounds}. You lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}. They lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}).`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
     };
   }
   const destroyed = battle.regimentsLost > 0 ? ` ${battle.regimentsLost} regiment${battle.regimentsLost === 1 ? "" : "s"} destroyed.` : "";
   return {
     title: battle.won ? `Held ${where}` : `Lost ${where} in battle`,
-    text: `${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}`
+    text: [`${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
   };
 };
 

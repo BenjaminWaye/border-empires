@@ -35,7 +35,7 @@ export const REJECTION_COOLDOWN_MS = 10_000;
 export const ATTACK_TARGET_INVALID_COOLDOWN_MS = 1_000;
 
 /** Decision classes plus non-utility-policy commands that share the cooldown map. */
-export type CooldownTag = DecisionClass | "UPGRADE_TOWN_TIER" | "USE_AETHER" | "BUILD_AETHER_TOWER";
+export type CooldownTag = DecisionClass | "UPGRADE_TOWN_TIER" | "USE_AETHER" | "BUILD_AETHER_TOWER" | "TRAIN_REGIMENT";
 
 /** Shared shape for cooldown maps crossing worker/runtime boundaries. */
 export type DecisionCooldownMap = Partial<Record<CooldownTag, boolean>>;
@@ -65,7 +65,9 @@ const COMMAND_TO_DECISION_CLASS: Partial<Record<CommandEnvelope["type"], Cooldow
   REMOVE_STRUCTURE: "FREE_FOOD_SLOT",
   SET_CONVERTER_STRUCTURE_ENABLED: "FREE_FOOD_SLOT",
   // Self-mapped tag (not a real DecisionClass) — see file header comment.
-  UPGRADE_TOWN_TIER: "UPGRADE_TOWN_TIER"
+  UPGRADE_TOWN_TIER: "UPGRADE_TOWN_TIER",
+  // Self-mapped too: decided in the preplan step (ai-regiment-train-planner.ts).
+  TRAIN_REGIMENT: "TRAIN_REGIMENT"
 };
 
 /**

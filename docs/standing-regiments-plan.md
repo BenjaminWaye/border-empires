@@ -68,26 +68,47 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
   hills, river, Garrisoned, Town, tech), a luck roll per side for the whole
-  battle (0.1–1.9) and a small roll each round (0.75–1.25).
+  battle (0.5–1.5; it was 0.1–1.9 until the 2026-12-26 playtest, when one
+  roll could swamp the preparation) and a small roll each round (0.75–1.25).
 - **Morale** falls with losses as a share of the side's whole starting
   strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
 - **Frontage.** The defender fields 2 units (the militia counts as one; 3 behind
   a fort), the attacker 100 strength more than that; the rest wait as reserves.
 - **Costs.** The attacker's flag pays only its casualties, and the survivors
   stay on it. Defending regiments lose strength, and one at 0 is destroyed.
-  Nothing regenerates yet.
-- **Reports.** Both Houses get an alert with the rounds and each side's losses
-  (the last 5 battles ride on the REGIMENTS push, memory only).
-- **Tuning** (scratch grid search, 2026-12-23): at the attack floor against the
-  militia alone, plain land wins 41% (today 37%), a town 20% (29%), a town
-  behind a Palisade 1% (18%), and behind a Fort 0% (6%). At double the floor,
-  a town falls 72% of the time (today 45%). Two regiments in a town stop small
-  attacks, and a Fort town is close to untakeable with flags.
+  A worn regiment waiting at its town or AFC refills from the pool at the
+  training rate, 10 manpower at a time (`regiment-refill.ts`; an AI House keeps
+  its build manpower floor).
+- **Reports.** Both Houses get an alert with the rounds and each side's
+  losses, and why (2026-12-26): the odds before the dice, the edge and the
+  modifiers that moved it most, each side's luck roll, and whether morale broke
+  or the attacker gave up (`RegimentBattleWhy`). The last 5 battles ride on the
+  REGIMENTS push, memory only.
+- **Tuning** (2026-12-26, luck 0.5–1.5, 3,000 samples, at the sizes a flag
+  sends: ratio × defending units × 100). Against the militia alone: plain land
+  91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1 and
+  72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, about 70% at
+  2:1 to 4:1 (frontage caps what fights at once, so more regiments add staying
+  power, not a sure win). A Palisade or Fort town with a regiment holds.
+- **Odds** (2026-12-26). The sim lists the regiments that would defend the
+  target in the combat facts (`targetRegimentDefenders`), the gateway preview
+  scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
+  the Attack sheet shows those odds and what the battle needs ("Needs 4
+  regiments (2 defenders × 2) · flag at (5, 6) has 1"). The attack warning
+  names the flag and its regiments when a lost fight would take them.
+- **Map** (2026-12-26). Marching regiments are drawn on their road with their
+  strength and arrival time, and recent battles get crossed swords for 2
+  minutes, in the 2D canvas and true-3D (`client-regiments-map/`). In 3D the
+  battle marker and labels are drawn on the canvas over the scene, not as 3D
+  objects.
+- **AI** (2026-12-26). An AI House trains a regiment at its town or AFC
+  nearest a hostile border, one at a time, from manpower above its build floor
+  and unmet war reserve (`ai-regiment-train-planner.ts`; counter
+  `sim_ai_regiment_train_total`). Its regiments defend; it does not call them
+  to flags yet.
 - **Not covered yet:**
-  - The attack sheet's odds and the gateway preview still show today's roll.
-  - The AI trains no regiments, though its towns raise militia.
+  - AI regiments are never called to flags; AI flags still fill from the pool.
   - Barbarians fight as today.
-  - Battles have no map marker in 2D or 3D.
 
 **Trying it locally.** `pnpm dev:regiments-test` boots a fresh local world
 (seed profile `regiments-test`: season-20ai with player-1 already holding a
@@ -100,9 +121,8 @@ Plain season-20ai is no good for this: player-1 starts on one Settlement with
 no AFC.
 
 Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
-as a resource (§4), a march limited to reach, marching
-columns on the map (neither renderer draws regiments; the card shows times),
-the Godot client, and the AI (it never trains regiments).
+as a resource (§4), a march limited to reach, the Godot client, and AI
+regiments on flags.
 
 Code: `packages/shared/src/regiments/regiments.ts` (rules, payload),
 `apps/simulation/src/regiments/regiments-runtime.ts` (commands and ticker,

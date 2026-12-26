@@ -1,0 +1,66 @@
+// Main-thread side of AI regiment training (docs/standing-regiments-plan.md §11):
+// what the AI planner worker needs to know about an AI House's regiments,
+// attached to its planner player view only while regiments are on. The worker
+// has no player.regiments and no flag regiments, so it can't check a home's
+// room the way TRAIN_REGIMENT does (regiments-runtime.ts); this mirrors that
+// check. Bounded: the House's towns and AFCs (tens), its regiments
+// (REGIMENT_PLAYER_MAX) and its flags (MUSTER_MAX_TILES).
+import { homedRegimentCount, regimentHomeAt, type FlagRegiment, type RegimentHomeTile, type RegimentState } from "@border-empires/shared";
+
+import { countAiRegimentHomeViewTruncated } from "../metrics/metrics-ai-regiments.js";
+
+/** A town or AFC of the House that can train: its capacity and how many regiments call it home (training, waiting, marching or on a flag). */
+export type PlannerRegimentHome = { x: number; y: number; capacity: number; count: number };
+
+export type PlannerRegimentDefence = {
+  /** Homes that can train (capacity > 0, active AFCs only), at most AI_REGIMENT_HOME_VIEW_MAX. */
+  homes: PlannerRegimentHome[];
+  /** Every regiment of the House, flags included: TRAIN_REGIMENT rejects at REGIMENT_PLAYER_MAX. */
+  total: number;
+  /** Regiments still training: the AI orders one at a time. */
+  training: number;
+};
+
+/** Same cap as the town-economy view (ai-planner.md): bounds the worker's border scan. */
+export const AI_REGIMENT_HOME_VIEW_MAX = 64;
+
+type HomeViewTile = RegimentHomeTile & { muster?: { ownerId: string; regiments?: readonly FlagRegiment[] | undefined } | null | undefined };
+
+export const regimentDefenceForPlannerView = (input: {
+  playerId: string;
+  regiments: readonly RegimentState[] | undefined;
+  townTileKeys: Iterable<string>;
+  afcTileKeys: Iterable<string>;
+  flagTileKeys: Iterable<string> | undefined;
+  tiles: ReadonlyMap<string, HomeViewTile>;
+}): PlannerRegimentDefence => {
+  const onFlags: FlagRegiment[] = [];
+  for (const key of input.flagTileKeys ?? []) {
+    const muster = input.tiles.get(key)?.muster;
+    if (muster?.ownerId === input.playerId && muster.regiments) onFlags.push(...muster.regiments);
+  }
+  const homes: PlannerRegimentHome[] = [];
+  let truncated = false;
+  const addHome = (key: string): void => {
+    const tile = input.tiles.get(key);
+    const home = regimentHomeAt(tile, input.playerId);
+    if (!home || home.capacity <= 0 || !home.active) return;
+    if (homes.length >= AI_REGIMENT_HOME_VIEW_MAX) {
+      truncated = true;
+      return;
+    }
+    const [x, y] = key.split(",").map(Number);
+    if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    homes.push({ x, y, capacity: home.capacity, count: homedRegimentCount(input.regiments, onFlags, x, y) });
+  };
+  // AFCs first: they hold 6 to a town's 1-4, so the cap never drops one.
+  for (const key of input.afcTileKeys) addHome(key);
+  for (const key of input.townTileKeys) addHome(key);
+  if (truncated) countAiRegimentHomeViewTruncated();
+  const regiments = input.regiments ?? [];
+  return {
+    homes,
+    total: regiments.length + onFlags.length,
+    training: regiments.filter((regiment) => regiment.status === "TRAINING").length
+  };
+};

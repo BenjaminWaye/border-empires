@@ -9,6 +9,7 @@ afterAll(() => vi.unstubAllEnvs());
 const { buildLockedCombatResolution } = await import("../runtime-combat-support.js");
 const { CombatLockIndex } = await import("../combat-lock-index/combat-lock-index.js");
 const { regimentBattleForAttack } = await import("./regiment-battle-attack.js");
+const { targetRegimentDefendersFor } = await import("../afc-specializations/afc-player-combat-facts.js");
 type Ctx = Parameters<typeof buildLockedCombatResolution>[0];
 
 // Owner 2026-12-23, option C: an attack on garrisoned land near the defender's town or AFC is a battle between
@@ -75,6 +76,26 @@ describe("attacks near a town are battles between regiments", () => {
     // The attacker pays only its casualties, never more than it brought.
     expect(resolution?.result.manpowerDelta).toBe(-(battle?.attackerLoss ?? 0));
     expect(battle?.attackerLoss ?? 0).toBeLessThanOrEqual(300);
+  });
+
+  // Playtest 2026-12-26: "battle reports don't say why I lost".
+  it("records why a battle went its way: the odds, the edge, each side's luck and how it ended", () => {
+    const resolution = attack(context(world(true), defenderWith([{ id: "r1", homeX: 7, homeY: 5, size: 100, status: "STATIONED" }])), 300);
+    const why = resolution?.regimentBattle?.why;
+    expect(why?.winChance).toBeGreaterThanOrEqual(0);
+    expect(why?.edge).toBeGreaterThan(0);
+    for (const luck of [why?.attackerLuck, why?.defenderLuck]) {
+      expect(luck).toBeGreaterThanOrEqual(0.5);
+      expect(luck).toBeLessThanOrEqual(1.5);
+    }
+    expect(["BROKE", "GAVE_UP"]).toContain(why?.ended);
+  });
+
+  // The attack preview's battle odds (gateway attack-preview-regiment-battle.ts) need the regiments that defend the tile.
+  it("tells the attack preview which regiments would defend the tile, and nothing where no battle is fought", () => {
+    const defender = defenderWith([{ id: "r1", homeX: 7, homeY: 5, size: 64, status: "STATIONED" }]);
+    expect(targetRegimentDefendersFor({ tiles: world(true) }, defender, world(true).get("5,5"), { x: 5, y: 5 })).toEqual({ targetRegimentDefenders: [64] });
+    expect(targetRegimentDefendersFor({ tiles: world(false) }, defender, world(false).get("5,5"), { x: 5, y: 5 })).toEqual({});
   });
 
   it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {

@@ -4,7 +4,7 @@
 // regiment within REGIMENT_GARRISON_RADIUS_TILES keeps today's single roll.
 //
 // Each round both sides lose a share of the other side's fighting strength, times a luck roll
-// per side for the whole battle (0.1-1.9) times a smaller one each round (0.75-1.25), with the usual
+// per side for the whole battle (0.5-1.5) times a smaller one each round (0.75-1.25), with the usual
 // combat modifiers folded into one edge (the attacker's effective power over the defender's: forts, hills, river,
 // Garrisoned, Town, tech). Morale falls with losses, measured against the side's whole starting strength, so
 // reserves give a side staying power. The first side at 0 morale (or 0 strength) breaks; after
@@ -12,9 +12,10 @@
 // can't simply win: the defender fields its militia and REGIMENT_BATTLE_BASE_FRONTAGE units (one more behind a
 // fort), the attacker one regiment's worth more than that.
 //
-// Tuned (2026-12-23, scratch grid search) so a battle against the militia alone at the attack floor lands near
-// today's roll: plain garrisoned land 37% today / ~42%, a town 29% / ~21%, behind a Palisade 18% / ~2%, a Fort 6% /
-// ~0%. Doubling the commitment pays more than today (a town 45% / ~72%), and a fort holds better.
+// Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-26, 3,000 samples, luck 0.5-1.5):
+// against the militia alone, plain land 91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1
+// and 72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, ~70% at 2:1 to 4:1 (frontage caps what
+// fights at once, so more only adds staying power). A Palisade or Fort town with a regiment holds.
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
@@ -27,8 +28,11 @@ export const REGIMENT_BATTLE_FRONT_UNIT = 100;
 export const REGIMENT_MILITIA_SHARE = 0.6;
 /** How strongly the combat modifiers count in a battle (edge ** this). */
 export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
-/** Width of each side's battle-long luck roll, centred on 1. */
-export const REGIMENT_BATTLE_LUCK_WIDTH = 1.8;
+/**
+ * Width of each side's battle-long luck roll, centred on 1: 0.5-1.5. It was 0.1-1.9 (fitted to today's single
+ * roll), which let one roll swamp the preparation; halved after the 2026-12-26 playtest ("narrow the battle luck").
+ */
+export const REGIMENT_BATTLE_LUCK_WIDTH = 1.0;
 export const REGIMENT_BATTLE_REPORTS_KEPT = 5;
 export const MILITIA_UNIT_ID = "militia";
 
@@ -53,6 +57,9 @@ export type RegimentBattleOutcome = {
   attackerLoss: number;
   /** Strength each defending unit lost, by id. */
   defenderLosses: Record<string, number>;
+  /** Each side's battle-long luck roll (0.5-1.5), for the report's "why". */
+  attackerLuck: number;
+  defenderLuck: number;
 };
 
 const round1 = (value: number): number => Math.round(value * 10) / 10;
@@ -93,7 +100,7 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
   }
   const defenderLosses: Record<string, number> = {};
   for (const unit of units) if (unit.start - unit.left > 0) defenderLosses[unit.id] = round1(unit.start - unit.left);
-  return { attackerWon: broke === "DEFENDER", broke, rounds, attackerLoss: round1(attackerStart - attacker), defenderLosses };
+  return { attackerWon: broke === "DEFENDER", broke, rounds, attackerLoss: round1(attackerStart - attacker), defenderLosses, attackerLuck: Math.round(attackerLuck * 100) / 100, defenderLuck: Math.round(defenderLuck * 100) / 100 };
 };
 
 /** The attacker's chance to win, by sampling the battle; for the result's shown odds. */
@@ -121,6 +128,21 @@ export type RegimentBattleReport = {
   regiments: number;
   /** Regiments this House lost outright (strength 0). */
   regimentsLost: number;
+  /** Why it went this way (playtest 2026-12-26: "battle reports don't say why I lost"). Absent on older reports. */
+  why?: RegimentBattleWhy;
+};
+
+export type RegimentBattleWhy = {
+  /** The attacker's chance to win before the dice, 0-1. */
+  winChance: number;
+  /** The attacker's edge over the defender (atkEff / defEff); 1 is even. */
+  edge: number;
+  /** What moved the edge, strongest first, each as the attacker feels it (a defender's ×1.5 Fort is mult 0.67). */
+  factors: Array<{ label: string; mult: number }>;
+  attackerLuck: number;
+  defenderLuck: number;
+  /** How it ended: the loser's morale broke, or the attacker gave up after the last round. */
+  ended: "BROKE" | "GAVE_UP";
 };
 
 const isNum = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);

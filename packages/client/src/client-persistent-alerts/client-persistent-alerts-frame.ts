@@ -6,6 +6,8 @@ import { createPopupBlockedCheck } from "../client-map-unobstructed/client-popup
 import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { createBattleWarningsFrame } from "../client-battle-warnings/client-battle-warnings-frame.js";
+import { drawRegimentMapMarkers } from "../client-regiments-map/client-regiments-map-canvas.js";
+import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { drawPersistentAlertLocators, persistentAlertsForState, type PersistentAlert } from "./client-persistent-alerts.js";
 
 // Persistent-alert tile scan is O(all tiles ever discovered this session,
@@ -67,6 +69,9 @@ export const createPersistentAlertsFrame = (
     // tap areas go too, or a tap meant for the map hits an invisible pin and jumps the camera.
     const photoMode = isPhotoModeOn();
     battleWarningsFrame({ ctx: drawDeps.ctx, canvas: drawDeps.canvas, worldToScreen: drawDeps.worldToScreen, size: drawDeps.size, halfW: drawDeps.halfW, halfH: drawDeps.halfH, photoMode });
+    // True-3D only: the regiments' ETA labels and battle markers over the 3D map (the 3D scene walks the
+    // columns itself; the 2D map draws all of it in drawMusterOverlays2D).
+    if (!photoMode && isTrue3DRendererActive()) drawRegimentMapMarkers(drawDeps.ctx, drawDeps.worldToScreen, drawDeps.size, drawDeps.halfW, drawDeps.halfH, { drawColumns: false });
     if (!photoMode) drawPersistentAlertLocators(state, { ...drawDeps, nowMs, precomputedAlerts: cache });
     else state.persistentAlertLocators = [];
   };

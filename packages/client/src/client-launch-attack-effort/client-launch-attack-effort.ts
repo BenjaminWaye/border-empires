@@ -31,6 +31,7 @@ import {
 import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { regimentAttackPresetNote, regimentAttackRatio, regimentAttackSpendLine, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
@@ -164,7 +165,7 @@ export const promptAttackEffortForTarget = (
     },
     note: (commitManpower) =>
       sheetNoteLines(
-        inRegiments ? regimentAttackSpendLine(regimentAttackRatio(commitManpower, floor)) : attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
+        inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) : attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
         attackFlagFillNote(state, origin, tile, commitManpower),

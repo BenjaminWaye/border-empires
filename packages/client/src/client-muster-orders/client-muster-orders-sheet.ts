@@ -70,11 +70,18 @@ const PRESET_LABELS: Record<MusterCommitPreset, string> = { light: "Light", norm
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
+/** With regiments on, what an attacking order risks (playtest 2026-12-26: losing the flag was "a nasty surprise"). */
+export const REGIMENT_FLAG_STAKE_LINE = "A fight lost from the flag's own tile loses the flag and its regiments · a fort there prevents it.";
+
+export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] =>
+  baseMusterOrderChoices(input).map((choice) =>
+    choice.attacks && flagsFillFromRegimentsOnly() ? { ...choice, line: `${choice.line} ${REGIMENT_FLAG_STAKE_LINE}` } : choice);
+
+const baseMusterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
   {
     id: "stay",
     name: "Stay",
-    line: "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.",
+    line: `Keeps its ${flagsFillFromRegimentsOnly() ? "regiments" : "manpower"} here, staged for your next attack. Attacks nothing on its own.`,
     attacks: false
   },
   {

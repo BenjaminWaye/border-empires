@@ -1,0 +1,38 @@
+// The battle odds the attack preview scores for a target with regiments on (gateway
+// attack-preview-regiment-battle.ts): its defending units and the win chance at each effort ratio. The sheet reads
+// them in place of the single roll, which the sim doesn't fight there (playtest 2026-12-26: "I'd be committing on
+// the wrong number"). Kept per target tile, newest preview wins; bounded like the preview cache it rides on.
+export type RegimentBattleOdds = {
+  units: number;
+  odds: Array<{ ratio: number; regiments: number; winChance: number }>;
+};
+
+const KEPT = 64;
+const byTarget = new Map<string, RegimentBattleOdds>();
+
+const parse = (raw: unknown): RegimentBattleOdds | undefined => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as { units?: unknown; odds?: unknown };
+  if (typeof r.units !== "number" || !Array.isArray(r.odds)) return undefined;
+  const odds = r.odds.filter((o): o is RegimentBattleOdds["odds"][number] =>
+    Boolean(o) && typeof o === "object" && typeof o.ratio === "number" && typeof o.regiments === "number" && typeof o.winChance === "number");
+  return { units: r.units, odds };
+};
+
+/** From an ATTACK_PREVIEW_RESULT: remembers (or forgets) the target's battle. */
+export const rememberRegimentBattleOdds = (toKey: string, raw: unknown): void => {
+  const odds = parse(raw);
+  byTarget.delete(toKey);
+  if (!odds) return;
+  byTarget.set(toKey, odds);
+  if (byTarget.size > KEPT) byTarget.delete(byTarget.keys().next().value as string);
+};
+
+export const regimentBattleOddsFor = (toKey: string): RegimentBattleOdds | undefined => byTarget.get(toKey);
+
+/** The battle's win chance at `ratio`, or undefined when the target is no battle (or its odds haven't come). */
+export const regimentBattleWinChanceAt = (toKey: string, ratio: number): number | undefined =>
+  byTarget.get(toKey)?.odds.find((o) => o.ratio === ratio)?.winChance;
+
+/** Test seam. */
+export const resetRegimentBattleOdds = (): void => byTarget.clear();

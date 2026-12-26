@@ -72,7 +72,8 @@ export const orderPreview = (
   houseNameOf: (ownerId: string) => string = () => "that House",
   nowMs = Date.now()
 ): OrderPreviewResult => {
-  if (!order || order === "stay") return { tiles: [], line: "The flag stays here, staged for your next attack. It attacks nothing on its own." };
+  // Stay marks nothing; the sheet's order line already says what it does, so no second summary.
+  if (!order || order === "stay") return { tiles: [], line: "" };
   const truced = new Set(state.activeTruces.filter((t) => t.endsAt > nowMs).map((t) => t.otherPlayerId));
   const hostile = (ownerId: string | undefined): ownerId is string =>
     Boolean(ownerId) && ownerId !== state.me && !state.allies.includes(ownerId!) && !truced.has(ownerId!);

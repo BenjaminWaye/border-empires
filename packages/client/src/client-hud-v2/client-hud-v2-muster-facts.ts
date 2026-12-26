@@ -9,12 +9,10 @@ import { isOwnFlagOnFriendlyGround } from "../client-muster-allied-ground/client
 import type { TileFact } from "./client-hud-v2-tile-facts.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText } from "../client-regiments/client-regiments-flag-text.js";
+import { musterOrderName } from "../client-muster-orders/client-muster-order-name.js";
 
-const musterOrder = (muster: NonNullable<Tile["muster"]>): string => {
-  if (muster.mode === "HOLD") return "Hold";
-  if (muster.mode === "MARCH") return "March";
-  return "Advance";
-};
+// The same name the Orders row and the tracker give it (a HOLD flag reads "Stay", not "Hold").
+const musterOrder = (muster: NonNullable<Tile["muster"]>): string => musterOrderName(muster.mode, muster.focus);
 
 /** Facts for your own muster flag on this tile; empty for anything else. */
 export const musterFactsFor = (

@@ -3,6 +3,7 @@
 // flag-side counters live with their check in ai-attack-odds-runtime.ts.
 import { renderAiAttackOddsPrometheusLines } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { renderPoorOddsMemoryPrometheusLines } from "../ai-attack-odds/poor-odds-memory.js";
+import { renderAiRegimentsPrometheusLines } from "./metrics-ai-regiments.js";
 
 let poorOddsTargets = 0;
 let armsBuildNoSite = 0;
@@ -22,5 +23,6 @@ export const renderAiArmsPrometheusLines = (): string[] => [
   "# TYPE sim_ai_arms_build_no_site_total counter",
   `sim_ai_arms_build_no_site_total ${armsBuildNoSite}`,
   ...renderAiAttackOddsPrometheusLines(),
-  ...renderPoorOddsMemoryPrometheusLines()
+  ...renderPoorOddsMemoryPrometheusLines(),
+  ...renderAiRegimentsPrometheusLines()
 ];

@@ -5,7 +5,7 @@
 // marching with time to arrival. Training itself is in Build ▸ Military
 // (client-regiments-build-action.ts). Shown only once the server has said the
 // feature is on.
-import { homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
@@ -40,9 +40,11 @@ const regimentRow = (regiment: RegimentState, here: readonly RegimentState[], fl
   if (regiment.status === "TRAINING") return `<span class="v2t-stat-n">${regimentIsQueued(regiment, here) ? "Queued" : "Training"} · ready in ${minutesLeft(regiment.readyAt, serverNowMs)}</span>`;
   // Each regiment's strength, and what it lost defending (owner 2026-12-23: "see the damage that each regiment has taken").
   const strength = esc(regimentStrengthText(regiment));
-  const hurt = regimentDamage(regiment) > 0 ? ` title="Lost in battle. Damaged regiments don't heal yet."` : "";
+  const hurt = regimentDamage(regiment) > 0 ? ` title="Lost in battle. It refills from your manpower while it waits here."` : "";
   if (regiment.status === "MARCHING") return `<span class="v2t-stat-n"${hurt}>Marching to (${regiment.targetX}, ${regiment.targetY}) · ${minutesLeft(regiment.arrivesAt, serverNowMs)} · ${strength}</span>`;
-  return `<span class="v2t-stat-n"${hurt}>Ready · ${strength}</span><span class="v2t-minor">${sendButtons(regiment, flags)}</span>`;
+  // A worn one refills from the pool at the training rate (sim regiment-refill.ts).
+  const refill = regimentDamage(regiment) > 0 ? ` · refilling, full in ${minutesLeft(serverNowMs + (regimentDamage(regiment) / REGIMENT_SIZE) * REGIMENT_TRAIN_MS, serverNowMs)}` : "";
+  return `<span class="v2t-stat-n"${hurt}>Ready · ${strength}${refill}</span><span class="v2t-minor">${sendButtons(regiment, flags)}</span>`;
 };
 
 /** The card for one of your towns or AFCs; empty for any other tile or while the feature is off. */

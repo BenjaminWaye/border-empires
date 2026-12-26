@@ -16,6 +16,7 @@ import {
   WORLD_WIDTH,
   fightRegimentBattle,
   regimentBattleWinChance,
+  type RegimentBattleWhy,
   regimentHomeAt,
   regimentsEnabled,
   wrapX,
@@ -39,6 +40,8 @@ export type RegimentBattleResult = {
   regimentLosses: Record<string, number>;
   regimentIds: string[];
   militiaLoss: number;
+  /** For the report's "why". */
+  why: RegimentBattleWhy;
 };
 
 export type RegimentBattleAttackInput = {
@@ -88,6 +91,18 @@ export const regimentBattleDefenders = (
   return [{ id: MILITIA_UNIT_ID, strength: militia }, ...regiments.map((regiment) => ({ id: regiment.id, strength: regiment.size }))];
 };
 
+/** What moved a battle's edge, strongest first, as the attacker feels it: a defender's ×1.5 Fort is mult 0.67. */
+export const battleEdgeFactors = (preview: FrontierCombatPreview, kept = 4): RegimentBattleWhy["factors"] => {
+  const sides = [
+    ...[...preview.attacker.infrastructure, ...preview.attacker.battle].map((entry) => ({ label: entry.label, mult: entry.mult })),
+    ...[...preview.defender.infrastructure, ...preview.defender.battle].map((entry) => ({ label: entry.label, mult: 1 / Math.max(0.01, entry.mult) }))
+  ].filter((entry) => Math.abs(entry.mult - 1) >= 0.01);
+  return sides
+    .sort((a, b) => Math.abs(Math.log(b.mult)) - Math.abs(Math.log(a.mult)))
+    .slice(0, kept)
+    .map((entry) => ({ label: entry.label, mult: Math.round(entry.mult * 100) / 100 }));
+};
+
 /** The battle for an attack on garrisoned land, or undefined when it keeps today's single roll. */
 export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { result: RegimentBattleResult; preview: FrontierCombatPreview; attackerWon: boolean; winChance: number } | undefined => {
   if (!(input.enabled ?? regimentsEnabled())) return undefined;
@@ -118,7 +133,15 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
     militia,
     regimentLosses,
     regimentIds: defenders.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.id),
-    militiaLoss: outcome.defenderLosses[MILITIA_UNIT_ID] ?? 0
+    militiaLoss: outcome.defenderLosses[MILITIA_UNIT_ID] ?? 0,
+    why: {
+      winChance,
+      edge: Math.round(battle.edge * 100) / 100,
+      factors: battleEdgeFactors(preview),
+      attackerLuck: outcome.attackerLuck,
+      defenderLuck: outcome.defenderLuck,
+      ended: outcome.broke === "NONE" ? "GAVE_UP" : "BROKE"
+    }
   };
   return { result, preview, attackerWon: outcome.attackerWon, winChance };
 };

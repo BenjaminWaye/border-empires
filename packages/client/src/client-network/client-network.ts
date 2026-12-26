@@ -69,7 +69,7 @@ import { applyInitMessage } from "../client-network-init-message/client-network-
 import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/client-tile-menu-delta-refresh.js"; import { applySeasonFullError } from "../client-season-full-error.js"; import { applyPlayerUpdateColorChange, applyProfileSaveRejection } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
-import { applyServerErrorSideEffects } from "./client-network-error-side-effects.js";
+import { applyServerErrorSideEffects } from "./client-network-error-side-effects.js"; import { rememberRegimentBattleOdds } from "../client-regiments/client-regiments-battle-odds.js";
 import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
@@ -2162,7 +2162,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       if (typeof atkEff === "number") preview.atkEff = atkEff;
       if (typeof defEff === "number") preview.defEff = defEff;
       if (typeof defMult === "number") preview.defenseEffPct = Math.max(0, Math.min(100, defMult * 100));
-      if (attacker) preview.attacker = attacker;
+      if (attacker) preview.attacker = attacker; rememberRegimentBattleOdds(preview.toKey, msg.regimentBattle);
       if (defender) preview.defender = defender;
       state.attackPreview = preview;
       const acceptedPreviewKey = `${preview.fromKey}->${preview.toKey}`;

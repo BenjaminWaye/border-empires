@@ -8,6 +8,7 @@ import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import type { Tile } from "../client-types.js";
+import type { RegimentBattleOdds } from "./client-regiments-battle-odds.js";
 
 /** True when the server will size an attack on `tile` in whole regiments: regiments on, another House's garrisoned land. */
 export const regimentSizedAttackTarget = (me: string, tile: Pick<Tile, "ownerId" | "ownershipState">): boolean =>
@@ -26,3 +27,21 @@ export const regimentAttackRatio = (commitManpower: number, floor: number): numb
 /** What the attack sends, in place of "Spends N MP". */
 export const regimentAttackSpendLine = (ratio: number): string =>
   `Sends 1 regiment at open land, losing only the tile's cost · ${ratio} for each defender where a town or AFC guards it (its militia counts as one)`;
+
+/**
+ * "Needs 4 regiments (2 defenders × 2) · flag at (5, 6) has 1, it waits for the rest": what a battle takes and what
+ * the flag that pays holds (playtest 2026-12-26: "show Need 3 regiments, have 2"). Undefined until the preview says
+ * the target is a battle; open land keeps regimentAttackSpendLine.
+ */
+export const regimentAttackNeedLine = (
+  battle: RegimentBattleOdds | undefined,
+  ratio: number,
+  flag: Pick<Tile, "x" | "y" | "muster"> | undefined
+): string | undefined => {
+  const entry = battle?.odds.find((o) => o.ratio === ratio);
+  if (!battle || !entry) return undefined;
+  const need = `Needs ${entry.regiments === 1 ? "1 regiment" : `${entry.regiments} regiments`} (${battle.units} defender${battle.units === 1 ? "" : "s"} × ${ratio}, the militia counts as one)`;
+  if (!flag) return need;
+  const have = flag.muster?.regiments?.length ?? 0;
+  return `${need} · flag at (${flag.x}, ${flag.y}) has ${have}${have < entry.regiments ? ", it waits for the rest" : ""}`;
+};

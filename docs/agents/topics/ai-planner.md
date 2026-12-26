@@ -125,6 +125,15 @@ every refill on economy and lost garrisons to a stronger human neighbour:
 - The AI still plans only during its turn (above), so it fortifies at its
   next refill, not the moment it is hit.
 
+- **Regiments** (2026-12-26, only while `REGIMENTS_ENABLED`):
+  `ai-regiment-train-planner.ts` runs in the preplan step and orders one
+  TRAIN_REGIMENT at a time at the town or AFC nearest a hostile border (a
+  hostile tile within 4), from manpower above the build floor plus the unmet
+  war reserve. View: `ai-regiment-defence-view.ts`; counter
+  `sim_ai_regiment_train_total{outcome}`. Worn regiments refill at home but keep
+  the build floor (`regiment-refill.ts`). AI regiments defend only; they are
+  never called to flags.
+
 ## Arms and attack odds
 
 Added 2026-12-26. AI Houses had no code path to a Weapons Factory and never

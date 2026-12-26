@@ -60,6 +60,11 @@ export type RegimentState = {
   arrivesAt?: number;
   /** MARCHING home from a disbanded flag (its target is its home): it stations there, never joins a flag. */
   returning?: true;
+  /** STATIONED below full strength: when it last refilled from the pool (regiment-refill.ts). */
+  refilledAt?: number;
+  /** MARCHING home: the flag it set off from, so the map can draw the road (otherwise a march starts at home). */
+  fromX?: number;
+  fromY?: number;
   /** Set when something outside the regiment tick changed it (a flag disbanded); the next tick sends the House a push. */
   pushPending?: true;
 };
@@ -131,7 +136,10 @@ const parseRegiment = (raw: unknown): RegimentState | undefined => {
     ...(isFiniteNumber(r.targetY) ? { targetY: r.targetY } : {}),
     ...(isFiniteNumber(r.departedAt) ? { departedAt: r.departedAt } : {}),
     ...(isFiniteNumber(r.arrivesAt) ? { arrivesAt: r.arrivesAt } : {}),
-    ...(isFiniteNumber(r.forFlagX) && isFiniteNumber(r.forFlagY) ? { forFlagX: r.forFlagX, forFlagY: r.forFlagY } : {})
+    ...(isFiniteNumber(r.forFlagX) && isFiniteNumber(r.forFlagY) ? { forFlagX: r.forFlagX, forFlagY: r.forFlagY } : {}),
+    // Dropped before 2026-12-26, so the client couldn't tell a march home from one to a flag.
+    ...(r.returning === true ? { returning: true as const } : {}),
+    ...(isFiniteNumber(r.fromX) && isFiniteNumber(r.fromY) ? { fromX: r.fromX, fromY: r.fromY } : {})
   };
 };
 

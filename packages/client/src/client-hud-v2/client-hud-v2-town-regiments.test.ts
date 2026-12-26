@@ -61,4 +61,12 @@ describe("town Regiments card", () => {
     expect(townRegimentsCardHtml(state(), afc("me", "inactive"), NOW)).toContain("AFC is inactive");
     expect(townRegimentsCardHtml(state(), afc("rival", "active"), NOW)).toBe("");
   });
+
+  // Playtest 2026-12-26: "nothing heals". A worn regiment now refills at home from the pool.
+  it("says a worn regiment waiting here is refilling, and when it is whole", () => {
+    push([{ id: "w", homeX: 10, homeY: 10, size: 64, status: "STATIONED" }]);
+    const html = townRegimentsCardHtml(state(), town, NOW);
+    expect(html).toContain("refilling, full in");
+    expect(html).not.toContain("don't heal");
+  });
 });

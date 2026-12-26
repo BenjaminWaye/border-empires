@@ -8,6 +8,7 @@
 // expands on the click, with no bar.
 
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
+import { flagMenuAnchor, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
@@ -175,7 +176,9 @@ const paintBar = (): void => {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
+    const menuAnchor = bar.dataset.tileKey === key ? flagMenuAnchor(bar) : undefined;
     if (!syncTileProgress(bar, dock.lastHtml, html)) bar.innerHTML = html;
+    restoreFlagMenuAnchor(bar, menuAnchor);
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
