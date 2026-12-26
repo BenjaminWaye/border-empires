@@ -141,7 +141,7 @@ export type GameEvent =
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
   | { readonly type: "award"; readonly award: string; readonly house: number; readonly from: number; readonly to: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
-  | { readonly type: "milestone"; readonly house: number; readonly milestone: string; /** Someone else was there first. */ readonly late?: boolean }
+  | { readonly type: "milestone"; readonly house: number; readonly milestone: string; /** Someone else was there first. */ readonly late?: boolean; readonly shared?: boolean }
   | { readonly type: "ended"; readonly reason: "habitable" | "time" };
 
 export type Game = {

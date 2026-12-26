@@ -13,7 +13,7 @@ export const awardMilestones = (game: Game, events: GameEvent[]): void => {
     // Whoever gets there later still earns something, so losing the race doesn't close the road.
     if (!first) game.milestones[milestone.id] = reached;
     else game.followers[milestone.id] = [...late, ...reached];
-    for (const house of reached) events.push({ type: "milestone", house, milestone: milestone.id, ...(first ? { late: true } : {}) });
+    for (const house of reached) events.push({ type: "milestone", house, milestone: milestone.id, ...(first ? { late: true } : {}), ...(!first && reached.length > 1 ? { shared: true } : {}) });
   }
 };
 

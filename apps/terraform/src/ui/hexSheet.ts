@@ -118,7 +118,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
     row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Tap it later to let it grow wild for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
-    row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")}. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
+    row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")} beside it, worth 1 point each whoever plants them. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
     hex.owner === 0 ? row("Hold it longer", `Keeps your claim for another ${RULES.claimNights} nights.`, { type: "claim", hex: index }, true) : row("Claim it", `Holds the hex for ${RULES.claimNights} nights. Build on it by then, or it is open ground again.`, sealedFor({ type: "claim", hex: index })),
     wall,
     pourHere

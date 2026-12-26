@@ -35,6 +35,8 @@ export const MILESTONES: readonly Goal[] = [
   { id: "patron", name: "Patron", text: "Play 8 projects", target: 8, progress: (_, house) => house.played.length },
   { id: "warden", name: "Warden", text: "Let 2 forests grow wild", target: 2, progress: wildWoods }
 ];
+/** Being first alone pays in full; Houses that arrive on the same night each take a smaller share. */
+export const firstPrize = (houses: readonly number[]): number => (houses.length > 1 ? RULES.milestoneTie : RULES.milestonePoints);
 export const milestonesOf = (game: Game): readonly Goal[] => MILESTONES.filter(({ id }) => game.prizes.includes(id));
 
 /** Five points for the most, two for second. They count from the moment they are held, and move when someone passes you. */
@@ -121,7 +123,7 @@ export const scoreOf = (game: Game, house: House): Score => {
   const forests = pieces(game, house, "forest").length + reefs + grown("forest") * RULES.growForest.points;
   const towns = pieces(game, house, "city");
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
-  const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).length * RULES.milestonePoints + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
+  const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
   return { rating, forests, cities, projects: house.projectPoints, milestones, awards, total: rating + forests + cities + house.projectPoints + milestones + awards };
 };

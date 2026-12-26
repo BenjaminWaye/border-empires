@@ -97,9 +97,10 @@ export const bidAtFair = (game: Game, house: House, bid: number): void => {
 /** On the last night the biggest bid takes the World fair's points. Ties go to the lower planet score. */
 export const settleFair = (game: Game, events: GameEvent[]): void => {
   if (!game.lastDay) return;
-  const [best] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
+  const [best, second] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
   if (!best) return;
   game.fair.winner = best.house.id;
   best.house.projectPoints += RULES.fairPoints;
+  if (second) second.house.projectPoints += RULES.fairSecond;
   events.push({ type: "fair", house: best.house.id, bid: best.bid });
 };

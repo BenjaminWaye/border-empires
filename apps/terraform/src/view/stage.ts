@@ -28,6 +28,8 @@ export type Stage = {
   /** A courier drone flies from an AFC to a site; returns when its load touches down. */
   readonly deliver: (from: number, to: number, startAt: number) => number;
   readonly waterfall: (hex: number, startAt: number) => void;
+  /** Fire over a hex a House has struck. */
+  readonly blaze: (hex: number, startAt: number) => void;
   readonly pulse: (hex: number, color: string, startAt: number) => void;
   readonly float: (hex: number, text: string, color: string, startAt: number) => void;
   readonly skipEffects: () => void;
@@ -40,6 +42,8 @@ const MODEL_IDS = [...new Set(PROJECTS.flatMap((project) => (project.model ? [pr
 const MOONLIGHT = new Color("#9db8ff");
 const DUST_SKY = new Color("#6d3a29");
 const BLUE_SKY = new Color("#5f9fc0");
+
+const FLAMES: readonly (readonly [number, number])[] = [[-0.3, 0.1], [0.28, 0.2], [0, -0.28], [0.05, 0.3]];
 
 export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: number) => void): Stage => {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -102,7 +106,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
   let lastMarkers: readonly Marker[] = [];
   let settled = false;
   let landedCount = -1;
-  type Burst = { mesh: Mesh<CylinderGeometry | RingGeometry, MeshBasicMaterial>; start: number; ms: number; kind: "fall" | "ring" };
+  type Burst = { mesh: Mesh<CylinderGeometry | RingGeometry, MeshBasicMaterial>; start: number; ms: number; kind: "fall" | "ring" | "flame" };
   const bursts: Burst[] = [];
   const fallGeometry = new CylinderGeometry(0.12, 0.62, 1, 18, 1, true);
   const ringGeometry = new RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2);
@@ -134,10 +138,13 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     afcGroup.commit();
   };
 
-  const burst = (kind: Burst["kind"], hex: number, color: string, start: number, ms: number): void => {
+  const burst = (kind: Burst["kind"], hex: number, color: string, start: number, ms: number, [dx, dz]: readonly [number, number] = [0, 0]): void => {
     const at = centreOf(grid, hex);
-    const mesh = new Mesh<CylinderGeometry | RingGeometry, MeshBasicMaterial>(kind === "fall" ? fallGeometry : ringGeometry, new MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
-    mesh.position.set(at.x, heightOf(hex) + 0.08, at.z);
+    const mesh = new Mesh<CylinderGeometry | RingGeometry, MeshBasicMaterial>(kind === "ring" ? ringGeometry : fallGeometry, new MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+    mesh.position.set(at.x + dx, heightOf(hex) + 0.08, at.z + dz);
+    mesh.userData["ground"] = mesh.position.y;
+    // Fire is brighter than any leaf, so trees never hide it.
+    if (kind === "flame") { mesh.material.depthTest = false; mesh.renderOrder = 4; }
     mesh.visible = false;
     scene.add(mesh);
     bursts.push({ mesh, start, ms, kind });
@@ -150,7 +157,13 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
       if (age >= 1) { scene.remove(entry.mesh); entry.mesh.material.dispose(); bursts.splice(i, 1); continue; }
       entry.mesh.visible = age >= 0;
       if (entry.kind === "ring") { entry.mesh.scale.setScalar(0.4 + age * 2.3); entry.mesh.material.opacity = 0.8 * (1 - age); }
-      else {
+      else if (entry.kind === "flame") {
+        // Licks up from the ground, flickers, and sinks.
+        const tall = Math.min(1, age * 5) * (1 - age * age) * (2.3 + 0.4 * Math.sin(nowMs / 45 + i * 2));
+        entry.mesh.scale.set(0.85, tall, 0.85);
+        entry.mesh.position.y = (entry.mesh.userData["ground"] as number) + tall / 2;
+        entry.mesh.material.opacity = 0.85 * Math.min(1, (1 - age) * 2);
+      } else {
         const drop = Math.min(1, age * 3);
         entry.mesh.scale.set(1, 14 * drop, 1);
         entry.mesh.position.y = 14 - 7 * drop;
@@ -255,9 +268,9 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
       wildlife.set({
         birds: where((hex) => hex.piece?.kind === "forest" && hex.piece.grown === true),
         songbirds: where((hex) => hex.piece?.kind === "forest" && song.has(hex.owner)),
-        elders: where((hex) => hex.piece?.kind === "forest" && (hex.piece.grown === true || elder.has(hex.owner))),
+        elders: where((hex) => hex.piece?.kind === "forest" && hex.piece.grown === true),
         herds: where((hex, i) => open(hex) && (graze.has(hex.owner) || (climate.oxygen >= 0.45 && hash(i, 31) < climate.oxygen * 0.45))),
-        flowers: where((hex) => (open(hex) && bloom.has(hex.owner)) || hex.piece?.grown === true),
+        flowers: where((hex) => (open(hex) && bloom.has(hex.owner)) || (hex.piece?.kind === "forest" && elder.has(hex.owner)) || hex.piece?.grown === true),
         reefs: where((hex) => hex.reef !== undefined && hex.terrain === "ocean"),
         fish: [...new Set([...fish].flatMap((owner) => [...seas].sort((a, b) => from(owner, a) - from(owner, b)).slice(0, 5)))]
       });
@@ -285,6 +298,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
       return startAt + planPodFlight(offset.dx, offset.dz, 1300).touchdownAtMs;
     },
     waterfall: (hex, startAt) => { burst("fall", hex, "#8fe3ff", startAt, 1700); burst("ring", hex, "#8fe3ff", startAt + 500, 1300); },
+    blaze: (hex, startAt) => { ["#ff6a1f", "#ff9a3c", "#ffd27a", "#ff7d2a"].forEach((color, i) => burst("flame", hex, color, startAt + i * 170, 4200 - i * 250, FLAMES[i])); burst("ring", hex, "#ff5a2a", startAt, 1200); },
     pulse: (hex, color, startAt) => burst("ring", hex, color, startAt, 1000),
     float: (hex, text, color, startAt) => markers.float(hex, text, color, startAt, heightOf(hex)),
     setNight: (night) => { darkGoal = night ? 1 : 0; },

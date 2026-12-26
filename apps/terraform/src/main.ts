@@ -180,6 +180,11 @@ const order = (action: Action): void => {
   panel = keepOpen;
   dayEvents = [...dayEvents, ...done.filter(({ type }) => type === "struck" || type === "raided")];
   if (action.type === "play") showLife(action.project);
+  if (raided?.type === "raided" && hex !== undefined) {
+    pointAt([hex], raided.turned ? "Turned away" : "Struck");
+    if (!raided.turned) { stage.blaze(hex, performance.now() + 450); stage.float(hex, `-${game.hexes[hex]?.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points`, "#ffb3a0", performance.now() + 700); }
+    message = said;
+  } else if (hit?.type === "struck") { const lander = game.houses[hit.turned ? 0 : hit.target]?.afc ?? -1; if (lander >= 0) { pointAt([lander], hit.turned ? "It backfired" : "Struck"); stage.blaze(lander, performance.now() + 450); message = said; } }
   drawUi();
 };
 
@@ -237,7 +242,8 @@ const night = (): void => {
     if (!hex || hex.terrain !== "land") return;
     if (event.type === "walled") hex.walled = true;
     else if (hex.piece) hex.piece = { ...hex.piece, grown: event.type === "grown" };
-    stage.pulse(event.hex, colors()[event.house] ?? "#fff", performance.now());
+    if (event.type === "raided") stage.blaze(event.hex, performance.now());
+    else stage.pulse(event.hex, colors()[event.house] ?? "#fff", performance.now());
     drawWorld();
   }));
   message = "Night falls. Rival Houses are building";

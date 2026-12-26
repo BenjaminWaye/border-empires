@@ -144,12 +144,15 @@ describe("the end", () => {
     expect(events).toContainEqual({ type: "ended", reason: "habitable" });
   });
 
-  it("shares a milestone between everyone who reaches it on the same night", () => {
+  it("shares a milestone between everyone who reaches it on the same night, for less than being first alone", () => {
+    // Playtest: five Houses each took the full 5 for being "first".
     const game = start();
+    Object.assign(game, { prizes: ["shaper"] });
     houseOf(game, 2).rating = 33;
     houseOf(game, 4).rating = 31;
     endDay(game);
     expect(MILESTONES.some((milestone) => milestone.id === "shaper")).toBe(true);
     expect(game.milestones["shaper"]).toEqual([2, 4]);
+    expect(scoreOf(game, houseOf(game, 2)).milestones).toBe(RULES.milestoneTie);
   });
 });

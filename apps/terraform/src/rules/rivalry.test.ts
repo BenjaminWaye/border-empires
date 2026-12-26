@@ -39,9 +39,11 @@ describe("rivalry", () => {
     expect(check(game, 0, { type: "fair", bid: 31 }).ok).toBe(false);
     act(game, 2, { type: "fair", bid: 25 });
     const before = scoreOf(game, me).projects;
+    const runnerUp = houseOf(game, 2).projectPoints;
     expect(endDay(game)).toContainEqual({ type: "fair", house: 0, bid: 26 });
     expect(scoreOf(game, me).projects).toBe(before + RULES.fairPoints);
     expect(game.fair.winner).toBe(0);
+    expect(houseOf(game, 2).projectPoints).toBeGreaterThanOrEqual(runnerUp + RULES.fairSecond);
   });
 
   it("clears a building and what it paid, and nothing else", () => {

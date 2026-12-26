@@ -16,7 +16,7 @@ const pieceName = (piece: { kind: string; project?: string } | undefined): strin
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 const PARTS: readonly { readonly key: Exclude<keyof Score, "total">; readonly name: string }[] = [
-  { key: "rating", name: "planet" }, { key: "forests", name: "forests" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "awards", name: "awards" }
+  { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "awards", name: "awards" }
 ];
 /** Where a House's points came from since yesterday morning: "+9: forests 3, cities 6". */
 export const gainOf = (game: Game, id: number): { readonly total: number; readonly parts: string } => {
@@ -117,7 +117,7 @@ const aheadOf = (game: Game): Line[] => {
     const mineNow = game.dawn[0]?.total ?? 0;
     const chasing = standings(game).filter(({ house, score }) => house.id > 0 && Math.abs(score.total - mineNow) <= CATCH_UP).map(({ house, score }) => `${house.name.replace("House ", "")} ${score.total}`);
     if (chasing.length) lines.push({ text: `You have ${mineNow}. Close enough to pass or be passed today: ${chasing.join(", ")}.` });
-    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight. A rival's wild forests and arcologies can still be struck, from Standings.${me?.guarded || game.kind.gentle ? "" : " So can yours: a night watch stops the next one."}` });
+    lines.push({ text: `The World fair is open in Projects. The biggest bid wins ${RULES.fairPoints} points tonight, the second ${RULES.fairSecond}. A rival's wild forests and arcologies can still be struck, from Standings.${me?.guarded || game.kind.gentle ? "" : " So can yours: a night watch stops the next one."}` });
   }
   if (!game.lastDay && likelyEnd(game) <= game.day + 1) lines.push({ text: "The planet could come alive tonight. If it does, tomorrow is the last day." });
   const wet = game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${pieceName(hex.piece)} in ${game.basins[hex.basin]?.name}`] : []));
@@ -149,7 +149,7 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
 };
 
 /** Milestones you won last night get a medal of their own. */
-const prizesOf = (events: readonly GameEvent[]): readonly { readonly name: string; readonly text: string; readonly points: number }[] => events.flatMap((event) => (event.type === "milestone" && event.house === 0 ? MILESTONES.filter((entry) => entry.id === event.milestone).map((entry) => ({ ...entry, points: event.late ? RULES.followerPoints : RULES.milestonePoints })) : []));
+const prizesOf = (events: readonly GameEvent[]): readonly { readonly name: string; readonly text: string; readonly points: number }[] => events.flatMap((event) => (event.type === "milestone" && event.house === 0 ? MILESTONES.filter((entry) => entry.id === event.milestone).map((entry) => ({ ...entry, points: event.late ? RULES.followerPoints : event.shared ? RULES.milestoneTie : RULES.milestonePoints })) : []));
 
 export const morningReport = (game: Game, events: readonly GameEvent[], begin: () => void): HTMLElement => {
   const { lines, quote } = linesOf(game, events);
@@ -165,7 +165,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`)),
     ...awardGain(game),
-    ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : "reached"}: ${lowerFirst(text)}`))),
+    ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     list(aheadOf(game)),
