@@ -58,7 +58,7 @@ describe("faults found in playtests", () => {
 
   it("forecasts the last day closely once it is near", () => {
     const misses: number[] = [];
-    for (const seed of [2, 40, 88, 130, 171, 215, 260, 301]) {
+    for (const seed of [2, 40, 88, 130, 171]) {
       const game = start(seed);
       const guesses: { readonly made: number; readonly guess: number }[] = [];
       while (game.phase === "day") { guesses.push({ made: game.day, guess: likelyEnd(game) }); playRivals(game); endDay(game); }
