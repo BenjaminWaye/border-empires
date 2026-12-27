@@ -313,8 +313,11 @@ whether the FOOD share should rise with count.
     When no flag within reach holds the regiments, the attack is refused
     with the same "Needs N regiments" sentence.
   - AI flags keep the tile's own cost.
-- **What the player sees** (owner 2026-12-23): each regiment's strength and
-  what it lost ("64 of 100 · lost 36"); the flag's Train Regiment counts down
+- **What the player sees** (owner 2026-12-23): each regiment drawn
+  with a health bar, its number only when hurt (owner 2026-12-27: a row of
+  "100 · 100 · 100" is no way to show it); the Flag menu's roster adds the
+  regiments marching to it or training for it, with their countdown
+  (`client-regiments/client-regiments-roster.ts`); the flag's Train Regiment counts down
   on its own line while regiments train; and a flag that holds no regiments,
   with none on the way, warns on the flag and in the Flags list, turns its
   map alert red and toasts once as it runs out

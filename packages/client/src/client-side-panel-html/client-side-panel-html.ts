@@ -4,6 +4,7 @@ import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-pane
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
+import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
 
 export type ManpowerPanelMusterFlag = {
   x: number;
@@ -159,7 +160,7 @@ const musterFlagRowHtml = (flag: ManpowerPanelMusterFlag, regimentsOnly: boolean
   const draw = regimentsOnly ? "" : `<small class="muster-flag-draw">${musterFlagDrawText(flag)}</small>`;
   return `
             <button class="panel-btn economy-line muster-flag-row" type="button" data-muster-focus-x="${flag.x}" data-muster-focus-y="${flag.y}">
-              <span>(${flag.x}, ${flag.y})<small>${status}</small>${draw}</span>
+              <span>(${flag.x}, ${flag.y})${status ? `<small>${status}</small>` : ""}${regimentsOnly ? regimentBarsHtml(flag.regiments) : ""}${draw}</span>
               <strong>${regimentsOnly ? regimentCountText(flag.regiments) : musterFillText(flag)}</strong>
             </button>
           `;

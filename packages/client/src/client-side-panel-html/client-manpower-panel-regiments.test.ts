@@ -21,7 +21,8 @@ describe("the Manpower panel's flag rows with regiments on", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
     const html = renderManpowerPanelHtml(args);
     expect(html).toContain("2 regiments");
-    expect(html).toContain("Strength 100 · 100.");
+    expect(html.match(/class="regiment-bar /g)).toHaveLength(2);
+    expect(html).not.toContain("Strength 100");
     expect(html).not.toContain("Holding 200 manpower");
     expect(html).not.toContain("fills to");
     expect(html).not.toContain("Drew ");

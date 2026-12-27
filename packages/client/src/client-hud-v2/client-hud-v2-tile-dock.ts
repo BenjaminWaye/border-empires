@@ -27,6 +27,8 @@ import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
 import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
+import { flagRosterHtml } from "../client-regiments/client-regiments-roster.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
 import { isTileViewPanel, keepTileView, TILE_VIEW_TITLE, tileViewPanelHtml, wireTileView } from "./client-hud-v2-tile-views.js";
@@ -172,7 +174,8 @@ const paintBar = (): void => {
   const wonder = wonderName(tile);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const html = actionBarHtml(wonder && tile ? { ...view, title: `${wonder} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
+  const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ x: tile.x, y: tile.y, regiments: tile.muster.regiments }, Date.now() + serverClock.offsetMs()) : "";
+  const html = actionBarHtml(wonder && tile ? { ...view, title: `${wonder} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;

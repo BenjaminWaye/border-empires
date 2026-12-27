@@ -13,6 +13,7 @@ import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
+import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
 
 /** A flag with no regiments says so in its own warning line (owner 2026-12-23). */
 const emptyFlagRow = (flag: { x: number; y: number; amount: number }): string => {
@@ -212,8 +213,8 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       const regiments = flagsFillFromRegimentsOnly();
       const amt = regiments ? regimentCountText(f.regiments) : musterFillText({ amount: f.amount, cap, strike: f.strike });
       const sub = regiments ? regimentFlagStatus(musterStatusText(f, input.nowMs), f.regiments, regimentsOnTheWayNote(f)) : musterStatusText(f, input.nowMs);
-      const bar = regiments ? "" : `<span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span>`;
-      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}<span class="hud-v2-tracker-sub">${esc(sub)}</span>${emptyFlagRow(f)}</button>`;
+      const bar = regiments ? regimentBarsHtml(f.regiments) : `<span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span>`;
+      return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}${sub ? `<span class="hud-v2-tracker-sub">${esc(sub)}</span>` : ""}${emptyFlagRow(f)}</button>`;
     }));
   }
   if (input.waypoints.length > 0) parts.push(waypointsHtml(input.waypoints));

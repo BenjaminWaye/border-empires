@@ -10,4 +10,9 @@ describe("HUD v2 action row: main action beside Aether and Details", () => {
     expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-primary):has(> .hud-v2-act-aether):has(> .hud-v2-act-details) { flex-wrap: wrap; }");
     expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-aether):has(> .hud-v2-act-details) > .hud-v2-act-primary { flex: 1 0 100%; }");
   });
+  // Playtest 2026-12-27: a flag tile's Flag, beacon and "Relay Beacon toward here" were 26px blank slivers.
+  it("wraps a flag tile's row and keeps each action wide enough to read", () => {
+    expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-flag) { flex-wrap: wrap; }");
+    expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-flag) > .hud-v2-act:not(.hud-v2-act-build, .hud-v2-act-aether, .hud-v2-act-details) { min-width: 100px; }");
+  });
 });

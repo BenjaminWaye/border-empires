@@ -41,8 +41,10 @@ describe("each regiment's damage", () => {
     const { state, flag, town } = setup();
     push([stationed("hurt", 64), stationed("whole", 100)]);
     const card = townRegimentsCardHtml(state, town, NOW);
-    expect(card).toContain("Ready · 64 of 100 · lost 36");
-    expect(card).toContain("Ready · 100 strength");
+    expect(card).toContain("Ready · 64 of 100");
+    // Strength is a bar (client-regiments-roster.ts); a whole regiment needs no number.
+    expect(card).toContain('aria-label="Full strength"');
+    expect(card).not.toContain("Ready · 100");
     const call = regimentFlagActions(flag, state, NOW).find((action) => action.id === "muster_call_regiment");
     expect(call?.detail).toMatch(/64 of 100 · lost 36|100 strength/);
   });

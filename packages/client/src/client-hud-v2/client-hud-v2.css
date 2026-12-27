@@ -322,6 +322,12 @@ body.hud-v2-compact .hud-v2-lens-btn + .hud-v2-lens-legend { display: none; }
    its label cut ("EXPA…", or ~26px blank on a dock): give it its own full-width line instead. */
 .hud-v2-act-row:has(> .hud-v2-act-primary):has(> .hud-v2-act-aether):has(> .hud-v2-act-details) { flex-wrap: wrap; }
 .hud-v2-act-row:has(> .hud-v2-act-aether):has(> .hud-v2-act-details) > .hud-v2-act-primary { flex: 1 0 100%; }
+/* The same on a flag's tile: Flag, a beacon, "toward here", Build and Aether left the first three blank. A narrow
+   panel wraps them onto a second line, with room for each name; a wide one keeps them on one. */
+.hud-v2-act-row:has(> .hud-v2-act-flag) { flex-wrap: wrap; }
+.hud-v2-act-row:has(> .hud-v2-act-flag) > .hud-v2-act { min-width: 84px; }
+.hud-v2-act-row:has(> .hud-v2-act-flag) > .hud-v2-act:not(.hud-v2-act-build, .hud-v2-act-aether, .hud-v2-act-details) { min-width: 100px; }
+.hud-v2-act-row:has(> .hud-v2-act-flag) .hud-v2-act-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: center; }
 .hud-v2-details { gap: 4px; max-height: 300px; padding: 8px 10px; font-size: 13px; line-height: 1.4; color: var(--v2-soft); }
 .hud-v2-details .tile-overview-line { color: inherit; }
 .hud-v2-details .tile-overview-line-section { margin-top: 6px; font-family: var(--v2-display); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--v2-gold); }

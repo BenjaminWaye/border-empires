@@ -48,7 +48,9 @@ describe("a flag waiting for regiments", () => {
     regimentsOn();
     const html = trackerHtml(input);
     expect(html).toContain(">2 regiments<");
-    expect(html).toContain("Strength 100 · 64 (lost 36).");
+    // One bar per regiment, the hurt one's strength in its label (client-regiments-roster.ts).
+    expect(html.match(/class="regiment-bar /g)).toHaveLength(2);
+    expect(html).toContain('aria-label="64 of 100 strength"');
     expect(html).not.toMatch(/manpower|hud-v2-tracker-bar/);
   });
 });
