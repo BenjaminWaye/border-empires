@@ -64,6 +64,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A battle marks its tile with the result and what it cost: \"Victory · lost 78 of 400\"",
     "A flag short of regiments keeps saying how many it needs, on the march too, instead of blaming manpower",
     "A flag's Orders say what each one does in a few words",
+    "A tile's buttons wrap onto a second line on narrow screens instead of shrinking until you can't read them",
     "The Attack screen drops its notes: only the odds, the effort and \"Sends 4 of 6 regiments\"",
     "A battle's odds no longer change from screen to screen, and more regiments never read lower",
     "Raising a flag no longer opens a no-regiments warning over it, and Stage Muster says regiments fill it",

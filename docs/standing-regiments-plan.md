@@ -118,7 +118,9 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   land takes the same regiments at every effort, so its odds don't move.
 - **Orders keep regiments** (2026-12-27). `SET_MUSTER` on a standing flag
   carries its regiments over. A waiting flag's reason (`regimentWait`) lasts
-  through its cooldown, and a march gives one too.
+  through its cooldown, and a march gives one too. The Orders panel says what an
+  order does in a few words; the map marks its targets, so a note shows only for
+  what the map can't (nothing in reach, or which House it attacks).
 - **Result on the map** (2026-12-27). A fresh battle marks its tile with the
   result and the losses, "Victory · lost 78 of 400"; the feed keeps the detail.
 - **Map** (2026-12-26). Marching regiments are drawn on their road with their
