@@ -72,7 +72,7 @@ export const upgradeBiotaNote = (current: PopulationTier, target: PopulationTier
   return `${shareOf(currentSupply) < 1 ? "Stays" : "Turns"} Unruly · ${outlook.received} of ${outlook.needed} biota · ${text}`;
 };
 
-export type BiotaFix = { label: string; attrs: string };
+export type BiotaFix = { label: string; attrs: string; vivarium?: true };
 
 /**
  * The first step one tap can act on, in the steps' own priority order. An Estate going up is not one (it may not
@@ -84,9 +84,9 @@ export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
   for (const step of steps) {
     switch (step.kind) {
       case "vivarium":
-        if (!step.researched) return { label: "Research Census Office", attrs: `data-view-tech="${esc(TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!)}"` };
+        if (!step.researched) return { label: "Research Census Office", attrs: `data-view-tech="${esc(TECH_REQUIREMENTS_BY_STRUCTURE.VIVARIUM!)}"`, vivarium: true };
         if (step.plots === "full" || step.plots === "garrison") continue;
-        return { label: "Build Vivarium", attrs: `data-v2-town-build="build_vivarium"` };
+        return { label: "Build Vivarium", attrs: `data-v2-town-build="build_vivarium"`, vivarium: true };
       case "research": return { label: `Research ${step.techName}`, attrs: `data-view-tech="${esc(step.techId)}"` };
       case "build": return goto("Build Estate at", step.x, step.y);
       case "owned": return goto("Go to your biota", step.x, step.y);
@@ -97,6 +97,12 @@ export const biotaFix = (steps: readonly BiotaStep[]): BiotaFix | undefined => {
     }
   }
   return undefined;
+};
+
+/** Whether the notice's fix is the Vivarium (built or researched), so the build list may lead with it; true when no steps are known. */
+export const vivariumIsBiotaFix = (steps: readonly BiotaStep[] | undefined): boolean => {
+  if (!steps) return true;
+  return biotaFix(steps)?.vivarium === true;
 };
 
 export const biotaFixButtonHtml = (fix: BiotaFix | undefined): string =>

@@ -27,7 +27,7 @@ import { shownTownFocus, townFocusCard, townGrowthEtaPrecise } from "../client-t
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
 import { buildGoalPicks, buildGoalsHtml, type TownBuildNeeds } from "./client-hud-v2-build-goals.js";
-import { upgradeBiotaFixHtml, upgradeBiotaNote } from "./client-hud-v2-town-biota-fix.js";
+import { upgradeBiotaFixHtml, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -85,8 +85,10 @@ export type TownScreenInput = {
   biotaSteps?: readonly BiotaStep[];
   /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
-  /** The empire has no free FOOD slot: Food leads the build list's goal cards. */
-  foodSlotsFull?: boolean;
+  /** The empire is short of FOOD slots: Food leads the build list's goal cards. */
+  foodShort?: boolean;
+  /** Biota slots from this town's Vivaria being built or queued (client-hud-v2-town-vivaria.ts). */
+  vivariaComing?: number;
   /** "Aelwatch is now a City" for a short while after an upgrade lands (client-town-tier-upgrade-result.ts). */
   upgradeNote?: string;
   /** The local player, for the Town focus card's refill countdown; the card is left out when absent. */
@@ -208,13 +210,16 @@ const builtCardHtml = (facts: readonly TileFact[]): string =>
 
 /** What the town is short of, for the goal cards: biota now, else after the upgrade it is ready for; and food. */
 const townBuildNeeds = (input: TownScreenInput): TownBuildNeeds => {
-  const now = input.biota ? input.biota.needed - input.biota.received : 0;
+  const coming = input.vivariaComing ?? 0;
+  const short = (need: { needed: number; received: number } | undefined): number =>
+    need && vivariumIsBiotaFix(input.biotaSteps) ? Math.max(0, need.needed - need.received - coming) : 0;
+  const now = short(input.biota);
   const upgrade = input.upgradeBiota?.shortfall.kind === "town" ? input.upgradeBiota.shortfall : undefined;
-  const later = upgrade ? upgrade.needed - upgrade.received : 0;
+  const later = short(upgrade);
   return {
     ...(now > 0 ? { biotaShort: now } : later > 0 ? { biotaShort: later, afterUpgrade: true } : {}),
     // An ungarrisoned town reads unfed until its garrison lands: not a food problem.
-    food: Boolean(input.foodSlotsFull) || (input.town.town?.isFed === false && !ungarrisonedTown(input))
+    food: Boolean(input.foodShort) || (input.town.town?.isFed === false && !ungarrisonedTown(input))
   };
 };
 

@@ -1,6 +1,7 @@
 // What each building gives, as short icon chips ("+8 coin/day", "+1 biota") instead of a paragraph, so the build
 // list can be scanned for food, coin, manpower or war (owner, 2026-12-27). The full text stays one tap away: the
-// picked row still shows it. Figures come from the same constants as the text (client-tile-action-detail-text.ts).
+// picked row still shows it. Figures match the text (client-tile-action-detail-text.ts), from
+// the same constants where it uses them.
 
 import {
   ANCILLARY_DEPOT_BASE_CAP_SHARE, ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE,
@@ -16,6 +17,7 @@ import {
 } from "@border-empires/game-domain";
 import "./client-hud-v2-build-goals.css";
 import { resourceSimpleIconUrl } from "../client-resource-icons/client-resource-icons.js";
+import { GARRISONS_FIRST_NOTE } from "../client-tile-action-logic/client-tile-action-manpower-support.js";
 import type { TileActionDef } from "../client-types.js";
 import { townFocusIcon } from "./client-hud-v2-town-focus.js";
 
@@ -113,6 +115,6 @@ export const effectChipHtml = (effect: BuildEffect): string =>
 export const buildEffectsHtml = (b: Pick<TileActionDef, "id" | "detail">, context: BuildEffectContext = {}): string => {
   const effects = buildEffects(b.id, context);
   if (effects.length === 0) return "";
-  const garrisons = b.detail?.includes("garrisons this tile first") ? [fx("other", "Garrisons this tile first")] : [];
+  const garrisons = b.detail?.includes(GARRISONS_FIRST_NOTE) ? [fx("other", "Garrisons this tile first")] : [];
   return `<span class="v2t-fx-row">${[...effects, ...garrisons].map(effectChipHtml).join("")}</span>`;
 };
