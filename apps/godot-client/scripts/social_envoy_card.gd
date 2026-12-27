@@ -204,6 +204,8 @@ func _build(card: Dictionary) -> void:
 			_open(id, "Messages")))
 	actions.add_child(_action("Decide later", "Diplomacy", false, func() -> void: state.envoy.answer("LATER")))
 	_box.add_child(actions)
+	if not (card.get("anchor") is Dictionary):
+		return  # a House that saw us first doesn't say where it is
 	var map := SocialKit.link("Show on map", func() -> void:
 		var anchor: Dictionary = card.get("anchor", {}) if card.get("anchor") is Dictionary else {}
 		state.envoy.answer("LATER")

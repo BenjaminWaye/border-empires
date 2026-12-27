@@ -8,6 +8,10 @@
 // Contest, records it on the player's profile, asks the simulation for a
 // short look at the House's border around that tile (AI_ENVOY_REVEAL,
 // validated there against the player's vision), and answers AI_ENVOY.
+// It also comes from a House that saw the player's land first (owner decision
+// 2026-12-27): the simulation sends HOUSES_SAW_YOU, and the client asks for that
+// House's card without a tile. Such a card has no anchor and shows no border,
+// because where the House is stays the player's to find.
 // No backfill: on the first load after this shipped, the client sends the
 // Houses it can already see (AI_ENVOY_SEED); a player with no record yet has
 // them recorded as met without any card. The AI card's buttons send the
@@ -35,8 +39,9 @@ const coordinate = z.number().int().min(0).max(100_000);
 export const AiEnvoyRequestMessageSchema = z.object({
   type: z.literal("AI_ENVOY_REQUEST"),
   targetPlayerId: z.string().min(1).max(64),
-  x: coordinate,
-  y: coordinate
+  // The tile the player saw; both absent when the House saw the player first.
+  x: coordinate.optional(),
+  y: coordinate.optional()
 });
 export const AiEnvoyAnswerMessageSchema = z.object({
   type: z.literal("AI_ENVOY_ANSWER"),
@@ -54,8 +59,8 @@ type FirstContactBase = {
   type: "AI_ENVOY";
   targetPlayerId: string;
   houseName: string;
-  /** The tile the player saw, for "Show on map". */
-  anchor: { x: number; y: number };
+  /** The tile the player saw, for "Show on map"; absent when the House saw the player first. */
+  anchor?: { x: number; y: number };
 };
 
 /** An AI House's envoy. Prices are whole coin; a negative truce price is what the AI would pay. */
@@ -77,6 +82,10 @@ export type AiEnvoyHousePayload = FirstContactBase & { kind: "HOUSE"; title: str
 
 /** The gateway's AI_ENVOY reply. */
 export type AiEnvoyPayload = AiEnvoyAiPayload | AiEnvoyHousePayload;
+
+/** Simulation to client: Houses that have seen the player's land; each may owe a first-contact card. */
+export const HOUSES_SAW_YOU_MESSAGE_TYPE = "HOUSES_SAW_YOU";
+export type HousesSawYouPayload = { type: typeof HOUSES_SAW_YOU_MESSAGE_TYPE; houseIds: string[] };
 
 /** The player's envoys for one Sector Contest, as stored on the profile. */
 export type AiEnvoyShownRecord = { aiEnvoyShownIds?: string[]; aiEnvoyShownSeasonId?: string };

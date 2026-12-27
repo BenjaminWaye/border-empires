@@ -156,6 +156,7 @@ export const buildRuntimeExportPlayers = (input: RuntimeExportInput): RuntimeExp
         ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
         ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
         ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
+        ...(player.seenByHouseIds?.length ? { seenByHouseIds: [...player.seenByHouseIds] } : {}),
         ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
         ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
         ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {}),

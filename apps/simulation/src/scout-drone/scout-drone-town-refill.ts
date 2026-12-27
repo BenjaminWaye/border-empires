@@ -1,7 +1,6 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { SCOUT_CHARGE_GRANTED_MESSAGE_TYPE, SCOUT_DRONE_MAX_CHARGES, type ScoutChargeGrantedPayload } from "@border-empires/shared";
-import { isAiControlledActor } from "../runtime-player-factory.js";
 import { isPlanetaryDefenseId } from "./scout-drone-worlds.js";
 import type { ScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 
@@ -19,7 +18,7 @@ import type { ScoutChargeLedger } from "./scout-drone-charge-ledger.js";
 //   sight before the saved memory is restored, and the worldgen landings happen then too;
 // - while the player is landing (a first landing, a redeploy or a recovery landing all hold a pending
 //   respawn notice until the AFC is down), so towns in sight at spawn never pay;
-// - to AI Houses and barbarians: they never fly scout drones (no EXPLORE planner);
+// - to Insurgents and Planetary Defense: they fly no scout drones (AI Houses do, ai-scout-flights.ts);
 // - for a town another House holds: since the drone flies over rival land (2026-12-05), one flight
 //   over a big House would pass many towns and land with more charges than it left with. Unclaimed
 //   and Insurgent towns still pay;
@@ -77,7 +76,7 @@ export const createScoutTownRefill = (deps: ScoutTownRefillDeps): ScoutTownRefil
       if (!armed) return;
       // Hot path (every coverage 0→1 edge): the cheap player check comes before the tile lookup.
       const player = deps.players().get(playerId);
-      if (!player || isAiControlledActor(playerId, player.isAi)) return;
+      if (!player || isPlanetaryDefenseId(playerId)) return;
       const tile = deps.tiles().get(tileKey);
       if (!tile?.town) return;
       if (!firstSighting) return counters.increment("already_paid");

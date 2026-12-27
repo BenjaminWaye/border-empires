@@ -2,7 +2,7 @@
 // replies. Sightings are noted by the tile sync (client-gateway-sync.ts), asked
 // about one at a time (client-ai-envoy-contact.ts) and shown as a card
 // (client-ai-envoy-card.ts).
-import type { AiEnvoyPayload } from "@border-empires/shared";
+import { HOUSES_SAW_YOU_MESSAGE_TYPE, type AiEnvoyPayload } from "@border-empires/shared";
 
 
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
@@ -12,11 +12,13 @@ import { requestHouseThreadOpen } from "../client-house-threads/client-house-thr
 import type { ClientState } from "../client-state/client-state.js";
 import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
-import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
+import { aiEnvoyReplyReceived, aiEnvoySeedAnswered, noteSeenByHouses, setAiEnvoyRequestSender } from "./client-ai-envoy-contact.js";
 
 const isEnvoyPayload = (msg: Record<string, unknown>): msg is Record<string, unknown> & AiEnvoyPayload => {
   const anchor = msg.anchor as { x?: unknown; y?: unknown } | undefined;
-  if (typeof msg.targetPlayerId !== "string" || typeof msg.houseName !== "string" || typeof anchor?.x !== "number" || typeof anchor.y !== "number") return false;
+  if (typeof msg.targetPlayerId !== "string" || typeof msg.houseName !== "string") return false;
+  // No anchor: that House saw the player first, so the card names no place.
+  if (anchor !== undefined && (typeof anchor.x !== "number" || typeof anchor.y !== "number")) return false;
   if (msg.kind === "HOUSE") return typeof msg.title === "string";
   const noble = msg.noble as { name?: unknown; title?: unknown } | undefined;
   return msg.kind === "AI" && typeof msg.temperament === "string" && (msg.voice === "DEMAND" || msg.voice === "TRUCE" || msg.voice === "TRADE") &&

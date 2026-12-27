@@ -40,10 +40,20 @@ func _note(index: int, _initial: bool) -> void:
 	if owner == "" or owner == state.session.self_id or owner.begins_with("barbarian") or seen_owners.has(owner):
 		return
 	seen_owners[owner] = index
-	if owner in state.allies() or _asked.size() >= MAX_ASKED:
+	if owner in state.allies() or _asked.has(owner) or _asked.size() >= MAX_ASKED:
 		return
 	_asked[owner] = true
 	_queue.append(owner)
+
+
+## Houses that have seen our land (noteSeenByHouses): asked about with no tile, so their card never says where.
+func _note_seen_by(ids: Variant) -> void:
+	for id: Variant in ids if ids is Array else []:
+		var owner := String(id)
+		if owner == "" or owner == state.session.self_id or owner.begins_with("barbarian") or owner in state.allies() or _asked.has(owner) or _asked.size() >= MAX_ASKED:
+			continue
+		_asked[owner] = true
+		_queue.append(owner)
 
 
 func _process(delta: float) -> void:
@@ -75,12 +85,17 @@ func _process(delta: float) -> void:
 		return
 	_waiting = String(_queue.pop_front())
 	_clock = 0.0
-	var index := int(seen_owners.get(_waiting, 0))
+	var index := int(seen_owners.get(_waiting, -1))
+	if index < 0:  # it saw us first: no place to name
+		session.send("AI_ENVOY_REQUEST", {"targetPlayerId": _waiting})
+		return
 	session.send("AI_ENVOY_REQUEST", {"targetPlayerId": _waiting, "x": index % session.world.width, "y": index / session.world.width})
 
 
 func _on_raw(type: String, body: Dictionary) -> void:
 	match type:
+		"HOUSES_SAW_YOU":
+			_note_seen_by(body.get("houseIds"))
 		"AI_ENVOY_SEED_DONE":
 			_seeded = true
 		"AI_ENVOY_NONE":

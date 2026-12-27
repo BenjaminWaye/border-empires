@@ -156,6 +156,7 @@ export type DomainPlayer = PlayerVisitState & {
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
   /** Rival Houses this House's drones have charted; each pays the Court's survey bounty once (scout-drone-survey-bounty.ts). */
   chartedHouseIds?: string[];
+  seenByHouseIds?: string[]; // Houses that have seen this player's land (apps/simulation house-sightings.ts)
   /** Spend times (Unix ms) of the scout drone in the air now; a restart docks it, so boot refunds the ones still spent (scout-drone-charge-ledger.ts). */
   scoutFlightSpends?: number[];
   // Pooled resource-slot supply bump granted by activated Waystations (see

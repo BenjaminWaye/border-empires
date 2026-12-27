@@ -4,15 +4,17 @@
 // answers AI_ENVOY (an AI's envoy or a human House's card) when that House's
 // card is due, AI_ENVOY_NONE otherwise. One request is out at a time, so a
 // login that shows many Houses at once asks about them one by one.
+// A House that saw the player first (HOUSES_SAW_YOU) is asked about the same way, without a tile.
 //
 // No backfill (owner, 2026-11-29): nothing is asked until the first map load
 // is in. Its Houses go first as one AI_ENVOY_SEED: a player the gateway has no
 // record for (the first load after this shipped) has them recorded as met
 // without a card. Requests follow once the seed is answered.
 
-export type RivalSighting = { ownerId: string; x: number; y: number };
+/** `at`: the tile the player saw; absent when that House saw the player first. */
+export type RivalSighting = { ownerId: string; at?: { x: number; y: number } };
 export type AiEnvoyClientPayload =
-  | { type: "AI_ENVOY_REQUEST"; targetPlayerId: string; x: number; y: number }
+  | { type: "AI_ENVOY_REQUEST"; targetPlayerId: string; x?: number; y?: number }
   | { type: "AI_ENVOY_SEED"; targetPlayerIds: string[] };
 export type AiEnvoyRequestSender = (payload: AiEnvoyClientPayload) => boolean;
 
@@ -58,7 +60,7 @@ const pump = (): void => {
     return;
   }
   const next = waiting[0];
-  if (next && sendOrRetry({ type: "AI_ENVOY_REQUEST", targetPlayerId: next.ownerId, x: next.x, y: next.y }, next.ownerId)) waiting.shift();
+  if (next && sendOrRetry({ type: "AI_ENVOY_REQUEST", targetPlayerId: next.ownerId, ...next.at }, next.ownerId)) waiting.shift();
 };
 
 const replyArrived = (awaiting: string): void => {
@@ -68,6 +70,10 @@ const replyArrived = (awaiting: string): void => {
   if (awaiting === SEED) phase = "live";
   pump();
 };
+
+/** Another House not asked about yet this session: not the player, an ally or the Insurgents. */
+const shouldAsk = (ownerId: string | undefined, me: string | undefined, allies: readonly string[]): ownerId is string =>
+  Boolean(ownerId && me && ownerId !== me && !ownerId.startsWith("barbarian-") && !allies.includes(ownerId)) && !asked.has(ownerId!) && asked.size < AI_ENVOY_MAX_ASKED;
 
 /**
  * A tile just seen, or seen changing hands. Queues its owner once per session
@@ -81,12 +87,23 @@ export const noteRivalTileSeen = (
   allies: readonly string[] = [],
   options: { initial?: boolean } = {}
 ): void => {
-  const ownerId = tile?.ownerId;
-  if (!ownerId || !me || ownerId === me || ownerId.startsWith("barbarian-") || allies.includes(ownerId)) return;
-  if (asked.has(ownerId) || asked.size >= AI_ENVOY_MAX_ASKED) return;
-  asked.add(ownerId);
-  if (options.initial && phase === "map") seedIds.push(ownerId);
-  waiting.push({ ownerId, x: tile.x, y: tile.y });
+  if (!tile || !shouldAsk(tile.ownerId, me, allies)) return;
+  asked.add(tile.ownerId);
+  if (options.initial && phase === "map") seedIds.push(tile.ownerId);
+  waiting.push({ ownerId: tile.ownerId, at: { x: tile.x, y: tile.y } });
+  pump();
+};
+
+/**
+ * HOUSES_SAW_YOU: these Houses have seen the player's land. The ones not in sight yet are asked about with no
+ * tile, after the seed, so their card says who they are and never where.
+ */
+export const noteSeenByHouses = (houseIds: readonly string[], me: string | undefined, allies: readonly string[] = []): void => {
+  for (const ownerId of houseIds) {
+    if (!shouldAsk(ownerId, me, allies)) continue;
+    asked.add(ownerId);
+    waiting.push({ ownerId });
+  }
   pump();
 };
 
