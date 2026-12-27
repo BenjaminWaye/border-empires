@@ -66,6 +66,12 @@ describe("town screen work cards", () => {
     expect(build).not.toContain("v2t-work");
   });
 
+  it("says a regiment trains in the town, not on the selected tile", () => {
+    const { build } = regions(view({ buildings: [act("train_regiment", { label: "Regiment" })] }), "train_regiment");
+    expect(build).toContain("Train in town");
+    expect(build).not.toContain("Build on (");
+  });
+
   it("docks the picked building's Build on button inside the build panel", () => {
     const { build } = regions(view({ buildings: [act("build_hydrogarden", { label: "Hydrogarden" })] }), "build_hydrogarden");
     expect(build).toContain('class="v2t-place v2t-place-docked"');

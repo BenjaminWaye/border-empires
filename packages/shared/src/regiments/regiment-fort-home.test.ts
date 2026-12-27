@@ -21,6 +21,11 @@ describe("forts hold regiments", () => {
     expect(regimentHomeAt(town, "me")).toEqual({ kind: "town", capacity: bare + 3, active: true });
   });
 
+  it("keeps its regiments on frontier land but trains none there, where one attack takes it", () => {
+    const frontier = fortTile({ ownerId: "me", status: "active", variant: "FORT" }, { ownershipState: "FRONTIER" });
+    expect(regimentHomeAt(frontier, "me")).toEqual({ kind: "fort", capacity: 3, active: false });
+  });
+
   it("is no home while first being built or for another House, and keeps the old tier's places while upgrading", () => {
     expect(regimentHomeAt(fortTile({ ownerId: "me", status: "under_construction", variant: "FORT" }), "me")).toBeUndefined();
     expect(regimentHomeAt(fortTile({ ownerId: "rival", status: "active", variant: "FORT" }), "me")).toBeUndefined();

@@ -19,3 +19,15 @@ export const AI_MIN_FLAG_ATTACK_ODDS = 0.2;
 
 /** A new AI flag stands at least this long before poor odds may strike it, so it can never flap. */
 export const AI_FLAG_POOR_ODDS_GRACE_MS = 10 * 60_000;
+
+/**
+ * With regiments on, an AI flag brings this many regiments' manpower for every unit defending guarded land, the
+ * militia included: the same 2:1 a human flag sends by default (regiment-flag-sizing.ts).
+ */
+export const AI_REGIMENT_ATTACK_RATIO = 2;
+
+/**
+ * An AI House stakes at most this share of its manpower cap on one battle against regiments: enough for a House of
+ * one City (cap 600) to go for land one regiment guards (400), and no more.
+ */
+export const AI_FLAG_BATTLE_POOL_SHARE = 0.8;

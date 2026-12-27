@@ -9,7 +9,7 @@ import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
-import { regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
@@ -460,7 +460,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
     simulationTileKey(to.x, to.y),
     input.nowMs
   );
-  const commitManpower = !useAttack ? undefined : regimentSizingActive(input, playerId) ? input.requiredMusterForTarget(to, playerId) : flagCommitForTarget(to, musterTile.muster?.commitManpower, input.nowMs);
+  const commitManpower = !useAttack ? undefined : regimentSizingActive(input, playerId) ? input.requiredMusterForTarget(to, playerId) : aiBattleCommit(tickInput, playerId, to, input.requiredMusterForTarget(to, playerId)) ?? flagCommitForTarget(to, musterTile.muster?.commitManpower, input.nowMs);
   const result = input.handleFrontierCommand(
     {
       commandId,

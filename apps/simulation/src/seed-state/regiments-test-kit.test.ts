@@ -43,18 +43,19 @@ describe("regiments-test seed profile", () => {
     expect(borders).toBe(true);
   }, 120_000);
 
-  it("moves an AI House in next door only when REGIMENTS_TEST_NEAR_AI asks for it", () => {
-    const aiTowns = (world: ReturnType<typeof createSeedWorld>) => [...world.tiles.values()].filter((tile) => tile.ownerId === "ai-1" && tile.town);
-    const player1Capital = (world: ReturnType<typeof createSeedWorld>) => [...world.tiles.values()].find((tile) => tile.ownerId === "player-1" && tile.town)!;
-    const gap = (world: ReturnType<typeof createSeedWorld>) => Math.max(Math.abs(aiTowns(world)[0]!.x - player1Capital(world).x), Math.abs(aiTowns(world)[0]!.y - player1Capital(world).y));
-    expect(gap(createSeedWorld("regiments-test"))).toBeGreaterThan(20);
-    vi.stubEnv("REGIMENTS_TEST_NEAR_AI", "1");
+  it("puts the AI House ai-1 there instead with REGIMENTS_TEST_AI_RIVAL=1, moved from its own landing", () => {
+    vi.stubEnv("REGIMENTS_TEST_AI_RIVAL", "1");
     try {
-      const near = createSeedWorld("regiments-test");
-      expect(aiTowns(near)).toHaveLength(1);
-      expect(gap(near)).toBe(7);
-      expect(aiTowns(near)[0]).toMatchObject({ ownershipState: "SETTLED", town: { populationTier: "CITY" } });
-      expect(near.players.get("ai-1")).toMatchObject({ isAi: true, manpower: REGIMENTS_TEST_MANPOWER });
+      const world = createSeedWorld("regiments-test");
+      const owned = [...world.tiles.values()].filter((tile) => tile.ownerId === "ai-1");
+      expect(owned.filter((tile) => tile.town)).toMatchObject([{ town: { populationTier: "CITY" } }]);
+      const capital = [...world.tiles.values()].find((tile) => tile.ownerId === "player-1" && tile.town)!;
+      expect(owned.every((tile) => Math.max(Math.abs(tile.x - capital.x), Math.abs(tile.y - capital.y)) <= 12)).toBe(true);
+      expect(owned.filter((tile) => tile.afc)).toMatchObject([{ afc: { ownerId: "ai-1", status: "active" } }]);
+      expect(world.players.get("ai-1")).toMatchObject({ isAi: true, manpower: REGIMENTS_TEST_MANPOWER });
+      expect([...world.tiles.values()].some((tile) => tile.ownerId === "player-2")).toBe(false);
+      // A Fort to garrison on that border, on player-1's land.
+      expect([...world.tiles.values()].filter((tile) => tile.fort)).toMatchObject([{ ownerId: "player-1", fort: { ownerId: "player-1", status: "active", variant: "FORT" } }]);
     } finally {
       vi.unstubAllEnvs();
     }

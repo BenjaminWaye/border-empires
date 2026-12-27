@@ -133,6 +133,14 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   `sim_ai_regiment_train_total{outcome}`. Worn regiments refill at home but keep
   the build floor (`regiment-refill.ts`). AI regiments defend only; they are
   never called to flags.
+- **Attacks on land regiments guard** (2026-12-27): AI flags
+  (`muster-regiment-sizing.ts`, `aiBattleCost`) and planner attacks
+  (`regiment-manual-attack.ts`) bring 2:1 manpower there instead of the tile's
+  own cost, up to 80% of the manpower cap. A flag's odds score the battle, not
+  the single roll. The planner's own odds (`ai-attack-odds-planner.ts`) don't
+  see regiments: an attack it can't fund is refused with
+  `INSUFFICIENT_REGIMENTS` and cools down like any other. Counters
+  `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
 
 ## Arms and attack odds
 

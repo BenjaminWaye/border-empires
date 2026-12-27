@@ -24,4 +24,6 @@ export type MusterLostPayload = {
   y: number;
   amount: number;
   byPlayerId: string;
+  /** Standing regiments destroyed with the flag; absent when it held none. */
+  regiments?: number;
 };

@@ -12,6 +12,7 @@ afterAll(() => vi.unstubAllEnvs());
 
 const { SimulationRuntime } = await import("../runtime/runtime.js");
 const { makePlayer } = await import("./muster-march-test-support.js");
+const { aiBattleCounts } = await import("../ai-attack-odds/ai-attack-odds-runtime.js");
 const { COMBAT_LOCK_MS } = await import("@border-empires/shared");
 
 const BASE = 60;
@@ -30,6 +31,8 @@ const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId
 const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; now?: () => number } = {}) => {
   const frontier = options.frontier === true;
   const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true)];
+  // An AI House stakes a share of its manpower cap on one battle, so it needs towns behind it.
+  if (options.isAi) for (const x of [-20, -30]) tiles.push({ ...owned(x, -20), town: { type: "MARKET", populationTier: "METROPOLIS" } });
   const regiments = Array.from({ length: options.rivalRegiments ?? 0 }, (_, i) => ({
     id: `r-${i}`, unitId: "LEVY", size: 100, status: "STATIONED", homeX: 14 + BASE, homeY: 10 + BASE
   }));
@@ -140,11 +143,50 @@ describe("regiment-sized flag attacks", () => {
     expect(musterAt(runtime)?.regimentWait).toBeUndefined();
   });
 
-  it("leaves AI flags on the tile's own cost", () => {
+  it("leaves an AI flag on the tile's own cost where only militia defends", () => {
     const runtime = world(800, { town: true, isAi: true });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([60]);
     expect(musterAt(runtime)?.regimentWait).toBeUndefined();
+  });
+
+  // Playtest 2026-12-27: an AI House threw its 60 manpower at land one regiment guarded, at 0% odds, over and over.
+  it("has an AI flag bring a 2:1 battle's manpower to land a regiment guards", () => {
+    const runtime = world(800, { town: true, isAi: true, rivalRegiments: 1 });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([400]);
+  });
+
+  it("has an AI flag that holds too little save up instead of attacking", () => {
+    const runtime = world(100, { town: true, isAi: true, rivalRegiments: 1 });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([]);
+  });
+
+  it("counts guarded land too strong for the House, and leaves it alone", () => {
+    const before = aiBattleCounts().tooStrong;
+    const runtime = world(1_600, { town: true, isAi: true, rivalRegiments: 6 });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([]);
+    expect(aiBattleCounts().tooStrong).toBeGreaterThan(before);
+  });
+
+  it("refuses an AI planner's attack on guarded land no flag can fund, and funds one it can", async () => {
+    const before = aiBattleCounts().refused;
+    const attackFrom = async (amount: number) => {
+      const runtime = world(amount, { town: true, isAi: true, rivalRegiments: 1, flagExtra: { mode: "HOLD" } });
+      const codes: string[] = [];
+      runtime.onEvent((event) => { if (event.eventType === "COMMAND_REJECTED") codes.push(event.code); });
+      runtime.submitCommand({
+        commandId: "ai-attack", sessionId: "ai-runtime:player-1", playerId: "player-1", clientSeq: 1, issuedAt: 1_000, type: "ATTACK",
+        payloadJson: JSON.stringify({ fromX: 10 + BASE, fromY: 10 + BASE, toX: 11 + BASE, toY: 10 + BASE })
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return { codes, costs: lockCosts(runtime) };
+    };
+    expect(await attackFrom(100)).toEqual({ codes: ["INSUFFICIENT_REGIMENTS"], costs: [] });
+    expect(aiBattleCounts().refused).toBe(before + 1);
+    expect(await attackFrom(800)).toEqual({ codes: [], costs: [400] });
   });
 });
 

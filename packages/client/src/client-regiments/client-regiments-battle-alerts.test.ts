@@ -21,6 +21,11 @@ describe("battle alerts", () => {
     });
   });
 
+  it("says when a tile fell with no regiment near enough to help", () => {
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: false, regiments: 0, regimentsLost: 0 })).text).toContain("No regiment was waiting within 3 tiles.");
+    expect(regimentBattleAlert(report({ side: "DEFENDER", won: true, regiments: 0, regimentsLost: 0 })).text).not.toContain("No regiment");
+  });
+
   it("announces each battle once, even when the server resends it", () => {
     const state = createInitialState();
     expect(announceRegimentBattles(state, [report()])).toBe(1);

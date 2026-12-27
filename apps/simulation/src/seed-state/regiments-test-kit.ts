@@ -13,7 +13,7 @@
 // Never used by a deployed server: managed runtimes name their seed profile
 // explicitly (staging and production use a ruleset, not a seed profile).
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { applyRegimentsTestNearAi, applyRegimentsTestRival, regimentsTestNearAi } from "./regiments-test-rival.js";
+import { applyRegimentsTestRival } from "./regiments-test-rival.js";
 
 const PLAYER_ID = "player-1";
 /** AI Houses in the regiments test world: a few to fight, not the season's 20 (they lagged the local server). */
@@ -86,6 +86,5 @@ export const applyRegimentsTestKit = (players: Map<string, DomainPlayer>, tiles:
     tiles.set(key(flag.x, flag.y), { ...tile, muster: { ownerId: PLAYER_ID, amount: 0, mode: "HOLD", setAt: now, updatedAt: now } });
   }
   const rivalTown = rival ? applyRegimentsTestRival(players, tiles, capital, CLAIM_RADIUS, rival, REGIMENTS_TEST_MANPOWER) : undefined;
-  if (regimentsTestNearAi()) applyRegimentsTestNearAi(players, tiles, capital, CLAIM_RADIUS, REGIMENTS_TEST_MANPOWER);
   return { capital: { x: capital.x, y: capital.y }, ...(site ? { afc: site } : {}), ...(flag ? { flag: { x: flag.x, y: flag.y } } : {}), ...(rivalTown ? { rival: rivalTown } : {}) };
 };

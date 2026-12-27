@@ -29,6 +29,14 @@ describe("applyMusterFlagCapture", () => {
     expect(impacts.map((i) => i.kind)).toEqual(["MUSTER_LOST"]);
   });
 
+  it("tells the owner how many regiments fell with the flag", () => {
+    const { context } = harness([player("p1", 0), player("ai-1", 0, true)]);
+    const payloads: string[] = [];
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
+    applyMusterFlagCapture({ ...context, emitEvent: (event) => { payloads.push(event.payloadJson); } }, { commandId: "c", captorId: "ai-1", x: 1, y: 2, muster: { ...flag("p1", 200), regiments } });
+    expect(JSON.parse(payloads[0]!)).toMatchObject({ type: "MUSTER_LOST", amount: 200, regiments: 2 });
+  });
+
   it("credits an AI captor but sends AI empires no message or Chronicle entry", () => {
     const captor = player("ai-1", 0, true);
     const owner = player("ai-2", 0, true);

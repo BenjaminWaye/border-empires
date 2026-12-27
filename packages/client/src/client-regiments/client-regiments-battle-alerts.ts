@@ -2,7 +2,7 @@
 // REGIMENTS push's `battles`: who won, how many rounds, and what each side lost, with Show on map. The server keeps
 // the last few battles and resends them on every push, so battles already announced are remembered by id in
 // localStorage (bounded) and not repeated.
-import type { RegimentBattleReport } from "@border-empires/shared";
+import { REGIMENT_GARRISON_RADIUS_TILES, type RegimentBattleReport } from "@border-empires/shared";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { pushFeedEntry, type FeedMutableState } from "../client-alerts/client-alerts.js";
 
@@ -62,9 +62,11 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
     };
   }
   const destroyed = battle.regimentsLost > 0 ? ` ${battle.regimentsLost} regiment${battle.regimentsLost === 1 ? "" : "s"} destroyed.` : "";
+  // Lost with militia alone: say what was missing (playtest 2026-12-27).
+  const alone = !battle.won && battle.regiments === 0 ? ` No regiment was waiting within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.` : "";
   return {
     title: battle.won ? `Held ${where}` : `Lost ${where} in battle`,
-    text: [`${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
+    text: [`${rounds}. You lost ${n(battle.defenderLoss)} of ${n(battle.defenderStart)} (${theirs}). They lost ${n(battle.attackerLoss)} of ${n(battle.attackerStart)}.${destroyed}${alone}`, regimentBattleWhyText(battle)].filter(Boolean).join(" ")
   };
 };
 

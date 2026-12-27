@@ -12,8 +12,9 @@
 # To run another world beside this one, from another worktree, shift every port:
 #   REGIMENTS_TEST_PORT_OFFSET=100 pnpm dev:regiments-test
 #   then open http://localhost:5273/?devPlayerId=player-1
-# To fight an AI House, not only player-2, move ai-1 in next door (the season's AIs start ~160 tiles off):
-#   REGIMENTS_TEST_NEAR_AI=1 pnpm dev:regiments-test
+# To fight an AI House next door instead of player-2 (planned by the worker, as
+# on staging; the in-process planner never trains regiments):
+#   REGIMENTS_TEST_AI_RIVAL=1 pnpm dev:regiments-test
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -50,7 +51,20 @@ export SIMULATION_ENABLE_SYSTEM_AUTOPILOT=1
 export SIMULATION_SYSTEM_PLAYER_IDS=barbarian-1
 export SIMULATION_SYSTEM_TICK_MS=100
 
-if [ "${OFFSET}" = "0" ]; then
+if [ "${REGIMENTS_TEST_AI_RIVAL:-0}" = "1" ]; then
+  export REGIMENTS_TEST_AI_RIVAL
+  export SIMULATION_AI_WORKER=1
+fi
+# The worker threads don't load under tsx, so an AI rival's world runs the simulation compiled.
+start_simulation() {
+  if [ "${REGIMENTS_TEST_AI_RIVAL:-0}" = "1" ]; then
+    pnpm --filter @border-empires/simulation build && cd "${ROOT_DIR}/apps/simulation" && exec node dist/main.js
+  else
+    exec pnpm --filter @border-empires/simulation dev
+  fi
+}
+
+if [ "${OFFSET}" = "0" ] && [ "${REGIMENTS_TEST_AI_RIVAL:-0}" != "1" ]; then
   exec pnpm dev
 fi
 
@@ -65,4 +79,12 @@ pnpm --filter "@border-empires/simulation^..." --filter "@border-empires/realtim
 pnpm --filter @border-empires/client exec vite --host 0.0.0.0 --port "${CLIENT_PORT}" --strictPort &
 VITE_PID=$!
 trap 'kill "${VITE_PID}" 2>/dev/null || true' EXIT
-pnpm --parallel --filter @border-empires/simulation --filter @border-empires/realtime-gateway dev
+start_simulation &
+SIM_PID=$!
+trap 'kill "${VITE_PID}" "${SIM_PID}" 2>/dev/null || true' EXIT
+# The gateway exits for good when the simulation isn't listening yet, which it takes a while to do on a busy machine.
+until lsof -ti tcp:"${SIM_PORT}" -sTCP:LISTEN >/dev/null 2>&1; do
+  kill -0 "${SIM_PID}" 2>/dev/null || exit 1
+  sleep 1
+done
+pnpm --filter @border-empires/realtime-gateway dev

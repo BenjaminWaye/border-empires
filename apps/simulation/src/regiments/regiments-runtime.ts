@@ -23,6 +23,7 @@ import {
   REGIMENT_SIZE,
   REGIMENT_TRAIN_MS,
   regimentHomeAt,
+  regimentHomeIdleReason,
   regimentHomePlace,
   regimentMarchMs,
   regimentQueueEnd,
@@ -206,7 +207,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (!home) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns, AFCs or forts");
     const place = regimentHomePlace(home.kind);
     if (home.capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
-    if (!home.active) return reject(command, "REGIMENT_INVALID", "This AFC is inactive");
+    if (!home.active) return reject(command, "REGIMENT_INVALID", home.kind === "fort" ? regimentHomeIdleReason("fort") : "This AFC is inactive");
     const here = regimentsAtTown(actor.regiments, payload.x, payload.y);
     // Its regiments on flags count too: they come home on Disband.
     const onFlags = flagRegiments(actor.id);
