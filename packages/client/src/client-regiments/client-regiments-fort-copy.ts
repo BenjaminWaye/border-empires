@@ -1,7 +1,6 @@
 // What forts and siege engines do while the server runs standing regiments (shared regiments/regiment-walls.ts):
 // a fort's tier decides the regiments it holds, never its wall, and an engine only breaks walls.
 import {
-  FORT_PERIMETER_BY_VARIANT,
   FORT_TIER_LADDER,
   SIEGE_TIER_LADDER,
   fortPerimeterDefenseMult,
@@ -25,26 +24,25 @@ export const fortWallMult = (variant: FortVariant): number => (flagsFillFromRegi
 /** What a fort tier gives your garrisoned land around it, before fort tech. */
 export const fortRingMult = (variant: FortVariant): number => (flagsFillFromRegimentsOnly() ? regimentPerimeterMult(variant) : fortPerimeterDefenseMult(variant));
 
-/** The tier picker's line: "Holds 3 regiments · walls ×2 · ×1.33 within 2 tiles". */
+/** The tier picker's line, short enough for its row: "3 regiments · walls ×2". */
 export const regimentFortStat = (variant: FortVariant): string => {
   const holds = regimentFortCapacity(variant);
-  const radius = FORT_PERIMETER_BY_VARIANT[variant].radius;
-  return `${holds ? `Holds ${holds} regiments · walls` : "Walls"} ${short(regimentWallMult(variant))} · ${short(regimentPerimeterMult(variant))} within ${radius} tile${radius === 1 ? "" : "s"}`;
+  return `${holds ? `${holds} regiments · walls` : "Walls"} ${short(regimentWallMult(variant))}`;
 };
 
 const wallLeft = (variant: SiegeBatteryVariant): string => short(REGIMENT_FORT_WALL_MULT / siegeVersusWallMult(SIEGE_TIER_LADDER[variant].attackMult, REGIMENT_FORT_WALL_MULT));
 
-/** The tier picker's line: "Fort walls ×2 → ×1.2 · Range 7". */
-export const regimentSiegeStat = (variant: SiegeBatteryVariant): string => `Fort walls ${short(REGIMENT_FORT_WALL_MULT)} → ${wallLeft(variant)} · Range ${siegeRangeRadius(variant)}`;
+/** The tier picker's line: "Walls ×2 → ×1.2 · Range 7". */
+export const regimentSiegeStat = (variant: SiegeBatteryVariant): string => `Walls ${short(REGIMENT_FORT_WALL_MULT)} → ${wallLeft(variant)} · Range ${siegeRangeRadius(variant)}`;
 
 /** The structure card's one line, or undefined for anything else, and while regiments are off. */
 export const regimentStructureRole = (kind: string): string | undefined => {
   if (!flagsFillFromRegimentsOnly()) return undefined;
   if (kind in FORT_TIER_LADDER) {
     const variant = kind as FortVariant;
-    return regimentFortCapacity(variant) ? `A base for regiments. ${regimentFortStat(variant)}. Empty, it holds little.` : `A light wall. ${regimentFortStat(variant)}.`;
+    return regimentFortCapacity(variant) ? "Holds regiments that guard the land around it. Empty, it falls easily." : "A light wall.";
   }
-  return kind in SIEGE_TIER_LADDER ? `Breaks walls, not regiments. ${regimentSiegeStat(kind as SiegeBatteryVariant)}.` : undefined;
+  return kind in SIEGE_TIER_LADDER ? "Breaks fort walls in range. No help against regiments." : undefined;
 };
 
 /** The structure card's numbers, in place of the tier's own ×2.5 defence or +100% attack; undefined while regiments are off. */
