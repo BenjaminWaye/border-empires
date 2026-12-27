@@ -1,3 +1,4 @@
+import { legacyHope } from "./aiVisions.js";
 import { RULES } from "./content.js";
 import { firmOf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
@@ -20,4 +21,14 @@ export const threatOf = (game: Game, house: House): number => firmOf(scoreOf(gam
 export const isPlayerClose = (game: Game): boolean => {
   const me = game.houses[0];
   return me !== undefined && Math.max(...game.houses.map((house) => threatOf(game, house))) - threatOf(game, me) <= RULES.nemesisWithin;
+};
+
+/** Where the last day is heading: the player's likely total beside the rival likeliest to win. A legacy counts only as far as it is likely to pay. */
+export const forecast = (game: Game, ordered: number): { readonly mine: number; readonly rival: House; readonly theirs: number } | undefined => {
+  const me = game.houses[0];
+  const [rival] = game.houses.slice(1).sort((a, b) => threatOf(game, b) - threatOf(game, a));
+  if (!me || !rival || !game.lastDay) return undefined;
+  const score = scoreOf(game, me);
+  const legacy = legaciesOf(game).find(({ id }) => id === me.legacy);
+  return { mine: Math.round(firmOf(score) + score.awards + ordered + (legacy ? legacyHope(game, me, legacy) : 0)), rival, theirs: Math.round(threatOf(game, rival)) };
 };

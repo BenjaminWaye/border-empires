@@ -5,7 +5,7 @@ import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
-import { scoreOf, pointsNow, chargesFor } from "./score.js";
+import { firmOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { breakthroughProblem, legacyProblem } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
@@ -414,10 +414,10 @@ const startDay = (game: Game): void => {
   game.phase = "day";
   game.yesterday = game.dawn;
   game.dawn = game.houses.map((house) => scoreOf(game, house));
-  const lead = Math.max(...game.dawn.map(({ total }) => total));
+  const lead = Math.max(...game.dawn.map(firmOf));
   for (const house of game.houses) {
     // Relief keeps every contest open: the further behind a House is, the more it is sent.
-    const behind = lead - (game.dawn[house.id]?.total ?? 0);
+    const behind = lead - firmOf(game.dawn[house.id] ?? scoreOf(game, house));
     house.relief = game.day < RULES.relief.from || behind < RULES.relief.gap ? 0 : Math.min(RULES.relief.most, Math.floor(behind * RULES.relief.share));
     house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 };
     const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);

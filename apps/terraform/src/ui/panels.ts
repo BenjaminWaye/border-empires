@@ -7,10 +7,10 @@ import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
-import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, standings } from "../rules/score.js";
+import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, scoreOf, standings } from "../rules/score.js";
 import { onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
-import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
+import { costChips, count, h, icon, sheet, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { stepsOrdered, type Panel } from "./hud.js";
 import { ordinal } from "./report.js";
@@ -221,28 +221,27 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
     const next = [...game.houses].filter((house) => house.id > 0).sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
     return next ? `${next.name.replace("House ", "")} is next with ${award.progress(game, next)}.` : "";
   };
+  const won = milestonesOf(game).filter(({ id }) => game.milestones[id]?.includes(0) || game.followers[id]?.includes(0)).length;
+  const left = milestonesOf(game).filter(({ id }) => !game.milestones[id]).length;
   const detail = h("div", {});
-  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so expect to be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
+  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so if you stop now you would be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
     h("small", {}, game.lastDay ? "Beside each rival is about what it could still gain today, from its coins, awards and legacy." : "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
     watchRow(game, order),
-    h("h3", {}, `Milestones: ${RULES.milestonePoints} points for the first there, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} later`),
-    h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
+    unfold(`Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
-    })),
-    h("h3", {}, `Awards: ${RULES.awardPoints[0]} points for the most, ${RULES.awardTie} each if you tie for it, ${RULES.awardPoints[1]} for second. Handed out when the contest ends.`),
-    h("div", { class: "list" }, ...awardsOf(game).map((award) => {
+    }))),
+    unfold(`Awards: you hold ${scoreOf(game, me).awards} points`, h("small", {}, `For having the most of something when the contest ends. ${RULES.awardPoints[0]} points, ${RULES.awardTie} each if you tie, ${RULES.awardPoints[1]} for second.`), h("div", { class: "list" }, ...awardsOf(game).map((award) => {
       const most = Math.max(...game.houses.map((house) => award.progress(game, house)));
       const leaders = game.houses.filter((house) => award.progress(game, house) === most);
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. ${leaders.length === 1 && leaders[0]?.id === 0 ? chaser(award) : `You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.`}` : "Nobody yet")));
-    })),
-    h("h3", {}, `Legacies: choose one on the last day, up to ${RULES.legacyMost} points`),
-    h("div", { class: "list" }, ...legacyRows(game)),
-    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. New is breakthroughs. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
+    }))),
+    unfold("Legacies: one to choose on the last day", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));
 };
 

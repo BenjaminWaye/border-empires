@@ -5,7 +5,7 @@ import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } fro
 import { schemeDay, strikeLoss, ON_ALERT } from "./rivalry.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
-import { stillToCome } from "./threat.js";
+import { forecast, stillToCome } from "./threat.js";
 import { awardsOf, firmOf, gainIf, pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
@@ -291,5 +291,34 @@ describe("a night watch", () => {
       for (const house of game.houses.slice(1)) { const entry = told[house.id]; if (!entry) continue; const gain = scoreOf(game, house).total - entry.now; seen += 1; if (gain >= entry.low - 3 && gain <= entry.high + 3) inside += 1; }
     }
     expect(inside / seen).toBeGreaterThan(0.7);
+  });
+
+  it("sends no relief to a House that leads on the points everyone sees", () => {
+    // Playtest: "You lead by 2 points", and below it "You are well behind the leader, so relief ships brought you 3 coins."
+    const game = newGame(7, undefined, { short: true });
+    landRivals(game);
+    while (game.day < RULES.relief.from) endDay(game);
+    // One rival holds a stack of awards, which are only paid at the end.
+    const rival = houseOf(game, 1);
+    Object.assign(game, { prizes: ["landlord", "woodland", "industrialist", "keeper"] });
+    const free = game.hexes.filter((hex) => hex.terrain === "land" && hex.owner < 0 && hex.basin < 0);
+    free.slice(0, 14).forEach((hex, i) => Object.assign(hex, { owner: 1, piece: i < 11 ? { kind: "forest", grown: true } : { kind: "building", project: "deep-bore" } }));
+    const me = houseOf(game, 0);
+    me.rating += firmOf(scoreOf(game, rival)) - firmOf(scoreOf(game, me)) + 2;
+    expect(scoreOf(game, rival).total - scoreOf(game, me).total).toBeGreaterThan(RULES.relief.gap);
+    endDay(game);
+    expect(me.relief).toBe(0);
+    expect(forecast(game, 0)).toBeUndefined();
+  });
+
+  it("tells the player on the last day where they are heading, beside the likeliest winner", () => {
+    const game = newGame(3, undefined, { short: true });
+    landRivals(game);
+    while (game.phase === "day" && !game.lastDay) { playRivals(game); endDay(game); }
+    const before = forecast(game, 0);
+    expect(before?.rival.id).toBeGreaterThan(0);
+    expect(before?.theirs).toBeGreaterThan(firmOf(scoreOf(game, houseOf(game, before?.rival.id ?? 1))));
+    houseOf(game, 0).projectPoints += 5;
+    expect(forecast(game, 2)?.mine).toBe((before?.mine ?? 0) + 7);
   });
 });

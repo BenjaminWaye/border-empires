@@ -1,9 +1,10 @@
 import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { CHARGES, firmOf, dawnPlace, likelyPlace, scoreOf, milestonesOf } from "../rules/score.js";
+import { CHARGES, firmOf, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
+import { forecast } from "../rules/threat.js";
 import { legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
 import { breakthroughsFor } from "../rules/visions.js";
@@ -29,6 +30,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
   const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house) + (goal.id === "shaper" ? stepsOrdered(game) : 0)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
+  const likely = forecast(game, stepsOrdered(game));
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
@@ -39,7 +41,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). +1 point`),
       race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: ${RULES.milestonePoints} points tonight, or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`),
-      legacyChip(game, () => open("scores"))));
+      game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for: you ${likely.mine}, ${likely.rival.name.replace("House ", "")} about ${likely.theirs}`) : legacyChip(game, () => open("scores"))));
 };
 
 /** Takes back the last order. It sits with the other tools, where it covers none of the map. */
@@ -65,7 +67,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, game.day < 3 || game.lastDay ? `${ordinal(dawnPlace(game, 0))} at dawn` : `about ${ordinal(likelyPlace(game, 0, ordered))}`))),
+    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, `${ordinal(dawnPlace(game, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
@@ -73,7 +75,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
 export const watchOffer = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || !(dawnPlace(game, 0) === 1 || game.lastDay) || !check(game, 0, { type: "guard" }).ok) return undefined;
-  return h("button", { label: `Post a night watch for ${guardCost(house).coins} coins. The next strike against you fails`, onclick: () => order({ type: "guard" }) }, `Guard, ${guardCost(house).coins} coins`);
+  return h("button", { label: `Post a night watch for ${guardCost(house).coins} coins. The next strike against you fails`, onclick: () => order({ type: "guard" }) }, `Night watch, ${guardCost(house).coins} coins`);
 };
 
 /** One line that says what to do next, for as long as it is useful. */
@@ -87,7 +89,7 @@ export const hintFor = (game: Game): string | undefined => {
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Found a city on open ground, then plant forests around it: each one beside a city scores twice. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
-  if (game.day === 2) return "Blue hexes flood next. Pour water from Planet, or build levees to stay dry.";
+  if (game.day === 2) return "Blue hexes flood next. Pour water from Planet. To keep a hex of yours dry, tap it and build a levee, a sea wall.";
   if (game.day === 3) return "Show points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";
   if (game.day === RULES.auctionsFrom) return "From today, ground a rival can also reach goes to the biggest sealed bid.";
   if (game.day === 5) return "Rivals' empty flags inside your outline can be bought out.";

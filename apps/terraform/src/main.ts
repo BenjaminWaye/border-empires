@@ -2,7 +2,7 @@ import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
 import { breakthroughGain } from "./rules/aiVisions.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
-import { contenders, fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
+import { fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
 import { growthPoints, placeOf, gainIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
@@ -57,7 +57,7 @@ let nightBar: HTMLElement | undefined;
 let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
 let scouting: "forest" | "city" | "reef" | undefined;
-const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
+const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex. ★ is for an award, if you hold it to the end` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
 /** The day as it was before each order that can still be taken back, newest last. */
 /** What the player did to rivals today, so the morning can say how it landed. */
 let dayEvents: readonly GameEvent[] = [];
@@ -97,7 +97,7 @@ const markersNow = (): Marker[] => {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
       const { total: points, awards } = gainIf(game, 0, hex, scouting);
-      list.push({ hex, label: `+${points - awards}${awards > 0 ? `, +${awards} award` : ""}${scouting !== "reef" && contenders(game, 0, hex).length > 0 ? ", bid" : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      list.push({ hex, label: `+${points - awards}${awards > 0 ? ` ★${awards}` : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }

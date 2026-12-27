@@ -93,7 +93,7 @@ export const legacyPanel = (game: Game, order: (action: Action) => void, close: 
 /** The legacy that looks best for the player now, for the reminder on the main screen. */
 export const legacyChip = (game: Game, open: () => void): HTMLElement | undefined => {
   const me = game.houses[0];
-  if (!me || game.day < 4 || (game.lastDay && me.legacy)) return undefined;
+  if (!me || game.day < 4) return undefined;
   const [best] = legaciesOf(game).map((legacy) => ({ legacy, mine: legacyFull(game, me, legacy), rival: Math.max(...game.houses.slice(1).map((house) => legacyFull(game, house, legacy))) })).sort((a, b) => legacyHope(game, me, b.legacy) - legacyHope(game, me, a.legacy));
   return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `Legacy: ${best.legacy.name.replace("The ", "")} ${best.mine}, best rival ${best.rival}`);
 };
