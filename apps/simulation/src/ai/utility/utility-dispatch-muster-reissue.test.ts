@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAutomationNoopDiagnostic } from "../automation-command-planner-types.js";
 import type { AutomationPlannerDecisionContext } from "../automation-command-planner-helpers.js";
 import type { AutomationPlannerTile } from "../automation-command-planner-types.js";
@@ -34,7 +34,7 @@ const baseStrategic = (musterTileKeys?: ReadonlySet<string>): AutomationStrategi
   ...(musterTileKeys ? { musterTileKeys } : {})
 });
 
-const buildState = (musterTileKeys?: ReadonlySet<string>): UtilityDispatchState<AutomationPlannerTile> => {
+const buildState = (musterTileKeys?: ReadonlySet<string>, tilesByKey: ReadonlyMap<string, AutomationPlannerTile> = new Map()): UtilityDispatchState<AutomationPlannerTile> => {
   const context: AutomationPlannerDecisionContext<AutomationPlannerTile> = {
     playerId: "ai-1",
     clientSeq: 1,
@@ -60,13 +60,13 @@ const buildState = (musterTileKeys?: ReadonlySet<string>): UtilityDispatchState<
         score: 100
       }
     },
-    tilesByKey: new Map(),
     needsFood: false,
     needsEconomy: false
   };
 
   return {
     context,
+    tilesByKey,
     strategic: baseStrategic(musterTileKeys),
     canAttack: true,
     canExpand: false,
@@ -99,5 +99,39 @@ describe("runUtilityPolicy MUSTER reissue guard", () => {
   it("does not reissue SET_MUSTER when the target tile already has this player's active flag", () => {
     const result = runUtilityPolicy(buildState(new Set(["10,10"])));
     expect(result.command).toBeUndefined();
+  });
+});
+
+// Owner 2026-12-27: an AI flag stood on the tile it attacked from, so one failed attack took the tile, the flag and four regiments.
+describe("AI flags stand behind the border while regiments are on", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  // ai-1 holds x 6..10, player-2 starts at x 11.
+  const land = (flag?: { x: number; mode: string }): ReadonlyMap<string, AutomationPlannerTile> => {
+    const tiles = new Map<string, AutomationPlannerTile>();
+    for (let x = 6; x <= 14; x += 1) {
+      for (let y = 6; y <= 14; y += 1) {
+        tiles.set(`${x},${y}`, { ...tile(x, y, x <= 10 ? "ai-1" : "player-2"), ...(flag?.x === x && y === 10 ? { muster: { ownerId: "ai-1", amount: 0, mode: flag.mode } } : {}) });
+      }
+    }
+    return tiles;
+  };
+
+  it("raises the flag 3 tiles from the enemy and counts it", () => {
+    vi.stubEnv("REGIMENTS_ENABLED", "true");
+    const result = runUtilityPolicy(buildState(undefined, land()));
+    const { x, mode } = JSON.parse(result.command!.payloadJson) as { x: number; mode: string };
+    expect({ x, mode, site: result.diagnostic.flagSite }).toEqual({ x: 8, mode: "ADVANCE", site: "behind" });
+  });
+
+  it("raises no second flag while one behind the border serves the same front", () => {
+    vi.stubEnv("REGIMENTS_ENABLED", "true");
+    expect(runUtilityPolicy(buildState(new Set(["8,10"]), land({ x: 8, mode: "ADVANCE" }))).command).toBeUndefined();
+    // A HOLD flag never attacks a rival, so the front still needs its own.
+    expect(runUtilityPolicy(buildState(new Set(["8,10"]), land({ x: 8, mode: "HOLD" }))).command?.type).toBe("SET_MUSTER");
+  });
+
+  it("keeps the flag on the launch tile while regiments are off", () => {
+    vi.stubEnv("REGIMENTS_ENABLED", "false");
+    expect(runUtilityPolicy(buildState(undefined, land())).command?.payloadJson).toBe(JSON.stringify({ x: 10, y: 10, mode: "ADVANCE" }));
   });
 });

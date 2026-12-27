@@ -144,6 +144,14 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   see regiments: an attack it can't fund is refused with
   `INSUFFICIENT_REGIMENTS` and cools down like any other. Counters
   `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
+- **Flags stand behind the border** (owner 2026-12-27, only while
+  `REGIMENTS_ENABLED`): `ai-flag-site.ts` raises a flag up to 3 steps back from
+  the launch tile through the House's own land: garrisoned land first, then the
+  farthest from anyone else's land. It stood on the launch tile, so one beaten
+  attack took the flag and all its regiments. The launch tile is used only when
+  every tile behind it also touches someone else's land. An ADVANCE flag within
+  those 3 steps serves the front, so no second one goes up beside it. Counter
+  `sim_ai_flag_site_total{site}`.
 
 ## Arms and attack odds
 
