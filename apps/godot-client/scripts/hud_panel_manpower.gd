@@ -116,6 +116,7 @@ func build_panel(column: VBoxContainer) -> void:
 	if next_at != null and manpower < cap and regen > 0.0:
 		summary.add_child(_spaced(_footnote(_full_text(manpower, cap, regen, float(next_at), now)), 6))
 	summary.add_child(_spaced(_info(next_at, now), 8))
+	summary.add_child(_spaced(_done_button(), 10))
 	_add_spaced_card(column, summary)
 	var breakdown := as_dict(player.get("manpowerBreakdown"))
 	_modifiers(column, "Cap modifiers", as_array(breakdown.get("cap")), 1.0)
@@ -144,6 +145,17 @@ func _kicker(value: String, size := 11) -> Label:
 	HudKit.track(label, 0.88)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+
+## Leaves early: the sheet the orb's own "I'm done" opens.
+func _done_button() -> Control:
+	var button := HudScreenTownKit.label_button("I'm done", HudKit.title_font, 14, HudKit.GOLD_HI, Color.TRANSPARENT, HudKit.GOLD, HudKit.GOLD_HI)
+	button.custom_minimum_size.y = 44
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(func() -> void:
+		if game != null:
+			(game.host.hud.get_node("HudDone") as HudDone).open_sheet())
+	return button
 
 
 func _footnote(value: String) -> Label:

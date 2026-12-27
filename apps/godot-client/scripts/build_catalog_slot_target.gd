@@ -9,7 +9,7 @@ extends RefCounted
 const MAX_BUILD_CHECKS := 3
 
 
-## {sub, focus (tile index)} or {}. `rows` are HudScreenTownsData.rows;
+## {kind ("build" / "garrison"), town, sub, focus (tile index)} or {}. `rows` are HudScreenTownsData.rows;
 ## `can_build` takes a town's index.
 static func find(session: LiveSession, rows: Array, can_build := Callable()) -> Dictionary:
 	var ask := can_build if can_build.is_valid() else can_build_on_plot.bind(session)
@@ -25,12 +25,12 @@ static func find(session: LiveSession, rows: Array, can_build := Callable()) -> 
 			continue
 		asked += 1
 		if ask.call(town):
-			return {"sub": "%s has an open build plot" % row["name"], "focus": town}
+			return {"kind": "build", "town": row["name"], "sub": "%s has an open build plot" % row["name"], "focus": town}
 	var planned := HudScreenTownsData.garrisoning(session.player)
 	for row: Dictionary in rows:
 		var plot := garrisonable_plot(state, int(row["index"]), planned)
 		if plot >= 0:
-			return {"sub": "Garrison a plot by %s" % row["name"], "focus": plot}
+			return {"kind": "garrison", "town": row["name"], "sub": "Garrison a plot by %s" % row["name"], "focus": plot}
 	return {}
 
 
@@ -40,11 +40,18 @@ static func can_build_on_plot(town: int, session: LiveSession) -> bool:
 		return not row["disabled"] and bool(BuildCatalogState.structure(String(row["structure"])).get("requiresTownOrSupport", false)))
 
 
-## garrisonableTownPlotsFor: the first plot of a garrisoned town that is our
-## frontier land, in reach and not already being garrisoned; -1 without one.
+## The first of garrisonable_plots; -1 without one.
 static func garrisonable_plot(state: BuildCatalogState, town: int, planned: Dictionary) -> int:
+	var list := garrisonable_plots(state, town, planned)
+	return -1 if list.is_empty() else list[0]
+
+
+## garrisonableTownPlotsFor: a garrisoned town's plots that are our frontier
+## land, in reach and not already being garrisoned.
+static func garrisonable_plots(state: BuildCatalogState, town: int, planned: Dictionary) -> PackedInt32Array:
+	var out := PackedInt32Array()
 	if String(state.tile(town).get("ownershipState", "")) != "SETTLED":
-		return -1
+		return out
 	for plot: Dictionary in BuildCatalogTown.plots(state, town):
 		var index := int(plot["index"])
 		var tile := state.tile(index)
@@ -53,5 +60,5 @@ static func garrisonable_plot(state: BuildCatalogState, town: int, planned: Dict
 		if planned.has("%d,%d" % [state.xy(index).x, state.xy(index).y]):
 			continue
 		if TileActionCosts.in_reach(state.session, state.world, index) or TileActionCosts.ignores_reach(tile):
-			return index
-	return -1
+			out.append(index)
+	return out

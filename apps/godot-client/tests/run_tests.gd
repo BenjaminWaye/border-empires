@@ -25,6 +25,7 @@ func _initialize() -> void:
 	MarchLateResultTest.run(_check)
 	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)
+	HudDoneTest.run(_check)
 	SocialParityTest.run(_check)
 	preload("res://tests/worldbreaker_shot_test.gd").run(_check)
 	preload("res://tests/worldbreaker_gun_test.gd").run(_check)  # the gun kicks and the shell leaves its barrel (owner, 2026-12-26)
