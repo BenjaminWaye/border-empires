@@ -67,6 +67,14 @@ describe("queued garrisons waiting for manpower", () => {
     expect(summary.devQueue[1]).toEqual(expect.objectContaining({ tileKey: "2,2", awaitingManpower: true }));
   });
 
+  // Review of #3408: without it, cancelling the garrison cut a player above their cap back to it.
+  it("remembers how much of the hold came from above the cap", () => {
+    const { context, summary } = makeContext(100);
+    summary.devQueue = [settleEntry("1,1", { awaitingManpower: true })];
+    reserveAwaitingSettleManpower({ ...context, applyManpowerReservation: () => 7 }, "p1");
+    expect(summary.devQueue[0]).toMatchObject({ reservedManpower: SETTLE_COST, reservedOverflow: 7 });
+  });
+
   it("leaves continuation garrisons (no awaiting flag) unreserved", () => {
     const { context, summary, getManpower } = makeContext(100);
     summary.devQueue = [settleEntry("1,1")];

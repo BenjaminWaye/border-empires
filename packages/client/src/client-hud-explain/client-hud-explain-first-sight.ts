@@ -70,12 +70,20 @@ const guideMarkBoxes = (doc: Document): Box[] =>
     .map((el) => el.getBoundingClientRect())
     .filter(hasArea);
 
+/** False for a control the page hides or has something drawn over: nothing the player could be about to tap. */
+const reachable = (el: Element, box: Box, doc: Document): boolean => {
+  if (typeof el.checkVisibility === "function" && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+  if (!el.matches(CONTROL_SELECTOR) || typeof doc.elementFromPoint !== "function") return true;
+  const hit = doc.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+  return !hit || el.contains(hit) || hit.contains(el);
+};
+
 /** Everything on screen a callout must not cover. */
 const keepClear = (doc: Document): Array<{ el: Element; box: Box }> =>
   Array.from(doc.querySelectorAll(`${CONTROL_SELECTOR}, ${READING_SELECTOR}`))
     .filter((el) => !el.closest("#hud-explain-callout") && el.getClientRects().length > 0)
     .map((el) => ({ el, box: el.getBoundingClientRect() }))
-    .filter(({ box }) => hasArea(box));
+    .filter(({ el, box }) => hasArea(box) && reachable(el, box, doc));
 
 /** Words to explain, terms in an open sheet first: that is what the player is looking at. */
 const candidates = (doc: Document, seen: ReadonlySet<string>): Array<{ el: HTMLElement; key: HudExplainKey }> => {

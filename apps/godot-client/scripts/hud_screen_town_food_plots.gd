@@ -56,17 +56,20 @@ static func fix(session: LiveSession, short: int) -> Dictionary:
 
 ## The unfolded FOOD list's Farm Plots step (foodShortageSteps): {title, sub, index, run}; without
 ## the manpower for one plot, what it costs and nothing to tap (index -1). {} with no town to take one.
-static func step(session: LiveSession, hyperfeed: bool) -> Dictionary:
+static func step(session: LiveSession, hyperfeed: bool, short: int) -> Dictionary:
 	var found := scan(session)
 	if found.is_empty():
 		return {}
 	var each := "+1 FOOD each, %d upgraded" % HYDROGARDEN_YIELD if hyperfeed else "+1 FOOD each"
 	var free := _plural(int(found["free"]), "plot")
-	var count := int(found["count"])
+	var coming := pending(BuildCatalogState.new(session))
+	if coming >= short:
+		return {"title": "%s on the way" % _plural(coming, "Farm Plot"), "sub": each, "index": -1}
+	var count := mini(short - coming, int(found["count"]))
 	if count <= 0:
 		return {"title": "Farm Plots (%s free)" % free, "sub": "Need %d MP · %s" % [found["cost"], each], "index": -1}
 	var name := String(session.tile(found["town"]).get("town", {}).get("name", ""))
-	return {"title": "Build %s (%s free)" % [_plural(count, "Farm Plot"), free], "sub": "%d MP · %s%s" % [found["cost"], each, " · %s" % name if name != "" else ""], "index": found["town"], "run": run.bind(session, found["town"], count)}
+	return {"title": "Build %s (%s free)" % [_plural(count, "Farm Plot"), free], "sub": "%d MP · %s%s" % [count * int(found["cost"]), each, " · %s" % name if name != "" else ""], "index": found["town"], "run": run.bind(session, found["town"], count)}
 
 
 static func _plural(n: int, word: String) -> String:

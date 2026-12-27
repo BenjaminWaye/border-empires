@@ -13,6 +13,8 @@ static func run(check: Callable) -> void:
 	var centre := 5 * 20 + 5
 	var edge := 4 * 20 + 5
 	session.tiles[centre] = {"naturalWonder": {"type": "WARPRESS"}}
+	check.call(LandmarkTap.target(session, edge) == edge, "an unexplored edge keeps its own panel")
+	session.explored[edge] = true
 	check.call(LandmarkTap.target(session, edge) == centre, "a tap on the ruin's edge opens the relic")
 	check.call(LandmarkTap.target(session, 3 * 20 + 5) == 3 * 20 + 5, "ground beside the ruin stays itself")
 	session.tiles[centre]["ownerId"] = "rival"

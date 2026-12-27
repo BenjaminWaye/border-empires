@@ -332,6 +332,9 @@ static func _farm_plots(check: Callable) -> void:
 	var fix := HudScreenTownFoodPlots.fix(session, 3)
 	check.call(int(fix.get("count", 0)) == 2 and String(fix.get("label", "")).begins_with("Build 2 Farm Plots · ") and String(fix["label"]).ends_with(" MP"), "the FOOD fix shows its price and leaves out the plot going up (%s)" % fix.get("label", ""))
 	check.call(HudScreenTownFoodPlots.fix(session, 1).is_empty(), "a shortage the plot going up covers offers no more plots")
+	check.call(String(HudScreenTownFoodPlots.step(session, false, 3).get("title", "")).begins_with("Build 2 Farm Plots"), "the FOOD row leaves out the plot going up")
+	var covered := HudScreenTownFoodPlots.step(session, false, 1)
+	check.call(covered.get("title", "") == "1 Farm Plot on the way" and not covered.has("run"), "a covered shortage sells no more plots (%s)" % covered)
 	for x in [9, 10, 11]:
 		session.tiles[_at(x, 9)] = _mine()
 	session.tiles[_at(9, 9)] = _mine(_works("HYDROGARDEN_PLOT"))

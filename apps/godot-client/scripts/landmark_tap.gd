@@ -15,6 +15,8 @@ static func target(session: LiveSession, index: int) -> int:
 	if world.terrain[index] != WorldData.TERRAIN_LAND:
 		return index
 	var tapped: Dictionary = session.tiles.get(index, {})
+	if not session.explored.has(index) or bool(tapped.get("fogged", false)):
+		return index  # unexplored or out of sight: that ground keeps its own panel, as on the web
 	for mark: String in OWN_PLACE:
 		if _present(tapped, mark):
 			return index

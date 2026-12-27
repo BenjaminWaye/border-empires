@@ -64,6 +64,13 @@ describe("explainCombatLockRejection", () => {
     expect(text).toBe("Another battle is already being fought for this tile. Try again once it ends.");
   });
 
+  // Review of #3408: an attack refused because its flag is besieged names the enemy tile, so the flag has to be looked up.
+  it("names the besieged flag when the refused attack's target is the enemy tile", () => {
+    const { state } = stateWithBesiegedFlag();
+    const text = explainCombatLockRejection(state, { code: "MUSTER_UNDER_SIEGE", message: "", targetX: 209, targetY: 188, nowMs: NOW }, wrap);
+    expect(text).toBe("Your muster at (212, 185) is under siege by Ai-13 — free in 12s.");
+  });
+
   it("leaves unrelated errors to the normal explanation", () => {
     const { state } = stateWithBesiegedFlag();
     expect(explainCombatLockRejection(state, { code: "NOT_ADJACENT", message: "x", nowMs: NOW }, wrap)).toBeUndefined();

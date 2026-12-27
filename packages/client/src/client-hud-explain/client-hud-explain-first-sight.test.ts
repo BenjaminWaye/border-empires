@@ -83,6 +83,21 @@ describe("explain on first sight", () => {
     expect(tick()).toBe("dev");
   });
 
+  // Review of #3408: HUD buttons a sheet covers, or the page hides, held back the tip for a word on that sheet.
+  it("ignores a button that is covered or hidden", () => {
+    document.body.innerHTML = `<button id="go">Go</button><div id="sheet"><span id="word"${firstSightAttr("expand")}>Expand To</span></div>`;
+    const go = document.getElementById("go")!;
+    document.elementFromPoint = () => document.getElementById("word");
+    expect(tick()).toBe("expand");
+    resetHudExplainForTests();
+    resetFirstSightExplainForTests();
+    document.getElementById("hud-explain-callout")?.remove();
+    document.elementFromPoint = () => null;
+    go.checkVisibility = () => false;
+    advance(FIRST_SIGHT_MS + FIRST_SIGHT_GAP_MS);
+    expect(tick()).toBe("expand");
+  });
+
   it("never counts a line as shown when the only clear side is off the screen", () => {
     document.body.innerHTML = `<span id="word"${hudExplainAttr("dev")}>Dev 0/3</span>`;
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {

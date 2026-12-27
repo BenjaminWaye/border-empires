@@ -2,6 +2,7 @@ import type { DomainPlayer } from "@border-empires/game-domain";
 
 import { devQueueCancel, devQueueEntryForTileKey } from "../runtime-dev-queue.js";
 import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
+import { releaseHeldManpower } from "../runtime-manpower-ceiling.js";
 
 /**
  * A queued build an online client sends itself. The client mirrors the entry
@@ -19,13 +20,13 @@ import type { PlayerRuntimeSummary } from "../player-runtime-summary.js";
  */
 export const releaseQueuedBuildReservation = (
   summary: Pick<PlayerRuntimeSummary, "devQueue">,
-  player: Pick<DomainPlayer, "manpower">,
+  player: Pick<DomainPlayer, "manpower" | "waystationManpowerOverflow">,
   tileKey: string,
   structureType: string
 ): void => {
   const entry = devQueueEntryForTileKey(summary.devQueue, tileKey);
   // Only the entry this build is: a different queued structure on the tile keeps its place and its hold.
   if (entry?.kind !== "BUILD" || entry.structureType !== structureType) return;
-  if (entry.reservedManpower) player.manpower = Math.max(0, player.manpower) + entry.reservedManpower;
+  if (entry.reservedManpower) releaseHeldManpower(player, entry.reservedManpower, entry.reservedOverflow);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };

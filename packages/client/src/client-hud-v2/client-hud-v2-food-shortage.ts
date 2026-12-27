@@ -212,8 +212,13 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
   }
   if (!garrison && !expand && !outside && afc) steps.push({ title: "Scout for food", sub: "No grain or fish nearby · drone from AFC", focus: afc });
   if (plotTown) {
-    const n = food.plotsToQueue;
+    // Only what the shortage still needs: plots queued or going up already count toward it.
+    const n = Math.min(food.plotsToQueue, Math.max(0, food.short - food.plotsComing));
     const each = food.hyperfeed ? `+1 FOOD each, ${HYDROGARDEN_YIELD} upgraded` : "+1 FOOD each";
+    if (food.plotsComing >= food.short) {
+      steps.push({ title: `${plural(food.plotsComing, "Farm Plot")} on the way`, sub: each });
+      return steps;
+    }
     // Not even one plot's manpower: say what it costs, with nothing to tap (the build would be refused).
     if (n <= 0) {
       steps.push({ title: `Farm Plots (${plural(plotTown.free, "plot")} free)`, sub: `Need ${food.plotCost} MP · ${each}` });
@@ -221,7 +226,7 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
     }
     steps.push({
       title: `Build ${plural(n, "Farm Plot")} (${plural(plotTown.free, "plot")} free)`,
-      sub: `${food.plotCost} MP · ${each}${plotTown.name ? ` · ${plotTown.name}` : ""}`,
+      sub: `${n * food.plotCost} MP · ${each}${plotTown.name ? ` · ${plotTown.name}` : ""}`,
       plots: { x: plotTown.x, y: plotTown.y, count: n }
     });
   }

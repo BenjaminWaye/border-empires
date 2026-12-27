@@ -200,7 +200,7 @@ export const tryDrainDevQueue = (context: RuntimeDevQueueCommandContext, playerI
   // straight away with no manpower settle in between (see
   // releaseManpowerReservationForCharge). BUILD_STRUCTURE re-settles first,
   // so builds keep the clamped refund.
-  if (entry.kind === "SETTLE" && entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower);
+  if (entry.kind === "SETTLE" && entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower, entry.reservedOverflow);
   else refundEntryReservation(context, playerId, entry);
   const nowMs = context.now();
   const isRemoval = entry.kind === "BUILD" && entry.structureType === "REMOVE_STRUCTURE";
@@ -260,6 +260,6 @@ export const releaseQueuedSettleReservation = (
   const summary = context.summaryForPlayer(playerId);
   const entry = devQueueEntryForTileKey(summary.devQueue, tileKey);
   if (entry?.kind !== "SETTLE" || (!entry.reservedManpower && !entry.awaitingManpower)) return;
-  if (entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower);
+  if (entry.reservedManpower) context.releaseManpowerReservationForCharge(playerId, entry.reservedManpower, entry.reservedOverflow);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };
