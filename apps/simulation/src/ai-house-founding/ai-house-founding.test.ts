@@ -1,13 +1,15 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
+import type { SimulationEvent } from "@border-empires/sim-protocol";
+import { applySimulationEventsToRecoveredState } from "../event-recovery/event-recovery.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { repairPlayerInfrastructure } from "../simulation-service/repair-player-infrastructure.js";
 
 const AI = new Map([["ai-1", { id: "ai-1", isAi: true }]]);
 const seededTown = { name: "Rivethaven Foundry", type: "FARMING", populationTier: "SETTLEMENT", population: 800, maxPopulation: 10_000_000 } as DomainTileState["town"];
 
-const seededRuntime = (player: Partial<DomainPlayer> = {}, extraTiles: DomainTileState[] = []): SimulationRuntime => {
-  const own: DomainTileState = { x: 15, y: 15, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", ...(seededTown ? { town: seededTown } : {}) };
+const seededRuntime = (player: Partial<DomainPlayer> = {}, extraTiles: DomainTileState[] = [], at = { x: 15, y: 15 }): SimulationRuntime => {
+  const own: DomainTileState = { ...at, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", ...(seededTown ? { town: seededTown } : {}) };
   const placed = [own, ...extraTiles];
   const taken = new Set(placed.map((tile) => `${tile.x},${tile.y}`));
   const tiles: DomainTileState[] = [...placed];
@@ -49,6 +51,35 @@ describe("AI House founding", () => {
 
   it("gives no free AFC to a House that has already grown", () => {
     const runtime = seededRuntime({}, [{ x: 16, y: 15, terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED" }]);
+    repairPlayerInfrastructure(runtime, AI);
+    expect(afcTiles(runtime)).toHaveLength(0);
+  });
+
+  it("claims the same land around its base as a player who lands on the same ground", () => {
+    const human = new SimulationRuntime({ now: () => 1_000, initialState: { tiles: Array.from({ length: 1_600 }, (_, i): DomainTileState => ({ x: i % 40, y: Math.floor(i / 40), terrain: "LAND" })), activeLocks: [] } });
+    human.ensurePlayerHasSpawnTerritory("human");
+    const landed = human.exportState().tiles.find((tile) => tile.afcJson)!;
+    const ai = seededRuntime({}, [], { x: landed.x, y: landed.y });
+    repairPlayerInfrastructure(ai, AI);
+    const land = (runtime: SimulationRuntime, id: string) => runtime.exportState().tiles.filter((tile) => tile.ownerId === id).map((tile) => `${tile.x},${tile.y} ${tile.ownershipState}`).sort();
+    expect(land(human, "human").length).toBeGreaterThan(9);
+    expect(land(ai, "ai-1")).toEqual(land(human, "human"));
+  });
+
+  it("comes back from saved events with the AFC and without the settlement", () => {
+    const runtime = seededRuntime();
+    const before = runtime.exportState();
+    const events: SimulationEvent[] = [];
+    runtime.onEvent((event) => events.push(event));
+    repairPlayerInfrastructure(runtime, AI);
+    const saved = JSON.parse(JSON.stringify(events)) as SimulationEvent[]; // the event store keeps JSON, which drops undefined
+    const tile = applySimulationEventsToRecoveredState(before, saved).tiles.find((entry) => entry.x === 15 && entry.y === 15);
+    expect(tile?.afc).toMatchObject({ ownerId: "ai-1", status: "active" });
+    expect(tile?.town).toBeUndefined();
+  });
+
+  it("does not land on blocked ground", () => {
+    const runtime = seededRuntime({}, [{ x: 16, y: 15, terrain: "SEA" }]);
     repairPlayerInfrastructure(runtime, AI);
     expect(afcTiles(runtime)).toHaveLength(0);
   });

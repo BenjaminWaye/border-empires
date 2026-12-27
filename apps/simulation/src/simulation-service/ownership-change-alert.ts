@@ -94,8 +94,11 @@ export type OwnershipChangeHandlerDeps = {
  * AI House's founding landing swaps its seeded settlement for its AFC: no loss.
  */
 export const createOwnershipChangeHandler = (deps: OwnershipChangeHandlerDeps) => (sample: OwnershipChangeSample): void => {
-  if (sample.commandId.startsWith(FOUNDING_AFC_COMMAND_PREFIX)) return;
   const lostTown = sample.townLost;
+  if (lostTown && sample.previousOwnerId === sample.nextOwnerId && sample.commandId.startsWith(FOUNDING_AFC_COMMAND_PREFIX)) {
+    deps.onSettlementTierAlertSkipped();
+    return;
+  }
   const lostSettled = sample.hadOwnershipState === "SETTLED" && !sample.nextOwnerId;
   if (!lostTown && !lostSettled) return;
   const environmentLabel = resolveEnvironmentLabel(deps.env);
