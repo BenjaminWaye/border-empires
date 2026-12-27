@@ -101,7 +101,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       nextActionAt: cooldownUntil,
       noTargetInRange: musterTile.muster?.noTargetInRange,
       insufficientManpower: musterTile.muster?.insufficientManpower,
-      unfundableTarget: musterTile.muster?.unfundableTarget
+      unfundableTarget: musterTile.muster?.unfundableTarget,
+      regimentWait: musterTile.muster?.regimentWait
     });
     return;
   }

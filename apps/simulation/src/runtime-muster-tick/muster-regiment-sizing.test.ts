@@ -103,6 +103,31 @@ describe("regiment-sized flag attacks", () => {
     expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8, defence: "DEFENDED" } });
   });
 
+  // Playtest 2026-12-27: the reason showed for one second, then the cooldown turned it into "Not enough manpower"
+  // beside a pool of 1,700.
+  it("keeps saying what it waits for through the cooldown", () => {
+    const runtime = world(150, { town: true, rivalRegiments: 2 });
+    runtime.tickMuster(1_000);
+    runtime.tickMuster(2_000);
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8 } });
+  });
+
+  it("says what a march waits for too, on the way and at its target town", () => {
+    const march = { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE };
+    const onTheWay = world(150, { town: true, rivalRegiments: 2, flagExtra: march });
+    onTheWay.tickMuster(1_000);
+    onTheWay.tickMuster(2_000);
+    expect(musterAt(onTheWay)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8, defence: "DEFENDED" } });
+
+    const runtime = new SimulationRuntime({
+      now: () => 1_000,
+      initialPlayers: new Map([["player-1", { ...makePlayer("player-1"), isAi: false }], ["player-2", { ...makePlayer("player-2"), isAi: false }]]) as never,
+      initialState: { tiles: [owned(10, 10, flag(100, { mode: "MARCH", targetX: 11 + BASE, targetY: 10 + BASE })), rival(11, 10, true)], activeLocks: [] } as never
+    });
+    runtime.tickMuster(1_000);
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 2, defence: "LIGHT" } });
+  });
+
   it("reads a march's effort against its target's own cost", () => {
     // Extra on a march at ordinary land is 90 against its 60 floor: 3:1, so 3 regiments for the militia alone.
     const runtime = world(800, { town: true, flagExtra: { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE, commitManpower: 90 } });

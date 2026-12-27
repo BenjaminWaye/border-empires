@@ -5,6 +5,7 @@
 //    Galewright attacked House Vanecliff on the way, twice, then stalled);
 //  - otherwise the old "not enough manpower" / "no target within range" cooldown.
 import type { DomainTileState } from "@border-empires/game-domain";
+import type { RegimentWait } from "@border-empires/shared";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
@@ -13,6 +14,8 @@ export type MarchWait = {
   blockedBy: { resolvesAt: number; x: number; y: number } | undefined;
   routeBlockedBy: { x: number; y: number; ownerId: string } | undefined;
   foundUnaffordable: boolean;
+  /** Regiments on: what the tile it can't afford needs, so the flag asks for regiments, not manpower. */
+  regimentWait?: RegimentWait | undefined;
   inFlightCount: number;
 };
 
@@ -41,6 +44,7 @@ export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileSt
     inFlightCount,
     nextActionAt,
     insufficientManpower: foundUnaffordable,
+    regimentWait: wait.regimentWait,
     noTargetInRange: !foundUnaffordable
   });
 };
