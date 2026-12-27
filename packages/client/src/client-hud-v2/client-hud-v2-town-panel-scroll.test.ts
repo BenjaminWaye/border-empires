@@ -46,7 +46,7 @@ describe("town panel scrolling", () => {
     const left = townScreenRegions(readyInput).left;
     const growth = left.indexOf('class="v2t-growth"');
     const wrap = left.indexOf('class="v2t-grow-wrap"');
-    expect(left).toContain("Upgrade Town to City");
+    expect(left).toContain("Upgrade to City");
     expect(growth).toBeGreaterThan(-1);
     expect(wrap).toBeGreaterThan(growth);
     // Nothing of the panel between them: the next section starts after the button.

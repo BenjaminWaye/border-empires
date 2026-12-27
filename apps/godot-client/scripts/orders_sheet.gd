@@ -19,7 +19,7 @@ const LINE := Color("3a3125")
 const CHOICES := [
 	["stay", "Stay", "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.", false, "HOLD", "NONE"],
 	["hold", "Hold the border", "Stays here and retakes enemy frontier within 3 steps. Never attacks settled land.", true, "HOLD", "BORDER"],
-	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, nearest first, then holds.", true, "ADVANCE", "NONE"],
+	["advance", "Clear nearby", "Attacks Insurgents and enemies within 10 steps, nearest first, then holds. Works while you are away, until the flag is 2 days old.", true, "ADVANCE", "NONE"],
 	["towns", "Take towns", "Pushes toward the nearest enemy town you know of. With none, digs into one enemy House's land to find one.", true, "ADVANCE", "TOWNS"],
 	["losses", "Inflict losses", "Hits one House's muster flags, relay beacons and supply lines first, digging into its land to find them.", true, "ADVANCE", "LOSSES"],
 ]
@@ -208,10 +208,7 @@ func _march_note() -> String:
 
 func _march_stakes() -> String:
 	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
-	var building_at := func(tile: Dictionary) -> String:
-		var target: Array = orders.select.confirm.removal_target(tile)
-		return "" if target.is_empty() else String(target[1])
-	return MarchStakes.line(session.self_id, _fights() + [_point(_target)], Vector2i(world.width, world.height), tile_at, building_at, session.now_ms())
+	return MarchStakes.line(session.self_id, _fights() + [_point(_target)], Vector2i(world.width, world.height), tile_at, orders.select.confirm.building_name, session.now_ms())
 
 
 ## Rival Houses with land in sight within 10 tiles of the flag

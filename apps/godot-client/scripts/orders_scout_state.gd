@@ -15,7 +15,7 @@ const PAID_TTL_MS := 30 * 60_000.0
 const PAID_MAX := 32
 const PAID_SLACK_MS := 2_000.0
 const FIND_KINDS := ["town", "dock", "waystation", "resource", "empire", "defense"]
-const FIND_LABEL := {"explored": "Tiles", "town": "Town", "dock": "Dock", "waystation": "Waystation", "resource": "Resources", "empire": "Empire", "defense": "Insurgents"}
+const FIND_LABEL := {"explored": "Tiles", "coin": "Coin", "town": "Town", "dock": "Dock", "waystation": "Waystation", "resource": "Resources", "empire": "Empire", "defense": "Insurgents"}
 const ALREADY_PLURAL := ["Insurgents", "Resources", "Tiles"]
 
 var session: LiveSession
@@ -266,6 +266,9 @@ func chips() -> Array:
 	var out: Array = []
 	if int(report.get("explored", 0)) > 0:
 		out.append({"kind": "explored", "count": int(report["explored"]), "label": "Tiles"})
+	var bounty: Variant = report.get("surveyBounty")
+	if bounty is Dictionary and int(bounty.get("coin", 0)) > 0:
+		out.append({"kind": "coin", "count": int(bounty["coin"]), "label": "Coin"})
 	var towns := int(report.get("towns", 0))
 	for item: Array in [["town", "towns"], ["dock", "docks"], ["waystation", "waystations"]]:
 		var count := int(report.get(item[1], 0))

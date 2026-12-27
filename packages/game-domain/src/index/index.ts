@@ -6,6 +6,7 @@ export * from "../ability-gating/ability-gating.js";
 export * from "../server-shared-types.js";
 export * from "../activity-dashboard-types.js";
 export * from "../world-pulse-types.js";
+export * from "../away-land-types.js";
 export * from "../personal-activity-timeline-types.js";
 export * from "../server-worldgen-clusters.js";
 export type { ProspectSignature, TownTerrainProfileId } from "@border-empires/shared";
@@ -25,15 +26,14 @@ export * from "../economic-hegemony-share/economic-hegemony-share.js";
 export * from "../victory-resource-tally.js";
 export * from "../leaderboard-score/leaderboard-score.js";
 
+import type { PlayerVisitState } from "../away-land-types.js";
 import {
   ATTACK_MANPOWER_COST,
   ATTACK_MANPOWER_MIN,
   COMBAT_LOCK_MS,
   COMBAT_LOCK_ORIGIN_UNDER_ATTACK_MESSAGE,
   COMBAT_LOCK_TARGET_MESSAGE,
-  defendingFortVariant,
   EXPAND_MANPOWER_COST,
-  isFortDefending,
   FRONTIER_CLAIM_MS,
   MUSTER_ATTACK_COST,
   type ProspectSignature,
@@ -46,22 +46,16 @@ import {
 } from "@border-empires/shared";
 import type { DomainAfcState } from "../domain-afc-state.js";
 import type { DomainEconomicStructureState, DomainFortState, DomainObservatoryState, DomainSiegeBatteryState } from "../domain-tile-structure-states.js";
+import { fortAttackManpowerMultiplier } from "../fort-attack-manpower.js";
 
-export const fortAttackManpowerMultiplier = (tile: Pick<DomainTileState, "fort">): number => {
-  if (!isFortDefending(tile.fort)) return 1;
-  const variant = defendingFortVariant(tile.fort);
-  if (variant === "THUNDER_BASTION") return 20;
-  if (variant === "TITANIUM_BASTION") return 10;
-  if (variant === "PALISADE") return 1.5;
-  return 5;
-};
+export { fortAttackManpowerMultiplier };
 
 export type FrontierCommandType = "ATTACK" | "EXPAND";
 export type DomainStrategicResourceKey = "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE";
 
 export type PlayerKnockOut = { at: number; fellToPlayerId?: string; withdrawn?: true };
 
-export type DomainPlayer = {
+export type DomainPlayer = PlayerVisitState & {
   id: string;
   isAi: boolean;
   name?: string;
@@ -154,10 +148,10 @@ export type DomainPlayer = {
   scoutChargeSpends?: number[];
   /** The last scout drone landing report, until the player has seen it on some device (SCOUT_REPORT_SEEN); scout-drone-held-report.ts. */
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+  /** Rival Houses this House's drones have charted; each pays the Court's survey bounty once (scout-drone-survey-bounty.ts). */
+  chartedHouseIds?: string[];
   /** Spend times (Unix ms) of the scout drone in the air now; a restart docks it, so boot refunds the ones still spent (scout-drone-charge-ledger.ts). */
   scoutFlightSpends?: number[];
-  /** A human's last command or subscribe (Unix ms): the 24h passive-income inactivity window counts from it, across restarts (runtime-passive-income.ts). */
-  lastActiveAt?: number;
   // Pooled resource-slot supply bump granted by activated Waystations (see
   // WAYSTATION_RESOURCE_SLOT_BONUS / runtime-waystation-activation.ts) --
   // one flat +1-per-resource entry per activation, merged into

@@ -91,6 +91,28 @@ describe("muster accumulation tick", () => {
     expect(accumulated).toBeCloseTo((MUSTER_BASE_RATE_PER_MIN * 30_000) / 60_000, 2);
   });
 
+  it("fills a big reserve faster, so a landing reserve far above the cap can be staged in one visit", async () => {
+    let nowMs = 1_000;
+    const runtime = new SimulationRuntime({
+      now: () => nowMs,
+      initialPlayers: new Map([["player-1", { ...makePlayer("player-1", 11_000), waystationManpowerOverflow: 11_000 }]]),
+      initialState: {
+        tiles: [afcModuleFixtureTile("player-1"),
+          { x: 10, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+          { x: 11, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "MARKET" as const, populationTier: "TOWN" as const } }
+        ],
+        activeLocks: []
+      }
+    });
+    await setMuster(runtime, 10, 10, 1);
+    // At least a twentieth of the 11,000 reserve (regen adds to the pool on top); it was 180.
+    const rate = musterRatePerMin(runtime, 10, 10)!;
+    expect(rate).toBeGreaterThanOrEqual(550);
+    nowMs += 6_000;
+    runtime.tickMuster(nowMs);
+    expect(musterAmount(runtime, 10, 10)).toBeCloseTo(rate / 10, 2);
+  });
+
   it("removes the accumulated manpower from the player pool", async () => {
     let nowMs = 1_000;
     const runtime = new SimulationRuntime({

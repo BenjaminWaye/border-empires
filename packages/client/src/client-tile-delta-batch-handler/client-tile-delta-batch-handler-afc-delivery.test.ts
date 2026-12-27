@@ -36,7 +36,7 @@ describe("handleTileDeltaBatchMessage AFC module delivery", () => {
     state.tiles.set("4,5", ownedAfc(["masonry"]));
     handleTileDeltaBatchMessage({ tiles: [{ x: 4, y: 5, afcJson: JSON.stringify({ ownerId: "p1", status: "active", modules: ["masonry", "alchemy"] }) }] }, makeDeps(state));
     expect(state.afcModuleDeliveryFxQueue.map((d) => d.techId)).toEqual(["alchemy"]);
-    expect(state.afcModuleDeliveryLandedAt.has("4,5")).toBe(true);
+    expect(state.afcModuleLandings.has("4,5")).toBe(true);
   });
 
   it("does not fire for a tile the client had never seen", () => {
@@ -44,6 +44,6 @@ describe("handleTileDeltaBatchMessage AFC module delivery", () => {
     state.me = "p1";
     handleTileDeltaBatchMessage({ tiles: [{ x: 4, y: 5, ownerId: "p1", ownershipState: "SETTLED", afcJson: JSON.stringify({ ownerId: "p1", status: "active", modules: ["masonry"] }) }] }, makeDeps(state));
     expect(state.afcModuleDeliveryFxQueue).toEqual([]);
-    expect(state.afcModuleDeliveryLandedAt.size).toBe(0);
+    expect(state.afcModuleLandings.size).toBe(0);
   });
 });

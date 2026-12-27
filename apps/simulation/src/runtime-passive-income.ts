@@ -5,9 +5,12 @@ import type { PlayerUpdateEconomySnapshot } from "./player-update-economy/player
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, StrategicResourceKey } from "./runtime-types.js";
 import { hasAwaitingSettleEntry } from "./runtime-dev-queue-settle-manpower-wait.js";
+import { awayLandReport, stampAwayLand, type AwayLandReport, type LandSummary } from "./welcome-back/away-land.js";
 import { noteAwayCoin, readAwayLedger, resetAwayLedger } from "./welcome-back/welcome-back-ledger.js";
 
 type TrackSync = <T>(phase: string, details: Record<string, string> | undefined, task: () => T) => T;
+
+export { noteAwayTileFlip } from "./welcome-back/away-land.js";
 
 export type RuntimePassiveIncomeContext = {
   players: ReadonlyMap<string, RuntimePlayer>;
@@ -62,13 +65,15 @@ export const recordPlayerActivity = (
   lastActiveAtByPlayer: Map<string, number>,
   lastIncomeTickAtByPlayer: Map<string, number>,
   playerId: string,
-  nowMs: number
+  nowMs: number,
+  summary?: LandSummary
 ): void => {
   resumePassiveIncome(player, lastActiveAtByPlayer.get(playerId), lastIncomeTickAtByPlayer, playerId, nowMs);
   lastActiveAtByPlayer.set(playerId, nowMs);
   if (player) {
     player.lastActiveAt = nowMs;
     resetAwayLedger(player, nowMs);
+    if (summary) stampAwayLand(player, summary);
   }
 };
 
@@ -228,6 +233,8 @@ export type WelcomeBackSummary = {
   flagsDrawn: number;
   /** Away longer than the passive-income limit: coin stopped after that. */
   incomeCapped: boolean;
+  /** Land and towns then and now, and who took tiles; only when away longer than the activity log reaches. */
+  land?: AwayLandReport;
 };
 
 const EMPTY_WELCOME_BACK = { goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false };
@@ -247,7 +254,7 @@ const EMPTY_WELCOME_BACK = { goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, 
  * nothing is looked up below 60s away.
  */
 export const welcomeBackSummaryForPlayer = (
-  ctx: Pick<RuntimePassiveIncomeContext, "players" | "lastActiveAtMsByPlayer" | "lastIncomeTickAtMsByPlayer" | "cachedEconomySnapshot">,
+  ctx: Pick<RuntimePassiveIncomeContext, "players" | "lastActiveAtMsByPlayer" | "lastIncomeTickAtMsByPlayer" | "cachedEconomySnapshot" | "summaryForPlayer">,
   playerId: string,
   nowMs: number,
   goldPerMinuteOverride?: number
@@ -263,8 +270,10 @@ export const welcomeBackSummaryForPlayer = (
   const goldEarned = ledgerCoversAbsence
     ? ledger.coin
     : (goldPerMinuteOverride ?? ctx.cachedEconomySnapshot(player).incomePerMinute) * (incomeMs / 60_000);
+  const land = awayLandReport(player, ctx.summaryForPlayer(playerId), elapsedMs);
   return {
     elapsedMs,
+    ...(land ? { land } : {}),
     goldEarned: Math.floor(Math.max(0, goldEarned)),
     manpowerRefilled: Math.floor(ledger?.manpowerRefilled ?? 0),
     flagsDrawn: Math.floor(ledger?.flagsDrawn ?? 0),

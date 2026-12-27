@@ -40,9 +40,10 @@ const agendaRowHtml = (item: AgendaItem): string => {
 export const agendaHtml = (agenda: readonly AgendaItem[]): string =>
   `<div class="v2c-day">WORTH DOING NOW</div>${agenda.length > 0 ? agenda.map(agendaRowHtml).join("") : `<div class="v2c-agenda-none">Nothing needs a decision right now.</div>`}`;
 
-export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = []): string => {
+/** `charges` is the "Your charges" block (client-hud-v2-chronicle-charges.ts), between the decisions and the forecast. */
+export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = [], charges = ""): string => {
   const rows = forecast.items.length > 0
     ? `<div class="v2c-day">WHILE YOU ARE AWAY</div>${forecast.items.map(rowHtml).join("")}`
     : `<div class="v2s-empty">Nothing is underway. Queue a build or an expansion before you go, and it will be here.</div>`;
-  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${aheadReturnHtml(forecast)}${rows}</div>`;
+  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${charges}${aheadReturnHtml(forecast)}${rows}</div>`;
 };

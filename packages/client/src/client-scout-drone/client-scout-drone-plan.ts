@@ -138,6 +138,8 @@ export const scoutPlanCapacity = (state: ScoutPlanState, nowMs: number): number 
 export type ScoutPlanPreview = {
   /** Where the planned legs start: the AFC, or where the flying drone will take them on. */
   readonly launch: Point;
+  /** True when `launch` is an AFC, not a drone already in the air. */
+  readonly fromAfc: boolean;
   readonly route: ScoutDroneRoutePlan;
   /** The whole flight as the server would plan it now (launch, stops, home), for the route home and the time on Go. */
   readonly flight: ScoutDroneFlight | undefined;
@@ -166,7 +168,7 @@ export const scoutPlanPreview = (state: ScoutPlanState, stops: readonly Point[],
   const flying = flyingScoutDrone(state, nowMs);
   // The new stops join the flying drone's route (shared extendScoutDroneFlight).
   const flight = flying ? extendScoutDroneFlight(flying, nowMs, stops, world)?.flight : planScoutDroneWaypointFlight(launch, stops, nowMs, world);
-  return { launch, route: planScoutDroneRoute(launch, stops, world), flight };
+  return { launch, fromAfc: !flying, route: planScoutDroneRoute(launch, stops, world), flight };
 };
 
 /** True when a rival border right past the player's land blocks the plan before any open tile: Go stays off (Playtest Run 5). */

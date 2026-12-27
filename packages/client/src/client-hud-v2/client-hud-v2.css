@@ -114,6 +114,8 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
   font: 700 25px/1 var(--v2-display);
 }
 .hud-v2-crest-emblem { position: absolute; inset: 0; display: grid; place-items: center; }
+/* With the cut corners blended away, the keyline inside them is a stray octagon. Prism crests keep their foil edge. */
+.hud-v2-crest-emblem .house-insignia-keyline { display: none; }
 /* An outline, not an inset shadow: it paints above the insignia that covers the button. */
 .hud-v2-crest-active { outline: 2px solid var(--v2-gold-hi); outline-offset: -2px; }
 .hud-v2-bubble {
@@ -133,6 +135,8 @@ body.hud-v2.hud-v2-waiting #tile-action-menu { display: none !important; }
   background: var(--v2-red); color: #fff; font-family: var(--v2-mono); font-size: 10px; font-weight: 700; line-height: 18px;
 }
 .hud-v2-bubble-badge-info { background: var(--v2-chip); color: var(--v2-soft); border: 1px solid var(--v2-edge); }
+/* A short text ("#36 → #33"), centred: it is nearly as wide as the bubble. */
+.hud-v2-bubble-badge-note { right: 50%; transform: translateX(50%); white-space: nowrap; }
 .hud-v2-bubble-label {
   color: var(--v2-text);
   font: 600 12px/1.2 Arial, sans-serif;

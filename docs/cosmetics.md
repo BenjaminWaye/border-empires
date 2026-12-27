@@ -306,7 +306,10 @@ square everywhere the HUD draws a House emblem.
   colour, an inner keyline, and the device in white (near-black on a very light
   House colour). The keyline marks the tier: faint white (28%) for a free
   crest, dashed aether cyan (`#7fe6ff`) for a waystation find, a foil edge for
-  a Prism crest. The element holding it takes the class `house-emblem`
+  a Prism crest. The HUD's own House button is the exception (2026-12-27): it
+  is filled with the House colour, so the cut corners blend away and a keyline
+  would float as a stray octagon. The free and waystation keylines are hidden
+  there (`client-hud-v2.css`); the Prism foil stays. The element holding it takes the class `house-emblem`
   (`client-house-crest.css`); `--insignia-weight` thickens the line on
   emblems of 24 px and under, and `--emblem-edge` / `--emblem-edge-dash` edge
   the field for a state (your own rank row, a truce). The Dragon, Sun lion and

@@ -82,7 +82,7 @@ export const createAnchoredFxLayers = (scene: Object3D, buildingEnvironmentTextu
     astralDockLaunchFx: anchored(createRevealEmpireFxLayer(root.group)),
     aegisLockFx: anchored(createAegisLockFxLayer(root.group)),
     unsettleFx: anchored(createUnsettleFxLayer(root.group)),
-    afcModuleDeliveryFx: anchored(createAfcModuleDeliveryFxLayer(root.group)),
+    afcModuleDeliveryFx: anchored(createAfcModuleDeliveryFxLayer(root.group, buildingEnvironmentTexture)),
     afcDropFx: anchored(createAfcDropFxLayer(root.group, buildingEnvironmentTexture)),
     townTierUpgradeFx: anchored(createTownTierUpgradeFxLayer(root.group)),
     waystationOpenFx: anchored(createWaystationOpenFxLayer(root.group, buildingEnvironmentTexture)),

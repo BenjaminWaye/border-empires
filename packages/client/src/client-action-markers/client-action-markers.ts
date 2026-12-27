@@ -26,6 +26,7 @@ export type ActionMarker = {
   readonly x: number;
   readonly y: number;
   readonly label: string;
+  /** When it was raised; a time still to come holds it back until then (a module that has not touched down yet). */
   readonly queuedAt: number;
   /** When the marker was first shown; undefined while the notice gate holds it. */
   startedAt: number | undefined;
@@ -36,12 +37,12 @@ export type ShownActionMarker = ActionMarker & { startedAt: number };
 let nextId = 1;
 const markers: ActionMarker[] = [];
 
-/** Puts a marker on tile (x, y). A newer marker on the same tile replaces the old one. */
-export const showActionMarker = (x: number, y: number, label: string, nowMs = Date.now()): void => {
+/** Puts a marker on tile (x, y), `delayMs` from now. A newer marker on the same tile replaces the old one, once it is due. */
+export const showActionMarker = (x: number, y: number, label: string, nowMs = Date.now(), delayMs = 0): void => {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !label.trim()) return;
-  const same = markers.findIndex((marker) => marker.x === x && marker.y === y);
-  if (same >= 0) markers.splice(same, 1);
-  markers.push({ id: nextId++, x, y, label: label.trim(), queuedAt: nowMs, startedAt: undefined });
+  const same = markers.findIndex((marker) => marker.x === x && marker.y === y && marker.queuedAt <= nowMs);
+  if (same >= 0 && delayMs === 0) markers.splice(same, 1);
+  markers.push({ id: nextId++, x, y, label: label.trim(), queuedAt: nowMs + delayMs, startedAt: undefined });
   while (markers.length > ACTION_MARKER_CAP) markers.shift();
 };
 
@@ -70,8 +71,12 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
     const done = marker.startedAt === undefined ? nowMs - marker.queuedAt > ACTION_MARKER_WAIT_MS : nowMs - marker.startedAt >= ACTION_MARKER_MS;
     if (done) markers.splice(i, 1);
   }
-  for (const marker of markers) {
-    if (marker.startedAt === undefined && !held) marker.startedAt = nowMs;
+  for (const marker of [...markers]) {
+    if (marker.startedAt === undefined && !held && nowMs >= marker.queuedAt) {
+      marker.startedAt = nowMs;
+      const replaced = live.findIndex((other) => other.x === marker.x && other.y === marker.y);
+      if (replaced >= 0) markers.splice(markers.indexOf(live.splice(replaced, 1)[0]!), 1);
+    }
     if (marker.startedAt !== undefined) live.push(marker as ShownActionMarker);
   }
   return live;

@@ -26,4 +26,13 @@ describe("2D AFC tooling module", () => {
     expect(ctx.strokeRect).not.toHaveBeenCalled();
     expect(ctx.translate).not.toHaveBeenCalled();
   });
+  it("keeps the gantry off until its module has touched down", () => {
+    const afcTile = { x: 1, y: 1, afc: { ownerId: "me", status: "active" as const, modules: ["trade"] } };
+    const falling = context();
+    drawAfc2D(falling, afcTile, 10, 20, 100, 0, [{ techId: "trade", landsAt: 1_000 }]);
+    expect(falling.translate).not.toHaveBeenCalled();
+    const seated = context();
+    drawAfc2D(seated, afcTile, 10, 20, 100, 1_000, [{ techId: "trade", landsAt: 1_000 }]);
+    expect(seated.translate).toHaveBeenCalledWith(60, 98);
+  });
 });

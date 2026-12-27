@@ -26,6 +26,15 @@ describe("launch tile risk", () => {
     expect(launchTileRiskNote("me", { ...origin, muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } } as Tile, dock, 0.6)).toBe("If beaten back, you lose (556, 302) and your flag there · a fort there prevents it");
   });
 
+  // Playtest: a player lost an Ancillary Depot to a warning that gave only the tile.
+  it("names the town, AFC or building that goes with the tile, as the march sheet does", () => {
+    const on = (extra: object): string => launchTileRiskNote("me", { ...origin, ...extra } as Tile, dock, 0.37);
+    expect(on({ economicStructure: { ownerId: "me", type: "ANCILLARY_DEPOT", status: "active" } })).toBe("If beaten back, you lose Ancillary Depot (556, 302) · a fort there prevents it");
+    expect(on({ town: { name: "Varn" } })).toContain("you lose Varn (556, 302)");
+    expect(on({ afc: { ownerId: "me", status: "active" } })).toContain("you lose your AFC (556, 302)");
+    expect(on({ ownerId: "ally", afc: { ownerId: "ally", status: "active" } })).toContain("your ally loses their AFC (556, 302) and your flag there");
+  });
+
   it("stays quiet for a certain win, a neutral target, or a launch tile a fort holds", () => {
     expect(launchTileRiskNote("me", origin, dock, 1)).toBe("");
     expect(launchTileRiskNote("me", origin, {}, 0.5)).toBe("");

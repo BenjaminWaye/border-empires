@@ -43,7 +43,7 @@ export type RuntimeMapCommandContext = Pick<RuntimeDiplomacySettlementContext, "
   spendObservatoryShot: (tileKey: string, now: number, commandId: string, playerId: string) => void;
   replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string, strikeByPlayerId?: string) => void;
   // Re-checks a victim's frontier connectivity after SKY_DOCK_BOMBARD stripped some of their tiles.
-  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number }) => void;
+  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number; takenById?: string }) => void;
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
   bumpTerrainEpoch: () => void;
   isStructurePowered: (ownerId: string, tileKey: string, structureType: EconomicStructureType) => boolean;
@@ -214,7 +214,7 @@ export function handleSkyDockBombardCommand(context: RuntimeMapCommandContext, c
   // Bombed-out tiles can strand each victim's other frontier tiles; the
   // victim's own deltas above already went out, so any cut-off emits after.
   for (const [victimId, hitKeys] of hitTileKeysByOwner) {
-    context.applyEncirclement(hitKeys, victimId, command.commandId, { bfsCap: 2000 });
+    context.applyEncirclement(hitKeys, victimId, command.commandId, { bfsCap: 2000, takenById: actor.id });
   }
   context.emitPlayerMessage(command, {
     type: "PLAYER_UPDATE",

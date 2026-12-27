@@ -3,7 +3,9 @@
 // hidden until a later flight's toast named the border (Playtest Run 5, d3-1540-explorer):
 // - "Blocked · Rosa's Garden II border": a rival border right past home ends the route before any fog;
 // - "Stop moved · Rosa's Garden II border": a stop was pulled back short of a rival border;
-// - "Stop moved · range limit": a stop was past the leg's range and pulled back to its edge.
+// - "Stop moved · range limit from your nearest AFC": the first stop was past the range of the AFC nearest it. Any active AFC
+//   launches, which nothing else on the plan said;
+// - "Stop moved · range limit": a later stop (or one added to a flying drone) was past its leg's range.
 // The rules themselves are unchanged (packages/shared/src/scout-drone/scout-drone-route.ts).
 import { scoutDroneRouteDeadEnd } from "@border-empires/shared";
 import type { ScoutPlanPreview } from "./client-scout-drone-plan.js";
@@ -29,7 +31,7 @@ export const scoutPlanNote = (preview: ScoutPlanPreview | undefined, tapped: rea
     const want = tapped[i];
     if (!want || (leg.end.x === want.x && leg.end.y === want.y)) continue;
     if (leg.blocked) return `Stop moved · ${borderLabel(leg.blocked.ownerId, nameOf)}`;
-    if (leg.clamped) return "Stop moved · range limit";
+    if (leg.clamped) return i === 0 && preview.fromAfc ? "Stop moved · range limit from your nearest AFC" : "Stop moved · range limit";
   }
   return undefined;
 };

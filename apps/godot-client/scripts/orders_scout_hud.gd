@@ -243,7 +243,7 @@ func _chip(chip: Dictionary) -> Control:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art: TextureRect = OrdersScoutIcons.deposit(String(chip.get("resource", "")), 24) if String(chip["kind"]) == "resource-icon" else null
 	top.add_child(art if art != null else OrdersScoutIcons.node("resource" if String(chip["kind"]) == "resource-icon" else String(chip["kind"]), ink, 24))
-	var count := HudKit.label(("+" if String(chip["kind"]) == "explored" else "") + str(int(chip["count"])), HudKit.mono_bold_font, 18, ink)
+	var count := HudKit.label(("+" if String(chip["kind"]) in ["explored", "coin"] else "") + str(int(chip["count"])), HudKit.mono_bold_font, 18, ink)
 	top.add_child(count)
 	if String(chip["kind"]) == "explored":
 		_count_label = count

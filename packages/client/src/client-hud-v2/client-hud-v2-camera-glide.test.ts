@@ -50,6 +50,19 @@ describe("town close-up zoom glide", () => {
     expect(deps.state.zoom).toBe(TOWN_ZOOM);
   });
 
+  it("stops as soon as the player zooms", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.spyOn(performance, "now").mockReturnValue(1_000);
+    const deps = cameraDeps(22);
+    closeUpOn(deps as never, 10, 10, TOWN_ZOOM);
+    frames.shift()!(1_100);
+    deps.state.zoom = 30; // wheel
+    frames.shift()!(1_200);
+    expect(deps.state.zoom).toBe(30);
+    expect(frames).toHaveLength(0);
+  });
+
   it("keeps glide progress inside [0, 1]", () => {
     expect(glideProgress(800, 1_000)).toBe(0);
     expect(glideProgress(1_000, 1_000)).toBe(0);

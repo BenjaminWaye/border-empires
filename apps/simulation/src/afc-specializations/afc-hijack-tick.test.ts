@@ -22,7 +22,9 @@ const fixture = (target: DomainTileState, locked = false) => {
 describe("Resonance Hijack resolution", () => {
   it("transfers the tower from its original owner when the takeover ends", () => {
     const { tiles, deps, outcomes } = fixture(tower(5, "e", hijack));
-    tickResonanceHijacks(deps, 600_000);
+    const taken: unknown[] = [];
+    tickResonanceHijacks({ ...deps, onLandTaken: (flip) => void taken.push(flip) }, 600_000);
+    expect(taken).toEqual([{ fromOwner: "e", toOwner: "p" }]); // the victim's absence report names the taker
     expect(tiles.get("5,0")).toMatchObject({ ownerId: "p", observatory: { ownerId: "p" } });
     expect(outcomes).toEqual(["succeeded", "succeeded"]); // one each for attacker and victim
   });

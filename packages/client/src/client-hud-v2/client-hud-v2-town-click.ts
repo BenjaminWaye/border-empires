@@ -34,13 +34,13 @@ export const townClick = (deps: HudV2Deps, target: Element, closeScreen: CloseSc
     renderTownScreen(deps);
     return true;
   }
-  // The biota fix's "Build Vivarium" (client-hud-v2-town-biota-fix.ts): open its tab, pick it, and bring its row into view.
-  const biotaBuild = target.closest<HTMLElement>("[data-v2-biota-build]")?.dataset.v2BiotaBuild;
-  if (biotaBuild) {
-    screen.townCategory = buildingActionCategory({ id: biotaBuild as TileActionDef["id"], label: "" });
-    screen.townBuildSelection = biotaBuild;
+  // The biota fix's "Build Vivarium" (client-hud-v2-town-biota-fix.ts) and the goal cards (client-hud-v2-build-goals.ts): open its tab, pick it, and bring its row into view.
+  const namedBuild = target.closest<HTMLElement>("[data-v2-town-build]")?.dataset.v2TownBuild;
+  if (namedBuild) {
+    screen.townCategory = buildingActionCategory({ id: namedBuild as TileActionDef["id"], label: "" });
+    screen.townBuildSelection = namedBuild;
     renderTownScreen(deps);
-    document.querySelector(`[data-v2-build-pick="${biotaBuild}"]`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    document.querySelector(`[data-v2-build-pick="${namedBuild}"]`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
     return true;
   }
   // "Show nearest biota" / "Show biota on the map": to the map with the Resources lens on, centred on the site when there is one.

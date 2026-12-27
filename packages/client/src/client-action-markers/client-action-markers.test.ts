@@ -63,4 +63,19 @@ describe("action markers", () => {
     for (let i = 0; i < 10; i += 1) showQueuePlaceMarker(10 + i, 0, i + 2, 1);
     expect(pendingActionMarkers().map((m) => m.label)).toEqual(["Trade agreed", "Queued #11"]);
   });
+
+  // An AFC module's "docked" marker is raised when it sets off and must not beat it to the ground.
+  it("hold back a marker raised for a later moment", () => {
+    showActionMarker(3, 4, "Masonry docked", 0, 1_000);
+    expect(liveActionMarkers(999, false)).toHaveLength(0);
+    expect(liveActionMarkers(1_000, false)[0]?.startedAt).toBe(1_000);
+  });
+
+  it("a second landing on the tile replaces the first only once it is down itself", () => {
+    showActionMarker(3, 4, "Masonry docked", 0, 1_000);
+    showActionMarker(3, 4, "Trade docked", 500, 1_000);
+    expect(liveActionMarkers(1_000, false).map((m) => m.label)).toEqual(["Masonry docked"]);
+    expect(liveActionMarkers(1_500, false).map((m) => m.label)).toEqual(["Trade docked"]);
+    expect(pendingActionMarkers()).toHaveLength(1);
+  });
 });

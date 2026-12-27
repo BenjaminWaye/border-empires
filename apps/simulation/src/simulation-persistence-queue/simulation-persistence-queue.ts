@@ -1,3 +1,4 @@
+import { isSurveyPaidLanding } from "../scout-drone/scout-drone-survey-bounty.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 
 import type { SimulationCommandStore } from "../command-store/command-store.js";
@@ -130,7 +131,7 @@ const persistCommandStatus = async (
 const PERSISTED_MESSAGE_TYPES: ReadonlySet<string> = new Set(["RESOURCE_SUPPLY_CHANGED", "RESOURCE_SUPPLY_COIN_REFUNDED", "PLAYER_RESPAWNED", "REVEAL_EMPIRE_UPDATE"]);
 
 export const shouldPersistEvent = (event: SimulationEvent): boolean =>
-  event.eventType !== "PLAYER_MESSAGE" || PERSISTED_MESSAGE_TYPES.has(event.messageType);
+  event.eventType !== "PLAYER_MESSAGE" || PERSISTED_MESSAGE_TYPES.has(event.messageType) || isSurveyPaidLanding(event);
 
 export const createSimulationPersistenceQueue = (
   dependencies: SimulationPersistenceQueueDependencies

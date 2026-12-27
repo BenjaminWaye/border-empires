@@ -2,6 +2,7 @@
 // the once-per-session "you're on the 2D map" notice. Split out of
 // client-hud.ts (already over the repo's per-file line cap) — the HUD only
 // hands over its state, DOM slot and re-render callback.
+import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { RENDERER_PROMPT_STORAGE_KEY } from "../client-constants.js";
 import { openReportDialog } from "../client-bug-report/client-bug-report-hud.js";
 import { hasSustainedLowFps } from "../client-fps-monitor/client-fps-monitor.js";
@@ -50,7 +51,7 @@ export const renderRendererPromptOverlay = (deps: RendererPromptOverlayDeps): vo
     dismissed: state.rendererPrompt.dismissed,
     true3DActive: isTrue3DRendererActive(),
     sustainedLowFps:
-      rendererPromptShown || hasSustainedLowFps(RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, performance.now()),
+      rendererPromptShown || (!isAfcModuleLandingPlaying(state.afcModuleLandings) && hasSustainedLowFps(RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, performance.now())),
     connectionInitialized: state.connection === "initialized",
     authSessionReady: state.authSessionReady,
     profileSetupRequired: state.profileSetupRequired,

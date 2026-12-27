@@ -1,3 +1,4 @@
+import { takenByTile, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
 import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
 import { applyWinningTileCapture } from "./runtime-winning-capture.js";
 import { countWonAttack } from "./achievements/achievement-counters.js";
@@ -57,7 +58,7 @@ export type RuntimeLockResolutionContext = {
   relocateSettlementForPlayer: (playerId: string, commandId: string, population: number) => boolean;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
   respawnPlayerOnUnownedLand: (playerId: string, commandId: string) => boolean;
-  respawnIfEliminated: (playerId: string, commandId: string) => void;
+  respawnIfEliminated: (playerId: string, commandId: string, takenBy?: HouseTakenBy) => void;
   ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean;
   applyBreachToNeighbors?: ((capturedTile: DomainTileState, attackerId: string) => DomainTileState[]) | undefined;
   // Activates a dormant waystation (see server-worldgen-waystations.ts / the
@@ -304,10 +305,10 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   // Human defenders still get their update even when attacked by an AI.
   if (attacker && !attacker.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: attacker.id });
   if (originLost && defender && !defender.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: defender.id });
-  if (originLost) context.respawnIfEliminated(lock.playerId, lock.commandId);
+  if (originLost) context.respawnIfEliminated(lock.playerId, lock.commandId, takenByTile(previousOwnerId, lock.originKey));
   if (originLost && originHostId && originHostId !== lock.playerId) {
     if (!context.players.get(originHostId)?.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: originHostId });
-    context.respawnIfEliminated(originHostId, lock.commandId);
+    context.respawnIfEliminated(originHostId, lock.commandId, takenByTile(previousOwnerId, lock.originKey));
   }
   if (attackerWon && previousOwnerId && previousOwnerId !== lock.playerId) {
     if (settlementRelocationPopulation !== undefined) {
@@ -316,7 +317,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
         context.respawnPlayerOnUnownedLand(previousOwnerId, lock.commandId);
       }
     }
-    context.respawnIfEliminated(previousOwnerId, lock.commandId);
+    context.respawnIfEliminated(previousOwnerId, lock.commandId, takenByTile(lock.playerId, lock.targetKey));
     context.ensureGrossIncomeSettlementForPlayer(previousOwnerId, lock.commandId);
     if (!defender?.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: previousOwnerId });
   }

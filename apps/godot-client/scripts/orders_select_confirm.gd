@@ -142,6 +142,12 @@ func removal_target(state: Dictionary) -> Array:
 	return []
 
 
+## The building of ours on the tile, or "": what a lost tile takes with it (MarchStakes).
+func building_name(state: Dictionary) -> String:
+	var target := removal_target(state)
+	return "" if target.is_empty() else String(target[1])
+
+
 ## confirmRemoveStructure. False when nothing of ours stands there.
 func remove(index: int) -> bool:
 	var state := session.tile(index)

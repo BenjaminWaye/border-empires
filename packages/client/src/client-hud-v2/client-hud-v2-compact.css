@@ -122,7 +122,13 @@ body.hud-v2-compact .hud-v2-bubble {
 body.hud-v2-compact .hud-v2-crest { font-size: 22px; }
 body.hud-v2-compact .hud-v2-bubble .tab-icon-img { width: 22px; height: 22px; }
 body.hud-v2-compact .hud-v2-bubble-label { font-size: clamp(10px, 2.8vw, 11px); }
-body.hud-v2-compact .hud-v2-bubble-badge { top: -3px; right: 1px; }
+body.hud-v2-compact .hud-v2-bubble-badge {
+  /* Small and out in the corner: at desktop size a two-digit count covered the tab's icon. */
+  top: -4px; right: -2px; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 3px; font-size: 9px; line-height: 15px;
+}
+body.hud-v2-compact .hud-v2-bubble-badge-info { line-height: 13px; }
+/* Wider than a phone bubble: above the bar, so it hides neither the Diplomacy count nor itself behind Chronicle. */
+body.hud-v2-compact .hud-v2-bubble-badge-note { top: -20px; right: 50%; z-index: 1; }
 
 /* ---- Under the bar: folded tracker left, season pill right; rivals live in Diplomacy ---- */
 body.hud-v2-compact .hud-v2-right { top: var(--v2c-top); right: calc(var(--v2c-safe-right) + var(--v2c-gutter)); max-width: 44vw; gap: 0; }
