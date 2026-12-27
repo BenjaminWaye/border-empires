@@ -163,6 +163,6 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 @media(prefers-reduced-motion:reduce){.flourish{animation-duration:.01s;animation-delay:1.2s;animation-fill-mode:forwards}}
 .renown{display:grid;gap:4px}.renown .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .planet{width:100%;display:block;border-radius:10px;border:1px solid #ffffff2e}
-.act.sure{border-color:#ff9a7a;background:#5a2418}
+.act.armed{border-color:#ff9a7a;background:#5a2418}
 .brushes{display:flex;flex-wrap:wrap;gap:6px}.brushes button{padding:8px 12px}
 .brushes button[aria-pressed="true"]{background:var(--ice);color:#12262f}

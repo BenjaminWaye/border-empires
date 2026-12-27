@@ -89,8 +89,9 @@ export const legacyPanel = (game: Game, order: (action: Action) => void, close: 
       const mine = me ? legacyFull(game, me, legacy) : 0;
       const stronger = game.houses.filter((house) => house.id > 0 && legacyFull(game, house, legacy) > mine).sort((a, b) => legacyFull(game, b, legacy) - legacyFull(game, a, legacy)).map((house) => `${house.name.replace("House ", "")} ${legacyFull(game, house, legacy)}`);
       const chosen = me?.legacy === legacy.id;
-      const card = h("button", { class: "act legacy", pressed: chosen, onclick: () => order({ type: "legacy", legacy: legacy.id }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, stronger.length ? `${Math.floor(mine / 2)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
-      return early ? twice(card, () => order({ type: "legacy", legacy: legacy.id })) : card;
+      const choose = () => order({ type: "legacy", legacy: legacy.id });
+      const card = h("button", { class: "act legacy", pressed: chosen, ...(early ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, stronger.length ? `${Math.floor(mine / 2)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
+      return early ? twice(card, choose) : card;
     })));
 };
 

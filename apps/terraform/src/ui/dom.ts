@@ -64,6 +64,6 @@ export const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElem
   const name = button.querySelector("h3");
   const asks = name?.textContent ?? "";
   let sure = false;
-  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("sure"); if (name) name.textContent = `${asks}: press again to do it`; };
+  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("armed"); if (name) name.textContent = `${asks}: press again to do it`; };
   return button;
 };
