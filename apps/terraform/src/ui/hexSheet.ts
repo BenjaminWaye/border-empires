@@ -1,3 +1,4 @@
+import { atRisk } from "../rules/risk.js";
 import { growCoins } from "../rules/works.js";
 import { canBeRaided, raidLoss } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
@@ -35,6 +36,8 @@ const factsOf = (game: Game, index: number): string[] => {
   if (!hex) return [];
   const facts: string[] = [];
   const pours = poursUntilFlood(game, index);
+  const risk = hex.owner === 0 ? atRisk(game).find((one) => one.hex === index) : undefined;
+  if (risk) facts.push(`At risk: ${risk.rival.name} has half surrounded this and could take it over tonight for ${RULES.takeover.coins} coins. They hold ${risk.rival.resources.coins}. Upgrading it, or a watch on your land, stops them.`);
   if (hex.walled) facts.push("A levee keeps the sea out.");
   if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.owner >= 0 && !hex.piece) { const nights = nightsLeft(game, index); facts.push(nights <= 1 ? `${hex.owner === 0 ? "Your claim" : "This claim"} ends tonight unless something is built here.` : `The claim ends in ${nights} nights unless something is built here.`); }

@@ -293,9 +293,9 @@ export const isGreat = (id: string): boolean => GREATS.some((great) => great.id 
 
 /** One each, in the later days, on a site of the House's choosing. What touches it is what it scores. */
 export const WONDERS: readonly Project[] = [
-  { id: "world-tree", name: "World tree", kind: "building", look: "worldtree", coins: 24, text: "2 points for each forest of yours touching it." },
-  { id: "meeting-arch", name: "Meeting arch", kind: "building", look: "arch", coins: 24, text: "3 points for each of these touching it: a forest, a city, a building, the sea." },
-  { id: "sea-crown", name: "Sea crown", kind: "building", look: "seacrown", coins: 24, text: "2 points for each sea hex touching it." }
+  { id: "world-tree", name: "World tree", kind: "building", look: "worldtree", coins: 32, text: "2 points for each forest of yours touching it." },
+  { id: "meeting-arch", name: "Meeting arch", kind: "building", look: "arch", coins: 32, text: "3 points for each of these touching it: a forest, a city, a building, the sea." },
+  { id: "sea-crown", name: "Sea crown", kind: "building", look: "seacrown", coins: 32, text: "2 points for each sea hex touching it." }
 ];
 export const isWonder = (id: string): boolean => WONDERS.some((wonder) => wonder.id === id);
 

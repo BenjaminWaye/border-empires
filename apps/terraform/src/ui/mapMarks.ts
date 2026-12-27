@@ -62,7 +62,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   if (day && !placing) list.push(...growths(game, shown));
   const plot = day ? plotsTonight(game).find(({ hex }, i) => hex !== undefined && (i === 0 || !game.kind.ruthless)) : undefined;
   if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
-  if (day && !placing) for (const { hex } of atRisk(game)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
+  if (day && !placing) for (const { hex } of atRisk(game)) if (hex !== plot?.hex) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;
   if (plan && shown[plan.hex]?.owner === -1 && !game.pending.sealed.some(({ house, hex }) => house === 0 && hex === plan.hex)) list.push({ hex: plan.hex, label: `${game.houses[plan.house]?.name.replace("House ", "")} wants this`, color: traitOf(game.houses[plan.house]?.traitId ?? "verdant").color, lift: 1.4 });
   if (day && !placing) list.push(...ghosts(game));
