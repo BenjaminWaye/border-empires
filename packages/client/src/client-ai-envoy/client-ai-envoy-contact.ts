@@ -87,7 +87,15 @@ export const noteRivalTileSeen = (
   allies: readonly string[] = [],
   options: { initial?: boolean } = {}
 ): void => {
-  if (!tile || !shouldAsk(tile.ownerId, me, allies)) return;
+  if (!tile) return;
+  // It saw us first and now we see it too: the card can say where, and on the first map load it was already met.
+  const saidSeen = waiting.find((entry) => entry.ownerId === tile.ownerId && !entry.at);
+  if (saidSeen) {
+    saidSeen.at = { x: tile.x, y: tile.y };
+    if (options.initial && phase === "map") seedIds.push(saidSeen.ownerId);
+    return;
+  }
+  if (!shouldAsk(tile.ownerId, me, allies)) return;
   asked.add(tile.ownerId);
   if (options.initial && phase === "map") seedIds.push(tile.ownerId);
   waiting.push({ ownerId: tile.ownerId, at: { x: tile.x, y: tile.y } });

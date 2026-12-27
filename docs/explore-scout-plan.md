@@ -166,6 +166,11 @@ verb in their first minutes.
 
 ### 6.4 AI
 
+**Built 2026-12-27:** each AI House flies one drone per turn, at its own
+manpower refill, through the ordinary `EXPLORE` with its own charges
+(`apps/simulation/src/scout-drone/ai-scout-flights.ts`). It does not yet
+replace reveal-only Expand To:
+
 AI empires should use Explore in place of any Expand To they make only to
 reveal land (see `apps/simulation/src/ai/direct-frontier-planner.ts`). This is
 wanted but not required for launch (`docs/core-loop.md` §1.1). Read
@@ -293,7 +298,7 @@ What shipped, and where it differs from the sections above:
   (`client-map-3d-scout-drone/`, `client-map-render-2d-scout-drone/`) and the
   report and rival alert reach the feed and the Activity dashboard. Storybook:
   `packages/storybook/src/map/overlays/ScoutDrone*.stories.ts`.
-- **Not built yet**: AI empires don't launch drones (§6.4), there is no
+- **Not built yet**: AI empires don't use Explore in place of Expand To (§6.4), there is no
   queueing (§9), and allied vision sharing of the drone was not added. The
   client doesn't check for an AFC before offering Explore; the server answers
   `SCOUT_NO_AFC`. The old unexplored-tile March To pick-origin code

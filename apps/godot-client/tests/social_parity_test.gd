@@ -24,6 +24,22 @@ static func run(check: Callable) -> void:
 	_lapsed(check)
 	_letters(check)
 	_gift_oath(check)
+	_seen_first(check)
+
+
+## A House that sees us first (client-ai-envoy.test.ts): asked about once, with no tile.
+static func _seen_first(check: Callable) -> void:
+	var envoy := SocialEnvoy.new()
+	var social := SocialState.new()
+	social.session = LiveSession.new()
+	social.session.self_id = "me"
+	envoy.state = social
+	envoy._on_raw("HOUSES_SAW_YOU", {"houseIds": ["ai-1", "me", "barbarian-1", "ai-1"]})
+	check.call(envoy._queue == ["ai-1"] and not envoy.seen_owners.has("ai-1"), "a House that saw us first is asked about once, with no place (%s)" % [envoy._queue])
+	envoy.free()
+	social.session.free()
+	if social is Node:
+		social.free()
 
 
 static func _fealty(check: Callable) -> void:

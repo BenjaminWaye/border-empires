@@ -57,6 +57,15 @@ const setup = (overrides: Partial<AiEnvoyServiceDeps> = {}) => {
 };
 
 describe("AI envoy service", () => {
+  it("answers for a House that saw the player first with no place and no look at its border", async () => {
+    const { service, sent, commands, counters } = setup();
+    for (const targetPlayerId of ["ai-3", "human-2"]) await service.handle({ type: "AI_ENVOY_REQUEST", targetPlayerId }, "human-1", socket);
+    expect(sent.map((card) => card.kind)).toEqual(["AI", "HOUSE"]);
+    for (const card of sent) expect(card).not.toHaveProperty("anchor");
+    expect(commands).toEqual([]);
+    expect(counters.snapshot()).toMatchObject({ saw_you_first: 2, shown: 1, shown_house: 1 });
+  });
+
   it("sends one envoy per AI House per player per Sector Contest, and records it on the profile", async () => {
     const { sent, commands, profiles, counters, request, setSeason } = setup();
     await request("ai-3");

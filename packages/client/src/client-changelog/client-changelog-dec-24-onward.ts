@@ -66,5 +66,15 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Tapping any part of a relic's ruin opens the relic.",
       "The build slider and the automatic garrison question fit a phone screen."
     ]
+  },
+  {
+    createdAt: 1798405933308,
+    introducedIn: "2026.12.27",
+    title: "Other Houses can find you first",
+    why: "You could play for days without another House ever speaking to you, because first contact only came when you found them.",
+    changes: [
+      "A House that sees your land first now sends you its first-contact card. It says who they are, not where.",
+      "AI Houses fly scout drones, with the same charges, range and rewards as yours."
+    ]
   }
 ];

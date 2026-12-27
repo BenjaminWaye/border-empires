@@ -10,7 +10,7 @@ import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import { AI_ENVOY_REPLY_TIMEOUT_MS, noteInitialMapLoaded, noteRivalTileSeen, resetAiEnvoyContactForTests, setAiEnvoyRequestSender, type AiEnvoyClientPayload } from "./client-ai-envoy-contact.js";
 import { installAiEnvoy, receiveAiEnvoyMessage } from "./client-ai-envoy.js";
-import type { ClientState } from "../client-state/client-state.js";
+import { createInitialState } from "../client-state/client-state.js";
 
 const envoy = (overrides: Partial<AiEnvoyAiPayload> = {}): AiEnvoyAiPayload => ({
   type: "AI_ENVOY",
@@ -81,6 +81,9 @@ describe("envoy proposal", () => {
 describe("first-contact sightings", () => {
   afterEach(() => {
     resetAiEnvoyContactForTests();
+    resetAiEnvoyCardsForTests();
+    resetFullscreenCardQueueForTests();
+    document.body.innerHTML = "";
     vi.useRealTimers();
   });
   const label = (payload: AiEnvoyClientPayload): string =>
@@ -121,6 +124,30 @@ describe("first-contact sightings", () => {
     receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "ai-1" });
     receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "human-2" });
     expect(sent).toEqual(["seed:ai-1,human-2", "ai-1", "human-2", "ai-9"]);
+  });
+
+  // Owner decision 2026-12-27: a House that sees you first sends its envoy too.
+  it("asks about a House that saw you first after the seed, with no tile", () => {
+    const sent: AiEnvoyClientPayload[] = [];
+    const state = createInitialState();
+    state.me = "me";
+    state.allies = ["friend"];
+    state.bridgeDebugSeasonId = "s1";
+    installAiEnvoy({ state, sendGameMessage: () => true, renderHud: () => undefined });
+    setAiEnvoyRequestSender((payload) => { sent.push(payload); return true; });
+    receiveAiEnvoyMessage({ type: "HOUSES_SAW_YOU", houseIds: ["ai-1", "friend", "me", "ai-2"] });
+    noteRivalTileSeen({ ownerId: "ai-2", x: 7, y: 8 }, "me", [], { initial: true });
+    noteInitialMapLoaded();
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_SEED_DONE" });
+    receiveAiEnvoyMessage({ type: "AI_ENVOY_NONE", targetPlayerId: "ai-1" });
+    expect(sent).toEqual([
+      { type: "AI_ENVOY_SEED", targetPlayerIds: ["ai-2"] },
+      { type: "AI_ENVOY_REQUEST", targetPlayerId: "ai-1" },
+      { type: "AI_ENVOY_REQUEST", targetPlayerId: "ai-2", x: 7, y: 8 }
+    ]);
+    // Its card makes it a House you have met, so Diplomacy lists it.
+    receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "ai-1", houseName: "N", title: "Head of House N" });
+    expect(state.metPlayerIds.has("ai-1")).toBe(true);
   });
 
   it("waits for the socket, and moves on when a reply never comes", () => {
@@ -243,12 +270,21 @@ describe("envoy card", () => {
 
   it("Write to them opens that House's deal in Diplomacy on its Messages tab", () => {
     const renderHud = vi.fn();
-    const state = { gold: 0, playerColors: new Map(), playerCosmetics: new Map(), requestedDiplomacyTargetId: undefined } as unknown as ClientState;
+    const state = createInitialState();
     installAiEnvoy({ state, sendGameMessage: () => true, renderHud });
     receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "Nauticus", title: "Head of House Nauticus", anchor: { x: 3, y: 4 } });
     press("[data-ae-write]");
     expect(state.requestedDiplomacyTargetId).toBe("h-2");
     expect(renderHud).toHaveBeenCalled();
+  });
+
+  it("a House that saw you first says who it is, and offers no place on the map", () => {
+    setAiEnvoyCardDeps(cardDeps());
+    const { anchor: _anchor, ...unplaced } = envoy();
+    receiveAiEnvoyMessage({ ...unplaced });
+    expect(card()?.textContent).toContain("House Coppergate");
+    expect(card()?.querySelector("[data-ae-accept]")).not.toBeNull();
+    expect(card()?.querySelector("[data-ae-map]")).toBeNull();
   });
 
   it("ignores a malformed envoy", () => {

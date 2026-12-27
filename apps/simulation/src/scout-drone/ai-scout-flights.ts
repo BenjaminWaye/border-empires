@@ -1,5 +1,5 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { SCOUT_DRONE_MAX_CHARGES, SCOUT_DRONE_MAX_LEG_TILES, liveScoutChargeSpends, nextManpowerRefillAtMs } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, SCOUT_DRONE_MAX_CHARGES, SCOUT_DRONE_MAX_LEG_TILES, aiEnvoyHash, liveScoutChargeSpends, nextManpowerRefillAtMs } from "@border-empires/shared";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 // AI Houses fly scout drones too (owner decision 2026-12-27, with first contact from a House that sees you first:
@@ -93,7 +93,7 @@ export const createAiScoutFlights = (deps: AiScoutFlightsDeps): { tick: (nowMs: 
     if (!afc) return "no_afc";
     const charges = SCOUT_DRONE_MAX_CHARGES - liveScoutChargeSpends(player.scoutChargeSpends ?? [], nowMs).length;
     if (charges <= 0) return "no_charges";
-    const turn = Math.floor(nextManpowerRefillAtMs(player.id, nowMs) / 60_000);
+    const turn = aiEnvoyHash(player.id) + Math.floor(nowMs / MANPOWER_REFILL_WINDOW_MS);
     const routes = aiScoutRoutes(player.id, afc, turn, deps, Math.min(AI_SCOUT_STOPS, charges)).slice(0, MAX_TRIES);
     for (const [index, stops] of routes.entries()) {
       deps.explore({
