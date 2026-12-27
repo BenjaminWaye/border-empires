@@ -466,6 +466,7 @@ export const planAutomationCommand = <TTile extends AutomationPlannerTile>(
   recordPhaseTiming("summarize_frontier", summarizeStartedAt);
   const result = runUtilityPolicy({
     context,
+    tilesByKey: input.tilesByKey,
     strategic,
     canAttack,
     canExpand,

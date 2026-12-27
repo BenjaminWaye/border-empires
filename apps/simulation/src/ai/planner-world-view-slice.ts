@@ -54,7 +54,7 @@ export const toPlannerTileView = (tile: DomainTileState): PlannerTileView => ({
   ...(tile.observatory ? { observatory: { ownerId: tile.observatory.ownerId, status: tile.observatory.status,
     ...(tile.observatory.cooldownUntil !== undefined ? { cooldownUntil: tile.observatory.cooldownUntil } : {}),
     ...(tile.observatory.siphon ? { siphon: { targetX: tile.observatory.siphon.targetX, targetY: tile.observatory.siphon.targetY } } : {}) } } : {}),
-  ...(tile.muster ? { muster: { ownerId: tile.muster.ownerId, amount: tile.muster.amount } } : {}),
+  ...(tile.muster ? { muster: { ownerId: tile.muster.ownerId, amount: tile.muster.amount, mode: tile.muster.mode } } : {}),
   ...(tile.sabotage ? { sabotage: { ownerId: tile.sabotage.ownerId, endsAt: tile.sabotage.endsAt } } : {}),
   ...(tile.siegeBattery ? { siegeBattery: { ownerId: tile.siegeBattery.ownerId, status: tile.siegeBattery.status, ...(tile.siegeBattery.variant ? { variant: tile.siegeBattery.variant } : {}) } } : {}),
   ...(tile.economicStructure

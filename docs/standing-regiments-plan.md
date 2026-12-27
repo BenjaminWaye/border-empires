@@ -135,7 +135,11 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   strength go, and a home behind the border trains for such a flag too
   (`ai-regiment-send-planner.ts`; counter
   `sim_ai_regiment_send_total`). Losses are shared between the regiments and
-  the flag's pool manpower (`flagRegimentsAfterSpend`).
+  the flag's pool manpower (`flagRegimentsAfterSpend`). Owner 2026-12-27: its
+  flags stand up to 3 tiles behind the border, on garrisoned land first
+  (`ai-flag-site.ts`; counter `sim_ai_flag_site_total`), so an attack that is
+  beaten back costs the tile it launched from, not the flag. That rule itself
+  stays: a failed attack must cost something, for humans and AI alike.
 - **AI attacks on guarded land** (2026-12-27 playtest: an AI House threw 60
   manpower at land one regiment guarded, at 0% odds, over and over). An AI
   House now weighs the battle itself (`ai-attack-odds-runtime.ts`) and, where a

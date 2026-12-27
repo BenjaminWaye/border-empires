@@ -33,13 +33,16 @@ import { primaryWaitReason, vetoReasonsFor, type WaitContext } from "./wait-reas
 import type { DecisionCooldownMap } from "../ai-rejection-cooldown.js";
 import { victoryFocusWeightOf, type VictoryFocusTargets } from "../ai-victory-focus.js";
 import { ownFlagInMusterRange } from "../ai-attack-muster-funding.js";
-import { EXPAND_MANPOWER_COST, MUSTER_MAX_TILES } from "@border-empires/shared";
+import { aiFlagServesFront, chooseAiFlagSite, type FlagSiteTile } from "../ai-flag-site.js";
+import { EXPAND_MANPOWER_COST, MUSTER_MAX_TILES, regimentsEnabled } from "@border-empires/shared";
 
 // ── State type ───────────────────────────────────────────────────────────────
 
 export type UtilityDispatchState<TTile extends AutomationPlannerTile> = {
   // context already carries frontierAnalysis, needsFood, needsEconomy
   context: AutomationPlannerDecisionContext<TTile>;
+  /** The planner's tile view, for siting a flag (ai-flag-site.ts). */
+  tilesByKey: ReadonlyMap<string, TTile>;
   strategic: AutomationStrategicSnapshot;
   canAttack: boolean;
   canExpand: boolean;
@@ -115,6 +118,13 @@ const unfundedInsurgentAttack = <TTile extends AutomationPlannerTile>(
   if (sel === undefined || targetStalemated(sel, state) || state.attackMusterFunded?.(sel) !== false) return undefined;
   if ((state.strategic.musterTileKeys?.size ?? 0) >= MUSTER_MAX_TILES - 1) return undefined;
   return ownFlagInMusterRange(sel.from, state.strategic.musterTileKeys) ? undefined : sel;
+};
+
+/** A flag of this House already fights from here: on the launch tile, or with regiments on (flags stand behind the border) a few steps from it. */
+const launchTileFlagged = <TTile extends AutomationPlannerTile>(from: FlagSiteTile, state: UtilityDispatchState<TTile>): boolean => {
+  const flagKeys = state.strategic.musterTileKeys;
+  if (flagKeys?.has(tileKeyOf(from.x, from.y))) return true;
+  return regimentsEnabled() && aiFlagServesFront({ playerId: state.context.playerId, from, tiles: state.tilesByKey, flagKeys });
 };
 
 /** The EXPAND executeClass sends, in the waterfall's priority order (shared with expandSurcharge so the score prices that exact claim). */
@@ -255,7 +265,7 @@ const executeClass = <TTile extends AutomationPlannerTile>(
       // makes. HOLD, so the flag never auto-fires on a rival House the
       // planner did not choose to fight.
       const enemyFront = fa.enemyAttack && fa.frontierEnemyPlayerTargetCount > 0 && worthFighting(fa.enemyAttack, state) ? fa.enemyAttack : undefined;
-      const enemyFrontFlagged = enemyFront !== undefined && strategic.musterTileKeys?.has(tileKeyOf(enemyFront.from.x, enemyFront.from.y));
+      const enemyFrontFlagged = enemyFront !== undefined && launchTileFlagged(enemyFront.from, state);
       const insurgent = enemyFront === undefined || enemyFrontFlagged ? unfundedInsurgentAttack(state) : undefined;
       const target = insurgent ?? enemyFront;
       if (target && strategic.musterReady) {
@@ -269,12 +279,12 @@ const executeClass = <TTile extends AutomationPlannerTile>(
         // for the separate fix to the QUEUED-forever bug this caused). The
         // existing flag keeps accumulating/auto-firing on its own either way,
         // so skipping the reissue changes nothing about combat behavior.
-        if (strategic.musterTileKeys?.has(tileKeyOf(target.from.x, target.from.y))) return undefined;
-        return buildPlannerCommand(context, "SET_MUSTER", {
-          x: target.from.x,
-          y: target.from.y,
-          mode: target === insurgent ? "HOLD" : "ADVANCE"
-        });
+        if (target === insurgent ? strategic.musterTileKeys?.has(tileKeyOf(target.from.x, target.from.y)) : enemyFrontFlagged) return undefined;
+        const mode = target === insurgent ? "HOLD" : "ADVANCE";
+        if (!regimentsEnabled()) return buildPlannerCommand(context, "SET_MUSTER", { x: target.from.x, y: target.from.y, mode });
+        const { x, y, site } = chooseAiFlagSite({ playerId: context.playerId, from: target.from, tiles: state.tilesByKey, flagKeys: strategic.musterTileKeys });
+        const result = buildPlannerCommand(context, "SET_MUSTER", { x, y, mode });
+        return { ...result, diagnostic: { ...result.diagnostic, flagSite: site } };
       }
       return undefined;
     }

@@ -63,6 +63,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A lost flag says how many regiments fell with it. Whoever takes it gains only the manpower that was in no regiment",
     "A regiment away on a flag or marching when its home falls walks to your nearest town with room instead of being lost",
     "AI Houses send regiments to their flags to attack you, and always keep one at home",
+    "AI Houses raise their flags a few tiles behind the border, so one failed attack no longer costs them the flag and its regiments",
     "Train a regiment from any of a town's support tiles, not only the town's own tile",
     "A fort on frontier land trains no regiments until you garrison it, so a flag's order no longer goes to one about to fall",
     "The Fortify list says how many regiments each fort holds",
