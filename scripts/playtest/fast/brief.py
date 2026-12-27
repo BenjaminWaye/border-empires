@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
 """The fast playtest's persona briefs and per-persona browser storage (docs/playtest-fast.md).
 
-usage:
-  brief.py brief <run> <day> <persona> <lane> [--final]   -> the persona agent's prompt
-  brief.py restore-js <run> <persona>                     -> run in the lane's tab before the session
-  brief.py save-js                                        -> run in it after; pipe the result into:
-  brief.py save <run> <persona>
-Two lanes (a, b) can play at once: localhost and 127.0.0.1 keep separate browser storage.
+usage: brief.py <run> <day> <persona> [--final]     -> the persona agent's prompt
+Each persona has its own port, so its browser storage is its own and several can play at once.
 """
-import json, sys
+import argparse, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3] / "docs" / "playtest"
-HOSTS = {"a": "http://localhost:5193", "b": "http://127.0.0.1:5193"}
-PERSONAS = {  # profile, map, minutes on day 1 and after, why they open it on a normal day
-    "warlord": ("01-after-work-warlord", "3d", 15, 12, "Evening, after work."),
-    "predator": ("07-predator", "3d", 15, 12, "Evening. You want a fight."),
-    "oldphone": ("10-old-phone", "2d", 12, 10, "On the bus home."),
-    "explorer": ("13-explorer", "3d", 15, 12, "Evening on the sofa."),
-    "grandparent": ("15-casual-grandparent", "3d", 12, 10, "A quiet half hour after dinner."),
-    "techtree": ("16-tech-tree-nerd", "3d", 15, 12, "Evening, with time to play properly."),
+PERSONAS = {  # port, profile, map, minutes on day 1 and after, why they open it on a normal day
+    "warlord": (5194, "01-after-work-warlord", "3d", 15, 12, "Evening, after work."),
+    "predator": (5195, "07-predator", "3d", 15, 12, "Evening. You want a fight."),
+    "oldphone": (5196, "10-old-phone", "2d", 12, 10, "On the bus home."),
+    "explorer": (5197, "13-explorer", "3d", 15, 12, "Evening on the sofa."),
+    "grandparent": (5198, "15-casual-grandparent", "3d", 12, 10, "A quiet half hour after dinner."),
+    "techtree": (5199, "16-tech-tree-nerd", "3d", 15, 12, "Evening, with time to play properly."),
 }
-STORED = r"(:anonymous$|^border-empires-renderer-prompt-v1$|^border-empires-client-changelog-seen-v2$)"
 
 
 def folder(run, persona):
@@ -30,10 +24,10 @@ def folder(run, persona):
     return path
 
 
-def brief(run, day, persona, lane, final):
-    profile, renderer, first_min, later_min, why = PERSONAS[persona]
+def brief(run, day, persona, final):
+    port, profile, renderer, first_min, later_min, why = PERSONAS[persona]
     diary = folder(run, persona) / "diary.md"
-    url = f"{HOSTS[lane]}/?devPlayerId=pt-{persona}&renderer={renderer}"
+    url = f"http://localhost:{port}/?devPlayerId=pt-{persona}&renderer={renderer}"
     first = day == 1
     situation = "You just installed the game." if first else f"{why} It is the day after your last session: a full day has passed in the game."
     last = "\n\nThis is your LAST session: after the diary entry, also add the 'Final verdict' section from rubric.md." if final else ""
@@ -50,22 +44,10 @@ Obey your profile's behaviour rules (text skimming, interruptions, quit triggers
 When done, APPEND to `{diary}` (create it with a `# <your name> — diary` heading) one section from the rubric's diary template. Return 3 lines: mood score, the best moment, the single biggest friction (with where on screen)."""
 
 
-def storage(run, persona):
-    return folder(run, persona) / "client-storage.json"
-
-
-cmd, args = sys.argv[1], sys.argv[2:]
-if cmd == "brief":
-    print(brief(args[0], int(args[1]), args[2], args[3], "--final" in args))
-elif cmd == "restore-js":
-    snap = storage(args[0], args[1])
-    data = json.loads(snap.read_text()) if snap.exists() else {}
-    print("(()=>{const re=new RegExp(" + json.dumps(STORED) + ");Object.keys(localStorage).filter(k=>re.test(k)).forEach(k=>localStorage.removeItem(k));"
-          "for(const [k,v] of Object.entries(" + json.dumps(data) + "))localStorage.setItem(k,v);localStorage.setItem('be-ambient-audio-muted','1');return 'ready';})()")
-elif cmd == "save-js":
-    print("JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>new RegExp(" + json.dumps(STORED) + ").test(k)).map(k=>[k,localStorage.getItem(k)])))")
-elif cmd == "save":
-    data = json.loads(sys.stdin.read().strip())
-    data = json.loads(data) if isinstance(data, str) else data
-    storage(args[0], args[1]).write_text(json.dumps(data, indent=1))
-    print("saved", len(data), "keys")
+parser = argparse.ArgumentParser()
+parser.add_argument("run", type=re.compile(r"[a-z0-9-]+").fullmatch)
+parser.add_argument("day", type=int)
+parser.add_argument("persona", choices=PERSONAS)
+parser.add_argument("--final", action="store_true")
+args = parser.parse_args()
+print(brief(args.run.group(), args.day, args.persona, args.final))

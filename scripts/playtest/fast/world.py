@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """How the fast playtest's Houses stand, and what the AI Houses spent, from the local simulation. usage: world.py"""
 import json, sqlite3, urllib.request
-from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -16,5 +15,3 @@ summary = db.execute("select summary_json from world_status_current").fetchone()
 houses = json.loads(summary[0])["leaderboard"]["overall"] if summary else []
 for house in houses[:26]:
     print(f"{house['id']:<16}{house['tiles']:>5} tiles {house['incomePerMinute'] * 1440:>7.0f} coin/day {house['techs']:>3} manifests {house['manpowerCap']:>6} manpower cap")
-print("AI turns ended:", dict(Counter(player for (player,) in db.execute(
-    "select json_extract(event_payload,'$.playerId') from world_events where event_type='AI_TURN_ENDED'"))) or "see the server log")

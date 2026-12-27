@@ -15,15 +15,15 @@ const run = async (body) => {
   return JSON.parse(stdout);
 };
 
-test("a jump moves the clock, fires game-length timers and leaves cancelled and later ones alone", async () => {
+test("a jump moves the clock, fires game-length timers in order and leaves cancelled and later ones alone", async () => {
   const out = await run(`const start = Date.now(); const fired = [];
-    setTimeout(() => fired.push("build"), 3_600_000); setTimeout(() => fired.push("later"), 3 * DAY).unref();
-    clearTimeout(setTimeout(() => fired.push("cancelled"), 3_600_000)); jump(DAY);
+    setTimeout(() => fired.push("second"), 7_200_000); setTimeout(() => fired.push("first"), 3_600_000); setTimeout(() => fired.push("later"), 3 * DAY).unref();
+    clearTimeout(setTimeout(() => fired.push("cancelled"), 3_600_000)); clearTimeout(+setTimeout(() => fired.push("cancelled by id"), 3_600_000)); jump(DAY);
     setTimeout(() => console.log(JSON.stringify({ moved: Date.now() - start, made: new Date().getTime() - start, parsed: new Date(5).getTime(), fired })), 1_500);`);
   assert.ok(out.moved >= 86_400_000 && out.moved < 86_410_000);
   assert.ok(out.made >= 86_400_000);
   assert.equal(out.parsed, 5);
-  assert.deepEqual(out.fired, ["build"]);
+  assert.deepEqual(out.fired, ["first", "second"]);
 });
 
 test("worker threads jump too, even with their own execArgv, and the clock never goes back", async () => {

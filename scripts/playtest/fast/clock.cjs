@@ -33,6 +33,7 @@ if (file) {
       return now();
     }
   }
+  Object.defineProperty(PlaytestDate, Symbol.hasInstance, { value: (value) => value instanceof RealDate }); // dates made by Node itself
   globalThis.Date = PlaytestDate;
 
   const pending = new Set();
@@ -60,8 +61,8 @@ if (file) {
     };
     return handle;
   }, realSetTimeout);
-  globalThis.clearTimeout = (handle) => {
-    const entry = handle?.playtestEntry;
+  globalThis.clearTimeout = globalThis.clearInterval = (handle) => {
+    const entry = handle?.playtestEntry ?? [...pending].find((candidate) => candidate.timer === handle || Number(candidate.timer) === handle);
     if (!entry) return realClearTimeout(handle);
     pending.delete(entry);
     realClearTimeout(entry.timer);
@@ -70,7 +71,7 @@ if (file) {
     const next = readOffset(offset);
     if (next === offset) return;
     offset = next;
-    for (const entry of [...pending]) {
+    for (const entry of [...pending].sort((left, right) => left.dueAt - right.dueAt)) {
       realClearTimeout(entry.timer);
       arm(entry);
     }
