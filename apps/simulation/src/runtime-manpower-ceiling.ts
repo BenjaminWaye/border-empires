@@ -21,6 +21,20 @@ export const creditManpower = (player: OverflowHolder & Pick<DomainPlayer, "manp
   player.manpower = Math.min(manpowerCeiling(player, cap), player.manpower + amount);
 };
 
+/** The part of `amount` a hold takes from above the cap: what a refund has to be allowed to put back there. */
+export const overflowPartOfHold = (player: Pick<DomainPlayer, "manpower">, amount: number, cap: number): number =>
+  Math.max(0, Math.min(amount, player.manpower - cap));
+
+/**
+ * Gives a held amount back. The overflow allowance shrinks to what the player holds while an order waits, so
+ * the part taken from above the cap (`heldOverflow`) reopens it first; without that, a refused or cancelled
+ * order cost a player above their cap its whole hold.
+ */
+export const refundHeldManpower = (player: OverflowHolder & Pick<DomainPlayer, "manpower">, amount: number, heldOverflow: number, cap: number): void => {
+  if (heldOverflow > 0) player.waystationManpowerOverflow = Math.max(0, player.waystationManpowerOverflow ?? 0) + heldOverflow;
+  creditManpower(player, amount, cap);
+};
+
 /**
  * Shrinks the overflow allowance to what the player still holds above the cap,
  * so spent overflow can't be regained later (by regen or a refund). Called

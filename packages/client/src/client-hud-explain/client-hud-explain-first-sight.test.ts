@@ -67,6 +67,33 @@ describe("explain on first sight", () => {
     expect(tick()).toBe("afc");
   });
 
+  // Fast playtest 2026-12-27: tips sat on the drone's Go button and on what a Waystation gave.
+  it.each(['<button id="go">Go</button>', '<div class="waystation-toast" id="go">+1,000 manpower</div>'])("waits while both sides would cover %s", (html) => {
+    document.body.innerHTML = `<span id="word"${hudExplainAttr("dev")}>Dev 0/3</span>${html}`;
+    let clear = false;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const box = this.id === "go" && clear ? { ...BOX, top: 600, bottom: 640 } : BOX;
+      return { ...box, toJSON: () => box } as DOMRect;
+    });
+    expect(tick()).toBeUndefined();
+    expect(callout()).toBeNull();
+    expect(hudExplainSeen("dev")).toBe(false);
+    clear = true;
+    advance(500);
+    expect(tick()).toBe("dev");
+  });
+
+  it("never counts a line as shown when the only clear side is off the screen", () => {
+    document.body.innerHTML = `<span id="word"${hudExplainAttr("dev")}>Dev 0/3</span>`;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const box = this.id === "word" ? BOX : { ...BOX, top: window.innerHeight + 4, bottom: window.innerHeight + 40 };
+      return { ...box, toJSON: () => box } as DOMRect;
+    });
+    expect(tick()).toBeUndefined();
+    expect(callout()).toBeNull();
+    expect(hudExplainSeen("dev")).toBe(false);
+  });
+
   it("dismisses on a tap anywhere", () => {
     document.body.innerHTML = `<span${hudExplainAttr("victory")}>Victory race</span><div id="map"></div>`;
     tick();

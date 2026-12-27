@@ -35,7 +35,7 @@ const makeContext = (startManpower: number, opts: { online?: boolean; hasSlot?: 
       manpower < SETTLE_COST
         ? { ok: false, code: "INSUFFICIENT_MANPOWER", message: "need 10 manpower to garrison" }
         : { ok: true, manpowerCost: SETTLE_COST, slotRequirements: [] },
-    applyManpowerReservation: (_playerId, amount) => { manpower -= amount; },
+    applyManpowerReservation: (_playerId, amount) => { manpower -= amount; return 0; },
     // Clamped like the real creditManpower, so a test can tell the two refunds apart.
     refundManpowerReservation: (_playerId, amount) => { manpower = Math.min(MANPOWER_CAP, manpower + amount); },
     releaseManpowerReservationForCharge: (_playerId, amount) => { manpower += amount; }

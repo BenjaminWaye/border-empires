@@ -46,6 +46,8 @@ export type FoodScan = {
   afc?: Site;
   /** Closest town of yours with free plots a Farm Plot can take. */
   plotTown?: Site & { name?: string; free: number };
+  /** Your Farm Plots under construction. */
+  plotsBuilding?: number;
 };
 
 export type FoodShortage = FoodScan & {
@@ -58,6 +60,8 @@ export type FoodShortage = FoodScan & {
    * the tile action is disabled below its manpower cost, so nothing could be queued.
    */
   plotsToQueue: number;
+  /** Farm Plots queued or building: each covers one FOOD of the shortage once it stands. */
+  plotsComing: number;
   /** Hyperfeed Seedstock commissioned: a Farm Plot upgrades to a Hydrogarden Plot, and grain takes a Hydrogarden. */
   hyperfeed: boolean;
   /** A Relay Beacon can be placed now: its MP in hand, a tile passes the build rule and a FOOD slot is free when it needs one. */
@@ -102,6 +106,7 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
   const busy = inProgressKeys(state);
   let garrison: Tile | undefined;
   let garrisonCount = 0;
+  let plotsBuilding = 0;
   let expand: Tile | undefined;
   let outside: Tile | undefined;
   const reach = resolveMyReachCached(state);
@@ -124,6 +129,8 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
     }
     if (tile.afc?.ownerId === me && tile.afc.status === "active") afc = nearer(afc, tile);
     if (isFarmPlotTown(tile, me)) towns.push(tile);
+    const plot = tile.economicStructure;
+    if (plot?.type === "FARM_PLOT" && plot.ownerId === me && plot.status === "under_construction") plotsBuilding += 1;
   }
   const plotTown = nearestFarmPlotTown(state, towns, distance);
   const food = (t: Tile): FoodSite => ({ x: t.x, y: t.y, resource: t.resource as FoodSite["resource"] });
@@ -132,12 +139,17 @@ export const scanFoodSources = (state: ClientState): FoodScan => {
     ...(expand ? { expand: { ...food(expand), distance: distance(expand) } } : {}),
     ...(outside ? { outside: { ...food(outside), distance: distance(outside) } } : {}),
     ...(afc ? { afc: { x: afc.x, y: afc.y } } : {}),
-    ...(plotTown ? { plotTown } : {})
+    ...(plotTown ? { plotTown } : {}),
+    ...(plotsBuilding > 0 ? { plotsBuilding } : {})
   };
 };
 
 /** FOOD demand minus supply; 0 or less when nothing is short. */
 export const foodShortBy = (state: Pick<ClientState, "resourceSlots">): number => -freeSlotsOf(state.resourceSlots, "FOOD");
+
+/** Farm Plots waiting in the build queue. */
+export const queuedFarmPlots = (state: Pick<ClientState, "developmentQueue">): number =>
+  state.developmentQueue.filter((entry) => entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE" && entry.payload.structureType === "FARM_PLOT").length;
 
 /** The shortage with its fixes, or undefined when FOOD supply covers demand. `scan` is the cached tile scan. */
 export const foodShortageForState = (state: ClientState, scan: FoodScan | undefined): FoodShortage | undefined => {
@@ -151,6 +163,7 @@ export const foodShortageForState = (state: ClientState, scan: FoodScan | undefi
     short,
     plotCost,
     plotsToQueue: Math.min(free, affordable),
+    plotsComing: queuedFarmPlots(state) + (scan?.plotsBuilding ?? 0),
     hyperfeed: state.techIds.includes(FARM_PLOT_UPGRADE_TECH_ID),
     // Only checked when a beacon row could show (the build-tile check walks every tile).
     beaconReady: Boolean(scan?.outside) && state.manpower >= relayBeaconManpowerCostForState(state) &&
@@ -243,8 +256,9 @@ export const primaryFoodFix = (food: FoodShortage | undefined): FoodFix | undefi
   if (!food) return undefined;
   if (food.garrison) return { kind: "garrison", x: food.garrison.x, y: food.garrison.y, count: 1, label: `Garrison ${FOOD_NAME[food.garrison.resource]}` };
   if (food.expand) return { kind: "expand", x: food.expand.x, y: food.expand.y, count: 1, label: `Expand to ${FOOD_NAME[food.expand.resource]}` };
-  const count = Math.min(food.short, food.plotsToQueue);
-  if (food.plotTown && count > 0) return { kind: "plots", x: food.plotTown.x, y: food.plotTown.y, count, label: `Build ${plural(count, "Farm Plot")}` };
+  // Plots on their way cover their share: a tap must not pay again for a shortage already being fixed.
+  const count = Math.min(food.short - food.plotsComing, food.plotsToQueue);
+  if (food.plotTown && count > 0) return { kind: "plots", x: food.plotTown.x, y: food.plotTown.y, count, label: `Build ${plural(count, "Farm Plot")} · ${count * food.plotCost} MP` };
   return undefined;
 };
 

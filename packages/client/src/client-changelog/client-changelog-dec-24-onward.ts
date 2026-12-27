@@ -49,5 +49,18 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Every AI House now lands on an AFC at the start of a contest, like yours.",
       "A House that loses its AFC still pays for the next one."
     ]
+  },
+  {
+    createdAt: 1798398253798,
+    introducedIn: "2026.12.27",
+    title: "Tips stay off the buttons, and Farm Plots show their price",
+    why: "On a phone, tips and the guide card covered the things they pointed at, and one tap on Build Farm Plots spent manpower without saying how much.",
+    changes: [
+      "Tips no longer cover buttons or what a Waystation gave you.",
+      "The guide card shrinks when it would cover the spot it points at.",
+      "Build Farm Plots shows its manpower and counts plots already on the way.",
+      "A refused or cancelled order gives back all its manpower, also when you hold more than your cap.",
+      "The build slider and the automatic garrison question fit a phone screen."
+    ]
   }
 ];

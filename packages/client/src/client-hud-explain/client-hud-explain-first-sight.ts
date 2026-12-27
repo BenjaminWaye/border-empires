@@ -8,7 +8,9 @@
 //   words while a sheet or modal is open; a term inside the open sheet may show, beside its own word;
 // - a word covered by something else (a full-screen card, a sheet) is not on screen, so it waits;
 // - the callout never covers the guide card or its marks (the outline on a HUD button, a "Guide pick");
-//   when the usual side would, it tries the other side, then waits.
+//   when the usual side would, it tries the other side, then waits;
+// - nor any other button, nor what a Waystation gave (fast playtest 2026-12-27: tips sat on the drone's Go, the
+//   town sheet and the reward line). A word with no clear side is still explained when tapped.
 // Each dismisses on a tap anywhere or after FIRST_SIGHT_MS, and is remembered per device with the tapped ones.
 // Pure DOM, so the same under the 2D and true-3D map renderers. Gap: the guide's rings on map tiles are drawn
 // by the renderers, not the DOM, so they are not checked; the callout sits beside its word, not over the map.
@@ -35,6 +37,10 @@ const SCAN_EVERY_MS = 400;
 /** The guide's card and marks: tutorial-guide-card.ts (ROOT_ID), tutorial-guide-anchor.ts, tutorial-guide-pick-marker.ts. */
 export const GUIDE_MARK_SELECTORS = ["#tutorial-guide-root .tg-card:not([hidden])", "#tutorial-guide-anchor-outline", "[data-tg-pick]"] as const;
 
+/** Text the player is reading once and can't bring back: a Waystation's reward card. */
+const READING_SELECTOR = "#waystation-activation-overlay > *, .waystation-toast";
+const CONTROL_SELECTOR = "button, a[href], input, select, [role='button']";
+
 type Box = { left: number; top: number; right: number; bottom: number };
 
 const ALL_KEYS = Object.keys(HUD_EXPLAIN_LINES) as HudExplainKey[];
@@ -42,6 +48,10 @@ const ALL_KEYS = Object.keys(HUD_EXPLAIN_LINES) as HudExplainKey[];
 const overlaps = (a: Box, b: Box): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const hasArea = (r: Box): boolean => r.right > r.left && r.bottom > r.top;
+
+/** Under a word at the foot of the screen, or over one at the top, there is no room: that side is no side. */
+const onScreen = (box: Box, doc: Document): boolean =>
+  box.top >= 0 && box.bottom <= (doc.defaultView?.innerHeight ?? Number.POSITIVE_INFINITY);
 
 /** The word's box when the player can see it: laid out, inside the viewport, and not under anything else. */
 const visibleBox = (el: HTMLElement, doc: Document): Box | undefined => {
@@ -59,6 +69,13 @@ const guideMarkBoxes = (doc: Document): Box[] =>
   GUIDE_MARK_SELECTORS.flatMap((selector) => Array.from(doc.querySelectorAll(selector)))
     .map((el) => el.getBoundingClientRect())
     .filter(hasArea);
+
+/** Everything on screen a callout must not cover. */
+const keepClear = (doc: Document): Array<{ el: Element; box: Box }> =>
+  Array.from(doc.querySelectorAll(`${CONTROL_SELECTOR}, ${READING_SELECTOR}`))
+    .filter((el) => !el.closest("#hud-explain-callout") && el.getClientRects().length > 0)
+    .map((el) => ({ el, box: el.getBoundingClientRect() }))
+    .filter(({ box }) => hasArea(box));
 
 /** Words to explain, terms in an open sheet first: that is what the player is looking at. */
 const candidates = (doc: Document, seen: ReadonlySet<string>): Array<{ el: HTMLElement; key: HudExplainKey }> => {
@@ -80,13 +97,14 @@ const placementAnchor = (el: HTMLElement): Element => el.closest("button, [role=
 
 const SIDES: readonly HudExplainSide[] = ["auto", "above", "below"];
 
-/** Shows `key` beside `el` on a side clear of the guide's marks; false (nothing left up) when no side is. */
-const showClearOfGuide = (el: HTMLElement, key: HudExplainKey, doc: Document): boolean => {
-  const marks = guideMarkBoxes(doc);
+/** Shows `key` beside `el` on a side clear of the guide's marks and of other controls; false (nothing left up) when no side is. */
+const showClear = (el: HTMLElement, key: HudExplainKey, doc: Document, controls: ReadonlyArray<{ el: Element; box: Box }>): boolean => {
+  const anchor = placementAnchor(el);
+  const marks = [...guideMarkBoxes(doc), ...controls.filter((control) => !control.el.contains(anchor) && !anchor.contains(control.el)).map(({ box }) => box)];
   for (const side of SIDES) {
-    const callout = showHudExplainCallout(placementAnchor(el), key, doc, { open: false, ms: FIRST_SIGHT_MS, side });
+    const callout = showHudExplainCallout(anchor, key, doc, { open: false, ms: FIRST_SIGHT_MS, side });
     const box = callout.getBoundingClientRect();
-    if (!marks.some((mark) => overlaps(box, mark))) return true;
+    if (onScreen(box, doc) && !marks.some((mark) => overlaps(box, mark))) return true;
   }
   hideHudExplain(doc);
   return false;
@@ -121,9 +139,11 @@ export const tickFirstSightExplain = ({ doc, nowMs, eligible, deferred }: FirstS
   if (noticePressRecent(nowMs)) return undefined;
   const seen = hudExplainSeenKeys();
   if (ALL_KEYS.every((key) => seen.has(key))) return undefined;
+  let controls: ReturnType<typeof keepClear> | undefined;
   for (const { el, key } of candidates(doc, seen)) {
     if (!visibleBox(el, doc)) continue;
-    if (!showClearOfGuide(el, key, doc)) continue;
+    controls ??= keepClear(doc);
+    if (!showClear(el, key, doc, controls)) continue;
     markHudExplainSeen(key);
     wasShowing = true;
     return key;

@@ -327,6 +327,11 @@ static func _farm_plots(check: Callable) -> void:
 	session.tiles[_at(10, 9)] = _mine(_works("FARM_PLOT"))
 	session.tiles[_at(11, 9)] = _mine(_works("FARM_PLOT", "under_construction"))
 	check.call(HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN) == [["3 Farm Plots", "FOOD slots +2 · 1 building"]], "Farm Plots are listed with their FOOD")
+	session.player["manpower"] = 2000
+	LiveTileBooks.take(session, _at(11, 9), session.tiles[_at(11, 9)], true)
+	var fix := HudScreenTownFoodPlots.fix(session, 3)
+	check.call(int(fix.get("count", 0)) == 2 and String(fix.get("label", "")).begins_with("Build 2 Farm Plots · ") and String(fix["label"]).ends_with(" MP"), "the FOOD fix shows its price and leaves out the plot going up (%s)" % fix.get("label", ""))
+	check.call(HudScreenTownFoodPlots.fix(session, 1).is_empty(), "a shortage the plot going up covers offers no more plots")
 	for x in [9, 10, 11]:
 		session.tiles[_at(x, 9)] = _mine()
 	session.tiles[_at(9, 9)] = _mine(_works("HYDROGARDEN_PLOT"))
