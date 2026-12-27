@@ -34,8 +34,17 @@ static func _seen_first(check: Callable) -> void:
 	social.session = LiveSession.new()
 	social.session.self_id = "me"
 	envoy.state = social
-	envoy._on_raw("HOUSES_SAW_YOU", {"houseIds": ["ai-1", "me", "barbarian-1", "ai-1"]})
+	# The server sends it right after INIT, before this node is in the scene: the session keeps it.
+	social.session._on_message("HOUSES_SAW_YOU", {"houseIds": ["ai-1", "me", "barbarian-1", "ai-1"]})
+	envoy._ready()
 	check.call(envoy._queue == ["ai-1"] and not envoy.seen_owners.has("ai-1"), "a House that saw us first is asked about once, with no place (%s)" % [envoy._queue])
+	envoy._note_seen_by(["ai-2", "ai-3", "ai-4", "ai-5"])
+	for id: String in ["ai-1", "ai-2", "ai-3"]:
+		check.call(envoy._next_house() == id, "asks about %s" % id)
+		envoy._on_raw("AI_ENVOY", {"targetPlayerId": id})
+	check.call(envoy._next_house() == "", "at most three cards a session from Houses that saw us first")
+	envoy.seen_owners["ai-5"] = 7
+	check.call(envoy._next_house() == "ai-5", "a House we see ourselves is still asked about")
 	envoy.free()
 	social.session.free()
 	if social is Node:

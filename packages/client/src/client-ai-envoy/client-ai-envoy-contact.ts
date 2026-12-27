@@ -25,6 +25,9 @@ export const AI_ENVOY_REPLY_TIMEOUT_MS = 20_000;
 /** How soon a request that couldn't be sent (no socket yet) is tried again. */
 export const AI_ENVOY_RETRY_MS = 5_000;
 
+/** Cards per session from Houses that saw the player first: after days away they would stack up. The rest come next time. */
+export const AI_ENVOY_MAX_UNPLACED_CARDS = 3;
+
 /** "map": waiting for the first map load; "seed": its seed is due or out; "live": requests go. */
 type Phase = "map" | "seed" | "live";
 
@@ -32,6 +35,7 @@ const asked = new Set<string>();
 const seedIds: string[] = [];
 const waiting: RivalSighting[] = [];
 let phase: Phase = "map";
+let unplacedCards = 0;
 let send: AiEnvoyRequestSender | undefined;
 /** A House id while its request is out, or SEED while the seed is. */
 const SEED = "\u0000seed";
@@ -59,8 +63,9 @@ const pump = (): void => {
     sendOrRetry({ type: "AI_ENVOY_SEED", targetPlayerIds: [...seedIds] }, SEED);
     return;
   }
-  const next = waiting[0];
-  if (next && sendOrRetry({ type: "AI_ENVOY_REQUEST", targetPlayerId: next.ownerId, ...next.at }, next.ownerId)) waiting.shift();
+  const index = waiting.findIndex((entry) => entry.at !== undefined || unplacedCards < AI_ENVOY_MAX_UNPLACED_CARDS);
+  const next = waiting[index];
+  if (next && sendOrRetry({ type: "AI_ENVOY_REQUEST", targetPlayerId: next.ownerId, ...next.at }, next.ownerId)) waiting.splice(index, 1);
 };
 
 const replyArrived = (awaiting: string): void => {
@@ -93,6 +98,7 @@ export const noteRivalTileSeen = (
   if (saidSeen) {
     saidSeen.at = { x: tile.x, y: tile.y };
     if (options.initial && phase === "map") seedIds.push(saidSeen.ownerId);
+    pump();
     return;
   }
   if (!shouldAsk(tile.ownerId, me, allies)) return;
@@ -128,8 +134,11 @@ export const setAiEnvoyRequestSender = (sender: AiEnvoyRequestSender | undefined
   pump();
 };
 
-/** AI_ENVOY or AI_ENVOY_NONE arrived for `targetPlayerId`: the next sighting may go. */
-export const aiEnvoyReplyReceived = (targetPlayerId: string): void => replyArrived(targetPlayerId);
+/** AI_ENVOY or AI_ENVOY_NONE arrived for `targetPlayerId`: the next sighting may go. `unplacedCard`: a card that names no place. */
+export const aiEnvoyReplyReceived = (targetPlayerId: string, unplacedCard = false): void => {
+  if (unplacedCard) unplacedCards += 1;
+  replyArrived(targetPlayerId);
+};
 
 /** AI_ENVOY_SEED_DONE arrived: requests may go. */
 export const aiEnvoySeedAnswered = (): void => replyArrived(SEED);
@@ -140,6 +149,7 @@ export const resetAiEnvoyContactForTests = (): void => {
   seedIds.length = 0;
   waiting.length = 0;
   phase = "map";
+  unplacedCards = 0;
   send = undefined;
   inFlight = undefined;
   clearTimer();

@@ -153,6 +153,8 @@ import type { PlannerPlayerView, PlannerTileView, PlannerWorldView } from "../ai
 import type { ExpansionObjective } from "../ai/ai-expansion-objective.js";
 import {
   incrementalAdd,
+  mirrorOwnedTileAdded,
+  mirrorOwnedTileRemoved,
   incrementalRemove,
   plannerPlayerTileKeys as plannerPlayerTileKeysImpl,
   type PlannerPlayerTileKeysContext,
@@ -349,7 +351,8 @@ import { handleSyncAllianceCommand as handleSyncAllianceCommandImpl } from "../r
 import { type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { buildMapCommandDispatchHandlers } from "./runtime-map-command-dispatch-handlers.js";
 import { createPlannerCandidateWiring } from "./runtime-planner-candidate-wiring.js";
-import { scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js"; import { createHouseScoutDrones } from "../scout-drone/house-scout-drones.js";
+import { scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js";
+import { createHouseScoutDrones } from "../scout-drone/house-scout-drones.js";
 import { buildMapCommandContext } from "./runtime-map-command-context.js";
 import {
   handleChooseDomainCommand as handleChooseDomainCommandImpl,
@@ -1654,11 +1657,7 @@ export class SimulationRuntime {
     if (!tile.ownerId) return;
     applyTileToPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
     // Mirror the summary mutation into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalAdd(cacheEntry.territory, tileKey);
-      if (tile.ownershipState === "FRONTIER") incrementalAdd(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileAdded(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey, tile.ownershipState === "FRONTIER");
     this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   }
 
@@ -1666,11 +1665,7 @@ export class SimulationRuntime {
     if (!tile.ownerId) return;
     removeTileFromPlayerSummary(this.summaryForPlayer(tile.ownerId), tileKey, tile);
     // Mirror the summary mutation into the incremental cache (O(1)).
-    const cacheEntry = this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalRemove(cacheEntry.territory, tileKey);
-      incrementalRemove(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileRemoved(this.plannerPlayerTileKeyCacheByPlayer.get(tile.ownerId), tileKey);
     this.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   }
 
@@ -1698,7 +1693,8 @@ export class SimulationRuntime {
     this.resourceSupply?.sourceDidChange(previous, tile);
     if (!sameOwner) {
       if (previous?.ownerId) this.markPlannerPlayerTopologyTileChanged(previous.ownerId, tileKey);
-      if (tile.ownerId) { this.markPlannerPlayerTopologyTileChanged(tile.ownerId, tileKey); this.scoutDrones.onTileOwned(tile.ownerId, tileKey); }
+      if (tile.ownerId) this.markPlannerPlayerTopologyTileChanged(tile.ownerId, tileKey);
+      if (tile.ownerId) this.scoutDrones.onTileOwned(tile.ownerId, tileKey);
     }
     // A FRONTIER tile holds no standing vision (see visibility-coverage-cache.ts's
     // tileOwnershipChanged), so the footprint must also be recomputed on a

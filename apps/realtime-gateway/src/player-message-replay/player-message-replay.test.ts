@@ -89,6 +89,14 @@ describe("createPlayerMessageReplay", () => {
     expect(sent).toEqual([{ socket: { id: "tab-2" }, payload: { type: "LONGEST_ROAD", road: null } }]);
   });
 
+  it("replays the Houses that saw the player first to a second tab", () => {
+    const { replay, sent, send } = createHarness();
+    replay.observe("p1", { type: "HOUSES_SAW_YOU", houseIds: ["ai-1"] }, [{ id: "tab-1" }]);
+    replay.observe("p1", { type: "HOUSES_SAW_YOU", houseIds: ["ai-1", "h-2"] }, [{ id: "tab-1" }]);
+    expect(replay.replayTo("p1", { id: "tab-2" }, send)).toBe(true);
+    expect(sent).toEqual([{ socket: { id: "tab-2" }, payload: { type: "HOUSES_SAW_YOU", houseIds: ["ai-1", "h-2"] } }]);
+  });
+
   it("replays the scout drone in the air to a socket that joined after its launch", () => {
     const { replay, sent, send } = createHarness();
     const existing = { id: "tab-1" };

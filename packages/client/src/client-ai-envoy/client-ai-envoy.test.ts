@@ -8,7 +8,17 @@ import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCa
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
-import { AI_ENVOY_REPLY_TIMEOUT_MS, noteInitialMapLoaded, noteRivalTileSeen, resetAiEnvoyContactForTests, setAiEnvoyRequestSender, type AiEnvoyClientPayload } from "./client-ai-envoy-contact.js";
+import {
+  AI_ENVOY_REPLY_TIMEOUT_MS,
+  noteInitialMapLoaded,
+  noteRivalTileSeen,
+  resetAiEnvoyContactForTests,
+  setAiEnvoyRequestSender,
+  type AiEnvoyClientPayload,
+  aiEnvoyReplyReceived,
+  aiEnvoySeedAnswered,
+  noteSeenByHouses
+} from "./client-ai-envoy-contact.js";
 import { installAiEnvoy, receiveAiEnvoyMessage } from "./client-ai-envoy.js";
 import { createInitialState } from "../client-state/client-state.js";
 
@@ -148,6 +158,21 @@ describe("first-contact sightings", () => {
     // Its card makes it a House you have met, so Diplomacy lists it.
     receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "ai-1", houseName: "N", title: "Head of House N" });
     expect(state.metPlayerIds.has("ai-1")).toBe(true);
+  });
+
+  it("shows at most three cards a session from Houses that saw you first, but still any House you see yourself", () => {
+    const sent: AiEnvoyClientPayload[] = [];
+    setAiEnvoyRequestSender((payload) => { sent.push(payload); return true; });
+    noteInitialMapLoaded();
+    aiEnvoySeedAnswered();
+    noteSeenByHouses(["ai-0", "ai-1", "ai-2", "ai-3", "ai-4", "ai-5"], "me");
+    aiEnvoyReplyReceived("ai-0"); // no card due: doesn't count
+    for (const id of ["ai-1", "ai-2", "ai-3"]) aiEnvoyReplyReceived(id, true);
+    const asked = (): string[] => sent.flatMap((payload) => (payload.type === "AI_ENVOY_REQUEST" ? [payload.targetPlayerId] : []));
+    expect(asked()).toEqual(["ai-0", "ai-1", "ai-2", "ai-3"]);
+    noteRivalTileSeen({ ownerId: "ai-5", x: 7, y: 8 }, "me");
+    expect(asked().at(-1)).toBe("ai-5");
+    expect(sent.at(-1)).toMatchObject({ x: 7, y: 8 });
   });
 
   it("waits for the socket, and moves on when a reply never comes", () => {

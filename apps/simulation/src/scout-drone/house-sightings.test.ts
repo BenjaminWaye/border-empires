@@ -16,7 +16,7 @@ const setup = (options: { visibleTo?: string[]; subscribed?: boolean } = {}) => 
     emitPlayerMessage: (_command, payload) => messages.push(payload),
     isPlayerSubscribed: () => options.subscribed ?? true
   });
-  return { sightings, me, messages };
+  return { sightings, me, others, messages };
 };
 
 describe("house sightings", () => {
@@ -34,7 +34,7 @@ describe("house sightings", () => {
     sightings.arm();
     for (const viewer of ["human-2", "ai-1", "human-2", "friend", "barbarian-1", "me"]) sightings.onTileSighted(viewer, "5,5");
     expect(me.seenByHouseIds).toEqual(["human-2", "ai-1"]);
-    expect(messages).toEqual([{ type: "HOUSES_SAW_YOU", houseIds: ["human-2"] }, { type: "HOUSES_SAW_YOU", houseIds: ["ai-1"] }]);
+    expect(messages).toEqual([{ type: "HOUSES_SAW_YOU", houseIds: ["human-2"] }, { type: "HOUSES_SAW_YOU", houseIds: ["human-2", "ai-1"] }]);
   });
 
   it("notes a House already watching ground the player just took", () => {
@@ -42,6 +42,18 @@ describe("house sightings", () => {
     sightings.arm();
     sightings.onTileOwned("me", "5,5");
     expect(me.seenByHouseIds).toEqual(["ai-1"]);
+  });
+
+  it("a House knocked off the planet since sends no envoy until it lands again", () => {
+    const { sightings, me, others, messages } = setup();
+    me.seenByHouseIds = ["ai-1", "gone"];
+    const ai = others.find((player) => player.id === "ai-1")!;
+    ai.knockOut = { at: 1 } as NonNullable<DomainPlayer["knockOut"]>;
+    sightings.sendTo("me");
+    expect(messages).toEqual([]);
+    delete ai.knockOut;
+    sightings.sendTo("me");
+    expect(messages).toEqual([{ type: "HOUSES_SAW_YOU", houseIds: ["ai-1"] }]);
   });
 
   it("keeps an offline player's sighting without a message, and is bounded", () => {

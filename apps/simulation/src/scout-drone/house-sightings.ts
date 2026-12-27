@@ -44,9 +44,16 @@ export type HouseSightings = {
 export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings => {
   let armed = false;
 
-  const send = (playerId: string, houseIds: string[]): void => {
+  /** The whole list each time: the gateway replays the latest message to a second tab or a quick reconnect. */
+  const send = (player: DomainPlayer): void => {
+    // A House knocked off the planet sends no envoys until it lands again.
+    const houseIds = (player.seenByHouseIds ?? []).filter((id) => {
+      const house = deps.players().get(id);
+      return house !== undefined && house.knockOut === undefined;
+    });
+    if (houseIds.length === 0) return;
     const payload: HousesSawYouPayload = { type: HOUSES_SAW_YOU_MESSAGE_TYPE, houseIds };
-    deps.emitPlayerMessage({ commandId: `houses-saw-you:${playerId}`, playerId }, payload);
+    deps.emitPlayerMessage({ commandId: `houses-saw-you:${player.id}`, playerId: player.id }, payload);
   };
 
   /** Only a human player gets cards: an AI's own envoys are the gateway's business. */
@@ -65,7 +72,7 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
     }
     seen.seenByHouseIds = [...known, viewerId];
     totals.noted += 1;
-    if (deps.isPlayerSubscribed?.(seen.id) ?? true) send(seen.id, [viewerId]);
+    if (deps.isPlayerSubscribed?.(seen.id) ?? true) send(seen);
   };
 
   return {
@@ -88,8 +95,8 @@ export const createHouseSightings = (deps: HouseSightingsDeps): HouseSightings =
       }
     },
     sendTo: (playerId) => {
-      const houseIds = cardReceiver(playerId)?.seenByHouseIds;
-      if (houseIds?.length) send(playerId, [...houseIds]);
+      const player = cardReceiver(playerId);
+      if (player) send(player);
     }
   };
 };

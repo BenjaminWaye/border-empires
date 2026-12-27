@@ -44,7 +44,7 @@ export const receiveAiEnvoyMessage = (msg: Record<string, unknown>): boolean => 
     return true;
   }
   if (msg.type !== "AI_ENVOY") return false;
-  if (typeof msg.targetPlayerId === "string") aiEnvoyReplyReceived(msg.targetPlayerId);
+  if (typeof msg.targetPlayerId === "string") aiEnvoyReplyReceived(msg.targetPlayerId, msg.anchor === undefined);
   if (isEnvoyPayload(msg)) {
     // Met by its card, even with none of its land in sight.
     if (state) hydrateMetPlayersFromServer(state, [msg.targetPlayerId], state.bridgeDebugSeasonId);
