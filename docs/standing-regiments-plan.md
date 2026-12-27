@@ -203,7 +203,7 @@ defensive regiments to a region?", and "regiments should upkeep gold, you need
 to get weaponry from off-planet", but then "you would not be able to defend
 much territory".
 
-- **Forts:** every tier gives the same small wall (×1.25) and differs in the
+- **Forts:** every tier gives the same wall (×1.5) and differs in the
   regiments it holds (3, 4 or 9), which guard the land within 3 tiles.
 - **Upkeep:** a regiment costs 1 Coin a day (starting value; a Town earns about
   10), except while it stands in a fort with room for it. Attacking armies
@@ -212,8 +212,19 @@ much territory".
 - **Out of Coin:** regiments stop attacking but still defend.
 - **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
   replaces section 4's "not Coin", and "regiments cost manpower only".
-- **Odds** in the open beside a fort, 1:1 to 4:1, no siege: 3 regiments
-  0/12/38/56%, 4 0/0/17/41%, 9 0/0/0/1%; 9 against ×2.0 siege 2/44/71/86%.
+- **Siege engines break walls, not regiments** (added after the owner: "100%
+  with Dread tower seems like it would be pointless to even have the fort").
+  An engine cancels a fort's wall, a Dread Tower all of it and the smaller ones
+  part, and adds nothing else to the attack. Today's ×2.0 on everything would
+  let a Dread Tower (240 manpower, range 7, reusable) beat a full Fort (300,
+  plus 300 of regiments) for about 50 lost.
+- **Odds** in the open beside a fort, 1:1 to 4:1:
+
+  | Regiments | No siege | Wall gone (Dread Tower) |
+  | --- | --- | --- |
+  | 3 | 0/0/6/25% | 2/49/67/78% |
+  | 4 | 0/0/0/9% | 0/27/49/67% |
+  | 9 | 0/0/0/0% | 0/0/5/32% |
 - **Risks:** a fort nobody filled is weak, which works against "survives being
   away" (GDD); fort perimeters, fort techs and the AI's fort choices need
   rework; the flag-off game must keep today's forts.
