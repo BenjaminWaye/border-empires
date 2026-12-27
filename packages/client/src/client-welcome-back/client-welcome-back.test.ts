@@ -62,7 +62,7 @@ describe("welcome-back summary", () => {
     const land = { tilesBefore: 140, tilesNow: 96, townsBefore: 5, townsNow: 4, takenBy: [{ playerId: "p2", tiles: 31 }, { playerId: "p3", tiles: 9 }, { playerId: 7, tiles: 2 }] };
     applyWelcomeBackMessage({ type: "WELCOME_BACK", elapsedMs: 3 * 86_400_000, at: 1, land });
     const names: Record<string, string> = { p2: "Varn", p3: "Oska" };
-    expect(welcomeBackLines(latestWelcomeBack(), (id) => names[id])).toEqual(["Land 140 → 96 tiles · towns 5 → 4.", "Taken by Varn (31) and Oska (9)."]);
+    expect(welcomeBackLines(latestWelcomeBack(), (id) => names[id])).toEqual(["Since you left: land 140 → 96 tiles · towns 5 → 4.", "Taken since you left by Varn (31) and Oska (9)."]);
     expect(awayLandLines({ ...land, tilesNow: 140, townsNow: 5, takenBy: [] }, () => undefined)).toEqual([]);
   });
 });

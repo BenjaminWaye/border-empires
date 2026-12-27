@@ -169,16 +169,16 @@ static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 		return []
 	var parts := PackedStringArray()
 	if int(land.get("tilesBefore", 0)) != int(land.get("tilesNow", 0)):
-		parts.append("Land %s → %s tiles" % [_count(float(land.get("tilesBefore", 0))), _count(float(land.get("tilesNow", 0)))])
+		parts.append("land %s → %s tiles" % [_count(float(land.get("tilesBefore", 0))), _count(float(land.get("tilesNow", 0)))])
 	if int(land.get("townsBefore", 0)) != int(land.get("townsNow", 0)):
-		parts.append("%s %d → %d" % ["Towns" if parts.is_empty() else "towns", int(land.get("townsBefore", 0)), int(land.get("townsNow", 0))])
-	var lines: Array = [] if parts.is_empty() else ["%s." % " · ".join(parts)]
+		parts.append("towns %d → %d" % [int(land.get("townsBefore", 0)), int(land.get("townsNow", 0))])
+	var lines: Array = [] if parts.is_empty() else ["Since you left: %s." % " · ".join(parts)]
 	var takers: Array = []
 	for entry: Variant in land.get("takenBy", []):
 		if entry is Dictionary:
 			takers.append("%s (%s)" % [name_of.call(String(entry.get("playerId", ""))), _count(float(entry.get("tiles", 0)))])
 	if not takers.is_empty():
-		lines.append("Taken by %s." % _names(takers))
+		lines.append("Taken since you left by %s." % _names(takers))
 	return lines
 
 

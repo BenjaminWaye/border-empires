@@ -83,14 +83,17 @@ export const awayDurationText = (ms: number): string => {
 
 const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
 
-/** "Land 140 → 96 tiles · towns 5 → 4." and "Taken by Varn (31) and Oska (9)."; none when nothing changed. */
+/**
+ * "Since you left: land 140 → 96 tiles · towns 5 → 4." and "Taken since you left by Varn (31) and Oska (9)."; none when
+ * nothing changed. Each names its period: the lines around them can cover the last 24 hours only.
+ */
 export const awayLandLines = (land: AwayLandReport | undefined, nameOf: (playerId: string) => string | undefined): string[] => {
   if (!land) return [];
   const parts: string[] = [];
-  if (land.tilesBefore !== land.tilesNow) parts.push(`Land ${count(land.tilesBefore)} → ${count(land.tilesNow)} tiles`);
-  if (land.townsBefore !== land.townsNow) parts.push(`${parts.length > 0 ? "towns" : "Towns"} ${count(land.townsBefore)} → ${count(land.townsNow)}`);
-  const lines = parts.length > 0 ? [`${parts.join(" · ")}.`] : [];
-  if (land.takenBy.length > 0) lines.push(`Taken by ${listNames(land.takenBy.map((entry) => `${nameOf(entry.playerId) ?? entry.playerId} (${count(entry.tiles)})`))}.`);
+  if (land.tilesBefore !== land.tilesNow) parts.push(`land ${count(land.tilesBefore)} → ${count(land.tilesNow)} tiles`);
+  if (land.townsBefore !== land.townsNow) parts.push(`towns ${count(land.townsBefore)} → ${count(land.townsNow)}`);
+  const lines = parts.length > 0 ? [`Since you left: ${parts.join(" · ")}.`] : [];
+  if (land.takenBy.length > 0) lines.push(`Taken since you left by ${listNames(land.takenBy.map((entry) => `${nameOf(entry.playerId) ?? entry.playerId} (${count(entry.tiles)})`))}.`);
   return lines;
 };
 
