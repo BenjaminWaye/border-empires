@@ -228,7 +228,7 @@ const resolveAttackCombat = (
   // Near a town or AFC of the defender's, with regiments on, the attack is a battle between regiments instead
   // (regiment-battle-attack.ts); the modifier stack becomes the battle's edge, and no shield flag is matched.
   const battle = combat.commitEligible
-    ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId: lock.playerId, defender, target: previousTarget, x: lock.targetX, y: lock.targetY, commit: lock.manpowerCost, base: combat.base, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort })
+    ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId: lock.playerId, defender, target: previousTarget, x: lock.targetX, y: lock.targetY, commit: lock.manpowerCost, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort })
     : undefined;
   if (battle) return { ...battle.preview, attackerWon: battle.attackerWon, winChance: battle.winChance, battle: battle.result };
   const rolled: AttackCombat = rollFrontierCombat(combat.target, "ATTACK", undefined, combat.modifiers, combat.oddsScale);

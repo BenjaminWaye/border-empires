@@ -6,14 +6,15 @@
 import {
   REGIMENT_BATTLE_BASE_FRONTAGE,
   REGIMENT_EFFORT_RATIOS,
-  REGIMENT_MILITIA_SHARE,
+  REGIMENT_MILITIA_STRENGTH,
   REGIMENT_SIZE,
   regimentBattleWinChance,
+  regimentsForFloor,
   type RegimentBattleUnit
 } from "@border-empires/shared";
 
 export type RegimentBattlePreview = {
-  /** Defending units, the militia included: the flag sends ratio x this many regiments. */
+  /** Defending units, the militia included: the flag sends ratio x this many regiments, or the tile's attack cost in regiments if more. */
   units: number;
   /** The attacker's chance to win at each ratio, for regiments at full strength. */
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
@@ -22,7 +23,7 @@ export type RegimentBattlePreview = {
 export const regimentBattlePreview = (input: {
   /** The defender's regiments in range (AfcCombatFacts.targetRegimentDefenders); undefined: no battle. */
   defenders: readonly number[] | undefined;
-  /** The tile's attack floor (the preview's requiredMuster): the militia is a share of it. */
+  /** The tile's attack floor (the preview's requiredMuster): a flag never sends fewer regiments than cover it (sim muster-regiment-sizing.ts). */
   floor: number;
   targetHasActiveFort: boolean;
   atkEff: number;
@@ -30,7 +31,7 @@ export const regimentBattlePreview = (input: {
 }): RegimentBattlePreview | undefined => {
   if (!input.defenders) return undefined;
   const defenders: RegimentBattleUnit[] = [
-    { id: "militia", strength: Math.round(input.floor * REGIMENT_MILITIA_SHARE) },
+    { id: "militia", strength: REGIMENT_MILITIA_STRENGTH },
     ...input.defenders.map((strength, i) => ({ id: `r${i}`, strength }))
   ];
   const units = defenders.length;
@@ -39,7 +40,7 @@ export const regimentBattlePreview = (input: {
   return {
     units,
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
-      const regiments = ratio * units;
+      const regiments = Math.max(regimentsForFloor(input.floor), ratio * units);
       const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge });
       return { ratio, regiments, winChance };
     })

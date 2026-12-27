@@ -4,7 +4,7 @@
 // "nearest affordable" and the commitment the attack carries all follow without touching those searches.
 // AI flags and the game with regiments off are left exactly as they were.
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_ATTACK_COST, REGIMENT_MILITIA_SHARE, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { regimentBattleDefenders } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -32,7 +32,7 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   const open = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return open;
-  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y, Math.round(floor * REGIMENT_MILITIA_SHARE));
+  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y);
   if (!units) return open;
   const regiments = Math.max(floorRegiments, ratio * units.length);
   return { regiments, manpower: regiments * REGIMENT_SIZE, floorRegiments, defenders: units.length, inRegiments: true };

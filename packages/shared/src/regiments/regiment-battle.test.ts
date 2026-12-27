@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fightRegimentBattle, parseRegimentBattleReport, regimentBattleWinChance } from "./regiment-battle.js";
+import { REGIMENT_MILITIA_STRENGTH, fightRegimentBattle, parseRegimentBattleReport, regimentBattleWinChance } from "./regiment-battle.js";
 
 // Battles between regiments (owner 2026-12-23, option C).
 const fixed = (value: number) => () => value;
@@ -38,7 +38,25 @@ describe("fightRegimentBattle", () => {
 
   it("still can't be won by numbers alone against a full fort", () => {
     const defenders = [{ id: "militia", strength: 36 }, ...["a", "b", "c"].map((id) => ({ id, strength: 100 }))];
-    expect(regimentBattleWinChance({ attackerStrength: 1_600, defenders, frontage: 3, edge: 0.4 }, 2_000)).toBeLessThan(0.05);
+    expect(regimentBattleWinChance({ attackerStrength: 1_600, defenders, frontage: 3, edge: 0.67 / 2.5 }, 2_000)).toBeLessThan(0.05);
+  });
+
+  // Owner 2026-12-27, on bastions no army could take: "0% doesn't sound good?" Edges: a town's 0.67 over the fort's multiplier.
+  const militia = { id: "militia", strength: REGIMENT_MILITIA_STRENGTH };
+  it.each([["Fort", 2.5, 3], ["Titanium Bastion", 4, 5], ["Thunder Bastion", 6.5, 10]])("lets an empty %s fall without siege engines, and one with a regiment fall to a Dread Tower", (_name, mult, floorRegiments) => {
+    const strength = (units: number) => Math.max(floorRegiments, 4 * units) * 100;
+    expect(regimentBattleWinChance({ attackerStrength: strength(1), defenders: [militia], frontage: 3, edge: 0.67 / mult })).toBeGreaterThan(0.9);
+    const held = { attackerStrength: strength(2), defenders: [militia, { id: "a", strength: 100 }], frontage: 3 };
+    expect(regimentBattleWinChance({ ...held, edge: (0.67 * 2) / mult })).toBeGreaterThan(0.3);
+    expect(regimentBattleWinChance({ ...held, edge: 0.67 / mult })).toBeLessThan(0.55);
+  });
+
+  it("wears a full Thunder Bastion down: a failed assault still costs it regiments", () => {
+    const defenders = [militia, ...Array.from({ length: 9 }, (_, i) => ({ id: `r${i}`, strength: 100 }))];
+    const outcome = fightRegimentBattle({ attackerStrength: 4_000, defenders, frontage: 3, edge: (0.67 * 2) / 6.5 }, fixed(0.5));
+    expect(outcome.attackerWon).toBe(false);
+    const lost = Object.entries(outcome.defenderLosses).reduce((sum, [id, loss]) => sum + (id === "militia" ? 0 : loss), 0);
+    expect(lost).toBeGreaterThan(250);
   });
 
   it("a better edge wins more often", () => {

@@ -1,8 +1,8 @@
 // When an attack on garrisoned land becomes a battle between regiments (owner 2026-12-23, option C; shared
 // regiments/regiment-battle.ts). Called while the attack's combat is rolled at launch
 // (runtime-combat-support.ts resolveAttackCombat). The defender fights when one of its towns or AFCs lies within
-// REGIMENT_GARRISON_RADIUS_TILES of the target (or a fort with a regiment waiting on it): that home raises a free militia (REGIMENT_MILITIA_SHARE of the
-// tile's attack floor, fresh for each battle), and every regiment waiting at a home in range joins it, nearest
+// REGIMENT_GARRISON_RADIUS_TILES of the target (or a fort with a regiment waiting on it): that home raises a free militia (REGIMENT_MILITIA_STRENGTH,
+// fresh for each battle), and every regiment waiting at a home in range joins it, nearest
 // first. With none in range, the attack keeps today's single roll. Only while REGIMENTS_ENABLED is on, and never for
 // barbarians on either side. The battle's losses are applied when the attack resolves (runtime-lock-resolution.ts,
 // regiments-runtime.ts applyBattle).
@@ -11,7 +11,7 @@ import {
   MILITIA_UNIT_ID,
   REGIMENT_BATTLE_BASE_FRONTAGE,
   REGIMENT_GARRISON_RADIUS_TILES,
-  REGIMENT_MILITIA_SHARE,
+  REGIMENT_MILITIA_STRENGTH,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   fightRegimentBattle,
@@ -53,8 +53,6 @@ export type RegimentBattleAttackInput = {
   y: number;
   /** The attacker's commitment: its strength. */
   commit: number;
-  /** The tile's attack floor (requiredMusterForTarget). */
-  base: number;
   /** Today's modifier stack for the attack; its atkEff / defEff is the battle's edge. Only built for a battle. */
   preview: () => FrontierCombatPreview;
   targetHasActiveFort: boolean;
@@ -69,8 +67,7 @@ export const regimentBattleDefenders = (
   tiles: ReadonlyMap<string, DomainTileState>,
   defender: DomainPlayer,
   x: number,
-  y: number,
-  militia: number
+  y: number
 ): RegimentBattleUnit[] | undefined => {
   const r = REGIMENT_GARRISON_RADIUS_TILES;
   const regiments = (defender.regiments ?? [])
@@ -91,7 +88,7 @@ export const regimentBattleDefenders = (
     }
   }
   if (!homeInRange) return undefined;
-  return [{ id: MILITIA_UNIT_ID, strength: militia }, ...regiments.map((regiment) => ({ id: regiment.id, strength: regiment.size }))];
+  return [{ id: MILITIA_UNIT_ID, strength: REGIMENT_MILITIA_STRENGTH }, ...regiments.map((regiment) => ({ id: regiment.id, strength: regiment.size }))];
 };
 
 /** What moved a battle's edge, strongest first, as the attacker feels it: a defender's ×1.5 Fort is mult 0.67. */
@@ -112,8 +109,8 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const { defender, target } = input;
   if (!defender || !target || target.ownershipState !== "SETTLED" || target.ownerId !== defender.id) return undefined;
   if (input.attackerId.startsWith("barbarian") || defender.id.startsWith("barbarian") || input.commit <= 0) return undefined;
-  const militia = Math.round(input.base * REGIMENT_MILITIA_SHARE);
-  const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y, militia);
+  const militia = REGIMENT_MILITIA_STRENGTH;
+  const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y);
   if (!defenders) return undefined;
   const preview = input.preview();
   const battle: RegimentBattleInput = {

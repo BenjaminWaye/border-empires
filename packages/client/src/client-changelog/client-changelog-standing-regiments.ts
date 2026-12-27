@@ -69,6 +69,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Attack screen drops its notes: only the odds, the effort and \"Sends 4 of 6 regiments\"",
     "A battle's odds no longer change from screen to screen, and more regiments never read lower",
     "Raising a flag no longer opens a no-regiments warning over it, and Stage Muster says regiments fill it",
+    "Any fort can fall now: an empty one to a big enough attack, a held one to siege engines or repeated assaults",
+    "The Attack screen counts the regiments a fort really takes, at least 10 for a Thunder Bastion",
     "On the staging server only, to try it out"
   ]
 };
