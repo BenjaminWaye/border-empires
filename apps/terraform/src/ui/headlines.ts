@@ -3,7 +3,7 @@ import { AWARDS } from "../rules/score.js";
 import type { Game, GameEvent } from "../rules/types.js";
 
 export type Headline = { readonly text: string; readonly hex: number | undefined; readonly weight: number };
-const SHOWN = 3;
+const SHOWN = 2;
 
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
@@ -16,9 +16,9 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
       const what = event.kind === "city" ? "blacks out an arcology of" : "sets fire to a wild forest of";
       return { text: event.turned ? `${nameOf(event.target)} was on watch and stopped ${nameOf(event.house)}`.replace(/^you was/, "You were") : `${nameOf(event.house)} ${what} ${event.target === 0 ? "yours" : nameOf(event.target)}`, hex: event.hex, weight: event.target === 0 ? 10 : 6 };
     }
-    case "struck": return event.house === 0 ? undefined : { text: `${nameOf(event.house)} moves against ${nameOf(event.target)}: ${projectOf(event.project).name.toLowerCase()}`, hex: landerOf(event.target), weight: event.target === 0 ? 9 : 5 };
+    case "struck": return event.house === 0 ? undefined : { text: event.turned ? `${nameOf(event.house)} strikes at ${nameOf(event.target)}, and the night watch turns it back` : `${nameOf(event.house)} strikes at ${nameOf(event.target)}: ${projectOf(event.project).name.toLowerCase()}`, hex: landerOf(event.target), weight: event.target === 0 ? 9 : 5 };
     case "flooded": return event.owner < 0 || !event.lost || (event.by !== 0 && event.owner !== 0) ? undefined : { text: event.owner === 0 ? `Water takes your ${event.lost.kind}` : `Your water takes a ${event.lost.kind} of ${nameOf(event.owner)}`, hex: event.hex, weight: event.owner === 0 ? 9 : 7 };
-    case "bought": return event.house === 0 ? undefined : { text: `${nameOf(event.house)} buys out a claim of ${event.from === 0 ? "yours" : nameOf(event.from)}`, hex: event.hex, weight: event.from === 0 ? 8 : 2 };
+    case "bought": return event.house === 0 ? undefined : { text: `${nameOf(event.house)} ${event.piece ? `takes over a ${event.piece.kind}` : "buys out a claim"} of ${event.from === 0 ? "yours" : nameOf(event.from)}`, hex: event.hex, weight: event.from === 0 ? 8 : event.piece ? 6 : 2 };
     case "outbid": return event.house !== 0 || event.winner < 0 ? undefined : { text: `${nameOf(event.winner)} outbids you with ${event.bid} coins`, hex: event.hex, weight: 8 };
     case "played": {
       const points = [...(game.houses[event.house]?.played ?? [])].reverse().find((entry) => entry.id === event.project)?.points ?? 0;
@@ -42,4 +42,4 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
 
 /** The few things rivals did tonight that are most worth watching, the ones aimed at the player first. */
 export const headlinesOf = (game: Game, events: readonly GameEvent[]): readonly Headline[] =>
-  events.flatMap((event) => { const line = headlineOf(game, event, events); return line ? [line] : []; }).filter((line) => line.weight >= 4).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();
+  events.flatMap((event) => { const line = headlineOf(game, event, events); return line ? [line] : []; }).filter((line) => line.weight >= (game.day <= 4 ? 7 : 6)).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();

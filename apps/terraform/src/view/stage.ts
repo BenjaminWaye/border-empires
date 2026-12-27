@@ -11,6 +11,7 @@ import type { Hex } from "../rules/types.js";
 import { createBorders } from "./borders.js";
 import { createCamera, type CameraRig } from "./camera.js";
 import { centreOf, clamp01, hash, HEX, mapDepth, mapWidth, wrapDelta } from "./layout.js";
+import { landmarksOf, type Landmark } from "./landmarks.js";
 import { inThickWood, joinsOf } from "./joins.js";
 import { createMarkers, type Marker } from "./markers.js";
 import { createPieces, type Standing } from "./pieces.js";
@@ -20,7 +21,7 @@ import { createWildlife } from "./wildlife.js";
 
 export type Climate = { readonly temperature: number; readonly oxygen: number; readonly oceans: number };
 export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly owner: number; readonly life: readonly string[]; readonly landsAt: number };
-export type Overlay = { readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
+export type Overlay = { readonly places: readonly Landmark[]; readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
 
 export type Stage = {
   readonly rig: CameraRig;
@@ -271,7 +272,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born, grand: (projectOf(hex.piece.project ?? "").points ?? 0) >= 5 }, ...levee];
         const green = neighbours(grid, i).filter((n) => hexes[n]?.piece?.kind === "forest").length;
         return [{ hex: i, what: hex.piece.grown ? "city3" : green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
-      }).concat(joinsOf(hexes, grid, colors, bornAt));
+      }).concat(joinsOf(hexes, grid, colors, bornAt), landmarksOf(overlay.places, bornAt));
       pieces.set(standing);
       const lives = (id: string): Set<number> => new Set(afcs.flatMap((afc) => (afc.life.includes(id) ? [afc.owner] : [])));
       const [fish, song, elder, graze, bloom] = ["great-fish", "songbirds", "old-growth", "herds", "pollinators"].map(lives) as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];

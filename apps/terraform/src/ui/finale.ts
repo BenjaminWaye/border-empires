@@ -4,6 +4,7 @@ import { placeOf, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { lessonOf } from "./coach.js";
 import { count, h, unfold } from "./dom.js";
+import { renownBar } from "./renownBar.js";
 import { leaderOf, neighbourSays, portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
 import { readRecords } from "../records.js";
@@ -28,10 +29,10 @@ const fairPrize = (game: Game, id: number): number => {
 
 export type FinaleDeps = {
   /** The player's land on the first day and the last. */
-  readonly picture: Promise<string>; readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
+  readonly picture: Promise<string>; readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined; readonly renown: number; readonly earned: number }; readonly again: () => void; readonly look: () => void; /** Goes on building for the joy of it. */ readonly buildOn: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
 
 /** Counts the Houses in from last to first, then hands over the result. */
-export const finale = ({ game, picture, record, losses, again, look, onReveal }: FinaleDeps): HTMLElement => {
+export const finale = ({ game, picture, record, losses, again, look, buildOn, onReveal }: FinaleDeps): HTMLElement => {
   const table = standings(game);
   const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
   const most = table[0]?.score.total ?? 1;
@@ -70,8 +71,10 @@ export const finale = ({ game, picture, record, losses, again, look, onReveal }:
       near !== undefined && h("div", { class: "who" }, portrait(near.traitId, beat ? "cross" : "glad"), h("p", {}, h("small", {}, `${leaderOf(near.traitId)}, your neighbour, ${beat ? `${count(margin, "point")} behind you` : margin === 0 ? "level with you" : `${count(-margin, "point")} ahead`}`), h("br", {}), `“${neighbourSays(near.traitId, beat ? "beaten" : "wins")}”`)),
       place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
+      renownBar(record.renown, record.earned),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
+      h("button", { onclick: buildOn }, "Build on freely, no points"),
       unfold("Where the points came from", scoreTable(game))].filter((node) => node instanceof Node));
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);

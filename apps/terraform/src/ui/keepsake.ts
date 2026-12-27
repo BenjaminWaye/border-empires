@@ -31,3 +31,13 @@ export const keepsake = async (before: string | undefined, after: string, title:
   pen.fillText(note, 20, TALL + 60);
   return canvas.toDataURL("image/jpeg", 0.88);
 };
+
+const KEY = "terraform-prototype-gallery";
+const KEPT = 6;
+/** The last few planets this browser has finished, newest first. */
+export const gallery = (): readonly string[] => { try { const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(kept) ? kept.filter((entry): entry is string => typeof entry === "string") : []; } catch { return []; } };
+/** `over` replaces the newest picture, for a planet that was built on after its contest. */
+export const hangUp = (image: string, over = false): void => {
+  // A full store gives up its oldest pictures first.
+  for (let keep = KEPT; keep > 0; keep -= 1) { try { localStorage.setItem(KEY, JSON.stringify([image, ...gallery().slice(over ? 1 : 0)].slice(0, keep))); return; } catch { /* Try again with fewer. */ } }
+};

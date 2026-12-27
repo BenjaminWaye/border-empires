@@ -1,6 +1,6 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
-import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
+import { buyoutCost, buyoutPays, moveIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
@@ -107,6 +107,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
   if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { coins: RULES.growCity.coins };
+  if (action.type === "buyout") return buyoutCost(game, action.hex);
   if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + alertPrice(game, action.target) };
   if (action.type === "raid") return { coins: (cost.coins ?? 0) + alertPrice(game, game.hexes[action.hex]?.owner ?? -1) };
   if (action.type !== "reef" && action.type !== "forest") return cost;
@@ -179,8 +180,9 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
   const at = game.hexes[order.hex];
   if (!at) return;
   if (order.placement === "buyout") {
-    houseAt(game, at.owner).resources.coins += order.cost.coins ?? 0;
-    events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex });
+    houseAt(game, at.owner).resources.coins += buyoutPays(game, order.hex);
+    moveIncome(at.piece, houseAt(game, at.owner), house);
+    events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex, ...(at.piece ? { piece: at.piece } : {}) });
   }
   if (at.owner !== house.id) house.today.claims += 1;
   if (order.placement === "forest") house.today.forests += 1;
@@ -311,7 +313,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       const house = houseAt(game, order.house);
       const at = game.hexes[order.hex];
       const nextToCity = order.placement === "city" && neighbours(game.grid, order.hex).some((n) => game.hexes[n]?.piece?.kind === "city");
-      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && !at.piece : at !== undefined && at.owner < 0;
+      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && buyoutCost(game, order.hex).coins === order.cost.coins && !at.piece?.grown : at !== undefined && at.owner < 0;
       if (!winner && free && !nextToCity) {
         winner = order;
         place(game, order, events);

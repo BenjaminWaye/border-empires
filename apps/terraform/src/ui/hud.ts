@@ -67,7 +67,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, `${ordinal(dawnPlace(game, 0))} at dawn`))),
+    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, game.day <= 3 ? "so far" : `${ordinal(dawnPlace(game, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 

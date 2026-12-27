@@ -108,7 +108,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     traitId: trait.id,
     ai: humanTrait === undefined || id > 0,
     resources: { coins: RULES.startCoins + (trait.start.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.coins : 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
-    production: { coins: (trait.production.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.daily : 0), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
+    production: { coins: (trait.production.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.daily : setup.gentle && id > 0 ? RULES.gentle.daily : 0), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
     rating: RULES.startRating,
     projectPoints: 0,
     afc: -1,

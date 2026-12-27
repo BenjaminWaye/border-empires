@@ -1,3 +1,4 @@
+import { pieces } from "../rules/tally.js";
 import { RULES } from "../rules/content.js";
 import { check, reachOf, roomAt } from "../rules/engine.js";
 import { awardsOf, awardPoints, scoreOf } from "../rules/score.js";
@@ -28,6 +29,8 @@ export const coachFor = (game: Game): string | undefined => {
   }
   if (free > 0 && free <= 5 && game.day >= 4 && game.day <= 6) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, then fill it.`;
   if (cities === 0 && game.day >= 3 && game.day <= 6) return `Tip: you have no city. Each one reaches 2 hexes further, pays ${RULES.cityPays} coins a day and makes forests beside it score twice.`;
+  const usual = game.houses.slice(1).reduce((sum, house) => sum + pieces(game, house, "city").length, 0) / (game.houses.length - 1);
+  if (game.day >= 4 && game.day <= 7 && usual - cities >= 1) return `Tip: rivals have ${usual.toFixed(0)} cities on average, and you have ${cities}. Cities ringed with forests win most contests, so look for room for one more.`;
   if (game.day === 3) return "Tip: every step of warmth, oxygen or water you order is a point now and a coin every day after.";
   if (own("building") === 0 && game.day <= 6) return "Tip: buildings pay every day, so they are worth most early. They come from Projects.";
   return undefined;

@@ -42,7 +42,7 @@ export const RULES = {
   /** A standing order against one rival; each use makes the next cost more. */
   sabotage: { coins: 8, rise: 6, takes: 12, /** Points it costs on the last day, when coins no longer matter. */ points: 2 },
   /** Undoes the growth of one rival wild forest or arcology. Its price rises together with sabotage. */
-  raid: { coins: 16 },
+  raid: { coins: 12 },
   /** Takes down one of your own buildings. */
   clear: { coins: 4 },
   /** Rivals gang up on a House this far ahead of the next one. */
@@ -55,7 +55,7 @@ export const RULES = {
   /** Mornings on which every House may choose a breakthrough. */
   breakthroughDays: { short: [3, 5], full: [4, 7] },
   /** The most one legacy can score. */
-  legacyMost: 12,
+  legacyMost: { short: 12, full: 18 },
   /** From this day the planet takes a step by itself where nobody ordered one. */
   driftFrom: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */
@@ -78,6 +78,10 @@ export const RULES = {
   sparePours: 9,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 16, oxygen: 17, oceans: 7 },
+  /** Each kind of place a House's map turns into scores this, once. */
+  placePoints: 2,
+  /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
+  gentle: { daily: -12 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
   ruthless: { coins: 10, daily: 7 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
@@ -86,6 +90,8 @@ export const RULES = {
   growCity: { coins: 24, points: 3, temperature: 0.5, forests: 2 },
   wall: { coins: 8 },
   buyout: { coins: 10 },
+  /** Taking a rival's young forest or a building that sits against this many of your own. Half the price goes to them. */
+  takeover: { coins: 24, beside: 2, from: 4 },
   chargeCoins: 6,
   reefPlants: 4,
   /** A reef planted on open sea: 1 point, 1 more beside your city, 1 more beside another of your reefs. */

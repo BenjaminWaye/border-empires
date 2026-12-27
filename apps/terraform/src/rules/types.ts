@@ -100,7 +100,7 @@ export type House = {
 };
 
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
-export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly awards: number; readonly legacy: number; readonly total: number };
+export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly places: number; readonly awards: number; readonly legacy: number; readonly total: number };
 
 export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
 
@@ -142,7 +142,7 @@ export type GameEvent =
   | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number }
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
   | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
-  | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number }
+  | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number; /** What stood there, and still does. */ readonly piece?: Piece }
   | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Taken tomorrow morning. */ readonly coins?: number; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }

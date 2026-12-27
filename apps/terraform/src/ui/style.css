@@ -155,3 +155,14 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 
 .land{margin:0;display:grid;gap:6px;justify-items:start}.land img{width:100%;display:block;border-radius:10px;border:1px solid #ffffff2e}.land a{color:inherit;font-size:14px;padding:8px 0}
 .finishes.threats .finish{grid-template-columns:32px 66px minmax(0,1fr) 34px 62px}.finishes.threats .last{white-space:nowrap}
+.art img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.hand .art:has(img){height:92px}
+.flourish{position:fixed;left:50%;top:40%;width:210px;margin:-90px 0 0 -105px;padding:8px;background:var(--ground);border:2px solid #ffd65c;border-radius:16px;display:grid;gap:8px;text-align:center;font-size:18px;pointer-events:none;z-index:9;animation:flourish 1.5s cubic-bezier(.2,.9,.3,1) both}
+.flourish .art{height:124px}
+@keyframes flourish{0%{transform:translateY(140px) scale(.5) rotate(-6deg);opacity:0}18%{transform:scale(1.06) rotate(1deg);opacity:1}28%,68%{transform:none;opacity:1}100%{transform:translateY(-70px) scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){.flourish{animation-duration:.01s;animation-delay:1.2s;animation-fill-mode:forwards}}
+.renown{display:grid;gap:4px}.renown .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.planet{width:100%;display:block;border-radius:10px;border:1px solid #ffffff2e}
+.act.sure{border-color:#ff9a7a;background:#5a2418}
+.brushes{display:flex;flex-wrap:wrap;gap:6px}.brushes button{padding:8px 12px}
+.brushes button[aria-pressed="true"]{background:var(--ice);color:#12262f}

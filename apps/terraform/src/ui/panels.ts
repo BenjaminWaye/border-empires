@@ -1,3 +1,4 @@
+import { PLACES, placesOf } from "../rules/places.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
@@ -6,7 +7,7 @@ import { stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
-import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
+import { basinRoom, habitable, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, scoreOf, standings } from "../rules/score.js";
 import { onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
@@ -16,6 +17,8 @@ import { stepsOrdered, type Panel } from "./hud.js";
 import { ordinal } from "./report.js";
 
 export type PanelDeps = {
+  /** The picture on a project's card. */
+  readonly art: (id: string) => string;
   readonly game: Game;
   readonly order: (action: Action) => void;
   readonly close: () => void;
@@ -37,7 +40,9 @@ const needText = (project: Project): string => [
 
 const emblemOf = (project: Project): IconName => (project.strike ? "scheme" : project.guard ? "shield" : project.kind === "module" ? "gear" : project.kind === "building" ? "works" : project.pours ? "drop" : project.warm ? "heat" : project.kind === "life" || project.green || project.gain?.plants ? "plants" : project.gain?.coins ? "coins" : "star");
 
-/** Ways to turn what is left over into coins. */
+const shortName = (name: string): string => name.replace("House ", "");
+const picture = (source: string): HTMLElement | undefined => (source ? Object.assign(h("img", {}), { src: source, alt: "" }) : undefined);
+
 /** Where a day's coins come from, so it is plain what makes them grow. */
 export const coinSources = (game: Game): readonly (readonly [string, number])[] => {
   const house = game.houses[0];
@@ -70,7 +75,7 @@ const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | un
 /** What the less obvious sorts of project are, said on the card itself. */
 const KINDS: Partial<Record<Project["kind"], string>> = { module: "Lander upgrade, works every day.", life: "Wildlife.", building: "Building, needs a hex." };
 
-export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor }: PanelDeps): HTMLElement => {
+export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor, art }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
   const card = (id: string, held: boolean): HTMLElement => {
@@ -85,17 +90,21 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const blocked = poor ? `Needs ${costOf(house, action)[poor]} ${poor}` : !room ? "No free hex in reach" : project.pours && !game.basins.some((_, i) => basinRoom(game, i) > 0) ? (share(game, "oceans") >= 1 ? "The oceans are full" : "No basin takes more tonight") : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
     const keep = check(game, 0, { type: "keep", project: id });
     const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
-    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => Number(onWatch(game, a)) - Number(onWatch(game, b)) || (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${onWatch(game, other) ? "ON WATCH: " : ""}${other.name}, ${game.lastDay ? "" : `loses ${strikeLoss(game, other, project)}`}`))) : undefined;
+    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => Number(onWatch(game, a)) - Number(onWatch(game, b)) || (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${onWatch(game, other) ? "On watch: " : ""}${shortName(other.name)}${game.lastDay ? "" : `, loses ${strikeLoss(game, other, project)}`}`))) : undefined;
+    // The button names its target: the list moves on by itself once a House has been struck.
+    const aimed = (): string => (targets instanceof HTMLSelectElement ? `Strike ${/^(?:On watch: )?(\w+)/.exec(targets.selectedOptions[0]?.textContent ?? "")?.[1] ?? ""}` : "Play");
     const alert = project.strike ? game.houses.filter((other) => other.id > 0 && other.alertUntil > game.day).map(({ name }) => name) : [];
     const now = pointsNow(game, house, project);
     const suits = !blocked && ((project.per !== undefined && now >= project.per.most * 0.6) || (house.charge === "projects" && house.today.projects < 2));
+    const go = h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Place it" : project.pours ? "Pick a basin" : project.kind === "module" ? "Fit it" : aimed()));
+    if (!blocked) targets?.addEventListener("change", () => { go.textContent = aimed(); });
     return h("div", { class: "card project" },
-      h("div", { class: `art ${project.kind}` }, icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
+      h("div", { class: `art ${project.kind}` }, picture(art(id)) ?? icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
       h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, KINDS[project.kind] ? h("em", {}, `${KINDS[project.kind]} `) : undefined, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
       targets,
       alert.length > 0 && h("small", {}, `${alert.join(" and ")} ${alert.length > 1 ? "were" : "was"} hit lately and can't be aimed at yet.`),
       h("div", { class: "pair" },
-        h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Place it" : project.pours ? "Pick a basin" : project.kind === "module" ? "Fit it" : "Play")),
+        go,
         !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, "Save ", icon("coins"), String(RULES.keepCoins))));
   };
   const fair = (): HTMLElement => {
@@ -138,6 +147,15 @@ const floodNote = (game: Game, index: number): string => {
   return parts.length ? `Next pour floods ${parts.join(" and ")}` : `Next pour floods ${count(next.length, "empty hex", "empty hexes")}`;
 };
 
+/** What a map can turn into, with what is already there. */
+const placesFold = (game: Game): HTMLElement => {
+  const made = game.houses[0] ? placesOf(game, game.houses[0]) : [];
+  return h("details", {}, h("summary", {}, `Places to make, ${RULES.placePoints} points each (${made.length} of ${PLACES.length})`), h("div", { class: "list" }, ...PLACES.map((kind) => {
+    const mine = made.find((place) => place.kind === kind);
+    return h("div", { class: "row", style: "display:flex;justify-content:space-between;gap:1rem" }, h("div", {}, h("strong", {}, mine ? `${kind.name}: ${mine.name}` : kind.name), h("br", {}), h("small", {}, `${kind.text}.`)), h("strong", {}, mine ? "✓" : `+${RULES.placePoints}`));
+  })));
+};
+
 export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project: string | undefined): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
@@ -158,10 +176,11 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
-    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
+    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : habitable(game) ? `The planet is ready. The last day is day ${likelyEnd(game)}, as no ${game.kind.short ? "short" : "full"} contest ends sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "Spare heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
+    placesFold(game),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
 
@@ -170,7 +189,16 @@ const dearer = (game: Game, target: number): string => ((game.houses[target]?.al
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
+  return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target }))), () => order({ type: "sabotage", target }));
+};
+
+/** A strike can't be taken back, so the first press asks and the second gives the order. */
+const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElement => {
+  const name = button.querySelector("h3");
+  const asks = name?.textContent ?? "";
+  let sure = false;
+  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("sure"); if (name) name.textContent = `${asks}: press again to do it`; };
+  return button;
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -180,7 +208,7 @@ const raidRows = (game: Game, target: number, order: (action: Action) => void): 
   if (hex < 0 || !me) return [];
   const verdict = check(game, 0, { type: "raid", hex });
   const points = kind === "city" ? RULES.growCity.points : RULES.growForest.points;
-  return [h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "raid", hex }) }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? watching(game, target) ? "They are on watch, so this would fail." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex })))];
+  return [twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? watching(game, target) ? "They are on watch, so this would fail." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex }))), () => order({ type: "raid", hex }))];
 });
 
 /** Everything about one House's score and income, open to all. */
@@ -211,7 +239,7 @@ const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", 
   h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Bonus", "Prizes"].map((name) => h("th", {}, name)))),
   h("tbody", {}, ...standings(game).map(({ house, score }) => h("tr", { class: house.id === 0 ? "me" : "" },
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
-    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));
+    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs + score.places, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));
 
 export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
@@ -240,8 +268,8 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
       const leaders = game.houses.filter((house) => award.progress(game, house) === most);
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. ${leaders.length === 1 && leaders[0]?.id === 0 ? chaser(award) : `You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.`}` : "Nobody yet")));
     }))),
-    unfold("Legacies: one to choose on the last day", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
-    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
+    unfold("Legacies: one to choose on the last day", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs and places. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));
 };
 

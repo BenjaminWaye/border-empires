@@ -1,4 +1,5 @@
 import { projectOf, RULES, type Project } from "./content.js";
+import { placesIf } from "./places.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
 import { neighbourOf } from "./reach.js";
@@ -205,7 +206,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     seen.set(deed, known);
     return known;
   };
-  const gain = (hex: number, change: Partial<Hex>): number => breakthroughGain(game, house, hex, change) * mind.point;
+  const gain = (hex: number, change: Partial<Hex>): number => (breakthroughGain(game, house, hex, change) + placesIf(game, house, hex, change).length * RULES.placePoints) * mind.point;
   const options: Option[] = [];
   const offer = (action: Action, worth: number): void => { const price = priceOf(mind, action); if (price < Infinity) options.push({ action, value: worth + chargePull(mind, action) - price }); };
   const reach = reachOf(game, house.id);
@@ -224,6 +225,11 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     if (pours > 0 && pours <= 2) offer({ type: "wall", hex }, forestValue(mind, hex) * 0.55);
     if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex) && !(game.kind.gentle && at.owner === 0)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 * mind.grudge : 2));
   });
+  // What a rival has built against this House's land can be taken over: it gains what the rival loses.
+  for (const hex of reach) {
+    const at = game.hexes[hex];
+    if (at?.piece && at.owner !== house.id && check(game, house.id, { type: "buyout", hex }).ok) offer({ type: "buyout", hex }, (at.piece.kind === "forest" ? mind.point * pointsIf(game, house.id, hex, "forest") : groundValue(mind, hex)) + gain(hex, { owner: house.id }) + (at.owner === mind.leader ? mind.point * mind.grudge : 0));
+  }
   for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef") + milestonePull(mind, "reefkeeper") + legacy("reef"));
   const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
   offer({ type: "warm", pay: "heat" }, warm);

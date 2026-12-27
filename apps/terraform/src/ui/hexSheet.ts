@@ -3,6 +3,7 @@ import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
+import { placesIf } from "../rules/places.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { firmOf, gainIf, growthPoints, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
@@ -90,6 +91,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     const buy = { type: "buyout", hex: index, bid } as const;
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
       !hex.piece && h("div", { class: "list" }, bidding(`Buy this claim for ${RULES.buyout.coins} coins, plus a bid if you expect competition.`, `${rival?.name} gets the ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or another House bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
+      hex.piece && !hex.piece.grown && hex.piece.kind !== "city" && h("div", { class: "list" }, check(game, 0, { type: "buyout", hex: index }).ok ? bidding(`Take it over for ${RULES.takeover.coins} coins, plus a bid in case others want it.`, `The ${hex.piece.kind} stays and is yours tomorrow. ${rival?.name} gets half the price. They can stop it by letting a forest grow wild today.`) : undefined, row("Take it over", `${hex.piece.kind === "forest" ? `${count(pointsIf(game, 0, index, "forest"), "point")} for you, and gone from them. ` : "What it pays each day comes to you. "}Settled tonight.`, buy)),
       hex.piece?.grown && h("div", { class: "list" }, row(hex.piece.kind === "city" ? "Black out the towers" : "Start a wildfire", `${rival?.name} loses ${hex.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points now, and must pay to grow it again.`, { type: "raid", hex: index })),
       pourHere && h("div", { class: "list" }, pourHere),
       rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${firmOf(scoreOf(game, rival))} points.`)));
@@ -97,7 +99,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   if (hex.terrain === "ocean") {
     if (hex.reef !== undefined) return sheet(titleOf(game, hex), `Scores ${reefPoints(game, hex.reef, index)}: 1, plus 1 beside a city of the same House and 1 beside another of its reefs.`, close, h("div", { class: "list" }, pourHere));
     const paid = house.resources.plants >= (costIn(game, house, { type: "reef", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
-    return sheet(titleOf(game, hex), check(game, 0, { type: "reef", hex: index, pay: paid }).ok ? "Open sea. A reef can grow here." : "Open sea.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs. Each one makes the next dearer.`, { type: "reef", hex: index, pay: paid }), pourHere));
+    return sheet(titleOf(game, hex), check(game, 0, { type: "reef", hex: index, pay: paid }).ok ? "Open sea. A reef can grow here." : "Open sea.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}${placesIf(game, house, index, { reef: 0 }).length ? ", with 2 for making a Coral lagoon" : ""}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs. Each one makes the next dearer.`, { type: "reef", hex: index, pay: paid }), pourHere));
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {
@@ -117,7 +119,8 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const air = share(game, "oxygen") < 1 ? " 1 more point tonight, for oxygen." : "";
   const worth = (kind: "forest" | "city"): string => {
     const { total, awards, breakthroughs } = gainIf(game, 0, index, kind);
-    const extra = [breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
+    const made = placesIf(game, house, index, { owner: 0, piece: { kind } });
+    const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name }) => name).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
     return `${count(total, "point")}${extra ? `, ${extra}` : ""}.`;
   };
   const rows = [
@@ -128,7 +131,8 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     pourHere
   ];
   const bonusFor = (project: string): string => { const extra = breakthroughGain(game, house, index, { owner: 0, piece: { kind: "building", project } }); return extra > 0 ? ` ${count(extra, "more point")} here from your breakthroughs.` : ""; };
-  const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${bonusFor(project.id)}${coastNote}`, sealedFor({ type: "play", project: project.id, hex: index }), only === undefined));
+  const placeFor = (project: string): string => placesIf(game, house, index, { owner: 0, piece: { kind: "building", project } }).map(({ name }) => ` ${RULES.placePoints} points for making a ${name}.`).join("");
+  const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${placeFor(project.id)}${bonusFor(project.id)}${coastNote}`, sealedFor({ type: "play", project: project.id, hex: index }), only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
     rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} could want this hex too, so you bid for it. The biggest bid tonight gets it${bid === 0 ? ", and 0 rarely wins" : bid === fairBid(game) ? `. ${bid} is a good guess` : ""}.`, `Whatever you order here waits until tonight, so any gift or bonus arrives tomorrow. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps. ${rivals.map((id) => `${game.houses[id]?.name} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ")}.${game.wonBids.length ? ` Recent winning bids: ${game.wonBids.join(", ")}.` : ""}`),
     h("div", { class: "list" }, ...(only === undefined ? [...rows, ...buildings] : buildings)));

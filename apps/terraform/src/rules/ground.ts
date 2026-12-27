@@ -1,8 +1,8 @@
 // What may stand on a hex: ground, sea, growth and levees.
-import { RULES } from "./content.js";
+import { projectOf, RULES } from "./content.js";
 import { distance, neighbours } from "./hex.js";
 import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
-import type { Cost, Game, House, Placement } from "./types.js";
+import type { Cost, Game, House, Piece, Placement } from "./types.js";
 
 export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
 export const coastBonus = (game: Game, house: House, hex: number): number => oceansBeside(game, hex) * (RULES.coastCoins + perk(house, "coastCoins"));
@@ -18,6 +18,27 @@ export const reefProblem = (game: Game, house: House, hex: number): string | und
   return reachOf(game, house.id).has(hex) ? undefined : outOfReach(game, house, hex);
 };
 
+/** What a House has built beside this hex, its lander not counted. */
+const builtBeside = (game: Game, house: House, hex: number): number => neighbours(game.grid, hex).filter((n) => { const at = game.hexes[n]; return at?.owner === house.id && at.piece && at.piece.kind !== "afc"; }).length;
+/** Land with something on it changes hands only where the buyer has it half surrounded. Cities, and forests grown wild, stay. */
+const takeoverProblem = (game: Game, house: House, hex: number): string | undefined => {
+  const at = game.hexes[hex];
+  if (!at?.piece) return undefined;
+  if (at.piece.kind === "city" || at.piece.kind === "afc") return "Cities and landers can't be taken over";
+  if (at.piece.grown) return "A forest grown wild can't be taken over";
+  if (game.kind.gentle && at.owner === 0) return "Gentle rivals leave this alone";
+  if (game.day < RULES.takeover.from) return `Nothing can be taken over before day ${RULES.takeover.from}`;
+  return builtBeside(game, house, hex) < RULES.takeover.beside ? `To take this over you need ${RULES.takeover.beside} of your own forests, cities or buildings touching it` : undefined;
+};
+/** An empty claim is cheap. One with something on it costs more, and half of that goes to the House that loses it. */
+export const buyoutCost = (game: Game, hex: number): { readonly coins: number } => ({ coins: game.hexes[hex]?.piece ? RULES.takeover.coins : RULES.buyout.coins });
+export const buyoutPays = (game: Game, hex: number): number => (game.hexes[hex]?.piece ? Math.floor(RULES.takeover.coins / 2) : RULES.buyout.coins);
+/** A building goes on paying, but its new owner. */
+export const moveIncome = (piece: Piece | undefined, from: House, to: House): void => {
+  const pays = piece?.project ? projectOf(piece.project).production : undefined;
+  for (const resource of ["coins", "plants", "heat"] as const) { from.production[resource] -= pays?.[resource] ?? 0; to.production[resource] += pays?.[resource] ?? 0; }
+};
+
 export const groundProblem = (game: Game, house: House, hex: number, placement: Placement): string | undefined => {
   const at = game.hexes[hex];
   if (!at) return "Pick a hex";
@@ -25,7 +46,8 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
   if (at.terrain === "ice") return "Frozen until the planet warms";
   if (placement === "buyout") {
     if (at.owner < 0 || at.owner === house.id) return "No rival owns this hex";
-    if (at.piece) return "Only empty claims can be bought out";
+    const held = takeoverProblem(game, house, hex);
+    if (held) return held;
     if (!reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
     return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
   }
@@ -86,6 +108,12 @@ export const wallProblem = (game: Game, house: House, hex: number): string | und
   const at = game.hexes[hex];
   if (at?.owner !== house.id) return "You don't own this hex";
   return at.walled ? "A levee already stands here" : poursUntilFlood(game, hex) === 0 ? "This hex can't flood" : undefined;
+};
+
+/** A bid that would have won most recent auctions, for a player who asks for advice and would rather not lose. */
+export const strongBid = (game: Game): number => {
+  const seen = [...game.wonBids].sort((a, b) => a - b);
+  return seen.length ? Math.min(18, (seen[Math.floor(seen.length * 0.8)] ?? 0) + 2) : RULES.firstBid + 3;
 };
 
 /** A bid that would have won the last few auctions more often than not. */

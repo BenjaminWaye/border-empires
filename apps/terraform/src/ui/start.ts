@@ -1,7 +1,9 @@
+import { renownBar } from "./renownBar.js";
 import { RULES, TRAITS } from "../rules/content.js";
 import type { Setup } from "../rules/worldgen.js";
 import { todaysSeed, type Records } from "../records.js";
-import { count, h } from "./dom.js";
+import { count, h, unfold } from "./dom.js";
+import { gallery } from "./keepsake.js";
 import { portrait } from "./faces.js";
 import { ordinal } from "./report.js";
 
@@ -12,7 +14,7 @@ export const openHouses = (played: number): readonly string[] => ORDER.slice(0, 
 export const justOpened = (played: number): string | undefined => (played > 0 ? ORDER[OPEN_AT_FIRST + played - 1] : undefined);
 
 const RIVALS = {
-  gentle: "Gentle rivals never scheme against you, outbid you, or take or flood what is yours.",
+  gentle: `Gentle rivals earn ${-RULES.gentle.daily} fewer coins a day and never scheme against you, outbid you, or take or flood what is yours.`,
   fair: "Fair rivals bid, scheme now and then, and go after anyone who runs away with it.",
   ruthless: `Ruthless rivals start with ${RULES.ruthless.coins} more coins, earn ${RULES.ruthless.daily} more a day and go after the leader every night.`
 } as const;
@@ -41,7 +43,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
   fill();
   const wins = TRAITS.filter((trait) => records.best[trait.id]?.wins).length;
   const { daily } = records;
-  const today = daily?.seed === todaysSeed() ? `Today's planet: ${ordinal(daily.place)}, ${daily.points} points` : `Today's planet${daily && daily.streak > 1 ? `, ${daily.streak} days running` : ""}`;
+  const today = daily?.seed === todaysSeed() ? `Today's planet: ${ordinal(daily.place)}, ${daily.points} points` : `Today's planet${daily && daily.streak > 1 ? `, ${daily.streak} days running` : ", same for everyone"}`;
   // A saved contest is only given up on purpose: the first press asks, the second starts afresh.
   let sure = resume === undefined;
   const starts = h("div", { class: "list" });
@@ -53,10 +55,13 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
       h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short, ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)));
   };
   offerStart();
+  const planets = gallery();
   return h("main", { class: "start" },
     h("h1", {}, "Terraform a dead world"),
     h("p", {}, records.played ? `You have won with ${wins} of 8 Houses in ${count(records.played, "contest")}.` : "Warm it, flood it, turn it green. You and seven rival Houses share one planet. When it can support life there is one last day, and the most points wins."),
+    records.played > 0 && renownBar(records.renown),
     houses, options,
-    starts);
+    starts,
+    planets.length > 0 && unfold(`Your planets (${planets.length})`, h("div", { class: "list" }, ...planets.map((source) => Object.assign(h("img", { class: "planet" }), { src: source, alt: "One of your finished planets" })))));
 
 };

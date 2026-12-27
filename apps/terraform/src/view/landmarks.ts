@@ -1,0 +1,15 @@
+import type { PlaceId } from "../rules/places.js";
+import { hash } from "./layout.js";
+import type { ModelId } from "./models.js";
+import type { Standing } from "./pieces.js";
+
+/** A place on the map, drawn with its own landmark. */
+export type Landmark = { readonly hex: number; readonly id: PlaceId; readonly color: string; readonly name: string; readonly mine: boolean };
+const MODELS: Readonly<Record<PlaceId, ModelId>> = { harbour: "lighthouse", garden: "fountain", heartwood: "treehouse", lagoon: "pavilion", yard: "crane", belt: "windmill" };
+/** Where on its hex a landmark stands, clear of what is already there. */
+const OFFSET: Readonly<Record<PlaceId, number>> = { harbour: 1.12, garden: 1.1, heartwood: 0, lagoon: 0, yard: 1.08, belt: 0 };
+
+export const landmarksOf = (places: readonly Landmark[], bornAt: ReadonlyMap<number, number>): Standing[] => places.map(({ hex, id, color }) => {
+  const angle = Math.floor(hash(hex, 21) * 6) * (Math.PI / 3) + Math.PI / 6;
+  return { hex, what: MODELS[id], color, bornAt: bornAt.get(hex) ?? -1e6, turn: 0.4, shift: [Math.cos(angle) * OFFSET[id], Math.sin(angle) * OFFSET[id]] };
+});

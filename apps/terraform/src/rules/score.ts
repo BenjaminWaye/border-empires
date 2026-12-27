@@ -1,6 +1,7 @@
 import { RULES, type Project } from "./content.js";
 import { roomAt } from "./ground.js";
 import { neighbours } from "./hex.js";
+import { placePoints } from "./places.js";
 import { reachOf } from "./reach.js";
 import { coast, largestWood, owned, pieces, reefsOf, wildWoods } from "./tally.js";
 import type { Game, Hex, House, Score, Today } from "./types.js";
@@ -77,7 +78,7 @@ export const CHARGES: readonly { readonly id: keyof Today; readonly text: string
   { id: "claims", text: "Take 2 new hexes", target: 2, from: 1 },
   { id: "forests", text: "Plant 2 forests", target: 2, from: 2 },
   { id: "steps", text: "Order 2 steps of heat or water", target: 2, from: 2 },
-  { id: "projects", text: "Play 2 projects", target: 2, from: 1 },
+  { id: "projects", text: "Play 2 projects (saving one doesn't count)", target: 2, from: 1 },
   { id: "cities", text: "Found a city", target: 1, from: 2 },
   { id: "reefs", text: "Grow a reef", target: 1, from: 3 },
   { id: "grown", text: "Upgrade a forest or city", target: 1, from: 6 }
@@ -112,9 +113,10 @@ export const scoreOf = (game: Game, house: House): Score => {
   const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
   const breakthroughs = breakthroughPoints(game, house);
+  const places = placePoints(game, house);
   // Legacies are sealed until the contest is over.
   const legacy = game.phase === "over" ? legacyPoints(game, house) : 0;
-  return { rating, forests, cities, projects: house.projectPoints, milestones, breakthroughs, awards, legacy, total: rating + forests + cities + house.projectPoints + milestones + breakthroughs + awards + legacy };
+  return { rating, forests, cities, projects: house.projectPoints, milestones, breakthroughs, places, awards, legacy, total: rating + forests + cities + house.projectPoints + milestones + breakthroughs + places + awards + legacy };
 };
 
 /** Points nobody can take by passing you. Awards are only handed out when the contest ends, so they are always shown apart. */

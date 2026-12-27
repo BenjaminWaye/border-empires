@@ -15,7 +15,7 @@ const REEF = ["#ff8a6b", "#ff6fa3", "#ffc65c", "#b58cff"].map((color) => new Col
 const FLOWERS_EACH = 46;
 const LEAP_S = 1.5;
 
-const paint = (geometry: BufferGeometry, color: string): BufferGeometry => {
+export const paint = (geometry: BufferGeometry, color: string): BufferGeometry => {
   const plain = geometry.index ? geometry.toNonIndexed() : geometry;
   plain.deleteAttribute("uv");
   const { r, g, b } = new Color(color);
@@ -23,26 +23,26 @@ const paint = (geometry: BufferGeometry, color: string): BufferGeometry => {
   plain.setAttribute("color", new BufferAttribute(new Float32Array(Array.from({ length: n }, () => [r, g, b]).flat()), 3));
   return plain;
 };
-const wing = (side: 1 | -1): BufferGeometry => {
+export const wing = (side: 1 | -1): BufferGeometry => {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(new Float32Array([0, 0, -0.05, 0.17 * side, 0.02, 0.03, 0, 0, 0.06]), 3));
   geometry.computeVertexNormals();
   return geometry;
 };
-const grazer = (): BufferGeometry => mergeGeometries([
+export const grazer = (): BufferGeometry => mergeGeometries([
   new BoxGeometry(0.09, 0.08, 0.17).translate(0, 0.12, 0),
   new BoxGeometry(0.05, 0.06, 0.07).translate(0, 0.17, 0.11),
   ...[-0.03, 0.03].flatMap((x) => [-0.06, 0.06].map((z) => new BoxGeometry(0.02, 0.09, 0.02).translate(x, 0.045, z)))
 ]);
 /** An ancient tree, about four times the height of the wood around it. */
-const elderTree = (): BufferGeometry => mergeGeometries([
+export const elderTree = (): BufferGeometry => mergeGeometries([
   paint(new CylinderGeometry(0.07, 0.17, 1.5, 7).translate(0, 0.75, 0), "#6b4a30"),
   paint(new IcosahedronGeometry(0.62, 1).scale(1.15, 0.62, 1.15).translate(0, 1.6, 0), "#5f8f34"),
   paint(new IcosahedronGeometry(0.42, 1).scale(1, 0.66, 1).translate(0.42, 1.35, 0.18), "#7aa83f"),
   paint(new IcosahedronGeometry(0.4, 1).scale(1, 0.66, 1).translate(-0.4, 1.42, -0.16), "#517f2e"),
   paint(new IcosahedronGeometry(0.4, 1).scale(1, 0.7, 1).translate(0.02, 1.98, 0.04), "#86b548")
 ]);
-const fishBody = (): BufferGeometry => mergeGeometries([
+export const fishBody = (): BufferGeometry => mergeGeometries([
   new SphereGeometry(0.14, 10, 8).scale(0.75, 0.85, 2.3).toNonIndexed(),
   new ConeGeometry(0.17, 0.2, 4).rotateX(Math.PI / 2).scale(1, 0.25, 1).translate(0, 0, -0.38).toNonIndexed(),
   new ConeGeometry(0.06, 0.16, 4).translate(0, 0.16, 0).toNonIndexed()

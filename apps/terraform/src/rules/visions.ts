@@ -36,7 +36,7 @@ export const LEGACIES: readonly Legacy[] = [
 ];
 export const legaciesOf = (game: Game): readonly Legacy[] => LEGACIES.filter(({ id }) => game.legacies.includes(id));
 /** What a legacy is worth in full, whoever else picks it. */
-export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost, Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
+export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[game.kind.short ? "short" : "full"], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
 /** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for half. */
 export const legacyPoints = (game: Game, house: House): number => {
   const legacy = LEGACIES.find(({ id }) => id === house.legacy);
