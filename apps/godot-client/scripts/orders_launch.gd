@@ -13,7 +13,6 @@ const CERTAIN_WIN_CHANCE := 0.9995
 const PREVIEW_KEEPALIVE_S := 2.5
 ## NEARBY_WAR_RADIUS / NEARBY_WAR_PAUSE_MS (1 h).
 const NEARBY_WAR_RADIUS := 10
-const MUSTER_BASE_RATE_PER_MIN := 180.0
 const FILL_WHILE_ATTACKABLE := "can be attacked while filling"
 
 var orders: Orders
@@ -331,10 +330,7 @@ func _risk_line(target: int, chance: float) -> String:
 		return ""
 	var from := origin_for(target)
 	if from >= 0:
-		var fort: Variant = session.tile(from).get("fort")
-		if fort is Dictionary and String(fort.get("status", "")) == "active" and float(fort.get("disabledUntil", 0)) <= session.now_ms():
-			return ""
-		return "If beaten back, you lose %s · a fort there prevents it" % orders.state.at(from)
+		return MarchStakes.attack_line(session.self_id, session.tile(from), orders.state.at(from), orders.select.confirm.building_name, session.now_ms())
 	return "If beaten back, you lose the launch tile · a fort there prevents it"
 
 
@@ -346,10 +342,11 @@ func _fill_line(target: int, commit: int) -> String:
 	var flags := orders.state.own_flags().size()
 	var reused := gate.owned_near(from, target)
 	var shortfall := commit
-	var rate := MUSTER_BASE_RATE_PER_MIN / float(flags + 1)
+	var base := MarchNotes.base_rate(float(session.player.get("manpowerCap", 0)), float(session.player.get("manpower", 0)))
+	var rate := base / float(flags + 1)
 	if not reused.is_empty():
 		var muster: Dictionary = session.tile(int(reused["flag"])).get("muster", {})
-		rate = MusterFill.attack_rate(muster, flags)
+		rate = MusterFill.attack_rate(muster, flags, base)
 		shortfall = commit - gate.available_at(int(reused["flag"]))
 	if shortfall <= 0:
 		return ""

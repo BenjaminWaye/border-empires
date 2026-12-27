@@ -5,7 +5,7 @@ extends RefCounted
 
 const RECENT_WHEN_ALL_READ := 10
 const URGENT := ["manpower_full", "town_ungarrisoned", "town_unfed"]
-const OPEN_LABEL := {"Towns": "Towns", "manpower": "Manpower", "Manifest": "Manifest", "AFC": "AFC"}
+const OPEN_LABEL := {"Towns": "Towns", "manpower": "Manpower", "Manifest": "Manifest", "AFC": "AFC", "Charges": "Charges"}
 const HOVER := Color("1b170f")
 
 
@@ -20,6 +20,7 @@ static func ahead(s: HudScreenChronicle, list: VBoxContainer, phone: bool) -> vo
 		list.add_child(s.pad(s.text("Nothing needs a decision right now.", HudKit.body_regular_font, 13, HudKit.TAN), [14, 8, 14, 10]))
 	for item: Dictionary in agenda:
 		list.add_child(_agenda_row(s, item, phone))
+	_charges(s, list, phone)
 	if float(forecast["return_in"]) >= 0.0:
 		list.add_child(_return_card(s, forecast))
 	var items: Array = forecast["items"]
@@ -45,6 +46,20 @@ static func ahead(s: HudScreenChronicle, list: VBoxContainer, phone: bool) -> vo
 		list.add_child(s.rule())
 
 
+## "Your charges", between the decisions and the forecast.
+static func _charges(s: HudScreenChronicle, list: VBoxContainer, phone: bool) -> void:
+	var state := ChargeState.of(s.session)
+	var rows := HudScreenChronicleCharges.rows(state)
+	if rows.is_empty():
+		return
+	list.add_child(s.day("YOUR CHARGES"))
+	for item: Dictionary in rows:
+		list.add_child(_agenda_row(s, item, phone))
+	var choice := HudScreenChronicleCharges.choice(state)
+	if choice != "" and String(rows[0]["sub"]) != choice:
+		list.add_child(s.pad(s.text(choice, HudKit.body_regular_font, 13, HudKit.TAN), [14, 8, 14, 10]))
+
+
 static func _go(s: HudScreenChronicle, item: Dictionary) -> void:
 	if item.has("focus"):
 		var index := int(item["focus"])
@@ -64,7 +79,8 @@ static func _agenda_row(s: HudScreenChronicle, item: Dictionary, phone: bool) ->
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(s.text(String(item["title"]), HudScreenChronicle.semibold, 14, HudKit.TEXT))
-	words.add_child(s.text(String(item["sub"]), HudKit.body_regular_font, 12, HudKit.TAN))
+	if String(item["sub"]) != "":
+		words.add_child(s.text(String(item["sub"]), HudKit.body_regular_font, 12, HudKit.TAN))
 	line.add_child(words)
 	var go := "Show" if item.has("focus") else String(OPEN_LABEL.get(String(item.get("open", "")), "Open"))
 	var arrow := s.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI, false)
@@ -94,7 +110,7 @@ static func _agenda_row(s: HudScreenChronicle, item: Dictionary, phone: bool) ->
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			_go(s, item))
 	var bar := ColorRect.new()
-	bar.color = HudKit.RED_HI if urgent else HudKit.GOLD
+	bar.color = HudKit.RED_HI if urgent else (HudKit.GREEN_HI if item.get("held") == true else HudKit.GOLD)
 	bar.custom_minimum_size.x = 3
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var both := HudKit.row(0)

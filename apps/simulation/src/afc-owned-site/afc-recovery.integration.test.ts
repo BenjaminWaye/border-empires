@@ -109,7 +109,7 @@ describe("AFC replacement delivery", () => {
     await f.submit("BUILD_AFC", { x: 15, y: 15 });
     expect(f.player().points).toBe(19);
     expect(f.player().afcRecovery?.pending).toBeUndefined();
-    expect(f.events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", message: expect.stringContaining("20 gold") }));
+    expect(f.events).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", message: expect.stringContaining("20 coin") }));
   });
 
   it("persists the exact quote and arrival through snapshot and event recovery", async () => {
@@ -142,13 +142,32 @@ describe("AFC replacement delivery", () => {
     expect(f.events.filter(e => e.eventType === "COMBAT_RESOLVED")).toContainEqual(expect.objectContaining({ attackerWon: true }));
     expect(f.runtime.exportSnapshotSections().initialState.afcGlobalLosses).toBe(1);
     expect(f.player().afcRecovery?.requiredSince).toBeDefined();
+    // The "Your last AFC has been lost" card names the captor and the place, after a restart too.
+    const lostAt = { x: 10, y: 10, captorId: "e" };
+    expect(f.player().afcRecovery?.lostAt).toEqual(lostAt);
+    const saved = f.runtime.exportSnapshotSections().initialState;
+    const restored = new SimulationRuntime({ now: () => lock!.resolvesAt, scheduleAfter: () => undefined, initialState: structuredClone(saved) });
+    expect(restored.exportState().players.find(p => p.id === "p")?.afcRecovery?.lostAt).toEqual(lostAt);
     expect(f.player().manpowerCap).toBe(0);
     expect(f.player().manpower).toBeGreaterThan(0);
     const replayed = applySimulationEventsToRecoveredState(before, f.events);
     expect(replayed.afcGlobalLosses).toBe(1);
+    expect(replayed.players?.find(p => p.id === "p")?.afcRecovery?.lostAt).toEqual(lostAt);
     expect(replayed.players?.find(p => p.id === "p")?.points).toBe(f.player().points);
     expect(f.runtime.exportState().tiles.filter(t => t.ownerId === "p" && t.afcJson)).toHaveLength(0);
     expect(f.events).toContainEqual(expect.objectContaining({ eventType: "DOMAIN_UPDATE", playerId: "p", payloadJson: expect.stringContaining('"globalLosses":1') }));
+  });
+
+  it("keeps where the AFC was lost while a replacement is ordered, and drops it once one lands", async () => {
+    const f = fixture();
+    const live = (f.runtime as unknown as { state: { players: Map<string, { afcRecovery?: object }> } }).state.players.get("p")!;
+    live.afcRecovery = { globalLosses: 1, requiredSince: 500, lostAt: { x: 10, y: 10, captorId: "e" } };
+    await f.submit("BUILD_AFC", { x: 15, y: 15 });
+    expect(f.player().afcRecovery).toMatchObject({ pending: { x: 15, y: 15 }, lostAt: { x: 10, y: 10, captorId: "e" } });
+    f.advance(61000);
+    expect(f.runtime.exportState().tiles.some(t => t.ownerId === "p" && t.afcJson)).toBe(true);
+    expect(f.player().afcRecovery).not.toHaveProperty("lostAt");
+    expect(f.player().afcRecovery).not.toHaveProperty("requiredSince");
   });
 
   it("AI explicitly orders and pays for a replacement with the same landing delay", () => {

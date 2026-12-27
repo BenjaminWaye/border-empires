@@ -1,6 +1,6 @@
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
-import { MUSTER_ATTACK_COST, MUSTER_BASE_RATE_PER_MIN } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, musterFillRatePerMin } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
@@ -76,7 +76,7 @@ export const marchSheetNote = (
 ): string => {
   const muster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
   const held = muster?.ownerId === state.me ? muster.amount : 0;
-  const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
+  const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? musterFillRatePerMin(state.manpowerCap ?? 0, state.manpower ?? 0), state.manpower ?? Number.POSITIVE_INFINITY);
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   // An empty target can still have rival land in front of it: those fights cost a launch tile the same way.
   const fightsOnTheWay = (fightTiles ?? []).some((tile) => tile.x !== target.x || tile.y !== target.y);

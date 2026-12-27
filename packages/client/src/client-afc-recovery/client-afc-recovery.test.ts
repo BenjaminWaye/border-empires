@@ -32,15 +32,38 @@ describe("AFC recovery popup", () => {
     expect(document.querySelector("[role=dialog]")?.textContent).toContain("Your last AFC has been lost");
   });
 
-  it("opens on AFC loss with the flat 20 gold quote, however many AFCs the planet has lost, and arms a landing site", () => {
+  it("opens on AFC loss with the flat 20 coin quote, however many AFCs the planet has lost, and arms a landing site", () => {
     const f = fixture(); f.update({ globalLosses: 15, requiredSince: 1000 });
     expect(document.querySelector("[role=dialog]")?.textContent).toContain("Call down a new AFC to continue construction");
-    expect(document.body.textContent).toContain("20 gold");
-    expect(document.body.textContent).not.toContain("160 gold");
+    expect(document.body.textContent).toContain("20 coin");
+    expect(document.body.textContent).not.toContain("160 coin");
     document.querySelector<HTMLButtonElement>("[data-afc-choose]")!.click();
     expect(f.state.buildingPlacement).toMatchObject({ active: true, structureType: "AFC", x: 10, y: 10 });
     expect(f.placementOverlayEl.style.display).toBe("flex");
     expect(f.state.afcRecoveryPopupOpen).toBe(false);
+  });
+
+  // Playtest 2026-12: the card named neither who took the AFC nor where.
+  it("says who captured the AFC and where, and shows the place on the map", () => {
+    const f = fixture();
+    f.state.playerNames.set("rival", "House <b>Kara</b>");
+    f.update({ globalLosses: 1, requiredSince: 1000, lostAt: { x: 41, y: 7, captorId: "rival" } });
+    expect(document.querySelector("[data-afc-loss]")?.textContent).toBe("Captured by House <b>Kara</b> · (41, 7)");
+    document.querySelector<HTMLButtonElement>("[data-afc-show]")!.click();
+    expect(f.state).toMatchObject({ camX: 41, camY: 7, afcRecoveryPopupOpen: false });
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+    expect(document.querySelector(".afc-recovery-status-minimized")).not.toBeNull();
+  });
+
+  it("never shows a captor's raw id, names no captor for a destroyed AFC, and copes with a loss saved without a place", () => {
+    const f = fixture();
+    f.update({ globalLosses: 1, requiredSince: 1000, lostAt: { x: 41, y: 7, captorId: "uid-123" } });
+    expect(document.querySelector("[data-afc-loss]")?.textContent).toBe("Captured · (41, 7)");
+    f.update({ globalLosses: 1, requiredSince: 1000, lostAt: { x: 41, y: 7 } });
+    expect(document.querySelector("[data-afc-loss]")?.textContent).toBe("Destroyed · (41, 7)");
+    f.update({ globalLosses: 1, requiredSince: 1000 });
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    expect(document.querySelector("[data-afc-show]")).toBeNull();
   });
 
   it("disables an unaffordable delivery, allows continued fighting, and reopens on cancellation", () => {
@@ -67,14 +90,14 @@ describe("AFC recovery popup", () => {
     const f = fixture(10); f.update({ globalLosses: 1, requiredSince: 1000 });
     document.querySelector<HTMLButtonElement>("[data-afc-fight]")!.click();
     f.render();
-    expect(document.querySelector(".afc-recovery-status")?.textContent).toContain("Requires 20 gold");
+    expect(document.querySelector(".afc-recovery-status")?.textContent).toContain("Requires 20 coin");
     expect(document.querySelector("[role=dialog]")).toBeNull();
     expect(document.querySelector(".afc-recovery-status-minimized")).not.toBeNull();
     expect(document.querySelector(".afc-recovery-cost-unaffordable")).not.toBeNull();
     f.state.gold = 20;
     f.render();
     expect(document.querySelector(".afc-recovery-cost-unaffordable")).toBeNull();
-    expect(document.querySelector(".afc-recovery-status")?.textContent).toContain("Requires 20 gold");
+    expect(document.querySelector(".afc-recovery-status")?.textContent).toContain("Requires 20 coin");
     document.querySelector<HTMLButtonElement>(".afc-recovery-status")!.click();
     f.render();
     expect(document.querySelector("[role=dialog]")).not.toBeNull();

@@ -10,6 +10,7 @@ const FIST_CUTS := "M-11 -35L-10 -20M9 -35L8 -20M25 -30L24 -18M-29 -14Q-12 -22 6
 const DRONE := "<path d=\"M2.5 7h6M15.5 7h6\"/><path d=\"M5.5 7v3h13V7\"/><rect x=\"8\" y=\"10\" width=\"8\" height=\"6\" rx=\"2.5\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"13\" r=\"1.4\" fill=\"#0b1720\" stroke=\"none\"/><path d=\"M9.5 16l-1.5 3M14.5 16l1.5 3\"/>"
 const FINDS := {
 	"explored": "<path d=\"M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z\"/><path d=\"M9 4v14M15 6v14\"/>",
+	"coin": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/>",
 	"town": "<path d=\"M4 20V10l4-3 4 3v10M12 20v-7l4-3 4 3v7M3 20h18\"/><path d=\"M8 20v-3M16 20v-3\"/>",
 	"dock": "<circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v13M8 11h8M5 14a7 7 0 0 0 14 0\"/>",
 	"waystation": "<path d=\"M9 21V8M15 21V8M7 8h10M8 5h8M6 21h12\"/>",

@@ -1,3 +1,4 @@
+import { cloneAwayLand } from "./welcome-back/away-land.js";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState, FairSpawnSite } from "@border-empires/game-domain";
 import { buildSimulationSnapshotCommandEvents, type SimulationSnapshotSections } from "./snapshot-store/snapshot-store.js";
@@ -132,8 +133,10 @@ function buildSnapshotBody(input: SnapshotExportInput, tiles: SnapshotTile[]): S
           ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
           ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
           ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
+          ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
           ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
           ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
+          ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {}),
           autoSettle: { ...player.autoSettle },
           ...(player.waystationResourceSlotBonus ? { waystationResourceSlotBonus: { ...player.waystationResourceSlotBonus } } : {}),
           ...(typeof player.waystationManpowerOverflow === "number" && player.waystationManpowerOverflow > 0 ? { waystationManpowerOverflow: player.waystationManpowerOverflow } : {}),

@@ -199,7 +199,7 @@ func _render() -> void:
 	elif structure == "HYDROWORKS":
 		_label.text = "Placing Hydroworks — click a tile to move, then confirm"
 	elif _recovery:
-		_label.text = "Call down AFC · %d gold · choose a tile, then confirm" % OrdersSelectRows.AFC_REPLACEMENT_COST
+		_label.text = "Call down AFC · %d coin · choose a tile, then confirm" % OrdersSelectRows.AFC_REPLACEMENT_COST
 	else:
 		_label.text = "Placing Automated Fabrication Complex — click a tile to move, then confirm"
 	_bar.visible = true

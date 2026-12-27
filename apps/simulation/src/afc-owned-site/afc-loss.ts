@@ -59,6 +59,7 @@ export function recordAfcLoss(state: AfcLossState, context: AfcLossContext, prev
     recovery.globalLosses = state.afcGlobalLosses;
     if (player.id === owner && wasLast) {
       recovery.requiredSince = context.now();
+      recovery.lostAt = { x: next.x, y: next.y, ...(next.ownerId && next.ownerId !== owner ? { captorId: next.ownerId } : {}) };
       // Losing capacity suspends replenishment; it never deletes existing reserves.
       player.waystationManpowerOverflow = Math.max(player.waystationManpowerOverflow ?? 0, player.manpower - context.playerManpowerCap(player));
       delete recovery.cancellation;

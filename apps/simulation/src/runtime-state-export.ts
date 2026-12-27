@@ -1,3 +1,4 @@
+import { cloneAwayLand } from "./welcome-back/away-land.js";
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
 import { expandPriceAnchorsForPlayer } from "./expand-manpower-price/expand-manpower-price.js";
 import type { CoinIncomeAdjustments } from "./coin-income-adjustments/coin-income-adjustments.js";
@@ -154,8 +155,10 @@ export const buildRuntimeExportPlayers = (input: RuntimeExportInput): RuntimeExp
         ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
         ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
         ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
+        ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
         ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
         ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
+        ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {}),
         autoSettle: autoSettlePrefsForOutput(player.autoSettle),
         ...(player.waystationResourceSlotBonus ? { waystationResourceSlotBonus: { ...player.waystationResourceSlotBonus } } : {}),
         ...(player.revealedEmpireId ? { revealedEmpireId: player.revealedEmpireId } : {}),
