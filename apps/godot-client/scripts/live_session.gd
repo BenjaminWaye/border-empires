@@ -76,6 +76,8 @@ var chronicle: Array = []
 var actions := {}
 ## The newest WELCOME_BACK the server sent (the Chronicle's "Since you last looked").
 var welcome_back := {}
+## Houses that saw our land first (HOUSES_SAW_YOU comes right after INIT, before SocialEnvoy exists).
+var houses_saw_us: Array = []
 var reach := {}
 ## Kept as tiles change by LiveTileBooks, so nothing scans every tile: our
 ## AFC, town, working-structure (index -> type), any-structure (index -> type),
@@ -279,6 +281,8 @@ func _on_message(type: String, body: Dictionary) -> void:
 	if type == "WELCOME_BACK" and float(body.get("at", now_ms())) > float(welcome_back.get("at", -1.0)):
 		welcome_back = body.duplicate()
 		welcome_back["at"] = float(body.get("at", now_ms()))
+	if type == "HOUSES_SAW_YOU" and body.get("houseIds") is Array:
+		houses_saw_us = body["houseIds"]
 	raw.emit(type, body)
 	match type:
 		"LOGIN_PHASE":

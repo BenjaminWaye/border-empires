@@ -68,6 +68,16 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   {
+    createdAt: 1798405933308,
+    introducedIn: "2026.12.27",
+    title: "Other Houses can find you first",
+    why: "You could play for days without another House ever speaking to you, because first contact only came when you found them.",
+    changes: [
+      "A House that sees your land first now sends you its first-contact card. It says who they are, not where.",
+      "AI Houses fly scout drones, with the same charges, range and rewards as yours."
+    ]
+  },
+  {
     createdAt: 1798407528648,
     introducedIn: "2026.12.27",
     title: "Loading quotes that make sense on their own",

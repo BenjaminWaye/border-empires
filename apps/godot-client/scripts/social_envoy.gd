@@ -8,6 +8,8 @@ extends Node
 const MAX_ASKED := 256
 const REQUEST_TIMEOUT := 20.0
 const SEED_DELAY := 4.0
+## Cards per session from Houses that saw us first (AI_ENVOY_MAX_UNPLACED_CARDS); the rest come next time.
+const MAX_UNPLACED_CARDS := 3
 
 var state: SocialState
 ## House id -> tile index where it was first seen.
@@ -19,6 +21,7 @@ var _queue: Array = []
 var _seeded := false
 var _seed_sent := false
 var _waiting := ""
+var _unplaced_cards := 0
 var _clock := 0.0
 var _since_join := 0.0
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	state.session.raw.connect(_on_raw)
 	for index: int in state.session.tiles:
 		_note(index, true)
+	_note_seen_by(state.session.houses_saw_us)
 
 
 func _on_tiles(indices: PackedInt32Array) -> void:
@@ -40,10 +44,20 @@ func _note(index: int, _initial: bool) -> void:
 	if owner == "" or owner == state.session.self_id or owner.begins_with("barbarian") or seen_owners.has(owner):
 		return
 	seen_owners[owner] = index
-	if owner in state.allies() or _asked.size() >= MAX_ASKED:
+	if owner in state.allies() or _asked.has(owner) or _asked.size() >= MAX_ASKED:
 		return
 	_asked[owner] = true
 	_queue.append(owner)
+
+
+## Houses that have seen our land (noteSeenByHouses): asked about with no tile, so their card never says where.
+func _note_seen_by(ids: Variant) -> void:
+	for id: Variant in ids if ids is Array else []:
+		var owner := String(id)
+		if owner == "" or owner == state.session.self_id or owner.begins_with("barbarian") or owner in state.allies() or _asked.has(owner) or _asked.size() >= MAX_ASKED:
+			continue
+		_asked[owner] = true
+		_queue.append(owner)
 
 
 func _process(delta: float) -> void:
@@ -73,14 +87,29 @@ func _process(delta: float) -> void:
 		_waiting = ""
 	if _queue.is_empty() or not state.supports("AI_ENVOY_REQUEST"):
 		return
-	_waiting = String(_queue.pop_front())
+	_waiting = _next_house()
+	if _waiting == "":
+		return
 	_clock = 0.0
-	var index := int(seen_owners.get(_waiting, 0))
+	var index := int(seen_owners.get(_waiting, -1))
+	if index < 0:  # it saw us first: no place to name
+		session.send("AI_ENVOY_REQUEST", {"targetPlayerId": _waiting})
+		return
 	session.send("AI_ENVOY_REQUEST", {"targetPlayerId": _waiting, "x": index % session.world.width, "y": index / session.world.width})
+
+
+## The next House to ask about; past the limit, only ones whose land we have seen.
+func _next_house() -> String:
+	for i in _queue.size():
+		if seen_owners.has(_queue[i]) or _unplaced_cards < MAX_UNPLACED_CARDS:
+			return String(_queue.pop_at(i))
+	return ""
 
 
 func _on_raw(type: String, body: Dictionary) -> void:
 	match type:
+		"HOUSES_SAW_YOU":
+			_note_seen_by(body.get("houseIds"))
 		"AI_ENVOY_SEED_DONE":
 			_seeded = true
 		"AI_ENVOY_NONE":
@@ -93,6 +122,8 @@ func _on_raw(type: String, body: Dictionary) -> void:
 			for card: Dictionary in cards:
 				if String(card.get("targetPlayerId", "")) == id:
 					return
+			if not (body.get("anchor") is Dictionary):
+				_unplaced_cards += 1
 			cards.append(body)
 			state.met[id] = true
 			state.touched()

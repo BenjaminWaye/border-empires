@@ -250,7 +250,9 @@ first meet on a Sector, the head of a House can send an **envoy**: a
 proud, plain message that either demands fealty and a payment for taking
 it, offers a truce while both grow, or offers trade, for Houses that mean to
 win the world with Coin rather than conquest. An envoy shows its House's
-border where the two met. Refusing one is no act of war, though a House that
+border where the two met; one sent by a House whose drones found the other
+first says who sent it and what they want, not where they hold ground
+(added 2026-12-27). Refusing one is no act of war, though a House that
 made a demand remembers the refusal for a while.
 
 ### Grievances and Renown

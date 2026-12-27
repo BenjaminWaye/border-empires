@@ -52,6 +52,9 @@ const headHtml = (envoy: AiEnvoyPayload, view: CardView, subtitle: string): stri
       <div><h2 class="ae-house" id="ae-house">${esc(envoy.houseName)}</h2><p class="ae-noble">${esc(subtitle)}</p></div>
     </div>`;
 
+/** Only for a House the player has seen: one that saw them first doesn't say where it is. */
+const mapButtonHtml = (envoy: AiEnvoyPayload): string => envoy.anchor ? `<button type="button" class="ae-map" data-ae-map>Show on map</button>` : "";
+
 /** A human House's card: who they are, and Write to them in place of a speech. */
 export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): string =>
   `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
@@ -60,7 +63,7 @@ export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): strin
       <button type="button" class="ae-accept" data-ae-write>Write to them</button>
       <button type="button" data-ae-later>Decide later<span class="ae-cost">Diplomacy</span></button>
     </div>
-    <button type="button" class="ae-map" data-ae-map>Show on map</button>
+    ${mapButtonHtml(envoy)}
   </div>`;
 
 export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView): string => {
@@ -76,7 +79,7 @@ export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyPropos
       <button type="button" data-ae-refuse>Refuse</button>
       <button type="button" data-ae-later>Decide later<span class="ae-cost">Diplomacy</span></button>
     </div>
-    <button type="button" class="ae-map" data-ae-map>Show on map</button>
+    ${mapButtonHtml(envoy)}
   </div>`;
 };
 
@@ -110,7 +113,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-ae-refuse")) return close("REFUSED");
     if (target.hasAttribute("data-ae-later")) return close("LATER");
-    if (target.hasAttribute("data-ae-map")) {
+    if (target.hasAttribute("data-ae-map") && envoy.anchor) {
       close("LATER");
       cardDeps.showOnMap(envoy.anchor.x, envoy.anchor.y);
       return;

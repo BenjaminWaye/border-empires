@@ -12,7 +12,7 @@ import {
 // Pays the Court's survey bounty when a drone lands: towns on new ground, and each rival House charted for the
 // first time. It reads only the flight's own report, whose finds are tiles this drone's reveal showed the player
 // first (scout-drone-findings.ts), so an ally's sight, Reveal Empire, a waystation look or land in view at a
-// landing never pays. AI Houses fly no drones.
+// landing never pays. AI Houses' drones are paid the same.
 //
 // A town pays once because its tile is explored after that (the explored memory, in every snapshot; after
 // a crash, ground explored since the last one can pay again). A House

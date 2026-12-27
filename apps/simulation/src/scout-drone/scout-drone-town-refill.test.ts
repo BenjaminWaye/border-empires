@@ -95,14 +95,14 @@ describe("scout drone charge refill on a found town", () => {
     expect(counters.snapshot().granted).toBe(1);
   });
 
-  it("excludes AI Houses (they never fly scout drones) and ignores tiles with no town", () => {
+  it("pays an AI House the same, and ignores tiles with no town", () => {
     const ai = setup({ spends: [1_000], isAi: true });
     ai.refill.onTileSighted("p1", "5,5", true);
-    expect(ai.charges.available("p1", NOW)).toBe(SCOUT_DRONE_MAX_CHARGES - 1);
+    expect(ai.charges.available("p1", NOW)).toBe(SCOUT_DRONE_MAX_CHARGES);
     const human = setup({ spends: [1_000] });
     human.refill.onTileSighted("p1", "6,5", true);
     expect(human.charges.available("p1", NOW)).toBe(SCOUT_DRONE_MAX_CHARGES - 1);
-    expect({ ...ai.counters.snapshot(), ...human.counters.snapshot() }).toEqual({ granted: 0, capped: 0, already_paid: 0, landing: 0, house_town: 0 });
+    expect(human.counters.snapshot()).toEqual({ granted: 0, capped: 0, already_paid: 0, landing: 0, house_town: 0 });
   });
 
   it("still grants to an offline player, without a message (the charges ride on the next SCOUT_DRONE)", () => {
