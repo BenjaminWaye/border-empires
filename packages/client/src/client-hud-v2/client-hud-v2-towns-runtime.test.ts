@@ -94,7 +94,7 @@ describe("HUD v2 Towns screen", () => {
   });
 
   // Owner, 2026-12-27: the list showed every town's population but not which town could be upgraded.
-  it("marks the towns that can upgrade, and asks with the price before upgrading from the list", () => {
+  it("marks the towns that can upgrade, and asks with the price before upgrading from the list", async () => {
     const { deps, state } = setup();
     const grown = (x: number, name: string): Tile => town(x, name, 1, { town: { ...town(x, name, 1).town!, populationTier: "CITY", population: 9_993_618 } });
     state.tiles.set("20,5", grown(20, "Birch"));
@@ -122,6 +122,20 @@ describe("HUD v2 Towns screen", () => {
     expect(send).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 20, y: 5 });
     expect(screen.id).toBe("towns");
 
+    // Sent: the row says so and can't be sent again (a repeat would buy the next tier too), even with the pointer on it.
+    expect(marks()[0]!.textContent).toBe("Upgrading…");
+    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("can upgrade");
+    screenClick(deps, marks()[0]!);
+    expect(sheet()).toBeNull();
+    const { renderTownsScreen } = await import("./client-hud-v2-towns-runtime.js");
+    const hover = vi.spyOn(document, "querySelector").mockImplementation((selector: string) =>
+      selector === ".v2l-table:hover" ? document.body : document.querySelectorAll(selector)[0] ?? null);
+    state.tiles.set("20,5", { ...grown(20, "Birch"), town: { ...grown(20, "Birch").town!, populationTier: "GREAT_CITY" } });
+    renderTownsScreen(deps);
+    hover.mockRestore();
+    expect(marks()[0]!.textContent).toContain("Monumental City");
+    state.tiles.set("20,5", grown(20, "Birch"));
+
     state.resourceSlots.demand.FOOD = 1;
     show();
     expect(marks()[0]!.classList.contains("v2lu-blocked")).toBe(true);
@@ -129,9 +143,31 @@ describe("HUD v2 Towns screen", () => {
 
     send.mockClear();
     screenClick(deps, marks()[0]!);
-    expect(sheet()?.textContent).toContain("Not yet: Need a free FOOD slot");
+    expect(sheet()?.textContent).toContain("Birch can't upgrade yet");
+    expect(sheet()?.textContent).toContain("Need a free FOOD slot");
     sheet()!.querySelector<HTMLElement>("[data-pact-go]")!.click();
     expect(send).not.toHaveBeenCalled();
+  });
+
+  // QA of PR 3400: each town was checked alone, so one free FOOD slot read "2 can upgrade".
+  it("counts only the upgrades your coin and FOOD slots cover together, and names everything missing", () => {
+    const { deps, state } = setup();
+    for (const [x, name] of [[5, "Alder"], [20, "Birch"]] as const) state.tiles.set(`${x},5`, town(x, name, 1, { town: { ...town(x, name, 1).town!, population: 992_590 } }));
+    state.resourceSlots.demand.FOOD = 0;
+    const header = (coin: number, food: number): string => {
+      state.gold = coin;
+      state.resourceSlots.supply.FOOD = food;
+      forgetMyTowns(); closeScreen(deps, { toMap: true }); openScreen(deps, "towns");
+      return document.getElementById("v2s-head-right")?.textContent ?? "";
+    };
+    expect(header(1_000, 2)).toContain("2 can upgrade");
+    expect(document.querySelector('[data-v2-towns-open="20,5"]')?.textContent).toContain("992K/ 100K");
+    expect(header(1_000, 1)).toContain("1 can upgrade");
+    expect(header(50, 2)).toContain("1 can upgrade");
+    expect(header(0, 0)).not.toContain("can upgrade");
+    screenClick(deps, document.querySelector<HTMLElement>("[data-v2-towns-upgrade]")!);
+    expect(document.querySelector("[data-sheet]")?.textContent).toContain("Need 40 coin · Need a free FOOD slot");
+    document.querySelector<HTMLElement>("[data-pact-cancel]")!.click();
   });
 
   it("still needs the second tap when the flagged town is pressed on the map", () => {

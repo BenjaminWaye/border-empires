@@ -9,7 +9,7 @@ import { forgetMyTowns, myTowns, openTownAt } from "./client-hud-v2-town-runtime
 import { townsBannerHtml, townsBodyHtml } from "./client-hud-v2-towns.js";
 import { askTownTierUpgrade } from "../client-town-ring-garrison/client-town-plot-garrison.js";
 import { showTownTierUpgradeBlocked } from "../client-town-tier-upgrade-confirm/client-town-tier-upgrade-confirm.js";
-import { townsUpgradeFor, type TownsUpgrade } from "./client-hud-v2-towns-upgrade.js";
+import { affordableUpgradeCount, markUpgradeSent, settleSentUpgrades, townsUpgradeFor, UPGRADE_SENT_MS, type TownsUpgrade } from "./client-hud-v2-towns-upgrade.js";
 import "./client-hud-v2-towns-upgrade.css";
 import { pickTownFocus, pickTownFocusForAll, selectTownFocus, selectedTownFocus } from "./client-hud-v2-town-focus-pick.js";
 import { townFocusLockedInMs, townTileAtFocus } from "../client-town-focus/client-town-focus-projection.js";
@@ -59,13 +59,15 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   // The header's biota figures change without the town list changing (a site developed, a trade), so the header is
   // rewritten even when the table is kept; its town count stays the table's row count.
   const biota = empireBiota(deps.state.manpowerBreakdown.biotaTowns, deps.state.resourceSlots.bonusSupply?.supply.LUXURY_BIOTA ?? 0);
-  const keepTable = !options.force && built !== undefined && built.body === body &&
+  // A sent upgrade that landed (or timed out) redraws even under the pointer, in place.
+  const settled = settleSentUpgrades(deps.state, Date.now());
+  const keepTable = !options.force && !settled && built !== undefined && built.body === body &&
     ((built.towns === towns && built.sort === sort) || document.querySelector(".v2l-table:hover") !== null);
   if (keepTable && built) {
-    writeHtml("v2s-head-right", townsBannerHtml(built.rows, biota, built.upgrades));
+    writeHtml("v2s-head-right", townsBannerHtml(built.rows, biota, affordableUpgradeCount(built.upgrades.values(), deps.state)));
     return;
   }
-  const previousOrder = options.keepOrder && built?.body === body ? built.order : undefined;
+  const previousOrder = (options.keepOrder || settled) && built?.body === body ? built.order : undefined;
   // The town list is cached for a moment: read each town from live tiles, at its shown focus (or the one previewed
   // on its row), so Coin, MP and growth move the moment a focus is picked or confirmed.
   const shown = towns.map((tile) => townTileAtFocus(deps.state.tiles.get(`${tile.x},${tile.y}`) ?? tile));
@@ -86,7 +88,7 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
     if (upgrade) upgrades.set(`${x},${y}`, upgrade);
   }
   built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows, upgrades };
-  writeHtml("v2s-head-right", townsBannerHtml(rows, biota, upgrades));
+  writeHtml("v2s-head-right", townsBannerHtml(rows, biota, affordableUpgradeCount(upgrades.values(), deps.state)));
   writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state) : undefined, upgrades));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.
@@ -95,6 +97,16 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
     const tile = deps.state.tiles.get(`${row.x},${row.y}`);
     if (tile) deps.actionFlow.requestTileDetailIfNeeded(tile);
   }
+};
+
+/** Sends a confirmed upgrade and marks its row "Upgrading…" at once; the list otherwise showed nothing until the server answered. */
+const sendUpgrade = (deps: HudV2Deps, message: { type: "UPGRADE_TOWN_TIER"; x: number; y: number }): void => {
+  const tile = deps.state.tiles.get(`${message.x},${message.y}`);
+  if (!deps.sendGameMessage(message) || !tile) return;
+  markUpgradeSent(tile, Date.now());
+  const redraw = (): void => { if (screen.id === "towns") renderTownsScreen(deps, { force: true, keepOrder: true }); };
+  redraw();
+  setTimeout(redraw, UPGRADE_SENT_MS + 50);
 };
 
 /** Clicks on the Towns screen; true when handled. `closeList` closes the screen to the map. */
@@ -154,7 +166,7 @@ export const townsClick = (deps: HudV2Deps, target: Element, closeList: () => vo
     // Read again at the press: coin or a FOOD slot may have come or gone since the list was built.
     const upgrade = townsUpgradeFor(deps.state, tile);
     if (tile && upgrade?.blocked) showTownTierUpgradeBlocked(deps.state, tile, upgrade.blocked);
-    else if (tile && upgrade) askTownTierUpgrade(tile, { state: deps.state, sendGameMessage: deps.sendGameMessage, now: Date.now });
+    else if (tile && upgrade && !upgrade.sent) askTownTierUpgrade(tile, { state: deps.state, sendGameMessage: (message) => sendUpgrade(deps, message), now: Date.now });
     renderTownsScreen(deps, { force: true, keepOrder: true });
     return true;
   }

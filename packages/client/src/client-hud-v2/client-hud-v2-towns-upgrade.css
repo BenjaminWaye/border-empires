@@ -7,6 +7,7 @@
 .v2lu-count { margin-left: 14px; }
 .v2lu:hover { background: rgba(217, 178, 92, 0.24); }
 .v2lu:focus-visible { outline: 2px solid var(--v2-gold-hi); outline-offset: 1px; }
+.v2lu:disabled { cursor: default; }
 .v2lu-blocked { color: var(--v2-soft); background: none; border-color: var(--v2-line); }
 
 /* Phones: it takes the free space beside the focus icons, under the town's row. */
@@ -17,9 +18,11 @@ body.hud-v2-compact .v2lu {
   grid-column: 2; justify-self: stretch; align-self: start;
   min-height: 34px; margin: 0 6px 8px 0; padding: 3px 8px;
 }
-/* A previewed focus adds its wide Lock button to that line, so the upgrade moves under it. */
-body.hud-v2-compact .v2l-item-upgrade:has(.v2lf-confirm) .v2lu { grid-column: 1 / -1; margin-left: 6px; }
+/* A previewed focus adds its wide Lock button (a locked one its padlock) to that line, so the upgrade moves under it. */
+body.hud-v2-compact .v2l-item-upgrade:has(.v2lf-confirm, .v2lf-lock) .v2lu { grid-column: 1 / -1; margin-left: 6px; }
 /* The Towns header line is text only, so the list starts right under it (other screens keep room for a button row). */
 body.hud-v2-compact.hud-v2-screen-towns:has(.v2s-head-right:not(:empty)) .v2s-body { top: calc(var(--v2c-top) + 80px); }
-/* The sorted header keeps its arrow beside it, running into the free space on its left. */
-body.hud-v2-compact .v2l-sort.v2l-sort-on { white-space: nowrap; }
+/* One line whatever the text size: a second would sit under the list. */
+body.hud-v2-compact.hud-v2-screen-towns .v2s-head-right { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Coin/day keeps its sort arrow beside it, running into the free space on its left (the others have a neighbour there). */
+body.hud-v2-compact .v2l-sort-on[data-v2-towns-sort="gold"] { white-space: nowrap; }

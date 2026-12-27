@@ -97,8 +97,8 @@ export const showTownTierUpgradeBlocked = (state: ConfirmState, town: Tile, miss
   const sheet = townTierUpgradeConfirmSheet(state, town);
   if (!sheet) return false;
   return upgradeSheet.show({
-    title: sheet.title,
-    subtitle: `Not yet: ${missing}.`,
+    title: `${town.town?.name ?? "This town"} can't upgrade yet`,
+    subtitle: `${missing}.`,
     consequences: sheet.consequences,
     confirmLabel: "OK",
     sheetId: "town-tier-upgrade-blocked",
