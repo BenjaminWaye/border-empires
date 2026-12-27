@@ -5,7 +5,7 @@
 // marching with time to arrival. Training itself is in Build ▸ Military
 // (client-regiments-build-action.ts). Shown only once the server has said the
 // feature is on.
-import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomeIdleReason, regimentIsQueued, regimentMarchMs, regimentsAtTown, type RegimentState } from "@border-empires/shared";
 import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
 import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { regimentTimeLeft } from "../client-regiments/client-regiments-time.js";
@@ -57,7 +57,7 @@ export const townRegimentsCardHtml = (state: Pick<ClientState, "tiles" | "me">, 
   // Regiments raised here that stand on a flag still take a place (they come home on Disband).
   const away = homedRegimentCount([], ownFlagRegiments(state), town.x, town.y);
   const serverNow = nowMs + store.clockOffsetMs;
-  const hint = capacity <= 0 ? "Grow to a Town to raise regiments" : !home.active ? "AFC is inactive" : here.length === 0 ? "Train one in Build ▸ Military" : "";
+  const hint = capacity <= 0 ? "Grow to a Town to raise regiments" : !home.active ? regimentHomeIdleReason(home.kind) : here.length === 0 ? "Train one in Build ▸ Military" : "";
   const flags = ownFlags(state);
   const rows = here.map((regiment) => regimentRow(regiment, here, flags, serverNow)).join("");
   return `<div class="v2t-stat v2t-plots v2t-regiments"><span class="v2t-stat-k">REGIMENTS</span><span class="v2t-stat-v">${here.length + away} of ${capacity}</span>${away > 0 ? `<span class="v2t-stat-n">${away} on ${away === 1 ? "a flag" : "flags"}</span>` : ""}${rows}${hint ? `<span class="v2t-stat-n">${esc(hint)}</span>` : ""}</div>`;

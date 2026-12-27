@@ -291,6 +291,16 @@ describe("regiments runtime", () => {
     expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
   });
 
+  // Playtest 2026-12-27: two regiments ordered from a flag trained in a ruined fort just retaken, and fell with it.
+  it("trains nothing in a fort on frontier land: a flag's order goes to a safer home, a direct one is refused", () => {
+    const t = setup();
+    t.tiles.set(simulationTileKey(14, 11), { ...fortTile(14, 11, "p1"), ownershipState: "FRONTIER" });
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 14, y: 11, flagX: 15, flagY: 12 }));
+    expect(t.player.regiments).toMatchObject([{ homeX: 10, homeY: 10, forFlagX: 15 }]);
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 14, y: 11 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", message: "Garrison the fort's land first" });
+  });
+
   describe("a fort the House removed itself (owner 2026-12-27)", () => {
     const trainedAtFort = (tier?: PopulationTier) => {
       const t = setup(tier ? { tier } : {});

@@ -4,7 +4,7 @@
 // TRAIN_REGIMENT. Training queues on the server (regimentQueueEnd), so Place can
 // be pressed again while one trains, up to the home's capacity. No local
 // change: the Regiments card updates from the server's REGIMENTS push.
-import { REGIMENT_GARRISON_RADIUS_TILES, REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomePlace } from "@border-empires/shared";
+import { REGIMENT_GARRISON_RADIUS_TILES, REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomeIdleReason, regimentHomePlace } from "@border-empires/shared";
 import { ownFlagRegiments } from "./client-regiments-on-flag.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
 import type { Tile, TileActionDef } from "../client-types.js";
@@ -34,7 +34,7 @@ export const regimentBuildActions = (clicked: RegimentRowTile, state: { me: stri
   const place = regimentHomePlace(home.kind);
   const why =
     home.capacity <= 0 ? "Grow to a Town to raise regiments"
-    : !home.active ? "AFC is inactive"
+    : !home.active ? regimentHomeIdleReason(home.kind)
     : here >= home.capacity ? `${place.charAt(0).toUpperCase()}${place.slice(1)} is full · ${here} of ${home.capacity}`
     : (state.manpower ?? 0) < REGIMENT_SIZE ? `Needs ${REGIMENT_SIZE} manpower`
     : "";

@@ -44,7 +44,9 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   AFC of yours goes while its tile is still yours) and they walk to your
   nearest town with room, or are lost if none has room (`regiment-rehome.ts`).
   One still training finishes on time in that town. The AI trains at
-  forts too: they are homes, and usually nearest the border.
+  forts too: they are homes, and usually nearest the border. A fort on
+  frontier land keeps its regiments but trains none until its land is
+  garrisoned: one attack takes it with no battle.
 - **Wait.** A trained regiment stays in its town and never lapses.
 - **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance
   from the town, no route). On arrival its 100 joins the flag's amount, and
@@ -67,7 +69,8 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   flags keep their cap.
 - **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
-  arrives, it goes back to its town (at once), or is lost with it.
+  arrives, it goes back to its town (at once), or is lost with it. A flag's
+  tile panel warns when a regiment on it has lost its home ("Home lost").
 
 **Battles between regiments** (owner 2026-12-23, option C; shared
 `regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).

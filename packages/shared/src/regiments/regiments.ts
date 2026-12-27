@@ -116,6 +116,9 @@ export const regimentFortCapacity = (variant: FortVariant | undefined): number =
 /** What to call a home in copy: "town", "AFC" or "fort". */
 export const regimentHomePlace = (kind: RegimentHome["kind"]): string => (kind === "afc" ? "AFC" : kind);
 
+/** Why a home that isn't active can't train, in a few words. */
+export const regimentHomeIdleReason = (kind: RegimentHome["kind"]): string => (kind === "fort" ? "Garrison the fort's land first" : "AFC is inactive");
+
 /** The places a House's fort on this tile adds: the tier standing, so an upgrade keeps the old tier's until it's done. */
 const fortCapacityAt = (tile: RegimentHomeTile, playerId: string): number => {
   const fort = tile.fort;
@@ -128,7 +131,9 @@ const fortCapacityAt = (tile: RegimentHomeTile, playerId: string): number => {
  * Where a House can base regiments: one of its garrisoned towns (capacity by
  * tier; a Settlement holds 0, a fort on it adds its own), one of its AFCs, or one of its forts
  * (regimentFortCapacity). An inactive AFC still holds
- * its regiments but can't train more. Undefined when the tile is neither, and
+ * its regiments but can't train more, and so does a fort on frontier land: one attack takes it with no battle
+ * (playtest 2026-12-27: a flag's training order went to a ruined fort just retaken, and both regiments fell with it).
+ * Undefined when the tile is neither, and
  * the regiments based there are lost.
  */
 export const regimentHomeAt = (tile: RegimentHomeTile | undefined, playerId: string): RegimentHome | undefined => {
@@ -137,7 +142,7 @@ export const regimentHomeAt = (tile: RegimentHomeTile | undefined, playerId: str
   const fortCapacity = fortCapacityAt(tile, playerId);
   // A fort on a town adds its places to the town's.
   if (tile.town && tile.ownerId === playerId && tile.ownershipState === "SETTLED") return { kind: "town", capacity: regimentCapacityForTier(tile.town.populationTier ?? "SETTLEMENT") + fortCapacity, active: true };
-  if (fortCapacity > 0 && tile.ownerId === playerId) return { kind: "fort", capacity: fortCapacity, active: true };
+  if (fortCapacity > 0 && tile.ownerId === playerId) return { kind: "fort", capacity: fortCapacity, active: tile.ownershipState === "SETTLED" };
   return undefined;
 };
 

@@ -23,18 +23,33 @@ export const guardingRegiments = (tile: Pick<Tile, "x" | "y">, state: GuardState
 
 export const EXPOSED_FLAG_TITLE = "Flag at risk";
 
+/**
+ * Regiments on your flag whose home fell: sent home, they are lost with it (docs/standing-regiments-plan.md, Loss).
+ * Playtest 2026-12-27: one vanished that way with no warning. A home whose tile the client doesn't hold is left out.
+ */
+export const homelessFlagRegiments = (tile: Pick<Tile, "muster">, state: GuardState): number =>
+  !clientRegiments() || tile.muster?.ownerId !== state.me
+    ? 0
+    : (tile.muster.regiments ?? []).filter(({ homeX, homeY }) => {
+        const home = state.tiles?.get(`${homeX},${homeY}`);
+        return home !== undefined && home.ownerId !== state.me;
+      }).length;
+
 /** The warning for your flag holding regiments on frontier land; "" for any other tile. */
-export const exposedFlagNote = (tile: Pick<Tile, "ownerId" | "ownershipState" | "muster">, me: string): string => {
+export const exposedFlagNote = (tile: Pick<Tile, "ownerId" | "ownershipState" | "muster">, state: GuardState): string => {
+  const { me } = state;
   const held = tile.muster?.ownerId === me ? tile.muster.regiments?.length ?? 0 : 0;
   if (!clientRegiments() || held === 0 || tile.ownerId !== me || tile.ownershipState !== "FRONTIER") return "";
-  return `One attack on this frontier tile destroys ${plural(held)}. Garrison it or send them home.`;
+  return `One attack on this frontier tile destroys ${plural(held)}. ${homelessFlagRegiments(tile, state) > 0 ? "Garrison it." : "Garrison it or send them home."}`;
 };
 
 /** The tile panel's fact on what defends your own land; none for other tiles or while the feature is off. */
 export const guardFacts = (tile: Tile, state: GuardState): TileFact[] => {
   if (!clientRegiments() || tile.terrain !== "LAND" || tile.ownerId !== state.me) return [];
-  if (exposedFlagNote(tile, state.me)) return [{ label: "At risk", value: `One attack destroys ${plural(tile.muster?.regiments?.length ?? 0)}`, tone: "warn" }];
-  if (tile.ownershipState !== "SETTLED") return [];
+  const homeless = homelessFlagRegiments(tile, state);
+  const homeLost: TileFact[] = homeless > 0 ? [{ label: "Home lost", value: `${plural(homeless)} ${homeless === 1 ? "is" : "are"} lost if sent home`, tone: "warn" }] : [];
+  if (exposedFlagNote(tile, state)) return [...homeLost, { label: "At risk", value: `One attack destroys ${plural(tile.muster?.regiments?.length ?? 0)}`, tone: "warn" }];
+  if (tile.ownershipState !== "SETTLED") return homeLost;
   const guards = guardingRegiments(tile, state);
-  return [{ label: "Defended by", value: guards > 0 ? `Militia + ${plural(guards)}` : `Militia only · no regiment within ${REGIMENT_GARRISON_RADIUS_TILES} tiles` }];
+  return [...homeLost, { label: "Defended by", value: guards > 0 ? `Militia + ${plural(guards)}` : `Militia only · no regiment within ${REGIMENT_GARRISON_RADIUS_TILES} tiles` }];
 };

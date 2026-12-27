@@ -34,13 +34,24 @@ describe("what defends your land", () => {
 
   it("warns about regiments on a frontier flag, and only there", () => {
     const frontier = plot(13, 10, { ownershipState: "FRONTIER", ...flag(2) });
-    expect(exposedFlagNote(frontier, "me")).toBe("");
+    expect(exposedFlagNote(frontier, state)).toBe("");
     push([]);
-    expect(exposedFlagNote(frontier, "me")).toBe("One attack on this frontier tile destroys 2 regiments. Garrison it or send them home.");
+    expect(exposedFlagNote(frontier, state)).toBe("One attack on this frontier tile destroys 2 regiments. Garrison it or send them home.");
     expect(guardFacts(frontier, state)).toEqual([{ label: "At risk", value: "One attack destroys 2 regiments", tone: "warn" }]);
-    expect(exposedFlagNote(plot(13, 10, flag(2)), "me")).toBe("");
-    expect(exposedFlagNote({ ...frontier, ...flag(0) }, "me")).toBe("");
-    expect(exposedFlagNote({ ...frontier, ...flag(2, "rival") }, "me")).toBe("");
+    expect(exposedFlagNote(plot(13, 10, flag(2)), state)).toBe("");
+    expect(exposedFlagNote({ ...frontier, ...flag(0) }, state)).toBe("");
+    expect(exposedFlagNote({ ...frontier, ...flag(2, "rival") }, state)).toBe("");
+  });
+
+  it("warns when a flag's regiment has lost its home, and stops advising to send it there", () => {
+    push([]);
+    const fallen = { me: "me", tiles: new Map([["10,10", { ...city, ownerId: "rival" }]]) };
+    const lost = { label: "Home lost", value: "2 regiments are lost if sent home", tone: "warn" };
+    expect(guardFacts(plot(13, 10, flag(2)), fallen)).toEqual([lost, { label: "Defended by", value: "Militia only · no regiment within 3 tiles" }]);
+    const frontier = plot(13, 10, { ownershipState: "FRONTIER", ...flag(2) });
+    expect(guardFacts(frontier, fallen)[0]).toEqual(lost);
+    expect(exposedFlagNote(frontier, fallen)).toBe("One attack on this frontier tile destroys 2 regiments. Garrison it.");
+    expect(guardFacts(plot(13, 10, flag(2)), state)).toHaveLength(1);
   });
 
   it("turns the flag's map alert red", () => {

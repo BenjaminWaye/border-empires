@@ -140,7 +140,7 @@ export const persistentAlertsForState = (
       // An empty flag (regiments on) is the louder alert: it can't attack until a regiment joins.
       const empty = flagHasNoRegiments({ x: tile.x, y: tile.y, amount: tile.muster.amount });
       // So is one whose regiments the next attack would destroy (frontier land).
-      const exposed = exposedFlagNote(tile, state.me);
+      const exposed = exposedFlagNote(tile, state);
       alerts.push({
         id: `muster_active:${tile.x},${tile.y}`,
         kind: "muster_active",
