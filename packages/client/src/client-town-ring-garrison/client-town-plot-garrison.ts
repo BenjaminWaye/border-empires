@@ -103,22 +103,27 @@ const registerGrowthPlots = (state: ClientState, town: Tile, now: number): void 
   state.townRingGarrisons.set(townKey, { ringKeys: [...new Set([...pending, ...ringKeys])], startedAt: now, awaitTier: nextTier });
 };
 
+/** Asks, then sends the town's upgrade once Upgrade is pressed. The town screen, tile menu and Towns list all go through here. */
+export const askTownTierUpgrade = (town: Tile, deps: Omit<TownPlotActionDeps, "requestSettlement">): void => {
+  // The town and clock as they are when Upgrade is pressed, not when the sheet opened.
+  const send = (current: Tile, shortfall: NextTierBiotaShortfall | undefined): void => {
+    const nowMs = deps.now();
+    registerGrowthPlots(deps.state, current, nowMs);
+    rememberTownTierUpgradeForecast(keyOf(current), shortfall, nowMs);
+    deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: current.x, y: current.y });
+  };
+  const currentTile = (): Tile | undefined => deps.state.tiles.get(keyOf(town));
+  // No sheet, no upgrade: it is never sent unconfirmed.
+  (deps.confirmUpgrade ?? confirmTownTierUpgrade)({ state: deps.state, town, currentTile, send });
+};
+
 /**
  * Town growth and "Garrison N plots". Returns true when `actionId` was the plots action (fully handled); a growth
  * action asks first, sends UPGRADE_TOWN_TIER on Upgrade and returns false, so the caller's later handlers still see it.
  */
 export const handleTownPlotAction = (actionId: string, town: Tile, deps: TownPlotActionDeps): boolean => {
   if (GROW_ACTION_IDS.has(actionId)) {
-    // The town and clock as they are when Upgrade is pressed, not when the sheet opened.
-    const send = (current: Tile, shortfall: NextTierBiotaShortfall | undefined): void => {
-      const nowMs = deps.now();
-      registerGrowthPlots(deps.state, current, nowMs);
-      rememberTownTierUpgradeForecast(keyOf(current), shortfall, nowMs);
-      deps.sendGameMessage({ type: "UPGRADE_TOWN_TIER", x: current.x, y: current.y });
-    };
-    const currentTile = (): Tile | undefined => deps.state.tiles.get(keyOf(town));
-    // No sheet, no upgrade: it is never sent unconfirmed.
-    (deps.confirmUpgrade ?? confirmTownTierUpgrade)({ state: deps.state, town, currentTile, send });
+    askTownTierUpgrade(town, deps);
     return false;
   }
   if (actionId !== "garrison_town_plots") return false;
