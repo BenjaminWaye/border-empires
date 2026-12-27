@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { applyMapPushMessage } from "../client-network/client-map-push-messages.js";
 import { chronicleHeadlineHtml } from "../client-hud-v2/client-hud-v2-chronicle-headline.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { applyWelcomeBackMessage, awayDurationText, latestWelcomeBack, resetWelcomeBack, welcomeBackLines } from "./client-welcome-back.js";
+import { awayLandLines, applyWelcomeBackMessage, awayDurationText, latestWelcomeBack, resetWelcomeBack, welcomeBackLines } from "./client-welcome-back.js";
 
 const emptyTimeline = (): PersonalActivityTimeline => ({
   playerId: "me", from: 0, to: 1_000,
@@ -54,5 +54,15 @@ describe("welcome-back summary", () => {
   it("is not shown again once the player has read past it", () => {
     applyWelcomeBackMessage(message({ at: 400 }));
     expect(chronicleHeadlineHtml({ me: "me", timeline: emptyTimeline(), awaySince: 500, nameOf: () => undefined, welcomeBack: latestWelcomeBack() })).toBe("");
+  });
+
+  // Playtest Run 7b: three players came back after days to a report that only covered the last one.
+  it("says what the whole absence cost and who took it", () => {
+    resetWelcomeBack();
+    const land = { tilesBefore: 140, tilesNow: 96, townsBefore: 5, townsNow: 4, takenBy: [{ playerId: "p2", tiles: 31 }, { playerId: "p3", tiles: 9 }, { playerId: 7, tiles: 2 }] };
+    applyWelcomeBackMessage({ type: "WELCOME_BACK", elapsedMs: 3 * 86_400_000, at: 1, land });
+    const names: Record<string, string> = { p2: "Varn", p3: "Oska" };
+    expect(welcomeBackLines(latestWelcomeBack(), (id) => names[id])).toEqual(["Since you left: land 140 → 96 tiles · towns 5 → 4.", "Taken since you left by Varn (31) and Oska (9)."]);
+    expect(awayLandLines({ ...land, tilesNow: 140, townsNow: 5, takenBy: [] }, () => undefined)).toEqual([]);
   });
 });

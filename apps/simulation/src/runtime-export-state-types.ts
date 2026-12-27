@@ -75,6 +75,7 @@ export type RuntimeExportState = {
     chartedHouseIds?: string[];
     scoutFlightSpends?: number[];
     lastActiveAt?: number;
+    awayLand?: import("@border-empires/game-domain").AwayLand;
     autoSettle?: AutoSettlePrefs;
     // Waystation activation's pooled resource-slot bump -- see
     // runtime-waystation-activation.ts's grantWaystationResourceSlotBonus.

@@ -159,6 +159,26 @@ static func welcome(s: HudScreenChronicle) -> Array:
 		lines.append("Away %s: %s." % [away_text(maxf(0.0, float(back.get("elapsedMs", 0)))), " · ".join(parts)])
 	if back.get("incomeCapped") == true:
 		lines.append("Coin stopped after 24h away.")
+	lines.append_array(land_lines(HudScreenBase.as_dict(back.get("land")), s.session.name_of))
+	return lines
+
+
+## awayLandLines: what the whole absence cost and who took it ({} until away for more than 24h).
+static func land_lines(land: Dictionary, name_of: Callable) -> Array:
+	if land.is_empty():
+		return []
+	var parts := PackedStringArray()
+	if int(land.get("tilesBefore", 0)) != int(land.get("tilesNow", 0)):
+		parts.append("land %s → %s tiles" % [_count(float(land.get("tilesBefore", 0))), _count(float(land.get("tilesNow", 0)))])
+	if int(land.get("townsBefore", 0)) != int(land.get("townsNow", 0)):
+		parts.append("towns %d → %d" % [int(land.get("townsBefore", 0)), int(land.get("townsNow", 0))])
+	var lines: Array = [] if parts.is_empty() else ["Since you left: %s." % " · ".join(parts)]
+	var takers: Array = []
+	for entry: Variant in land.get("takenBy", []):
+		if entry is Dictionary:
+			takers.append("%s (%s)" % [name_of.call(String(entry.get("playerId", ""))), _count(float(entry.get("tiles", 0)))])
+	if not takers.is_empty():
+		lines.append("Taken since you left by %s." % _names(takers))
 	return lines
 
 
