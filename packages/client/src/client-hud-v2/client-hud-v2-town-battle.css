@@ -111,7 +111,7 @@
 .v2t-act:disabled { opacity: 0.5; }
 /* min-height and a one-line cost: a long Garrison cost ("… • 12s (Forest)") spilled out of a fixed height. */
 .v2t-act-primary { flex: 1.6; min-width: 0; height: auto; min-height: 46px; padding: 6px 12px; background: var(--v2-gold); border-color: var(--v2-gold); color: #120f0b; }
-.v2t-act-primary small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(18, 15, 11, 0.72); }
+.v2t-act-primary small { max-width: 100%; overflow-wrap: anywhere; color: rgba(18, 15, 11, 0.72); }
 .v2t-act-primary:hover:not(:disabled) { background: var(--v2-gold-hi); border-color: var(--v2-gold-hi); }
 /* The text links take their own row under the buttons: sharing one row in a ~490px bar squeezed Garrison to "GA". */
 .v2t-minor { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0 6px; }
@@ -196,7 +196,9 @@
 /* Auto-garrison checkbox under the bar's Garrison button. */
 .v2t-bar .tile-auto-settle-option { flex: 1 0 100%; margin: 0; font-size: 12px; color: var(--v2-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v2t-bar .tile-auto-settle-option.is-highlighted { color: var(--v2-soft); white-space: normal; }
+/* Border-box: the full row plus its padding ran off a phone's right edge (fast playtest 2026-12-27). */
 .v2t-bar .tile-auto-settle-ask { flex: 1 0 100%; margin: 0; }
+.v2t-bar :is(.tile-auto-settle-ask, .tile-auto-settle-option) { box-sizing: border-box; min-width: 0; }
 
 .v2t-build-all { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; }
 .v2t-place-docked:has(.v2t-build-all) { flex-wrap: wrap; }

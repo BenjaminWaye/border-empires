@@ -443,6 +443,8 @@ static func _gate(check: Callable) -> void:
 		check.call(said == "Attack blocked: needs 120 manpower mustered on a flag within 10 tiles." + String(case[2]), "a blocked attack says when its flag has enough: %s" % said)
 		hub.gate._on_raw("ERROR", {"code": "LOCKED", "message": "tile locked"})
 		check.call(hub.gate.explain("tile locked") == "tile locked", "other refusals keep the server's words")
+		hub.gate._on_raw("ERROR", {"commandId": "cmd-2", "code": "MUSTER_UNDER_SIEGE", "message": "muster under siege"})
+		check.call(hub.gate.explain("muster under siege").begins_with("Your muster is under attack"), "a besieged flag's refusal says why its troops can't move")
 		_drop(hub)
 	# Launch Attack reusing a flag: a paused one is sent Stay so it fills, a filling one is left alone.
 	for paused: bool in [true, false]:

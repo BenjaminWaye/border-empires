@@ -197,7 +197,7 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
     expect(rerender).toHaveBeenCalled();
     renderScoutDroneHud(state, { send: vi.fn(() => true), rerender, focus: vi.fn(), now: () => 1_000 });
     expect(pill.style.display).toBe("none");
-    expect(document.querySelector("#scout-drone-dock .sd-go-word")?.textContent).toBe("Tap fog");
+    expect(document.querySelector("#scout-drone-dock .sd-go-word")?.textContent).toBe("Tap map");
   });
 
   // Player report 2026-11-22: the flight pill sat over the Town captured card and hid its Garrison button.

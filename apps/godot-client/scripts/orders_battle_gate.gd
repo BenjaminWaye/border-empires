@@ -65,6 +65,8 @@ func _on_raw(type: String, body: Dictionary) -> void:
 ## The server's refusal in the web's words (explainActionFailureFromServer):
 ## an attack its flag can't pay says when the flag will have enough.
 func explain(message: String) -> String:
+	if String(_refused.get("code", "")) == "MUSTER_UNDER_SIEGE":
+		return "Your muster is under attack, so its troops can't move until that battle ends."
 	if String(_refused.get("code", "")) != "INSUFFICIENT_MUSTER":
 		return message
 	var target := int(_refused["target"])

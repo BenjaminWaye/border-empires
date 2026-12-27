@@ -4,6 +4,7 @@ import type { CommandEnvelope } from "@border-empires/sim-protocol";
 
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { afcModuleFixtureTile } from "../afc-test-fixture/afc-test-fixture.js";
+import { manpowerCeiling, settleWaystationManpowerOverflow } from "../runtime-manpower-ceiling.js";
 import { releaseQueuedBuildReservation } from "./dev-queue-build-release.js";
 
 /**
@@ -74,6 +75,17 @@ describe("a client-dispatched queued build", () => {
 });
 
 describe("releaseQueuedBuildReservation", () => {
+  // Review of #3408: a build refused after the release (no free slot) left the player cut back to their cap at the next settle.
+  it("keeps manpower held above the cap when the build is then refused", () => {
+    const cap = 1_000;
+    const player: { manpower: number; waystationManpowerOverflow?: number } = { manpower: cap, waystationManpowerOverflow: 0 };
+    const summary = { devQueue: [{ tileKey: "1,1", x: 1, y: 1, kind: "BUILD" as const, structureType: "MANUFACTORY", reservedManpower: 300, reservedOverflow: 300, enqueuedAt: 0 }] };
+    releaseQueuedBuildReservation(summary, player, "1,1", "MANUFACTORY");
+    settleWaystationManpowerOverflow(player, cap);
+    expect(player.manpower).toBe(cap + 300);
+    expect(manpowerCeiling(player, cap)).toBe(cap + 300);
+  });
+
   it("returns the hold unclamped and drops the entry", () => {
     const summary = { devQueue: [{ tileKey: "1,1", x: 1, y: 1, kind: "BUILD" as const, structureType: "MANUFACTORY", reservedManpower: 150, enqueuedAt: 0 }] };
     const player = { manpower: 5 };

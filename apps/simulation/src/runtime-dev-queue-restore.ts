@@ -24,6 +24,7 @@ export type ExportedDevQueueEntry = {
   fieldY?: number;
   queuedAt: number;
   reservedManpower?: number;
+  reservedOverflow?: number;
   reservedSlotRequirements?: ReadonlyArray<{ resource: SlotResource; count: number }>;
   awaitingManpower?: true;
 };
@@ -44,6 +45,7 @@ export const toPersistedDevQueueEntries = (
     ...devQueueFieldOf(entry),
     queuedAt: entry.queuedAt,
     ...(entry.reservedManpower ? { reservedManpower: entry.reservedManpower } : {}),
+    ...(entry.reservedOverflow ? { reservedOverflow: entry.reservedOverflow } : {}),
     ...(entry.reservedSlotRequirements?.length
       ? { reservedSlotRequirements: entry.reservedSlotRequirements.map((req) => ({ resource: req.resource, count: req.count })) }
       : {}),

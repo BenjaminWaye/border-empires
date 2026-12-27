@@ -1,7 +1,7 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
-import { besiegingLockAt } from "./muster-siege-guard/muster-siege-guard.js";
+import { besiegingLockAt, MUSTER_FUNDING_RANGE } from "./muster-siege-guard/muster-siege-guard.js";
 
 /** State {@link resolveMusterSource} reads to find an eligible muster tile. */
 export type RuntimeMusterSourceContext = {
@@ -70,7 +70,7 @@ export function resolveMusterSource(
     const dx = Math.min(Math.abs(tile.x - origin.x), WORLD_WIDTH - Math.abs(tile.x - origin.x));
     const dy = Math.min(Math.abs(tile.y - origin.y), WORLD_HEIGHT - Math.abs(tile.y - origin.y));
     const dist = Math.max(dx, dy);
-    if (dist <= 10 && dist < bestDist) {
+    if (dist <= MUSTER_FUNDING_RANGE && dist < bestDist) {
       bestDist = dist;
       bestKey = tileKey;
     }
