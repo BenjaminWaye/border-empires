@@ -28,7 +28,7 @@ describe("planner view regimentDefence", () => {
   it("is attached to AI Houses while regiments are on", () => {
     vi.stubEnv("REGIMENTS_ENABLED", "true");
     const [ai, human] = runtimeWithAiCity().exportPlannerPlayerViews(["player-2", "player-1"]);
-    expect(ai?.regimentDefence).toEqual({ homes: [{ x: 5, y: 5, capacity: 2, count: 0 }], total: 0, training: 0 });
+    expect(ai?.regimentDefence).toEqual({ homes: [{ x: 5, y: 5, capacity: 2, count: 0, waiting: 0, ready: [] }], total: 0, training: 0, flagsWaiting: [] });
     expect(human?.regimentDefence).toBeUndefined();
   });
 

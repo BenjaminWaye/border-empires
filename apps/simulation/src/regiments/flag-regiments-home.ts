@@ -1,7 +1,7 @@
 // Disband sends a flag's regiments home (docs/standing-regiments-plan.md: "Disband or Send home returns the
 // regiments to their towns on foot, at strength"). Each walks back to the town or AFC it was raised at at
-// REGIMENT_MARCH_MS_PER_TILE and waits there again, hurt or not; one whose home has fallen is lost on arrival
-// (regiments-runtime.ts tickPlayer). Only the flag's manpower that is not in a regiment goes back to the pool.
+// REGIMENT_MARCH_MS_PER_TILE and waits there again, hurt or not; one whose home has fallen walks on to a
+// town with room (regiments-runtime.ts tickPlayer). Only the flag's manpower that is not in a regiment goes back to the pool.
 import type { DomainPlayer } from "@border-empires/game-domain";
 import { flagRegimentsTotal, regimentMarchMs, type FlagRegiment } from "@border-empires/shared";
 

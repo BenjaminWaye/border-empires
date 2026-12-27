@@ -61,6 +61,18 @@ export const flagRegimentsAfterLoss = (regiments: readonly FlagRegiment[], loss:
   return fitFlagRegiments(alive([...hurt, ...regiments.slice(sentCount)]), flagRegimentsTotal(regiments) - loss);
 };
 
+/**
+ * The regiments of a flag holding `amount` after an attack that committed `committed` lost `loss`. Manpower on the
+ * flag that is in no regiment (an AI House's flag fills from its pool too) is sent first, and each side of the
+ * commitment pays its share of the loss.
+ */
+export const flagRegimentsAfterSpend = (regiments: readonly FlagRegiment[], amount: number, loss: number, committed: number): FlagRegiment[] => {
+  const loose = Math.max(0, round(amount - flagRegimentsTotal(regiments)));
+  const fromRegiments = round(Math.max(0, committed - loose));
+  const share = committed > 0 ? round((Math.min(loss, committed) * fromRegiments) / committed) : 0;
+  return fitFlagRegiments(flagRegimentsAfterLoss(regiments, share, fromRegiments), amount - loss);
+};
+
 /** Trims the last regiments so their strength is at most `amount` (what the flag holds). */
 export const fitFlagRegiments = (regiments: readonly FlagRegiment[], amount: number): FlagRegiment[] => {
   let excess = round(flagRegimentsTotal(regiments) - Math.max(0, amount));

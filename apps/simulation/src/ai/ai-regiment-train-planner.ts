@@ -10,7 +10,8 @@
 //    House is not threatened (automation-command-planner-war-reserve.ts), so
 //    regiments never starve building or attacking;
 //  - only at a home with room (capacity per home, REGIMENT_PLAYER_MAX per House);
-//  - only at a home with a hostile House's tile within AI_REGIMENT_HOSTILE_SCAN_RADIUS.
+//  - only at a home with a hostile House's tile within AI_REGIMENT_HOSTILE_SCAN_RADIUS, or, while a flag waits for
+//    regiments to attack with, at the home nearest that flag (its AFC usually lies behind the border).
 // Runs in the planner worker's preplan step (ai-preplan-command.ts) and emits a
 // normal TRAIN_REGIMENT {x, y}; the sim validates it as it does a human's.
 // Cost: gates first, then at most AI_REGIMENT_HOME_VIEW_MAX homes x 80 tile reads.
@@ -92,6 +93,14 @@ export const chooseAiRegimentTrain = (input: AiRegimentTrainInput): AiRegimentTr
     // Nearest the border first; then the home with fewest regiments.
     if (!best || distance < best.distance || (distance === best.distance && home.count < best.count)) {
       best = { x: home.x, y: home.y, distance, count: home.count };
+    }
+  }
+  if (!best) {
+    for (const flag of defence.flagsWaiting) {
+      for (const home of withRoom) {
+        const distance = Math.max(Math.abs(home.x - flag.x), Math.abs(home.y - flag.y));
+        if (!best || distance < best.distance) best = { x: home.x, y: home.y, distance, count: home.count };
+      }
     }
   }
   if (!best) return { outcome: "no_border_home" };

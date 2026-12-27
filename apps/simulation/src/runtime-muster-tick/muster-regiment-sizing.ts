@@ -8,7 +8,7 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_ATTACK_COST, REGIMENT_MILITIA_SHARE, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
-import { regimentBattleDefenders } from "../regiments/regiment-battle-attack.js";
+import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
@@ -31,7 +31,8 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   const defender = target.ownerId ? input.players.get(target.ownerId) : undefined;
   // Land that isn't garrisoned (a frontier tile, barbarian land) keeps its own cost (owner 2026-12-23: "keep it at
   // 15 for the frontier"): a regiment there would spend 100 on a 15 tile, since only a battle sends survivors home.
-  if (target.ownershipState !== "SETTLED") return { regiments: floorRegiments, manpower: floor, floorRegiments, defenders: undefined, inRegiments: false };
+  // A frontier tile a flag of regiments stands on is a battle, so it is sized as one.
+  if (!regimentBattleGround(target)) return { regiments: floorRegiments, manpower: floor, floorRegiments, defenders: undefined, inRegiments: false };
   const open = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return open;
@@ -102,10 +103,16 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
   };
 };
 
-/** Why a regiment-sized flag waits on `target`: the regiments it needs, with only the rough size of a defence. */
+/**
+ * Why a regiment-sized flag waits on `target`: the regiments it needs, with only the rough size of a defence. An AI
+ * flag waits for regiments only where regiments defend; that wait is what its planner sends them for
+ * (ai-regiment-defence-view.ts).
+ */
 export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, target: DomainTileState): RegimentWait | undefined => {
-  if (!regimentSizingActive(input, playerId)) return undefined;
-  const ratio = flagEffortRatio(input, musterTile, playerId);
+  const ai = aiBattleSizingActive(input, playerId);
+  if (!ai && !regimentSizingActive(input, playerId)) return undefined;
+  const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
   const need = regimentTileNeed(input, target, playerId, ratio);
+  if (ai && (need.defenders ?? 0) <= 1) return undefined;
   return regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
 };

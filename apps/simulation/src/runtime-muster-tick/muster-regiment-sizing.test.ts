@@ -28,9 +28,10 @@ const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId
 
 // player-1 holds one flag tile; player-2's land lies east of it, with a city 3 tiles in when `townAt` is set.
 // `frontier`: player-2's land next to the flag is frontier, not garrisoned.
-const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; now?: () => number } = {}) => {
+const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; rivalFlag?: ReturnType<typeof worn>[]; now?: () => number } = {}) => {
   const frontier = options.frontier === true;
   const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true)];
+  if (options.rivalFlag) Object.assign(tiles[1]!, { muster: { ownerId: "player-2", amount: options.rivalFlag.length * 100, mode: "HOLD", updatedAt: 1_000, regiments: options.rivalFlag } });
   // An AI House stakes a share of its manpower cap on one battle, so it needs towns behind it.
   if (options.isAi) for (const x of [-20, -30]) tiles.push({ ...owned(x, -20), town: { type: "MARKET", populationTier: "METROPOLIS" } });
   const regiments = Array.from({ length: options.rivalRegiments ?? 0 }, (_, i) => ({
@@ -161,6 +162,27 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(100, { town: true, isAi: true, rivalRegiments: 1 });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([]);
+    // It says it waits for regiments, which its planner then sends; for militia-only land it just fills up.
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE } });
+    const militia = world(20, { town: true, isAi: true });
+    militia.tickMuster(1_000);
+    expect(musterAt(militia)).toMatchObject({ insufficientManpower: true });
+    expect(musterAt(militia).regimentWait).toBeUndefined();
+  });
+
+  // Owner 2026-12-27: regiments on a flag defend its tile, frontier land included, so taking it costs a battle.
+  it("sizes an attack on a frontier tile a flag of regiments holds as a battle, for a House and an AI alike", () => {
+    const held = { frontier: true, rivalFlag: [worn("a", 100)] };
+    // Militia + 1 regiment at 2:1.
+    const human = world(400, { ...held, flagExtra: { regiments: ["1", "2", "3", "4"].map((id) => worn(id, 100)) } });
+    human.tickMuster(1_000);
+    expect(lockCosts(human)).toEqual([400]);
+    const poor = world(100, { ...held, isAi: true });
+    poor.tickMuster(1_000);
+    expect(lockCosts(poor)).toEqual([]);
+    const rich = world(800, { ...held, isAi: true });
+    rich.tickMuster(1_000);
+    expect(lockCosts(rich)).toEqual([400]);
   });
 
   it("counts guarded land too strong for the House, and leaves it alone", () => {

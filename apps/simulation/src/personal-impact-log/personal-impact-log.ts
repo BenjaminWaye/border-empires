@@ -89,6 +89,8 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   amount: number;
   /** MUSTER_CAPTURED: what fit under the captor's manpower ceiling. */
   gained?: number;
+  /** MUSTER_CAPTURED: standing regiments destroyed with the flag. */
+  regiments?: number;
   /** Previous owner on MUSTER_CAPTURED, captor on MUSTER_LOST. */
   counterpartyPlayerId: string;
 };

@@ -12,11 +12,12 @@ import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 const owners = new Map<string, string>([["12,10", "ai-2"], ["13,10", "ai-2"]]);
 const defence = (overrides: Partial<PlannerRegimentDefence> = {}): PlannerRegimentDefence => ({
   homes: [
-    { x: 40, y: 40, capacity: 2, count: 0 },
-    { x: 10, y: 10, capacity: 2, count: 0 }
+    { x: 40, y: 40, capacity: 2, count: 0, waiting: 0, ready: [] },
+    { x: 10, y: 10, capacity: 2, count: 0, waiting: 0, ready: [] }
   ],
   total: 0,
   training: 0,
+  flagsWaiting: [],
   ...overrides
 });
 const input = (overrides: Partial<AiRegimentTrainInput> = {}): AiRegimentTrainInput => ({
@@ -33,6 +34,13 @@ const input = (overrides: Partial<AiRegimentTrainInput> = {}): AiRegimentTrainIn
 describe("chooseAiRegimentTrain", () => {
   it("trains at the home nearest a hostile border when regiments are on, manpower is spare and there is room", () => {
     expect(chooseAiRegimentTrain(input())).toEqual({ outcome: "trained", target: { x: 10, y: 10 } });
+  });
+
+  // Playtest 2026-12-27: the AI rival's AFC lay 6 tiles behind its border, so it never raised an army to attack with.
+  it("trains behind the border for a flag waiting for regiments, at the home nearest it", () => {
+    const behind = { ownerAt: () => undefined };
+    expect(chooseAiRegimentTrain(input(behind)).outcome).toBe("no_border_home");
+    expect(chooseAiRegimentTrain(input({ ...behind, defence: defence({ flagsWaiting: [{ x: 38, y: 40 }] }) }))).toEqual({ outcome: "trained", target: { x: 40, y: 40 } });
   });
 
   it("does nothing while regiments are off (no regiment view)", () => {
@@ -58,7 +66,7 @@ describe("chooseAiRegimentTrain", () => {
   });
 
   it("skips a full border home for the next one with room near a hostile", () => {
-    const homes = [{ x: 10, y: 10, capacity: 1, count: 1 }, { x: 14, y: 12, capacity: 2, count: 0 }, { x: 40, y: 40, capacity: 2, count: 0 }];
+    const homes = [{ x: 10, y: 10, capacity: 1, count: 1 }, { x: 14, y: 12, capacity: 2, count: 0, waiting: 0, ready: [] }, { x: 40, y: 40, capacity: 2, count: 0, waiting: 0, ready: [] }];
     expect(chooseAiRegimentTrain(input({ defence: defence({ homes, total: 1 }) }))).toEqual({ outcome: "trained", target: { x: 14, y: 12 } });
   });
 

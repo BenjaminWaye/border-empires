@@ -9,7 +9,7 @@
 // extracts the two remaining inline methods: requiredMusterForTarget
 // (pure), and consumeOriginMuster (a thin tile-state mutation threaded
 // through a small context).
-import { flagRegimentsAfterLoss } from "@border-empires/shared";
+import { flagRegimentsAfterSpend } from "@border-empires/shared";
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
@@ -53,7 +53,7 @@ export function consumeOriginMuster(context: RuntimeCombatResolutionContext, ori
   const tile = context.tiles.get(originKey);
   if (!tile?.muster || tile.muster.ownerId !== playerId) return;
   const nextAmount = Math.max(0, tile.muster.amount - amount);
-  const regiments = tile.muster.regiments ? flagRegimentsAfterLoss(tile.muster.regiments, amount, committed) : undefined;
+  const regiments = tile.muster.regiments ? flagRegimentsAfterSpend(tile.muster.regiments, tile.muster.amount, amount, committed ?? amount) : undefined;
   const updatedTile: DomainTileState = {
     ...tile,
     muster: { ...tile.muster, amount: nextAmount, regiments: regiments?.length ? regiments : undefined, updatedAt: context.now() }

@@ -5,6 +5,7 @@
 //
 // In memory only: after a restart the House may raise one such flag again.
 import type { DomainTileState } from "@border-empires/game-domain";
+import { isUndefendedFrontierTile } from "@border-empires/shared";
 
 /** How long the planner leaves those tiles alone. Short enough to look again once the House has armed or the shield is gone. */
 export const POOR_ODDS_MEMORY_MS = 60 * 60_000;
@@ -37,13 +38,16 @@ export const rememberPoorOddsTargets = (tiles: World, playerId: string, targetKe
   }
 };
 
-/** The remembered tiles still held by the House they were weighed against. Drops what has expired or changed hands. */
+/**
+ * The remembered tiles still held by the House they were weighed against. Drops what has expired, changed hands or
+ * lost its defenders (that always falls); only this thread sees the flags that hold frontier land.
+ */
 export const poorOddsTargetKeysFor = (tiles: World, playerId: string, nowMs: number): string[] => {
   const byPlayer = memoryByWorld.get(tiles);
   const remembered = byPlayer?.get(playerId);
   if (!byPlayer || !remembered) return [];
   for (const [key, entry] of remembered) {
-    if (entry.expiresAt <= nowMs || tiles.get(key)?.ownerId !== entry.ownerId) remembered.delete(key);
+    if (entry.expiresAt <= nowMs || tiles.get(key)?.ownerId !== entry.ownerId || isUndefendedFrontierTile(tiles.get(key), nowMs)) remembered.delete(key);
   }
   if (remembered.size === 0) byPlayer.delete(playerId);
   return [...remembered.keys()];

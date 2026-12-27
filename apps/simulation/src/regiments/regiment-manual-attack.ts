@@ -13,6 +13,8 @@ import { MUSTER_ATTACK_COST, regimentEffortRatio, regimentWaitFor, regimentWaitT
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { parseFrontierPayload } from "../runtime-command-parsers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
+import { rememberPoorOddsTargets } from "../ai-attack-odds/poor-odds-memory.js";
+import { regimentBattleGround } from "./regiment-battle-attack.js";
 import { countAiBattleRefused } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { aiBattleCost, commitFromFlag, regimentTileNeed, type RegimentSizingDeps } from "../runtime-muster-tick/muster-regiment-sizing.js";
 
@@ -33,6 +35,8 @@ const aiSizedAttack = (deps: RegimentManualAttackDeps, command: CommandEnvelope,
   const preferred = payload.musterSourceX != null && payload.musterSourceY != null ? simulationTileKey(payload.musterSourceX, payload.musterSourceY) : undefined;
   if (!deps.resolveMusterSource(command.playerId, simulationTileKey(payload.fromX, payload.fromY), commitManpower, preferred)) {
     countAiBattleRefused();
+    // The planner's worker can't see a flag holding frontier land, and would pick the same tile again.
+    if (target.ownershipState === "FRONTIER") rememberPoorOddsTargets(deps.tiles, command.playerId, [simulationTileKey(target.x, target.y)], command.issuedAt);
     deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", `Needs ${commitManpower} manpower for (${target.x}, ${target.y})`);
     return undefined;
   }
@@ -47,7 +51,7 @@ export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, comman
   const payload = parseFrontierPayload(command.payloadJson);
   const clicked = payload ? deps.tiles.get(simulationTileKey(payload.toX, payload.toY)) : undefined;
   const target = clicked ? superTileActionTarget(deps.tiles, clicked) : undefined;
-  if (!payload || !target || !target.ownerId || target.ownerId === command.playerId || target.ownershipState !== "SETTLED") return command;
+  if (!payload || !target || !target.ownerId || target.ownerId === command.playerId || !regimentBattleGround(target)) return command;
   if (player.isAi) return aiSizedAttack(deps, command, target, payload);
   const floor = Math.max(1, deps.requiredMusterForTarget(target, command.playerId));
   const ratio = regimentEffortRatio(payload.commitManpower !== undefined ? (payload.commitManpower * MUSTER_ATTACK_COST) / floor : undefined);

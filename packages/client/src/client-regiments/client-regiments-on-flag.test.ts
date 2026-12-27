@@ -44,6 +44,13 @@ describe("a flag's regiments", () => {
     expect(sendWeakestHomeRow(undefined)).toBeUndefined();
   });
 
+  // Playtest 2026-12-27: the row still named the fallen fort as where the regiment would go.
+  it("says a regiment whose home fell goes to a town with room", () => {
+    const row = sendWeakestHomeRow([regiments[0]!], () => true);
+    expect(row).toMatchObject({ label: "Send Regiment Home", cost: "to a town with room" });
+    expect(row?.detail).not.toContain("(2, 0)");
+  });
+
   // Review 2026-12-25: a town's regiments on flags still take its places.
   it("count against their home's capacity in the Build list", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);

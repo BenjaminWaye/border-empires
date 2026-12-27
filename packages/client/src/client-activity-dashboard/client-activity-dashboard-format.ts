@@ -87,7 +87,12 @@ const musterCardText = (card: Extract<PersonalActivityCard, { kind: "MUSTER_CAPT
   if (card.kind === "MUSTER_LOST") return `Lost muster flag${counterparty ? ` to ${counterparty}` : ""} · −${roundedAmount(card.amount)} manpower`;
   const gained = card.gained ?? card.amount;
   const capped = gained < card.amount ? ` (${roundedAmount(card.amount)} on flag, at cap)` : "";
-  return `Captured muster flag${counterparty ? ` from ${counterparty}` : ""} · +${roundedAmount(gained)} manpower${capped}`;
+  const fell = card.regiments ?? 0;
+  const parts = [
+    ...(gained > 0 || fell === 0 ? [`+${roundedAmount(gained)} manpower${capped}`] : []),
+    ...(fell > 0 ? [`${fell} regiment${fell === 1 ? "" : "s"} destroyed`] : [])
+  ];
+  return `Captured muster flag${counterparty ? ` from ${counterparty}` : ""} · ${parts.join(" · ")}`;
 };
 
 const buildingCardText = (card: Extract<PersonalActivityCard, { kind: "BUILDING_COMPLETED" }>): string => {

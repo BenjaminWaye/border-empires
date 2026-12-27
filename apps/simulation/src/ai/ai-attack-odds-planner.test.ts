@@ -52,14 +52,15 @@ describe("createPlannerAttackOdds", () => {
     expect(oddsAgainst(upgrading, EVEN).oddsOf(upgrading)).toBe(oddsAgainst(fort, EVEN).oddsOf(fort));
   });
 
-  it("leaves alone what a struck flag turned down, unless it has lost its defenders", () => {
+  it("leaves alone what a struck flag turned down, frontier land a flag of regiments holds included", () => {
     const isPoor = (target: AutomationPlannerTile) =>
       createPlannerAttackOdds({
         playerId: "ai-1", ownedTiles: [], issuedAt: 1_000, poorOddsTargetKeys: new Set(["12,10"]),
         tilesByKey: new Map([["12,10", target]])
       }).isPoor(target);
     expect(isPoor(garrison())).toBe(true);
-    expect(isPoor(garrison({ ownershipState: "FRONTIER" }))).toBe(false);
+    // Ground that lost its defenders never reaches the worker's list (poor-odds-memory.test.ts).
+    expect(isPoor(garrison({ ownershipState: "FRONTIER" }))).toBe(true);
   });
 
   it("holds nothing against a House whose strength was not exported", () => {

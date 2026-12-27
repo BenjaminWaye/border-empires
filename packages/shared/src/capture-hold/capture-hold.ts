@@ -32,22 +32,35 @@ export const captureHoldSettleFloorMs = (
   startedAt: number
 ): number => (isCaptureHoldActive(tile, startedAt) ? tile!.captureHoldUntil! - startedAt : 0);
 
-/** FRONTIER ground with no hold window: an ATTACK on it is a guaranteed capture with no combat roll. */
-export const isUndefendedFrontierTile = (
-  tile: { ownershipState?: string | undefined; captureHoldUntil?: number | undefined } | undefined,
-  nowMs: number
-): boolean => tile?.ownershipState === "FRONTIER" && !isCaptureHoldActive(tile, nowMs);
+/** The tile fields that say whether an attack on it meets anyone. */
+export type FrontierDefenceTile = {
+  ownershipState?: string | undefined;
+  captureHoldUntil?: number | undefined;
+  ownerId?: string | null | undefined;
+  muster?: { ownerId?: string | undefined; regiments?: readonly unknown[] | undefined } | null | undefined;
+};
+
+/**
+ * A FRONTIER tile under its owner's flag with regiments standing on it (owner 2026-12-27: regiments on a flag defend
+ * its tile). An attack on it is a battle against them, on bare ground: no garrison, town or fort bonus. Flags hold
+ * regiments only while REGIMENTS_ENABLED, so this is never true with the feature off.
+ */
+export const isFlagHeldFrontierTile = (tile: FrontierDefenceTile | undefined): boolean =>
+  tile?.ownershipState === "FRONTIER" && Boolean(tile.ownerId) && tile.muster?.ownerId === tile.ownerId && (tile.muster?.regiments?.length ?? 0) > 0;
+
+/** FRONTIER ground nobody holds (no hold window, no flag of regiments): an ATTACK on it is a guaranteed capture with no combat roll. */
+export const isUndefendedFrontierTile = (tile: FrontierDefenceTile | undefined, nowMs: number): boolean =>
+  tile?.ownershipState === "FRONTIER" && !isCaptureHoldActive(tile, nowMs) && !isFlagHeldFrontierTile(tile);
 
 /**
  * Targets where committing manpower above the attack floor scales the odds
  * (commitOddsMultiplier): SETTLED ground, plus a FRONTIER tile inside its
- * hold window -- the only FRONTIER ground that rolls combat at all. Plain
- * FRONTIER is a guaranteed capture, so extra commitment there buys nothing.
+ * hold window or under a flag of regiments -- the only FRONTIER ground that
+ * is fought over at all. Plain FRONTIER is a guaranteed capture, so extra
+ * commitment there buys nothing.
  */
-export const isCommitOddsEligibleTarget = (
-  tile: { ownershipState?: string | undefined; captureHoldUntil?: number | undefined } | undefined,
-  nowMs: number
-): boolean => tile?.ownershipState === "SETTLED" || isCaptureHoldActive(tile, nowMs);
+export const isCommitOddsEligibleTarget = (tile: FrontierDefenceTile | undefined, nowMs: number): boolean =>
+  tile?.ownershipState === "SETTLED" || isCaptureHoldActive(tile, nowMs) || isFlagHeldFrontierTile(tile);
 
 /**
  * The commitment a muster flag's attack carries into `tile`, or undefined
@@ -59,7 +72,7 @@ export const isCommitOddsEligibleTarget = (
  * silently turn a default flag into 4x odds.
  */
 export const flagCommitForTarget = (
-  tile: { ownershipState?: string | undefined; captureHoldUntil?: number | undefined } | undefined,
+  tile: FrontierDefenceTile | undefined,
   flagCommit: number | undefined,
   nowMs: number
 ): number | undefined => {

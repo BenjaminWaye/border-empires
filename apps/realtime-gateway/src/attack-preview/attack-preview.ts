@@ -3,6 +3,7 @@ import { regimentBattlePreview, type RegimentBattlePreview } from "./attack-prev
 import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
 import {
+  FRONTIER_ATTACK_MUSTER_COST,
   buildFrontierCombatPreview,
   defendingFortVariant,
   isFortDefending,
@@ -194,9 +195,12 @@ export const attackPreviewResult = async (
   const wardReady = defenderFacts?.targetFortWardReady ?? Boolean(targetHasActiveFort && target.fort?.wardEnabled && (target.fort.wardRechargesAt ?? 0) <= Date.now());
   const fort = targetHasActiveFort ? defendingFortVariant(target.fort) : undefined;
   const requiredMuster = Math.max(1, Math.ceil(requiredMusterForFort(fort) * (fort ? (target.fort?.attackCommitmentMult ?? 1) * (attackerDomainIds?.includes("afc-vanguard-4") ? 0.5 : 1) : 1)));
+  // The sim lists defenders on frontier land only when a flag of regiments holds the tile (isFlagHeldFrontierTile).
+  const heldByFlag = target.ownershipState === "FRONTIER" && defenderFacts?.targetRegimentDefenders !== undefined;
   const preview = buildFrontierCombatPreview(
     {
       ...target,
+      heldByFlag,
       fortVariant: targetHasActiveFort ? defendingFortVariant(target.fort) : undefined,
       // Mirrors the sim's targetFortPerimeterVariantFor (held forts project nothing).
       fortPerimeterVariant: target.ownershipState === "SETTLED"
@@ -242,7 +246,7 @@ export const attackPreviewResult = async (
     atkMult: preview.atkMult,
     attacker: preview.attacker,
     defender: preview.defender,
-    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, floor: requiredMuster, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
+    ...withRegimentBattle(regimentBattlePreview({ defenders: defenderFacts?.targetRegimentDefenders, floor: heldByFlag ? FRONTIER_ATTACK_MUSTER_COST : requiredMuster, targetHasActiveFort, atkEff: preview.atkEff, defEff: preview.defEff }))
   };
 };
 

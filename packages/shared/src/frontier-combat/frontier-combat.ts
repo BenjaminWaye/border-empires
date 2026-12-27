@@ -21,6 +21,8 @@ export type FrontierCombatPreviewTile = {
   // Post-capture hold window end (capture-hold.ts): a FRONTIER tile defends
   // until then instead of having zero defense.
   captureHoldUntil?: number | undefined;
+  // A FRONTIER tile whose owner's flag holds regiments (capture-hold.ts isFlagHeldFrontierTile): it defends like held ground.
+  heldByFlag?: boolean | undefined;
   // Town whose owner holds none of its ring, with a rival on it (town-siege.ts isTownBesieged).
   townBesieged?: boolean | undefined;
 };
@@ -231,7 +233,7 @@ const defenderBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCo
   // (capture-hold.ts), which defends like bare ground: CAPTURE_HOLD_DEFENSE_MULT
   // (folded like any other term, so no "x1.0" row while it is 1) and no
   // garrison, town or fort bonus (forts only defend once SETTLED).
-  const holdingGround = modifiers.nowMs != null && isCaptureHoldActive(target, modifiers.nowMs);
+  const holdingGround = (modifiers.nowMs != null && isCaptureHoldActive(target, modifiers.nowMs)) || (target.ownershipState === "FRONTIER" && target.heldByFlag === true);
   if (target.ownershipState === "FRONTIER" && !holdingGround) return { entries, mult: 0 };
   let mult = 1;
   mult *= foldMult(entries, modifiers.noWarIndustryDefenseVulnerabilityLabel ?? "Attacker has no war industry", modifiers.noWarIndustryDefenseVulnerabilityMult);

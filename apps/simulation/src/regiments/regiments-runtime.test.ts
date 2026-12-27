@@ -167,6 +167,23 @@ describe("regiments runtime", () => {
     expect(t.player.regiments).toBeUndefined();
   });
 
+  // Owner 2026-12-27: a regiment that was away when its home fell walks to another town with room.
+  it("walks a regiment coming back from a flag to another town when its home fell, and loses it only with none free", () => {
+    const comeHome = (withTown: boolean) => {
+      const t = setup();
+      t.tiles.set(simulationTileKey(10, 10), townTile(10, 10, "p2", "CITY"));
+      if (withTown) t.tiles.set(simulationTileKey(10, 20), townTile(10, 20, "p1", "TOWN"));
+      t.player.regiments = [{ id: "r1", homeX: 10, homeY: 10, size: 70, status: "MARCHING", targetX: 10, targetY: 10, departedAt: 0, arrivesAt: 1_000_000, returning: true, fromX: 15, fromY: 12 }];
+      t.runtime.tick(t.advance(1_000));
+      return t;
+    };
+    const t = comeHome(true);
+    expect(t.player.regiments).toEqual([expect.objectContaining({ id: "r1", size: 70, status: "MARCHING", homeX: 10, homeY: 20, targetY: 20, returning: true })]);
+    t.runtime.tick(t.advance(10 * REGIMENT_MARCH_MS_PER_TILE));
+    expect(t.player.regiments).toEqual([expect.objectContaining({ id: "r1", status: "STATIONED", homeY: 20 })]);
+    expect(comeHome(false).player.regiments).toBeUndefined();
+  });
+
   it("sends no REGIMENTS push while the feature is off", () => {
     const t = setup({ enabled: false });
     t.runtime.sendTo("p1");

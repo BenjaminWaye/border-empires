@@ -7,7 +7,10 @@
 export const MUSTER_CAPTURED_MESSAGE_TYPE = "MUSTER_CAPTURED";
 export const MUSTER_LOST_MESSAGE_TYPE = "MUSTER_LOST";
 
-/** Sent to the captor. `amount` was staged on the flag; `gained` is what fit under their ceiling. */
+/**
+ * Sent to the captor. `amount` was staged on the flag outside its regiments; `gained` is what fit under their
+ * ceiling. Regiments are destroyed with the flag and bring the captor nothing.
+ */
 export type MusterCapturedPayload = {
   type: typeof MUSTER_CAPTURED_MESSAGE_TYPE;
   x: number;
@@ -15,6 +18,8 @@ export type MusterCapturedPayload = {
   amount: number;
   gained: number;
   fromPlayerId: string;
+  /** Standing regiments destroyed with the flag; absent when it held none. */
+  regiments?: number;
 };
 
 /** Sent to the flag's owner. */

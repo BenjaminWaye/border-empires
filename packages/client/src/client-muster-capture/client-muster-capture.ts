@@ -70,9 +70,12 @@ export const handleMusterCaptureMessage = (
   if (msg.type === MUSTER_CAPTURED_MESSAGE_TYPE) {
     const gained = isCount(msg.gained) ? msg.gained : msg.amount;
     const from = typeof msg.fromPlayerId === "string" ? state.playerNames.get(msg.fromPlayerId) : undefined;
+    const fell = isCount(msg.regiments) ? msg.regiments : 0;
+    const gain = gained > 0 || fell === 0 ? `+${whole(gained)} manpower` : "";
+    const destroyed = fell > 0 ? `${fell} regiment${fell === 1 ? "" : "s"} destroyed` : "";
     const capped = gained < msg.amount ? ` (${whole(msg.amount)} on flag, at cap)` : "";
-    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `+${whole(gained)} manpower`, color: MUSTER_CAPTURE_GAIN_COLOR, delta: gained, startedAt: nowMs });
-    pushFeed({ title: "Muster flag captured", text: `${from ? `From ${from}` : "Captured"} at (${msg.x}, ${msg.y}): +${whole(gained)} manpower${capped}.`, type: "combat", severity: "success", at: nowMs, ...at });
+    pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: gain || destroyed, color: MUSTER_CAPTURE_GAIN_COLOR, delta: gained, startedAt: nowMs });
+    pushFeed({ title: "Muster flag captured", text: `${from ? `From ${from}` : "Captured"} at (${msg.x}, ${msg.y}): ${[gain && `${gain}${capped}`, destroyed].filter(Boolean).join(", ")}.`, type: "combat", severity: "success", at: nowMs, ...at });
   } else {
     const lost = isCount(msg.regiments) ? msg.regiments : 0;
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
