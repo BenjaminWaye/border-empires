@@ -3,7 +3,7 @@
 #tutorial-guide-root,
 #discovery-tip-overlay,
 .hud-explain-callout,
-.hcb-root { transition: opacity 0.2s ease; }
+.hcb-root { transition: opacity 0.2s ease, visibility 0.2s; }
 
 body.hud-v2-module-landing #tutorial-guide-root,
 body.hud-v2-module-landing #discovery-tip-overlay,

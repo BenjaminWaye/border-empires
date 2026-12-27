@@ -9,8 +9,10 @@ const AFC_DELIVERY_QUEUE_CAP = 32;
 
 export type AfcModuleDeliveryFxEntry = { x: number; y: number; techId: string; queuedAt: number };
 
-/** What the 2D renderer needs of a landing: when it touches down (performance.now()) and which modules are in the air until then. */
-export type AfcModuleLanding2D = { readonly landsAt: number; readonly techIds: readonly string[] };
+/** What the 2D renderer needs of one landing: the module and when it touches down (performance.now()). */
+export type AfcModuleLanding2D = { readonly landsAt: number; readonly techId: string };
+/** Landings by tile key; each module on a tile keeps its own clock, as in 3D. */
+export type AfcModuleLandings = ReadonlyMap<string, readonly AfcModuleLanding2D[]>;
 
 /** Snapshot of a tile's docked AFC modules taken *before* a tile-delta batch is
  * merged. `undefined` means "no AFC known on this tile" -- either we had never
@@ -51,22 +53,22 @@ export const detectAfcModuleDeliveries = (input: DetectInput): AfcModuleDelivery
 export const recordAfcModuleDeliveries = (
   state: {
     afcModuleDeliveryFxQueue: AfcModuleDeliveryFxEntry[];
-    afcModuleLandings: Map<string, AfcModuleLanding2D>;
+    afcModuleLandings: Map<string, readonly AfcModuleLanding2D[]>;
   },
   deliveries: readonly AfcModuleDeliveryFxEntry[],
   keyFor: (x: number, y: number) => string,
   nowMs: number
 ): void => {
-  for (const [key, landing] of state.afcModuleLandings) {
-    if (nowMs - landing.landsAt > AFC_DELIVERY_2D_PULSE_MS) state.afcModuleLandings.delete(key);
+  for (const [key, landings] of state.afcModuleLandings) {
+    const live = landings.filter((landing) => nowMs - landing.landsAt <= AFC_DELIVERY_2D_PULSE_MS);
+    if (live.length === 0) state.afcModuleLandings.delete(key);
+    else state.afcModuleLandings.set(key, live);
   }
   for (const delivery of deliveries) {
     state.afcModuleDeliveryFxQueue.push(delivery);
     if (state.afcModuleDeliveryFxQueue.length > AFC_DELIVERY_QUEUE_CAP) state.afcModuleDeliveryFxQueue.shift();
     const key = keyFor(delivery.x, delivery.y);
-    const airborne = state.afcModuleLandings.get(key);
-    const techIds = airborne && airborne.landsAt > nowMs ? [...airborne.techIds, delivery.techId] : [delivery.techId];
-    state.afcModuleLandings.set(key, { landsAt: nowMs + AFC_MODULE_TOUCHDOWN_MS, techIds });
+    state.afcModuleLandings.set(key, [...(state.afcModuleLandings.get(key) ?? []), { landsAt: nowMs + AFC_MODULE_TOUCHDOWN_MS, techId: delivery.techId }]);
   }
 };
 
@@ -75,7 +77,7 @@ export const isAfcModuleLanding = (queue: readonly AfcModuleDeliveryFxEntry[], x
   queue.some((entry) => entry.x === x && entry.y === y && entry.techId === techId && nowMs - entry.queuedAt < AFC_MODULE_TOUCHDOWN_MS);
 
 /** Whether a module is coming down or has only just landed: nothing unprompted may open over it. */
-export const isAfcModuleLandingPlaying = (landings: ReadonlyMap<string, AfcModuleLanding2D> | undefined, nowMs = performance.now()): boolean => {
-  for (const landing of landings?.values() ?? []) if (nowMs < landing.landsAt + AFC_DELIVERY_2D_PULSE_MS) return true;
+export const isAfcModuleLandingPlaying = (landings: AfcModuleLandings, nowMs = performance.now()): boolean => {
+  for (const onTile of landings.values()) if (onTile.some((landing) => nowMs < landing.landsAt + AFC_DELIVERY_2D_PULSE_MS)) return true;
   return false;
 };

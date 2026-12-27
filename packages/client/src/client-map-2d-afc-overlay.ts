@@ -20,7 +20,7 @@ import { drawAfcModuleDescent2D } from "./client-afc-module-delivery/client-map-
  * (see the Barbarian/"the Bleed" changelog) that the 2D fallback may be
  * visually simpler than 3D as long as that's stated plainly.
  *
- * Module landing: `landing` (state.afcModuleLandings) is the 2D counterpart
+ * Module landing: `landings` (state.afcModuleLandings) is the 2D counterpart
  * of client-map-3d-afc-module-delivery-fx.ts. Until touchdown a sealed crate
  * comes down on the AFC and the module's own glyph stays off; then the
  * reactor core and a brass ring flare briefly.
@@ -32,7 +32,7 @@ export const drawAfc2D = (
   py: number,
   size: number,
   nowMs: number,
-  landing?: AfcModuleLanding2D,
+  landings: readonly AfcModuleLanding2D[] = [],
   deployment: AfcDeploymentPose = AFC_DEPLOYED_POSE
 ): void => {
   const afc = tile.afc;
@@ -42,7 +42,8 @@ export const drawAfc2D = (
   const phase = ((tile.x * 41_777) ^ (tile.y * 29_989)) % 1000 / 1000;
   const pulsePhase = 0.5 + 0.5 * Math.sin(nowMs / 320 + phase * Math.PI * 2);
 
-  const deliveryT = landing === undefined ? 1 : (nowMs - landing.landsAt) / AFC_DELIVERY_2D_PULSE_MS;
+  const landed = landings.filter((landing) => landing.landsAt <= nowMs).at(-1);
+  const deliveryT = landed ? (nowMs - landed.landsAt) / AFC_DELIVERY_2D_PULSE_MS : 1;
   const deliveryActive = deliveryT >= 0 && deliveryT < 1;
   const deliveryBoost = deliveryActive ? 1 - deliveryT : 0;
 
@@ -205,8 +206,8 @@ export const drawAfc2D = (
     ctx.stroke();
     ctx.restore();
   }
-  const toolingInAir = deliveryT < 0 && landing?.techIds.includes("trade");
+  const toolingInAir = landings.some((landing) => landing.techId === "trade" && landing.landsAt > nowMs);
   if (deployment.bays > 0.3 && !toolingInAir) drawIndustrialToolingModule2D(ctx, afc, cx, cy - size * 0.15 * (1 - deployment.bays), size);
-  if (landing) drawAfcModuleDescent2D(ctx, cx, cy, size, nowMs - landing.landsAt);
+  for (const landing of landings) drawAfcModuleDescent2D(ctx, cx, cy, size, nowMs - landing.landsAt);
   ctx.restore();
 };

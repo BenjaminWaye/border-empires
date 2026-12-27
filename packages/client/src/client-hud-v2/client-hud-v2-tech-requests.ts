@@ -17,9 +17,10 @@ export const showModuleLanding = (deps: HudV2Deps): void => {
   deps.state.afcModuleLandingFocus = false;
   if (screen.id === "manifest") closeScreen(deps, { toMap: true });
   // Any other screen was opened since: leave it, and the map under it, alone.
-  if (screen.id !== null) return;
+  // A duplicate of a captured module docks unseen, and a HUD that was hidden can be late: with nothing to watch, no zoom.
+  if (screen.id !== null || !isAfcModuleLandingPlaying(deps.state.afcModuleLandings)) return;
   deps.actionFlow.hideTileActionMenu(); // its sheet would cover the landing on a phone
-  if (isAfcModuleLandingPlaying(deps.state.afcModuleLandings)) document.body.classList.add(MODULE_LANDING_CLASS);
+  document.body.classList.add(MODULE_LANDING_CLASS);
   zoomInOnLanding(deps);
 };
 

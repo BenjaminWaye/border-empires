@@ -26,8 +26,7 @@ import { fireSiegeForLaunchedAttacks } from "../client-battle-overlay/client-sie
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
-import { isAfcModuleLanding } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
-import { AFC_MODULE_TOUCHDOWN_MS } from "../client-afc-module-delivery/client-afc-module-landing-timeline.js";
+import { createAfcModuleDeliverySync } from "../client-afc-module-delivery/client-map-3d-afc-module-delivery-sync.js";
 import type { AfcModuleDeliveryFxLayer } from "../client-map-3d-afc-module-delivery-fx.js";
 import type { AfcDropFxLayer } from "../client-map-3d-afc-drop-fx/client-map-3d-afc-drop-fx.js";
 import type { AfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
@@ -270,21 +269,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
     }
   };
 
-  afcOverlayGroup.setLandingCheck((x, y, techId) => isAfcModuleLanding(state.afcModuleDeliveryFxQueue, x, y, techId, performance.now()) || layers.afcModuleDeliveryFx.isLanding(x, y, techId, performance.now()));
-  const syncAfcModuleDeliveryFxQueue = (): void => {
-    const nowMs = performance.now();
-    if (state.afcModuleDeliveryFxQueue.length > 0) state.afcModuleDeliveryFxQueue = state.afcModuleDeliveryFxQueue.filter((delivery) => {
-      const age = nowMs - delivery.queuedAt;
-      if (age >= AFC_MODULE_TOUCHDOWN_MS) return false; // missed (2D, hidden tab): it is simply there now
-      const attachment = afcOverlayGroup.attachmentFor(delivery.x, delivery.y, delivery.techId);
-      // The socket is known once the terrain around the AFC is rebuilt, which can be after the camera gets there.
-      if (!attachment) return true;
-      const socket = anchoredFx.toLocal(attachment.x, attachment.z, sceneOrigin); // scene space, converted like any other spawn
-      layers.afcModuleDeliveryFx.spawn(socket.x, socket.z, attachment.y, delivery.queuedAt, { techId: delivery.techId, yaw: attachment.yaw, worldX: delivery.x, worldY: delivery.y });
-      return false;
-    });
-    afcOverlayGroup.settleLanded();
-  };
+  const syncAfcModuleDeliveryFxQueue = createAfcModuleDeliverySync(state, afcOverlayGroup, layers.afcModuleDeliveryFx, (x, z) => anchoredFx.toLocal(x, z, sceneOrigin));
 
   const syncAfcDropFxQueue = (): void => {
     while (state.afcJoinDropFxQueue.length > 0) {

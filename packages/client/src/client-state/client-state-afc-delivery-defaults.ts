@@ -18,7 +18,7 @@ import { createAfcJoinDropState, type AfcJoinDropFxEntry } from "../client-afc-j
  */
 export const createInitialAfcDeliveryState = () => ({
   afcModuleDeliveryFxQueue: [] as Array<{ x: number; y: number; techId: string; queuedAt: number }>,
-  afcModuleLandings: new Map<string, AfcModuleLanding2D>(),
+  afcModuleLandings: new Map<string, readonly AfcModuleLanding2D[]>(),
   // Set when a researched AFC Module docks and the camera moved to its AFC (client-tech-update-state.ts); the new HUD
   // takes it to close its full-screen Manifest and zoom in on the landing (client-hud-v2-tech-requests.ts).
   afcModuleLandingFocus: false,

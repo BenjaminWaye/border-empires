@@ -14,7 +14,7 @@ import { isMapUnobstructed, type MapUnobstructedState } from "./client-map-unobs
 // commissioned mid-game too, and a dialog that holds it is already covered by
 // isMapUnobstructed.
 
-export type PopupGateState = MapUnobstructedState & Pick<ClientState, "changelog" | "afcJoinDrop"> & Partial<Pick<ClientState, "afcModuleLandings">> & { activityDashboard: { open: boolean; chronicleOpen?: boolean; loading: boolean } };
+export type PopupGateState = MapUnobstructedState & Pick<ClientState, "changelog" | "afcJoinDrop" | "afcModuleLandings"> & { activityDashboard: { open: boolean; chronicleOpen?: boolean; loading: boolean } };
 
 /** Upper bound on waiting for the personal-activity response, so a dropped request can't suppress a popup forever. */
 export const POPUP_PENDING_DASHBOARD_GRACE_MS = 10_000;

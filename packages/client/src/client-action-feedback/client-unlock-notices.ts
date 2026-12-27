@@ -46,7 +46,7 @@ export const announceAfcModulesDocked = (
 ): void => {
   for (const delivery of deliveries) {
     const name = techCatalog.find((tech) => tech.id === delivery.techId)?.name ?? "Module";
-    showActionMarker(delivery.x, delivery.y, UNLOCK_NOTICE_LABELS.afcModuleDocked(name), nowEpochMs + AFC_MODULE_TOUCHDOWN_MS);
+    showActionMarker(delivery.x, delivery.y, UNLOCK_NOTICE_LABELS.afcModuleDocked(name), nowEpochMs, AFC_MODULE_TOUCHDOWN_MS);
   }
 };
 

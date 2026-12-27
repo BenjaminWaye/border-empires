@@ -16,8 +16,8 @@ const LANDING_TILES_ACROSS = 5.4;
 export const landingZoomFor = (viewportWidth: number, viewportHeight: number): number =>
   Math.min(LANDING_ZOOM, clampZoom(Math.min(viewportWidth, viewportHeight) / LANDING_TILES_ACROSS));
 const GLIDE_MS = 320;
-/** Slower, so the move to a landing reads as a camera move; still inside AFC_MODULE_LEAD_MS. */
-const LANDING_GLIDE_MS = 650;
+/** Slower, so the move to a landing reads as a camera move; with the HUD tick that starts it, still inside AFC_MODULE_LEAD_MS. */
+const LANDING_GLIDE_MS = 480;
 
 type CameraDeps = Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">;
 type Saved = { zoom: number; camX: number; camY: number; camSubX: number; camSubY: number };
@@ -51,9 +51,17 @@ const glideZoom = (deps: CameraDeps, to: number, durationMs = GLIDE_MS): void =>
     return;
   }
   const start = performance.now();
+  let written = from;
   const step = (now: number): void => {
     const t = glideProgress(now, start, durationMs);
-    deps.state.zoom = clampZoom(from + (target - from) * ease(t));
+    if (deps.state.zoom !== written) {
+      // The player zoomed (wheel, pinch, double tap): their zoom wins and the glide stops.
+      frame = undefined;
+      glideTarget = undefined;
+      return;
+    }
+    written = clampZoom(from + (target - from) * ease(t));
+    deps.state.zoom = written;
     if (t < 1) {
       frame = requestAnimationFrame(step);
       return;

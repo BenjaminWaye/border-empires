@@ -18,7 +18,7 @@ import type { WaystationOpenFxEntry } from "./client-waystation-holo-crates/holo
 import { isTrue3DRendererActive } from "./client-renderer-mode.js";
 import { drawRememberedStructures2D, type RememberedStructures2DDeps } from "./client-remembered-structures-2d/client-remembered-structures-2d.js";
 import type { Tile } from "./client-types.js";
-import type { AfcModuleLanding2D } from "./client-afc-module-delivery/client-afc-module-delivery-detect.js";
+import type { AfcModuleLandings } from "./client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { drawTownTierUpgrade2D } from "./client-town-tier-upgrade-fx/client-map-2d-town-tier-upgrade.js";
 import type { TownTierUpgradeFxEntry } from "./client-town-tier-upgrade-fx/client-town-tier-upgrade-fx.js";
 import { drawSiegeRangeTile2D, ownSiegeRangeField, type SiegeRangeState } from "./client-siege-range/client-siege-range.js";
@@ -30,7 +30,7 @@ export type TileFeatureOverlayDeps2D = {
   effectiveOverlayColor: (ownerId: string) => string;
   afcJoinDrop: AfcJoinDropState;
   /** AFC modules on their way down (or just landed) by tile key. */
-  afcModuleLandings: ReadonlyMap<string, AfcModuleLanding2D>;
+  afcModuleLandings: AfcModuleLandings;
   /** Buildings on fogged tiles, drawn as last seen and standing still. */
   remembered: RememberedStructures2DDeps;
   /** Town tier-upgrade celebrations by tile key (client-town-tier-upgrade-fx/). */

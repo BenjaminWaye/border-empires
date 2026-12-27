@@ -125,11 +125,11 @@ export const drawAfcTile2D = (
   py: number,
   size: number,
   nowMs: number,
-  landing: AfcModuleLanding2D | undefined,
+  landings: readonly AfcModuleLanding2D[] | undefined,
   drop: AfcJoinDropState
 ): void => {
   if (drop.x !== tile.x || drop.y !== tile.y || (drop.phase !== "waiting" && drop.phase !== "playing")) {
-    drawAfc2D(ctx, tile, px, py, size, nowMs, landing);
+    drawAfc2D(ctx, tile, px, py, size, nowMs, landings);
     return;
   }
   if (drop.phase === "waiting") return;
@@ -138,6 +138,6 @@ export const drawAfcTile2D = (
     drawDescent2D(ctx, tile, px, py, size, nowMs, age);
     return;
   }
-  drawAfc2D(ctx, tile, px, py, size, nowMs, landing, afcJoinDeploymentPose(age - AFC_JOIN_DESCENT_MS));
+  drawAfc2D(ctx, tile, px, py, size, nowMs, landings, afcJoinDeploymentPose(age - AFC_JOIN_DESCENT_MS));
   if (age < AFC_JOIN_TOTAL_MS) drawAfterglow2D(ctx, px, py, size, age - AFC_JOIN_DESCENT_MS);
 };

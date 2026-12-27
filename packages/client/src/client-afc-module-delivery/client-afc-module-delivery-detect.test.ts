@@ -56,18 +56,18 @@ describe("detectAfcModuleDeliveries", () => {
 });
 
 describe("recordAfcModuleDeliveries", () => {
-  const newState = () => ({ afcModuleDeliveryFxQueue: [] as AfcModuleDeliveryFxEntry[], afcModuleLandings: new Map<string, AfcModuleLanding2D>() });
+  const newState = () => ({ afcModuleDeliveryFxQueue: [] as AfcModuleDeliveryFxEntry[], afcModuleLandings: new Map<string, readonly AfcModuleLanding2D[]>() });
 
   it("queues for 3D and stamps the 2D pulse map", () => {
     const state = newState();
     recordAfcModuleDeliveries(state, [{ x: 1, y: 2, techId: "masonry", queuedAt: 10 }], keyFor, 10);
     expect(state.afcModuleDeliveryFxQueue).toHaveLength(1);
-    expect(state.afcModuleLandings.get("1,2")).toEqual({ landsAt: 10 + AFC_MODULE_TOUCHDOWN_MS, techIds: ["masonry"] });
+    expect(state.afcModuleLandings.get("1,2")).toEqual([{ landsAt: 10 + AFC_MODULE_TOUCHDOWN_MS, techId: "masonry" }]);
   });
 
   it("prunes expired 2D stamps so the map stays bounded", () => {
     const state = newState();
-    state.afcModuleLandings.set("9,9", { landsAt: 0, techIds: ["masonry"] });
+    state.afcModuleLandings.set("9,9", [{ landsAt: 0, techId: "masonry" }]);
     recordAfcModuleDeliveries(state, [], keyFor, AFC_DELIVERY_2D_PULSE_MS + 1);
     expect(state.afcModuleLandings.size).toBe(0);
   });
@@ -78,5 +78,12 @@ describe("recordAfcModuleDeliveries", () => {
     recordAfcModuleDeliveries(state, many, keyFor, 1);
     expect(state.afcModuleDeliveryFxQueue.length).toBeLessThanOrEqual(32);
     expect(state.afcModuleDeliveryFxQueue.at(-1)?.x).toBe(99);
+  });
+
+  it("keeps each module's own clock when two land on one AFC", () => {
+    const state = newState();
+    recordAfcModuleDeliveries(state, [{ x: 1, y: 2, techId: "trade", queuedAt: 0 }], keyFor, 0);
+    recordAfcModuleDeliveries(state, [{ x: 1, y: 2, techId: "masonry", queuedAt: 500 }], keyFor, 500);
+    expect(state.afcModuleLandings.get("1,2")!.map((l) => l.landsAt)).toEqual([AFC_MODULE_TOUCHDOWN_MS, 500 + AFC_MODULE_TOUCHDOWN_MS]);
   });
 });

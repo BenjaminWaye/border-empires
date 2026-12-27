@@ -641,7 +641,7 @@ Deliberately not built, and why:
   directions (furnace drums, lens presses, neural vats, coil arcs, ...).
   Natural follow-up once the shared mechanism ships and the team has a
   feel for how much per-module art is worth the investment.
-- **A true geometry pop-in/unfold tween** on the module's own permanent
+- **A true geometry pop-in/unfold tween** (the descent is done, see "Update 2026-12-27") on the module's own permanent
   mesh, instead of appearing instantly underneath the FX. Needs
   `AfcOverlayGroup` reworked toward some form of persistent per-instance
   state across rebuilds — a materially larger architectural change,
