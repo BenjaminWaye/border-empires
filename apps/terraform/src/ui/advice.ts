@@ -18,6 +18,7 @@ const floodsSoon = (game: Game, action: Action): boolean => {
   return pours > 0 && pours <= RULES.poursPerNight * 2;
 };
 const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => `${count(gainIf(game, 0, hex, kind).total, "point")} now.`;
+const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
     case "forest": return { action, title: "Plant a forest", why: pointsText(game, action.hex, "forest") };
@@ -25,7 +26,7 @@ const ideaOf = (game: Game, action: Action): Idea | undefined => {
     case "reef": return { action, title: "Grow a reef", why: pointsText(game, action.hex, "reef") };
     case "buyout": { const at = game.hexes[action.hex]; const from = game.houses[at?.owner ?? -1]?.name ?? "a rival"; return at?.piece ? { action, title: `Take over a ${at.piece.kind} of ${from}`, why: at.piece.kind === "forest" ? pointsText(game, action.hex, "forest") : "It goes on paying, but you." } : { action, title: `Buy out a claim of ${from}`, why: "Good ground, and one less for them." }; }
     case "claim": return { action, title: "Claim a hex", why: game.hexes[action.hex]?.bonus ? "Its gift is yours at once." : "Holds good ground for later." };
-    case "grow": return { action, title: game.hexes[action.hex]?.piece?.kind === "city" ? "Raise an arcology" : "Let a forest grow wild", why: "Good points for the price." };
+    case "grow": return { action, title: GROWTH[game.hexes[action.hex]?.piece?.kind ?? "forest"], why: "Good points for the price." };
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
     case "play": return { action, title: projectOf(action.project).name, why: projectOf(action.project).text };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { plotTonight } from "./plots.js";
 import { playRivals } from "./ai.js";
 import { RULES, SABOTAGE } from "./content.js";
 import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } from "./engine.js";
@@ -143,6 +144,8 @@ describe("rivalry", () => {
           seen += 1;
           const wronged = game.houses[event.house]?.wronged;
           if (event.target === 0 && wronged !== undefined && game.day - wronged <= RULES.grudgeDays) continue;
+          // A plot against the player is announced that morning.
+          if (event.target === 0 && plotTonight(game)?.house === event.house) continue;
           if (!game.kind.ruthless) { expect(runaway).toBe(true); expect(event.target).toBe(first?.id); }
         }
         endDay(game);

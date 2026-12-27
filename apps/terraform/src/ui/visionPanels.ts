@@ -58,7 +58,7 @@ const spotsText = (game: Game, id: string): string => {
   if (!build) { const young = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest" && !hex.piece.grown).length; return young ? `${count(young, "forest")} of yours can still grow wild.` : "None yet: plant forests first."; }
   const [fits, later] = [placesFor(game, id), placesLater(game, id)];
   const rising = later ? `${later} more as the sea rises.` : "";
-  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `None yet, but ${later} once the sea rises.` : id === "deep-woods" ? "None yet: it starts paying at about 5 forests packed together." : id === "company-towns" ? "None yet: it needs free ground beside your city." : "No room for it near you.";
+  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `No free place today, but ${later} once the sea rises.` : id === "deep-woods" ? breakthroughPoints(game, me, [id]) ? "" : "None yet: it starts paying at about 5 forests packed together." : id === "company-towns" ? "None yet: it needs free ground beside your city." : "No room for it near you.";
 };
 
 /** One free choice out of three that changes how the player's map scores for the rest of the contest. */
@@ -80,22 +80,25 @@ export const breakthroughPanel = (game: Game, order: (action: Action) => void, c
     h("small", {}, `${gone.length ? `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} full: ${RULES.breakthroughPlaces} Houses have it. ` : ""}You can close this and look at your map first, but rivals choose tonight and each has room for only ${RULES.breakthroughPlaces} Houses.`));
 };
 
+/** The most a legacy can pay in this length of contest. */
+const mostOf = (game: Game): number => RULES.legacyMost[game.kind.short ? "short" : "full"];
+
 /** The last day's gamble: the best-looking legacy is the one a stronger rival may want too. */
 export const legacyPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => {
   const me = game.houses[0];
   const early = !game.lastDay;
   const held = me?.pledged ? legaciesOf(game).find(({ id }) => id === me.legacy) : undefined;
-  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}. ${me ? legacyFull(game, me, held) : 0} now, never cut, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
+  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}, up to ${mostOf(game)}. ${me ? legacyFull(game, me, held) : 0} now, never cut, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
   return sheet(early ? "Pledge your legacy early?" : "What will you be remembered for?", early ? `Everyone will hear of it and you can't change it, but a rival can never cut it.` : "Choose one. Rivals choose in secret tonight.", close,
     betterLegacy(game) && h("p", { class: "tip" }, `${betterLegacy(game)?.name} looks better for you than your choice.`),
-    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : game.kind.gentle ? `Gentle rivals never cut yours. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get two thirds. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.`),
+    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : game.kind.gentle ? `Gentle rivals never cut yours.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get two thirds.`),
     h("div", { class: "list" }, ...legaciesOf(game).map((legacy) => {
       const mine = me ? legacyFull(game, me, legacy) : 0;
       const stronger = game.houses.filter((house) => house.id > 0 && legacyFull(game, house, legacy) > mine).sort((a, b) => legacyFull(game, b, legacy) - legacyFull(game, a, legacy)).map((house) => `${house.name.replace("House ", "")} ${legacyFull(game, house, legacy)}`);
       const chosen = me?.legacy === legacy.id;
       const changing = me?.legacy !== undefined && !chosen;
       const choose = () => order({ type: "legacy", legacy: legacy.id });
-      const card = h("button", { class: "act legacy", pressed: chosen, ...(early || changing ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, game.kind.gentle ? early ? "Kept in full." : "Paid in full." : stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${sharedLegacy(mine)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
+      const card = h("button", { class: "act legacy", pressed: chosen, ...(early || changing ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}, up to ${mostOf(game)}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, game.kind.gentle ? early ? "Kept in full." : "Paid in full." : stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${sharedLegacy(mine)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
       return early || changing ? twice(card, choose) : card;
     })));
 };
@@ -142,7 +145,7 @@ export const planetCard = (game: Game, first: boolean, begin: () => void): HTMLE
   if (first) return h("section", { class: "sheet", label: "This planet" },
     h("div", {}, h("h2", {}, "Bring this planet to life"), h("small", {}, "Everything you build scores points. The most points on the last day wins.")),
     met, h("p", {}, "Start by founding a city. Then plant forests right around it: each one scores twice there."),
-    h("p", { class: "tip" }, `There are prizes too, and on day ${breakthroughDays(game)[0]} a big choice. They can wait.`),
+    h("p", { class: "tip" }, `Race for prizes too, like the first to own many hexes. Standings shows them. On day ${breakthroughDays(game)[0]} comes a big choice.`),
     h("button", { class: "main", onclick: begin }, "Begin"));
   const part = (points: string, title: string, items: readonly string[]): HTMLElement => h("div", { class: "goalset" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, points), h("div", {}, h("h3", {}, title), h("p", {}, `${items.map((item, i) => (i ? lowerFirst(item) : item)).join("; ")}.`)));
   return h("section", { class: "sheet tall", label: "This planet" },

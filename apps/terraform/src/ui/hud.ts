@@ -1,4 +1,5 @@
 import { greatTonight } from "../rules/rivalry.js";
+import { plotTonight } from "../rules/plots.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
@@ -34,7 +35,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
         h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
-    h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done: +1 point${game.lastDay ? "" : ", +6 coins"}` : "Goal done if your bids win." : `Goal: ${charge.text.toLowerCase()} ${done}/${charge.target}`),
+    h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done: +1 point${game.lastDay ? "" : ", +6 coins tonight"}` : "Goal done if your bids win." : `Goal: ${charge.text.toLowerCase()} ${done}/${charge.target}`),
       race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: +${RULES.milestonePoints} tonight` : `Race: ${lowerFirst(race.goal.text)} ${race.have}/${race.goal.target}${race.goal.target - race.best <= 1 ? ", a rival is close" : ""}`),
       game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for ${likely.mine}, ${likely.rival.name.replace("House ", "")} ${likely.theirs}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
 };
@@ -69,8 +70,9 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
 /** A night watch is offered on the main screen when rivals are most likely to strike: while you lead, and on the last day. */
 export const watchOffer = (game: Game, open: (panel: Panel) => void): HTMLElement | undefined => {
   const house = game.houses[0];
-  if (!house || !(dawnPlace(game, 0) === 1 || game.lastDay) || !check(game, 0, { type: "guard" }).ok) return undefined;
-  return h("button", { label: "Night watch: keep tonight's strikes away", onclick: () => open("watch") }, "Night watch");
+  const plot = plotTonight(game);
+  if (!house || !(plot || dawnPlace(game, 0) === 1 || game.lastDay) || !check(game, 0, { type: "guard" }).ok) return undefined;
+  return h("button", { class: plot ? "alarm" : "", label: "Night watch: keep tonight's strikes away", onclick: () => open("watch") }, "Night watch");
 };
 
 /** One line that says what to do next, for as long as it is useful. */

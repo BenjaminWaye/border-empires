@@ -103,6 +103,8 @@ export type House = {
   struck: { coins: number };
 };
 
+/** What a rival has decided at dawn to do to the player tonight, for all to see: strike at this hex, or else at their coins. */
+export type Plot = { readonly house: number; readonly day: number; readonly hex?: number };
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
 export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly places: number; readonly legacy: number; readonly total: number };
 
@@ -172,6 +174,8 @@ export type Game = {
   readonly greats: readonly string[];
   /** The day somebody last claimed the bounty on the leader. */
   bountyOn?: number;
+  /** The latest plot against the player. It is on only for the day it was made. */
+  plot?: Plot | undefined;
   /** Tonight's bids: for a great work, or on the last day for the World fair. */
   readonly fair: { bids: Record<number, number>; winner?: number };
   /** Orders that change the planet when the day ends. */

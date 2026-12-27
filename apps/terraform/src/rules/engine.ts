@@ -4,6 +4,7 @@ import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, 
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
+import { hatchPlot } from "./plots.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
@@ -416,6 +417,7 @@ const startDay = (game: Game): void => {
   game.phase = "day";
   game.yesterday = game.dawn;
   game.dawn = game.houses.map((house) => scoreOf(game, house));
+  hatchPlot(game);
   const lead = Math.max(...game.dawn.map((score) => score.total));
   for (const house of game.houses) {
     // Relief keeps every contest open: the further behind a House is, the more it is sent.

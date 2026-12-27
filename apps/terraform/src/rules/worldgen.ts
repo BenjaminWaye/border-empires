@@ -90,11 +90,12 @@ const drawPrizes = (seed: number): string[] => {
 /** The legacy each House is made for. The player's own is always on offer, so no planet turns its strengths into a mistake. */
 const SUITS: Readonly<Record<string, string>> = { verdant: "reserve", rangers: "reserve", tidal: "blue-world", coastal: "blue-world", forge: "guild", drovers: "guild", engineers: "archive", builders: "metropolis" };
 const SHORE = ["coral-gardens", "living-shores", "harbour-cities"];
+const WOODS = ["old-growth", "deep-woods"];
 const drawVisions = (seed: number, trait: string | undefined): { breakthroughs: string[]; legacies: string[] } => {
   const holder = { rng: (seed ^ 0x2f6e2b1) | 0 };
-  // One of each three needs a shore, so a House far from the sea still has two it can use.
-  const [shore, inland] = [true, false].map((wet) => shuffle(holder, BREAKTHROUGHS.map(({ id }) => id).filter((id) => SHORE.includes(id) === wet)));
-  const breakthroughs = [0, 1].flatMap((turn) => [...(shore ?? []).slice(turn, turn + 1), ...(inland ?? []).slice(turn * 2, turn * 2 + 2)]);
+  // One of each three needs a shore, one pays for woods and one for neither, so every House finds one that fits its map.
+  const kinds = [SHORE, WOODS, BREAKTHROUGHS.map(({ id }) => id).filter((id) => !SHORE.includes(id) && !WOODS.includes(id))].map((kind) => shuffle(holder, kind));
+  const breakthroughs = [0, 1].flatMap((turn) => kinds.flatMap((kind) => kind.slice(turn, turn + 1)));
   const own = SUITS[trait ?? ""];
   const drawn = shuffle(holder, LEGACIES.map(({ id }) => id));
   return { breakthroughs, legacies: own === undefined ? drawn.slice(0, 3) : [own, ...drawn.filter((id) => id !== own).slice(0, 2)] };

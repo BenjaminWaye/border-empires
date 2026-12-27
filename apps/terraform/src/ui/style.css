@@ -174,3 +174,7 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 
 .worth{display:inline-block;margin-left:8px;padding:0 7px;border-radius:9px;background:var(--ice);color:#12262f;font-size:14px;font-weight:700}
 .bid output{min-width:4.2em;text-align:center}
+
+.plot{background:#4a1d14;border:1px solid #ff9a7a;border-radius:12px;padding:10px}
+.alarm{border-color:#ff9a7a;background:#5a2418}
+@media(max-width:560px){.tools:has(>:nth-child(5)){gap:4px}.tools:has(>:nth-child(5)) button{padding-inline:5px;font-size:13px}}

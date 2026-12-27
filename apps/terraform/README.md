@@ -23,7 +23,8 @@ morning, so contests stay close.
 
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (they
 earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
-bounty. Each planet draws its own milestones, breakthroughs and legacies. Every finished
+bounty. Some mornings a rival is seen plotting
+against the player, who can stop it with a night watch. Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash

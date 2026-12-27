@@ -14,7 +14,7 @@ import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { type Panel } from "./hud.js";
-import { gainOf, ordinal } from "./report.js";
+import { gainOf, ordinal, plotText } from "./report.js";
 
 export type PanelDeps = {
   /** The picture on a project's card. */
@@ -74,10 +74,7 @@ const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | un
   return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
 
-export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => sheet("Post a night watch?", "At night, rivals can burn your wild forests, black out your arcologies or steal your coins. They pick on whoever is ahead.", close, h("div", { class: "list" }, watchRow(game, order)));
-
-/** What the less obvious sorts of project are, said on the card itself. */
-const KINDS: Partial<Record<Project["kind"], string>> = { module: "Lander upgrade, works every day.", life: "Wildlife.", building: "Building, needs a hex." };
+export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => sheet("Post a night watch?", plotText(game) ?? "At night, rivals can burn your wild forests, black out your arcologies or take your coins.", close, h("div", { class: "list" }, watchRow(game, order)));
 
 export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor, art }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
@@ -104,12 +101,12 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     if (!blocked) targets?.addEventListener("change", () => { go.textContent = aimed(); });
     return h("div", { class: "card project" },
       h("div", { class: `art ${project.kind}` }, picture(art(id)) ?? icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
-      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, KINDS[project.kind] ? h("em", {}, `${KINDS[project.kind]} `) : undefined, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
+      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
       targets,
       alert.length > 0 && h("small", {}, `${alert.join(" and ")} ${alert.length > 1 ? "were" : "was"} hit lately and can't be aimed at yet.`),
       h("div", { class: "pair" },
         go,
-        !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, "Save ", icon("coins"), String(RULES.keepCoins))));
+        !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, "Save for ", icon("coins"), String(RULES.keepCoins))));
   };
   const great = greatTonight(game);
   const auction = (): HTMLElement => {
@@ -144,6 +141,7 @@ const floodNote = (game: Game, index: number): string => {
   const basin = game.basins[index];
   if (!basin) return "";
   if (basin.filled >= basin.hexes.length) return "Full";
+  if (share(game, "oceans") >= 1) return "The oceans are full, so it stays as it is";
   const next = nextFlood(game, index).filter((hex) => !game.hexes[hex]?.walled);
   if (next.length === 0) return "Fills up tonight";
   const mine = next.filter((hex) => game.hexes[hex]?.owner === 0).length;
@@ -184,10 +182,10 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, endText(game)),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
-    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "The planet is warm enough, so coins buy no more warmth. Your heat still scores."}`),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score, until the planet is warm enough. Water waits for another night." : "The planet is warm enough, so coins buy no more warmth. Your heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     placesFold(game),
-    h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
+    h("h3", {}, "Pour water into a basin"), h("small", {}, share(game, "oceans") >= 1 ? "The oceans are full." : `Room for ${count(Math.max(0, stepsPerNight(game).oceans - mine.pours), "more pour")} tonight, shared by every House.`), h("div", { class: "list" }, ...basins));
 };
 
 const watching = (game: Game, target: number): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house); };

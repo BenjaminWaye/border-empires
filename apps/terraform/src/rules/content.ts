@@ -98,6 +98,9 @@ export const RULES = {
   fair: { daily: -8 },
   /** Points for the first House each day to land a strike on whoever leads that morning. */
   bounty: 2,
+  /** Days between one plot against the player and the next, and how many Houses may be ahead of a player worth plotting against. */
+  plotEvery: { fair: 2, ruthless: 1 },
+  plotAgainstBest: 4,
   /** Ruthless rivals earn as much as the player. What makes them hard is how they fight. */
   ruthless: { daily: 0 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
@@ -141,17 +144,17 @@ export const RULES = {
   milestoneTie: 3
 } as const;
 
-export type Trait = { readonly id: string; readonly house: string; readonly title: string; readonly text: string; readonly color: string; readonly perks: Perks; readonly start: Partial<Record<Resource, number>>; readonly production: Partial<Production> };
+export type Trait = { readonly id: string; readonly house: string; readonly title: string; /** The House in a few words. */ readonly brief: string; readonly text: string; readonly color: string; readonly perks: Perks; readonly start: Partial<Record<Resource, number>>; readonly production: Partial<Production> };
 
 export const TRAITS: readonly Trait[] = [
-  { id: "verdant", house: "House Sylvane", title: "Seed keepers", text: "Every 3 forests seed a plant a day, not every 4. Forests cost 2 fewer plants. 3 more coins a day.", color: "#8bd450", perks: { forestPlants: -2, seeders: -1 }, start: { plants: 4 }, production: { plants: 1, coins: 3 } },
-  { id: "tidal", house: "House Merrow", title: "Tide makers", text: "Reefs cost about half. Pouring water costs 5 fewer coins. 12 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5, reefPlants: -2, reefCoins: -6 }, start: {}, production: { coins: 12 } },
-  { id: "forge", house: "House Cindral", title: "Core tappers", text: "Raising warmth costs 2 less heat, or 4 fewer coins. Start with 8 heat, and 5 more a day.", color: "#ff7a45", perks: { warmHeat: -2, warmCoins: -4 }, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
-  { id: "builders", house: "House Aurelin", title: "City founders", text: "Arcologies need no forests beside them. Cities cost 6 fewer coins. 3 more coins a day.", color: "#ffd166", perks: { cityCoins: -6, arcologyForests: -2 }, start: {}, production: { coins: 3 } },
-  { id: "engineers", house: "House Tessaly", title: "Engineers", text: "Five projects offered every day, not four. Projects cost 2 fewer coins.", color: "#c792ff", perks: { projectCoins: -2, offer: 1 }, start: {}, production: {} },
-  { id: "drovers", house: "House Orrick", title: "Work crews", text: "Buildings and lander upgrades cost 4 fewer coins. 7 more coins a day.", color: "#ff5d8f", perks: { buildCoins: -4 }, start: {}, production: { coins: 7 } },
-  { id: "coastal", house: "House Pelagor", title: "Harbour folk", text: "Building beside the ocean pays 2 more coins per ocean hex. 9 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 9 } },
-  { id: "rangers", house: "House Dunmar", title: "Rangers", text: "Claims never run out, and cost 2 fewer coins. 1 more coin a day.", color: "#a9b4c6", perks: { claimCoins: -2, lasting: 1 }, start: { coins: 4 }, production: { coins: 1 } }
+  { id: "verdant", house: "House Sylvane", title: "Seed keepers", brief: "Forests grow easily.", text: "Every 3 forests seed a plant a day, not every 4. Forests cost 2 fewer plants. 3 more coins a day.", color: "#8bd450", perks: { forestPlants: -2, seeders: -1 }, start: { plants: 4 }, production: { plants: 1, coins: 3 } },
+  { id: "tidal", house: "House Merrow", title: "Tide makers", brief: "Cheap water and reefs.", text: "Reefs cost about half. Pouring water costs 5 fewer coins. 12 more coins a day.", color: "#4cb7ff", perks: { pourCoins: -5, reefPlants: -2, reefCoins: -6 }, start: {}, production: { coins: 12 } },
+  { id: "forge", house: "House Cindral", title: "Core tappers", brief: "Warms the planet cheaply.", text: "Raising warmth costs 2 less heat, or 4 fewer coins. Start with 8 heat, and 5 more a day.", color: "#ff7a45", perks: { warmHeat: -2, warmCoins: -4 }, start: { heat: 8 }, production: { heat: 5, coins: 1 } },
+  { id: "builders", house: "House Aurelin", title: "City founders", brief: "Cheap cities, easy towers.", text: "Arcologies need no forests beside them. Cities cost 6 fewer coins. 3 more coins a day.", color: "#ffd166", perks: { cityCoins: -6, arcologyForests: -2 }, start: {}, production: { coins: 3 } },
+  { id: "engineers", house: "House Tessaly", title: "Engineers", brief: "More projects, for less.", text: "Five projects offered every day, not four. Projects cost 2 fewer coins.", color: "#c792ff", perks: { projectCoins: -2, offer: 1 }, start: {}, production: {} },
+  { id: "drovers", house: "House Orrick", title: "Work crews", brief: "Cheap buildings.", text: "Buildings and lander upgrades cost 4 fewer coins. 7 more coins a day.", color: "#ff5d8f", perks: { buildCoins: -4 }, start: {}, production: { coins: 7 } },
+  { id: "coastal", house: "House Pelagor", title: "Harbour folk", brief: "Paid to build by the sea.", text: "Building beside the ocean pays 2 more coins per ocean hex. 9 more coins a day.", color: "#3ce0c4", perks: { coastCoins: 2 }, start: { coins: 6 }, production: { coins: 9 } },
+  { id: "rangers", house: "House Dunmar", title: "Rangers", brief: "Cheap land, kept for good.", text: "Claims never run out, and cost 2 fewer coins. 1 more coin a day.", color: "#a9b4c6", perks: { claimCoins: -2, lasting: 1 }, start: { coins: 4 }, production: { coins: 1 } }
 ];
 
 export const traitOf = (id: string): Trait => {
@@ -200,8 +203,8 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins tomorrow, or a third of a day's income if that is more. Gain 2 coins. Backfires if they are on watch." },
-  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 5 }, text: "A rival loses 16 coins tomorrow, or a third of a day's income if that is more. Gain 5 coins. Backfires if they are on watch." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins or more tomorrow. Gain 2." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 5 }, text: "A rival loses 16 coins or more tomorrow. Gain 5." },
 
   { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "Strikes and takeovers against you fail. Lasts two nights, or until the night it stops one." },
 

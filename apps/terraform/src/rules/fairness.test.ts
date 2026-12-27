@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { TRAITS } from "./content.js";
-import { endDay, landRivals } from "./engine.js";
+import { act, check, endDay, landRivals } from "./engine.js";
+import { plotTonight } from "./plots.js";
 import { placeOf, scoreOf } from "./score.js";
 import { newGame } from "./worldgen.js";
 
@@ -11,7 +12,12 @@ const places = (ruthless: boolean, contests: number): number[] => Array.from({ l
   const [me] = game.houses;
   if (me) Object.assign(me, { ai: true });
   landRivals(game);
-  while (game.phase === "day") { playRivals(game); endDay(game); }
+  while (game.phase === "day") {
+    // A plot is announced at dawn, so a player this good answers it.
+    if (plotTonight(game) && check(game, 0, { type: "guard" }).ok) act(game, 0, { type: "guard" });
+    playRivals(game);
+    endDay(game);
+  }
   return placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
 });
 const average = (all: readonly number[]): number => all.reduce((sum, place) => sum + place, 0) / all.length;

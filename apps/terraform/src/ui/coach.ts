@@ -2,6 +2,7 @@ import { pieces } from "../rules/tally.js";
 import { RULES } from "../rules/content.js";
 import { check, reachOf, roomAt } from "../rules/engine.js";
 import { scoreOf } from "../rules/score.js";
+import { pledgeDay } from "../rules/visions.js";
 import type { Game, Score } from "../rules/types.js";
 import { count } from "./dom.js";
 
@@ -16,6 +17,7 @@ export const coachFor = (game: Game): string | undefined => {
   const cities = own("city");
   const free = freeLand(game);
   if (game.lastDay) return undefined;
+  if (game.day === pledgeDay(game) && !me.pledged) return `Tip: from today you can pledge a legacy, worth up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points at the end. Tap Legacy at the top to see yours.`;
   if (game.day === 2) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
   const growable = [...game.hexes.keys()].some((hex) => check({ ...game, phase: "day" }, 0, { type: "grow", hex }).ok);
   if (growable && !mine.some((hex) => hex.piece?.grown)) return `Tip: some of your forests or cities can grow now. Tap one marked ▲: a wild forest scores ${RULES.growForest.points} more, an arcology ${RULES.growCity.points} more.`;

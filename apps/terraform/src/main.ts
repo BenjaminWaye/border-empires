@@ -5,6 +5,7 @@ import { fairBid, act, check, coastBonus, endDay, land, landRivals, reachOf, roo
 import { placeOf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, goodSites, newGame } from "./rules/worldgen.js";
+import { stepsOrdered } from "./rules/threat.js";
 import { breakthroughOf, breakthroughsFor } from "./rules/visions.js";
 import { betterLegacy, breakthroughPanel, legacyPanel, planetCard } from "./ui/visionPanels.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
@@ -149,14 +150,14 @@ const order = (action: Action): void => {
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
   const was = house && scoreOf(game, house);
-  const before = was?.total ?? 0;
+  const before = (was?.total ?? 0) + stepsOrdered(game);
   const bonus = hex === undefined || action.type === "buyout" ? undefined : game.hexes[hex]?.bonus;
   const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" || action.type === "raid" || action.type === "reef" ? 0 : coastBonus(game, house, hex);
   const had = house ? placesOf(game, house).map(({ kind }) => kind) : [];
   const done = act(game, 0, action);
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
-  const gained = house ? scoreOf(game, house).total - before : 0;
+  const gained = house ? scoreOf(game, house).total + stepsOrdered(game) - before : 0;
   message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
   message = strikeNews(game, done) ?? message;
   const hit = done.find((event) => event.type === "struck");
@@ -317,7 +318,7 @@ const comeAlive = (): void => {
   shown = newGame(game.seed, "builders", game.kind).hexes.map((hex) => ({ ...hex, bonus: undefined }));
   climate = { temperature: 0, oxygen: 0, oceans: 0 };
   message = "Day 1";
-  lookAt(mine, 40);
+  lookAt(mine, innerHeight > innerWidth ? 50 : 40);
   drawWorld(true);
   drawUi();
   const now = performance.now();

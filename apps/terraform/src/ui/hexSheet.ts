@@ -81,7 +81,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     if (more) notes.push(h("p", {}, h("strong", {}, `${name}. `), more));
     // When this order leaves too little for the bid chosen above, say what will really be bid.
     const cut = "bid" in action && verdict.ok && (action.bid ?? 0) < bid ? `You can only afford to bid ${action.bid ?? 0} on top of this. ` : "";
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name, points > 0 && h("b", { class: "worth", label: count(points, "point") }, `+${points}`)), h("small", {}, verdict.ok ? `${cut}${brief}` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name, points > 0 && verdict.ok && h("b", { class: "worth", label: count(points, "point") }, `+${points}`)), h("small", {}, verdict.ok ? `${cut}${brief}` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const story = (): HTMLElement | false => notes.length > 0 && h("details", {}, h("summary", {}, "What these do"), ...notes);
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "This hex never floods.", { type: "wall", hex: index }) : undefined;

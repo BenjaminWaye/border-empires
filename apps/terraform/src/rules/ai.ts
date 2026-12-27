@@ -6,6 +6,7 @@ import { neighbourOf } from "./reach.js";
 import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
+import { plotAction } from "./plots.js";
 import { greatTonight, hasBounty, onWatch, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
@@ -262,6 +263,9 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   if (!house) return [];
   const events: GameEvent[] = [];
   chooseBreakthrough(game, house);
+  // What it plotted this morning comes before anything else it might spend on.
+  const plot = plotAction(game, house);
+  if (plot && check(game, id, plot).ok) events.push(...act(game, id, plot));
   // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.
   const great = greatTonight(game);
   if (great && random(game) < 0.75) {

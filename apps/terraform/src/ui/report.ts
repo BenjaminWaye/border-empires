@@ -1,6 +1,7 @@
 import { leadWithBonuses } from "../rules/threat.js";
 import { projectOf, RULES } from "../rules/content.js";
-import { greatTonight } from "../rules/rivalry.js";
+import { plotTonight } from "../rules/plots.js";
+import { greatTonight, guardCost } from "../rules/rivalry.js";
 import { CHARGES, MILESTONES, milestonesOf, dawnPlace, standings, scoreOf } from "../rules/score.js";
 import type { Game, GameEvent, Score } from "../rules/types.js";
 import { endText } from "./endClock.js";
@@ -159,6 +160,14 @@ const sorest = (game: Game, events: readonly GameEvent[]): Quote | undefined => 
   return next && { house: next.id, kind: "beaten" };
 };
 
+/** What a rival plans to do to the player tonight. */
+export const plotText = (game: Game): string | undefined => {
+  const plot = plotTonight(game);
+  if (!plot) return undefined;
+  const at = plot.hex === undefined ? undefined : game.hexes[plot.hex];
+  return `${game.houses[plot.house]?.name} plans to ${at?.owner === 0 && at.piece?.grown ? at.piece.kind === "city" ? "black out your arcology" : "burn your wild forest" : "steal your coins"} tonight.`;
+};
+
 export const morningReport = (game: Game, events: readonly GameEvent[], begin: () => void): HTMLElement => {
   const { lines, quote } = linesOf(game, events);
   const table = standings(game);
@@ -176,12 +185,14 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const bonuses = counted && counted.house.id !== (gap >= 0 ? 0 : rival?.house.id) ? counted : undefined;
   const ahead = aheadOf(game);
   const surge = surgeOf(game);
+  const plot = plotTonight(game);
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, game.day <= 3 && gap < 0 ? `It is early: everyone is within ${count(spread, "point")}.` : gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`, bonuses && ` ${bonuses.by <= 0 ? "With end bonuses it is level." : bonuses.house.id === 0 ? `With end bonuses you lead by ${bonuses.by}.` : `With end bonuses, ${bonuses.house.name} leads you by ${bonuses.by}.`}`)),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
-    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
+    plot && h("div", { class: "who plot" }, portrait(game.houses[plot.house]?.traitId ?? "", "glad"), h("p", {}, h("strong", {}, plotText(game)), h("br", {}), h("small", {}, `A night watch stops it: ${guardCost(game.houses[0] ?? { watches: 0 }).coins} coins.`))),
+    !plot && speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),
     game.lastDay && raceBars(game, { few: 4, threats: true }),
     game.lastDay && h("small", {}, "What each rival could still gain is on the right."),

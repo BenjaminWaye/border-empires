@@ -72,7 +72,7 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
 export const sabotageCost = (house: House): Cost => ({ coins: RULES.sabotage.coins + RULES.sabotage.rise * house.sabotages });
 
-export const guardCost = (house: House): Cost => ({ coins: RULES.guard.coins + RULES.guard.rise * house.watches });
+export const guardCost = (house: Pick<House, "watches">): Cost => ({ coins: RULES.guard.coins + RULES.guard.rise * house.watches });
 export const guardProblem = (game: Game, house: House): string | undefined => {
   if (onWatch(game, house)) return "You are already on watch";
   if (game.kind.gentle) return "Gentle rivals never strike";
