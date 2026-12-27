@@ -26,6 +26,7 @@ export type ActionMarker = {
   readonly x: number;
   readonly y: number;
   readonly label: string;
+  /** When it was raised; a time still to come holds it back until then (a module that has not touched down yet). */
   readonly queuedAt: number;
   /** When the marker was first shown; undefined while the notice gate holds it. */
   startedAt: number | undefined;
@@ -71,7 +72,7 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
     if (done) markers.splice(i, 1);
   }
   for (const marker of markers) {
-    if (marker.startedAt === undefined && !held) marker.startedAt = nowMs;
+    if (marker.startedAt === undefined && !held && nowMs >= marker.queuedAt) marker.startedAt = nowMs;
     if (marker.startedAt !== undefined) live.push(marker as ShownActionMarker);
   }
   return live;

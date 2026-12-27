@@ -1,4 +1,5 @@
 import type { Tile } from "../client-types.js";
+import { AFC_MODULE_TOUCHDOWN_MS } from "./client-afc-module-landing-timeline.js";
 
 /** How long the 2D AFC glyph pulses after a delivery lands (ms). */
 export const AFC_DELIVERY_2D_PULSE_MS = 1200;
@@ -7,6 +8,9 @@ export const AFC_DELIVERY_2D_PULSE_MS = 1200;
 const AFC_DELIVERY_QUEUE_CAP = 32;
 
 export type AfcModuleDeliveryFxEntry = { x: number; y: number; techId: string; queuedAt: number };
+
+/** What the 2D renderer needs of a landing: when it touches down (performance.now()) and which modules are in the air until then. */
+export type AfcModuleLanding2D = { readonly landsAt: number; readonly techIds: readonly string[] };
 
 /** Snapshot of a tile's docked AFC modules taken *before* a tile-delta batch is
  * merged. `undefined` means "no AFC known on this tile" -- either we had never
@@ -42,23 +46,36 @@ export const detectAfcModuleDeliveries = (input: DetectInput): AfcModuleDelivery
   return out;
 };
 
-/** Queues the detected deliveries for the 3D drain and stamps the 2D pulse map,
- * pruning expired stamps so the map stays bounded by recent deliveries. */
+/** Queues the detected deliveries for the 3D drain and stamps their touchdown for the 2D
+ * renderer, pruning expired stamps so the map stays bounded by recent deliveries. */
 export const recordAfcModuleDeliveries = (
   state: {
     afcModuleDeliveryFxQueue: AfcModuleDeliveryFxEntry[];
-    afcModuleDeliveryLandedAt: Map<string, number>;
+    afcModuleLandings: Map<string, AfcModuleLanding2D>;
   },
   deliveries: readonly AfcModuleDeliveryFxEntry[],
   keyFor: (x: number, y: number) => string,
   nowMs: number
 ): void => {
-  for (const [key, landedAt] of state.afcModuleDeliveryLandedAt) {
-    if (nowMs - landedAt > AFC_DELIVERY_2D_PULSE_MS) state.afcModuleDeliveryLandedAt.delete(key);
+  for (const [key, landing] of state.afcModuleLandings) {
+    if (nowMs - landing.landsAt > AFC_DELIVERY_2D_PULSE_MS) state.afcModuleLandings.delete(key);
   }
   for (const delivery of deliveries) {
     state.afcModuleDeliveryFxQueue.push(delivery);
     if (state.afcModuleDeliveryFxQueue.length > AFC_DELIVERY_QUEUE_CAP) state.afcModuleDeliveryFxQueue.shift();
-    state.afcModuleDeliveryLandedAt.set(keyFor(delivery.x, delivery.y), nowMs);
+    const key = keyFor(delivery.x, delivery.y);
+    const airborne = state.afcModuleLandings.get(key);
+    const techIds = airborne && airborne.landsAt > nowMs ? [...airborne.techIds, delivery.techId] : [delivery.techId];
+    state.afcModuleLandings.set(key, { landsAt: nowMs + AFC_MODULE_TOUCHDOWN_MS, techIds });
   }
+};
+
+/** Whether a queued delivery of this module is still short of its touchdown. */
+export const isAfcModuleLanding = (queue: readonly AfcModuleDeliveryFxEntry[], x: number, y: number, techId: string, nowMs: number): boolean =>
+  queue.some((entry) => entry.x === x && entry.y === y && entry.techId === techId && nowMs - entry.queuedAt < AFC_MODULE_TOUCHDOWN_MS);
+
+/** Whether a module is coming down or has only just landed: nothing unprompted may open over it. */
+export const isAfcModuleLandingPlaying = (landings: ReadonlyMap<string, AfcModuleLanding2D> | undefined, nowMs = performance.now()): boolean => {
+  for (const landing of landings?.values() ?? []) if (nowMs < landing.landsAt + AFC_DELIVERY_2D_PULSE_MS) return true;
+  return false;
 };

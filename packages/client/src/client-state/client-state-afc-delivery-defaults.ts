@@ -1,3 +1,4 @@
+import type { AfcModuleLanding2D } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { createAfcJoinDropState, type AfcJoinDropFxEntry } from "../client-afc-join-drop/client-afc-join-drop-state.js";
 
 /**
@@ -8,8 +9,8 @@ import { createAfcJoinDropState, type AfcJoinDropFxEntry } from "../client-afc-j
  * that file.
  *
  * afcModuleDeliveryFxQueue is drained by the true-3D renderer's
- * syncAfcModuleDeliveryFxQueue. afcModuleDeliveryLandedAt (tile key ->
- * performance.now() of the landing) is read by the 2D renderer's AFC pulse,
+ * syncAfcModuleDeliveryFxQueue. afcModuleLandings (tile key ->
+ * touchdown time and modules) is read by the 2D renderer's AFC glyph,
  * which can't share the queue because the 3D drain empties it. Entries are
  * pruned on every write (client-afc-module-delivery-detect.ts), so the map
  * never holds more than the AFCs that received a delivery in the last pulse
@@ -17,9 +18,9 @@ import { createAfcJoinDropState, type AfcJoinDropFxEntry } from "../client-afc-j
  */
 export const createInitialAfcDeliveryState = () => ({
   afcModuleDeliveryFxQueue: [] as Array<{ x: number; y: number; techId: string; queuedAt: number }>,
-  afcModuleDeliveryLandedAt: new Map<string, number>(),
+  afcModuleLandings: new Map<string, AfcModuleLanding2D>(),
   // Set when a researched AFC Module docks and the camera moved to its AFC (client-tech-update-state.ts); the new HUD
-  // takes it to close its full-screen Manifest so the landing plays in view (client-hud-v2-tech-requests.ts).
+  // takes it to close its full-screen Manifest and zoom in on the landing (client-hud-v2-tech-requests.ts).
   afcModuleLandingFocus: false,
   // Join-time whole-AFC drop (client-afc-join-drop/). The FX queue holds at
   // most the one drop start, drained by the 3D renderer; the 2D renderer

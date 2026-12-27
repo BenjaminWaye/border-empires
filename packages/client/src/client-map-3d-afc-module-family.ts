@@ -71,6 +71,16 @@ const MODULE_FAMILY_FACTORIES: Readonly<Record<string, ModuleFamilyFactory>> = {
 
 export const AFC_MODULE_FAMILY_TECH_IDS: readonly string[] = Object.keys(MODULE_FAMILY_FACTORIES);
 
+/** One free-standing module model at the origin of `container` (rotated to its socket), for the landing sequence. */
+export const createAfcModuleModel = (container: Scene, techId: string, yaw: number, worldTileX: number, worldTileY: number, buildingEnvironmentTexture?: Texture): Pick<ModuleFamilyOverlay, "update" | "dispose"> => {
+  const model: ModuleFamilyOverlay = (MODULE_FAMILY_FACTORIES[techId] ?? createAfcGenericModuleOverlay)(container, 1, buildingEnvironmentTexture);
+  model.addInstance(0, 0, 0, yaw, worldTileX, worldTileY);
+  model.commit();
+  return model;
+};
+
+type SocketAttachment = { x: number; y: number; z: number; yaw: number };
+
 export type AfcOverlayGroup = {
   readonly clear: () => void;
   readonly commit: () => void;
@@ -84,7 +94,11 @@ export type AfcOverlayGroup = {
   /** Current scene-space socket for a rendered module. The delivery FX reads
    * this after the visible-terrain rebuild, so a cargo streak lands on the
    * same socket as the permanent module rather than the AFC tile centre. */
-  readonly attachmentFor: (worldTileX: number, worldTileY: number, techId: string) => { x: number; y: number; z: number } | undefined;
+  readonly attachmentFor: (worldTileX: number, worldTileY: number, techId: string) => SocketAttachment | undefined;
+  /** Which docked modules are still coming down. Such a module keeps its socket but is not drawn until settleLanded finds it seated. */
+  readonly setLandingCheck: (isLanding: (worldTileX: number, worldTileY: number, techId: string) => boolean) => void;
+  /** Call every frame: draws each held-back module whose landing is over, without waiting for a terrain rebuild. */
+  readonly settleLanded: () => void;
 };
 
 export const createAfcOverlayGroup = (scene: Scene, maxAfcInstances: number, buildingEnvironmentTexture?: Texture, landingModuleIds?: readonly string[]): AfcOverlayGroup => {
@@ -99,7 +113,9 @@ export const createAfcOverlayGroup = (scene: Scene, maxAfcInstances: number, bui
   // a plain generic cartridge, so an unlocked module is never invisible.
   const genericFamily = createAfcGenericModuleOverlay(scene, familyCapacity, buildingEnvironmentTexture);
   const allFamilies = [...families.values(), genericFamily];
-  const attachmentsByModule = new Map<string, { x: number; y: number; z: number }>();
+  const attachmentsByModule = new Map<string, SocketAttachment>();
+  let isLanding: (worldTileX: number, worldTileY: number, techId: string) => boolean = () => false;
+  let held: Array<{ worldTileX: number; worldTileY: number; techId: string; attachment: SocketAttachment }> = [];
   const attachmentKey = (worldTileX: number, worldTileY: number, techId: string): string => `${worldTileX},${worldTileY}:${techId}`;
 
   const addAfc = (sceneX: number, sceneZ: number, surfaceY: number, worldTileX: number, worldTileY: number, moduleTechIds: readonly string[], frozen = false, deployment?: AfcDeploymentPose): void => {
@@ -110,15 +126,32 @@ export const createAfcOverlayGroup = (scene: Scene, maxAfcInstances: number, bui
       const attachment = attachments[i];
       if (!attachment) return;
       attachmentsByModule.set(attachmentKey(worldTileX, worldTileY, techId), attachment);
+      if (!frozen && isLanding(worldTileX, worldTileY, techId)) {
+        held.push({ worldTileX, worldTileY, techId, attachment });
+        return;
+      }
       family.addInstance(attachment.x, attachment.z, attachment.y, attachment.yaw, worldTileX, worldTileY, frozen);
+    });
+  };
+
+  const settleLanded = (): void => {
+    if (held.length === 0) return;
+    held = held.filter(({ worldTileX, worldTileY, techId, attachment }) => {
+      if (isLanding(worldTileX, worldTileY, techId)) return true;
+      const family = families.get(techId) ?? genericFamily;
+      family.addInstance(attachment.x, attachment.z, attachment.y, attachment.yaw, worldTileX, worldTileY);
+      family.commit();
+      return false;
     });
   };
 
   return {
     addAfc,
+    setLandingCheck: (check) => { isLanding = check; },
+    settleLanded,
     hasAt: afc.hasAt,
     attachmentFor: (worldTileX, worldTileY, techId) => attachmentsByModule.get(attachmentKey(worldTileX, worldTileY, techId)),
-    clear: () => { attachmentsByModule.clear(); afc.clear(); for (const family of allFamilies) family.clear(); },
+    clear: () => { held = []; attachmentsByModule.clear(); afc.clear(); for (const family of allFamilies) family.clear(); },
     commit: () => { afc.commit(); for (const family of allFamilies) family.commit(); },
     update: (nowMs) => { afc.update(nowMs); for (const family of allFamilies) family.update(nowMs); },
     dispose: () => { afc.dispose(); for (const family of allFamilies) family.dispose(); }

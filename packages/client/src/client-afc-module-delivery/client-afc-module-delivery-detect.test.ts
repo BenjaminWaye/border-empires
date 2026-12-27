@@ -5,8 +5,10 @@ import {
   detectAfcModuleDeliveries,
   recordAfcModuleDeliveries,
   snapshotAfcModules,
-  type AfcModuleDeliveryFxEntry
+  type AfcModuleDeliveryFxEntry,
+  type AfcModuleLanding2D
 } from "./client-afc-module-delivery-detect.js";
+import { AFC_MODULE_TOUCHDOWN_MS } from "./client-afc-module-landing-timeline.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 const afcTile = (x: number, y: number, ownerId: string, modules?: string[]): Tile =>
@@ -54,20 +56,20 @@ describe("detectAfcModuleDeliveries", () => {
 });
 
 describe("recordAfcModuleDeliveries", () => {
-  const newState = () => ({ afcModuleDeliveryFxQueue: [] as AfcModuleDeliveryFxEntry[], afcModuleDeliveryLandedAt: new Map<string, number>() });
+  const newState = () => ({ afcModuleDeliveryFxQueue: [] as AfcModuleDeliveryFxEntry[], afcModuleLandings: new Map<string, AfcModuleLanding2D>() });
 
   it("queues for 3D and stamps the 2D pulse map", () => {
     const state = newState();
     recordAfcModuleDeliveries(state, [{ x: 1, y: 2, techId: "masonry", queuedAt: 10 }], keyFor, 10);
     expect(state.afcModuleDeliveryFxQueue).toHaveLength(1);
-    expect(state.afcModuleDeliveryLandedAt.get("1,2")).toBe(10);
+    expect(state.afcModuleLandings.get("1,2")).toEqual({ landsAt: 10 + AFC_MODULE_TOUCHDOWN_MS, techIds: ["masonry"] });
   });
 
   it("prunes expired 2D stamps so the map stays bounded", () => {
     const state = newState();
-    state.afcModuleDeliveryLandedAt.set("9,9", 0);
+    state.afcModuleLandings.set("9,9", { landsAt: 0, techIds: ["masonry"] });
     recordAfcModuleDeliveries(state, [], keyFor, AFC_DELIVERY_2D_PULSE_MS + 1);
-    expect(state.afcModuleDeliveryLandedAt.size).toBe(0);
+    expect(state.afcModuleLandings.size).toBe(0);
   });
 
   it("caps the undrained 3D queue (it never drains in 2D-only sessions)", () => {

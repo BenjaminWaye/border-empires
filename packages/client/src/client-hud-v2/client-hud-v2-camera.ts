@@ -9,7 +9,15 @@ import type { HudV2Deps } from "./client-hud-v2-context.js";
 /** Pixels per tile: town shows its whole support ring, battle frames the two tiles. */
 export const TOWN_ZOOM = 72;
 export const BATTLE_ZOOM = 84;
+/** Frames one AFC (3x3 tiles) for a module landing, on a screen with room for it. */
+export const LANDING_ZOOM = 112;
+/** Tiles across the narrow side that keep the whole socket ring in view (the tilted 3D camera draws the AFC larger than its tiles). */
+const LANDING_TILES_ACROSS = 5.4;
+export const landingZoomFor = (viewportWidth: number, viewportHeight: number): number =>
+  Math.min(LANDING_ZOOM, clampZoom(Math.min(viewportWidth, viewportHeight) / LANDING_TILES_ACROSS));
 const GLIDE_MS = 320;
+/** Slower, so the move to a landing reads as a camera move; still inside AFC_MODULE_LEAD_MS. */
+const LANDING_GLIDE_MS = 650;
 
 type CameraDeps = Pick<HudV2Deps, "state" | "wrapX" | "wrapY" | "requestViewRefresh">;
 type Saved = { zoom: number; camX: number; camY: number; camSubX: number; camSubY: number };
@@ -29,22 +37,22 @@ export const clampZoom = (zoom: number): number => Math.max(MIN_ZOOM, Math.min(M
  * opening a fresh town's screen takes a while). Unclamped, that t < 0 sent ease() far below 0 and the zoom
  * negative for a frame: the 2D map then drew every `size * k` arc with a negative radius and crashed.
  */
-export const glideProgress = (nowMs: number, startMs: number): number => Math.min(1, Math.max(0, (nowMs - startMs) / GLIDE_MS));
+export const glideProgress = (nowMs: number, startMs: number, durationMs = GLIDE_MS): number => Math.min(1, Math.max(0, (nowMs - startMs) / durationMs));
 
-const glideZoom = (deps: CameraDeps, to: number): void => {
+const glideZoom = (deps: CameraDeps, to: number, durationMs = GLIDE_MS): void => {
   if (frame !== undefined) cancelAnimationFrame(frame);
   frame = undefined;
   glideTarget = undefined;
   const from = deps.state.zoom;
   const target = clampZoom(to);
-  if (from === target || typeof requestAnimationFrame === "undefined") {
+  if (from === target || durationMs <= 0 || typeof requestAnimationFrame === "undefined") {
     deps.state.zoom = target;
     deps.requestViewRefresh();
     return;
   }
   const start = performance.now();
   const step = (now: number): void => {
-    const t = glideProgress(now, start);
+    const t = glideProgress(now, start, durationMs);
     deps.state.zoom = clampZoom(from + (target - from) * ease(t));
     if (t < 1) {
       frame = requestAnimationFrame(step);
@@ -68,6 +76,15 @@ export const closeUpOn = (deps: CameraDeps, x: number, y: number, zoom: number):
   state.camSubY = 0;
   // Never zoom out to reach the close-up level: someone already zoomed in further keeps their view.
   glideZoom(deps, Math.max(state.zoom, zoom));
+};
+
+/**
+ * Zooms in on a module landing. The camera is already on the AFC (client-afc-locate.ts) and stays there afterwards:
+ * unlike a close-up there is no screen whose closing would bring the old view back. Never zooms out.
+ */
+export const zoomInOnLanding = (deps: CameraDeps): void => {
+  const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  glideZoom(deps, Math.max(deps.state.zoom, landingZoomFor(window.innerWidth, window.innerHeight)), reducedMotion ? 0 : LANDING_GLIDE_MS);
 };
 
 /** Returns to the view from before the close-up; `keepPosition` stays where the camera is now (e.g. after "Show tile"). */
