@@ -36,21 +36,27 @@ export const weakestFlagRegiment = (regiments: readonly FlagRegiment[] | undefin
 
 /**
  * The Send Home row for the flag's weakest regiment; undefined when the flag has none. "Send Regiment Home" with
- * one, "Send Weakest Home" when one is hurt, "Send One Home" when all are whole.
+ * one, "Send Weakest Home" when one is hurt, "Send One Home" when all are whole. `homeLost` says whether a
+ * regiment's home has fallen: it walks to a town with room instead (owner 2026-12-27; the sim picks which).
  */
-export const sendWeakestHomeRow = (regiments: readonly FlagRegiment[] | undefined): { label: string; cost: string; detail: string } | undefined => {
+export const sendWeakestHomeRow = (
+  regiments: readonly FlagRegiment[] | undefined,
+  homeLost: (regiment: FlagRegiment) => boolean = () => false
+): { label: string; cost: string; detail: string } | undefined => {
   const weakest = weakestFlagRegiment(regiments);
   if (!weakest || !regiments) return undefined;
   const size = Math.round(weakest.size);
   const hurt = size < REGIMENT_SIZE;
-  const home = `(${weakest.homeX}, ${weakest.homeY})`;
+  const lost = homeLost(weakest);
+  const home = lost ? "a town with room" : `(${weakest.homeX}, ${weakest.homeY})`;
+  const way = lost ? `to ${home}; its own home fell` : `back to its home at ${home}`;
   if (regiments.length === 1) {
-    return { label: "Send Regiment Home", cost: `to ${home}`, detail: `Send this flag's regiment back to its home at ${home}. The flag stays, empty.` };
+    return { label: "Send Regiment Home", cost: `to ${home}`, detail: `Send this flag's regiment ${way}. The flag stays, empty.` };
   }
   return {
     label: hurt ? "Send Weakest Home" : "Send One Home",
     cost: hurt ? `${size} of ${REGIMENT_SIZE} · to ${home}` : `to ${home}`,
-    detail: `Send ${hurt ? `the weakest regiment (${size} of ${REGIMENT_SIZE})` : "one regiment"} back to its home at ${home}. The flag keeps the rest.`
+    detail: `Send ${hurt ? `the weakest regiment (${size} of ${REGIMENT_SIZE})` : "one regiment"} ${way}. The flag keeps the rest.`
   };
 };
 

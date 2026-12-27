@@ -8,6 +8,7 @@ import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentHomePlace, r
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
+import { regimentHomeLost } from "./client-regiments-guard.js";
 import { clientRegiments } from "./client-regiments-state.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import { regimentStrengthText } from "./client-regiments-strength.js";
@@ -166,7 +167,7 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
     ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
   });
-  const sendHome = sendWeakestHomeRow(tile.muster.regiments);
+  const sendHome = sendWeakestHomeRow(tile.muster.regiments, (regiment) => regimentHomeLost(regiment, state));
   if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, ...sendHome, flagMenu: true, disabled: false });
   return out;
 };

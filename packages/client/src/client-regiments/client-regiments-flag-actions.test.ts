@@ -45,6 +45,17 @@ describe("a flag's regiment actions", () => {
     expect(send.mock.calls.map((call) => (call as unknown as [{ regimentId: string }])[0].regimentId)).toEqual(["near", "far"]);
   });
 
+  // Playtest 2026-12-27: a regiment whose fort fell was offered a walk to the fallen fort.
+  it("sends a regiment whose home fell to a town with room", () => {
+    const { state, flag } = setup();
+    push([]);
+    flag.muster = { ...flag.muster!, amount: 100, regiments: [{ id: "a", homeX: 2, homeY: 0, size: 100 }] };
+    const cost = (): string | undefined => regimentFlagActions(flag, state).find((action) => action.id === "muster_send_regiment_home")?.cost;
+    expect(cost()).toBe("to (2, 0)");
+    state.tiles.set("2,0", { ...state.tiles.get("2,0")!, ownerId: "rival" });
+    expect(cost()).toBe("to a town with room");
+  });
+
   it("trains at the nearest town or AFC with room", () => {
     const { state, flag } = setup();
     push([]);

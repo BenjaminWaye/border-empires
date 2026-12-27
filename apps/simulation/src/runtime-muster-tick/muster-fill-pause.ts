@@ -10,7 +10,7 @@ import { musterFlagCap, type MusterState } from "@border-empires/shared";
 
 // Standing regiments (owner 2026-12-23, "Regiments only"): while REGIMENTS_ENABLED is on, a human's flags hold only
 // what regiments bring them (and refunds/commits already on the flag) -- they never refill from the pool. AI flags
-// still fill: the AI doesn't train regiments yet.
+// still fill, on top of the regiments their planner sends them (ai/ai-regiment-send-planner.ts).
 
 /** True when tickMuster should not refill this flag from the pool. */
 export const isMusterFillPaused = (

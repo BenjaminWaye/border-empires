@@ -36,14 +36,17 @@ export const guardingRegiments = (tile: Pick<Tile, "x" | "y">, state: GuardState
       regimentHomeAt(state.tiles?.get(`${regiment.homeX},${regiment.homeY}`), state.me) !== undefined
   ).length + flagGuards(tile, state);
 
-/** Regiments on your flag whose home fell: sent home, they walk to another town. A home whose tile the client doesn't hold is left out. */
+/** Whether a regiment's home fell: sent home, it walks to another town. False when the client doesn't hold the home's tile. */
+export const regimentHomeLost = ({ homeX, homeY }: { homeX: number; homeY: number }, state: GuardState): boolean => {
+  const home = state.tiles?.get(`${homeX},${homeY}`);
+  return home !== undefined && home.ownerId !== state.me;
+};
+
+/** How many regiments on your flag have lost their home. */
 export const homelessFlagRegiments = (tile: Pick<Tile, "muster">, state: GuardState): number =>
   !clientRegiments() || tile.muster?.ownerId !== state.me
     ? 0
-    : (tile.muster.regiments ?? []).filter(({ homeX, homeY }) => {
-        const home = state.tiles?.get(`${homeX},${homeY}`);
-        return home !== undefined && home.ownerId !== state.me;
-      }).length;
+    : (tile.muster.regiments ?? []).filter((regiment) => regimentHomeLost(regiment, state)).length;
 
 /** The tile panel's fact on what defends your own land; none for other tiles or while the feature is off. */
 export const guardFacts = (tile: Tile, state: GuardState): TileFact[] => {
