@@ -110,6 +110,7 @@ export * from "./scout-drone/scout-drone.js";
 export * from "./scout-drone/scout-drone-route.js";
 export * from "./scout-drone/scout-drone-home-path.js";
 export * from "./scout-drone/scout-drone-charges.js";
+export * from "./scout-drone/scout-survey-bounty.js";
 export * from "./scout-drone/scout-drone-lead-route.js";
 export * from "./muster-capture/muster-capture.js";
 export * from "./muster-allied-ground/muster-allied-ground.js";

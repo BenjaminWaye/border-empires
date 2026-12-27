@@ -1,5 +1,6 @@
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { applyRecoveredKnockOut } from "../knock-out-record/knock-out-record.js";
+import { applyRecoveredSurveyBounty } from "../scout-drone/scout-drone-survey-bounty.js";
 import { applyRecoveredDiplomacy } from "./event-recovery-diplomacy.js";
 import type { RecoveredPlayerState } from "./event-recovery-player-state.js";
 
@@ -18,6 +19,7 @@ export const applyRecoveredPlayerMessage = (players: RecoveredPlayerState[], eve
   if (event.messageType === "SOCIAL_STATE_SYNCED") applyRecoveredDiplomacy(players, event.playerId, event.payloadJson);
   else if (event.messageType === "PLAYER_RESPAWNED") applyRecoveredKnockOut(players, event.playerId, event.payloadJson);
   else if (event.messageType === "REVEAL_EMPIRE_UPDATE") applyRecoveredEmpireReveal(players, event.playerId, event.payloadJson);
+  else if (event.messageType === "SCOUT_DRONE") applyRecoveredSurveyBounty(players, event.playerId, event.payloadJson);
   else return false;
   return true;
 };

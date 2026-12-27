@@ -114,6 +114,14 @@ const readScoutResourceCounts = (value: unknown): NonNullable<ScoutReportFinding
 
 const withSites = (sites: ScoutFindingSites | undefined): { sites?: ScoutFindingSites } => (sites ? { sites } : {});
 
+/** Coin the Court paid for the flight's new finds; nothing from older servers or a flight that earned none. */
+const readSurveyBounty = (value: unknown): Pick<ScoutReportFindings, "surveyBounty"> => {
+  if (!value || typeof value !== "object") return {};
+  const raw = value as Record<string, unknown>;
+  const coin = count(raw.coin);
+  return coin > 0 ? { surveyBounty: { coin, towns: count(raw.towns), houses: count(raw.houses) } } : {};
+};
+
 const parseScoutReport = (value: unknown): ScoutReport | undefined => {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
@@ -133,6 +141,7 @@ const parseScoutReport = (value: unknown): ScoutReport | undefined => {
     ...(isFiniteNumber(raw.tilesExplored) && raw.tilesExplored >= 0 ? { tilesExplored: Math.floor(raw.tilesExplored) } : {}),
     ...withSites(parseScoutFindingSites(raw.sites)),
     ...(isFiniteNumber(raw.focusX) && isFiniteNumber(raw.focusY) ? { focusX: raw.focusX, focusY: raw.focusY } : {}),
+    ...readSurveyBounty(raw.surveyBounty),
     ...(typeof raw.blockedByPlayerId === "string" ? { blockedByPlayerId: raw.blockedByPlayerId } : {})
   };
 };

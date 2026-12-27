@@ -72,6 +72,7 @@ export type RuntimeExportState = {
     houseCharges?: import("@border-empires/shared").HouseChargesState;
     scoutChargeSpends?: number[];
     scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+    chartedHouseIds?: string[];
     scoutFlightSpends?: number[];
     lastActiveAt?: number;
     autoSettle?: AutoSettlePrefs;
