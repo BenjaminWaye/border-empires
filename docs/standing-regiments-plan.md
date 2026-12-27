@@ -130,6 +130,9 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   their losses. With ×2.0 siege at 4:1, before any refill: a Fort with 3 falls
   in about 2 assaults, a Titanium Bastion with 4 in 3, and a Thunder Bastion
   with 9 in 6, costing the attacker about 25 regiments.
+- **Poor odds** (owner 2026-12-27: "No, keep attacking"). A House's flag on
+  standing orders attacks whatever its odds; it never waits for better ones.
+  AI flags still skip rival land below 20% (`AI_MIN_FLAG_ATTACK_ODDS`).
 - **Length** (2026-12-27, owner: "I want individual battles to go fast"). Ten
   rounds stay. They are worked out at launch, so a battle takes the usual 15
   second lock however many it needs; more rounds would only favour the attacker.
