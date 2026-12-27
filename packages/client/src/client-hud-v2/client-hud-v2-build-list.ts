@@ -15,6 +15,7 @@ import {
 } from "../client-tile-menu-building-category/client-tile-menu-building-category.js";
 import type { TileActionDef } from "../client-types.js";
 import { buildCoinShortPointerText, manufactoryPointer, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
+import { buildEffectsHtml, type BuildEffectContext } from "./client-hud-v2-build-effects.js";
 import { FARM_PLOT_POINTER_ACTION, farmPlotPointerAttrs, farmPlotPointerFor, farmPlotPointerTitle } from "./client-hud-v2-farm-plot-pointer.js";
 
 export type BuildListInput = {
@@ -32,6 +33,10 @@ export type BuildListInput = {
   title?: string;
   /** Shown between the title and the tabs (the town screen's work cards); the list then gets its own Build heading, and no empty text. */
   leadHtml?: string;
+  /** One card per goal, naming the building for it (client-hud-v2-build-goals.ts); above the tabs. */
+  goalsHtml?: string;
+  /** What the town's effect chips depend on. */
+  effects?: BuildEffectContext;
   /** The map's Build ▸ sheet: adds a ✕ that shuts that bar panel (phones have no Esc, and the sheet fills the screen). */
   closePanel?: "build" | "aether";
 };
@@ -64,12 +69,15 @@ const RECOMMENDED_BADGE = `<span class="v2t-build-rec-badge">★ Recommended</sp
  * One building row. A row locked by research is greyed and its requirement is a link to that research in the
  * Manifest (data-view-tech), a sibling of the row so the row stays one button (owner, First-15 round 1).
  */
-const buildRowHtml = (b: TileActionDef, on: boolean): string => {
+const buildRowHtml = (b: TileActionDef, on: boolean, effects: BuildEffectContext | undefined): string => {
+  // Chips say what it gives at a glance; the paragraph shows once the row is picked (or when it has no chips).
+  const chips = buildEffectsHtml(b, effects);
+  const detail = b.detail && (on || !chips) ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : "";
   const locked = Boolean(b.disabled && b.techLinkId);
   const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? b.disabledReason ?? "Unavailable" : b.cost ?? "")}</span>`;
   const row = `<button type="button" class="v2t-build${on ? " v2t-build-on" : ""}${b.recommended ? " v2t-build-rec" : ""}${b.disabled ? " v2t-build-off" : ""}${locked ? " v2t-build-locked" : ""}" data-v2-build-pick="${esc(b.id)}" aria-pressed="${on}">
       <span class="v2t-build-ico">${buildActionIconHtml(b.id) ?? ""}</span>
-      <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${b.detail ? `<span class="v2t-build-detail">${esc(b.detail)}</span>` : ""}${note}</span>
+      <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${chips}${detail}${note}</span>
     </button>`;
   // Greyed for coin, with a Manufactory buildable: "Short 30 · Manufactory +10 each", tapping to that town (owner 2026-11-30).
   const short = !locked && b.disabled ? buildCoinShortPointerText(b.disabledReason) : undefined;
@@ -90,11 +98,12 @@ export const buildListHtml = (input: BuildListInput): string => {
   const tabs = cats.map((c) => `<button type="button" role="tab" class="v2t-tab${c.category === category ? " v2t-tab-on" : ""}" aria-selected="${c.category === category}" data-v2-build-category="${c.category}">${recommendedIn.has(c.category) ? "★ " : ""}${esc(BUILDING_CATEGORY_LABELS[c.category].replace(/­/g, ""))} · ${c.count}</button>`).join("");
   // A recommended building leads its tab, marked like the tile menu's "★ Recommended".
   const inTab = input.buildings.filter((b) => buildingActionCategory(b) === category);
-  const rows = [...inTab.filter((b) => b.recommended), ...inTab.filter((b) => !b.recommended)].map((b) => buildRowHtml(b, b.id === input.selection)).join("");
+  const rows = [...inTab.filter((b) => b.recommended), ...inTab.filter((b) => !b.recommended)].map((b) => buildRowHtml(b, b.id === input.selection, input.effects)).join("");
   const empty = input.buildings.length === 0 && !input.leadHtml ? `<div class="v2s-empty">${esc(input.emptyText)}</div>` : "";
   const lead = input.leadHtml ? `${input.leadHtml}${input.buildings.length > 0 ? `<div class="v2t-h">Build</div>` : ""}` : "";
   return `<div class="v2t-build-head"><span class="v2t-build-title">${esc(input.title ?? "Build")}</span><span class="v2t-focus${input.focusHighlighted ? " v2t-focus-on" : ""}">${esc(input.focusLabel)}</span>${input.closePanel ? buildPanelCloseHtml(input.closePanel) : ""}</div>
     ${lead}
+    ${input.goalsHtml ?? ""}
     ${tabs ? `<div class="v2t-tabs" role="tablist" aria-label="Building categories">${tabs}</div>` : ""}
     <div class="v2t-build-list" data-v2-scroll="build-list">${rows}${empty}</div>`;
 };
