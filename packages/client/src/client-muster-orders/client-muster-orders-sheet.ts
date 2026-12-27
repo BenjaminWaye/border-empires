@@ -9,7 +9,7 @@
 // It is a low panel docked at the bottom (owner 2026-12-09): the map above stays in view and takes
 // taps, and the order's targets are marked on it as you pick (onPreview), so one Set orders sends.
 
-import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST, MUSTER_STALE_MS } from "@border-empires/shared";
 import { musterCommitPresetAmount, musterCommitPresets, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { advanceEffortPresetNote, describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
@@ -65,13 +65,16 @@ export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLim
   onPreview?: (order: MusterOrderId | undefined, houseId: string | undefined) => string | void;
 };
 
+/** A flag is taken down this long after it was raised; new orders don't restart the count (MusterState.setAt). */
+const FLAG_LIFE_DAYS = MUSTER_STALE_MS / 86_400_000;
+
 const PRESET_LABELS: Record<MusterCommitPreset, string> = { light: "Light", normal: "Normal", extra: "Extra", double: "Double" };
 
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
 /** With regiments on, what an attacking order risks (playtest 2026-12-26: losing the flag was "a nasty surprise"). */
-export const REGIMENT_FLAG_STAKE_LINE = "Lose a fight from the flag's tile and you lose the flag.";
+export const REGIMENT_FLAG_STAKE_LINE = "If its last regiment falls attacking, you lose the flag and its tile.";
 
 /** With regiments on, each order in a few words (owner 2026-12-27: "this is a game not a book"). */
 const REGIMENT_ORDER_LINES: Record<MusterOrderId, string> = {
@@ -104,7 +107,7 @@ const baseMusterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason
   {
     id: "advance",
     name: "Clear nearby",
-    line: `Attacks Insurgents and enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps, nearest first, then holds.`,
+    line: `Attacks Insurgents and enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps, nearest first, then holds. Works while you are away, until the flag is ${FLAG_LIFE_DAYS} days old.`,
     attacks: true,
     disabledReason: input.siegeReason
   },

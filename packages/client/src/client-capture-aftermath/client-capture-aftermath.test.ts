@@ -51,10 +51,10 @@ describe("capture aftermath", () => {
 });
 
 describe("burning dock", () => {
-  it("sets a captured dock ablaze until the hold ends, and explains why it pays no gold", () => {
+  it("sets a captured dock ablaze until the hold ends, and explains why it pays no coin", () => {
     const dock = captured({ dockId: "dock-1" });
     expect(captureAftermathForTile(dock, NOW)).toEqual({ rubble: [], smoke: false, burningDock: true, until: NOW + CAPTURE_HOLD_MS });
-    expect(captureAftermathMenuLines(dock, NOW)).toEqual(["Dock set ablaze in the capture. It pays no gold until the capturing troops finish holding it and it is garrisoned."]);
+    expect(captureAftermathMenuLines(dock, NOW)).toEqual(["Dock set ablaze in the capture. It pays no coin until the capturing troops finish holding it and it is garrisoned."]);
     expect(captureAftermathForTile(dock, NOW + CAPTURE_HOLD_MS)).toBeUndefined();
   });
 });

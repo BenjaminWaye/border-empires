@@ -83,15 +83,16 @@ export const writeHtml = (id: string, html: string): void => {
   if (written.get(id) === html) return;
   const el = document.getElementById(id);
   if (!el) return;
-  const scrolls = new Map<string, number>();
-  el.querySelectorAll<HTMLElement>("[data-v2-scroll]").forEach((node) => scrolls.set(node.dataset.v2Scroll ?? "", node.scrollTop));
+  const scrolls = new Map<string, { top: number; left: number }>();
+  el.querySelectorAll<HTMLElement>("[data-v2-scroll]").forEach((node) => scrolls.set(node.dataset.v2Scroll ?? "", { top: node.scrollTop, left: node.scrollLeft }));
   const open = new Set<string>();
   el.querySelectorAll<HTMLDetailsElement>("details[data-v2-open]").forEach((node) => { if (node.open) open.add(node.dataset.v2Open ?? ""); });
   el.innerHTML = html;
   el.querySelectorAll<HTMLDetailsElement>("details[data-v2-open]").forEach((node) => { if (open.has(node.dataset.v2Open ?? "")) node.open = true; });
   el.querySelectorAll<HTMLElement>("[data-v2-scroll]").forEach((node) => {
-    const top = scrolls.get(node.dataset.v2Scroll ?? "");
-    if (top) node.scrollTop = top;
+    const at = scrolls.get(node.dataset.v2Scroll ?? "");
+    if (at?.top) node.scrollTop = at.top;
+    if (at?.left) node.scrollLeft = at.left;
   });
   written.set(id, html);
 };

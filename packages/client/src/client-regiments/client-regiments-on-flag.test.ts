@@ -5,7 +5,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { musterFlagStatus } from "../client-muster-tile-actions.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { flagRegimentsDisband, flagRegimentsLine, ownFlagRegiments, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
+import { flagRegimentsDisband, ownFlagRegiments, sendWeakestHomeRow, weakestFlagRegiment } from "./client-regiments-on-flag.js";
 import { regimentBuildActions } from "./client-regiments-build-action.js";
 
 const regiments = [
@@ -17,12 +17,6 @@ const regiments = [
 describe("a flag's regiments", () => {
   afterEach(() => resetClientRegiments());
 
-  it("lists each one's health", () => {
-    expect(flagRegimentsLine(regiments)).toBe("3 regiments here: 100 · 64 (lost 36) · 100");
-    expect(flagRegimentsLine([regiments[1]!])).toBe("1 regiment here: 64 (lost 36)");
-    expect(flagRegimentsLine(undefined)).toBe("");
-  });
-
   it("says Disband walks them home, and what goes back to the pool", () => {
     expect(flagRegimentsDisband(regiments, 300)).toEqual({
       cost: "3 regiments go home",
@@ -31,13 +25,14 @@ describe("a flag's regiments", () => {
     expect(flagRegimentsDisband(undefined, 300)).toBeUndefined();
   });
 
-  it("shows on the flag", () => {
+  // Owner 2026-12-27: the strengths are drawn (client-regiments-roster.ts), not listed as "100 · 64 · 100".
+  it("keeps the strengths out of the flag's text", () => {
     applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
     const state = createInitialState();
     state.me = "me";
     const flag: Tile = { x: 10, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: 264, mode: "HOLD", updatedAt: 0, regiments } };
     state.tiles.set("10,0", flag);
-    expect(musterFlagStatus(flag, state, 264)).toBe("Strength 100 · 64 (lost 36) · 100.");
+    expect(musterFlagStatus(flag, state, 264)).toBe("");
   });
 
   it("offers to send the weakest one home", () => {

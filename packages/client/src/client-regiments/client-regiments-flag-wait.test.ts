@@ -23,6 +23,15 @@ describe("a flag waiting for regiments", () => {
     expect(musterStatusText(waitingFlag, 1_000)).toBe("Needs 6–8 regiments for (6, 5), defended. 3 here — call more or lower the effort.");
   });
 
+  // Owner 2026-12-27: a flag on standing orders waits out battles below 50% odds, and says so.
+  it("says its odds are too low, on a Hold the border flag too", () => {
+    const low = { ...waitingFlag, insufficientManpower: false, regimentWait: undefined, oddsTooLow: { x: 6, y: 5 } };
+    expect(musterStatusText(low, 1_000)).toBe("Odds too low at (6, 5). Raise the effort, or attack it yourself.");
+    expect(musterStatusText({ ...low, mode: "HOLD", focus: "BORDER" }, 1_000)).toContain("Odds too low");
+    const input = { buildSlots: { busy: 0, limit: 1 }, afcReady: 0, flags: [low], flagCap: 1, manpowerCap: 1_000, building: [], queue: [], slotsOpen: false } as unknown as TrackerInput;
+    expect(trackerNeeds(input)).toEqual([expect.objectContaining({ title: "Flag (5, 5) waiting: odds too low" })]);
+  });
+
   it("keeps the old line for a flag the server sent no regiment wait", () => {
     expect(musterStatusText({ ...waitingFlag, regimentWait: undefined }, 1_000)).toMatch(/^Not enough manpower for the nearest target/);
   });
@@ -48,7 +57,9 @@ describe("a flag waiting for regiments", () => {
     regimentsOn();
     const html = trackerHtml(input);
     expect(html).toContain(">2 regiments<");
-    expect(html).toContain("Strength 100 · 64 (lost 36).");
+    // One bar per regiment, the hurt one's strength in its label (client-regiments-roster.ts).
+    expect(html.match(/class="regiment-bar /g)).toHaveLength(2);
+    expect(html).toContain('aria-label="64 of 100 strength"');
     expect(html).not.toMatch(/manpower|hud-v2-tracker-bar/);
   });
 });

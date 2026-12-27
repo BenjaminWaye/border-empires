@@ -1,3 +1,4 @@
+import { takenByTile, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
 import { launchTileStakeHolder } from "./allied-flag-supply/allied-flag-supply.js";
 import { applyWinningTileCapture } from "./runtime-winning-capture.js";
 import { countWonAttack } from "./achievements/achievement-counters.js";
@@ -13,6 +14,7 @@ import {
 import { afcCapturePlunderGold, afcPlanetaryDefenseBounty, withAfcCapturePlunder } from "./afc-capture-plunder/afc-capture-plunder.js";
 import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
+import { launchTileHeldByRegiments } from "./regiments/regiment-holds-launch-tile.js";
 import { resolveLostOrigin } from "./runtime-lock-resolution-lost-origin.js";
 import { applyCombatEncirclement } from "./runtime-lock-resolution-encirclement.js";
 import { applyShieldConsumptionAndReveal } from "./runtime-lock-resolution-shield-reveal.js";
@@ -57,7 +59,7 @@ export type RuntimeLockResolutionContext = {
   relocateSettlementForPlayer: (playerId: string, commandId: string, population: number) => boolean;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
   respawnPlayerOnUnownedLand: (playerId: string, commandId: string) => boolean;
-  respawnIfEliminated: (playerId: string, commandId: string) => void;
+  respawnIfEliminated: (playerId: string, commandId: string, takenBy?: HouseTakenBy) => void;
   ensureGrossIncomeSettlementForPlayer: (playerId: string, commandId: string) => boolean;
   applyBreachToNeighbors?: ((capturedTile: DomainTileState, attackerId: string) => DomainTileState[]) | undefined;
   // Activates a dormant waystation (see server-worldgen-waystations.ts / the
@@ -171,12 +173,16 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   // ally's hosting the attacker's flag -- unless it is no longer at stake (the
   // defender, or someone else, captured it mid-fight; launchTileStakeHolder).
   const originHostId = launchTileStakeHolder(context.tiles.get(lock.originKey), lock.playerId, context.players);
-  const originLost =
-    Boolean(combatResult?.changes.some((change) => change.x === lock.originX && change.y === lock.originY)) &&
-    originHostId !== undefined;
+  const isOriginChange = (change: { x: number; y: number }): boolean => change.x === lock.originX && change.y === lock.originY;
+  const originAtStake = Boolean(combatResult?.changes.some(isOriginChange)) && originHostId !== undefined;
+  // A battle between regiments costs the flag only its casualties; the survivors stay on it, and hold its tile.
+  const flagLoss = combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost;
+  const originHeld = originAtStake && launchTileHeldByRegiments(context.tiles.get(lock.originKey), { playerId: lock.playerId, musterSourceKey: lock.musterSourceKey, loss: flagLoss, committed: lock.manpowerCost });
+  const originLost = originAtStake && !originHeld;
+  const resolvedChanges = originHeld ? combatResult?.changes.filter((change) => !isOriginChange(change)) : combatResult?.changes;
   const bounty = attacker ? afcPlanetaryDefenseBounty({ attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0;
   const reportedResult = withAfcCapturePlunder(
-    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(combatResult.changes, (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
+    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(resolvedChanges ?? [], (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
     afcPlunder + bounty
   );
   // Two opposing forces actually clashed (not an uncontested EXPAND onto
@@ -240,8 +246,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
       if (lock.playerId === "barbarian-1") {
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
-        // A battle between regiments costs the flag only its casualties; the survivors stay on it.
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost, lock.manpowerCost);
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, flagLoss, lock.manpowerCost);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged
@@ -304,10 +309,10 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   // Human defenders still get their update even when attacked by an AI.
   if (attacker && !attacker.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: attacker.id });
   if (originLost && defender && !defender.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: defender.id });
-  if (originLost) context.respawnIfEliminated(lock.playerId, lock.commandId);
+  if (originLost) context.respawnIfEliminated(lock.playerId, lock.commandId, takenByTile(previousOwnerId, lock.originKey));
   if (originLost && originHostId && originHostId !== lock.playerId) {
     if (!context.players.get(originHostId)?.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: originHostId });
-    context.respawnIfEliminated(originHostId, lock.commandId);
+    context.respawnIfEliminated(originHostId, lock.commandId, takenByTile(previousOwnerId, lock.originKey));
   }
   if (attackerWon && previousOwnerId && previousOwnerId !== lock.playerId) {
     if (settlementRelocationPopulation !== undefined) {
@@ -316,7 +321,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
         context.respawnPlayerOnUnownedLand(previousOwnerId, lock.commandId);
       }
     }
-    context.respawnIfEliminated(previousOwnerId, lock.commandId);
+    context.respawnIfEliminated(previousOwnerId, lock.commandId, takenByTile(lock.playerId, lock.targetKey));
     context.ensureGrossIncomeSettlementForPlayer(previousOwnerId, lock.commandId);
     if (!defender?.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: previousOwnerId });
   }

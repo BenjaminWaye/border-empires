@@ -24,6 +24,7 @@ import { hudV2GameOnScreen } from "./client-hud-v2-ready.js";
 import { recordVisitProgress } from "./client-hud-v2-chronicle-progress.js";
 import { currentHudV2Layout, type HudV2Layout } from "./client-hud-v2-layout.js";
 import { navHtml } from "./client-hud-v2-nav.js";
+import { navInputForState } from "./client-hud-v2-nav-input.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
 import { orbHtml, orbInputForState } from "./client-hud-v2-orb.js";
 import { createOrbGainPulse, ORB_GAIN_CHIP_ID, ORB_WRAP_ID } from "./client-hud-v2-orb-gain.js";
@@ -37,8 +38,7 @@ import { closeProfileFromCrest, closeScreen, openScreen, renderScreen, screenCli
 import { syncTechRequests } from "./client-hud-v2-tech-requests.js";
 import { backToChronicle } from "./client-hud-v2-chronicle-show.js";
 import { profileScreenStep } from "./client-hud-v2-profile.js";
-import { chronicleBadgeCount, takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
-import { houseThreadUnreadTotal } from "../client-house-threads/client-house-thread-state.js";
+import { takeOverLegacyDashboard } from "./client-hud-v2-chronicle-runtime.js";
 import { syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 import { setDockListener } from "./client-hud-v2-tile-dock.js";
 import { closeTownScreen, townOnMenuHidden, townOnMenuView } from "./client-hud-v2-town-runtime.js";
@@ -304,15 +304,7 @@ const renderFast = (state: ClientState, ownerColor: HudV2Deps["ownerColor"], now
   }));
   syncTreasury(writtenRegion("bar"));
   syncIntegrityDropTip(document, state.integrityDropNotice, { nowMs, canSee: screen.id === null && !document.hidden, activePanel: state.activePanel });
-  writeRegion("nav", navHtml({
-    name: state.playerNames.get(state.me) ?? "You",
-    color: ownerColor(state.me),
-    crest: crestFor(state, state.me),
-    afcReady: readyAfcUpgradeCount(state),
-    diplomacyRequests: state.incomingAllianceRequests.length + state.incomingTruceRequests.length + state.resourceTradeOffers.filter(row => row.toPlayerId === state.me).length + houseThreadUnreadTotal(state),
-    chronicleUnread: chronicleBadgeCount(state),
-    active: screen.id === "profile" && state.activePlayerProfileId === state.me ? "self" : screen.id ? SCREEN_TARGETS[screen.id] : undefined
-  }));
+  writeRegion("nav", navHtml(navInputForState(state, ownerColor(state.me), nowMs)));
   writeRegion("season", seasonClockHtml(state.seasonVictory, state.seasonWinner, state.me, (id) => state.playerNames.get(id) ?? "", hereSectorTitle(state.sectorListRows)));
   writeRegion("rivals", rivalsHtml({
     me: state.me,

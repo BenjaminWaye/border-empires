@@ -7,6 +7,8 @@ extends RefCounted
 
 const CERTAIN_WIN_CHANCE := 0.9995
 const MUSTER_BASE_RATE_PER_MIN := 180.0
+const MUSTER_FULL_RESERVE_MINUTES := 20.0
+const MUSTER_RESERVE_STEP := 1000.0
 const FILL_WHILE_ATTACKABLE := "can be attacked while filling"
 const NEARBY_WAR_RADIUS := 10
 const NEARBY_WAR_PAUSE_HOURS := 1
@@ -97,6 +99,12 @@ static func overfill_line(manpower_cap: float, cap_level: float, commit: float) 
 	return "The flag fills to %d and keeps what the strike doesn't use for fights on the way." % fill if float(fill) > commit else ""
 
 
+## musterFillRatePerMin: what all of a House's flags draw together, from its manpower cap or pool, whichever is larger.
+static func base_rate(manpower_cap: float, pool: float) -> float:
+	var reserve := floorf(maxf(maxf(manpower_cap, pool), 0.0) / MUSTER_RESERVE_STEP) * MUSTER_RESERVE_STEP
+	return maxf(MUSTER_BASE_RATE_PER_MIN, reserve / MUSTER_FULL_RESERVE_MINUTES)
+
+
 ## fillDurationText.
 static func duration_text(minutes: int) -> String:
 	if minutes < 1:
@@ -120,7 +128,7 @@ static func fill_line(shortfall: float, rate_per_min: float, pool: float) -> Str
 static func sheet_note(me: String, origin_muster: Dictionary, commit: float, pool: float, manpower_cap: float, target_owner: String, server_chance: float, growth: String, stakes := "", fights_on_the_way := false) -> String:
 	var mine := String(origin_muster.get("ownerId", "")) == me
 	var held := float(origin_muster.get("amount", 0)) if mine else 0.0
-	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", MUSTER_BASE_RATE_PER_MIN)), pool)
+	var fill := fill_line(commit - held, float(origin_muster.get("ratePerMin", base_rate(manpower_cap, pool))), pool)
 	# An empty target can still have rival land in front of it.
 	var risky := fights_on_the_way or (target_owner != "" and target_owner != me and (server_chance < 0.0 or server_chance < CERTAIN_WIN_CHANCE))
 	var overfill := overfill_line(manpower_cap, float(origin_muster.get("capLevel", 0)) if mine else 0.0, commit) if fill != "" else ""

@@ -289,7 +289,7 @@ export const manifestTreeHtml = (input: ManifestInput): string => {
   return `<div class="v2m-tree" style="width:${layout.width}px;height:${layout.height}px">${tierHeads}${lanes}${segs}${nodes}</div>`;
 };
 
-/** "Need 30 more · +24.0/day · ready in 1h 15m" under a Manifest the player can't pay for yet: the next step instead of a greyed button. */
+/** "Need 30 more · +24.0/day · about Sun 06:00" under a Manifest the player can't pay for yet: the next step instead of a greyed button. */
 const manifestCoinShortHtml = (input: ManifestInput, cost: number): string => {
   if (input.netPerMinute === undefined) return "";
   const text = coinShortText(input.gold, cost, input.netPerMinute);

@@ -185,7 +185,7 @@ func _recovered(init: Dictionary) -> void:
 	# The login message carries our whole view again; ask for the map round
 	# the camera afresh.
 	session.set("_subscribed", Vector3i(-1, -1, -1))
-	session.call("_apply", init.get("initialState", {}).get("tiles", []), true)
+	LiveFogMemory.take_login(session, init)
 	session.player_changed.emit()
 	session.standings_changed.emit()
 	session.tech_changed.emit()

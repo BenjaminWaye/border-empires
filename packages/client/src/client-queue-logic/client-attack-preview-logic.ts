@@ -4,9 +4,9 @@ import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floo
 // (already over the repo's 500-line file cap) to keep that file from
 // growing further. Handles requesting, caching, and reading back the
 // server's ATTACK_PREVIEW response for hover/selection/launch-button UI.
-import { applyOddsScale, commitOddsMultiplier, defendingFortVariant, estimatedSettledAttackManpowerLoss, isCommitOddsEligibleTarget, terrainCombatFacts } from "@border-empires/shared";
+import { applyOddsScale, commitOddsMultiplier, defendingFortVariant, estimatedAttackManpowerLoss, estimatedSettledAttackManpowerLoss, isCommitOddsEligibleTarget, terrainCombatFacts } from "@border-empires/shared";
 import type { RealtimeSocket } from "../client-socket-types.js";
-import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { launchTileRegiments, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileCombatBreakdown } from "../client-types.js";
 
@@ -264,7 +264,9 @@ export const attackPreviewManpowerCostForTarget = (
   if (to.ownershipState === "SETTLED" && flagsFillFromRegimentsOnly() && !to.ownerId?.startsWith("barbarian")) return "casualties only";
   const estimate = to.ownershipState === "SETTLED"
     ? estimatedSettledAttackManpowerLoss(defendingFortVariant(to.fort))
-    : attackFloorForPlayer({}, to); // frontier: fixed loss = commitment (floor by default)
+    : isCommitOddsEligibleTarget(to, Date.now())
+      ? attackFloorForPlayer({}, to) // held tile: fixed loss = commitment (floor by default)
+      : estimatedAttackManpowerLoss(preview.manpowerMin, preview.winChance, preview.atkEff, preview.defEff);
   return `est. ${Math.round(estimate)} manpower`;
 };
 
@@ -349,7 +351,7 @@ export const attackPreviewBreakdownForTarget = (
       : { toKey, dockFallback: Boolean(to.dockId) }
   );
   if (!preview || !preview.valid || !preview.attacker || !preview.defender || typeof preview.winChance !== "number") return undefined;
-  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}) } } : {};
+  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}), ...(launchTileRegiments(state.me, from) > 0 ? { held: true } : {}) } } : {};
   return { winChance: preview.winChance, attacker: preview.attacker, defender: preview.defender, ...atRisk };
 };
 

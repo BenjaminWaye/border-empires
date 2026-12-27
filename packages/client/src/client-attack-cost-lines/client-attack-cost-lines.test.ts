@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { attackManpowerLoss } from "@border-empires/shared";
 import { NEARBY_WAR_RADIUS } from "@border-empires/game-domain";
 import type { Tile } from "../client-types.js";
 import { attackSpendLine, nearbyWarGrowthLine, ownTownsNearFight, sheetNoteLines } from "./client-attack-cost-lines.js";
@@ -9,17 +10,25 @@ const town = (x: number, y: number, extra: Partial<Tile> = {}): Tile =>
 const stateWith = (tiles: Tile[], domainIds: string[] = []) => ({ me: "me", domainIds, tiles: new Map(tiles.map((t) => [keyFor(t.x, t.y), t])) });
 
 describe("what an attack spends", () => {
-  it("costs the whole commitment, win or lose", () => {
-    expect(attackSpendLine([120])).toBe("Spends 120 MP win or lose");
+  it("a garrisoned target costs the whole commitment, win or lose", () => {
+    expect(attackSpendLine([{ commit: 120, fixedLoss: true, canFail: true }])).toBe("Spends 120 MP win or lose");
   });
 
-  // Owner 2026-12-27: taking enemy frontier said 10 while the flag paid 15.
-  it("says the frontier's real price", () => {
-    expect(attackSpendLine([15])).toBe("Spends 15 MP win or lose");
+  it("a defended frontier or Insurgent fight costs less when won than when beaten back", () => {
+    const win = Math.round(attackManpowerLoss(60, true, 10, 13));
+    const loss = Math.round(attackManpowerLoss(60, false, 10, 13));
+    expect(attackSpendLine([{ commit: 60, fixedLoss: false, canFail: true, atkEff: 10, defEff: 13 }])).toBe(`Spends ${win} MP if won · ${loss} if beaten back`);
   });
 
-  it("adds up several targets", () => {
-    expect(attackSpendLine([120, 15])).toBe("Spends 135 MP win or lose");
+  it("gives the worst case while the strengths load", () => {
+    expect(attackSpendLine([{ commit: 60, fixedLoss: false, canFail: true }])).toBe("Spends 10 MP if won · up to 75 if beaten back");
+  });
+
+  it("adds up several targets, and a sure capture can't be beaten back", () => {
+    expect(attackSpendLine([
+      { commit: 120, fixedLoss: true, canFail: true },
+      { commit: 60, fixedLoss: false, canFail: false }
+    ])).toBe("Spends 130 MP win or lose");
     expect(attackSpendLine([])).toBe("");
   });
 });

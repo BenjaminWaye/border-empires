@@ -19,11 +19,21 @@ describe("launch tile risk", () => {
     expect(launchTileRiskNote("me", origin, dock, undefined)).toContain("(556, 302)");
   });
 
-  // Playtest 2026-12-26: losing the attack also lost the flag on the launch tile, with its regiments, unannounced.
-  it("names your flag and its regiments when they stand on the launch tile", () => {
+  // Owner 2026-12-27: regiments left on the flag hold its tile; before, one lost attack took the flag and all of them.
+  it("says the launch tile goes only when the regiments on your flag there all fall", () => {
     const flagTile = { ...origin, muster: { ownerId: "me", amount: 300, mode: "HOLD", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }, { id: "b", homeX: 0, homeY: 0, size: 100 }, { id: "c", homeX: 0, homeY: 0, size: 100 }] } } as Tile;
-    expect(launchTileRiskNote("me", flagTile, dock, 0.6)).toBe("If beaten back, you lose (556, 302) and your flag there with its 3 regiments · a fort there prevents it");
+    expect(launchTileRiskNote("me", flagTile, dock, 0.6)).toBe("If all 3 regiments there fall, you lose (556, 302) and your flag there · a fort there prevents it");
+    expect(launchTileRiskNote("me", { ...flagTile, ownerId: "ally" } as Tile, dock, 0.6)).toContain("your ally loses (556, 302) and your flag there");
     expect(launchTileRiskNote("me", { ...origin, muster: { ownerId: "me", amount: 0, mode: "HOLD", updatedAt: 0 } } as Tile, dock, 0.6)).toBe("If beaten back, you lose (556, 302) and your flag there · a fort there prevents it");
+  });
+
+  // Playtest: a player lost an Ancillary Depot to a warning that gave only the tile.
+  it("names the town, AFC or building that goes with the tile, as the march sheet does", () => {
+    const on = (extra: object): string => launchTileRiskNote("me", { ...origin, ...extra } as Tile, dock, 0.37);
+    expect(on({ economicStructure: { ownerId: "me", type: "ANCILLARY_DEPOT", status: "active" } })).toBe("If beaten back, you lose Ancillary Depot (556, 302) · a fort there prevents it");
+    expect(on({ town: { name: "Varn" } })).toContain("you lose Varn (556, 302)");
+    expect(on({ afc: { ownerId: "me", status: "active" } })).toContain("you lose your AFC (556, 302)");
+    expect(on({ ownerId: "ally", afc: { ownerId: "ally", status: "active" } })).toContain("your ally loses their AFC (556, 302) and your flag there");
   });
 
   it("stays quiet for a certain win, a neutral target, or a launch tile a fort holds", () => {

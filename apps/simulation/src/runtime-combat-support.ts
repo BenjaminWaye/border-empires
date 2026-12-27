@@ -5,6 +5,8 @@ import { breakthroughTileCount, pickBreakthroughTargets } from "./afc-specializa
 import type { CommandEnvelope, LockedFrontierCombatResult, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
+  attackManpowerLoss,
+  isCaptureHoldActive,
   BREAKTHROUGH_DURATION_MS,
   defendingFortVariant,
   isFortDefending,
@@ -255,15 +257,19 @@ export const buildLockedCombatResolution = (ctx: RuntimeCombatSupportContext, lo
     combat.attackerWon && defender && targetWasSettled && previousTarget && !targetRecentlyPillaged
       ? previewSettledCapturePlunder({ defender, defenderTileCountBeforeCapture, target: previousTarget })
       : undefined;
-  // docs/replenishment-update-plan.md D6: "fixed loss = commitment". Win or lose, the attacker loses exactly what
-  // they committed (resolveAttackCombat's commitMultiplier already used that same commitment to shape the odds):
-  // the amount the flag is charged (runtime-lock-resolution.ts consumeOriginMuster). An undefended FRONTIER tile
-  // used to report 10 here while the flag paid 15 (owner 2026-12-27). Only a battle between regiments differs.
+  // docs/replenishment-update-plan.md D6: "fixed loss = commitment" for a
+  // SETTLED target, or a FRONTIER tile still holding captured ground --
+  // replaces the old uniform-random draw within the fort tier's range. Win or
+  // lose, the attacker loses exactly what they committed
+  // (resolveAttackCombat's commitMultiplier already used that same
+  // commitment to shape the odds).
   const manpowerLoss = lock.actionType !== "ATTACK"
     ? 0
     : combat.battle ? combat.battle.attackerLoss
     : combat.openLandCost !== undefined ? Math.min(lock.manpowerCost, combat.openLandCost)
-    : lock.manpowerCost;
+    : targetWasSettled || isCaptureHoldActive(previousTarget, ctx.now())
+      ? lock.manpowerCost
+      : attackManpowerLoss(lock.manpowerCost, combat.attackerWon, combat.atkEff, combat.defEff);
   if (manpowerLoss > 0) {
     const defenseVariant = targetHasActiveFortFor(ctx, previousTarget, defenderOwnerId, lock.targetKey) ? defendingFortVariant(previousTarget?.fort) : undefined;
     recordSeasonTileLoss(ctx.manpowerLossByTileKey, lock.targetKey, lock.playerId, manpowerLoss);
@@ -341,6 +347,7 @@ const capturedOwnershipState = (
 
 export { BARBARIAN_CAPTURE_PLUNDER_GOLD, applySettledCapturePlunder, previewSettledCapturePlunder } from "./runtime-settled-capture-plunder.js";
 
+export { attackManpowerLoss };
 
 export const applyLockedManpowerDelta = (player: DomainPlayer, manpowerDelta: number): number => {
   if (manpowerDelta >= -0.01) return 0;

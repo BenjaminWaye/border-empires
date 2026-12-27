@@ -11,7 +11,7 @@ describe("a regiment flag's text", () => {
   });
 
   it("drops the Holding line and says regiments where it said manpower", () => {
-    expect(regimentFlagStatus("Holding 100 manpower at (368, 163).", one, "")).toBe("Strength 100.");
-    expect(regimentFlagStatus("Holding the border with 100 manpower.", one, "")).toBe("Strength 100. Holding the border with 1 regiment.");
+    expect(regimentFlagStatus("Holding 100 manpower at (368, 163).", one, "")).toBe("");
+    expect(regimentFlagStatus("Holding the border with 100 manpower.", one, "")).toBe("Holding the border with 1 regiment.");
   });
 });

@@ -19,7 +19,7 @@ import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-mu
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
 import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
 import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
-import { regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
+import { regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
 import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
@@ -38,8 +38,11 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
 
 type FlagStatusState = Pick<ClientState, "me" | "tiles">;
 
-/** What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination. */
-export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number): string => {
+/**
+ * What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination.
+ * `rosterShown`: the Flag menu draws the regiments on their way (client-regiments-roster.ts), so the text leaves them out.
+ */
+export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: number, rosterShown = false): string => {
   const muster = tile.muster;
   if (!muster) return "";
   const status = musterStatusText({
@@ -59,6 +62,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
     regimentWait: muster.regimentWait,
+    oddsTooLow: muster.oddsTooLow,
     regiments: muster.regiments,
     focus: muster.focus,
     spendCap: muster.spendCap,
@@ -67,7 +71,9 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     clearing: muster.clearing
   });
   if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
-  return regimentFlagStatus(status, muster.regiments, regimentsOnTheWayNote(tile) || emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount }));
+  const onTheWay = regimentsOnTheWayNote(tile);
+  const note = onTheWay ? (rosterShown ? "" : onTheWay) : emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount });
+  return regimentFlagStatus(status, muster.regiments, note);
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
@@ -125,7 +131,7 @@ export const buildMusterActions = (
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };
     // Live auto-fire status (traveling/fighting/cooldown), synced from the server.
-    const status = musterFlagStatus(tile, state, staged);
+    const status = musterFlagStatus(tile, state, staged, true);
     // An enemy attack on this flag's tile pins its troops until the fight
     // resolves (the server refuses these with MUSTER_UNDER_SIEGE): no
     // advancing or marching out, and no clearing the flag to pull the troops
@@ -142,7 +148,7 @@ export const buildMusterActions = (
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
       detail: muster.mode === "MARCH"
-        ? `${status} · tap a new tile to march to, or drag the march target on the map.`
+        ? `${status ? `${status} · tap` : "Tap"} a new tile to march to, or drag the march target on the map.`
         : `Pick a target tile (up to ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles away) for this flag to fight toward.`,
       flagMenu: true,
       ...siegeLock()
@@ -256,7 +262,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
       state: deps.state,
       sendGameMessage: deps.sendGameMessage,
       pushFeed: deps.pushFeed,
-      status: musterFlagStatus(tile, deps.state, musterStagedAndCap(tile, deps.state)?.staged ?? 0),
+      status: musterFlagStatus(tile, deps.state, musterStagedAndCap(tile, deps.state)?.staged ?? 0) || regimentCountText(tile.muster?.regiments),
       flagCap: musterStagedAndCap(tile, deps.state)?.cap,
       onAttackOrderSent: announceFirstMuster,
       showSupplyTradeSheet: deps.showSupplyTradeSheet,

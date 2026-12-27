@@ -64,6 +64,9 @@ export type MusterState = {
   // it is saving regiments for and how many it needs -- for land the defender's regiments guard, only a range
   // from the defence's rough size, so the player never learns the exact count.
   regimentWait?: import("./regiments/regiment-flag-sizing.js").RegimentWait | undefined;
+  // Regiments on: every battle this human ADVANCE or Hold the border flag could start is below
+  // FLAG_MIN_BATTLE_ODDS, so it waits; the nearest of them (owner 2026-12-27).
+  oddsTooLow?: { x: number; y: number } | undefined;
   // Regiments on: the regiments that marched to this flag, each with its own strength (regiments/flag-regiments.ts).
   // Their strength is part of `amount`; an attack's losses come off the ones it sent, and Disband walks them home.
   regiments?: import("./regiments/flag-regiments.js").FlagRegiment[] | undefined;
@@ -78,7 +81,7 @@ export type MusterState = {
   // player gives it new ones or clears it. Cleared by the next SET_MUSTER.
   awaitingOrders?: { at: number; x?: number | undefined; y?: number | undefined } | undefined;
   // Manpower/min this flag is currently accruing at, computed by tickMuster
-  // (MUSTER_BASE_RATE_PER_MIN / the count of flags still filling * depotMult *
+  // (musterFillRatePerMin / the count of flags still filling * depotMult *
   // wonderMusterRateMult, quantized to ~3 decimals); 0 for a paused flag (stopped
   // short or awaiting orders, muster-fill-pause.ts). Lets the client
   // interpolate smooth progress between sparse server ticks instead of

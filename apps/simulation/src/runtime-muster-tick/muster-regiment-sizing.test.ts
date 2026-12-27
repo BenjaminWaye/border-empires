@@ -186,6 +186,29 @@ describe("regiment-sized flag attacks", () => {
     expect(lockCosts(rich)).toEqual([400]);
   });
 
+  // Owner 2026-12-27: a flag on standing orders waits when its odds are below 50%. On Light it threw regiments at
+  // guarded land until it was empty.
+  it("waits on standing orders when a battle's odds are below 50%, and fights it on more effort", () => {
+    const four = { regiments: ["1", "2", "3", "4"].map((id) => worn(id, 100)) };
+    const light = world(400, { town: true, rivalRegiments: 1, flagExtra: { ...four, commitManpower: 30, clearing: true } });
+    light.tickMuster(1_000);
+    light.tickMuster(2_000);
+    expect(lockCosts(light)).toEqual([]);
+    // It keeps its orders and says why, through the cooldown too.
+    expect(musterAt(light)).toMatchObject({ mode: "ADVANCE", oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
+    expect(musterAt(light).insufficientManpower).toBeUndefined();
+    const normal = world(400, { town: true, rivalRegiments: 1, flagExtra: four });
+    normal.tickMuster(1_000);
+    expect(lockCosts(normal)).toEqual([400]);
+    expect(musterAt(normal).oddsTooLow).toBeUndefined();
+  });
+
+  it("marches on at any odds", () => {
+    const runtime = world(400, { town: true, rivalRegiments: 1, flagExtra: { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE, commitManpower: 30, regiments: [worn("a", 100), worn("b", 100)] } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([200]);
+  });
+
   it("counts guarded land too strong for the House, and leaves it alone", () => {
     const before = aiBattleCounts().tooStrong;
     const runtime = world(1_600, { town: true, isAi: true, rivalRegiments: 6 });

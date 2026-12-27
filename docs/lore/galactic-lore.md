@@ -341,6 +341,12 @@ for it. The name stands while the House holds most of the island; below a
 majority it gets a day to recover before the survey name returns. Wastes and
 ice fields are never renamed.
 
+The charts of a contested world are thin, and the Court buys what fills them
+in. For every town a House's scout drone puts on the chart, and for the first
+sight of each rival House, it pays the House a small **survey bounty** in Coin
+when the drone lands (added 2026-12-27). It pays for the House's own survey
+only: what a sworn House shows it, or an Aether Tower reveals, is not a chart.
+
 From high above, the charts also write each House's name across its heartland,
 only where held in depth. Thresholds are in the
 [gameplay reference](../game-mechanics.md).
@@ -396,7 +402,8 @@ drop bow ramps and release infantry. Troops never cross open water on foot.
 **Coin is offworld purchasing credit backed by planetary output**: a claim on
 the food, freight, ore, manufacturing and tolls a House controls. It pays
 offworld for fabricated machines, transported crews, Imperial market access and
-project supply chains. It is not local wages. A House can pledge a share of new
+project supply chains. It is not local wages. The Court also pays small
+bounties in it, for charts and for Insurgent camps. A House can pledge a share of new
 Coin to another House for contracted output or a truce.
 
 Terrain shapes a town's livelihood: farmland feeds people, coasts carry trade,

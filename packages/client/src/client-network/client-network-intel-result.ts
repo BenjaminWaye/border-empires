@@ -6,6 +6,7 @@ import { pushFeedEntry } from "../client-alerts/client-alerts.js";
 import { surveySweepFeedEntry } from "./client-network-survey-sweep-feed.js";
 import { handleScoutDroneMessage } from "../client-scout-drone/client-scout-drone-state.js";
 import { handleMusterCaptureMessage } from "../client-muster-capture/client-muster-capture.js";
+import { handleHouseFallenMessage } from "../client-house-fallen/client-house-fallen.js";
 import type { FeedType, FeedSeverity } from "../client-types.js";
 
 export function handleIntelResult(msg: Record<string, unknown>, state: ClientState, pushFeed: (text: string, type?: FeedType, severity?: FeedSeverity) => void, renderHud: () => void): boolean {
@@ -32,6 +33,8 @@ export function handleIntelResult(msg: Record<string, unknown>, state: ClientSta
     if (handleScoutDroneMessage(msg, state, (entry) => pushFeedEntry(state, entry), renderHud)) return true;
     // MUSTER_CAPTURED / MUSTER_LOST: a muster flag taken with its tile (client-muster-capture/).
     if (handleMusterCaptureMessage(msg, state, (entry) => pushFeedEntry(state, entry), renderHud)) return true;
+    // HOUSE_FALLEN: the player took a House's last land (client-house-fallen/).
+    if (handleHouseFallenMessage(msg, state, (entry) => pushFeedEntry(state, entry), renderHud)) return true;
 
   return false;
 }

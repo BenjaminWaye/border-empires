@@ -13,13 +13,13 @@ static func paused(muster: Dictionary) -> bool:
 
 
 ## Manpower a minute a flag draws: the server's figure, else its share of the base rate.
-static func rate(muster: Dictionary, flag_count: int) -> float:
-	return float(muster.get("ratePerMin", MarchNotes.MUSTER_BASE_RATE_PER_MIN / maxf(1.0, flag_count)))
+static func rate(muster: Dictionary, flag_count: int, base := MarchNotes.MUSTER_BASE_RATE_PER_MIN) -> float:
+	return float(muster.get("ratePerMin", base / maxf(1.0, flag_count)))
 
 
 ## The rate once an attack has reused the flag: that resumes a paused one, whose own rate reads 0.
-static func attack_rate(muster: Dictionary, flag_count: int) -> float:
-	return rate({} if paused(muster) else muster, flag_count)
+static func attack_rate(muster: Dictionary, flag_count: int, base := MarchNotes.MUSTER_BASE_RATE_PER_MIN) -> float:
+	return rate({} if paused(muster) else muster, flag_count, base)
 
 
 ## musterDisbandRefund: the server credits up to the pool's ceiling, max(cap, pool).
@@ -40,13 +40,13 @@ static func disband_detail(staged: int, refund: int) -> String:
 
 
 ## blockedAttackFillNote: `muster` is the flag the refused attack would use ({} when none), `available` what it can spend.
-static func blocked_note(muster: Dictionary, available: int, needed: int, flag_count: int, pool: float) -> String:
+static func blocked_note(muster: Dictionary, available: int, needed: int, flag_count: int, pool: float, base := MarchNotes.MUSTER_BASE_RATE_PER_MIN) -> String:
 	if muster.is_empty() or available >= needed:
 		return ""
 	if paused(muster):
 		return "Flag paused: give it orders"
 	var short := float(needed - available)
-	var per_min := rate(muster, flag_count)
+	var per_min := rate(muster, flag_count, base)
 	if per_min <= 0.0 or pool < short:
 		return "Flag waits for manpower"
 	return "Flag fills in ~%s" % MarchNotes.duration_text(int(ceil(short / per_min)))

@@ -1,0 +1,61 @@
+// A flag's regiments drawn as units (owner 2026-12-27: "It says 100 - 100 - 100 that is not a very [good] way to display
+// the strength of each regiment"). Each regiment is a tile with a pennant and a health bar; its number shows only when it
+// is hurt. In the Flag menu, regiments marching to the flag or training for it follow as dashed tiles with their
+// countdown. The Flags list and the Manpower panel use the small version: one bar per regiment.
+import { REGIMENT_SIZE, type FlagRegiment } from "@border-empires/shared";
+import { onTheWayTo, trainingFor } from "./client-regiments-flag-actions.js";
+import { regimentTimeLeft } from "./client-regiments-time.js";
+import "./client-regiments-roster.css";
+
+type Sized = Pick<FlagRegiment, "size">;
+
+/** Tiles drawn before "+N". */
+const MAX_TILES = 12;
+
+const wholeSize = (regiment: Sized): number => Math.max(0, Math.min(REGIMENT_SIZE, Math.round(regiment.size)));
+
+/** How a regiment's bar is coloured: whole or lightly hurt, worn, or nearly gone. */
+export const regimentHealthTone = (regiment: Sized): "good" | "worn" | "low" => {
+  const share = wholeSize(regiment) / REGIMENT_SIZE;
+  return share > 0.7 ? "good" : share > 0.35 ? "worn" : "low";
+};
+
+const strengthLabel = (regiment: Sized): string => {
+  const size = wholeSize(regiment);
+  return size >= REGIMENT_SIZE ? "Full strength" : `${size} of ${REGIMENT_SIZE} strength`;
+};
+
+/** One regiment's health bar; its strength in words is the tooltip and the screen reader's label. */
+export const regimentBarHtml = (regiment: Sized): string =>
+  `<span class="regiment-bar regiment-${regimentHealthTone(regiment)}" role="img" aria-label="${strengthLabel(regiment)}" title="${strengthLabel(regiment)}"><span style="width:${(wholeSize(regiment) / REGIMENT_SIZE) * 100}%"></span></span>`;
+
+const PENNANT = `<svg class="regiment-pennant" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 3h10l-3 3.5 3 3.5h-10z" fill="currentColor"/></svg>`;
+
+const tileHtml = (regiment: Sized): string => {
+  const hurt = wholeSize(regiment) < REGIMENT_SIZE;
+  return `<span class="regiment-tile" role="listitem">${PENNANT}${regimentBarHtml(regiment)}${hurt ? `<span class="regiment-tile-note" aria-hidden="true">${wholeSize(regiment)}</span>` : ""}</span>`;
+};
+
+const comingTileHtml = (word: "Marching" | "Training", leftMs: number): string => {
+  const left = regimentTimeLeft(leftMs);
+  return `<span class="regiment-tile regiment-tile-coming" role="listitem" title="${word === "Marching" ? `Marching here, arrives in ${left}` : `Training for this flag, ready in ${left}`}">${PENNANT}<span class="regiment-tile-word">${word}</span><span class="regiment-tile-note">${left}</span></span>`;
+};
+
+/** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time. */
+export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined }, now: number): string => {
+  const tiles = [
+    ...(flag.regiments ?? []).map(tileHtml),
+    ...onTheWayTo(flag).map((regiment) => comingTileHtml("Marching", (regiment.arrivesAt ?? now) - now)),
+    ...trainingFor(flag).map((regiment) => comingTileHtml("Training", (regiment.readyAt ?? now) - now))
+  ];
+  if (tiles.length === 0) return "";
+  const more = tiles.length > MAX_TILES ? `<span class="regiment-more">+${tiles.length - MAX_TILES}</span>` : "";
+  return `<div class="regiment-roster" role="list" aria-label="Regiments">${tiles.slice(0, MAX_TILES).join("")}${more}</div>`;
+};
+
+/** The small version for a list row: one bar per regiment. "" with none. */
+export const regimentBarsHtml = (regiments: readonly Sized[] | undefined): string => {
+  if (!regiments?.length) return "";
+  const more = regiments.length > MAX_TILES ? `<span class="regiment-more">+${regiments.length - MAX_TILES}</span>` : "";
+  return `<span class="regiment-bars">${regiments.slice(0, MAX_TILES).map(regimentBarHtml).join("")}${more}</span>`;
+};

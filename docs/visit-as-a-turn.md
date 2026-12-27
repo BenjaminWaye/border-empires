@@ -211,11 +211,16 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 4. **"End visit" summary.** Shows the forecast and the suggested return time.
    ✅ Built 2026-11-23 as the Chronicle's Ahead tab, without an End visit
    button; details in `docs/replenishment-update-plan.md` workstream G.
+   Since 2026-12-27 Ahead also lists the unclaimed towns the player has already
+   found, between the agenda and the forecast; it never points at ones they have not.
    Since 2026-12-26 "I'm done" on the manpower orb is that button
    (§2.4), on the web and in the Godot client.
    Since 2026-11-28 it also lists marching or advancing muster flags and the
    player's attacks under way, and the Yours tab's "Lost while you were away"
    group only holds losses from before the current play session began.
+   Since 2026-12-27 a **Your charges** block sits between the agenda and the
+   forecast: each kept House Charge with its progress (`Held · …` once met),
+   opening the Charges screen. Goal and progress only, never a how-to (owner).
 5. **Map playback since last visit.** The most expensive step (it needs a
    bounded border-change history). Must be built for both renderers.
 

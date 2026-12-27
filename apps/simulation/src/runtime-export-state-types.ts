@@ -73,8 +73,10 @@ export type RuntimeExportState = {
     regiments?: import("@border-empires/shared").RegimentState[];
     scoutChargeSpends?: number[];
     scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+    chartedHouseIds?: string[];
     scoutFlightSpends?: number[];
     lastActiveAt?: number;
+    awayLand?: import("@border-empires/game-domain").AwayLand;
     autoSettle?: AutoSettlePrefs;
     // Waystation activation's pooled resource-slot bump -- see
     // runtime-waystation-activation.ts's grantWaystationResourceSlotBonus.

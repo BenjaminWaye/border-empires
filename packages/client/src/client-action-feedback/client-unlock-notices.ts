@@ -8,6 +8,7 @@
 // - First Umbrite: the Umbrite stockpile going from none to some, after a first reading (the baseline) was taken.
 import type { Tile } from "../client-types.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { AFC_MODULE_TOUCHDOWN_MS } from "../client-afc-module-delivery/client-afc-module-landing-timeline.js";
 
 export const COLONIAL_CHARTER_COMMAND_PREFIX = "afc-colonial-charter:";
 
@@ -37,14 +38,15 @@ export const announceColonialCharterEngines = (
   return first;
 };
 
-/** "Masonry docked" on the AFC for each module that newly docked. */
+/** "Masonry docked" on the AFC for each module that newly docked, held until the landing touches down. */
 export const announceAfcModulesDocked = (
   deliveries: ReadonlyArray<Point & { techId: string }>,
-  techCatalog: ReadonlyArray<{ id: string; name: string }>
+  techCatalog: ReadonlyArray<{ id: string; name: string }>,
+  nowEpochMs = Date.now()
 ): void => {
   for (const delivery of deliveries) {
     const name = techCatalog.find((tech) => tech.id === delivery.techId)?.name ?? "Module";
-    showActionMarker(delivery.x, delivery.y, UNLOCK_NOTICE_LABELS.afcModuleDocked(name));
+    showActionMarker(delivery.x, delivery.y, UNLOCK_NOTICE_LABELS.afcModuleDocked(name), nowEpochMs, AFC_MODULE_TOUCHDOWN_MS);
   }
 };
 

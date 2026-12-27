@@ -132,25 +132,27 @@ Insurgent camps keep the single roll and their flat 60.
   | Defence | 1:1 | 2:1 | 3:1 | 4:1 |
   | --- | --- | --- | --- | --- |
   | Garrison, plain land | 42% | 97% | 100% | 100% |
-  | Garrison, hills or town | 21% | 88% | 100% | 100% |
-  | Plain land, 1 regiment | 27% | 89% | 99% | 100% |
-  | Town, 1 regiment | 11% | 73% | 93% | 99% |
-  | Town, 2 regiments | 14% | 71% | 89% | 95% |
-  | Town, 3 regiments | 17% | 69% | 86% | 92% |
+  | Garrison, hills or town | 20% | 88% | 100% | 100% |
+  | Plain land, 1 regiment | 25% | 89% | 99% | 100% |
+  | Town, 1 regiment | 10% | 74% | 93% | 99% |
+  | Town, 2 regiments | 13% | 71% | 88% | 95% |
+  | Town on hills, 1 regiment | 2% | 48% | 81% | 92% |
   | Palisade town, 1 regiment | 0% | 38% | 79% | 91% |
-  | Full Fort (3) | 0% | 16% | 43% | 67% |
-  | Full Fort, Dread Tower | 10% | 65% | 87% | 94% |
-  | Full Titanium Bastion (4) | 0% | 15% | 43% | 64% |
-  | Full Titanium Bastion, Dread Tower | 11% | 62% | 85% | 92% |
-  | Full Thunder Bastion (9) | 0% | 9% | 40% | 60% |
-  | Full Thunder Bastion, Dread Tower | 13% | 57% | 77% | 86% |
+  | Full Fort (3) | 0% | 14% | 42% | 65% |
+  | Full Fort, Dread Tower | 10% | 65% | 85% | 93% |
+  | Full Titanium Bastion (4) | 0% | 14% | 42% | 63% |
+  | Full Titanium Bastion, Dread Tower | 11% | 64% | 83% | 92% |
+  | Full Thunder Bastion (9) | 0% | 9% | 39% | 56% |
+  | Full Thunder Bastion, Dread Tower | 12% | 59% | 75% | 85% |
 
-  Forts here stand on open land. An empty Palisade falls 78% of the time to the 2
-  regiments that cover its attack cost, an empty Fort 84% to 3, an empty Thunder
-  Bastion always to 10.
-- **Poor odds** (owner 2026-12-27: "No, keep attacking"). A House's flag on
-  standing orders attacks whatever its odds; it never waits for better ones.
-  AI flags still skip rival land below 20% (`AI_MIN_FLAG_ATTACK_ODDS`).
+  Forts here stand on open land. An empty Palisade falls 77% of the time to the 2
+  regiments that cover its attack cost, an empty Fort 84% to 3, and an empty
+  Titanium or Thunder Bastion always to 5 or 10. The garrison of 50 at ×1.5
+  (it was 40 at ×1) costs an attacker about 4 to 11 points at a full Fort.
+- **Poor odds.** A House's flag on standing orders starts no battle below 50%
+  (`FLAG_MIN_BATTLE_ODDS`, see the orders below; it replaces the "keep
+  attacking" answer of earlier on 2026-12-27). AI flags skip rival land below
+  20% (`AI_MIN_FLAG_ATTACK_ODDS`).
 - **Length** (2026-12-27, owner: "I want individual battles to go fast"). Up to
   30 rounds, all worked out at launch, so a battle takes the usual 15 second
   lock however many it needs.
@@ -407,6 +409,19 @@ whether the FOOD share should rise with count.
   what it holds belongs to each regiment.
 - Attacks spend the flag's manpower in proportion: pool levy and each
   regiment pay their share of every commitment.
+- **Beaten back** (owner 2026-12-27): a failed attack from the flag's own tile
+  hands that tile to the defender only when no regiment is left on the flag
+  (`regiments/regiment-holds-launch-tile.ts`). A fort there still holds it
+  either way.
+- **Odds floor** (owner 2026-12-27): a flag on standing orders (Clear nearby,
+  Take towns, Inflict losses, Hold the border) starts no battle below 50% odds
+  (`FLAG_MIN_BATTLE_ODDS`, `muster-battle-odds.ts`). It takes the next target
+  its orders allow, or waits and says "Odds too low". Insurgent camps are no
+  battle and are attacked as before, and marches and the player's own attacks go
+  ahead at any odds. On Normal effort it refuses a Palisade town or a town on
+  hills with a regiment in it, and a full fort without a Dread Tower. **On Light
+  it refuses all plain garrisoned land** (42%), so a Light flag on standing
+  orders takes only frontier: open for the owner.
 - **Attack size** (owner 2026-12-23, built in the MVP;
   `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
   flag's own attacks (Clear nearby, the other orders, a march) and a player's
@@ -434,8 +449,11 @@ whether the FOOD share should rise with count.
     with the same "Needs N regiments" sentence.
   - AI flags keep the tile's own cost, except on land regiments guard, where
     they bring 2:1 (2026-12-27).
-- **What the player sees** (owner 2026-12-23): each regiment's strength and
-  what it lost ("64 of 100 · lost 36"); the flag's Train Regiment counts down
+- **What the player sees** (owner 2026-12-23): each regiment drawn
+  with a health bar, its number only when hurt (owner 2026-12-27: a row of
+  "100 · 100 · 100" is no way to show it); the Flag menu's roster adds the
+  regiments marching to it or training for it, with their countdown
+  (`client-regiments/client-regiments-roster.ts`); the flag's Train Regiment counts down
   on its own line while regiments train; and a flag that holds no regiments,
   with none on the way, warns on the flag and in the Flags list, turns its
   map alert red and toasts once as it runs out

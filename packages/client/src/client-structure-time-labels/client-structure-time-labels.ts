@@ -44,8 +44,11 @@ export const structureInfoRemovalMs = (key: StructureInfoKey): number => {
   return structureRemovalDurationMs(structureBaseKey(key));
 };
 
+/** The structures a tile can hold, as structureLabelForRemoval reads them. */
+export type RemovableStructures = Partial<Pick<Tile, "fort" | "observatory" | "siegeBattery" | "economicStructure">>;
+
 /** The Remove action's label and duration for whatever structure stands on the tile. */
-export const structureLabelForRemoval = (tile: Tile): { label: string; durationMs: number } | undefined => {
+export const structureLabelForRemoval = (tile: RemovableStructures): { label: string; durationMs: number } | undefined => {
   if (tile.fort) return { label: FORT_VARIANT_LABELS[tile.fort.variant ?? "FORT"], durationMs: fortRemovalDurationMs(tile.fort.variant) };
   if (tile.observatory) return { label: "Aether Tower", durationMs: structureRemovalDurationMs("OBSERVATORY") };
   if (tile.siegeBattery) return { label: "Siege Battery", durationMs: siegeBatteryRemovalDurationMs(tile.siegeBattery.variant) };

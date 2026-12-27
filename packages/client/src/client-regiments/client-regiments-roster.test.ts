@@ -1,0 +1,40 @@
+// Owner 2026-12-27: "It says 100 - 100 - 100 that is not a very [good] way to display the strength of each regiment".
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { afterEach, describe, expect, it } from "vitest";
+import { flagRosterHtml, regimentBarsHtml, regimentHealthTone } from "./client-regiments-roster.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+
+const regiment = (id: string, size: number) => ({ id, homeX: 1, homeY: 1, size });
+const NOW = 1_000;
+
+describe("a flag's regiment roster", () => {
+  afterEach(() => resetClientRegiments());
+
+  it("draws one tile per regiment and writes the number only on a hurt one", () => {
+    const html = flagRosterHtml({ x: 5, y: 5, regiments: [regiment("a", 100), regiment("b", 64)] }, NOW);
+    expect(html.match(/role="listitem"/g)).toHaveLength(2);
+    expect(html).toContain("width:64%");
+    expect(html.match(/regiment-tile-note/g)).toHaveLength(1);
+    expect(html).toContain(">64</span>");
+    expect(html).not.toContain(">100<");
+  });
+
+  it("adds the regiments marching to it or training for it, with their countdown", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [
+      { ...regiment("m", 100), status: "MARCHING", targetX: 5, targetY: 5, departedAt: 0, arrivesAt: NOW + 7_000 },
+      { ...regiment("t", 100), status: "TRAINING", readyAt: NOW + 50_000, forFlagX: 5, forFlagY: 5 },
+      { ...regiment("elsewhere", 100), status: "MARCHING", targetX: 9, targetY: 9, departedAt: 0, arrivesAt: NOW + 7_000 }
+    ] }, NOW);
+    const html = flagRosterHtml({ x: 5, y: 5 }, NOW);
+    expect(html.match(/regiment-tile-coming/g)).toHaveLength(2);
+    expect(html).toContain("arrives in 7s");
+    expect(html).toContain("ready in 50s");
+  });
+
+  it("colours the bar by how much is left, caps a long list, and is empty without regiments", () => {
+    expect([100, 64, 20].map((size) => regimentHealthTone({ size }))).toEqual(["good", "worn", "low"]);
+    expect(regimentBarsHtml(Array.from({ length: 15 }, () => ({ size: 100 })))).toContain("+3");
+    expect(regimentBarsHtml([])).toBe("");
+    expect(flagRosterHtml({ x: 5, y: 5 }, NOW)).toBe("");
+  });
+});

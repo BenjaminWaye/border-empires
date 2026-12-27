@@ -269,8 +269,8 @@ const detailLineHtml = (line: TileMenuView["overviewLines"][number]): string => 
   return `<div class="hud-v2-detail-line tile-overview-line${line.kind ? ` tile-overview-line-${line.kind}` : ""}${line.nested ? " tile-overview-line-nested" : ""}${kind}">${html}</div>`;
 };
 
-/** The Flag menu: what the flag is doing, then its controls as full-width rows, then its combat reports. */
-const flagMenuHtml = (view: TileMenuView): string => {
+/** The Flag menu: its regiments (above the list, so they never scroll away), what the flag is doing, then its controls as full-width rows, then its combat reports. */
+const flagMenuHtml = (view: TileMenuView, rosterHtml: string): string => {
   const actions = flagMenuActions(view);
   const status = actions.find((a) => a.id === "muster_orders")?.detail;
   const rows = actions.map((a) => {
@@ -278,7 +278,7 @@ const flagMenuHtml = (view: TileMenuView): string => {
     return `<button type="button" class="hud-v2-flag-row${a.id === "muster_clear" ? " hud-v2-flag-row-danger" : ""}${a.disabled ? " hud-v2-act-disabled" : ""}" data-hud-v2-action="${esc(a.id)}"${targets(a)}${a.disabled ? " disabled" : ""} title="${esc(a.detail ?? a.label)}"><span class="hud-v2-flag-row-label">${esc(a.label)}</span>${note ? `<span class="hud-v2-flag-row-note">${esc(note)}</span>` : ""}</button>`;
   });
   if (view.tabs.includes("reports")) rows.push(`<button type="button" class="hud-v2-flag-row" data-hud-v2-panel="reports"><span class="hud-v2-flag-row-label">${TILE_VIEW_TITLE.reports}</span><span class="hud-v2-flag-row-note">▸</span></button>`);
-  return `<div class="hud-v2-pop hud-v2-flag-menu" role="menu" aria-label="Flag">${status ? `<div class="hud-v2-flag-status">${esc(status)}</div>` : ""}${rows.join("")}</div>`;
+  return `${rosterHtml}<div class="hud-v2-pop hud-v2-flag-menu" role="menu" aria-label="Flag">${status ? `<div class="hud-v2-flag-status">${esc(status)}</div>` : ""}${rows.join("")}</div>`;
 };
 
 const detailsHtml = (view: TileMenuView): string =>
@@ -293,8 +293,8 @@ const factsHtml = (facts: readonly TileFact[]): string =>
 const statusHelpHtml = (view: Pick<TileMenuView, "statusText" | "statusHelpText">): string =>
   `<div class="hud-v2-pop hud-v2-details hud-v2-status-help" role="region" aria-label="Status"><div class="hud-v2-detail-line tile-overview-line"><strong>${esc(view.statusText ?? "")}:</strong> ${esc(view.statusHelpText ?? "")}</div></div>`;
 
-/** ownerTagHtml: trusted markup shown before the owner's name (the stance tag). */
-export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: readonly TileFact[] = [], ownerTagHtml = ""): string => {
+/** ownerTagHtml: trusted markup shown before the owner's name (the stance tag). flagRosterHtml: the flag's regiments, above its menu. */
+export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: readonly TileFact[] = [], ownerTagHtml = "", flagRosterHtml = ""): string => {
   // Details never repeats the fact strip; with nothing else to say it has no button.
   // A status with an explainer ("Beyond your reach") opens just that explainer: it used to open the whole
   // Details list, so tapping "Inside X Reach" also showed unrelated tile modifiers (2026-11-16 playtest).
@@ -319,5 +319,5 @@ export const actionBarHtml = (fullView: TileMenuView, panel?: BarPanel, facts: r
   const autoSettle = mainBarAction(buttons)?.autoSettleOption;
   // A Garrison checkbox belongs with whichever Garrison button is showing (main or minor row).
   const garrisonOption = autoSettle ?? moreActions(view, buttons).find((a) => a.autoSettleOption)?.autoSettleOption;
-  return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;
+  return `${head}${factsHtml(facts)}${panel === "details" ? detailsHtml(view) : panel === "status" && hasHelp ? statusHelpHtml(view) : panel === "progress" ? tileProgressHtml(view.progress) : panel === "flag" ? flagMenuHtml(view, flagRosterHtml) : ""}${row ? `<div class="hud-v2-act-row">${row}</div>` : ""}${minorRowHtml(view, buttons, panel)}${garrisonOption ? autoSettleOptionHtml(garrisonOption) : ""}`;
 };

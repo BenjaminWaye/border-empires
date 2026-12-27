@@ -26,6 +26,7 @@ import { fireSiegeForLaunchedAttacks } from "../client-battle-overlay/client-sie
 import { createAegisLockFxLayer } from "../client-map-3d-aegis-lock-fx/client-map-3d-aegis-lock-fx.js";
 import { createRevealEmpireStatsFxLayer } from "../client-map-3d-reveal-empire-stats-fx/client-map-3d-reveal-empire-stats-fx.js";
 import { createBombardFxLayer } from "../client-map-3d-bombard-fx/client-map-3d-bombard-fx.js";
+import { createAfcModuleDeliverySync } from "../client-afc-module-delivery/client-map-3d-afc-module-delivery-sync.js";
 import type { AfcModuleDeliveryFxLayer } from "../client-map-3d-afc-module-delivery-fx.js";
 import type { AfcDropFxLayer } from "../client-map-3d-afc-drop-fx/client-map-3d-afc-drop-fx.js";
 import type { AfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
@@ -268,18 +269,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
     }
   };
 
-  const syncAfcModuleDeliveryFxQueue = (): void => {
-    while (state.afcModuleDeliveryFxQueue.length > 0) {
-      const delivery = state.afcModuleDeliveryFxQueue.shift()!;
-      const fallback = fxXZ(delivery.x, delivery.y);
-      const attachment = afcOverlayGroup.attachmentFor(delivery.x, delivery.y, delivery.techId);
-      // A module that has no rendered family yet still gets the shared AFC
-      // delivery beat at centre. Rendered families land exactly on their socket
-      // (whose x/z is in scene space, so it is converted like any other spawn).
-      const socket = attachment ? anchoredFx.toLocal(attachment.x, attachment.z, sceneOrigin) : undefined;
-      layers.afcModuleDeliveryFx.spawn(socket?.x ?? fallback.sceneX, socket?.z ?? fallback.sceneZ, attachment?.y ?? aetherBridgeTileSurfaceY(delivery.x, delivery.y) + MARKER_RISE_ABOVE_HEIGHTFIELD, performance.now());
-    }
-  };
+  const syncAfcModuleDeliveryFxQueue = createAfcModuleDeliverySync(state, afcOverlayGroup, layers.afcModuleDeliveryFx, (x, z) => anchoredFx.toLocal(x, z, sceneOrigin));
 
   const syncAfcDropFxQueue = (): void => {
     while (state.afcJoinDropFxQueue.length > 0) {

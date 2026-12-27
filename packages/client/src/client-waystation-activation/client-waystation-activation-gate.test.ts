@@ -20,6 +20,7 @@ const returningPlayerState = (): WaystationPopupGateState =>
     respawnOverlayOpen: false,
     seasonWinner: undefined,
     seasonEndDismissed: false,
+    afcModuleLandings: new Map(),
     afcJoinDrop: { phase: "idle" },
     activityDashboard: { open: false, loading: true }
   }) as unknown as WaystationPopupGateState;
