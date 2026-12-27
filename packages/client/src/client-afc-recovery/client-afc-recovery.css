@@ -64,6 +64,7 @@ body.hud-v2 #afc-recovery-ui {
   color: var(--afc-highlight);
   font: 600 22px/1.25 var(--sp-font-display);
 }
+.afc-recovery-loss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px; color: var(--afc-text); }
 .afc-recovery-body { overflow-y: auto; padding: 16px 24px; }
 .afc-recovery-modal p { margin: 0 0 12px; color: var(--afc-muted); }
 .afc-recovery-modal p:last-child { margin-bottom: 0; }

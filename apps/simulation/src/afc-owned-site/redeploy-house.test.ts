@@ -103,6 +103,31 @@ describe("REDEPLOY_HOUSE", () => {
     expect(landlessUpdates(seen, "player-1").at(-1)).toBe(false);
   });
 
+  // Playtest 2026-12: after Redeploy the camera stayed on the old, now unexplored, spot. The clients move it to
+  // the notice's spawnTileKey, which only came with the next sign-in.
+  it("carries the landing notice on the landing's own update, once", async () => {
+    const runtime = buildRuntime(openGround());
+    const seen = collectEvents(runtime);
+    const notices = (): unknown[] =>
+      seen.flatMap((event) => {
+        if (event.eventType !== "PLAYER_MESSAGE" || event.messageType !== "PLAYER_UPDATE") return [];
+        const payload = JSON.parse(event.payloadJson) as { respawnNotice?: unknown };
+        return payload.respawnNotice ? [payload.respawnNotice] : [];
+      });
+    knockOut(runtime, "player-1");
+    emitUpdate(runtime, "player-1");
+    expect(notices()).toEqual([]);
+
+    submitRedeployHouse(runtime, "player-1", "redeploy-1");
+    await vi.waitFor(() => expect(owns(runtime, "player-1")).toBe(true));
+    emitUpdate(runtime, "player-1");
+    emitUpdate(runtime, "player-1");
+
+    const landed = runtime.peekRespawnNoticeForPlayer("player-1");
+    expect(landed?.spawnTileKey).toMatch(/^\d+,\d+$/);
+    expect(notices()).toEqual([landed]);
+  });
+
   // Regression: the landless card read the last *landed* notice, so it named nobody on a first knock-out and the
   // previous captor on a second. The landless update now carries the notice still waiting for Redeploy.
   it("names this knock-out's captor on the landless update, not the previous one", async () => {

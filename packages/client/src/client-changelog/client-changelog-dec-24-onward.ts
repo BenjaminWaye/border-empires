@@ -16,6 +16,7 @@ import { WHOLE_ABSENCE_ENTRY } from "./client-changelog-whole-absence.js";
 import { SWORN_HOUSES_MAY_FIGHT_ENTRY } from "./client-changelog-sworn-houses-may-fight.js";
 import { TOWN_BUILD_GOALS_ENTRY } from "./client-changelog-town-build-goals.js";
 import { TOWNS_UPGRADE_READY_ENTRY } from "./client-changelog-towns-upgrade-ready.js";
+import { WIN_LOSS_MOMENTS_ENTRY } from "./client-changelog-win-loss-moments.js";
 
 /** Entries from 2026-12-24 on, oldest first (kept out of client-changelog-data.ts for its line limit). */
 export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -35,5 +36,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   TOWN_BUILD_GOALS_ENTRY,
   PLAIN_INITIAL_BUTTON_ENTRY,
   MODULE_LANDING_ENTRY,
-  GOALS_IN_AHEAD_ENTRY
+  GOALS_IN_AHEAD_ENTRY,
+  WIN_LOSS_MOMENTS_ENTRY
 ];

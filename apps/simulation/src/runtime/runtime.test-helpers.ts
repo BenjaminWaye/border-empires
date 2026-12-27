@@ -80,6 +80,7 @@ export const DUPLICATE_ATTACK_REPLAY_EVENTS: readonly string[] = [
   "PLAYER_MESSAGE:cmd-1",
   "COMBAT_RESOLVED:cmd-1",
   "PLAYER_MESSAGE:cmd-1",
+  "PLAYER_MESSAGE:house-fallen:cmd-1:player-2", // player-1 took its last land; not replayed for the duplicate
   "REACH_BORDER_CHANGED:cmd-1:respawn:player-2",
   "TILE_DELTA_BATCH:cmd-1",
   "PLAYER_MESSAGE:reach-update:resolved:cmd-1",

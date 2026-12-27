@@ -250,8 +250,8 @@ func _afc_row() -> Dictionary:
 	var recovery: Variant = st.session.player.get("afcRecovery")
 	var pending: bool = recovery is Dictionary and bool(recovery.get("pending", false))
 	var price := int(BuildCatalogState.data().get("constants", {}).get("afcReplacementCost", 20))
-	var reason := "AFC delivery in progress" if pending else ("Need %d gold" % price if st.gold() < price else "")
-	return {"id": "build_afc", "label": "AFC inbound" if pending else "Call down replacement AFC", "detail": "", "cost": "%d gold · 60-second landing" % price, "disabled": reason != "", "reason": reason, "structure": ""}
+	var reason := "AFC delivery in progress" if pending else ("Need %d coin" % price if st.gold() < price else "")
+	return {"id": "build_afc", "label": "AFC inbound" if pending else "Call down replacement AFC", "detail": "", "cost": "%d coin · 60-second landing" % price, "disabled": reason != "", "reason": reason, "structure": ""}
 
 
 ## The Fortify row and its tier picker (fortTierOptionsForTile, tierRowAvailability).

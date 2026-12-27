@@ -4,6 +4,7 @@ import { createInitialAfcState } from "../client-afc-upgrades/client-afc-state.j
 import { clearInsurgentMarches } from "../client-insurgent-march/client-insurgent-march.js";
 import { resetMarchTracking } from "../client-march-summary/client-march-tally.js";
 import { resetVictoryHoldAlertForNewSeason } from "../client-alerts/client-alerts.js";
+import { resetRankNotice } from "../client-rank-notice/client-rank-notice.js";
 import { resetMetPlayers } from "../client-alliance/client-met-players.js";
 import { clearStoredDiscoveredTiles } from "../client-state/client-discovered-tiles-storage.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -106,6 +107,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.buildingPlacement.active = false;
   state.crystalTargeting.active = false;
   state.eventLog = [];
+  resetRankNotice(state);
   state.eventLogFeedSeenIds = undefined; // so the new season's log seeds the Activity Feed again instead of being treated as already seen
   // The dashboard refetches on open, so an undefined timeline never shows last season's cards in the meantime.
   state.activityDashboard.timeline = undefined;
