@@ -11,8 +11,10 @@ import type { Hex } from "../rules/types.js";
 import { createBorders } from "./borders.js";
 import { createCamera, type CameraRig } from "./camera.js";
 import { centreOf, clamp01, hash, HEX, mapDepth, mapWidth, wrapDelta } from "./layout.js";
+import { inThickWood, joinsOf } from "./joins.js";
 import { createMarkers, type Marker } from "./markers.js";
 import { createPieces, type Standing } from "./pieces.js";
+import { takePicture } from "./snapshot.js";
 import { createTerrain } from "./terrain.js";
 import { createWildlife } from "./wildlife.js";
 
@@ -33,6 +35,8 @@ export type Stage = {
   readonly pulse: (hex: number, color: string, startAt: number) => void;
   readonly float: (hex: number, text: string, color: string, startAt: number) => void;
   readonly skipEffects: () => void;
+  /** A small picture of the ground around a hex, without labels, once the land has settled. */
+  readonly picture: (hex: number) => Promise<string>;
   readonly setNight: (night: boolean) => void;
   /** Drifts slowly around the planet until the player touches the map. */
   readonly drift: (on: boolean) => void;
@@ -96,6 +100,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     if (near <= HEX) onTap(best);
   });
 
+  let wanted: { hex: number; done: (image: string) => void } | undefined;
   let dark = 0;
   let darkGoal = 0;
   let drifting = false;
@@ -211,6 +216,15 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     shownSky.copy(sky).multiplyScalar(1 - dark * 0.62);
     fog.color.copy(shownSky);
     renderer.setClearColor(shownSky);
+    if (wanted && settled && dark < 0.05) {
+      const { hex, done } = wanted;
+      wanted = undefined;
+      markers.show(false);
+      done(takePicture(renderer, scene, fog, centreOf(grid, hex), width));
+      markers.show(true);
+      fog.near = rig.zoom() + 14;
+      fog.far = rig.zoom() + 58;
+    }
     renderer.clear();
     const { camera } = rig;
     const home = camera.position.x;
@@ -253,11 +267,11 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         if (hex.owner < 0) return [];
         if (!hex.piece) return [{ hex: i, what: "camp", color, bornAt: born }, ...levee];
         if (hex.piece.kind === "afc") return [];
-        if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born, lush: hex.piece.grown === true }, ...levee];
+        if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born, lush: hex.piece.grown === true, open: inThickWood(hexes, grid, i) }, ...levee];
         if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born, grand: (projectOf(hex.piece.project ?? "").points ?? 0) >= 5 }, ...levee];
         const green = neighbours(grid, i).filter((n) => hexes[n]?.piece?.kind === "forest").length;
         return [{ hex: i, what: hex.piece.grown ? "city3" : green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
-      });
+      }).concat(joinsOf(hexes, grid, colors, bornAt));
       pieces.set(standing);
       const lives = (id: string): Set<number> => new Set(afcs.flatMap((afc) => (afc.life.includes(id) ? [afc.owner] : [])));
       const [fish, song, elder, graze, bloom] = ["great-fish", "songbirds", "old-growth", "herds", "pollinators"].map(lives) as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];
@@ -302,6 +316,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     pulse: (hex, color, startAt) => burst("ring", hex, color, startAt, 1000),
     float: (hex, text, color, startAt) => markers.float(hex, text, color, startAt, heightOf(hex)),
     setNight: (night) => { darkGoal = night ? 1 : 0; },
+    picture: (hex) => new Promise((done) => { wanted = { hex, done }; }),
     drift: (on) => { drifting = on; },
     skipEffects: () => { pods.clear(); for (const entry of bursts) entry.start = -1e6; }
   };

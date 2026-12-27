@@ -128,6 +128,15 @@ export const shownOf = (game: Game, score: Score): number => (game.phase === "ov
 /** Where a House stood this morning, by the points on show. */
 export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = game.dawn): number => 1 + scores.filter((score) => firmOf(score) > (scores[id] ? firmOf(scores[id]) : 0)).length;
 
+/** Where a House would stand tomorrow if every rival gained tonight what it gained last night. Rivals have yet to move, so their points on show lag behind. */
+export const likelyPlace = (game: Game, id: number, extra = 0): number => {
+  const house = game.houses[id];
+  if (!house) return 1;
+  const mine = firmOf(scoreOf(game, house)) + extra;
+  const ahead = game.houses.filter((other) => { const [now, before] = [game.dawn[other.id], game.yesterday[other.id]]; return other.id !== id && now && firmOf(now) + (before ? Math.max(0, firmOf(now) - firmOf(before)) : 0) > mine; });
+  return 1 + ahead.length;
+};
+
 /** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
   game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => shownOf(game, b.score) - shownOf(game, a.score) || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
@@ -148,13 +157,13 @@ export const growthPoints = (game: Game, hex: number): number => {
 };
 
 /** The same, with the part that is only an award changing hands set apart. */
-export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly awards: number } => {
+export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly awards: number; readonly breakthroughs: number } => {
   const [at, house] = [game.hexes[hex], game.houses[id]];
-  if (!at || !house) return { total: 0, awards: 0 };
+  if (!at || !house) return { total: 0, awards: 0, breakthroughs: 0 };
   const was = { owner: at.owner, piece: at.piece, reef: at.reef };
   const before = scoreOf(game, house);
   Object.assign(at, kind === "reef" ? { reef: id } : { owner: id, piece: { kind } });
   const after = scoreOf(game, house);
   Object.assign(at, was);
-  return { total: after.total - before.total, awards: after.awards - before.awards };
+  return { total: after.total - before.total, awards: after.awards - before.awards, breakthroughs: after.breakthroughs - before.breakthroughs };
 };

@@ -5,7 +5,7 @@ import { breakthroughOf, breakthroughPoints } from "../rules/visions.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
-import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, pointsNow, standings } from "../rules/score.js";
+import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, standings } from "../rules/score.js";
 import { onWatch } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
@@ -219,7 +219,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
     return next ? `${next.name.replace("House ", "")} is next with ${award.progress(game, next)}.` : "";
   };
   const detail = h("div", {});
-  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. Rivals move tonight.`, close,
+  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so expect to be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
     h("small", {}, "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
     raceBars(game, { extra: stepsOrdered(game), open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),

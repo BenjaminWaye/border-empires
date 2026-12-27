@@ -62,6 +62,8 @@ export const RULES = {
   fairGuess: [0.25, 0.5],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
   auctionsFrom: 4,
+  /** Among gentle rivals, nobody else settles this close to the player's lander until this day. */
+  elbowRoom: { hexes: 2, until: 5 },
   /** What a player is advised to bid before any auction has shown the going rate. */
   firstBid: 3,
   /** No schemes in the first days. */

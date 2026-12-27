@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { dawnPlace, firmOf, growthPoints, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
+import { dawnPlace, firmOf, gainIf, growthPoints, likelyPlace, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
+import { neighbours } from "./hex.js";
 import type { Game, House } from "./types.js";
 import { BREAKTHROUGHS, breakthroughsFor, LEGACIES, legacyFull, legacyPoints } from "./visions.js";
 import { newGame } from "./worldgen.js";
@@ -119,5 +120,51 @@ describe("points on show", () => {
     expect(dawnPlace(game, 1)).toBe(2);
     const shown = standings(game).map(({ score }) => firmOf(score));
     expect(shown).toEqual([...shown].sort((a, b) => b - a));
+  });
+
+  it("tells points from a breakthrough apart from points for an award", () => {
+    // Playtest: "3 points, 2 of them for an award", when the 2 came at once from Deep woods.
+    const game = start();
+    const me = houseOf(game, 0);
+    me.breakthroughs = ["living-shores"];
+    const sea = game.basins[0]?.hexes[0] ?? -1;
+    const drowned = game.hexes[sea];
+    if (!drowned) throw new Error("no basin");
+    drowned.terrain = "ocean";
+    const shore = neighbours(game.grid, sea).find((n) => game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0) ?? -1;
+    expect(gainIf(game, 0, shore, "forest")).toMatchObject({ breakthroughs: 1, awards: 0 });
+  });
+
+  it("warns where you are heading when rivals have yet to move", () => {
+    // Playtest: 1st in Standings all day, then 7th by morning.
+    const game = start();
+    const scores = game.houses.map((house) => scoreOf(game, house));
+    game.yesterday = scores;
+    game.dawn = scores.map((score, id) => (id === 0 ? score : { ...score, rating: score.rating + 6, total: score.total + 6 }));
+    houseOf(game, 0).rating += 8;
+    expect(likelyPlace(game, 0)).toBe(8);
+    expect(likelyPlace(game, 0, 5)).toBe(1);
+  });
+});
+
+describe("gentle rivals", () => {
+  it("leave the ground around your lander free for the first days", () => {
+    // Playtest: a rival's flags and city stood against the first forest by day 3.
+    const near = (gentle: boolean, day: number): (string | undefined)[] => {
+      const game = newGame(5, undefined, { short: true, gentle });
+      landRivals(game);
+      game.day = day;
+      const home = houseOf(game, 0).afc;
+      const spot = neighbours(game.grid, home).find((n) => game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0) ?? -1;
+      // Even a rival that already owns ground beside it.
+      const rival = houseOf(game, 1);
+      Object.assign(rival, { afc: spot });
+      return neighbours(game.grid, spot).filter((n) => n !== home && game.hexes[n]?.terrain === "land" && neighbours(game.grid, home).includes(n)).map((hex) => { const verdict = check(game, 1, { type: "claim", hex }); return verdict.ok ? undefined : verdict.reason; });
+    };
+    const guarded = near(true, 1);
+    expect(guarded.length).toBeGreaterThan(0);
+    expect(guarded.every((reason) => reason === "Too close to a new settlement")).toBe(true);
+    expect(near(true, RULES.elbowRoom.until)).not.toContain("Too close to a new settlement");
+    expect(near(false, 1)).not.toContain("Too close to a new settlement");
   });
 });

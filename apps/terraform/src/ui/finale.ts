@@ -26,10 +26,12 @@ const fairPrize = (game: Game, id: number): number => {
   return second && Number(second[0]) === id ? RULES.fairSecond : 0;
 };
 
-export type FinaleDeps = { readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
+export type FinaleDeps = {
+  /** The player's land on the first day and the last. */
+  readonly picture: Promise<string>; readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
 
 /** Counts the Houses in from last to first, then hands over the result. */
-export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDeps): HTMLElement => {
+export const finale = ({ game, picture, record, losses, again, look, onReveal }: FinaleDeps): HTMLElement => {
   const table = standings(game);
   const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
   const most = table[0]?.score.total ?? 1;
@@ -51,13 +53,16 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
   const margin = (me?.score.total ?? 0) - (near ? scoreOf(game, near).total : 0);
   const beat = margin > 0;
   const rest = h("div", { class: "rest", style: "display:none" });
-  const box = h("section", { class: "sheet finale", label: "Final result" }, title, list, rest);
+  const land = h("figure", { class: "land" });
+  const hang = (): void => void picture.then((image) => land.replaceChildren(Object.assign(h("img", {}), { src: image, alt: "Your land on the first day and on the last" }), Object.assign(h("a", {}, "Save this picture"), { href: image, download: "my-planet.jpg" }))).catch(() => land.remove());
+  const box = h("section", { class: "sheet finale", label: "Final result" }, title, land, list, rest);
   const finish = (): void => {
     const runner = table[1];
     const joined = justOpened(readRecords().played);
     title.textContent = place === 1 && runner?.score.total === me?.score.total ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
+    hang();
     rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
       losses.length > 0 && h("p", { class: "bad" }, `On the last night: ${losses.slice(0, 2).join(" ")}`),

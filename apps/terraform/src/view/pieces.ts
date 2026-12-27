@@ -6,13 +6,15 @@ import { centreOf, clamp01, hash, HEX } from "./layout.js";
 import { createFinishes, createModel, type ModelId } from "./models.js";
 import type { TerrainView } from "./terrain.js";
 
-const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "city3", "levee", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower"];
+const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "city3", "levee", "pier", "path", "glade", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower"];
 const MAX_EACH = 90;
+const MAX_STONES = 700;
+const roomFor = (id: ModelId): number => (id === "path" ? MAX_STONES : MAX_EACH);
 const TREES = 34;
 const MAX_TREES = 216 * TREES;
 
 /** One thing standing on a hex. `bornAt` starts its construction or growth. */
-export type Standing = { readonly hex: number; readonly what: ModelId | "forest"; readonly color: string; readonly bornAt: number; readonly lush?: boolean; /** The most valuable buildings stand larger. */ readonly grand?: boolean };
+export type Standing = { readonly hex: number; readonly what: ModelId | "forest"; readonly color: string; readonly bornAt: number; readonly lush?: boolean; /** The most valuable buildings stand larger. */ readonly grand?: boolean; /** Which way it faces, for things that join two hexes. */ readonly turn?: number; /** Steps away from the middle of the hex. */ readonly shift?: readonly [number, number]; /** A clearing deep inside a wood. */ readonly open?: boolean };
 
 export type PiecesView = { /** Lamps and windows burn brighter in the dark; 0 is day. */ readonly night: (dark: number) => void; readonly set: (standing: readonly Standing[]) => void; readonly update: (nowMs: number, groundMoved: boolean) => void };
 
@@ -23,7 +25,7 @@ const settle = (t: number): number => { const u = clamp01(t); return u >= 1 ? 1 
 export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, environment: Texture): PiecesView => {
   const finishes = createFinishes(environment);
   const pools = new Map(MODEL_IDS.map((id) => [id, createModel(id).parts.map(({ finish, geometry }) => {
-    const mesh = new InstancedMesh(geometry, finishes[finish], MAX_EACH);
+    const mesh = new InstancedMesh(geometry, finishes[finish], roomFor(id));
     mesh.castShadow = finish !== "glass";
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -57,7 +59,7 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
   const layout = (nowMs: number): void => {
     for (const pool of pools.values()) for (const { mesh } of pool) mesh.count = 0;
     for (const mesh of species) mesh.count = 0;
-    for (const { hex, what, color, bornAt, lush, grand } of standing) {
+    for (const { hex, what, color, bornAt, lush, grand, turn, shift, open } of standing) {
       const age = nowMs - bornAt;
       if (age < 0) continue;
       const centre = centreOf(grid, hex);
@@ -65,6 +67,7 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
         for (let i = 0; i < TREES; i += 1) {
           // A sunflower spread fills the hex evenly without looking planted in rows.
           const r = Math.sqrt((i + 0.6) / TREES) * HEX * 0.8;
+          if (open && r < 0.62) continue;
           const a = i * 2.39996 + hash(hex) * 6;
           const x = centre.x + Math.cos(a) * r + (hash(hex * 40 + i, 1) - 0.5) * 0.18;
           const z = centre.z + Math.sin(a) * r + (hash(hex * 40 + i, 2) - 0.5) * 0.18;
@@ -82,10 +85,11 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
       }
       const raised = settle(age / BUILD_MS);
       if (raised <= 0) continue;
+      if (shift) { centre.x += shift[0]; centre.z += shift[1]; }
       const y = terrain.heightAt(centre.x, centre.z, hex);
-      matrix.compose(at.set(centre.x, y - 0.01, centre.z), spin.setFromAxisAngle(up, what === "camp" ? 0.5 : what === "levee" ? 0 : Math.floor(hash(hex, 9) * 6) * (Math.PI / 3)), size.set(0.9 + raised * 0.1, raised, 0.9 + raised * 0.1).multiplyScalar(what === "camp" || what === "levee" ? 1 : grand ? 1.5 : 1.12));
+      matrix.compose(at.set(centre.x, y - 0.01, centre.z), spin.setFromAxisAngle(up, turn ?? (what === "camp" ? 0.5 : what === "levee" ? 0 : Math.floor(hash(hex, 9) * 6) * (Math.PI / 3))), size.set(0.9 + raised * 0.1, raised, 0.9 + raised * 0.1).multiplyScalar(what === "camp" || what === "levee" ? 1 : grand ? 1.5 : 1.12));
       for (const { mesh, tinted } of pools.get(what) ?? []) {
-        if (mesh.count >= MAX_EACH) continue;
+        if (mesh.count >= roomFor(what)) continue;
         mesh.setMatrixAt(mesh.count, matrix);
         if (tinted) mesh.setColorAt(mesh.count, tint.set(color));
         mesh.count += 1;

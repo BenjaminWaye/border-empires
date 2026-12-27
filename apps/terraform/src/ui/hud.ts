@@ -1,7 +1,7 @@
 import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { CHARGES, firmOf, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
+import { CHARGES, firmOf, dawnPlace, likelyPlace, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { legacyChip } from "./visionPanels.js";
@@ -65,7 +65,7 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, held > 0 ? `+${held} in awards` : `${ordinal(dawnPlace(game, 0))} at dawn`))),
+    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, game.day < 3 || game.lastDay ? `${ordinal(dawnPlace(game, 0))} at dawn` : `about ${ordinal(likelyPlace(game, 0, ordered))}`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 

@@ -1,6 +1,6 @@
 // What may stand on a hex: ground, sea, growth and levees.
 import { RULES } from "./content.js";
-import { neighbours } from "./hex.js";
+import { distance, neighbours } from "./hex.js";
 import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
 import type { Cost, Game, House, Placement } from "./types.js";
 
@@ -30,6 +30,8 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
     return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
   }
   if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";
+  const first = game.houses[0]?.afc ?? -1;
+  if (game.kind.gentle && house.id > 0 && first >= 0 && game.day < RULES.elbowRoom.until && distance(game.grid, first, hex) <= RULES.elbowRoom.hexes) return "Too close to a new settlement";
   if (at.piece) return "Something already stands here";
   if (placement === "claim" && at.owner === house.id && (nightsLeft(game, hex) === 0 || nightsLeft(game, hex) === RULES.claimNights)) return "You already hold this hex";
   if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);

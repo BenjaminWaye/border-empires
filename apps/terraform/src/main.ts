@@ -13,13 +13,14 @@ import { keepAcrossReloads, load, save } from "./save.js";
 import { createSound } from "./sound.js";
 import { count, h, icon } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
+import { keepsake } from "./ui/keepsake.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { noteAwards } from "./rules/prizes.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
-import { linesOf, morningReport } from "./ui/report.js";
+import { ordinal, linesOf, morningReport } from "./ui/report.js";
 import { startScreen } from "./ui/start.js";
 import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
 import type { Marker } from "./view/markers.js";
@@ -299,7 +300,7 @@ const night = (): void => {
       const me = game.houses[0];
       const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
       const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place, game.kind);
-      report = finale({ game, record, losses: linesOf(game, [...rivals, ...events]).lines.filter(({ text, tone }) => tone === "bad" && !text.startsWith("You lost")).map(({ text }) => text), again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
+      report = finale({ game, record, picture: stage.picture(mine).then((after) => keepsake(firstDay, after, `${me?.name}, ${ordinal(place)} with ${me ? scoreOf(game, me).total : 0} points`, `Planet ${game.seed}, ${game.day} days`)), losses: linesOf(game, [...rivals, ...events]).lines.filter(({ text, tone }) => tone === "bad" && !text.startsWith("You lost")).map(({ text }) => text), again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
       lookAt(mine, 27);
       stage.drift(true);
     } else {
@@ -317,12 +318,14 @@ const night = (): void => {
 let report: HTMLElement | undefined;
 
 /** The planet as it was on the first day, then everything it has become. */
+let firstDay: string | undefined;
 const comeAlive = (): void => {
   const mine = game.houses[0]?.afc ?? 0;
   const today = climate;
   shown = newGame(game.seed, "builders", game.kind).hexes.map((hex) => ({ ...hex, bonus: undefined }));
   climate = { temperature: 0, oxygen: 0, oceans: 0 };
   message = "Day 1";
+  void stage.picture(mine).then((image) => { firstDay = image; });
   lookAt(mine, 40);
   drawWorld(true);
   drawUi();

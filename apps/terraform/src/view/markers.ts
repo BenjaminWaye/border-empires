@@ -50,6 +50,7 @@ const labelTexture = (text: string, color: string): { texture: CanvasTexture; ra
 
 export type Marker = { readonly hex: number; readonly icon: Icon; readonly lift?: number } | { readonly hex: number; readonly label: string; readonly color: string; readonly lift: number };
 export type MarkersView = {
+  readonly show: (on: boolean) => void;
   readonly set: (markers: readonly Marker[], heightOf: (hex: number) => number) => void;
   /** Words that rise from a hex and fade, such as "+4 coins". */
   readonly float: (hex: number, text: string, color: string, nowMs: number, y: number) => void;
@@ -79,6 +80,7 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
     return entry;
   };
   return {
+    show: (on) => { fixed.visible = on; rising.visible = on; },
     set: (markers, heightOf) => {
       fixed.clear();
       for (const marker of markers) {

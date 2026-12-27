@@ -4,7 +4,7 @@ import type { Look } from "../rules/content.js";
 
 // Colony architecture: white shells, dark footings, warm light and one band in the House's colour.
 export type Finish = "shell" | "dark" | "accent" | "glass" | "glow" | "leaf" | "panel";
-export type ModelId = Look | "camp" | "city0" | "city1" | "city2" | "city3" | "levee";
+export type ModelId = Look | "camp" | "city0" | "city1" | "city2" | "city3" | "levee" | "pier" | "path" | "glade";
 export type Model = { readonly parts: readonly { readonly finish: Finish; readonly geometry: BufferGeometry }[] };
 
 export const createFinishes = (environment: Texture): Record<Finish, Material> => {
@@ -56,6 +56,30 @@ const build = (id: ModelId): Bag => {
       add("shell", tube(0.025, 0.035, 0.75, 6), 0, 0.38, 0);
       add("accent", box(0.34, 0.19, 0.012), 0.18, 0.63, 0);
       add("glow", new SphereGeometry(0.035, 8, 6), 0, 0.78, 0);
+      break;
+    // Reaches out along +x from the edge of a seaside city.
+    case "pier":
+      add("shell", box(1.25, 0.05, 0.2), 1.55, 0.02, 0);
+      add("shell", box(0.2, 0.05, 0.7), 1.95, 0.02, 0);
+      for (const [x, z] of [[1.2, 0.08], [1.2, -0.08], [1.7, 0.08], [1.7, -0.08], [1.95, 0.32], [1.95, -0.32]] as const) add("dark", tube(0.03, 0.03, 1.1, 5), x, -0.5, z);
+      for (const z of [0.3, -0.3]) add("glow", new SphereGeometry(0.04, 8, 6), 1.95, 0.14, z);
+      for (const [x, z] of [[1.6, 0.42], [2.25, -0.12]] as const) {
+        add("shell", box(0.34, 0.09, 0.14), x, -0.42, z);
+        add("dark", tube(0.01, 0.01, 0.42, 4), x, -0.2, z);
+        add("accent", new ConeGeometry(0.15, 0.34, 3), x, -0.14, z);
+      }
+      break;
+    case "path":
+      add("shell", tube(0.1, 0.12, 0.05, 7), 0, 0.02, 0.07);
+      add("dark", tube(0.08, 0.09, 0.05, 6), 0.09, 0.015, -0.1);
+      add("dark", tube(0.01, 0.014, 0.24, 5), 0.02, 0.12, 0.2);
+      add("glow", new SphereGeometry(0.035, 7, 5), 0.02, 0.26, 0.2);
+      break;
+    case "glade":
+      add("panel", tube(0.36, 0.36, 0.02, 20), 0, 0.07, 0);
+      add("dark", tube(0.4, 0.44, 0.06, 20), 0, 0.025, 0);
+      for (let i = 0; i < 9; i += 1) add("dark", new IcosahedronGeometry(0.05 + (i % 3) * 0.015, 0), Math.cos(i * 0.7) * 0.42, 0.03, Math.sin(i * 0.7) * 0.42);
+      for (let i = 0; i < 16; i += 1) { const a = i * 2.4; const r = 0.5 + (i % 4) * 0.07; add("leaf", tube(0.006, 0.01, 0.12, 4), Math.cos(a) * r, 0.06, Math.sin(a) * r); add(i % 3 ? "accent" : "shell", new IcosahedronGeometry(0.036, 0), Math.cos(a) * r, 0.13, Math.sin(a) * r); }
       break;
     case "levee":
       for (let i = 0; i < 6; i += 1) {
