@@ -1,3 +1,4 @@
+import { settleWaystationManpowerOverflow } from "./runtime-manpower-ceiling.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import { devQueueBuildReservationContext, reservedSlotDemandForQueue } from "./runtime-dev-queue-build-reservation.js";
@@ -61,6 +62,21 @@ describe("estimateDevQueueBuildReservation (via devQueueBuildReservationContext)
     expect(player.manpower).toBe(100);
     refundManpowerReservation(PLAYER_ID, 50_000);
     expect(player.manpower).toBe(10_000);
+  });
+
+  it("gives a player above the cap everything back, even after the overflow allowance shrank while the order waited", () => {
+    const player = makePlayer({ manpower: 10_500, waystationManpowerOverflow: 500 });
+    const { applyManpowerReservation, refundManpowerReservation } = devQueueBuildReservationContext(makeContext(player, makeTile()));
+    const first = applyManpowerReservation(PLAYER_ID, 300);
+    const second = applyManpowerReservation(PLAYER_ID, 300);
+    expect([first, second]).toEqual([300, 200]);
+    settleWaystationManpowerOverflow(player, 10_000);
+    refundManpowerReservation(PLAYER_ID, 300, second);
+    settleWaystationManpowerOverflow(player, 10_000);
+    refundManpowerReservation(PLAYER_ID, 300, first);
+    expect(player.manpower).toBe(10_500);
+    settleWaystationManpowerOverflow(player, 10_000);
+    expect(player.waystationManpowerOverflow).toBe(500);
   });
 });
 

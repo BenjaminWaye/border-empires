@@ -87,7 +87,8 @@ const place = (focus: DoneSuggestion["focus"]): string => (focus ? `(${focus.x},
 
 export const doneFace = (row: DoneSuggestion): DoneFace => {
   switch (row.kind) {
-    case "attack": return { icon: "attack", word: "Defend", sub: place(row.focus) };
+    // Nothing can be ordered on a tile under attack: "Defend" promised an action that isn't there (fast playtest 2026-12-27).
+    case "attack": return { icon: "attack", word: "Attacked", sub: place(row.focus) };
     case "flag": return { icon: "flag", word: "Flag", sub: place(row.focus) };
     case "food": return { icon: "food", word: "Food", sub: row.sub };
     case "garrison": return { icon: "garrison", word: "Garrison", sub: row.title.replace(/^Garrison (?:a plot|(\d+) plots) by /, (_, n?: string) => (n ? `${n} by ` : "by ")) };

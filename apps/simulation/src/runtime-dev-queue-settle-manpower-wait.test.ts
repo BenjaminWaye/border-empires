@@ -35,7 +35,7 @@ const makeContext = (startManpower: number, opts: { online?: boolean; hasSlot?: 
       manpower < SETTLE_COST
         ? { ok: false, code: "INSUFFICIENT_MANPOWER", message: "need 10 manpower to garrison" }
         : { ok: true, manpowerCost: SETTLE_COST, slotRequirements: [] },
-    applyManpowerReservation: (_playerId, amount) => { manpower -= amount; },
+    applyManpowerReservation: (_playerId, amount) => { manpower -= amount; return 0; },
     // Clamped like the real creditManpower, so a test can tell the two refunds apart.
     refundManpowerReservation: (_playerId, amount) => { manpower = Math.min(MANPOWER_CAP, manpower + amount); },
     releaseManpowerReservationForCharge: (_playerId, amount) => { manpower += amount; }
@@ -65,6 +65,14 @@ describe("queued garrisons waiting for manpower", () => {
     expect(summary.devQueue[0]).toEqual(expect.objectContaining({ tileKey: "1,1", reservedManpower: SETTLE_COST }));
     expect(summary.devQueue[0]?.awaitingManpower).toBeUndefined();
     expect(summary.devQueue[1]).toEqual(expect.objectContaining({ tileKey: "2,2", awaitingManpower: true }));
+  });
+
+  // Review of #3408: without it, cancelling the garrison cut a player above their cap back to it.
+  it("remembers how much of the hold came from above the cap", () => {
+    const { context, summary } = makeContext(100);
+    summary.devQueue = [settleEntry("1,1", { awaitingManpower: true })];
+    reserveAwaitingSettleManpower({ ...context, applyManpowerReservation: () => 7 }, "p1");
+    expect(summary.devQueue[0]).toMatchObject({ reservedManpower: SETTLE_COST, reservedOverflow: 7 });
   });
 
   it("leaves continuation garrisons (no awaiting flag) unreserved", () => {

@@ -74,7 +74,7 @@ function makeContext(overrides: { manpower: number; hasSlot?: boolean }) {
       }
       return { ok: true, manpowerCost: SETTLE_TEST_MANPOWER_COST, slotRequirements: [] };
     },
-    applyManpowerReservation: (_playerId, amount) => { manpower = Math.max(0, manpower - amount); },
+    applyManpowerReservation: (_playerId, amount) => { manpower = Math.max(0, manpower - amount); return 0; },
     refundManpowerReservation: (_playerId, amount) => { manpower = Math.min(manpowerCap, manpower + amount); },
     releaseManpowerReservationForCharge: (_playerId, amount) => { manpower += amount; }
   };

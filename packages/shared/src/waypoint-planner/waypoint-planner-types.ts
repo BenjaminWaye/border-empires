@@ -77,6 +77,9 @@ export type WaypointPlannerTile = {
   fogged?: boolean | undefined;
   frontierDecayAt?: number | undefined;
   frontierDecayKind?: string | undefined;
+  /** A relic or an AFC here: its nine tiles are claimed as one. */
+  naturalWonder?: unknown;
+  afc?: unknown;
   fort?: { attackCommitmentMult?: number | undefined; status?: string | undefined; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null | undefined;
 };
 

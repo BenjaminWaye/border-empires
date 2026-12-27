@@ -289,7 +289,7 @@ func food() -> Dictionary:
 		steps.append({"title": "%s outside reach" % FOOD_TITLE[kind], "sub": "%s · %d tile%s out · needs a Relay Beacon" % [_yield(kind, hyperfeed), tiles, "" if tiles == 1 else "s"], "index": at})
 	if not found.has("garrison") and not found.has("expand") and not found.has("outside") and found.has("afc"):
 		steps.append({"title": "Scout for food", "sub": "No grain or fish nearby · drone from AFC", "index": found["afc"]})
-	var plots := HudScreenTownFoodPlots.step(session, hyperfeed)  # "Build N Farm Plots (k plots free)"
+	var plots := HudScreenTownFoodPlots.step(session, hyperfeed, short)  # "Build N Farm Plots (k plots free)"
 	if not plots.is_empty():
 		steps.append(plots)
 	var fix := {}

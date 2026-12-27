@@ -117,7 +117,7 @@ static func _face(check: Callable) -> void:
 	var said := func(row: Dictionary) -> String:
 		var face := HudDoneData.face(row, 100)
 		return "%s|%s" % [face["word"], face["sub"]]
-	check.call(said.call({"kind": "attack", "title": "You are under attack", "sub": "Konrad at (3, 4)", "focus": 403}) == "Defend|(3, 4)", "orb button: defend")
+	check.call(said.call({"kind": "attack", "title": "You are under attack", "sub": "Konrad at (3, 4)", "focus": 403}) == "Attacked|(3, 4)", "orb button: defend")
 	check.call(said.call({"kind": "garrison", "title": "Garrison 6 plots by Bromhall", "sub": ""}) == "Garrison|6 by Bromhall", "orb button: garrison plots")
 	check.call(said.call({"kind": "garrison", "title": "Garrison a plot by Bromhall", "sub": ""}) == "Garrison|by Bromhall", "orb button: garrison one plot")
 	check.call(said.call({"kind": "build", "title": "Build at Bromhall", "sub": ""}) == "Build|at Bromhall", "orb button: build")

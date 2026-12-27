@@ -36,8 +36,8 @@ export const reserveAwaitingSettleManpower = (
     if (!entry.awaitingManpower) continue;
     const reservation = context.estimateSettleReservation(playerId);
     if (!reservation.ok) break;
-    context.applyManpowerReservation(playerId, reservation.manpowerCost);
-    const next: ServerDevQueueEntry = { ...entry, reservedManpower: reservation.manpowerCost };
+    const reservedOverflow = context.applyManpowerReservation(playerId, reservation.manpowerCost);
+    const next: ServerDevQueueEntry = { ...entry, reservedManpower: reservation.manpowerCost, ...(reservedOverflow ? { reservedOverflow } : {}) };
     delete next.awaitingManpower;
     queue[index] = next;
     reserved += 1;
