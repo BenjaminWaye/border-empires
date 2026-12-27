@@ -73,9 +73,12 @@ defines what these systems mean in the fiction; follow the
 - The HUD shows manpower as a gauge (spendable now, manpower staged in muster
   flags, countdown to the next refill; ember below an ordinary attack, green at
   the cap; below 1440px wide the gauge is a strip along the chip's bottom edge) and the Development chip as one gear per slot (busy slots spin).
-- Muster flags refill from the pool at `MUSTER_BASE_RATE_PER_MIN` (180/min,
-  split evenly across the player's flags) until full or the pool is empty;
-  there is no per-flag pause or auto-refill switch, only clearing the flag. The
+- Muster flags refill from the pool at `musterFillRatePerMin`: 180/min,
+  or a twentieth of the reserve (the larger of the manpower cap and the pool,
+  in whole thousands) once that is more, so any House can stage all it has in
+  about one visit (2026-12-27). It is split evenly across the flags still
+  filling, until each is full or the pool is empty; a flag that stopped or
+  awaits orders draws nothing. The
   HUD v2 orb shows "−N/min → flags" while any flag refills and an amber rim arc
   for manpower held in flags; the Manpower panel lists each flag's draw over the
   last 10 minutes (seen by this client, `client-muster-draw-log/`) and its fill

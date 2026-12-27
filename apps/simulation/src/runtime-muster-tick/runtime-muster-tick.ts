@@ -1,7 +1,7 @@
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
 import type { FrontierCommandResult } from "../runtime-frontier-command.js";
-import { MUSTER_BASE_RATE_PER_MIN, MUSTER_STALE_MS, musterFlagCap, musterStageLimit } from "@border-empires/shared";
+import { MUSTER_STALE_MS, musterFillRatePerMin, musterFlagCap, musterStageLimit } from "@border-empires/shared";
 import { noteAwayFlagDraw } from "../welcome-back/welcome-back-ledger.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "../runtime-types.js";
 import type { MusterAdvanceCooldowns } from "./muster-auto-fire-shared.js";
@@ -241,6 +241,7 @@ export const tickMuster = (input: MusterTickInput): void => {
     if (activeMusterCount === 0) continue;
 
     const musterPoolFloor = musterPoolFloorFor(player);
+    const fillRatePerMin = musterFillRatePerMin(input.playerManpowerCap(player), player.manpower);
     const batchCommandId = `muster-tick:${playerId}:${input.nowMs}`;
     const batchDeltas: ReturnType<MusterTickInput["tileDeltaFromState"]>[] = [];
     // Other players see flags too (SET_MUSTER broadcasts them), so a cleared
@@ -285,7 +286,7 @@ export const tickMuster = (input: MusterTickInput): void => {
       // A stopped / awaiting-orders flag doesn't refill until it gets new orders (muster-fill-pause.ts).
       const fillPaused = isMusterFillPaused(tile.muster, player);
       if (fillPaused) incrementMusterFillPaused();
-      const rawRatePerMin = fillPaused ? 0 : (MUSTER_BASE_RATE_PER_MIN / Math.max(1, fillingMusterCount)) * depotMult * wonderMusterRateMult;
+      const rawRatePerMin = fillPaused ? 0 : (fillRatePerMin / Math.max(1, fillingMusterCount)) * depotMult * wonderMusterRateMult;
       // AI flags may only draw pool manpower above the build floor (see
       // ai-build-manpower-floor.ts); ratePerMin above stays the nominal rate so
       // the client's interpolation is unaffected.
