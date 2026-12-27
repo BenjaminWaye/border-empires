@@ -131,7 +131,7 @@ describe("rivalry", () => {
     expect(check(game, 0, { type: "redraw" }).ok).toBe(true);
   });
 
-  it("has fair rivals sabotage only a House that is running away with it", () => {
+  it("has fair rivals sabotage only a House that is running away with it, or the player who struck them first", () => {
     let seen = 0;
     for (const setup of [{}, { ruthless: true }]) {
       const game = start(setup);
@@ -141,6 +141,8 @@ describe("rivalry", () => {
         for (const event of playRivals(game)) {
           if (event.type !== "struck" || event.project !== "sabotage") continue;
           seen += 1;
+          const wronged = game.houses[event.house]?.wronged;
+          if (event.target === 0 && wronged !== undefined && game.day - wronged <= RULES.grudgeDays) continue;
           if (!game.kind.ruthless) { expect(runaway).toBe(true); expect(event.target).toBe(first?.id); }
         }
         endDay(game);
