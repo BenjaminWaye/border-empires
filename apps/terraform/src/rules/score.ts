@@ -78,7 +78,7 @@ export const CHARGES: readonly { readonly id: keyof Today; readonly text: string
   { id: "claims", text: "Take 2 new hexes", target: 2, from: 1 },
   { id: "forests", text: "Plant 2 forests", target: 2, from: 2 },
   { id: "steps", text: "Order 2 steps of heat or water", target: 2, from: 2 },
-  { id: "projects", text: "Play 2 projects (saving one doesn't count)", target: 2, from: 1 },
+  { id: "projects", text: "Play 2 projects", target: 2, from: 1 },
   { id: "cities", text: "Found a city", target: 1, from: 2 },
   { id: "reefs", text: "Grow a reef", target: 1, from: 3 },
   { id: "grown", text: "Upgrade a forest or city", target: 1, from: 6 }
