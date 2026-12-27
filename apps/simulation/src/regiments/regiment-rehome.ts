@@ -1,6 +1,7 @@
 // A home the House took down itself (owner 2026-12-27): a fort removed, or an AFC gone, while its tile is still the
 // House's. Its regiments walk to the House's nearest town with room instead of being lost with it. A home that
-// fell (its tile taken) still loses them (regiments-runtime.ts tickPlayer).
+// fell (its tile taken) loses the ones in it, waiting or training; one that was away, on a flag or marching, walks to a
+// town with room too (owner 2026-12-27; regiments-runtime.ts tickPlayer).
 import type { DomainTileState } from "@border-empires/game-domain";
 import { homedRegimentCount, regimentHomeAt, regimentMarchMs, type FlagRegiment, type RegimentState } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -40,12 +41,12 @@ export const nearestHomeWithRoom = (input: Omit<RegimentRehomeInput, "now">, x: 
 };
 
 /**
- * Moves a regiment whose home is gone to the nearest town with room; false when it is lost instead (its home tile
- * is no longer the House's, or no town has room). It sets off from where it is: its old home, or the end of its march.
+ * Moves a regiment whose home is gone to the nearest town with room; false when it is lost instead (it was in
+ * a home that fell, or no town has room). It sets off from where it is: its old home, or the end of its march.
  * A regiment still training finishes on time and waits in the new town.
  */
 export const rehomeRegiment = (regiment: RegimentState, input: RegimentRehomeInput): boolean => {
-  if (input.tiles.get(simulationTileKey(regiment.homeX, regiment.homeY))?.ownerId !== input.playerId) return false;
+  if (regiment.status !== "MARCHING" && input.tiles.get(simulationTileKey(regiment.homeX, regiment.homeY))?.ownerId !== input.playerId) return false;
   const fromX = regiment.status === "MARCHING" ? regiment.targetX ?? regiment.homeX : regiment.homeX;
   const fromY = regiment.status === "MARCHING" ? regiment.targetY ?? regiment.homeY : regiment.homeY;
   const town = nearestHomeWithRoom(input, fromX, fromY);

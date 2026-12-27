@@ -69,8 +69,10 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   flags keep their cap.
 - **Loss.** A regiment waiting or training in a town or AFC you no longer hold is
   lost. One already marching still arrives. If its flag is gone when it
-  arrives, it goes back to its town (at once), or is lost with it. A flag's
-  tile panel warns when a regiment on it has lost its home ("Home lost").
+  arrives, it goes back to its town (at once). A regiment that was away, on a
+  flag or marching, when its home fell walks on to the House's nearest town
+  with room, and is lost only when none has any (owner 2026-12-27;
+  `regiment-rehome.ts`). The flag's tile panel says so ("Home lost").
 
 **Battles between regiments** (owner 2026-12-23, option C; shared
 `regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).
@@ -78,7 +80,14 @@ An attack on garrisoned land within 3 tiles of one of the defender's towns or
 AFCs is a battle instead of one roll. The defenders are:
 - the home's free **militia**, 0.6× the tile's attack floor, raised fresh for
   each battle;
-- every regiment waiting at a home within 3 tiles, nearest first.
+- every regiment waiting at a home within 3 tiles, nearest first;
+- every regiment on one of the defender's flags within 3 tiles (owner
+  2026-12-27). A flag defends the land around it with no home in range, and
+  the frontier tile it stands on: an attack there is a battle too, on bare
+  ground (no garrison, town or fort bonus), instead of a sure capture for 10
+  manpower (`isFlagHeldFrontierTile`). Attackers need the same 2:1 for it.
+  Other frontier tiles near the flag still fall as before. A flag on an
+  ally's land guards its owner's land nearby, not the ally's tile.
 
 Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
@@ -120,8 +129,12 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **AI** (2026-12-26). An AI House trains a regiment at its town or AFC
   nearest a hostile border, one at a time, from manpower above its build floor
   and unmet war reserve (`ai-regiment-train-planner.ts`; counter
-  `sim_ai_regiment_train_total`). Its regiments defend; it does not call them
-  to flags yet.
+  `sim_ai_regiment_train_total`). Owner 2026-12-27: it also sends regiments to
+  its flags. A flag short of manpower for its target gets one at a time from
+  the nearest home, which always keeps one back; only regiments at full
+  strength go (`ai-regiment-send-planner.ts`; counter
+  `sim_ai_regiment_send_total`). Losses are shared between the regiments and
+  the flag's pool manpower (`flagRegimentsAfterSpend`).
 - **AI attacks on guarded land** (2026-12-27 playtest: an AI House threw 60
   manpower at land one regiment guarded, at 0% odds, over and over). An AI
   House now weighs the battle itself (`ai-attack-odds-runtime.ts`) and, where a
@@ -136,9 +149,10 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   tiles; so does the report of a battle the militia lost alone. A flag of
   regiments on frontier land warns that one attack destroys them, on the tile
   and as a red map alert (`client-regiments-guard.ts`). A fort's tiers say how
-  many regiments they hold.
+  many regiments they hold. (The "one attack destroys them" warning is gone
+  since flags defend themselves.)
 - **Not covered yet:**
-  - AI regiments are never called to flags; AI flags still fill from the pool.
+  - AI flags still fill from the pool as well as from regiments.
   - Barbarians fight as today.
 
 **Trying it locally.** `pnpm dev:regiments-test` boots a fresh local world
@@ -391,7 +405,9 @@ whether the FOOD share should rise with count.
   room (starting rule, owner question 4).
 - **Flag captured:** attached regiments are handled like the flag's staged
   manpower today: the captor is credited under the existing rule and the
-  regiments are destroyed.
+  regiments are destroyed. Built 2026-12-27 (the owner left the choice to us):
+  the captor gains only the manpower that was in no regiment, so losing an
+  army doesn't also pay for the enemy's next one.
 - **Column caught:** columns don't fight on the march. A column only moves
   through land its House can route through, and stops if cut off (§5.3).
 

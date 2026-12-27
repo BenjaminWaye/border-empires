@@ -37,6 +37,18 @@ describe("applyMusterFlagCapture", () => {
     expect(JSON.parse(payloads[0]!)).toMatchObject({ type: "MUSTER_LOST", amount: 200, regiments: 2 });
   });
 
+  // 2026-12-27, left to us by the owner: destroyed regiments are gone, they don't fill the captor's pool.
+  it("gives the captor only the manpower that was in no regiment, and says how many regiments fell", () => {
+    const captor = player("p1", 0);
+    const { context } = harness([captor, player("p2", 0)]);
+    const payloads: string[] = [];
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
+    const result = applyMusterFlagCapture({ ...context, emitEvent: (event) => { payloads.push(event.payloadJson); } }, { commandId: "c", captorId: "p1", x: 1, y: 2, muster: { ...flag("p2", 230), regiments } });
+    expect(result?.gained).toBe(30);
+    expect(captor.manpower).toBe(30);
+    expect(JSON.parse(payloads[0]!)).toMatchObject({ type: "MUSTER_CAPTURED", amount: 30, gained: 30, regiments: 2 });
+  });
+
   it("credits an AI captor but sends AI empires no message or Chronicle entry", () => {
     const captor = player("ai-1", 0, true);
     const owner = player("ai-2", 0, true);

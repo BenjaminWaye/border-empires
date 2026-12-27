@@ -6,6 +6,7 @@ import {
   commitOddsMultiplier,
   defendingFortVariant,
   isCommitOddsEligibleTarget,
+  isFlagHeldFrontierTile,
   shieldDefenseMultiplier,
   terrainCombatModifiers,
   type FrontierCombatModifiers,
@@ -132,7 +133,8 @@ export const attackCombatFor = (
         fortPerimeterVariant: targetFortPerimeterVariantFor(ctx, previousTarget, defenderOwnerId),
         townBesieged: targetTownBesiegedFor(ctx, previousTarget, defenderOwnerId),
         breachShockUntil: previousTarget.breachShockUntil,
-        captureHoldUntil: previousTarget.captureHoldUntil
+        captureHoldUntil: previousTarget.captureHoldUntil,
+        heldByFlag: isFlagHeldFrontierTile(previousTarget)
       }
     : { terrain: "LAND" };
   // docs/replenishment-update-plan.md D6, revised: the odds ratio is scaled by

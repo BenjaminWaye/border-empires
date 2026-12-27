@@ -9,8 +9,8 @@
 //     stays a regiment there (MusterState.regiments, shared regiments/flag-regiments.ts) so its strength shows.
 //     SEND_REGIMENT naming a regiment already on that flag sends it home instead (flag-regiments-home.ts).
 // Regiments live on the player (DomainPlayer.regiments) and are snapshotted with
-// it like houseCharges. A regiment whose town or AFC has been lost is lost with it,
-// unless it is already marching. Bounded per House by REGIMENT_PLAYER_MAX.
+// it like houseCharges. A regiment waiting or training in a town or AFC that is lost
+// falls with it; one that was away walks to the nearest town with room (regiment-rehome.ts). Bounded per House by REGIMENT_PLAYER_MAX.
 // The runtime drives `tick` from the 1s side ticker; it is a no-op while
 // REGIMENTS_ENABLED was off when the runtime was built, and the House is never sent a REGIMENTS push then.
 import type { DomainPlayer, DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
@@ -325,8 +325,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         }
         changed = true;
         if (reinforceFlag(player, regiment)) continue;
-        // The flag was taken down or lost on the way: the regiment goes back to its town or AFC, or is lost with it
-        // (or walks on to a town with room, when the House took its home down itself: regiment-rehome.ts).
+        // The flag was taken down or lost on the way: the regiment goes back to its town or AFC, or, with
+        // that home gone, walks on to the nearest town with room; it is lost only when there is none (regiment-rehome.ts).
         if (homeHeld) {
           stationAtHome(regiment);
           kept.push(regiment);

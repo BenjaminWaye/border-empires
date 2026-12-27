@@ -16,6 +16,7 @@ export const mergePreplanDiagnostic = (
     ...(typeof preplan.preplanTechChoiceAffordable === "boolean" ? { preplanTechChoiceAffordable: preplan.preplanTechChoiceAffordable } : {}),
     ...(typeof preplan.preplanDomainChoiceAffordable === "boolean" ? { preplanDomainChoiceAffordable: preplan.preplanDomainChoiceAffordable } : {}),
     ...(preplan.preplanProgressState ? { preplanProgressState: preplan.preplanProgressState } : {}),
-    ...(preplan.regimentTrain ? { regimentTrain: preplan.regimentTrain } : {})
+    ...(preplan.regimentTrain ? { regimentTrain: preplan.regimentTrain } : {}),
+    ...(preplan.regimentSend ? { regimentSend: preplan.regimentSend } : {})
   };
 };

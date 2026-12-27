@@ -12,11 +12,12 @@ import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 const owners = new Map<string, string>([["12,10", "ai-2"], ["13,10", "ai-2"]]);
 const defence = (overrides: Partial<PlannerRegimentDefence> = {}): PlannerRegimentDefence => ({
   homes: [
-    { x: 40, y: 40, capacity: 2, count: 0 },
-    { x: 10, y: 10, capacity: 2, count: 0 }
+    { x: 40, y: 40, capacity: 2, count: 0, waiting: 0, ready: [] },
+    { x: 10, y: 10, capacity: 2, count: 0, waiting: 0, ready: [] }
   ],
   total: 0,
   training: 0,
+  flagsWaiting: [],
   ...overrides
 });
 const input = (overrides: Partial<AiRegimentTrainInput> = {}): AiRegimentTrainInput => ({
@@ -58,7 +59,7 @@ describe("chooseAiRegimentTrain", () => {
   });
 
   it("skips a full border home for the next one with room near a hostile", () => {
-    const homes = [{ x: 10, y: 10, capacity: 1, count: 1 }, { x: 14, y: 12, capacity: 2, count: 0 }, { x: 40, y: 40, capacity: 2, count: 0 }];
+    const homes = [{ x: 10, y: 10, capacity: 1, count: 1 }, { x: 14, y: 12, capacity: 2, count: 0, waiting: 0, ready: [] }, { x: 40, y: 40, capacity: 2, count: 0, waiting: 0, ready: [] }];
     expect(chooseAiRegimentTrain(input({ defence: defence({ homes, total: 1 }) }))).toEqual({ outcome: "trained", target: { x: 14, y: 12 } });
   });
 

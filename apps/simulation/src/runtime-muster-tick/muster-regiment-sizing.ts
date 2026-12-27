@@ -8,7 +8,7 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_ATTACK_COST, REGIMENT_MILITIA_SHARE, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
-import { regimentBattleDefenders } from "../regiments/regiment-battle-attack.js";
+import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
@@ -31,7 +31,8 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   const defender = target.ownerId ? input.players.get(target.ownerId) : undefined;
   // Land that isn't garrisoned (a frontier tile, barbarian land) keeps its own cost (owner 2026-12-23: "keep it at
   // 15 for the frontier"): a regiment there would spend 100 on a 15 tile, since only a battle sends survivors home.
-  if (target.ownershipState !== "SETTLED") return { regiments: floorRegiments, manpower: floor, floorRegiments, defenders: undefined, inRegiments: false };
+  // A frontier tile a flag of regiments stands on is a battle, so it is sized as one.
+  if (!regimentBattleGround(target)) return { regiments: floorRegiments, manpower: floor, floorRegiments, defenders: undefined, inRegiments: false };
   const open = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return open;

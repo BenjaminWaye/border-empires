@@ -116,6 +116,41 @@ describe("attacks near a town are battles between regiments", () => {
     expect(resolution?.regimentOpenLandLoss).toBe(60);
   });
 
+  // Owner 2026-12-27: regiments on a flag defend its tile and the land around it.
+  describe("regiments on the defender's flag", () => {
+    const flag = (sizes: number[]) => ({ muster: { ownerId: DEFENDER, amount: sizes.reduce((a, b) => a + b, 0), mode: "HOLD", setAt: 0, updatedAt: 0, regiments: sizes.map((size, i) => ({ id: `f${i}`, homeX: 40, homeY: 40, size })) } }) as Partial<DomainTileState>;
+
+    it("defend garrisoned land within 3 tiles of it, and none farther away", () => {
+      const near = world(false);
+      near.set("8,5", land(8, 5, flag([100, 60])));
+      expect(attack(context(near, defenderWith(undefined)), 300)?.regimentBattle?.regimentIds).toEqual(["f0", "f1"]);
+      const far = world(false);
+      far.set("9,5", land(9, 5, flag([100])));
+      expect(attack(context(far, defenderWith(undefined)), 300)?.regimentBattle).toBeUndefined();
+    });
+
+    it("turn an attack on their own frontier tile into a battle instead of a sure capture", () => {
+      const tiles = world(false);
+      tiles.set("5,5", land(5, 5, { ownershipState: "FRONTIER", ...flag([100, 100]) }));
+      const cheap = attack(context(tiles, defenderWith(undefined)), 10);
+      expect(cheap?.regimentBattle).toMatchObject({ regimentIds: ["f0", "f1"], attackerWon: false });
+      expect(cheap?.defendedFrontier).toBe(true);
+      // Bare ground, no garrison bonus: an even edge, so numbers decide.
+      expect(cheap?.regimentBattle?.why.edge).toBeCloseTo(1, 1);
+      expect(attack(context(tiles, defenderWith(undefined)), 600)?.regimentBattle?.why.winChance).toBeGreaterThan(0.5);
+      expect(targetRegimentDefendersFor({ tiles }, defenderWith(undefined), tiles.get("5,5"), { x: 5, y: 5 })).toEqual({ targetRegimentDefenders: [100, 100] });
+    });
+
+    it("leave a frontier tile with no flag on it a sure capture, even close by", () => {
+      const tiles = world(false);
+      tiles.set("5,5", land(5, 5, { ownershipState: "FRONTIER" }));
+      tiles.set("6,5", land(6, 5, flag([100])));
+      const resolution = attack(context(tiles, defenderWith(undefined)), 10);
+      expect(resolution?.regimentBattle).toBeUndefined();
+      expect(resolution?.result.attackerWon).toBe(true);
+    });
+  });
+
   it("fights no battle while regiments are off, or against barbarians", () => {
     const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, base: 60, preview: () => ({ atkEff: 1, defEff: 1 }) as never, targetHasActiveFort: false };
     expect(regimentBattleForAttack({ ...base, attackerId: ATTACKER, target: world(true).get("5,5"), enabled: false })).toBeUndefined();

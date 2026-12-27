@@ -1,6 +1,6 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import { MILITIA_UNIT_ID, regimentsEnabled } from "@border-empires/shared";
-import { regimentBattleDefenders } from "../regiments/regiment-battle-attack.js";
+import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import { activeRelicTiles, fieldGeneratorForTarget, type RelicReadContext } from "../runtime-relics.js";
 import { fortWardIsReady } from "./afc-battle-effects.js";
 import { targetTownBesiegedFor } from "../runtime-combat-target-fort/runtime-combat-target-fort.js";
@@ -43,7 +43,7 @@ export const targetRegimentDefendersFor = (
   tile: DomainTileState | undefined,
   target: { x: number; y: number } | undefined
 ): { targetRegimentDefenders?: number[] } => {
-  if (!regimentsEnabled() || !target || !context.tiles || tile?.ownershipState !== "SETTLED" || tile.ownerId !== player.id || player.id.startsWith("barbarian")) return {};
+  if (!regimentsEnabled() || !target || !context.tiles || !tile || !regimentBattleGround(tile) || tile.ownerId !== player.id || player.id.startsWith("barbarian")) return {};
   const units = regimentBattleDefenders(context.tiles, player, target.x, target.y, 0);
   return units ? { targetRegimentDefenders: units.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.strength) } : {};
 };

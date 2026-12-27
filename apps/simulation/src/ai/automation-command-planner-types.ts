@@ -1,5 +1,6 @@
 import type { AiTacticalTileFields } from "./ai-tactical-tile.js";
 import type { HostileNeighbour } from "./ai-defence-threat.js";
+import type { AiRegimentSendOutcome } from "./ai-regiment-send-planner.js";
 import type { AiRegimentTrainOutcome } from "./ai-regiment-train-planner.js";
 import type { AiTacticalView } from "./ai-tactical-view.js";
 /**
@@ -62,6 +63,7 @@ export const AUTOMATION_PREPLAN_REASONS = [
   "choose_tech",
   "choose_domain",
   "train_regiment",
+  "send_regiment",
   "defer_no_reachable_progression",
   "defer_unaffordable_progression",
   "defer_to_main_planner"
@@ -313,6 +315,8 @@ export type AutomationPlannerDiagnostic = {
   poorOddsTargetCount?: number;
   /** The preplan's regiment decision (ai-regiment-train-planner.ts); feeds sim_ai_regiment_train_total. */
   regimentTrain?: AiRegimentTrainOutcome;
+  /** The preplan's send decision (ai-regiment-send-planner.ts); feeds sim_ai_regiment_send_total. */
+  regimentSend?: AiRegimentSendOutcome;
   /** A Weapons Factory was affordable but no town had an open support tile; feeds sim_ai_arms_build_no_site_total. */
   armsBuildNoSite?: boolean;
   /** Debug-only: "x,y:STRUCTURE_TYPE" of the Weapons Factory chooseArmsBuild picked. */

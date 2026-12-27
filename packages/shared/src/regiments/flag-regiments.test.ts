@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitFlagRegiments, flagRegimentsAfterLoss, flagRegimentsStrength, flagRegimentsTotal, sentRegimentCount, type FlagRegiment } from "./flag-regiments.js";
+import { fitFlagRegiments, flagRegimentsAfterLoss, flagRegimentsAfterSpend, flagRegimentsStrength, flagRegimentsTotal, sentRegimentCount, type FlagRegiment } from "./flag-regiments.js";
 
 const regiment = (id: string, size = 100): FlagRegiment => ({ id, homeX: 0, homeY: 0, size });
 
@@ -20,6 +20,16 @@ describe("a flag's regiments", () => {
     const trimmed = fitFlagRegiments([regiment("a"), regiment("b")], 130);
     expect(trimmed.map((r) => r.size)).toEqual([100, 30]);
     expect(flagRegimentsTotal(fitFlagRegiments([regiment("a")], 0))).toBe(0);
+  });
+
+  // Owner 2026-12-27: AI Houses send regiments to flags that also hold manpower from the pool.
+  it("share a loss with the flag's other manpower, which is sent first", () => {
+    // 300 loose + 1 regiment, all 400 sent, 200 lost: half of each.
+    expect(flagRegimentsAfterSpend([regiment("a")], 400, 200, 400).map((r) => r.size)).toEqual([50]);
+    // A 10 manpower frontier tile is paid from the loose manpower.
+    expect(flagRegimentsAfterSpend([regiment("a")], 150, 10, 10).map((r) => r.size)).toEqual([100]);
+    // A flag of regiments alone pays as before.
+    expect(flagRegimentsAfterSpend([regiment("a"), regiment("b")], 200, 48, 200).map((r) => r.size)).toEqual([76, 76]);
   });
 
   // Review 2026-12-25: an 85-strength regiment could never cover a "1 regiment" need sized as 100.

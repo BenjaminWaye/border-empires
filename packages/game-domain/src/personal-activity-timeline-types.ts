@@ -234,6 +234,8 @@ export type PersonalActivityMusterCard = {
   amount: number;
   /** MUSTER_CAPTURED: what the captor actually gained (less than amount at their manpower ceiling). */
   gained?: number;
+  /** MUSTER_CAPTURED: standing regiments destroyed with the flag. */
+  regiments?: number;
   // Whom it was taken from on MUSTER_CAPTURED, who took it on MUSTER_LOST.
   counterpartyPlayerId?: string;
 };
