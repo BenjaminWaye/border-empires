@@ -7,37 +7,33 @@ import {
   REGIMENT_BATTLE_BASE_FRONTAGE,
   REGIMENT_EFFORT_RATIOS,
   REGIMENT_SIZE,
-  garrisonStrength,
+  garrisonUnit,
   regimentBattleWinChance,
   regimentsForFloor,
   type RegimentBattleUnit
 } from "@border-empires/shared";
 
 export type RegimentBattlePreview = {
-  /** Defending units, the militia included: the flag sends ratio x this many regiments. */
+  /** Defending units, the militia included: the flag sends ratio x this many regiments, or the tile's attack cost in regiments if more. */
   units: number;
   /** The attacker's chance to win at each ratio, for regiments at full strength. */
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
 };
 
-/** Enough samples for a steady percentage; the battle is at most 10 cheap rounds. */
-const SAMPLES = 400;
-
 export const regimentBattlePreview = (input: {
   /** The defender's regiments in range (AfcCombatFacts.targetRegimentDefenders); undefined: no battle. */
   defenders: readonly number[] | undefined;
-  /** The tile's attack floor (the preview's requiredMuster), which a fort's garrison grows with. */
+  /** The tile's attack floor (the preview's requiredMuster): a flag never sends fewer regiments than cover it (sim muster-regiment-sizing.ts). */
   floor: number;
   /** Garrisoned land; false for frontier a flag of regiments holds. */
   garrisoned: boolean;
   targetHasActiveFort: boolean;
   atkEff: number;
   defEff: number;
-  random?: () => number;
 }): RegimentBattlePreview | undefined => {
   if (!input.defenders) return undefined;
   const defenders: RegimentBattleUnit[] = [
-    { id: "militia", strength: garrisonStrength(input.floor, input.garrisoned) },
+    garrisonUnit(input.garrisoned),
     ...input.defenders.map((strength, i) => ({ id: `r${i}`, strength }))
   ];
   const units = defenders.length;
@@ -46,9 +42,8 @@ export const regimentBattlePreview = (input: {
   return {
     units,
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
-      // At least the tile's own floor, as the sim sizes it (muster-regiment-sizing.ts regimentTileNeed).
       const regiments = Math.max(regimentsForFloor(input.floor), ratio * units);
-      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge }, SAMPLES, input.random);
+      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge });
       return { ratio, regiments, winChance };
     })
   };

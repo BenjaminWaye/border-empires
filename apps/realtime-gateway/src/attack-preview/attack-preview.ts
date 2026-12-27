@@ -1,4 +1,4 @@
-import { AFC_MOMENTUM_ATTACK_PER_STACK, REGIMENT_GARRISON_DEFENSE_MULT, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
+import { AFC_MOMENTUM_ATTACK_PER_STACK, afcMomentumStacks, fortPerimeterSourceVariant, isCaptureHoldActive, isTownBesieged, regimentWallsModifier, requiredMusterForFort, salvageArmsMultiplier } from "@border-empires/shared";
 import { regimentBattlePreview, type RegimentBattlePreview } from "./attack-preview-regiment-battle.js";
 import { previewSuperTileCentre } from "./attack-preview-super-tile.js";
 import type { AfcCombatFacts, RelicCombatFacts } from "@border-empires/sim-protocol";
@@ -224,7 +224,6 @@ export const attackPreviewResult = async (
       // capture-hold window is time-based, and breach shock is already gated
       // at its source (the sim only stamps breachShockUntil when enabled).
       ...(techModifiers ?? {}),
-      ...(defenderFacts?.targetRegimentDefenders ? { garrisonDefenseMult: REGIMENT_GARRISON_DEFENSE_MULT } : {}),
       attackerStatMult: (techModifiers?.attackerStatMult ?? 1) * momentum,
       defenderStatMult: (techModifiers?.defenderStatMult ?? 1) * citadel, nowMs: Date.now(),
       // Hills defense / river crossing, from the client's own worldgen (the
@@ -233,6 +232,7 @@ export const attackPreviewResult = async (
       // river term is unknown and left out -- the sim may still roll one.
       // An older client sends no facts at all; its preview omits both terms.
       ...terrainCombatModifiersFromFacts({ hillsDefense: message.hillsDefense, riverCrossing: message.riverCrossing && !message.march }),
+      ...regimentWallsModifier(defenderFacts?.regimentsOn === true, playerId, target.ownerId)
     }
   );
   return {

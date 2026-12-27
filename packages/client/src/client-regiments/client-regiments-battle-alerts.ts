@@ -3,6 +3,7 @@
 // the last few battles and resends them on every push, so battles already announced are remembered by id in
 // localStorage (bounded) and not repeated.
 import { REGIMENT_GARRISON_RADIUS_TILES, type RegimentBattleReport } from "@border-empires/shared";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { pushFeedEntry, type FeedMutableState } from "../client-alerts/client-alerts.js";
 
 const STORAGE_KEY = "be.regiments.battlesSeen";
@@ -69,8 +70,36 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
   };
 };
 
-/** Pushes an alert for each battle not announced before; returns how many. */
-export const announceRegimentBattles = (state: FeedMutableState, battles: readonly RegimentBattleReport[] | undefined): number => {
+/**
+ * A battle's result on its tile: "Victory · lost 78 of 400". A win only reached the feed, which the new HUD doesn't
+ * draw, so nothing on screen said a battle was won or what it cost (playtest 2026-12-27).
+ */
+export const regimentBattleMarkerLabel = (battle: RegimentBattleReport): string => {
+  const attacking = battle.side === "ATTACKER";
+  const word = attacking ? (battle.won ? "Victory" : "Beaten back") : battle.won ? "Held" : "Lost";
+  const [loss, start] = attacking ? [battle.attackerLoss, battle.attackerStart] : [battle.defenderLoss, battle.defenderStart];
+  return `${word} · lost ${n(loss)} of ${n(start)}`;
+};
+
+/** A result this recent still marks its tile; older ones (a reload, a reconnect) stay in the feed. */
+const MARKER_FRESH_MS = 15_000;
+const marked = new Map<string, { label: string; until: number }>();
+
+/** The battle marker just raised on (x, y), so the fight's plain "Victory" doesn't replace it. */
+export const recentBattleMarkerLabel = (x: number, y: number, nowMs = Date.now()): string | undefined => {
+  const entry = marked.get(`${x},${y}`);
+  return entry && entry.until > nowMs ? entry.label : undefined;
+};
+
+const markBattle = (battle: RegimentBattleReport, nowMs: number): void => {
+  for (const [key, entry] of marked) if (entry.until <= nowMs) marked.delete(key);
+  const label = regimentBattleMarkerLabel(battle);
+  marked.set(`${battle.x},${battle.y}`, { label, until: nowMs + MARKER_FRESH_MS });
+  showActionMarker(battle.x, battle.y, label, nowMs);
+};
+
+/** Pushes an alert for each battle not announced before, and marks its tile; returns how many. */
+export const announceRegimentBattles = (state: FeedMutableState, battles: readonly RegimentBattleReport[] | undefined, serverNow = Date.now()): number => {
   if (!battles?.length) return 0;
   const seen = readSeen();
   const known = new Set(seen);
@@ -83,6 +112,7 @@ export const announceRegimentBattles = (state: FeedMutableState, battles: readon
     seen.push(key);
     const { title, text } = regimentBattleAlert(battle);
     pushFeedEntry(state, { title, text, type: "combat", severity: battle.won ? "success" : "warn", at: battle.at, focusX: battle.x, focusY: battle.y, actionLabel: "Show on map" });
+    if (serverNow - battle.at < MARKER_FRESH_MS) markBattle(battle, Date.now());
     announced += 1;
   }
   if (announced > 0) writeSeen(seen);

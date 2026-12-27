@@ -33,7 +33,7 @@ export function buildPlayerCombatSummary(context: CombatSummaryContext, playerId
       defenseMultiplier: tile && fieldGeneratorForTarget(context, playerId, tile) ? 1.5 : 1,
       dockAttackMultiplier: player.wonderDockAttackMultiplier ?? 1 },
     afcCombatFacts: { ...afcPlayerCombatFacts(player, context), ...(key ? { targetFortWardReady: Boolean(tile?.ownerId === playerId && !context.isFortDormant(playerId, key) && fortWardIsReady(context.players, tile, context.now())),
-      targetTownBesieged: targetTownBesiegedFor(context, tile, playerId), ...targetRegimentDefendersFor(context, player, tile, target) } : {}) } };
+      targetTownBesieged: targetTownBesiegedFor(context, tile, playerId), ...targetRegimentDefendersFor(context, player, tile, target), ...(regimentsEnabled() ? { regimentsOn: true } : {}) } : {}) } };
 }
 
 /** The regiments that would defend `tile` in a battle, for the attack preview's odds (regiment-battle-attack.ts). */
@@ -44,6 +44,6 @@ export const targetRegimentDefendersFor = (
   target: { x: number; y: number } | undefined
 ): { targetRegimentDefenders?: number[] } => {
   if (!regimentsEnabled() || !target || !context.tiles || !tile || !regimentBattleGround(tile) || tile.ownerId !== player.id || player.id.startsWith("barbarian")) return {};
-  const units = regimentBattleDefenders(context.tiles, player, target.x, target.y, 0);
+  const units = regimentBattleDefenders(context.tiles, player, target.x, target.y, tile.ownershipState === "SETTLED");
   return { targetRegimentDefenders: units.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.strength) };
 };

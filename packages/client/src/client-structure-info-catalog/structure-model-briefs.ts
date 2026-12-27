@@ -5,6 +5,7 @@ import { fortPerimeterSummary } from "../client-fort-perimeter/client-fort-perim
 import { DISTRICT_MODEL_BRIEFS, type DistrictModelBrief } from "../client-town-district/district-model-briefs.js";
 import { isDistrictBuilding, type DistrictBuildingKind } from "../client-town-district/district-catalog.js";
 import type { StructureInfoKey } from "../client-map-display.js";
+import { regimentStructureRole } from "../client-regiments/client-regiments-fort-copy.js";
 
 const NETWORK_LANDMARKS = {
   LUXURY_BIOTA: "Twin brass-framed conservatory bays, flowering rows and a packing lodge.",
@@ -40,5 +41,8 @@ const OTHER: Readonly<Record<Exclude<StructureInfoKey, DistrictBuildingKind | Ne
 export const structureModelBriefFor = (kind: StructureInfoKey): DistrictModelBrief => {
   const resource = networkResourceForBuilding(kind);
   if (resource) return brief(RESOURCE_NETWORKS[resource].description + " " + RESOURCE_NETWORKS[resource].effect, NETWORK_LANDMARKS[resource]);
-  return isDistrictBuilding(kind) ? DISTRICT_MODEL_BRIEFS[kind] : OTHER[kind as keyof typeof OTHER];
+  if (isDistrictBuilding(kind)) return DISTRICT_MODEL_BRIEFS[kind];
+  const standard = OTHER[kind as keyof typeof OTHER];
+  const regimentRole = regimentStructureRole(kind);
+  return regimentRole ? { ...standard, role: regimentRole } : standard;
 };

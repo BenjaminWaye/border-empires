@@ -36,7 +36,7 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   const camp = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return camp;
-  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y, 0);
+  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y, target.ownershipState === "SETTLED");
   const regiments = Math.max(floorRegiments, ratio * units.length);
   return { regiments, manpower: regiments * REGIMENT_SIZE, floorRegiments, defenders: units.length, inRegiments: true };
 };

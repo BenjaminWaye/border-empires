@@ -42,7 +42,7 @@ const placeRivalAfc = (tiles: Map<string, DomainTileState>, rivalId: string, tow
 };
 
 /**
- * Places player-2 with its town `distance` tiles from player-1's capital, so its land (RIVAL_RADIUS around the town)
+ * Places the rival House with its town `distance` tiles from player-1's capital, so its land (RIVAL_RADIUS around the town)
  * touches player-1's (claimed `claimRadius` around the capital). Picks the spot with the most free land around it.
  */
 export const applyRegimentsTestRival = (

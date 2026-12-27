@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { REGIMENT_GARRISON_DEFENSE_MULT } from "@border-empires/shared";
+import { parseAfcCombatFacts } from "@border-empires/sim-protocol";
+import { attackPreviewResult } from "./attack-preview.js";
 import { regimentBattlePreview } from "./attack-preview-regiment-battle.js";
 
 describe("the attack preview's battle odds", () => {
@@ -15,16 +16,49 @@ describe("the attack preview's battle odds", () => {
     expect(preview.odds[0]!.winChance).toBeLessThan(preview.odds[1]!.winChance);
   });
 
+  // Playtest 2026-12-27: 91% on the tile, 86% on the sheet for the same battle, and 85% for twice the regiments.
+  it("reads the same every time, and never lower for more regiments", () => {
+    for (const edge of [0.64, 0.77, 0.9, 1.1]) {
+      const score = () => regimentBattlePreview({ defenders: [100], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: edge, defEff: 1 })!.odds.map((o) => o.winChance);
+      const odds = score();
+      expect(score()).toEqual(odds);
+      expect([...odds].sort((a, b) => a - b)).toEqual(odds);
+    }
+  });
+
   // Owner 2026-12-27: a garrison is 50 soldiers with a bonus, so one regiment wins 40-45% of the time.
-  it("gives one regiment 40-45% against a plain garrison, and never sends fewer than the tile's floor takes", () => {
-    let seed = 7;
-    const random = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const edge = { atkEff: 10, defEff: 10 * REGIMENT_GARRISON_DEFENSE_MULT };
-    const runs = Array.from({ length: 20 }, () => regimentBattlePreview({ defenders: [], floor: 60, garrisoned: true, targetHasActiveFort: false, ...edge, random })!.odds[0]!.winChance);
-    const average = runs.reduce((sum, value) => sum + value, 0) / runs.length;
-    expect(average).toBeGreaterThanOrEqual(0.4);
-    expect(average).toBeLessThanOrEqual(0.45);
-    const fort = regimentBattlePreview({ defenders: [], floor: 300, garrisoned: true, targetHasActiveFort: true, ...edge, random })!;
-    expect(fort.odds.map((o) => o.regiments)).toEqual([3, 3, 3, 4]);
+  it("gives one regiment 40-45% against a plain garrison", () => {
+    const [light] = regimentBattlePreview({ defenders: [], floor: 60, garrisoned: true, targetHasActiveFort: false, atkEff: 10, defEff: 13 })!.odds;
+    expect(light!.regiments).toBe(1);
+    expect(light!.winChance).toBeGreaterThanOrEqual(0.4);
+    expect(light!.winChance).toBeLessThanOrEqual(0.45);
+  });
+
+  // Owner 2026-12-27: a fort's garrison is a town's, and the sheet counts the regiments the flag really sends:
+  // never fewer than the fort's own attack cost (muster-regiment-sizing.ts).
+  it("never offers fewer regiments than a fort's attack cost, and gives an empty Thunder Bastion a chance", () => {
+    const preview = regimentBattlePreview({ defenders: [], floor: 960, garrisoned: true, targetHasActiveFort: true, atkEff: 0.67, defEff: 6.5 })!;
+    expect(preview.odds.map((o) => o.regiments)).toEqual([10, 10, 10, 10]);
+    expect(preview.odds[0]!.winChance).toBeGreaterThan(0.9);
+  });
+
+  // Owner 2026-12-27: every fort has the same x2 wall, and a Dread Tower only breaks walls. The sheet must score the
+  // sim's fight, so the switch travels with the sim's combat facts.
+  it("scores a fort's wall and a Dread Tower by the regiment rules when the sim says regiments are on", async () => {
+    const edge = async (regimentsOn: boolean, extra: { fort?: string; dread?: boolean }) => {
+      const factoryEquivalents = { titanium: 0, umbrite: 0 };
+      const facts = parseAfcCombatFacts(JSON.stringify({ factoryEquivalents, ...(regimentsOn ? { regimentsOn: true } : {}) }))!;
+      const tiles = [
+        { x: 4, y: 5, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED", ...(extra.dread ? { siegeBatteryJson: JSON.stringify({ ownerId: "p", status: "active", variant: "DREAD_TOWER" }) } : {}) },
+        { x: 5, y: 5, terrain: "LAND", ownerId: "e", ownershipState: "SETTLED", ...(extra.fort ? { fortJson: JSON.stringify({ ownerId: "e", status: "active", variant: extra.fort }) } : {}) }
+      ];
+      const result = await attackPreviewResult("p", tiles as never, undefined, { fromX: 4, fromY: 5, toX: 5, toY: 5 }, [], [], undefined, undefined, async () => facts);
+      return Number(result.atkEff) / Number(result.defEff);
+    };
+    const open = await edge(true, {});
+    expect(open / (await edge(true, { fort: "THUNDER_BASTION" }))).toBeCloseTo(2, 5);
+    expect(open / (await edge(true, { fort: "THUNDER_BASTION", dread: true }))).toBeCloseTo(1.2, 5);
+    expect(await edge(true, { dread: true })).toBeCloseTo(open, 5);
+    expect((await edge(false, { dread: true })) / open).toBeCloseTo(2, 5);
   });
 });

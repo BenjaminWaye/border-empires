@@ -1,8 +1,6 @@
 import {
   defendingFortVariant,
   FORT_PERIMETER_BY_VARIANT,
-  FORT_TIER_LADDER,
-  fortPerimeterDefenseMult,
   isFortDefending,
   SETTLED_DEFENSE_NEAR_FORT_RADIUS,
   wrappedChebyshevDistance,
@@ -16,6 +14,7 @@ import { freeSlotsOf, resourceSlotReasonText } from "../client-tile-action-logic
 import { debugTileLog, tileMatchesDebugKey, verboseTileDebugEnabled } from "../client-debug/client-debug.js";
 import type { TileOverviewModifier } from "../client-tile-overview-modifiers/client-tile-overview-modifiers.js";
 import type { DomainInfo, Tile } from "../client-types.js";
+import { fortRingMult, fortWallMult } from "../client-regiments/client-regiments-fort-copy.js";
 
 export const HYDROWORKS_RADIUS = 10;
 const SKY_DOCK_BOMBARD_RADIUS = 30;
@@ -248,9 +247,9 @@ const fortPerimeterMultForTile = (tiles: Iterable<Tile>, target: Tile, ownerId: 
     if (!variant) continue;
     const distance = wrappedChebyshevDistance(candidate.x, candidate.y, target.x, target.y);
     if (distance === 0 || distance > FORT_PERIMETER_BY_VARIANT[variant].radius) continue;
-    best = Math.max(best, fortPerimeterDefenseMult(variant));
+    best = Math.max(best, fortRingMult(variant));
   }
-  return ownVariant && FORT_TIER_LADDER[ownVariant].defenseMult >= best ? 1 : best;
+  return ownVariant && fortWallMult(ownVariant) >= best ? 1 : best;
 };
 
 export const tileAreaEffectModifiersForTile = (

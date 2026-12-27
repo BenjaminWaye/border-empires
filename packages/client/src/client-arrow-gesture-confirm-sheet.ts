@@ -8,6 +8,9 @@ import { musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
 import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-effort-confirm-sheet/client-effort-confirm-sheet.js";
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
+import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
+import { regimentAttackPresetNote, regimentAttackRatio } from "./client-regiments/client-regiments-attack-sheet.js";
+import { regimentMarchSpendLine } from "./client-regiments/client-regiments-attack-need.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
@@ -41,7 +44,8 @@ export type ArrowGestureConfirmSheetDeps = {
 /** Slider floor: the target tile's fort requirement if settled, else the generic attack cost -- same rule buildMusterCommitView uses (a held tile's flag commitment is scaled to its own floor server-side, see flagCommitForTarget). */
 const floorForTarget = (state: Pick<ClientState, "tiles"> & Partial<Pick<ClientState, "domainIds">>, target: ArrowGesturePoint, keyFor: (x: number, y: number) => string): number => {
   const targetTile = state.tiles.get(keyFor(target.x, target.y));
-  return targetTile?.ownershipState === "SETTLED"
+  // A flag of regiments sends a ratio, which the sim reads against the target's own cost, a frontier tile's too.
+  return targetTile?.ownershipState === "SETTLED" || flagsFillFromRegimentsOnly()
     ? attackFloorForPlayer(state, targetTile)
     : MUSTER_ATTACK_COST;
 };
@@ -103,6 +107,7 @@ export const showArrowGestureConfirmSheet = (
   keyFor: (x: number, y: number) => string,
   deps: ArrowGestureConfirmSheetDeps
 ): void => {
+  const inRegiments = flagsFillFromRegimentsOnly();
   const floor = floorForTarget(state, target, keyFor);
   // Each claim on the way priced at its own tile; with none in the way, a claim near the target is quoted.
   const claimTiles = marchClaimTilesOnLine(state, origin, target, keyFor);
@@ -147,20 +152,23 @@ export const showArrowGestureConfirmSheet = (
     subtitle: `From (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
     floor,
     cap: Math.max(floor, state.manpowerCap),
-    mode: "slider",
+    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
     describe: (commitManpower) => {
       if (routeSteps === undefined) return "Odds unknown without a route";
       // Runs on open and every refresh tick: keep the server odds fresh and
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(claimPrices, noClaimPrice)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
     note: (commitManpower) =>
       routeSteps === undefined
         ? ""
+        // In regiments: how many the flag has of how many it takes, and what the claims on the way cost (owner 2026-12-27).
+        : inRegiments
+        ? sheetNoteLines(regimentMarchSpendLine(state, origin, target, regimentAttackRatio(commitManpower, floor), keyFor), claimPrices.length > 0 ? `Claims on the way ${claimPrices.reduce((sum, price) => sum + price, 0)} MP` : "")
         : sheetNoteLines(
             marchPoolLine(poolNeed(commitManpower), state.manpower),
             integrityLine,
@@ -174,7 +182,7 @@ export const showArrowGestureConfirmSheet = (
       const sent = deps.sendGameMessage(buildArrowGestureSetMusterPayload(origin, target, commitManpower));
       // Playtest 2026-11-12 (pt-snacker): after Go nothing on screen said the march had left. The tracker's
       // flag row (⚑ … March) and the arrow on the map say so now; the feed keeps a line.
-      if (sent) deps.pushFeed(`March sent: ${commitManpower} manpower from (${origin.x}, ${origin.y}) to (${target.x}, ${target.y})`, "combat", "info");
+      if (sent) deps.pushFeed(`March sent: ${inRegiments ? `${regimentAttackRatio(commitManpower, floor)}:1` : `${commitManpower} manpower`} from (${origin.x}, ${origin.y}) to (${target.x}, ${target.y})`, "combat", "info");
       clearPending();
       deps.renderHud();
     },

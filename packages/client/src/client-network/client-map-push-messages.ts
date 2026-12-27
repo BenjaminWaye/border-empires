@@ -48,7 +48,7 @@ export const applyMapPushMessage = (state: ClientState, msg: Record<string, unkn
   if (msg.type === "REGIMENTS") {
     if (applyRegimentsMessage(msg)) {
       // Battles between regiments this House fought get one alert each (client-regiments-battle-alerts.ts).
-      announceRegimentBattles(state, clientRegiments()?.battles);
+      announceRegimentBattles(state, clientRegiments()?.battles, typeof msg.serverNow === "number" ? msg.serverNow : undefined);
       renderHud();
     }
     return true;

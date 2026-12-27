@@ -14,7 +14,7 @@
 // (docs/launch-attack-flag-placement-plan.md) and the win chance, and no effort
 // controls when no target benefits from extra manpower.
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
-import { attackPreviewBreakdownForTarget, previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
+import { attackPreviewBreakdownForTarget } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
 import type { EffortSheetScope } from "../client-effort-confirm-sheet/client-effort-scope-section.js";
 import { hideEffortConfirmSheet, showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
@@ -29,10 +29,11 @@ import {
 } from "../client-attack-commit/client-attack-commit.js";
 import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } from "./client-launch-attack-flag-placement.js";
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
-import { regimentAttackPresetNote, regimentAttackRatio, regimentAttackSpendLine, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
-import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
+import { attackMayFail, attackOddsAtCommit, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -76,16 +77,13 @@ let sheetTargetKey: string | undefined;
 export const attackEffortSheetTargetKey = (): string | undefined => sheetTargetKey;
 
 /**
- * Win chance at a commitment from the server preview, scaled per effort. Keeps
+ * Win chance at a commitment from the server preview, scaled per effort (a regiment battle has its own odds). Keeps
  * the last base it saw, so a preview refresh in flight doesn't blank the odds
  * or freeze them at another effort's value.
  */
 const stickyCommitWinChance = (state: ClientState, tile: Tile, deps: PreviewDeps): ((commitManpower: number) => number | undefined) => {
-  let lastBase: number | undefined;
-  return (commitManpower) => {
-    lastBase = previewBaseWinChanceForTarget(state, tile, deps) ?? lastBase;
-    return lastBase === undefined ? undefined : winChanceAtCommit(state, tile, lastBase, commitManpower);
-  };
+  const lastBase = new Map<string, number>();
+  return (commitManpower) => attackOddsAtCommit(state, tile, commitManpower, deps, lastBase);
 };
 
 const trackSheetTarget = (shown: boolean, deps: PreviewDeps, tile: Tile | undefined): void => {
@@ -105,9 +103,9 @@ const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefi
   return warning ? { subtitle: warning } : {};
 };
 
-/** Records the chosen commitment, or clears a stale one when the player stayed at the floor. */
+/** Records the chosen commitment, or clears a stale one when the player stayed at the floor. Light (1:1) is below it. */
 const recordCommit = (state: EffortState, tile: Tile, commitManpower: number): void => {
-  if (commitManpower > attackEffortFloorForTarget(tile, state)) setAttackCommit(state, tile.x, tile.y, commitManpower);
+  if (commitManpower !== attackEffortFloorForTarget(tile, state)) setAttackCommit(state, tile.x, tile.y, commitManpower);
   else clearAttackCommit(state, tile.x, tile.y);
 };
 
@@ -150,9 +148,10 @@ export const promptAttackEffortForTarget = (
       const siege = winChance ? besiegedOddsSuffix(targetShowsBesieged(tile, state, attackPreviewBreakdownForTarget(state, tile, deps))) : "";
       return winChance ? `Win ${winChance}${siege}` : "";
     },
-    note: (commitManpower) =>
+    // In regiments the sheet says one thing: how many you have of how many it takes (owner 2026-12-27).
+    note: (commitManpower) => inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) :
       sheetNoteLines(
-        inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) : attackSpendLine([commitManpower]),
+        attackSpendLine([commitManpower]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
         attackFlagFillNote(state, origin, tile, commitManpower),
@@ -162,7 +161,7 @@ export const promptAttackEffortForTarget = (
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
-      options.onConfirm(commitManpower > floor ? commitManpower : undefined);
+      options.onConfirm(commitManpower !== floor ? commitManpower : undefined);
     },
     onCancel: () => {
       sheetTargetKey = undefined;
@@ -234,7 +233,7 @@ const promptBulkEffort = (
   // Regiments on and every target garrisoned enemy land: the server sends whole regiments, so ratios.
   const inRegiments = eligible.length > 0 && eligible.every((tile) => regimentSizedAttackTarget(state.me, tile));
   const spendFor = (preset: MusterCommitPreset): string =>
-    inRegiments ? regimentAttackSpendLine(regimentEffortRatioFor(preset)) : attackSpendLine(targets.map((tile) =>
+    attackSpendLine(targets.map((tile) =>
       eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state)));
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
@@ -258,6 +257,7 @@ const promptBulkEffort = (
     confirmLabel: "Attack",
     describe: (_commit, preset) => weakestOddsText(weakestAt(preset ?? "normal")),
     note: (_commit, preset) => {
+      if (inRegiments && fillTile && focus) return regimentSheetSpendLine(state, fillOrigin, fillTile, regimentEffortRatioFor(preset ?? "normal"), focus.deps.keyFor);
       const weakest = weakestAt(preset ?? "normal").weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
@@ -381,6 +381,7 @@ const promptPlainAttackConfirm = (
     confirmLabel: "Attack",
     describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {
+      if (flagsFillFromRegimentsOnly()) return attackSpendLine(targets.map((tile) => attackEffortFloorForTarget(tile, state)));
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
       return sheetNoteLines(

@@ -82,11 +82,12 @@ town or AFC, and open land cost a flat 60). The defenders are:
 - the tile's **garrison** ("militia" in code), whole for each battle. Owner
   2026-12-27: "a garrison should be 50 soldiers and also cost 50 and then have
   a bonus to defending so the chance is 40-45%". So it is 50 soldiers
-  (`REGIMENT_GARRISON_SIZE`; behind a fort 0.6× the tile's attack floor, a
-  Palisade 90, a Fort 180), garrisoning a tile costs 50 manpower instead of 20
-  while regiments are on (`garrisonManpowerCost`; Expansion Doctrine still
-  halves it), and "Garrisoned tile" counts ×1.45 in a battle instead of ×1.3
-  (`REGIMENT_GARRISON_DEFENSE_MULT`);
+  (`REGIMENT_GARRISON_SIZE`), the same behind any walls, garrisoning a tile
+  costs 50 manpower instead of 20 while regiments are on
+  (`garrisonManpowerCost`; Expansion Doctrine still halves it), and each of
+  its soldiers fights and holds as 1.5 (`REGIMENT_GARRISON_BONUS`). The bonus
+  is the garrison's alone: as a tile bonus (tried at ×1.8) it also raised every
+  regiment beside it, and twice the army took a full Fort 7% of the time;
 - every regiment waiting at a home within 3 tiles, nearest first;
 - every regiment on one of the defender's flags within 3 tiles (owner
   2026-12-27). A flag defends the land around it with no home in range, and
@@ -99,13 +100,17 @@ town or AFC, and open land cost a flat 60). The defenders are:
 Insurgent camps keep the single roll and their flat 60.
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
-  hills, river, Garrisoned, Town, tech), a luck roll per side for the whole
-  battle (0.5–1.5; it was 0.1–1.9 until the 2026-12-26 playtest, when one
-  roll could swamp the preparation) and a small roll each round (0.75–1.25).
+  hills, river, Garrisoned, Town, tech; below 0.5 each further drop counts as
+  its square root, `REGIMENT_BATTLE_EDGE_KNEE`), a luck roll per side for the whole
+  battle (0.3–1.7; 0.1–1.9 until the 2026-12-26 playtest, when one roll could
+  swamp the preparation, then 0.5–1.5 for a day) and a small roll each round (0.75–1.25).
 - **Morale** falls with losses as a share of the side's whole starting
-  strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
+  strength. The first side at 0 breaks; after 30 rounds the attacker gives
+  up (10 until 2026-12-27, which let a big garrison outlast any attack).
 - **Frontage.** The defender fields 2 units (the garrison counts as one; 3 behind
-  a fort), the attacker 100 strength more than that; the rest wait as reserves.
+  a fort), the attacker 100 strength more than that. The attacker's regiments
+  behind the front add a quarter of their strength
+  (`REGIMENT_BATTLE_RESERVE_SHARE`); the defender's wait their turn.
 - **Costs.** The attacker's flag pays only its casualties, and the survivors
   stay on it. Defending regiments lose strength, and one at 0 is destroyed.
   A worn regiment waiting at its town or AFC refills from the pool at the
@@ -116,20 +121,59 @@ Insurgent camps keep the single roll and their flat 60.
   modifiers that moved it most, each side's luck roll, and whether morale broke
   or the attacker gave up (`RegimentBattleWhy`). The last 5 battles ride on the
   REGIMENTS push, memory only.
-- **Tuning** (2026-12-27, garrison 50 at ×1.45, luck 0.5–1.5, 6,000 samples,
-  at the sizes a flag sends: ratio × defending units × 100). Against the
-  garrison alone: plain land 44% at 1:1 and sure at 2:1; hills or a town 10%
-  at 1:1 and 90% at 2:1; a Palisade 6% at 2:1, 60% at 3:1, 88% at 4:1; a
-  Palisade town 29% at 3:1 and 67% at 4:1; a Fort 0%. With one regiment there:
-  plain land 0% at 1:1, 67–70% from 2:1; a town 0% at 1:1, 41–51% from 2:1
-  (it was about 70%; frontage caps what fights at once, so more regiments add
-  staying power, not a sure win).
+- **Losses** hit the front unit first (the garrison, then the nearest regiment);
+  the next steps up when it falls.
+- **Tuning** (2026-12-27, garrison 50 at ×1.5, luck 0.3–1.7, 4,000 samples, at
+  the sizes a flag sends: ratio × defending units × 100). The owner's asks: one
+  regiment takes a plain garrison 40–45% of the time, Extra and Double must beat
+  Normal, twice the army must have a chance at any fort, and an equal army with a
+  Dread Tower too, without making the fort pointless.
+
+  | Defence | 1:1 | 2:1 | 3:1 | 4:1 |
+  | --- | --- | --- | --- | --- |
+  | Garrison, plain land | 42% | 97% | 100% | 100% |
+  | Garrison, hills or town | 21% | 88% | 100% | 100% |
+  | Plain land, 1 regiment | 27% | 89% | 99% | 100% |
+  | Town, 1 regiment | 11% | 73% | 93% | 99% |
+  | Town, 2 regiments | 14% | 71% | 89% | 95% |
+  | Town, 3 regiments | 17% | 69% | 86% | 92% |
+  | Palisade town, 1 regiment | 0% | 38% | 79% | 91% |
+  | Full Fort (3) | 0% | 16% | 43% | 67% |
+  | Full Fort, Dread Tower | 10% | 65% | 87% | 94% |
+  | Full Titanium Bastion (4) | 0% | 15% | 43% | 64% |
+  | Full Titanium Bastion, Dread Tower | 11% | 62% | 85% | 92% |
+  | Full Thunder Bastion (9) | 0% | 9% | 40% | 60% |
+  | Full Thunder Bastion, Dread Tower | 13% | 57% | 77% | 86% |
+
+  Forts here stand on open land. An empty Palisade falls 78% of the time to the 2
+  regiments that cover its attack cost, an empty Fort 84% to 3, an empty Thunder
+  Bastion always to 10.
+- **Poor odds** (owner 2026-12-27: "No, keep attacking"). A House's flag on
+  standing orders attacks whatever its odds; it never waits for better ones.
+  AI flags still skip rival land below 20% (`AI_MIN_FLAG_ATTACK_ODDS`).
+- **Length** (2026-12-27, owner: "I want individual battles to go fast"). Up to
+  30 rounds, all worked out at launch, so a battle takes the usual 15 second
+  lock however many it needs.
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
-  the Attack sheet shows those odds and what the battle needs ("Needs 4
-  regiments (2 defenders × 2) · flag at (5, 6) has 1"). The attack warning
+  the Attack sheet shows those odds and one line, "Sends 4 of 6
+  regiments" or "Needs 4 regiments, has 1" (owner 2026-12-27: "Remove
+  all that text! … this is a game not a book"). The odds are sampled on fixed
+  dice (`regimentBattleWinChance`), so they read the same on every screen and
+  in the report, and more regiments never read lower. The attack warning
   names the flag and its regiments when a lost fight would take them.
+  Every other screen reads the same odds (2026-12-27): the tile's Odds fact (at
+  2:1), the battle screen, the arrow's labels and the flag's Attack… sheet,
+  which offers the same four ratios (`client-regiments-march-odds.ts`). Open
+  land takes the same regiments at every effort, so its odds don't move.
+- **Orders keep regiments** (2026-12-27). `SET_MUSTER` on a standing flag
+  carries its regiments over. A waiting flag's reason (`regimentWait`) lasts
+  through its cooldown, and a march gives one too. The Orders panel says what an
+  order does in a few words; the map marks its targets, so a note shows only for
+  what the map can't (nothing in reach, or which House it attacks).
+- **Result on the map** (2026-12-27). A fresh battle marks its tile with the
+  result and the losses, "Victory · lost 78 of 400"; the feed keeps the detail.
 - **Map** (2026-12-26). Marching regiments are drawn on their road with their
   strength and arrival time, and recent battles get crossed swords for 2
   minutes, in the 2D canvas and true-3D (`client-regiments-map/`). In 3D the
@@ -192,6 +236,37 @@ with the player), `packages/client/src/client-hud-v2/client-hud-v2-town-regiment
 If a later version keeps regiments whole at the flag or lets them fight at
 home, a weakened regiment does not regenerate: it is refilled from the pool at
 its town for the missing manpower and a share of the training time.
+
+### Forts as bases (built 2026-12-27)
+
+Owner: "what if forts don't give much defence but instead is a way to provide
+defensive regiments to a region?" Between two Houses, with regiments on
+(`regiments/regiment-walls.ts`, `FrontierCombatModifiers.regimentWalls`):
+
+- **One wall.** Every fort tier has a ×2 wall and differs in the regiments it
+  holds (3, 4 or 9). A Palisade keeps ×1.35 and holds none. A third of the wall
+  covers garrisoned land around it, at today's perimeter range.
+- **Siege engines break walls, not regiments** (owner: "100% with Dread tower
+  seems like it would be pointless to even have the fort"). A Siege Battery
+  leaves a fort ×1.6, a Siege Tower ×1.4, a Dread Tower ×1.2. They add nothing
+  against land or towns without a wall.
+- Fort techs still strengthen the wall. A flag still sends at least the fort's
+  attack cost in regiments.
+- Attacks by or on Insurgents, and worlds without regiments, keep the old tiers.
+- Not done: the AI still picks fort tiers and siege sites for the old
+  multipliers.
+
+### Proposal: Coin upkeep (2026-12-27, not built)
+
+Owner: "regiments should upkeep gold, you need to get weaponry from
+off-planet", but then "you would not be able to defend much territory".
+
+- A regiment costs 1 Coin a day (starting value; a Town earns about 10), except
+  while it stands in a fort with room for it. Attacking armies drain Coin,
+  border defence doesn't.
+- **Out of Coin:** regiments stop attacking but still defend.
+- **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
+  would replace section 4's "not Coin", and "regiments cost manpower only".
 
 ## 1. Problem
 

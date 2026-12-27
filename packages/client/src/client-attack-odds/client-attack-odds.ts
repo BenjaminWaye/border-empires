@@ -9,7 +9,7 @@
 // and refreshes them.
 import { previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { regimentBattleWinChanceAt } from "../client-regiments/client-regiments-battle-odds.js";
-import { regimentAttackRatio, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
+import { campRegimentCommit, isRegimentCampTarget, regimentAttackRatio, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
 import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floor.js";
 import { CERTAIN_WIN_CHANCE, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -29,13 +29,15 @@ export const attackOddsAtCommit = (
   state: ClientState, to: Tile, commitManpower: number | undefined, deps: OddsDeps, sticky?: Map<string, number>
 ): number | undefined => {
   const key = deps.keyFor(to.x, to.y);
-  // With regiments on, a guarded tile is fought as a battle: its own odds at the effort's ratio, not the single roll.
-  const battle = regimentSizedAttackTarget(state.me, to) ? regimentBattleWinChanceAt(key, regimentAttackRatio(commitManpower ?? attackFloorForPlayer(state, to), attackFloorForPlayer(state, to))) : undefined;
-  if (battle !== undefined) return battle;
+  // With regiments on, garrisoned land is fought as a battle: its own odds at the effort's ratio, not the single roll.
+  const inRegiments = regimentSizedAttackTarget(state.me, to);
+  const floor = attackFloorForPlayer(state, to);
+  if (inRegiments && !isRegimentCampTarget(to)) return regimentBattleWinChanceAt(key, regimentAttackRatio(commitManpower ?? floor, floor));
   const fresh = previewBaseWinChanceForTarget(state, to, deps);
   if (fresh !== undefined) sticky?.set(key, fresh);
   const base = fresh ?? sticky?.get(key);
   if (base === undefined) return undefined;
+  if (inRegiments) return winChanceAtCommit(state, to, base, campRegimentCommit(floor));
   return commitManpower === undefined ? base : winChanceAtCommit(state, to, base, commitManpower);
 };
 

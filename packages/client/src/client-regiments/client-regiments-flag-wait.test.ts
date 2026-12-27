@@ -36,8 +36,8 @@ describe("a flag waiting for regiments", () => {
     expect(advanceEffortPresetNote("normal")).toBe("60 MP");
     regimentsOn();
     expect(["light", "normal", "extra", "double"].map((key) => advanceEffortPresetNote(key as "normal"))).toEqual(["1:1", "2:1", "3:1", "4:1"]);
-    expect(describeAdvanceEffort("light")).toMatch(/1 regiment for each defender/);
-    expect(describeAdvanceEffort("extra")).toMatch(/3 regiments for each defender/);
+    expect(describeAdvanceEffort("light")).toBe("1 per defender · the garrison is one");
+    expect(describeAdvanceEffort("extra")).toBe("3 per defender · the garrison is one");
   });
 
   // Owner 2026-12-25: the Flags list talks about regiments too.

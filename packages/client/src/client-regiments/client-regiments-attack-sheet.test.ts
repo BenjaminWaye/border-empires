@@ -61,8 +61,7 @@ describe("the Attack sheet with regiments on", () => {
     // Owner 2026-12-25: "why is there not 1:1?"
     expect(presets).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(slider).toBeNull();
-    expect(notes).toContain("Sends 2 for each defender (the garrison counts as one) · you lose only the casualties");
-    expect(notes.some((line) => /from your pool/.test(line))).toBe(false);
+    expect(notes).toEqual(["Needs 1 regiment, has 0"]);
   });
 
   it("leaves a frontier tile's sheet alone: no ratios, it keeps its own cost", () => {

@@ -7,6 +7,7 @@
 // slowed down. Remembered per account in localStorage only: a fresh browser
 // shows the sheet once more, which costs one extra tap.
 import { showBreakPactSheet, type BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 
 const MUSTER_STAGE_EXPLAINED_STORAGE_KEY = "be-muster-stage-explained";
@@ -30,7 +31,11 @@ const markMusterStageExplained = (authEmail: string | null | undefined): void =>
 };
 
 /** What staging a flag does, one short line each. */
-export const stageMusterConsequences = (flagCap: number): string[] => [
+export const stageMusterConsequences = (flagCap: number): string[] => flagsFillFromRegimentsOnly() ? [
+  "Holds the regiments you call or train for it. Takes nothing from your pool.",
+  "Disband Flag sends them home.",
+  "Tap the flag, then Attack… or Orders to fight with them."
+] : [
   `Moves up to ${flagCap} manpower from your pool onto this tile over time.`,
   "Disband Flag returns it to your pool.",
   "Tap the flag, then Attack… or Orders to fight with it."

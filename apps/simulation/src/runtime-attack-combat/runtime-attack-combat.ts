@@ -7,6 +7,8 @@ import {
   defendingFortVariant,
   isCommitOddsEligibleTarget,
   isFlagHeldFrontierTile,
+  regimentWallsModifier,
+  regimentsEnabled,
   shieldDefenseMultiplier,
   terrainCombatModifiers,
   type FrontierCombatModifiers,
@@ -121,7 +123,8 @@ export const attackCombatFor = (
     attackerStatMult: (known.sides.attackerStatMult ?? 1) * flagMomentumAttackMult(attacker, ctx.tiles.get(attack.musterSourceKey ?? attack.originKey)?.muster, ctx.now()),
     defenderStatMult: (known.sides.defenderStatMult ?? 1) * (targetHasActiveFort && previousTarget?.town && defender ? multiplicativeEffectForPlayer(defender, "fortifiedTownDefenseMult") : 1),
     // Hills defense / river crossing (terrain-combat.ts), mirrored by the gateway's attack preview.
-    ...terrainCombatModifiers({ x: attack.originX, y: attack.originY }, { x: attack.targetX, y: attack.targetY })
+    ...terrainCombatModifiers({ x: attack.originX, y: attack.originY }, { x: attack.targetX, y: attack.targetY }),
+    ...regimentWallsModifier(regimentsEnabled(), attack.playerId, defenderOwnerId)
   };
   const target: FrontierCombatPreviewTile = previousTarget
     ? {

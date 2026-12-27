@@ -7,7 +7,7 @@ import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
 import { besiegedOddsSuffix } from "../client-town-siege/client-town-siege.js";
 import { structureModifiersFor } from "@border-empires/game-domain";
-import { combatSideIsBesieged, DEPLETED_RECLAMATION_WORKS_NAME, isDepletedReclamationWorks, isRedesignedRelic, NATURAL_WONDER_LABELS, relicOperationalState, RELIC_DEFINITIONS, structureDisplayName } from "@border-empires/shared";
+import { combatSideIsBesieged, regimentEffortRatio, DEPLETED_RECLAMATION_WORKS_NAME, isDepletedReclamationWorks, isRedesignedRelic, NATURAL_WONDER_LABELS, relicOperationalState, RELIC_DEFINITIONS, structureDisplayName } from "@border-empires/shared";
 import { resourceSlotProductionHtml } from "../client-tile-menu-view/client-tile-resource-slot-production.js";
 import { tileOverviewUpkeepLines } from "../client-tile-upkeep-view.js";
 import { displayTownPopulationTierLabel, isTownGrowthPaused, populationPerMinuteLabel, townNextGrowthEtaLabel } from "../client-town-growth/client-town-growth.js";
@@ -16,6 +16,7 @@ import { upkeepDescriptorFor } from "../client-structure-upkeep-text/client-stru
 import { refineryGivesFact, type RefineryStatusOf } from "./client-hud-v2-refinery-gives.js";
 import type { DormancyField } from "../client-tile-menu-view/client-tile-menu-dormancy-line.js";
 import type { SlotResource } from "@border-empires/shared";
+import { regimentBattleAt } from "../client-regiments/client-regiments-attack-sheet.js";
 import { dormancyNeeds } from "./client-hud-v2-town-dormant.js";
 import type { Tile, TileMenuView } from "../client-types.js";
 import { TOWN_UNFED_FIX, townUnfedReason } from "../client-town-food-demand/client-town-unfed-reason.js";
@@ -185,13 +186,17 @@ const landFacts = (tile: Tile, mine: boolean): TileFact[] => {
 
 const CAPTURE_LINE = /Capturing requires (\d[\d,]*) mustered manpower/;
 
+/** The effort an attack opens at. */
+const NORMAL_RATIO = regimentEffortRatio(undefined);
+
 /** Odds from the attack preview and the muster a fortified tile demands (both from the overview the menu built). */
-const fightFacts = (view: Pick<TileMenuView, "combatBreakdown" | "overviewLines">): TileFact[] => {
+const fightFacts = (view: Pick<TileMenuView, "combatBreakdown" | "overviewLines">, battleWinChance?: number): TileFact[] => {
   const facts: TileFact[] = [];
   if (view.combatBreakdown) {
-    const pct = Math.round(view.combatBreakdown.winChance * 100);
+    // Guarded land is a battle between regiments: its odds at the default effort, not the single roll's.
+    const pct = Math.round((battleWinChance ?? view.combatBreakdown.winChance) * 100);
     // A besieged town says so next to its odds (town-siege.ts), so the better odds explain themselves.
-    facts.push({ label: "Odds", value: `${pct}%${besiegedOddsSuffix(combatSideIsBesieged(view.combatBreakdown.defender))}`, ...(pct >= 50 ? { tone: "good" as const } : { tone: "warn" as const }) });
+    facts.push({ label: "Odds", value: `${pct}%${battleWinChance === undefined ? "" : ` at ${NORMAL_RATIO}:1`}${besiegedOddsSuffix(combatSideIsBesieged(view.combatBreakdown.defender))}`, ...(pct >= 50 ? { tone: "good" as const } : { tone: "warn" as const }) });
     // Said before the attack, not only in its result (2026-11-28 playtest): a failed attack costs its launch tile.
     const risk = view.combatBreakdown.launchTileAtRisk;
     if (risk) facts.push({ label: "Risk", value: `${risk.allied ? "Ally loses" : "Lose"} (${risk.x}, ${risk.y}) if beaten back`, tone: "warn" });
@@ -274,7 +279,7 @@ export const tileFactsFor = (
   // On someone else's tile the fight comes first; the cap then trims what their building gives.
   const facts = [
     ...wonderFacts(tile, mine),
-    ...(!mine ? fightFacts(view) : []),
+    ...(!mine ? fightFacts(view, regimentBattleAt(me, tile)?.odds.find((o) => o.ratio === NORMAL_RATIO)?.winChance) : []),
     ...(structure ? structureFacts(structure.slot, mine, nowMs, structure.dormant, () => refineryStatusOf?.(tile)) : []),
     ...townFacts(tile, mine, nowMs),
     ...dockFacts(tile, mine),

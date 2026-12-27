@@ -1,7 +1,7 @@
 // When an attack on garrisoned land becomes a battle between regiments (owner 2026-12-23, option C; shared
 // regiments/regiment-battle.ts). Called while the attack's combat is rolled at launch
 // (runtime-combat-support.ts resolveAttackCombat). Every garrisoned tile of a House fights (owner 2026-12-27, "Battles
-// everywhere"): its garrison (garrisonStrength, whole for each battle), and every regiment waiting at a home within
+// everywhere"): its garrison (garrisonUnit, whole for each battle), and every regiment waiting at a home within
 // REGIMENT_GARRISON_RADIUS_TILES, nearest first. Regiments on the defender's muster flags within the same distance fight too, and make a battle of an attack on
 // the frontier tile their flag stands on (owner 2026-12-27). Insurgents fight no battles, on either side. Only while REGIMENTS_ENABLED is on, and never for
 // barbarians on either side. The battle's losses are applied when the attack resolves (runtime-lock-resolution.ts,
@@ -10,12 +10,11 @@ import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain"
 import {
   MILITIA_UNIT_ID,
   REGIMENT_BATTLE_BASE_FRONTAGE,
-  REGIMENT_GARRISON_DEFENSE_MULT,
   REGIMENT_GARRISON_RADIUS_TILES,
   WORLD_HEIGHT,
   WORLD_WIDTH,
   fightRegimentBattle,
-  garrisonStrength,
+  garrisonUnit,
   isFlagHeldFrontierTile,
   regimentBattleWinChance,
   type RegimentBattleWhy,
@@ -55,15 +54,13 @@ export type RegimentBattleAttackInput = {
   y: number;
   /** The attacker's commitment: its strength. */
   commit: number;
-  /** The tile's attack floor (requiredMusterForTarget). */
-  base: number;
-  /** The attack's modifier stack with a battle's garrison bonus; its atkEff / defEff is the edge. Only built for a battle. */
-  preview: (battle: { garrisonDefenseMult: number }) => FrontierCombatPreview;
+  /** Today's modifier stack for the attack; its atkEff / defEff is the battle's edge. Only built for a battle. */
+  preview: () => FrontierCombatPreview;
   targetHasActiveFort: boolean;
   enabled?: boolean;
   random?: () => number;
-  /** Battles sampled for the win chance; 100 unless given. */
-  oddsSamples?: number;
+  /** The battle's win chance; regimentBattleWinChance unless given. */
+  winChanceFor?: (battle: RegimentBattleInput) => number;
 };
 
 const distance = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
@@ -79,7 +76,7 @@ export const regimentBattleDefenders = (
   defender: DomainPlayer,
   x: number,
   y: number,
-  militia: number
+  garrisoned: boolean
 ): RegimentBattleUnit[] => {
   const r = REGIMENT_GARRISON_RADIUS_TILES;
   const waiting = (defender.regiments ?? [])
@@ -98,7 +95,7 @@ export const regimentBattleDefenders = (
     }
   }
   const regiments = [...waiting, ...onFlags].sort((a, b) => a.distance - b.distance);
-  return [{ id: MILITIA_UNIT_ID, strength: militia }, ...regiments.map(({ id, strength }) => ({ id, strength }))];
+  return [garrisonUnit(garrisoned), ...regiments.map(({ id, strength }) => ({ id, strength }))];
 };
 
 /** What moved a battle's edge, strongest first, as the attacker feels it: a defender's ×1.5 Fort is mult 0.67. */
@@ -119,9 +116,9 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const { defender, target } = input;
   if (!defender || !target || !regimentBattleGround(target) || target.ownerId !== defender.id) return undefined;
   if (input.attackerId.startsWith("barbarian") || defender.id.startsWith("barbarian") || input.commit <= 0) return undefined;
-  const militia = garrisonStrength(input.base, target.ownershipState === "SETTLED");
-  const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y, militia);
-  const preview = input.preview({ garrisonDefenseMult: REGIMENT_GARRISON_DEFENSE_MULT });
+  const defenders = regimentBattleDefenders(input.tiles, defender, input.x, input.y, target.ownershipState === "SETTLED");
+  const militia = defenders[0]?.strength ?? 0;
+  const preview = input.preview();
   const battle: RegimentBattleInput = {
     attackerStrength: input.commit,
     defenders,
@@ -131,7 +128,7 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const outcome = fightRegimentBattle(battle, input.random);
   const regimentLosses: Record<string, number> = {};
   for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
-  const winChance = regimentBattleWinChance(battle, input.oddsSamples ?? 100, input.random);
+  const winChance = (input.winChanceFor ?? regimentBattleWinChance)(battle);
   const result: RegimentBattleResult = {
     attackerWon: outcome.attackerWon,
     winChance,

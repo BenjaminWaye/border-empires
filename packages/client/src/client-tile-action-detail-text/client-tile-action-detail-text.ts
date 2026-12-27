@@ -1,3 +1,4 @@
+import { regimentFortifyDetail, regimentSiegeDetail } from "../client-regiments/client-regiments-fort-copy.js";
 import { ANCILLARY_DEPOT_BASE_CAP_SHARE, ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, manpowerPerBatch, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, RESOURCE_NETWORKS, networkResourceForAction, VIVARIUM_BIOTA_SLOTS, INCUBATION_ENGINE_INSTANT_POPULATION_BURST, INCUBATION_ENGINE_ONGOING_GROWTH_MULT } from "@border-empires/shared";
 // Extracted from client-tile-menu-view.ts (file-line-cap task) — the giant
 // action-id -> detail-copy if-chain has no state/dependency overlap with the
@@ -39,6 +40,8 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_fortification") {
     // The Fortify row opens the tier picker (client-structure-tier-options.ts);
     // the copy names the standing tier when there is one, never a fixed target.
+    const regimentDetail = regimentFortifyDetail(Boolean(tile.fort));
+    if (regimentDetail) return regimentDetail;
     if (tile.fort) {
       return `Upgrade this ${FORT_VARIANT_LABELS[tile.fort.variant ?? "FORT"]} to a stronger tier — pick which one. Stronger tiers defend harder but cost more manpower and TITANIUM slots.`;
     }
@@ -48,6 +51,8 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_observatory")
     return `Extends local vision by ${OBSERVATORY_VISION_BONUS} and protects your own tiles within ${OBSERVATORY_PROTECTION_RADIUS} tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its 3 shots per 24h. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.`;
   if (actionId === "build_siege_camp") {
+    const regimentDetail = regimentSiegeDetail();
+    if (regimentDetail) return regimentDetail;
     if (tile.siegeBattery) {
       return `Upgrade this ${SIEGE_VARIANT_LABELS[tile.siegeBattery.variant ?? "SIEGE_BATTERY"]} to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.`;
     }
