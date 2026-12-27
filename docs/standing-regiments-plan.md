@@ -111,9 +111,13 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   | Town, 1 regiment | 3% | 75% | 87% | 94% |
   | Town, 2 regiments | 0% | 35% | 56% | 69% |
   | Town, 3 regiments | 0% | 8% | 35% | 54% |
-  | Palisade town, 1 regiment | 0% | 41% | 74% | 81% |
+  | Palisade town, 1 regiment | 0% | 1% | 37% | 53% |
 
-  A Fort town with a regiment holds.
+  A Fort or better can't be taken by regiments today, even with no regiment
+  inside: its militia grows with its attack floor (Fort 180, Titanium Bastion
+  288, Thunder Bastion 576) on top of its defence multiplier. The best siege
+  engine (×2.0) at 4:1 reaches about 15% against a Fort and 0% above it. Open
+  for the owner (2026-12-27).
 - **Length** (2026-12-27, owner: "I want individual battles to go fast"). Ten
   rounds stay. They are worked out at launch, so a battle takes the usual 15
   second lock however many it needs; more rounds would only favour the attacker.

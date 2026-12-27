@@ -15,7 +15,7 @@
 // Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-27, 2,000 samples), 1:1 / 2:1 / 3:1 / 4:1:
 // militia alone, plain land 91 / 100 / 100 / 100% and a town 77 / 100 / 100 / 100%; a town with one regiment
 // 3 / 75 / 87 / 94%, with two 0 / 35 / 56 / 69%, with three 0 / 8 / 35 / 54%; a Palisade town with one
-// 0 / 41 / 74 / 81%. A Fort town (x2.5) with a regiment holds.
+// (militia 90) 0 / 1 / 37 / 53%. A Fort (militia 180) or better is 0% without siege engines, even with no regiment in it.
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
