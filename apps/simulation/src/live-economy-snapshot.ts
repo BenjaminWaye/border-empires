@@ -1,3 +1,5 @@
+import { regimentsCoinPerMinute } from "@border-empires/shared";
+import { withRegimentUpkeepLine } from "./regiments/regiment-coin-upkeep-runtime.js";
 import { developedNetworkSites } from "./resource-networks/resource-networks.js";
 import { installedAfcModuleTechIdsAmong } from "./afc-module-build-access/afc-module-build-access.js";
 import { biotaDemandTowns, networkSupplyStatus } from "./resource-networks/resource-network-status.js";
@@ -161,13 +163,14 @@ export const buildLivePlayerEconomySnapshot = (
     }
   }
 
-  const result = buildEconomyResult({
+  const paidFor = player?.regimentsPaidFor ?? 0;
+  const result = withRegimentUpkeepLine(buildEconomyResult({
     player, strategicProductionPerMinute, resourceSlots, dormantStructures,
     goldSources, goldSinks, foodSources, foodSinks,
     titaniumSources, titaniumSinks, crystalSources, crystalSinks,
     umbriteSources, umbriteSinks,
     fedTownKeys, fedTownKeysByPlayer
-  });
+  }), regimentsCoinPerMinute(paidFor), paidFor);
   applyIntegrityIncomeLine(result, player?.integrityIncomePerMinute ?? 0);
   const envoyIncome = player?.afcEnvoyIncomePerMinute ?? 0;
   if (!player || envoyIncome <= 0) return result;

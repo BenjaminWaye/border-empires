@@ -75,6 +75,8 @@ export type RegimentsPayload = {
   enabled: boolean;
   serverNow: number;
   regiments: RegimentState[];
+  /** The House can't pay its regiments: they defend but don't attack (regiment-coin-upkeep.ts). */
+  unpaid?: true;
   /** The House's latest battles between regiments, newest first (regiment-battle.ts). */
   battles?: RegimentBattleReport[];
 };
@@ -117,7 +119,7 @@ export const regimentFortCapacity = (variant: FortVariant | undefined): number =
 export const regimentHomePlace = (kind: RegimentHome["kind"]): string => (kind === "afc" ? "AFC" : kind);
 
 /** The places a House's fort on this tile adds: the tier standing, so an upgrade keeps the old tier's until it's done. */
-const fortCapacityAt = (tile: RegimentHomeTile, playerId: string): number => {
+export const fortCapacityAt = (tile: RegimentHomeTile, playerId: string): number => {
   const fort = tile.fort;
   if (!fort || fort.ownerId !== playerId) return 0;
   if (fort.status === "under_construction") return fort.upgradingFrom ? regimentFortCapacity(fort.upgradingFrom) : 0;
@@ -172,5 +174,5 @@ export const parseRegimentsPayload = (msg: Record<string, unknown>): RegimentsPa
   if (msg.type !== REGIMENTS_MESSAGE_TYPE || typeof msg.enabled !== "boolean" || !isFiniteNumber(msg.serverNow) || !Array.isArray(msg.regiments)) return undefined;
   const regiments = msg.regiments.map(parseRegiment).filter((r): r is RegimentState => r !== undefined);
   const battles = Array.isArray(msg.battles) ? msg.battles.map(parseRegimentBattleReport).filter((b): b is RegimentBattleReport => b !== undefined) : [];
-  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments, ...(battles.length ? { battles } : {}) };
+  return { type: REGIMENTS_MESSAGE_TYPE, enabled: msg.enabled, serverNow: msg.serverNow, regiments, ...(msg.unpaid === true ? { unpaid: true as const } : {}), ...(battles.length ? { battles } : {}) };
 };

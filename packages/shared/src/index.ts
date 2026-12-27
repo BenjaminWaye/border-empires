@@ -108,6 +108,7 @@ export * from "./regiments/regiment-battle.js";
 export * from "./regiments/regiment-flag-sizing.js";
 export * from "./regiments/regiment-walls.js";
 export * from "./regiments/flag-regiments.js";
+export * from "./regiments/regiment-coin-upkeep.js";
 export * from "./season-awards/season-awards.js";
 export * from "./afc-founder/afc-founder.js";
 export * from "./house-charges/house-charge-art.js";

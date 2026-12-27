@@ -1,7 +1,8 @@
-import { MANPOWER_REFILL_WINDOW_MS, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
+import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 
@@ -128,6 +129,7 @@ const musterBaseStatusText = (
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
+    if (flag.insufficientManpower && regimentsAreUnpaid()) return REGIMENTS_UNPAID_TEXT;
     if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE));
     if (flag.insufficientManpower && flagsFillFromRegimentsOnly()) return "Too few regiments for the nearest target — call or train more.";
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;

@@ -58,9 +58,13 @@ const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, pl
   return regimentEffortRatio((commit * MUSTER_ATTACK_COST) / Math.max(1, input.requiredMusterForTarget(target, playerId)));
 };
 
+/** More than any flag holds, so a flag whose House can't pay its regiments waits at every target. */
+const UNPAID_COST = 1_000_000_000;
+
 /** The tick input a flag scans with: unchanged, or (regiments on, human flag) each tile costs whole regiments. */
 export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): MusterTickInput => {
   if (!regimentSizingActive(input, playerId)) return input;
+  if (input.regimentsUnpaid?.(playerId)) return { ...input, requiredMusterForTarget: () => UNPAID_COST };
   const ratio = flagEffortRatio(input, musterTile, playerId);
   return {
     ...input,

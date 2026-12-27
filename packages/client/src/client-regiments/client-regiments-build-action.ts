@@ -4,7 +4,7 @@
 // TRAIN_REGIMENT. Training queues on the server (regimentQueueEnd), so Place can
 // be pressed again while one trains, up to the home's capacity. No local
 // change: the Regiments card updates from the server's REGIMENTS push.
-import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomePlace } from "@border-empires/shared";
+import { REGIMENT_COIN_PER_DAY, REGIMENT_SIZE, REGIMENT_TRAIN_MS, homedRegimentCount, regimentHomeAt, regimentHomePlace } from "@border-empires/shared";
 import { ownFlagRegiments } from "./client-regiments-on-flag.js";
 import type { TileActionDef } from "../client-types.js";
 import { clientRegiments } from "./client-regiments-state.js";
@@ -32,7 +32,7 @@ export const regimentBuildActions = (tile: RegimentRowTile, state: { me: string;
   return [{
     id: TRAIN_REGIMENT_ACTION,
     label: "Regiment",
-    cost: `${REGIMENT_SIZE} manpower · ${trainLabel}`,
+    cost: `${REGIMENT_SIZE} manpower · ${trainLabel} · ${home.kind === "fort" ? "no Coin in a fort" : `${REGIMENT_COIN_PER_DAY} Coin/day`}`,
     detail: `${here} of ${home.capacity} here. Trains in this ${place} (orders queue), then waits for you to send it to a muster flag`,
     targetKey: `${tile.x},${tile.y}`,
     ...(why ? { disabled: true, disabledReason: why } : {})

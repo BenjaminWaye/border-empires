@@ -34,7 +34,7 @@ import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { createSummaryCacheMirror } from "./runtime-summary-cache-mirror.js";
-import { createRegimentsRuntime } from "../regiments/regiments-runtime.js";
+import { createRegimentsRuntime } from "../regiments/regiments-runtime.js"; import { createRegimentCoinUpkeep } from "../regiments/regiment-coin-upkeep-runtime.js";
 import { EventEmitter } from "node:events";
 import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import { regimentsEnabled, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";
@@ -651,8 +651,9 @@ export class SimulationRuntime {
   // shrinks this map by itself; it only changes what's available to defend
   // a tile the next time a rival anchor contests it.
   private reachBorder: Map<string, string> = new Map();
+  private readonly regimentCoin = createRegimentCoinUpkeep({ enabled: regimentsEnabled(), tiles: () => this.state.tiles, flagTileKeys: (id) => this.ownerIndexes.musterTilesByOwner.get(id) ?? [] }); private readonly regimentsUnpaid = (player: RuntimePlayer): boolean => this.regimentCoin.unpaid(player, () => this.cachedEconomySnapshot(player));
   private readonly regiments = createRegimentsRuntime({
-    enabled: regimentsEnabled(), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
+    enabled: regimentsEnabled(), unpaid: (player) => this.regimentsUnpaid(player), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
     applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
     replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -1210,7 +1211,7 @@ export class SimulationRuntime {
 
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
-      state: this.state,
+      state: this.state, regimentsUnpaid: this.regimentsUnpaid,
       fog: this.fog,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
@@ -1614,7 +1615,7 @@ export class SimulationRuntime {
    */
   private cachedEconomySnapshot(player: RuntimePlayer): PlayerUpdateEconomySnapshot {
     this.resourceSupply?.ledger.advanceTo(this.now());
-    return cachedEconomySnapshotImpl(this.economyCacheContext(), player);
+    return this.regimentCoin.withUpkeep(cachedEconomySnapshotImpl(this.economyCacheContext(), player), player);
   }
 
   /**
@@ -1644,7 +1645,7 @@ export class SimulationRuntime {
       lastEconomyAccrualAtByPlayer: this.lastEconomyAccrualAtByPlayer,
       lastActiveAtMsByPlayer: this.lastActiveAtMsByPlayer,
       playerSummaries: this.playerSummaries,
-      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player),
+      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player), regimentCoinPerMinute: (player) => this.regimentCoin.coinPerMinute(player),
       cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       onUpkeepNettedWhileIncomePaused: this.onUpkeepNettedWhileIncomePaused,
