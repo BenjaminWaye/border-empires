@@ -1,3 +1,4 @@
+import { attackFundingRefusal } from "./muster-siege-guard/muster-siege-guard.js";
 import { isAlliedFlagLaunchOrigin, isBlockedByHostTreaty } from "./allied-flag-supply/allied-flag-supply.js";
 import { activeRelicTiles, consumeBattleRelics, type RelicMutationContext } from "./runtime-relics.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
@@ -267,6 +268,7 @@ export const handleFrontierCommandImpl = (
   });
 
   if (!validation.ok) {
+    const refusal = attackFundingRefusal(validation, ctx, { playerId: actor.id, from, needed: musterNeeded });
     if (validation.code === "INSUFFICIENT_MUSTER" && actionType === "ATTACK") {
       ctx.onMusterRemoteBlocked?.();
       if (actor.id.startsWith("barbarian-") && !to.ownerId?.startsWith("barbarian-")) {
@@ -278,16 +280,16 @@ export const handleFrontierCommandImpl = (
       commandId: command.commandId,
       playerId: command.playerId,
       actionType,
-      code: validation.code,
-      message: validation.message,
+      code: refusal.code,
+      message: refusal.message,
       cooldownRemainingMs: "cooldownRemainingMs" in validation ? validation.cooldownRemainingMs : undefined,
       originLockOwnerId: originLock?.playerId,
       originLockResolvesAt: originLock?.resolvesAt,
       targetLockOwnerId: targetLock?.playerId,
       targetLockResolvesAt: targetLock?.resolvesAt
     });
-    ctx.rejectCommand(command, validation.code, validation.message);
-    return { accepted: false, code: validation.code };
+    ctx.rejectCommand(command, refusal.code, refusal.message);
+    return { accepted: false, code: refusal.code };
   }
 
   const resolvedOriginKey = simulationTileKey(validation.origin.x, validation.origin.y);

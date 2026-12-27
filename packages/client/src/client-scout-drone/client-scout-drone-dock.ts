@@ -78,7 +78,7 @@ const dockView = (state: ClientState, nowMs: number): DockView => {
   if (stops > 0 && scoutPlanBlocked(preview)) return { ...base, goClass: "sd-go is-empty", goEnabled: false, goHtml: `<span class="sd-go-word">Blocked</span>` };
   // With the drone already out the stops join its route, so the button says Add, not Go (player review 2026-11-21).
   // An empty plan says what to do: the one place the dock spends words (player review 2026-11-21).
-  const word = stops === 0 ? "Tap fog" : flyingScoutDrone(state, nowMs) ? "Add" : "Go";
+  const word = stops === 0 ? "Tap map" : flyingScoutDrone(state, nowMs) ? "Add" : "Go";
   return { ...base, goClass: `sd-go${stops > 0 ? " is-armed" : " is-prompt"}`, goEnabled: stops > 0, goHtml: `<span class="sd-go-word">${word}</span>${stops > 0 ? `<span class="sd-time">${scoutClock(flightMs)}</span>` : ""}` };
 };
 

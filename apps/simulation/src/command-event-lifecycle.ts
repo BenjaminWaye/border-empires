@@ -68,6 +68,9 @@ export const SERVER_GENERATED_COMMAND_ID_PREFIXES = [
   "scout-town-refill:",
   // A launch's camp lead look and its expiry flush (scout-drone/scout-drone-camp-lead.ts).
   "scout-camp-lead:",
+  // AI Houses' own launches (scout-drone/ai-scout-flights.ts) and who-has-seen-you pushes (scout-drone/house-sightings.ts).
+  "ai-scout:",
+  "houses-saw-you:",
   "scout-camp-lead-expire:",
   // Waystation VISION look expiry flush (temporary-reveal-tick/temporary-reveal-tick.ts).
   "waystation-vision-expire:",

@@ -53,6 +53,8 @@ export type ServerDevQueueEntry = {
   queuedAt: number;
   /** § queued-buildings-mp-reimbursement: manpower reserved from the player at enqueue time for a BUILD entry (never set for SETTLE/REMOVE_STRUCTURE), refunded on cancel or before the entry drains -- see runtime-dev-queue-build-reservation.ts. */
   reservedManpower?: number;
+  /** The part of reservedManpower taken from above the manpower cap; a refund may put that much back above it (runtime-manpower-ceiling.ts). */
+  reservedOverflow?: number;
   /** The resource-slot requirement reserved alongside reservedManpower, netted into later enqueue checks so a player can't queue more slot-gated BUILDs than they have supply for. */
   reservedSlotRequirements?: { resource: SlotResource; count: number }[];
   /** SETTLE queued while the player couldn't cover its manpower: holds no reservation until a refill batch lands -- see runtime-dev-queue-settle-manpower-wait.ts. */

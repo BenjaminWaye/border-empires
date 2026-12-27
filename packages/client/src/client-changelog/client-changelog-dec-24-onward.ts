@@ -39,5 +39,53 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MODULE_LANDING_ENTRY,
   GOALS_IN_AHEAD_ENTRY,
   WIN_LOSS_MOMENTS_ENTRY,
-  FOUND_TOWNS_ENTRY
+  FOUND_TOWNS_ENTRY,
+  {
+    createdAt: 1798393995684,
+    introducedIn: "2026.12.27",
+    title: "AI Houses open a contest on an AFC",
+    why: "They used to start without one and could not build for their first day or two, so early rivals stood still.",
+    changes: [
+      "Every AI House now lands on an AFC at the start of a contest, like yours.",
+      "A House that loses its AFC still pays for the next one."
+    ]
+  },
+  {
+    createdAt: 1798398253798,
+    introducedIn: "2026.12.27",
+    title: "Tips stay off the buttons, and Farm Plots show their price",
+    why: "On a phone, tips and the guide card covered the things they pointed at, and one tap on Build Farm Plots spent manpower without saying how much.",
+    changes: [
+      "Tips no longer cover buttons or what a Waystation gave you.",
+      "The guide card shrinks when it would cover the spot it points at.",
+      "Build Farm Plots shows its manpower and counts plots already on the way.",
+      "A refused or cancelled order gives back all its manpower, also when you hold more than your cap.",
+      "A House you meet for the first time sends its envoy again.",
+      "An attack its flag can't pay for because the flag is under attack now says so.",
+      "The round button says Attacked, not Defend, when a tile is under attack.",
+      "Tapping any part of a relic's ruin opens the relic.",
+      "The build slider and the automatic garrison question fit a phone screen."
+    ]
+  },
+  {
+    createdAt: 1798405933308,
+    introducedIn: "2026.12.27",
+    title: "Other Houses can find you first",
+    why: "You could play for days without another House ever speaking to you, because first contact only came when you found them.",
+    changes: [
+      "A House that sees your land first now sends you its first-contact card. It says who they are, not where.",
+      "AI Houses fly scout drones, with the same charges, range and rewards as yours."
+    ]
+  },
+  {
+    createdAt: 1798407528648,
+    introducedIn: "2026.12.27",
+    title: "Loading quotes that make sense on their own",
+    why: "Several loading quotes were cut from longer passages and meant little without them.",
+    changes: [
+      "The frontier sayings are now lines from the people whose world you are landing on.",
+      "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
+      "The Wardens quote now matches the lore: they turned on everything built with aether."
+    ]
+  }
 ];

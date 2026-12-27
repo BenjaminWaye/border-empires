@@ -1,7 +1,7 @@
 import type { DurableCommandType } from "@border-empires/client-protocol";
 import { dispatchTownFocusCommand } from "./gateway-town-focus-command.js";
 
-type GatewayCommandMessage = { type: string; x?: number; y?: number; techId?: string; targetPlayerId?: string | undefined; coin?: number; tiles?: ReadonlyArray<{ x: number; y: number }>; focus?: string };
+type GatewayCommandMessage = { type: string; x?: number | undefined; y?: number | undefined; techId?: string; targetPlayerId?: string | undefined; coin?: number; tiles?: ReadonlyArray<{ x: number; y: number }>; focus?: string };
 type DispatchDurableCommand = (type: DurableCommandType, payload: Record<string, unknown>, withMetadata?: boolean) => Promise<void>;
 
 export const dispatchAfcOrRevealCommand = async (message: GatewayCommandMessage, dispatch: DispatchDurableCommand): Promise<boolean> => {

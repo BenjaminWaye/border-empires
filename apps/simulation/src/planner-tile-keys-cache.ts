@@ -72,6 +72,20 @@ export function incrementalAdd(entry: TileKeyArrayEntry, key: string): void {
   entry.keys.push(key);
 }
 
+/** Mirrors a tile joining its owner's summary (no-op while the owner has no cache record).  O(1). */
+export function mirrorOwnedTileAdded(record: PlannerTileKeysCacheEntry | undefined, key: string, isFrontier: boolean): void {
+  if (!record) return;
+  incrementalAdd(record.territory, key);
+  if (isFrontier) incrementalAdd(record.frontier, key);
+}
+
+/** Mirrors a tile leaving its owner's summary.  O(1). */
+export function mirrorOwnedTileRemoved(record: PlannerTileKeysCacheEntry | undefined, key: string): void {
+  if (!record) return;
+  incrementalRemove(record.territory, key);
+  incrementalRemove(record.frontier, key);
+}
+
 /**
  * Remove `key` from `entry` via swap-with-last-then-pop.  No-op if absent.
  * O(1).  Does NOT preserve insertion order — callers must not depend on order.

@@ -12,7 +12,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { structureManpowerCostForState } from "../client-structure-manpower-cost/client-structure-manpower-cost.js";
 import { freeSlotsOf } from "../client-tile-action-logic/client-resource-slot-reason.js";
-import { isFarmPlotTown, nearestFarmPlotTown } from "./client-hud-v2-food-shortage.js";
+import { isFarmPlotTown, nearestFarmPlotTown, queuedFarmPlots } from "./client-hud-v2-food-shortage.js";
 
 type Point = { x: number; y: number };
 export type FarmPlotPointer = Point & { name?: string };
@@ -57,8 +57,7 @@ export const farmPlotPointerTown = (state: PointerState): FarmPlotPointer | unde
 
 /** Farm Plots on their way: queued, or building (a plot supplies its FOOD only once active). */
 const pendingFarmPlots = (state: PointerState): number =>
-  state.developmentQueue.filter((entry) => entry.kind === "BUILD" && entry.payload.type === "BUILD_STRUCTURE" && entry.payload.structureType === "FARM_PLOT").length +
-  (cache?.building ?? 0);
+  queuedFarmPlots(state) + (cache?.building ?? 0);
 
 /**
  * Where a row greyed with `disabledReason` should point; undefined unless it is short of FOOD slots, a town can

@@ -7,6 +7,8 @@
 // envoy (temperament and prices from the deal screen's own stance query), or
 // a human House's card (crest, name, title, "Write to them"). Everything else
 // is answered AI_ENVOY_NONE, so the client can move on to its next sighting.
+// A request without a tile (the House saw the player first) gets the same card with
+// no place in it and no look at the border.
 // AI_ENVOY_SEED (no backfill): a player with no record yet has the Houses
 // already in sight recorded as met, with no card. AI_ENVOY_ANSWER says which
 // button was pressed, for the counters; refusing a Warlike or Vengeful AI's
@@ -22,7 +24,7 @@ import type { GatewayPlayerProfileStore } from "../player-profile-store/player-p
 
 export const AI_ENVOY_OUTCOMES = [
   "shown", "shown_house", "accepted", "refused", "later", "demand_refusal_penalty", "not_house", "already_shown", "in_flight", "no_season",
-  "failed", "evicted", "reveal_failed", "answer_unknown", "seeded", "seed_skipped"
+  "failed", "evicted", "reveal_failed", "answer_unknown", "seeded", "seed_skipped", "saw_you_first"
 ] as const;
 export type AiEnvoyOutcome = (typeof AI_ENVOY_OUTCOMES)[number];
 
@@ -76,7 +78,7 @@ export type AiEnvoyServiceDeps = {
 export const aiEnvoyPayload = (input: {
   targetPlayerId: string;
   houseName: string;
-  anchor: { x: number; y: number };
+  anchor?: { x: number; y: number } | undefined;
   stance: DiplomacyStancePayload;
 }): AiEnvoyAiPayload => {
   const temperament = aiTemperamentForId(input.targetPlayerId);
@@ -91,7 +93,7 @@ export const aiEnvoyPayload = (input: {
     voice: AI_ENVOY_VOICE_BY_TEMPERAMENT[temperament.kind],
     temperament: temperament.label,
     ...(ai?.attitude ? { attitude: titleCase(ai.attitude.level) } : {}),
-    anchor: input.anchor,
+    ...(input.anchor ? { anchor: input.anchor } : {}),
     ...(pricing ? { prices: { truce12: pricing.required.truce12, alliance: pricing.required.alliance } } : {}),
     ...(ai?.truceRefusal ? { truceRefusal: ai.truceRefusal } : {}),
     ...(ai?.allianceRefusal ? { allianceRefusal: ai.allianceRefusal } : {})
@@ -99,13 +101,13 @@ export const aiEnvoyPayload = (input: {
 };
 
 /** A human House's card: its title is its claimed title, if any, before "Head of House …". */
-export const houseCardPayload = (input: { targetPlayerId: string; houseName: string; anchor: { x: number; y: number }; claimedTitle?: string | undefined }): AiEnvoyHousePayload => ({
+export const houseCardPayload = (input: { targetPlayerId: string; houseName: string; anchor?: { x: number; y: number } | undefined; claimedTitle?: string | undefined }): AiEnvoyHousePayload => ({
   type: "AI_ENVOY",
   kind: "HOUSE",
   targetPlayerId: input.targetPlayerId,
   houseName: input.houseName,
   title: input.claimedTitle ? `${input.claimedTitle}, ${houseHeadTitle(input.houseName)}` : houseHeadTitle(input.houseName),
-  anchor: input.anchor
+  ...(input.anchor ? { anchor: input.anchor } : {})
 });
 
 export type AiEnvoyService = {
@@ -146,7 +148,7 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
     });
   };
 
-  const request = async (playerId: string, targetPlayerId: string, anchor: { x: number; y: number }, socket: WebSocket): Promise<void> => {
+  const request = async (playerId: string, targetPlayerId: string, anchor: { x: number; y: number } | undefined, socket: WebSocket): Promise<void> => {
     if (!isOtherHouse(playerId, targetPlayerId)) return none(socket, targetPlayerId, "not_house");
     const pair = `${playerId}:${targetPlayerId}`;
     if (inFlight.has(pair)) return none(socket, targetPlayerId, "in_flight");
@@ -163,7 +165,8 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
       // Recorded before it is sent: a lost reply costs one card, a repeat would cost a second.
       const { evicted } = await deps.profiles.recordAiEnvoyShown(playerId, targetPlayerId, seasonId);
       if (evicted > 0) counters.increment("evicted", evicted);
-      requestReveal(playerId, targetPlayerId, anchor.x, anchor.y);
+      if (anchor) requestReveal(playerId, targetPlayerId, anchor.x, anchor.y);
+      else counters.increment("saw_you_first");
       deps.sendJson(socket, payload);
       counters.increment(ai ? "shown" : "shown_house");
     } catch (error) {
@@ -210,7 +213,7 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
   return {
     handle: async (message, playerId, socket) => {
       if (message.type === "AI_ENVOY_REQUEST") {
-        await request(playerId, message.targetPlayerId, { x: message.x, y: message.y }, socket);
+        await request(playerId, message.targetPlayerId, message.x !== undefined && message.y !== undefined ? { x: message.x, y: message.y } : undefined, socket);
         return true;
       }
       if (message.type === "AI_ENVOY_SEED") {

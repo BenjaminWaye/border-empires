@@ -7,7 +7,7 @@ import {
   type PendingSettlementRecord,
   type PlayerRuntimeSummary
 } from "../player-runtime-summary.js";
-import { incrementalAdd, incrementalRemove, type PlannerTileKeysCacheEntry } from "../planner-tile-keys-cache.js";
+import { incrementalAdd, incrementalRemove, mirrorOwnedTileAdded, mirrorOwnedTileRemoved, type PlannerTileKeysCacheEntry } from "../planner-tile-keys-cache.js";
 
 // Extracted from runtime.ts (500-line source budget, AGENTS.md): the runtime's
 // tile-write and pending-settlement hooks into each player's runtime summary.
@@ -33,21 +33,13 @@ export const createSummaryCacheMirror = (deps: SummaryCacheMirrorDeps): SummaryC
   applyTile: (tileKey, tile) => {
     if (!tile.ownerId) return;
     applyTileToPlayerSummary(deps.summaryForPlayer(tile.ownerId), tileKey, tile);
-    const cacheEntry = deps.plannerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalAdd(cacheEntry.territory, tileKey);
-      if (tile.ownershipState === "FRONTIER") incrementalAdd(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileAdded(deps.plannerTileKeyCacheByPlayer.get(tile.ownerId), tileKey, tile.ownershipState === "FRONTIER");
     deps.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   },
   removeTile: (tileKey, tile) => {
     if (!tile.ownerId) return;
     removeTileFromPlayerSummary(deps.summaryForPlayer(tile.ownerId), tileKey, tile);
-    const cacheEntry = deps.plannerTileKeyCacheByPlayer.get(tile.ownerId);
-    if (cacheEntry) {
-      incrementalRemove(cacheEntry.territory, tileKey);
-      incrementalRemove(cacheEntry.frontier, tileKey);
-    }
+    mirrorOwnedTileRemoved(deps.plannerTileKeyCacheByPlayer.get(tile.ownerId), tileKey);
     deps.markPlannerPlayerTileCollectionDirty(tile.ownerId);
   },
   addPendingSettlement: (record) => {

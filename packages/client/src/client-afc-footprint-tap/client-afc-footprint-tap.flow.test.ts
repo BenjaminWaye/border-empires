@@ -72,3 +72,23 @@ describe("tapping an own AFC's arm tile", () => {
     expect(state.tileActionMenu.afcArmFocus).toBeUndefined();
   });
 });
+
+// Regression (fast playtest 2026-12-27): the ruin's edge opened "Snow Hills", so a player never learned it was the relic.
+describe("tapping the ground a relic's ruin stands on", () => {
+  const relicWorld = (ownerId?: string): Tile[] =>
+    ownAfcWorld().map(({ afc: _afc, ownerId: _owner, ownershipState: _state, ...tile }) =>
+      ({ ...tile, ...(ownerId ? { ownerId, ownershipState: "SETTLED" } : {}), ...(tile.x === 20 && tile.y === 20 ? { naturalWonder: { type: "WARPRESS" } } : {}) }) as Tile);
+
+  it.each([undefined, "me"])("opens the relic (held by: %s)", (ownerId) => {
+    const { state, flow } = flowFor(relicWorld(ownerId));
+    flow.handleTileSelection(20, 19, 10, 10);
+    expect(state.selected).toEqual({ x: 20, y: 20 });
+    expect(state.tileActionMenu.afcArmFocus).toBeUndefined();
+  });
+
+  it("keeps the tapped tile when another House holds the relic", () => {
+    const { state, flow } = flowFor(relicWorld("rival"));
+    flow.handleTileSelection(20, 19, 10, 10);
+    expect(state.selected).toEqual({ x: 20, y: 19 });
+  });
+});

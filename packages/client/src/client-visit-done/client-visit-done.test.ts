@@ -57,7 +57,7 @@ describe("this visit's results", () => {
 describe("the round button's words", () => {
   it("cuts each suggestion to a verb and a place", () => {
     const words = (row: Parameters<typeof doneFace>[0]): string => { const f = doneFace(row); return `${f.word}|${f.sub}`; };
-    expect(words({ kind: "attack", title: "You are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } })).toBe("Defend|(3, 4)");
+    expect(words({ kind: "attack", title: "You are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } })).toBe("Attacked|(3, 4)");
     expect(words({ kind: "garrison", title: "Garrison 6 plots by Bromhall", sub: "120 manpower" })).toBe("Garrison|6 by Bromhall");
     expect(words({ kind: "garrison", title: "Garrison a plot by Bromhall", sub: "20 manpower" })).toBe("Garrison|by Bromhall");
     expect(words({ kind: "build", title: "Build at Bromhall", sub: "Open build plot" })).toBe("Build|at Bromhall");
