@@ -5,7 +5,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { resetDoneForTests } from "./client-hud-v2-done-runtime.js";
-import { signOffHtml } from "./client-hud-v2-done.js";
+import { doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
 import { installHudV2 } from "./client-hud-v2.js";
 import { forgetMyTowns } from "./client-hud-v2-town-runtime.js";
 
@@ -108,6 +108,37 @@ describe("the orb's action button", () => {
     expect(hud.sheet().textContent).toContain("You are under attack");
   });
 
+  it("counts a suggestion opened from the list as looked at", () => {
+    const hud = install(underAttack);
+    hud.q("#side-panel button")!.click();
+    hud.q(".hud-v2-done-row")!.click();
+    later();
+    expect(face().textContent).toBe("I'm done");
+  });
+
+  it("keeps the focused button through a repaint of the list", () => {
+    const hud = install(underAttack);
+    hud.q("#side-panel button")!.click();
+    const anyway = hud.q("[data-hud-v2-done='anyway']")!;
+    anyway.focus();
+    hud.state.manpower = 600;
+    later();
+    expect(hud.sheet().textContent).toContain("600 manpower left");
+    expect(document.activeElement).toBe(anyway);
+    hud.state.manpower = 692;
+  });
+
+  it("does not sign off on the figures from before a reconnect", () => {
+    const hud = install(underAttack);
+    hud.state.awaitingFreshPlayerUntil = Date.now() + 8_000;
+    later(2_000);
+    hud.press();
+    expect(hud.sheet().hidden).toBe(true);
+    later(10_000);
+    hud.q("#side-panel button")!.click();
+    expect(hud.sheet().textContent).toContain("You are under attack");
+  });
+
   it("closes on Esc without also opening Settings", () => {
     const hud = install(() => undefined);
     hud.press();
@@ -127,4 +158,11 @@ it("escapes names in the sign-off and shows three things ahead", () => {
   expect(html).toContain("+1 more");
   expect(html).not.toContain("four");
   expect(html).not.toContain("unspent");
+});
+
+it("lists three things and says how many more there are", () => {
+  const rows = ["a", "b", "c", "d", "e"].map((title) => ({ kind: "flag" as const, title, sub: "" }));
+  const html = doneSuggestionsHtml(rows, 10);
+  expect(html.match(/hud-v2-done-row/g)).toHaveLength(3);
+  expect(html).toContain("+2 more");
 });

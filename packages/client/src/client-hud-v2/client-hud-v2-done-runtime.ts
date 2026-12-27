@@ -3,8 +3,9 @@
 
 import { requestPersonalActivity } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
+import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
-import { DONE_SUGGESTION_CAP, doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
+import { doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -20,7 +21,7 @@ export const DONE_SHEET_ID = "hud-v2-done";
 
 /** The checks read every town's plots and the forecast every tile, so each is redone at most this often. */
 const CHECK_MAX_AGE_MS = 5_000;
-/** With the sheet closed, a town's build menu (tens of ms) is asked for less often still. */
+/** A town's build menu (tens of ms) is asked for less often still. */
 const BUILD_CHECK_MAX_AGE_MS = 30_000;
 
 type Sheet = "closed" | "todo" | "off";
@@ -60,33 +61,37 @@ const stale = (cache: { at: number } | undefined, maxAge: number, nowMs: number)
 /** Only the building comes from the last slow check: its other rows may be done by now. */
 const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestion[] = []): DoneSuggestion[] => {
   const last = rows.filter((row) => row.kind === "garrison");
-  return [...rows.filter((row) => row.kind !== "garrison"), ...slow.filter((row) => row.kind === "build"), ...last].slice(0, DONE_SUGGESTION_CAP);
+  return [...rows.filter((row) => row.kind !== "garrison"), ...slow.filter((row) => row.kind === "build"), ...last];
 };
 
 const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
+  // Something started or finished: the building offered may be the one, or its slot is taken.
+  if (deps.state.activeDevelopmentProcessCount !== lastBusy) suggestions = builds = undefined;
   if (!suggestions || stale(suggestions, CHECK_MAX_AGE_MS, nowMs)) {
     const towns = myTowns(deps, nowMs);
-    const open = sheet !== "closed";
-    const cheap = open ? [] : doneSuggestionsForState(deps.state, towns, flags, nowMs);
-    // The slow town check waits until the player has been through everything else.
-    if (cheap.every((row) => seen.has(doneKey(row)))) {
-      if (!builds || open || stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
-        builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
-      }
+    const cheap = doneSuggestionsForState(deps.state, towns, flags, nowMs);
+    const hasBuild = builds?.rows.some((row) => row.kind === "build") ?? false;
+    // The slow town check waits until the player has been through everything else; a building already found is offered
+    // ahead of a garrison, so it is checked again before that.
+    const due = sheet !== "closed" || cheap.every((row) => seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
+    if (due && !anyway && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
+      builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
     }
-    suggestions = { at: nowMs, rows: open && builds ? builds.rows : withBuild(cheap, builds?.rows) };
+    suggestions = { at: nowMs, rows: withBuild(cheap, builds?.rows) };
   }
   return suggestions.rows;
 };
 
-const write = (id: string, html: string): void => {
+/** `patch`: keep the elements still there, so a repaint doesn't take the focus or swallow a tap. */
+const write = (id: string, html: string, patch = false): void => {
   if (written.get(id) === html) return;
   const el = document.getElementById(id);
   if (!el) return;
   const hadFocus = el.contains(document.activeElement);
-  el.innerHTML = html;
+  if (patch) patchHtmlInPlace(el, html);
+  else el.innerHTML = html;
   written.set(id, html);
-  if (hadFocus) el.querySelector<HTMLElement>("button")?.focus();
+  if (hadFocus && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("button")?.focus();
 };
 
 const sheetHtml = (deps: HudV2Deps, rows: readonly DoneSuggestion[], nowMs: number): string => {
@@ -134,10 +139,12 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const waiting = isAwaitingFreshPlayer(state, nowMs);
   const needs = trackerNeeds({ afcReady: 0, flags, manpowerCap: state.manpowerCap });
   const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
-  if (sheet === "todo" && rows.length === 0) signOff(deps);
-  else if (sheet === "off" && !anyway && rows.length > 0) sheet = "todo";
+  if (!waiting) {
+    if (sheet === "todo" && rows.length === 0) signOff(deps);
+    else if (sheet === "off" && !anyway && rows.length > 0) sheet = "todo";
+    forgetSeen(rows, state.activeDevelopmentProcessCount);
+  }
   const open = sheet !== "closed";
-  if (!waiting) forgetSeen(rows, state.activeDevelopmentProcessCount);
   const next = open ? undefined : rows.find((row) => !seen.has(doneKey(row)));
   write(DONE_FACE_ID, doneFaceHtml(next, !waiting && rows.length === 0, open));
   wirePanel(deps);
@@ -145,7 +152,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const el = document.getElementById(DONE_SHEET_ID);
   if (!el) return;
   el.hidden = !open;
-  if (open) write(DONE_SHEET_ID, sheetHtml(deps, rows, nowMs));
+  if (open && !waiting) write(DONE_SHEET_ID, sheetHtml(deps, rows, nowMs), true);
 };
 
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
@@ -158,11 +165,12 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     return false;
   }
   if (action === "press" && sheet === "closed") {
+    if (isAwaitingFreshPlayer(deps.state, Date.now())) return true;
     // One thing at a time over the map.
     deps.actionFlow.hideTileActionMenu();
     if (deps.state.activePanel) deps.setActivePanel(null);
     deps.renderHud();
-    suggestions = undefined;
+    suggestions = builds = undefined;
     sheet = "todo";
   } else if (action === "anyway") {
     anyway = true;

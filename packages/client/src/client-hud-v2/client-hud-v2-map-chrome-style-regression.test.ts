@@ -37,6 +37,13 @@ describe("map HUD chrome placement", () => {
     expect(orb).toMatch(/\.hud-v2-orb-plate \{[^}]*pointer-events: auto;/);
   });
 
+  // Playtest 2026-12: a badge clearing moved the next Chronicle tabs under the finger.
+  it("keeps the Chronicle tabs' badge out of the row's flow", () => {
+    const screens = read("./client-hud-v2-screens.css");
+    expect(screens).toMatch(/\.v2c-tab \{[^}]*position: relative;/);
+    expect(screens).toMatch(/\.v2c-tab-badge \{[^}]*position: absolute;/);
+  });
+
   it("hides the AFC offline launcher while a full screen is open, out-ranking the hud-v2 display rule", () => {
     const css = read("../client-afc-recovery/client-afc-recovery.css");
     expect(css).toContain("body.hud-v2.hud-v2-screen-open .afc-recovery-status-minimized { display: none; }");

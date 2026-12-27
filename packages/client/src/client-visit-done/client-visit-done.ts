@@ -1,4 +1,4 @@
-// What the manpower orb's action button offers (docs/visit-as-a-turn.md §2.4): the next of up to three things the
+// What the manpower orb's action button offers (docs/visit-as-a-turn.md §2.4): the next thing the
 // player can do right now. Once each has been looked at it says "I'm done", which lists what is left; with nothing
 // left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land: never where to explore, expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
@@ -14,8 +14,6 @@ export type DoneSuggestion = {
   focus?: { x: number; y: number };
   /** A HUD screen that has the action (data-hud-v2-open). */
   open?: string;
-  /** Runs the HUD's one-tap FOOD fix. */
-  foodFix?: boolean;
 };
 
 export type DoneInput = {
@@ -24,8 +22,8 @@ export type DoneInput = {
   /** Flags that stopped or wait for orders (the tracker's own "Needs you" rows). */
   flags: ReadonlyArray<{ title: string; sub: string; x?: number; y?: number }>;
   agenda: readonly AgendaItem[];
-  /** The one-tap FOOD fix, when towns are short and something in reach fixes it. */
-  foodFix?: string | undefined;
+  /** The FOOD fix, when towns are short and something in reach fixes it. The button only goes there. */
+  foodFix?: { label: string; x: number; y: number } | undefined;
   manpower: number;
   /** Manpower one garrison costs. */
   garrisonCost: number;
@@ -35,6 +33,7 @@ export type DoneInput = {
   build?: { town: string; x: number; y: number } | undefined;
 };
 
+/** Most rows the "I'm done" list shows. The button goes through every one. */
 export const DONE_SUGGESTION_CAP = 3;
 
 const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
@@ -67,7 +66,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   for (const flag of input.flags) {
     out.push({ kind: "flag", title: flag.title, sub: flag.sub, ...(flag.x !== undefined && flag.y !== undefined ? { focus: { x: flag.x, y: flag.y } } : {}) });
   }
-  if (input.foodFix) out.push({ kind: "food", title: "Short of FOOD", sub: input.foodFix, foodFix: true });
+  if (input.foodFix) out.push({ kind: "food", title: "Short of FOOD", sub: input.foodFix.label, focus: { x: input.foodFix.x, y: input.foodFix.y } });
   for (const item of input.agenda) {
     if (!DOABLE_AGENDA.has(item.kind)) continue;
     if (item.kind === "town_ungarrisoned" && input.manpower < input.garrisonCost) continue;
@@ -76,7 +75,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   if (input.build) out.push({ kind: "build", title: `Build at ${input.build.town}`, sub: "Open build plot", focus: { x: input.build.x, y: input.build.y } });
   const garrison = garrisonSuggestion(input);
   if (garrison) out.push(garrison);
-  return out.slice(0, DONE_SUGGESTION_CAP);
+  return out;
 };
 
 /** Two or three words for the round button: a verb, and what or where. */

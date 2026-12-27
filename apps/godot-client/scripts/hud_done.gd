@@ -7,7 +7,7 @@ extends Control
 
 const K := preload("res://scripts/hud_screen_town_kit.gd")
 const CHECK_MS := 5000
-## With the sheet closed, towns are asked for a building to start less often still.
+## Towns are asked for a building to start less often still.
 const BUILD_CHECK_MS := 30000
 const AHEAD_CAP := 3
 const GO := {"Towns": "Towns", "Manifest": "Manifest", "AFC": "AFC"}
@@ -90,7 +90,7 @@ func _process(_delta: float) -> void:
 	var lit := _rows.is_empty() and not _hud()._pending()
 	face.show_state({} if next.is_empty() else HudDoneData.face(next, game.session.world.width), lit, "I'm done" if next.is_empty() else String(next["title"]))
 	orb.set_mood("attack" if next.get("kind", "") == "attack" else ("lit" if lit else ""))
-	if showing != "":
+	if showing != "" and not _hud()._pending():
 		if showing == "todo" and _rows.is_empty():
 			_sign_off()
 		elif showing == "off" and not _anyway and not _rows.is_empty():
@@ -128,6 +128,11 @@ func open_sheet() -> void:
 
 func _check() -> void:
 	var now := Time.get_ticks_msec()
+	# Something started or finished: the building offered may be the one, or its slot is taken.
+	if int(game.session.player.get("activeDevelopmentProcessCount", 0)) != _last_busy and not _hud()._pending():
+		_checked = -CHECK_MS
+		_builds_checked = -BUILD_CHECK_MS
+		_build_rows = []
 	if now - _checked < CHECK_MS:
 		return
 	_checked = now
@@ -139,17 +144,11 @@ func _check() -> void:
 	var incoming: Dictionary = game.orders.state.incoming
 	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
 	_hud()._orb.set_flags(flags.x, flags.y)
-	if showing != "":
+	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
+	if not _anyway and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
 		_builds_checked = now
 		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
-		_rows = _build_rows
-	else:
-		var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
-		# The slow town check waits until the player has been through everything else.
-		if now - _builds_checked >= BUILD_CHECK_MS and cheap.all(func(row: Dictionary) -> bool: return _seen.has(HudDoneData.key(row))):
-			_builds_checked = now
-			_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
-		_rows = HudDoneData.with_build(cheap, _build_rows)
+	_rows = HudDoneData.with_build(cheap, _build_rows)
 	if not _hud()._pending():
 		_forget_seen()
 
@@ -158,12 +157,15 @@ func _press() -> void:
 	if showing != "":
 		close()
 		return
+	if _hud()._pending():
+		return  # figures from before the reconnect would sign off on nothing
 	if game.screens != null and bool(game.screens.call("is_open")):
 		game.screens.call("close")  # one thing at a time over the map
 	_hud().hide_tile()
 	_hud()._tile.visible = false
 	showing = "todo"
 	_checked = -CHECK_MS
+	_builds_checked = -BUILD_CHECK_MS
 	move_to_front()  # presses too
 	_hud()._orb.modulate.a = 0.0 if _hud()._orb.compact else 1.0  # a short sheet would leave its top showing
 
@@ -180,14 +182,9 @@ func _go(item: Dictionary) -> void:
 	if item.has("open"):
 		game.open_screen(String(item["open"]))
 		return
-	var fix: Dictionary = item.get("fix", {})
-	var at := int(fix["index"]) if not fix.is_empty() else int(item["focus"])
+	var at := int(item["focus"])
 	var width := game.session.world.width
 	game.fly_to(at)
-	var run: Callable = fix.get("run", Callable())
-	if run.is_valid():
-		run.call()
-		return
 	game.host._select_tile(Vector2i(at % width, at / width))
 
 
@@ -223,8 +220,10 @@ func _body() -> Control:
 	if showing == "todo":
 		column.add_child(_head("Before you go"))
 		column.add_child(_line("%s manpower left" % HudScreenBase.num(float(game.session.player.get("manpower", 0))), HudKit.TEXT))
-		for item: Dictionary in _rows:
+		for item: Dictionary in _rows.slice(0, HudDoneData.CAP):
 			column.add_child(_row(item))
+		if _rows.size() > HudDoneData.CAP:
+			column.add_child(_line("+%d more" % (_rows.size() - HudDoneData.CAP), HudKit.TAN, 0))
 		var anyway := K.label_button("I'm done anyway", HudKit.title_font, 14, HudKit.GOLD_HI, HudKit.CHIP, HudKit.GOLD, HudKit.GOLD_HI)
 		anyway.custom_minimum_size.y = 44
 		anyway.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -307,7 +306,7 @@ func _row(item: Dictionary) -> Control:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(label)
 	line.add_child(words)
-	var go := "Fix" if item.has("fix") else ("Show" if item.has("focus") else String(GO.get(String(item.get("open", "")), "Open")))
+	var go := "Show" if item.has("focus") else String(GO.get(String(item.get("open", "")), "Open"))
 	line.add_child(K.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI))
 	button.add_child(line)
 	button.pressed.connect(_go.bind(item))

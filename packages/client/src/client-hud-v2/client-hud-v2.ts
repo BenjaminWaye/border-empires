@@ -45,7 +45,7 @@ import { nextStepScanForState, nextStepsForState, type NextStepScan } from "./cl
 import { foodShortageForState, primaryFoodFix } from "./client-hud-v2-food-shortage.js";
 import { runFoodFix } from "./client-hud-v2-food-fix.js";
 import { interceptHudExplainTap } from "../client-hud-explain/client-hud-explain.js";
-import { setFoodFixLabel, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
+import { setFoodFix, setFoodFixRunner } from "../client-food-fix/client-food-fix-store.js";
 import { handleFoodShortageClick } from "./client-hud-v2-food-plots.js";
 import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
 import { RELAY_BEACON_TOWARD_ACTION_ID } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
@@ -380,7 +380,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     : undefined;
   const food = foodShortageForState(state, trackerScan.nextStep.food);
   // Unfed town nameplates and the town screen offer the same fix (client-food-fix-store.ts).
-  setFoodFixLabel(primaryFoodFix(food)?.label);
+  setFoodFix(primaryFoodFix(food));
   const input: TrackerInput = {
     buildSlots: trackerScan.buildSlots,
     afcReady: readyAfcUpgradeCount(state),

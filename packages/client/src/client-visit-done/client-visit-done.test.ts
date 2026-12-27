@@ -1,4 +1,4 @@
-// The "I'm done" lamp's suggestions: danger first, only what can be done now, never past three rows.
+// The "I'm done" lamp's suggestions: danger first, only what can be done now, none dropped.
 import { describe, expect, it } from "vitest";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
 import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
@@ -11,14 +11,14 @@ describe("I'm done suggestions", () => {
     expect(doneSuggestions(input())).toEqual([]);
   });
 
-  it("puts attacks and stopped flags before ways to spend, and stops at three", () => {
+  it("puts attacks and stopped flags before ways to spend, and drops none", () => {
     const rows = doneSuggestions(input({
       attacks: [{ x: 3, y: 4, attackerName: "Konrad" }, { x: 5, y: 4, attackerName: "Mira" }],
       flags: [{ title: "Flag (8, 9) stalled", sub: "No target in range", x: 8, y: 9 }],
       build: { town: "Bromhall", x: 1, y: 1 },
       plots: [{ town: "Orikhall", x: 2, y: 2, count: 6 }]
     }));
-    expect(rows.map((row) => row.kind)).toEqual(["attack", "flag", "build"]);
+    expect(rows.map((row) => row.kind)).toEqual(["attack", "flag", "build", "garrison"]);
     expect(rows[0]).toMatchObject({ title: "2 of your tiles are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } });
   });
 
@@ -33,7 +33,9 @@ describe("I'm done suggestions", () => {
     const agenda = (["manpower_full", "town_ungarrisoned", "town_unfed", "town_upgrade", "town_upgrade_saving"] as const).map((kind) => ({ kind, title: kind, sub: "" }));
     expect(kinds({ agenda })).toEqual(["town_ungarrisoned", "town_upgrade"]);
     expect(kinds({ agenda, manpower: 5 })).toEqual(["town_upgrade"]);
-    expect(kinds({ agenda, foodFix: "Garrison grain" })).toEqual(["food", "town_ungarrisoned", "town_upgrade"]);
+    expect(kinds({ agenda, foodFix: { label: "Garrison grain", x: 7, y: 8 } })).toEqual(["food", "town_ungarrisoned", "town_upgrade"]);
+    // It goes to the place; only the FOOD warning's own button gives the order.
+    expect(doneSuggestions(input({ foodFix: { label: "Garrison grain", x: 7, y: 8 } }))[0]).toMatchObject({ sub: "Garrison grain", focus: { x: 7, y: 8 } });
   });
 });
 

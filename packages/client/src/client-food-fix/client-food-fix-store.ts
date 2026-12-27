@@ -5,6 +5,7 @@
 // HUD deps, read the label and hand taps back through the runner the HUD installs.
 
 let label: string | undefined;
+let place: { x: number; y: number } | undefined;
 let runner: (() => void) | undefined;
 
 /** The fix's button label ("Garrison grain"), or undefined when FOOD isn't short or nothing in reach fixes it. */
@@ -12,6 +13,15 @@ export const foodFixLabel = (): string | undefined => label;
 
 export const setFoodFixLabel = (next: string | undefined): void => {
   label = next;
+};
+
+/** The tile the fix is about: the grain or fish, or the town whose plots it builds on. */
+export const foodFixPlace = (): { x: number; y: number } | undefined => place;
+
+/** Published by the HUD with each food scan. */
+export const setFoodFix = (fix: { label: string; x: number; y: number } | undefined): void => {
+  setFoodFixLabel(fix?.label);
+  place = fix && { x: fix.x, y: fix.y };
 };
 
 /** Installed once by the HUD: performs the current fix. */

@@ -145,7 +145,8 @@ return.
 - **Next action and "I'm done" (owner decision 2026-12-26).** The manpower
   orb is a ring meter with a button inside. The ring and the number under it
   open the Manpower panel. The button names the next thing to do and goes
-  there when tapped, then moves on to the next one. It is red under attack.
+  there when tapped, then moves on to the next one. Tapping never gives an
+  order. It is red under attack.
   Once it has been through them it says "I'm done", and it turns gold when
   nothing is left at all.
   - "I'm done" is also in the Manpower panel, for leaving early.

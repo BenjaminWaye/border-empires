@@ -1,17 +1,18 @@
 class_name HudDoneData
 extends RefCounted
 ## What the manpower orb's action button offers (client-visit-done.ts,
-## client-visit-done-state.ts): up to three things the player can do right now
-## on their own land, danger first, and what came of this visit.
+## client-visit-done-state.ts): what the player can do right now on their own
+## land, danger first, and what came of this visit.
 
+## Most rows the "I'm done" list shows. The button goes through every one.
 const CAP := 3
 ## The agenda's rows that are an action now; the rest say "wait" or repeat the manpower figure.
 const DOABLE := ["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
 
 
-## Rows {kind, title, sub, focus (tile index) | open (screen) | fix}. `needs` are OrdersTracker.needs rows,
-## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix. `builds`: also ask towns for a building to start
-## (slow: a town's whole build list), when the other checks leave room for a row.
+## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
+## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix: the button only goes there. `builds`: also ask towns for a building to start
+## (slow: a town's whole build list).
 static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool) -> Array:
 	var player := session.player
 	var now := session.now_ms()
@@ -31,21 +32,20 @@ static func suggestions(session: LiveSession, rows: Array, needs: Array, incomin
 		if int(need[2]) >= 0:
 			out.append({"kind": "flag", "title": need[0], "sub": need[1], "focus": int(need[2])})
 	if not fix.is_empty():
-		out.append({"kind": "food", "title": "Short of FOOD", "sub": String(fix["label"]), "fix": fix})
+		out.append({"kind": "food", "title": "Short of FOOD", "sub": String(fix["label"]), "focus": int(fix["index"])})
 	for item: Dictionary in HudScreenChronicleAhead.agenda(session, rows, false):
 		if item["kind"] in DOABLE and (item["kind"] != "town_ungarrisoned" or manpower >= each):
 			out.append(item)
 	var garrison := _garrison(session, rows, manpower, each)
-	var room := out.size() + (0 if garrison.is_empty() else 1) < CAP
 	var idle := int(player.get("activeDevelopmentProcessCount", 0)) < int(player.get("developmentProcessLimit", 3)) \
 		and HudScreenBase.as_array(player.get("devQueue")).is_empty() and HudScreenBase.as_array(player.get("autoSettlementQueue")).is_empty()
-	if builds and room and idle and manpower >= each:
+	if builds and idle and manpower >= each:
 		var target := BuildCatalogSlotTarget.find(session, rows)
 		if target.get("kind", "") == "build":
 			out.append({"kind": "build", "title": "Build at %s" % target["town"], "sub": "Open build plot", "focus": target["focus"]})
 	if not garrison.is_empty():
 		out.append(garrison)
-	return out.slice(0, CAP)
+	return out
 
 
 ## The town with most plots to garrison, and as many of them as the pool pays for.
@@ -107,7 +107,14 @@ static func with_build(rows: Array, slow: Array) -> Array:
 	var out := rows.filter(func(row: Dictionary) -> bool: return not is_garrison.call(row))
 	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] == "build"))
 	out.append_array(rows.filter(is_garrison))
-	return out.slice(0, CAP)
+	return out
+
+
+## Whether to ask towns for a building now: once the player has been through everything else. One already found
+## (`builds`) is offered ahead of a garrison, so it is checked again before that.
+static func build_check_due(rows: Array, builds: Array, seen: Dictionary) -> bool:
+	var found := builds.any(func(row: Dictionary) -> bool: return row["kind"] == "build")
+	return rows.all(func(row: Dictionary) -> bool: return seen.has(key(row)) or (found and row["kind"] == "garrison"))
 
 
 ## What the player's muster flags hold, and draw from the pool a minute (client-muster-drain.ts).

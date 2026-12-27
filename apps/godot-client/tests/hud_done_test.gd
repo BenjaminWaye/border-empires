@@ -17,6 +17,8 @@ static func run(check: Callable) -> void:
 	_face(check)
 	_with_build(check)
 	_seen(check)
+	_build_due(check)
+	_tabs_hold_still(check)
 
 
 static func _ask(session: LiveSession, needs: Array = [], incoming := {}, fix := {}, builds := false) -> Array:
@@ -51,7 +53,8 @@ static func _danger_first(check: Callable) -> void:
 	}
 	var needs := [["AFC upgrade ready", "", -2], ["Flag (8, 9) stalled", "No target in range", 5], ["Flag (3, 3) stopped", "", 6]]
 	var rows := _ask(session, needs, incoming, {"label": "Garrison grain", "index": 7})
-	check.call(rows.map(func(row: Dictionary) -> String: return row["kind"]) == ["attack", "flag", "flag"], "I'm done: attacks, then stopped flags, three at most")
+	check.call(rows.map(func(row: Dictionary) -> String: return row["kind"]) == ["attack", "flag", "flag", "food"], "I'm done: attacks, then stopped flags, and nothing after them is dropped")
+	check.call(rows[3]["focus"] == 7 and not rows[3].has("fix"), "I'm done: FOOD goes to the place and orders nothing")
 	check.call(rows[0]["title"] == "2 of your tiles are under attack" and rows[0]["sub"] == "Konrad at (9, 10)" and rows[0]["focus"] == TownParityTest._at(9, 10), "I'm done: the soonest attack on our own land")
 	session.free()
 
@@ -137,3 +140,29 @@ static func _seen(check: Callable) -> void:
 	var seen := {HudDoneData.key(six): true}
 	check.call(HudDoneData.still_seen(seen, [five], false) == seen, "orb button: stays looked at while flags draw the pool down")
 	check.call(HudDoneData.still_seen(seen, [five], true).is_empty() and HudDoneData.still_seen(seen, [], false).is_empty(), "orb button: offered again once something started, or after it went away")
+
+
+## A building already found is checked again before it is offered ahead of a garrison.
+static func _build_due(check: Callable) -> void:
+	var garrison := {"kind": "garrison", "title": "g", "focus": 7}
+	var flag := {"kind": "flag", "title": "f", "focus": 8}
+	var build := [{"kind": "build", "title": "b", "focus": 9}]
+	check.call(not HudDoneData.build_check_due([garrison], [], {}), "orb button: towns are asked once the garrison was looked at")
+	check.call(HudDoneData.build_check_due([garrison], build, {}), "orb button: a building found earlier is checked again")
+	check.call(not HudDoneData.build_check_due([flag, garrison], build, {}), "orb button: not while a flag comes first")
+
+
+## A badge clearing moved the Chronicle's next tabs under the finger.
+static func _tabs_hold_still(check: Callable) -> void:
+	var widths := func(baseline: float) -> Array:
+		var chronicle := HudScreenChronicle.new()
+		chronicle.updates_baseline = baseline
+		var row: Control = chronicle._tabs(true)
+		var badges := row.find_children("Badge", "", true, false).size()
+		var out := row.find_children("*", "Button", true, false).map(func(tab: Button) -> float: return tab.get_combined_minimum_size().x)
+		row.free()
+		return [badges, out]
+	var with_badge: Array = widths.call(0.0)
+	var without: Array = widths.call(9.0e15)
+	check.call(with_badge[0] == 1 and without[0] == 0 and with_badge[1].size() == 4, "Chronicle tabs: the badge shows and clears")
+	check.call(with_badge[1] == without[1], "Chronicle tabs: a badge clearing moves no tab")
