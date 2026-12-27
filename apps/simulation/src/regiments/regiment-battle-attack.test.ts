@@ -98,6 +98,16 @@ describe("attacks near a town are battles between regiments", () => {
     expect(targetRegimentDefendersFor({ tiles: world(false) }, defender, world(false).get("5,5"), { x: 5, y: 5 })).toEqual({});
   });
 
+  // Owner 2026-12-27: forts hold regiments. A fort guards the land around it only while one waits on it.
+  it("fights a battle near a fort with a regiment on it, and keeps the roll near a fort with none", () => {
+    const tiles = world(false);
+    tiles.set("7,5", land(7, 5, { fort: { ownerId: DEFENDER, status: "active", variant: "FORT" } } as Partial<DomainTileState>));
+    const empty = attack(context(tiles, defenderWith(undefined)), 300);
+    expect(empty?.regimentBattle).toBeUndefined();
+    const held = attack(context(tiles, defenderWith([{ id: "f1", homeX: 7, homeY: 5, size: 100, status: "STATIONED" }])), 300);
+    expect(held?.regimentBattle?.regimentIds).toEqual(["f1"]);
+  });
+
   it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {
     const resolution = attack(context(world(false), defenderWith(undefined)), 300);
     expect(resolution?.regimentBattle).toBeUndefined();

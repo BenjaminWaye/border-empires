@@ -53,6 +53,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "AI Houses train regiments in their towns and AFCs nearest a rival's border, so their towns no longer rely on militia alone",
     "The Flag menu stays put when it updates, so a second tap lands where you aim, and the Flags list no longer swallows taps while its timer ticks",
     "The flag's Order chip says Stay like the Orders row, and the Manpower panel lists flags by their regiments",
+    "Forts hold regiments: a Fort 3, a Titanium Bastion 4, a Thunder Bastion 9 (their manpower cost). Train them from the fort's Build ▸ Military; a fort with a regiment on it turns attacks on land around it into battles",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"

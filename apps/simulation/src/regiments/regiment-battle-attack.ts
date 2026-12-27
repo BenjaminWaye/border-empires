@@ -1,7 +1,7 @@
 // When an attack on garrisoned land becomes a battle between regiments (owner 2026-12-23, option C; shared
 // regiments/regiment-battle.ts). Called while the attack's combat is rolled at launch
 // (runtime-combat-support.ts resolveAttackCombat). The defender fights when one of its towns or AFCs lies within
-// REGIMENT_GARRISON_RADIUS_TILES of the target: that home raises a free militia (REGIMENT_MILITIA_SHARE of the
+// REGIMENT_GARRISON_RADIUS_TILES of the target (or a fort with a regiment waiting on it): that home raises a free militia (REGIMENT_MILITIA_SHARE of the
 // tile's attack floor, fresh for each battle), and every regiment waiting at a home in range joins it, nearest
 // first. With none in range, the attack keeps today's single roll. Only while REGIMENTS_ENABLED is on, and never for
 // barbarians on either side. The battle's losses are applied when the attack resolves (runtime-lock-resolution.ts,
@@ -73,21 +73,24 @@ export const regimentBattleDefenders = (
   militia: number
 ): RegimentBattleUnit[] | undefined => {
   const r = REGIMENT_GARRISON_RADIUS_TILES;
-  let homeInRange = false;
+  const regiments = (defender.regiments ?? [])
+    .filter((regiment) => regiment.status === "STATIONED" && regiment.size > 0)
+    .filter((regiment) => distance(regiment.homeX, regiment.homeY, x, y) <= r)
+    .filter((regiment) => regimentHomeAt(tiles.get(simulationTileKey(regiment.homeX, regiment.homeY)), defender.id) !== undefined)
+    .sort((a, b) => distance(a.homeX, a.homeY, x, y) - distance(b.homeX, b.homeY, x, y));
+  // A town or AFC guards the land around it, and so does a fort with a regiment waiting on it (owner 2026-12-27:
+  // forts hold regiments); a fort alone leaves its neighbours to today's roll.
+  let homeInRange = regiments.length > 0;
   for (let dy = -r; dy <= r && !homeInRange; dy += 1) {
     for (let dx = -r; dx <= r; dx += 1) {
-      if (regimentHomeAt(tiles.get(simulationTileKey(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT))), defender.id)) {
+      const home = regimentHomeAt(tiles.get(simulationTileKey(wrapX(x + dx, WORLD_WIDTH), wrapY(y + dy, WORLD_HEIGHT))), defender.id);
+      if (home && home.kind !== "fort") {
         homeInRange = true;
         break;
       }
     }
   }
   if (!homeInRange) return undefined;
-  const regiments = (defender.regiments ?? [])
-    .filter((regiment) => regiment.status === "STATIONED" && regiment.size > 0)
-    .filter((regiment) => distance(regiment.homeX, regiment.homeY, x, y) <= r)
-    .filter((regiment) => regimentHomeAt(tiles.get(simulationTileKey(regiment.homeX, regiment.homeY)), defender.id) !== undefined)
-    .sort((a, b) => distance(a.homeX, a.homeY, x, y) - distance(b.homeX, b.homeY, x, y));
   return [{ id: MILITIA_UNIT_ID, strength: militia }, ...regiments.map((regiment) => ({ id: regiment.id, strength: regiment.size }))];
 };
 

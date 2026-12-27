@@ -7,6 +7,7 @@
 // (town, battle) hook in through a listener; neutral land next to yours
 // expands on the click, with no bar.
 
+import { regimentHomeAt } from "@border-empires/shared";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
 import { flagMenuAnchor, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
@@ -231,7 +232,13 @@ const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): str
     category: dock?.buildCategory,
     emptyText: "Nothing to build here",
     closePanel: "build"
-  }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>`;
+  }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>` + fortRegimentsHtml(key);
+};
+
+/** A fort's Regiments card under its Build list: forts hold regiments too (owner 2026-12-27). */
+const fortRegimentsHtml = (key: string): string => {
+  const tile = dock?.state.tiles.get(key);
+  return dock && tile && regimentHomeAt(tile, dock.state.me)?.kind === "fort" ? townRegimentsCardHtml(dock.state, tile) : "";
 };
 
 const onBarClick = (event: MouseEvent): void => {
@@ -282,7 +289,7 @@ const onBarClick = (event: MouseEvent): void => {
     deps.handleTileAction(moduleAction.dataset.action as TileActionDef["id"], moduleAction.dataset.targetKey, moduleAction.dataset.originKey);
     return;
   }
-  // An AFC's Regiments card (under its Modules): Train and Send.
+  // A Regiments card (an AFC's under its Modules, a fort's under its Build list): Send.
   if (deps.sendGameMessage && townRegimentsClick({ sendGameMessage: deps.sendGameMessage }, target)) return;
   // The sheet's own ✕: phones have no Esc, and on a phone the sheet fills the screen, so there is no outside to tap.
   if (target.closest("[data-hud-v2-panel-close]")) {

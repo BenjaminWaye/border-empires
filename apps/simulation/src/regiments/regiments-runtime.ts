@@ -23,6 +23,7 @@ import {
   REGIMENT_SIZE,
   REGIMENT_TRAIN_MS,
   regimentHomeAt,
+  regimentHomePlace,
   regimentMarchMs,
   regimentQueueEnd,
   regimentsAtTown,
@@ -186,8 +187,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const payload = parseTrainPayload(command.payloadJson);
     if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
     const home = homeAt(deps.tiles(), actor.id, payload.x, payload.y);
-    if (!home) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns or AFCs");
-    const place = home.kind === "afc" ? "AFC" : "town";
+    if (!home) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns, AFCs or forts");
+    const place = regimentHomePlace(home.kind);
     if (home.capacity <= 0) return reject(command, "REGIMENT_INVALID", "A Settlement can't hold a regiment; grow it into a Town");
     if (!home.active) return reject(command, "REGIMENT_INVALID", "This AFC is inactive");
     const here = regimentsAtTown(actor.regiments, payload.x, payload.y);

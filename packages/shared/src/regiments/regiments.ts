@@ -3,7 +3,8 @@
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
 import { MUSTER_TRANSIT_MS_PER_TILE } from "../config.js";
-import type { PopulationTier } from "../types.js";
+import { FORT_TIER_LADDER } from "../structure-costs/structure-costs.js";
+import type { FortVariant, PopulationTier } from "../types.js";
 import { parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
 
 declare const process: { env: { REGIMENTS_ENABLED?: string } };
@@ -100,20 +101,43 @@ export type RegimentHomeTile = {
   ownershipState?: string | null | undefined;
   town?: { populationTier?: PopulationTier | undefined } | null | undefined;
   afc?: { ownerId: string; status: string } | null | undefined;
+  fort?: { ownerId: string; status: string; variant?: FortVariant | undefined; upgradingFrom?: FortVariant | undefined } | null | undefined;
 };
 
-export type RegimentHome = { kind: "town" | "afc"; capacity: number; active: boolean };
+export type RegimentHome = { kind: "town" | "afc" | "fort"; capacity: number; active: boolean };
+
+/**
+ * Regiments a fort holds: its manpower cost in whole regiments (owner 2026-12-27), so a Fort holds 3, a Titanium
+ * Bastion 4, a Thunder Bastion 9 and a Palisade none.
+ */
+export const regimentFortCapacity = (variant: FortVariant | undefined): number =>
+  Math.floor(FORT_TIER_LADDER[variant ?? "FORT"].manpower / REGIMENT_SIZE);
+
+/** What to call a home in copy: "town", "AFC" or "fort". */
+export const regimentHomePlace = (kind: RegimentHome["kind"]): string => (kind === "afc" ? "AFC" : kind);
+
+/** The places a House's fort on this tile adds: the tier standing, so an upgrade keeps the old tier's until it's done. */
+const fortCapacityAt = (tile: RegimentHomeTile, playerId: string): number => {
+  const fort = tile.fort;
+  if (!fort || fort.ownerId !== playerId) return 0;
+  if (fort.status === "under_construction") return fort.upgradingFrom ? regimentFortCapacity(fort.upgradingFrom) : 0;
+  return regimentFortCapacity(fort.variant);
+};
 
 /**
  * Where a House can base regiments: one of its garrisoned towns (capacity by
- * tier; a Settlement holds 0) or one of its AFCs. An inactive AFC still holds
+ * tier; a Settlement holds 0, a fort on it adds its own), one of its AFCs, or one of its forts
+ * (regimentFortCapacity). An inactive AFC still holds
  * its regiments but can't train more. Undefined when the tile is neither, and
  * the regiments based there are lost.
  */
 export const regimentHomeAt = (tile: RegimentHomeTile | undefined, playerId: string): RegimentHome | undefined => {
   if (!tile) return undefined;
   if (tile.afc) return tile.afc.ownerId === playerId ? { kind: "afc", capacity: REGIMENT_AFC_CAPACITY, active: tile.afc.status === "active" } : undefined;
-  if (tile.town && tile.ownerId === playerId && tile.ownershipState === "SETTLED") return { kind: "town", capacity: regimentCapacityForTier(tile.town.populationTier ?? "SETTLEMENT"), active: true };
+  const fortCapacity = fortCapacityAt(tile, playerId);
+  // A fort on a town adds its places to the town's.
+  if (tile.town && tile.ownerId === playerId && tile.ownershipState === "SETTLED") return { kind: "town", capacity: regimentCapacityForTier(tile.town.populationTier ?? "SETTLEMENT") + fortCapacity, active: true };
+  if (fortCapacity > 0 && tile.ownerId === playerId) return { kind: "fort", capacity: fortCapacity, active: true };
   return undefined;
 };
 

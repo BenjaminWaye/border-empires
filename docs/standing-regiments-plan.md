@@ -32,6 +32,16 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   6 of them (owner's choice: 600 manpower, two Forts or one Titanium Bastion,
   the size of an Ancillary Depot's +600), trained from its Build ▸ Military. An inactive AFC keeps its regiments but can't train; a
   captured AFC loses them, like a town. §5 used to start it at 3.
+- **Forts (owner 2026-12-27).** A fort of yours holds regiments equal to its
+  manpower cost: a Fort 3 (300), a Titanium Bastion 4 (480), a Thunder Bastion
+  9 (960); a Palisade (30) none (`regimentFortCapacity`). A fort on a town adds
+  its places to the town's. It trains from its Build ▸ Military and its
+  Regiments card sits under that Build list. A fort still being built holds
+  none; one being upgraded keeps the old tier's places. A fort guards the land
+  within 3 tiles (a battle, with the militia) only while a regiment waits on it;
+  an empty fort leaves its neighbours to today's roll. Lose the fort, or remove
+  it, and the regiments waiting on it are lost, as with a town. The AI trains at
+  forts too: they are homes, and usually nearest the border.
 - **Wait.** A trained regiment stays in its town and never lapses.
 - **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance
   from the town, no route). On arrival its 100 joins the flag's amount, and

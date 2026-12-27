@@ -47,4 +47,14 @@ describe("Build ▸ Military ▸ Regiment", () => {
     expect(regimentBuildPlace(send, "build_fortification", "30,30")).toBe(false);
     expect(send).toHaveBeenCalledTimes(1);
   });
+
+  // Owner 2026-12-27: forts hold regiments equal to their manpower cost (a Fort: 3).
+  it("trains on your forts, and says when a fort is full", () => {
+    const fort = { x: 20, y: 20, ownerId: "me", ownershipState: "SETTLED", fort: { ownerId: "me", status: "active", variant: "FORT" as const } };
+    push([]);
+    expect(regimentBuildActions(fort, { me: "me", manpower: 500 })[0]).toMatchObject({ detail: expect.stringContaining("0 of 3 here. Trains in this fort") });
+    push([0, 1, 2].map((i) => ({ id: `f${i}`, homeX: 20, homeY: 20, size: 100, status: "STATIONED" as const })));
+    expect(regimentBuildActions(fort, { me: "me", manpower: 500 })[0]).toMatchObject({ disabled: true, disabledReason: "Fort is full · 3 of 3" });
+    expect(regimentBuildActions({ ...fort, fort: { ...fort.fort, variant: "PALISADE" as const } }, { me: "me", manpower: 500 })).toEqual([]);
+  });
 });
