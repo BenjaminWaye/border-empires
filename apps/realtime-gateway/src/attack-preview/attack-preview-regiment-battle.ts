@@ -19,9 +19,6 @@ export type RegimentBattlePreview = {
   odds: Array<{ ratio: number; regiments: number; winChance: number }>;
 };
 
-/** Enough samples for a steady percentage; the battle is at most 10 cheap rounds. */
-const SAMPLES = 400;
-
 export const regimentBattlePreview = (input: {
   /** The defender's regiments in range (AfcCombatFacts.targetRegimentDefenders); undefined: no battle. */
   defenders: readonly number[] | undefined;
@@ -30,7 +27,6 @@ export const regimentBattlePreview = (input: {
   targetHasActiveFort: boolean;
   atkEff: number;
   defEff: number;
-  random?: () => number;
 }): RegimentBattlePreview | undefined => {
   if (!input.defenders) return undefined;
   const defenders: RegimentBattleUnit[] = [
@@ -44,7 +40,7 @@ export const regimentBattlePreview = (input: {
     units,
     odds: REGIMENT_EFFORT_RATIOS.map((ratio) => {
       const regiments = ratio * units;
-      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge }, SAMPLES, input.random);
+      const winChance = regimentBattleWinChance({ attackerStrength: regiments * REGIMENT_SIZE, defenders, frontage, edge });
       return { ratio, regiments, winChance };
     })
   };

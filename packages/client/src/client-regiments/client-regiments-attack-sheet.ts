@@ -31,24 +31,17 @@ export const regimentAttackPresetNote = (preset: MusterCommitPreset): string => 
 export const regimentAttackRatio = (commitManpower: number, floor: number): number =>
   regimentEffortRatio((commitManpower * MUSTER_ATTACK_COST) / Math.max(1, floor));
 
-/** What the attack sends, in place of "Spends N MP". */
-export const regimentAttackSpendLine = (ratio: number): string =>
-  `Sends 1 regiment at open land, losing only the tile's cost · ${ratio} for each defender where a town or AFC guards it (its militia counts as one)`;
-
 /**
- * "Needs 4 regiments (2 defenders × 2) · flag at (5, 6) has 1, it waits for the rest": what a battle takes and what
- * the flag that pays holds (playtest 2026-12-26: "show Need 3 regiments, have 2"). Undefined until the preview says
- * the target is a battle; open land keeps regimentAttackSpendLine.
+ * "Sends 4 of 6 regiments", or "Needs 4 regiments, has 1" while the flag that pays is short: the only line under the efforts (owner
+ * 2026-12-27: "Remove all that text! … this is a game not a book"). Open land takes 1; before the preview says what
+ * guards the tile it reads the same.
  */
-export const regimentAttackNeedLine = (
-  battle: RegimentBattleOdds | undefined,
-  ratio: number,
-  flag: Pick<Tile, "x" | "y" | "muster"> | undefined
-): string | undefined => {
-  const entry = battle?.odds.find((o) => o.ratio === ratio);
-  if (!battle || !entry) return undefined;
-  const need = `Needs ${entry.regiments === 1 ? "1 regiment" : `${entry.regiments} regiments`} (${battle.units} defender${battle.units === 1 ? "" : "s"} × ${ratio}, the militia counts as one)`;
-  if (!flag) return need;
-  const have = flag.muster?.regiments?.length ?? 0;
-  return `${need} · flag at (${flag.x}, ${flag.y}) has ${have}${have < entry.regiments ? ", it waits for the rest" : ""}`;
+export const regimentAttackNeedLine = (battle: RegimentBattleOdds | undefined, ratio: number, flag: Pick<Tile, "muster"> | undefined): string => {
+  const need = regimentsNeeded(battle, ratio);
+  const have = flag?.muster?.regiments?.length ?? 0;
+  return have >= need ? `Sends ${need} of ${have} regiment${have === 1 ? "" : "s"}` : `Needs ${need} regiment${need === 1 ? "" : "s"}, has ${have}`;
 };
+
+/** Regiments an attack at `ratio` takes: the battle's, or 1 at open land. */
+export const regimentsNeeded = (battle: RegimentBattleOdds | undefined, ratio: number): number =>
+  battle?.odds.find((o) => o.ratio === ratio)?.regiments ?? 1;

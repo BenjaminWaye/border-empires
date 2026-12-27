@@ -1,10 +1,9 @@
-// The regiment Attack sheet's spend line for one target: what a battle needs and what the paying flag holds, once
-// the preview says the target is a battle; else the plain "Sends 1 regiment at open land…" line.
+// The regiment sheets' one line for a target: what the attack takes and what the paying flag holds.
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { regimentAttackNeedLine, regimentAttackSpendLine, regimentBattleAt, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
+import { regimentAttackNeedLine, regimentBattleAt, regimentsNeeded, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
 import { regimentBattleOddsFor } from "./client-regiments-battle-odds.js";
 
 /**
@@ -32,9 +31,8 @@ export const regimentSheetSpendLine = (
   keyFor: (x: number, y: number) => string
 ): string => {
   const battle = regimentBattleOddsFor(keyFor(target.x, target.y));
-  const need = battle?.odds.find((o) => o.ratio === ratio)?.regiments ?? 1;
-  const flag = origin ? payingRegimentFlag(state, origin, need) : undefined;
-  return regimentAttackNeedLine(battle, ratio, flag) ?? regimentAttackSpendLine(ratio);
+  const flag = origin ? payingRegimentFlag(state, origin, regimentsNeeded(battle, ratio)) : undefined;
+  return regimentAttackNeedLine(battle, ratio, flag);
 };
 
 /** The march sheet's line: what the flag at `origin` needs for the target it marches on, "" for land nobody guards. */
@@ -47,5 +45,5 @@ export const regimentMarchSpendLine = (
 ): string => {
   const tile = state.tiles.get(keyFor(target.x, target.y));
   if (!tile || !regimentSizedAttackTarget(state.me, tile)) return "";
-  return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y))) ?? regimentAttackSpendLine(ratio);
+  return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y)));
 };

@@ -78,11 +78,9 @@ export const marchSheetNote = (
   winChance: number | undefined,
   fightTiles?: ReadonlyArray<{ x: number; y: number }>
 ): string => {
-  const inRegiments = flagsFillFromRegimentsOnly();
   const muster = state.tiles.get(keyFor(origin.x, origin.y))?.muster;
   const held = muster?.ownerId === state.me ? muster.amount : 0;
-  // A flag of regiments never fills from the pool.
-  const fill = inRegiments ? "" : musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
+  const fill = musterFillNote(commitManpower - held, muster?.ratePerMin ?? MUSTER_BASE_RATE_PER_MIN, state.manpower ?? Number.POSITIVE_INFINITY);
   const targetOwner = state.tiles.get(keyFor(target.x, target.y))?.ownerId;
   // An empty target can still have rival land in front of it: those fights cost a launch tile the same way.
   const fightsOnTheWay = (fightTiles ?? []).some((tile) => tile.x !== target.x || tile.y !== target.y);
@@ -161,16 +159,18 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(claimPrices, noClaimPrice)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${inRegiments ? "" : claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
     note: (commitManpower) =>
       routeSteps === undefined
         ? ""
+        // In regiments: how many the flag has of how many it takes, and what the claims on the way cost (owner 2026-12-27).
+        : inRegiments
+        ? sheetNoteLines(regimentMarchSpendLine(state, origin, target, regimentAttackRatio(commitManpower, floor), keyFor), claimPrices.length > 0 ? `Claims on the way ${claimPrices.reduce((sum, price) => sum + price, 0)} MP` : "")
         : sheetNoteLines(
-            // Regiments are already paid for: only the claims on the way come out of the pool, and describe says so.
-            inRegiments ? regimentMarchSpendLine(state, origin, target, regimentAttackRatio(commitManpower, floor), keyFor) : marchPoolLine(poolNeed(commitManpower), state.manpower),
+            marchPoolLine(poolNeed(commitManpower), state.manpower),
             integrityLine,
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))
           ),

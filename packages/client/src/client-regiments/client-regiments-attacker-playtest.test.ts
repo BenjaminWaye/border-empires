@@ -110,11 +110,11 @@ describe("the Attack sheet", () => {
     expect(attackCommitForTarget(state, 2, 0)).toBe(30);
   });
 
-  it("names the flag that will pay: the nearest holding enough, not the nearest", () => {
+  // Owner 2026-12-27: "Remove all that text! … this is a game not a book".
+  it("says only what it takes and what the paying flag has: the nearest holding enough, not the nearest", () => {
     const { state, deps, target } = setup();
     launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
-    expect(notes()).toContain("Needs 4 regiments (2 defenders × 2, the militia counts as one) · flag at (1, 4) has 6");
-    expect(notes()).not.toContain("it waits for the rest");
+    expect(notes()).toBe("Sends 4 of 6 regiments");
   });
 });
 
@@ -133,8 +133,7 @@ describe("a flag's Attack… sheet", () => {
     expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(info()).toContain("Win chance 88%");
     expect(info()).not.toContain("commits");
-    expect(notes()).toContain("Needs 4 regiments (2 defenders × 2, the militia counts as one) · flag at (1, 4) has 6");
-    expect(notes()).not.toMatch(/pool|fills/i);
+    expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
     // The label on the arrow agrees with the sheet.
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
   });

@@ -45,7 +45,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A regiment that takes open land loses only the tile's cost, not the whole regiment; the rest stays on the flag",
     "Train Regiment on a flag: the regiment marches to that flag by itself once trained, and the flag says it's coming",
     "Your regiments march across the map with their strength and arrival time, in 2D and 3D, and fresh battles show crossed swords on the tile",
-    "The Attack sheet shows the real odds of a battle at each effort, and what it needs: \"Needs 4 regiments (2 defenders × 2) · flag at (5, 6) has 1\"",
+    "The Attack sheet shows the real odds of a battle at each effort",
     "The attack warning names your flag and its regiments when a lost fight would take them, and attacking Orders say so too",
     "Battle luck swings half as much as before, so preparation decides more of the fight",
     "Battle reports say why: the odds, what moved the edge (forts, hills, tech), whose luck it was, and whether morale broke",
@@ -58,6 +58,14 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Remove a fort of yours and its regiments walk to your nearest town with room instead of being lost",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
     "Lose the town or AFC and the regiments waiting in it are lost too",
+    "Changing a flag's orders keeps its regiments: before, any new order turned them into plain manpower",
+    "The tile, the Attack sheet, the battle screen and a flag's Attack… all show the battle's own odds, and effort as 1:1 to 4:1",
+    "Light (1:1) attacks are sent as Light; they went out as Normal",
+    "A battle marks its tile with the result and what it cost: \"Victory · lost 78 of 400\"",
+    "A flag short of regiments keeps saying how many it needs, on the march too, instead of blaming manpower",
+    "The Attack screen drops its notes: only the odds, the effort and \"Sends 4 of 6 regiments\"",
+    "A battle's odds no longer change from screen to screen, and more regiments never read lower",
+    "Raising a flag no longer opens a no-regiments warning over it, and Stage Muster says regiments fill it",
     "On the staging server only, to try it out"
   ]
 };
