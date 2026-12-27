@@ -29,6 +29,8 @@ export type RuntimeEncirclementApplicationContext = {
   runtimeLogInfo: (payload: Record<string, unknown>, message: string) => void;
   /** Registers the auto-heal deadline for a tile just cut off to neutral -- see runtime-frontier-auto-heal.ts. */
   registerFrontierAutoHeal: (tileKey: string, deadlineAt: number) => void;
+  /** A cut-off tile went to the House that cut it off (the absence report, welcome-back/away-land.ts). */
+  onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
   /** True while a lock holds the tile; see encirclement-pocket-capture.ts. */
   hasTileLock?: (tileKey: string) => boolean;
   /**

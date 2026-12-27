@@ -215,12 +215,17 @@ class CameraGame extends LiveGame:
 		flown.append(index)
 
 
+class QuietFlow extends FlowGame:
+	func toast(_text: String, _title := "", _kind := "") -> void:
+		pass
+
+
 ## Playtest 2026-12: Redeploy left the camera on the old, now unexplored, spot.
 func _test_landing() -> void:
 	var session := LiveSession.new()
 	session.world = TownParityTest._world()
 	var game := CameraGame.new()
-	var flow := FlowGame.new()
+	var flow := QuietFlow.new()
 	flow.session = session
 	flow.game = game
 	var fallen := FlowFallen.new()
@@ -235,6 +240,8 @@ func _test_landing() -> void:
 	fallen._on_raw("PLAYER_UPDATE", {"respawnNotice": notice})
 	var landing := TownParityTest._at(12, 34)
 	_check(game.flown == [landing] and session.home == landing, "a redeploy's landing moves the camera and home")
+	fallen._take_notice({"id": "landing-2", "reasonCode": "eliminated"}, true)
+	_check(not fallen.notice_open, "and the old notice does not cover it")
 
 	var afc := FlowAfc.new()
 	afc.flow = flow

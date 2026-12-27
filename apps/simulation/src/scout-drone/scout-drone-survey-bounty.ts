@@ -1,9 +1,9 @@
 import type { DomainPlayer } from "@border-empires/game-domain";
 import {
   SCOUT_DRONE_MESSAGE_TYPE,
-  SCOUT_SURVEY_HOUSE_COIN,
   SCOUT_SURVEY_MAX_HOUSES,
   SCOUT_SURVEY_TOWN_COIN,
+  surveyHouseCoin,
   type ScoutDronePayload,
   type ScoutReportFindings,
   type ScoutSurveyBounty
@@ -14,7 +14,8 @@ import {
 // first (scout-drone-findings.ts), so an ally's sight, Reveal Empire, a waystation look or land in view at a
 // landing never pays. AI Houses fly no drones.
 //
-// A town pays once because its tile is explored after that (the explored memory, in every snapshot). A House
+// A town pays once because its tile is explored after that (the explored memory, in every snapshot; after
+// a crash, ground explored since the last one can pay again). A House
 // owns many tiles, so the paid ones are kept on the player (`chartedHouseIds`): saved in snapshots, and replayed
 // with the treasury from the landing message's `surveyPaid` since the last one.
 
@@ -45,7 +46,7 @@ export const paySurveyBounty = (player: SurveyPlayer | undefined, report: ScoutR
       newHouses.push(houseId);
     }
   }
-  const coin = report.towns * SCOUT_SURVEY_TOWN_COIN + newHouses.length * SCOUT_SURVEY_HOUSE_COIN;
+  const coin = report.towns * SCOUT_SURVEY_TOWN_COIN + surveyHouseCoin(charted.size - newHouses.length, newHouses.length);
   if (coin <= 0) return undefined;
   totals.town += report.towns;
   totals.house += newHouses.length;

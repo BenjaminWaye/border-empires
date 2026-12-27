@@ -219,7 +219,7 @@ Desktop side column: "Your closest path" | "Economic Ascendancy" | "1%"; "Standi
 
 ### S8 Chronicle
 Head: "Chronicle" | "What happened · game updates" | "Esc" "✕". Tabs "YOURS", "AHEAD", "WORLD", "UPDATES" (unread badge, e.g. 57).
-- YOURS: "Since you last looked" ("Last 24 hours only · you were away 3d 3h" after a longer absence) / "Gained 21 tiles."; "YOUR RESULTS SINCE YOU LAST LOOKED"; group headers "TODAY"; rows "09:09 ▲ +2 tiles claimed (368, 160)" with "Show"; "Last 24 hours" chips "claimed", "lost", "towns lost", "built". Empty: "No activity in the last 24 hours".
+- YOURS: "Since you last looked" ("You were away 3d 3h" after a longer absence) / "Gained 21 tiles."; "YOUR RESULTS SINCE YOU LAST LOOKED"; group headers "TODAY"; rows "09:09 ▲ +2 tiles claimed (368, 160)" with "Show"; "Last 24 hours" chips "claimed", "lost", "towns lost", "built". Empty: "No activity in the last 24 hours".
 - AHEAD: "WORTH DOING NOW" rows: "+2,570 manpower bonus" / "Refill resumes below 150" / "Manpower ›"; "Your development slots are idle" / "No build or garrison waiting: start one" / "Towns ›". "YOUR CHARGES" (once dealt): each kept charge with its progress / "Charges ›". Empty queue: "Nothing is underway. Queue a build or an expansion before you go, and it will be here."
 - WORLD: "This Sector Contest" | "You #10"; top-5 chips; stories "Fastest Expansion", "Fiercest Fighting".
 - UPDATES: date groups ("DEC 14") with expandable entries (▸/▾). Source: `client-changelog/client-changelog-data.ts`.

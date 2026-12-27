@@ -93,7 +93,7 @@ export const awayLandLines = (land: AwayLandReport | undefined, nameOf: (playerI
   if (land.tilesBefore !== land.tilesNow) parts.push(`land ${count(land.tilesBefore)} → ${count(land.tilesNow)} tiles`);
   if (land.townsBefore !== land.townsNow) parts.push(`towns ${count(land.townsBefore)} → ${count(land.townsNow)}`);
   const lines = parts.length > 0 ? [`Since you left: ${parts.join(" · ")}.`] : [];
-  if (land.takenBy.length > 0) lines.push(`Taken since you left by ${listNames(land.takenBy.map((entry) => `${nameOf(entry.playerId) ?? entry.playerId} (${count(entry.tiles)})`))}.`);
+  if (land.takenBy.length > 0) lines.push(`Taken since you left by ${listNames(land.takenBy.map((entry) => `${nameOf(entry.playerId) ?? "a rival House"} (${count(entry.tiles)})`))}.`);
   return lines;
 };
 

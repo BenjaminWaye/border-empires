@@ -69,7 +69,9 @@ export const normalizeRespawnNotice = (value: unknown): PlayerRespawnNotice | un
 export const applyRespawnNoticeToState = (
   state: Pick<ClientState, "respawnNotice" | "respawnOverlayOpen" | "lastSeenRespawnNoticeId" | "me" | "meName" | "playerNames" | "leaderboard">,
   notice: PlayerRespawnNotice | undefined,
-  pushFeedEntry?: (entry: FeedEntry) => void
+  pushFeedEntry?: (entry: FeedEntry) => void,
+  /** Just landed after pressing Redeploy: that screen already said why, so the notice must not cover the landing. */
+  landing = false
 ): boolean => {
   if (!notice) return false;
   state.respawnNotice = notice;
@@ -79,7 +81,7 @@ export const applyRespawnNoticeToState = (
   }
   state.lastSeenRespawnNoticeId = notice.id;
   rememberSeenRespawnNoticeId(notice.id);
-  state.respawnOverlayOpen = true;
+  if (!landing) state.respawnOverlayOpen = true;
   if (isEmpireFellNotice(notice)) {
     pushFeedEntry?.({
       title: notice.withdrawn ? "New start" : "Your empire fell",

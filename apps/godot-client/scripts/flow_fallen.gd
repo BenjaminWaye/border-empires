@@ -46,7 +46,7 @@ func _on_raw(type: String, body: Dictionary) -> void:
 	if type != "PLAYER_UPDATE" or not body.has("respawnNotice"):
 		return
 	_go_to_landing(body["respawnNotice"])
-	_take_notice(body["respawnNotice"])
+	_take_notice(body["respawnNotice"], true)
 
 
 ## A redeploy's landing: the camera was left on the old, now unexplored, spot.
@@ -65,14 +65,15 @@ func take_init() -> void:
 
 
 ## A notice is shown once per device (be.lastSeenRespawnNoticeId on the web).
-func _take_notice(value: Variant) -> void:
+## `landing`: they just pressed Redeploy on the screen that said why, so it must not cover the landing.
+func _take_notice(value: Variant, landing := false) -> void:
 	if not (value is Dictionary) or not (value.get("id") is String) or not (value.get("reasonCode") is String):
 		return
 	notice = value
 	if String(FlowStore.read("respawn", "seen", "")) == String(value["id"]):
 		return
 	FlowStore.write("respawn", "seen", String(value["id"]))
-	notice_open = true
+	notice_open = not landing
 	_rendered = ""
 	flow.toast("New start" if value.get("withdrawn") == true else ("Your empire fell" if String(value["reasonCode"]) == "eliminated" else "House redeployed"))
 

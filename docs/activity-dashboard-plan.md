@@ -452,8 +452,9 @@ If the player was gone longer than 24 hours, display both facts:
 `You were away 3 days. This activity history covers the latest 24 hours.`
 
 Shipped 2026-12-27 as the Chronicle's heading (`chronicleHeadlineTitle`,
-`headline_title` in Godot): `Last 24 hours only · you were away 3d 3h`, from the
-server's `WELCOME_BACK.elapsedMs`. A player who kept playing without opening the
+`headline_title` in Godot): `You were away 3d 3h`, from the server's
+`WELCOME_BACK.elapsedMs`, then the lines about the whole absence, then `Last 24
+hours:` above the lines that reach no further back. A player who kept playing without opening the
 Chronicle was not away, so they get `Last 24 hours only · last looked 3d ago`.
 
 Never label a truncated report "since you were away." A first-time player

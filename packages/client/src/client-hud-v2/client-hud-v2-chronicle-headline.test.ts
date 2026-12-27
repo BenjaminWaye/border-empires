@@ -95,7 +95,12 @@ describe("Chronicle headline", () => {
     const t = timeline([card], { from: now - 24 * hour, to: now }, { tilesClaimed: 3 });
     const back = { elapsedMs: 75 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
     const heading = (extra: Partial<ChronicleHeadlineInput>): string => /v2c-headline-h">([^<]*)</.exec(chronicleHeadlineHtml(input(t, extra)))![1]!;
-    expect(heading({ awaySince: now - 76 * hour, welcomeBack: back })).toBe("Last 24 hours only · you were away 3d 3h");
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: back })).toBe("You were away 3d 3h");
+    const land = { tilesBefore: 140, tilesNow: 96, townsBefore: 5, townsNow: 5, takenBy: [] };
+    const long = chronicleHeadlineHtml(input(t, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }));
+    expect([...long.matchAll(/v2c-headline-line">([^<]*)</g)].map((m) => m[1])).toEqual(["Since you left: land 140 → 96 tiles.", "Last 24 hours:", "Gained 3 tiles."]);
+    const quiet = timeline([], { from: now - 24 * hour, to: now });
+    expect(chronicleHeadlineHtml(input(quiet, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }))).toContain("v2c-headline-loss");
     // Kept playing without opening the Chronicle: not away, but the report is still cut short.
     expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 24 hours only · last looked 3d 4h ago");
     expect(heading({ awaySince: 0 })).toBe("Last 24 hours only");

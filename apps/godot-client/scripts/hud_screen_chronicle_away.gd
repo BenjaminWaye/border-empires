@@ -176,14 +176,16 @@ static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	var takers: Array = []
 	for entry: Variant in land.get("takenBy", []):
 		if entry is Dictionary:
-			takers.append("%s (%s)" % [name_of.call(String(entry.get("playerId", ""))), _count(float(entry.get("tiles", 0)))])
+			var id := String(entry.get("playerId", ""))
+			var known := String(name_of.call(id))
+			takers.append("%s (%s)" % ["a rival House" if known == id else known, _count(float(entry.get("tiles", 0)))])
 	if not takers.is_empty():
 		lines.append("Taken since you left by %s." % _names(takers))
 	return lines
 
 
 ## "Since you last looked", unless the 24h timeline starts later than that: then
-## what it covers and how long the player was gone (chronicleHeadlineTitle).
+## how long the player was gone, or what it covers (chronicleHeadlineTitle).
 static func headline_title(timeline: Dictionary, since: float, back: Dictionary) -> String:
 	var from := float(timeline.get("from", 0))
 	var to := float(timeline.get("to", 0))
@@ -191,21 +193,24 @@ static func headline_title(timeline: Dictionary, since: float, back: Dictionary)
 		return "Since you last looked"
 	var elapsed := float(back.get("elapsedMs", 0))
 	if float(back.get("at", 0)) > since and elapsed > to - from:
-		return "Last 24 hours only · you were away %s" % away_text(elapsed)
+		return "You were away %s" % away_text(elapsed)
 	return "Last 24 hours only · last looked %s ago" % away_text(to - since) if since > 0.0 else "Last 24 hours only"
 
 
 ## .v2c-headline, or null when there is nothing to say.
 static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	var happened := events(s, timeline)
-	var lines := welcome(s) + happened
+	var away := welcome(s)
+	var title := headline_title(timeline, s.away_since, s.session.welcome_back)
+	var lines := away + (["Last 24 hours:"] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
 	if lines.is_empty():
 		return null
 	var first := String(happened[0]) if not happened.is_empty() else ""
-	var loss_only := first.begins_with("Lost") or first.begins_with("Wiped")
+	var land := HudScreenBase.as_dict(s.session.welcome_back.get("land")) if not away.is_empty() else {}
+	var loss_only := first.begins_with("Lost") or first.begins_with("Wiped") or (first == "" and float(land.get("tilesNow", 0)) < float(land.get("tilesBefore", 0)))
 	var column := HudKit.column(4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(s.text(headline_title(timeline, s.away_since, s.session.welcome_back), HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
+	column.add_child(s.text(title, HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
 	for line: String in lines:
 		column.add_child(s.text(line, HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
 	var box := s.pad(column, [12, 10, 12, 10], HudKit.CHIP, HudKit.EDGE, HudKit.RED_HI if loss_only else HudKit.GOLD)

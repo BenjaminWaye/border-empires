@@ -64,5 +64,7 @@ describe("welcome-back summary", () => {
     const names: Record<string, string> = { p2: "Varn", p3: "Oska" };
     expect(welcomeBackLines(latestWelcomeBack(), (id) => names[id])).toEqual(["Since you left: land 140 → 96 tiles · towns 5 → 4.", "Taken since you left by Varn (31) and Oska (9)."]);
     expect(awayLandLines({ ...land, tilesNow: 140, townsNow: 5, takenBy: [] }, () => undefined)).toEqual([]);
+    // Never a raw id: it would give away which Houses are AI.
+    expect(awayLandLines({ ...land, tilesNow: 140, townsNow: 5, takenBy: [{ playerId: "ai-12", tiles: 3 }] }, () => undefined)).toEqual(["Taken since you left by a rival House (3)."]);
   });
 });

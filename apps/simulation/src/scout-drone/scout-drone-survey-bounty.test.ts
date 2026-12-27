@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AUTO_SETTLE_PREFS, SCOUT_SURVEY_HOUSE_COIN, SCOUT_SURVEY_MAX_HOUSES, SCOUT_SURVEY_TOWN_COIN, type ScoutReportFindings } from "@border-empires/shared";
+import { DEFAULT_AUTO_SETTLE_PREFS, SCOUT_SURVEY_FULL_PAY_HOUSES, SCOUT_SURVEY_HOUSE_COIN, SCOUT_SURVEY_LATER_HOUSE_COIN, SCOUT_SURVEY_MAX_HOUSES, SCOUT_SURVEY_TOWN_COIN, type ScoutReportFindings } from "@border-empires/shared";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
 import { applyRecoveredPlayerMessage } from "../event-recovery/event-recovery-player-messages.js";
@@ -64,6 +64,14 @@ describe("the Court's survey bounty", () => {
     h.runtime.sendTo("me");
     expect(lastPayload(h).report?.surveyBounty?.coin).toBe(SCOUT_SURVEY_TOWN_COIN);
     expect(lastPayload(h).surveyPaid).toBeUndefined();
+  });
+
+  it("pays far less per House after the first few, also within one flight, so charting a whole contest stays small", () => {
+    const explorer = { points: 0, chartedHouseIds: Array.from({ length: SCOUT_SURVEY_FULL_PAY_HOUSES - 1 }, (_, i) => `h${i}`) };
+    expect(paySurveyBounty(explorer, findings({ empiresSighted: ["a", "b", "c"] }))?.bounty.coin).toBe(SCOUT_SURVEY_HOUSE_COIN + 2 * SCOUT_SURVEY_LATER_HOUSE_COIN);
+    const contest = { points: 0 };
+    paySurveyBounty(contest, findings({ empiresSighted: Array.from({ length: 100 }, (_, i) => `h${i}`) }));
+    expect(contest.points).toBeLessThanOrEqual(300);
   });
 
   it("stops adding Houses at the cap", () => {

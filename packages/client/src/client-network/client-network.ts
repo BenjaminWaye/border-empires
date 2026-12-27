@@ -246,9 +246,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       : (entry: { text: string; type?: string; severity?: string }) =>
           pushFeed(entry.text, (entry.type as any) ?? "info", (entry.severity as any) ?? "info");
 
-  const applyIncomingRespawnNotice = (value: unknown): void => {
+  const applyIncomingRespawnNotice = (value: unknown, landing = false): void => {
     const notice = normalizeRespawnNotice(value);
-    applyRespawnNoticeToState(state, notice, appendFeedEntry);
+    applyRespawnNoticeToState(state, notice, appendFeedEntry, landing);
   };
 
   const maybeRequestTileDetail = (tile: any): void =>
@@ -1019,7 +1019,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       state.currentResearch = (msg.currentResearch as typeof state.currentResearch | undefined) ?? undefined;
       if (typeof msg.profileNeedsSetup === "boolean") state.profileSetupRequired = msg.profileNeedsSetup;
       if (typeof msg.canToggleFog === "boolean") state.mapRevealEligible = msg.canToggleFog;
-      applyIncomingRespawnNotice((msg as { respawnNotice?: unknown }).respawnNotice);
+      applyIncomingRespawnNotice((msg as { respawnNotice?: unknown }).respawnNotice, true);
       recenterOnRespawnLanding(state, normalizeRespawnNotice(msg.respawnNotice), requestViewRefreshSafely); // only a redeploy's own landing update carries one
       state.domainIds = (msg.domainIds as string[]) ?? state.domainIds;
       applyRelicAndProgressionUpdate(state, msg); announceRelicWakesForClient(state, appendFeedEntry); // a rival's running relic gets one feed line; the map plate and edge tab name it on screen

@@ -11,6 +11,8 @@ export type EncirclementPocketCaptureContext = {
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
   /** True while an EXPAND/ATTACK/etc. lock holds the tile; such tiles are never handed over. */
   hasTileLock?: (tileKey: string) => boolean;
+  /** A tile was handed over, for the loser's absence report. */
+  onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
 };
 
 const neighborKeys = (key: string): string[] => {
@@ -148,6 +150,7 @@ export function captureEncirclementPocket(
       ...razedWreckFieldsOnCapture(tile, nowMs)
     };
     context.replaceTileState(key, captured, commandId);
+    context.onLandTaken?.({ fromOwner: tile.ownerId, toOwner: claimantId });
     // musterJson isn't in tileDeltaFromState's output: stamp the clear and
     // broadcast it, as bombardment does, or clients keep drawing the flag.
     const delta = context.tileDeltaFromState(captured);

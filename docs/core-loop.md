@@ -488,7 +488,8 @@ to expansion and war.
    slots, so they compete with economic structures for the same budget.
 3. **Stage:** plant muster flags (cap = 10% of MP cap). Manpower gathers at
    180/min base; from a 4,000 manpower reserve (cap or pool, the larger) it
-   rises so the whole reserve can be staged in about 20 minutes
+   rises so a pool at the cap can be staged in about 20 minutes, a landing
+   reserve above it in longer, since the rate falls as it drains
    (`musterFillRatePerMin`, 2026-12-27).
 4. **Strike:** the manpower an attack needs depends on the target
    (`requiredMusterForTarget`, `ATTACK_MANPOWER_LOSS_RANGE`). The flag must

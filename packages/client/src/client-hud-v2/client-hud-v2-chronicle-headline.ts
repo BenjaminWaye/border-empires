@@ -155,8 +155,8 @@ const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * "Since you last looked", unless the 24h timeline starts later than that: then the heading says what it covers and
- * how long the player was gone (docs/activity-dashboard-plan.md §4.2). The server's absence is used when it is the
+ * "Since you last looked", unless the 24h timeline starts later than that: then the heading says how long the
+ * player was gone, and "Last 24 hours:" opens the lines that reach no further back (docs/activity-dashboard-plan.md §4.2). The server's absence is used when it is the
  * long one; a player who kept playing without opening the Chronicle was not away, so they get when they last looked.
  */
 export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "timeline" | "awaySince" | "welcomeBack">): string => {
@@ -164,7 +164,7 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
   if (awaySince >= timeline.from) return "Since you last looked";
   const windowMs = timeline.to - timeline.from;
   if (welcomeBack && welcomeBack.at > awaySince && welcomeBack.elapsedMs > windowMs) {
-    return `Last 24 hours only · you were away ${awayDurationText(welcomeBack.elapsedMs)}`;
+    return `You were away ${awayDurationText(welcomeBack.elapsedMs)}`;
   }
   // 0: never looked (a first visit), so there is no time to give.
   return awaySince > 0 ? `Last 24 hours only · last looked ${awayDurationText(timeline.to - awaySince)} ago` : "Last 24 hours only";
@@ -175,9 +175,11 @@ export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => 
   const events = chronicleHeadlineLines(chronicleHeadlineTally(input));
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : [];
-  const lines = [...away, ...events];
+  const title = chronicleHeadlineTitle(input);
+  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, "Last 24 hours:", ...events] : [...away, ...events];
   if (lines.length === 0) return "";
   // Nothing gained to open with: the block keeps its alarm colour.
-  const lossOnly = /^(Lost|Wiped)/.test(events[0] ?? "");
-  return `<div class="v2c-headline${lossOnly ? " v2c-headline-loss" : ""}" role="status"><span class="v2c-headline-h">${esc(chronicleHeadlineTitle(input))}</span>${lines.map((line) => `<p class="v2c-headline-line">${esc(line)}</p>`).join("")}</div>`;
+  const land = away.length > 0 ? input.welcomeBack?.land : undefined;
+  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(events[0]!) : land !== undefined && land.tilesNow < land.tilesBefore;
+  return `<div class="v2c-headline${lossOnly ? " v2c-headline-loss" : ""}" role="status"><span class="v2c-headline-h">${esc(title)}</span>${lines.map((line) => `<p class="v2c-headline-line">${esc(line)}</p>`).join("")}</div>`;
 };

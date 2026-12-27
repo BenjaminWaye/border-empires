@@ -6,7 +6,7 @@ export const SURVEY_BOUNTY_ENTRY: ClientChangelogEntry = {
   why: "Exploring showed you the world but brought nothing closer, while the next Manifest could be days away.",
   changes: [
     "When a scout drone lands, the Court pays 2 coin for each town it charted on unexplored ground.",
-    "Each rival House your drones chart for the first time pays 10 coin, once per Sector Contest.",
+    "The first 10 rival Houses your drones chart on unexplored ground pay 10 coin each, later ones 2, once per Sector Contest.",
     "The landing report shows what you were paid."
   ],
   createdAt: 1798380257407

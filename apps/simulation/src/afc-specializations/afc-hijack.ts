@@ -43,6 +43,8 @@ export interface AfcHijackDeps {
   emitEvent: (event: SimulationEvent) => void;
   emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
   emitPlayerStateUpdate: (command: Pick<CommandEnvelope, "commandId" | "playerId">) => void;
+  /** A tower and its tile were taken (the absence report, welcome-back/away-land.ts). */
+  onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
   /** An attack or claim is resolving on the tile: a finished takeover waits for it instead of racing the capture. */
   isTileLocked: (tileKey: string) => boolean;
 }
@@ -170,6 +172,7 @@ export function tickResonanceHijacks(deps: AfcHijackDeps, now: number): number {
       next = { ...tile, observatory: { ...rest, suppressedUntil: restored } };
     }
     deps.replaceTileState(key, next, commandId);
+    if (succeeded) deps.onLandTaken?.({ fromOwner: tile.ownerId, toOwner: hijack.byPlayerId });
     const musterCleared = succeeded && Boolean(tile.muster);
     deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: hijack.byPlayerId, tileDeltas: [{ ...deps.tileDeltaFromState(next), ...(musterCleared ? { musterJson: "" } : {}) }] });
     // A captured muster flag is destroyed with its manpower; every viewer's cached flag must clear (same as Aether Purge).
