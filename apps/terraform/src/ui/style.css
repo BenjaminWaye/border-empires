@@ -104,6 +104,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 @media(max-width:560px){th,td{padding:7px 3px;font-size:14px}th{font-size:13px}.sheet{padding:12px}.houses{grid-template-columns:minmax(0,1fr)}.top{gap:6px}}
 td .open{background:none;border:0;padding:0;min-height:32px;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;white-space:nowrap}
 .options{display:grid;grid-template-columns:1fr 1fr;gap:8px}.options button{font-size:14px;line-height:1.2;padding:6px 10px}.options [aria-pressed=true]{border-color:var(--ice);background:#4a2a20}
+.options>.pair{grid-column:1/-1;width:100%;flex-wrap:nowrap}
 .won{color:#dfe6ea;margin-left:7px}.won.hard{color:var(--coin)}
 .confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .confetti i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:fall linear forwards}
