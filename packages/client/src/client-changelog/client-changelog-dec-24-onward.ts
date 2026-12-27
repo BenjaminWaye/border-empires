@@ -66,5 +66,16 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Tapping any part of a relic's ruin opens the relic.",
       "The build slider and the automatic garrison question fit a phone screen."
     ]
+  },
+  {
+    createdAt: 1798407528648,
+    introducedIn: "2026.12.27",
+    title: "Loading quotes that make sense on their own",
+    why: "Several loading quotes were cut from longer passages and meant little without them, the frontier ones most of all.",
+    changes: [
+      "The frontier sayings now come from the people whose world you are landing on.",
+      "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
+      "The Wardens quote now matches the lore: they turned on everything built with aether."
+    ]
   }
 ];

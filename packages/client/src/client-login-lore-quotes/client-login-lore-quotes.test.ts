@@ -41,6 +41,19 @@ describe("LOGIN_LORE_QUOTES", () => {
     for (const quote of writQuotes) expectQuotedFrom(worldBibleText, quote.text);
   });
 
+  it("matches the Godot client's copy of the list", () => {
+    const godotScript = readFileSync(
+      resolve(dirname(fileURLToPath(import.meta.url)), "../../../../apps/godot-client/scripts/flow_lore.gd"),
+      "utf8"
+    );
+    const sable = /const SABLE := "(.*)"/.exec(godotScript)?.[1];
+    const godotQuotes = [...godotScript.matchAll(/^\t\["(.*)", (?:"(.*)"|SABLE)\],$/gm)].map((match) => ({
+      text: match[1],
+      source: match[2] ?? sable
+    }));
+    expect(godotQuotes).toEqual(LOGIN_LORE_QUOTES);
+  });
+
   it("keeps every quote short enough for the loading card", () => {
     for (const quote of LOGIN_LORE_QUOTES) {
       expect(quote.text.length, quote.text).toBeLessThanOrEqual(120);
