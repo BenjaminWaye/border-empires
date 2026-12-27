@@ -63,6 +63,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A House you meet for the first time sends its envoy again.",
       "An attack its flag can't pay for because the flag is under attack now says so.",
       "The round button says Attacked, not Defend, when a tile is under attack.",
+      "Tapping any part of a relic's ruin opens the relic.",
       "The build slider and the automatic garrison question fit a phone screen."
     ]
   }

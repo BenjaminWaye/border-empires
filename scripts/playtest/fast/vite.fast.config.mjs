@@ -36,5 +36,6 @@ const script = () => `(() => {
 export default (env) => {
   const config = typeof base === "function" ? base(env) : base;
   const clock = { name: "playtest-clock", configureServer: forwardPersonaPorts, transformIndexHtml: { order: "pre", handler: () => [{ tag: "script", children: script(), injectTo: "head-prepend" }] } };
-  return { ...config, plugins: [...(config.plugins ?? []), clock] };
+  // hmr off: when the busy test computer drops Vite's socket, its page reloads itself in the middle of a session.
+  return { ...config, server: { ...config.server, hmr: false }, plugins: [...(config.plugins ?? []), clock] };
 };
