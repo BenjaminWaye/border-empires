@@ -86,7 +86,9 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **Morale** falls with losses as a share of the side's whole starting
   strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
 - **Frontage.** The defender fields 2 units (the militia counts as one; 3 behind
-  a fort), the attacker 100 strength more than that; the rest wait as reserves.
+  a fort), the attacker 100 strength more than that. The attacker's regiments
+  behind the front add a quarter of their strength
+  (`REGIMENT_BATTLE_RESERVE_SHARE`); the defender's wait their turn.
 - **Costs.** The attacker's flag pays only its casualties, and the survivors
   stay on it. Defending regiments lose strength, and one at 0 is destroyed.
   A worn regiment waiting at its town or AFC refills from the pool at the
@@ -97,12 +99,24 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   modifiers that moved it most, each side's luck roll, and whether morale broke
   or the attacker gave up (`RegimentBattleWhy`). The last 5 battles ride on the
   REGIMENTS push, memory only.
-- **Tuning** (2026-12-26, luck 0.5–1.5, 3,000 samples, at the sizes a flag
-  sends: ratio × defending units × 100). Against the militia alone: plain land
-  91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1 and
-  72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, about 70% at
-  2:1 to 4:1 (frontage caps what fights at once, so more regiments add staying
-  power, not a sure win). A Palisade or Fort town with a regiment holds.
+- **Tuning** (2026-12-27, luck 0.5–1.5, 2,000 samples, at the sizes a flag
+  sends: ratio × defending units × 100). Extra and Double used to win no more
+  than Normal, because the front was full at 2:1; the reserves' quarter
+  strength fixes that ("same as normal doesn't sound good", owner).
+
+  | Defence | 1:1 | 2:1 | 3:1 | 4:1 |
+  | --- | --- | --- | --- | --- |
+  | Militia, plain land | 91% | 100% | 100% | 100% |
+  | Militia, town | 77% | 100% | 100% | 100% |
+  | Town, 1 regiment | 3% | 75% | 87% | 94% |
+  | Town, 2 regiments | 0% | 35% | 56% | 69% |
+  | Town, 3 regiments | 0% | 8% | 35% | 54% |
+  | Palisade town, 1 regiment | 0% | 41% | 74% | 81% |
+
+  A Fort town with a regiment holds.
+- **Length** (2026-12-27, owner: "I want individual battles to go fast"). Ten
+  rounds stay. They are worked out at launch, so a battle takes the usual 15
+  second lock however many it needs; more rounds would only favour the attacker.
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and

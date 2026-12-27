@@ -25,6 +25,22 @@ describe("fightRegimentBattle", () => {
     expect(outcome.defenderLosses.c).toBeUndefined();
   });
 
+  // Owner 2026-12-27: Extra and Double read "same as normal", which "doesn't sound good".
+  it("makes each step of effort pay against a town with a regiment", () => {
+    const defenders = [{ id: "militia", strength: 36 }, { id: "a", strength: 100 }];
+    const [light, normal, extra, double] = [1, 2, 3, 4].map((ratio) => regimentBattleWinChance({ attackerStrength: ratio * 200, defenders, frontage: 2, edge: 0.67 }, 2_000)) as [number, number, number, number];
+    expect(light).toBeLessThan(0.1);
+    expect(normal).toBeGreaterThan(0.65);
+    expect(extra - normal).toBeGreaterThan(0.07);
+    expect(double - extra).toBeGreaterThan(0.04);
+    expect(double).toBeLessThan(1);
+  });
+
+  it("still can't be won by numbers alone against a full fort", () => {
+    const defenders = [{ id: "militia", strength: 36 }, ...["a", "b", "c"].map((id) => ({ id, strength: 100 }))];
+    expect(regimentBattleWinChance({ attackerStrength: 1_600, defenders, frontage: 3, edge: 0.4 }, 2_000)).toBeLessThan(0.05);
+  });
+
   it("a better edge wins more often", () => {
     const input = { attackerStrength: 120, defenders: [{ id: "militia", strength: 100 }], frontage: 2 };
     expect(regimentBattleWinChance({ ...input, edge: 1.5 }, 400)).toBeGreaterThan(regimentBattleWinChance({ ...input, edge: 0.5 }, 400));

@@ -8,20 +8,25 @@
 // combat modifiers folded into one edge (the attacker's effective power over the defender's: forts, hills, river,
 // Garrisoned, Town, tech). Morale falls with losses, measured against the side's whole starting strength, so
 // reserves give a side staying power. The first side at 0 morale (or 0 strength) breaks; after
-// REGIMENT_BATTLE_MAX_ROUNDS the attacker gives up. Frontage limits how much fights at once, so a bigger army
+// REGIMENT_BATTLE_MAX_ROUNDS the attacker gives up (rounds are worked out at launch: they cost no waiting). Frontage limits how much fights at once, so a bigger army
 // can't simply win: the defender fields its militia and REGIMENT_BATTLE_BASE_FRONTAGE units (one more behind a
-// fort), the attacker one regiment's worth more than that.
+// fort), the attacker one regiment's worth more than that, and its regiments behind add a quarter of theirs.
 //
-// Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-26, 3,000 samples, luck 0.5-1.5):
-// against the militia alone, plain land 91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1
-// and 72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, ~70% at 2:1 to 4:1 (frontage caps what
-// fights at once, so more only adds staying power). A Palisade or Fort town with a regiment holds.
+// Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-27, 2,000 samples), 1:1 / 2:1 / 3:1 / 4:1:
+// militia alone, plain land 91 / 100 / 100 / 100% and a town 77 / 100 / 100 / 100%; a town with one regiment
+// 3 / 75 / 87 / 94%, with two 0 / 35 / 56 / 69%, with three 0 / 8 / 35 / 54%; a Palisade town with one
+// 0 / 41 / 74 / 81%. A Fort town (x2.5) with a regiment holds.
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
 export const REGIMENT_BATTLE_MORALE_PER_LOSS = 1;
 export const REGIMENT_BATTLE_MAX_ROUNDS = 10;
 export const REGIMENT_BATTLE_BASE_FRONTAGE = 2;
+/**
+ * What the attacker's regiments behind the front add, against 1 at the front. At 0 (until 2026-12-27) Extra and Double
+ * won no more than Normal: the front was already full at 2:1.
+ */
+export const REGIMENT_BATTLE_RESERVE_SHARE = 0.25;
 /** One regiment's strength (REGIMENT_SIZE), as the attacker's frontage unit; kept here so this file imports nothing. */
 export const REGIMENT_BATTLE_FRONT_UNIT = 100;
 /** The militia's share of the tile's attack floor (requiredMusterForTarget). */
@@ -84,7 +89,7 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
   for (let round = 0; broke === "NONE" && round < REGIMENT_BATTLE_MAX_ROUNDS; round += 1) {
     const front = units.filter((unit) => unit.left > 0).slice(0, frontage);
     const defending = front.reduce((sum, unit) => sum + unit.left, 0);
-    const attacking = Math.min(attacker, attackerFront);
+    const attacking = Math.min(attacker, attackerFront) + REGIMENT_BATTLE_RESERVE_SHARE * Math.max(0, attacker - attackerFront);
     const toDefender = Math.min(defending, REGIMENT_BATTLE_ROUND_LOSS * attacking * k * attackerLuck * (0.75 + random() / 2));
     const toAttacker = Math.min(attacker, (REGIMENT_BATTLE_ROUND_LOSS * defending / k) * defenderLuck * (0.75 + random() / 2));
     for (const unit of front) unit.left = Math.max(0, unit.left - toDefender * (unit.left / defending));
