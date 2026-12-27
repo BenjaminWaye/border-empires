@@ -34,7 +34,7 @@
 .v2t-mod-positive { color: var(--v2-green); }
 .v2t-mod-negative { color: var(--v2-red-hi); }
 /* Comes right after the growth block in the markup; order 1 keeps it pinned at the panel's foot on desktop. */
-.v2t-grow-wrap { order: 1; position: sticky; bottom: 0; margin-top: auto; background: rgba(15, 13, 10, 0.98); display: grid; gap: 6px; padding: 14px 18px 18px; border-top: 1px solid var(--v2-line); }
+.v2t-grow-wrap { order: 1; position: sticky; bottom: 0; z-index: 1; margin-top: auto; background: rgba(15, 13, 10, 0.98); display: grid; gap: 6px; padding: 14px 18px 18px; border-top: 1px solid var(--v2-line); }
 .v2t-grow-wrap:empty { display: none; }
 .v2t-grow { height: 50px; font-size: 15px; }
 .v2t-grow-cost, .v2t-grow-why { font-size: 13px; color: var(--v2-muted); text-align: center; }
@@ -235,13 +235,19 @@
 .v2b-flag-orders .v2b-effort { flex: 1 1 30%; }
 
 /* An unruly town's biota headline, its one-tap fix and where biota is (client-hud-v2-town-biota-fix.ts); inset like the stats. */
-.v2t-biota-alert { display: grid; gap: 6px; margin: 8px 18px 4px; padding: 10px 12px; border: 1px solid var(--v2-amber); border-radius: 4px; background: rgba(214, 140, 60, 0.08); }
-body.hud-v2-compact .v2t-biota-alert { margin: 6px 12px 4px; }
+.v2t-biota-alert { position: relative; display: grid; gap: 6px; margin: 8px 18px 4px; padding: 10px 12px; border: 1px solid var(--v2-amber); border-radius: 4px; background: rgba(214, 140, 60, 0.08); }
+body.hud-v2-compact .v2t-biota-alert { gap: 4px; margin: 4px 12px 0; padding: 8px 10px; }
 .v2t-biota-alert-head { color: var(--v2-amber); font-family: var(--v2-display); font-size: 15px; font-weight: 700; }
 .v2t-biota-alert-text { color: var(--v2-amber); font-size: 14px; }
 .v2t-biota-alert-note { color: var(--v2-soft); font-size: 13px; line-height: 1.4; }
-.v2t-biota-fix, .v2t-biota-where { width: 100%; min-height: 44px; }
-.v2t-grow-wrap .v2t-biota-fix, .v2t-grow-wrap .v2t-biota-where, .v2t-grow-wrap .v2t-biota-alert-note { flex-basis: 100%; }
+.v2t-biota-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2t-biota-acts:empty { display: none; }
+.v2t-biota-fix, .v2t-biota-where { flex: 1 1 140px; min-height: 44px; height: auto; padding: 6px 8px; font-size: 13px; line-height: 1.2; }
+.v2t-grow-wrap .v2t-biota-acts, .v2t-grow-wrap .v2t-biota-what { flex-basis: 100%; }
+.v2t-biota-what > summary { padding: 4px 0; font-size: 12px; color: var(--v2-muted); cursor: pointer; }
+/* In the notice the question sits at the end of the headline's line; its answer opens under the buttons. */
+.v2t-biota-alert > .v2t-biota-what > summary { position: absolute; top: 6px; right: 10px; }
+.v2t-unruly-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--v2-amber); color: var(--v2-amber); font-family: var(--v2-mono); font-size: 11px; font-weight: 700; white-space: nowrap; }
 /* Biota steps' links ("Vivarium", "(625, 171)"): each step line is a 44px row, and a link's hit area fills it (links never wrap). */
 .v2t-biota-step:has(> .inline-info-link) { display: flow-root; padding: 14px 0; }
 .v2t-biota-step .inline-info-link { position: relative; white-space: nowrap; }
