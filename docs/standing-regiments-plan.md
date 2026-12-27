@@ -119,6 +119,21 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   and unmet war reserve (`ai-regiment-train-planner.ts`; counter
   `sim_ai_regiment_train_total`). Its regiments defend; it does not call them
   to flags yet.
+- **AI attacks on guarded land** (2026-12-27 playtest: an AI House threw 60
+  manpower at land one regiment guarded, at 0% odds, over and over). An AI
+  House now weighs the battle itself (`ai-attack-odds-runtime.ts`) and, where a
+  regiment waits in range, brings 2:1 like a human's Normal effort: 400
+  manpower against militia and one regiment. Its flag grows and saves up for
+  that. Land that would take more than 80% of its manpower cap it leaves
+  alone (`AI_FLAG_BATTLE_POOL_SHARE`), and so does its planner when no flag
+  holds enough (`INSUFFICIENT_REGIMENTS`). Counters
+  `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
+- **What defends a tile** (2026-12-27): the card of your own garrisoned land
+  says "Defended by: Militia + 2 regiments", or that none waits within 3
+  tiles; so does the report of a battle the militia lost alone. A flag of
+  regiments on frontier land warns that one attack destroys them, on the tile
+  and as a red map alert (`client-regiments-guard.ts`). A fort's tiers say how
+  many regiments they hold.
 - **Not covered yet:**
   - AI regiments are never called to flags; AI flags still fill from the pool.
   - Barbarians fight as today.
@@ -130,6 +145,10 @@ City, an active AFC, a muster flag and 3,000 manpower; see
 Open `http://localhost:5173/?devPlayerId=player-1`. A rival human House,
 player-2, holds a City on land bordering player-1's (`regiments-test-rival.ts`):
 open `?devPlayerId=player-2` in a second tab to fight battles from both sides.
+`REGIMENTS_TEST_AI_RIVAL=1 pnpm dev:regiments-test` puts an AI House there
+instead, which attacks within minutes, and gives player-1 a finished Fort on
+that border. The simulation then runs compiled, because the AI's worker threads
+don't load under tsx.
 Plain season-20ai is no good for this: player-1 starts on one Settlement with
 no AFC.
 
@@ -312,7 +331,8 @@ whether the FOOD share should rise with count.
     land. Light is offered only with regiments on.
     When no flag within reach holds the regiments, the attack is refused
     with the same "Needs N regiments" sentence.
-  - AI flags keep the tile's own cost.
+  - AI flags keep the tile's own cost, except on land regiments guard, where
+    they bring 2:1 (2026-12-27).
 - **What the player sees** (owner 2026-12-23): each regiment's strength and
   what it lost ("64 of 100 · lost 36"); the flag's Train Regiment counts down
   on its own line while regiments train; and a flag that holds no regiments,

@@ -50,9 +50,12 @@ describe("regiments-test seed profile", () => {
       const owned = [...world.tiles.values()].filter((tile) => tile.ownerId === "ai-1");
       expect(owned.filter((tile) => tile.town)).toMatchObject([{ town: { populationTier: "CITY" } }]);
       const capital = [...world.tiles.values()].find((tile) => tile.ownerId === "player-1" && tile.town)!;
-      expect(owned.every((tile) => Math.max(Math.abs(tile.x - capital.x), Math.abs(tile.y - capital.y)) <= 9)).toBe(true);
+      expect(owned.every((tile) => Math.max(Math.abs(tile.x - capital.x), Math.abs(tile.y - capital.y)) <= 12)).toBe(true);
+      expect(owned.filter((tile) => tile.afc)).toMatchObject([{ afc: { ownerId: "ai-1", status: "active" } }]);
       expect(world.players.get("ai-1")).toMatchObject({ isAi: true, manpower: REGIMENTS_TEST_MANPOWER });
       expect([...world.tiles.values()].some((tile) => tile.ownerId === "player-2")).toBe(false);
+      // A Fort to garrison on that border, on player-1's land.
+      expect([...world.tiles.values()].filter((tile) => tile.fort)).toMatchObject([{ ownerId: "player-1", fort: { ownerId: "player-1", status: "active", variant: "FORT" } }]);
     } finally {
       vi.unstubAllEnvs();
     }

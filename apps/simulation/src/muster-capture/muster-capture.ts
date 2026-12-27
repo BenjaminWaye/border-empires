@@ -79,7 +79,7 @@ export const applyMusterFlagCapture = (context: MusterCaptureContext, input: Mus
   const flagOwner = context.players.get(flagOwnerId);
   if (flagOwner && !isAiControlledActor(flagOwnerId, flagOwner.isAi)) {
     context.recordPersonalImpact?.({ id: `muster-lost:${input.commandId}`, kind: "MUSTER_LOST", playerId: flagOwnerId, occurredAt, ...at, amount, counterpartyPlayerId: captorId });
-    const payload: MusterLostPayload = { type: MUSTER_LOST_MESSAGE_TYPE, ...at, amount, byPlayerId: captorId };
+    const payload: MusterLostPayload = { type: MUSTER_LOST_MESSAGE_TYPE, ...at, amount, byPlayerId: captorId, ...(muster.regiments?.length ? { regiments: muster.regiments.length } : {}) };
     context.emitEvent({ eventType: "PLAYER_MESSAGE", commandId: `muster-lost:${input.commandId}`, playerId: flagOwnerId, messageType: payload.type, payloadJson: JSON.stringify(payload) });
   }
   return { amount, gained, flagOwnerId };

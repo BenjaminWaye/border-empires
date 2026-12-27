@@ -26,6 +26,7 @@ import { autoImproveOptionForTile } from "./client-resource-improvement-action.j
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
 import { leadWithMusterFacts, musterFactsFor } from "./client-hud-v2-muster-facts.js";
 import { syncTileProgress } from "./client-hud-v2-tile-progress-live.js";
+import { guardFacts } from "../client-regiments/client-regiments-guard.js";
 import { regimentBuildPlace } from "../client-regiments/client-regiments-build-action.js";
 import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 import { townRegimentsCardHtml, townRegimentsClick } from "./client-hud-v2-town-regiments.js";
@@ -167,7 +168,7 @@ const paintBar = (): void => {
   const tile = dock.state.tiles.get(dock.state.tileActionMenu.currentTileKey);
   const state = dock.state;
   // Your muster flag's size leads: it is why you tapped the flag.
-  const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS);
+  const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS).concat(tile ? guardFacts(tile, state) : []);
   // A wonder's tile only knows its terrain ("Sand"); name the wonder instead.
   const wonder = wonderName(tile);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.

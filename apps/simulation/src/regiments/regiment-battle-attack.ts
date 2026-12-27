@@ -60,6 +60,8 @@ export type RegimentBattleAttackInput = {
   targetHasActiveFort: boolean;
   enabled?: boolean;
   random?: () => number;
+  /** Battles sampled for the win chance; 100 unless given. */
+  oddsSamples?: number;
 };
 
 const distance = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
@@ -125,7 +127,7 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const outcome = fightRegimentBattle(battle, input.random);
   const regimentLosses: Record<string, number> = {};
   for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
-  const winChance = regimentBattleWinChance(battle, 100, input.random);
+  const winChance = regimentBattleWinChance(battle, input.oddsSamples ?? 100, input.random);
   const result: RegimentBattleResult = {
     attackerWon: outcome.attackerWon,
     winChance,

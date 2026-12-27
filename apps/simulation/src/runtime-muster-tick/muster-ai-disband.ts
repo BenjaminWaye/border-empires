@@ -4,6 +4,7 @@ import { coordsInChebyshevRadius } from "../territory-automation/territory-autom
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES, locksSourcedFromMusterTile } from "./muster-auto-fire-shared.js";
+import { aiBattleTooStrong, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { AI_FLAG_POOR_ODDS_GRACE_MS } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { rememberPoorOddsTargets } from "../ai-attack-odds/poor-odds-memory.js";
 import { countPoorOddsFlagDisbanded, isPoorOddsAttack } from "../ai-attack-odds/ai-attack-odds-runtime.js";
@@ -92,8 +93,13 @@ export const shouldDisbandAiFlag = (input: MusterTickInput, flag: DomainTileStat
   const flagKey = simulationTileKey(flag.x, flag.y);
   if (locksSourcedFromMusterTile(input.locksByTile, flagKey).length > 0) return false;
   const turnedDown = new Set<string>();
+  // The cost its attack would really carry (guarded land costs a battle), as the ADVANCE scan weighs it.
+  const sized = withRegimentSizing(input, flag, playerId);
+  const owner = input.players.get(playerId);
+  const manpowerCap = owner ? input.playerManpowerCap(owner) : Number.MAX_SAFE_INTEGER;
   const hasFairFight = aiFlagHasTargetInReach(input, flag, playerId, (from, enemy) => {
-    if (!isPoorOddsAttack(odds, { from, enemy, manpower: input.requiredMusterForTarget(enemy, playerId), flagKey })) return true;
+    const manpower = sized.requiredMusterForTarget(enemy, playerId);
+    if (!aiBattleTooStrong(input, playerId, enemy, manpower, manpowerCap) && !isPoorOddsAttack(odds, { from, enemy, manpower, flagKey })) return true;
     turnedDown.add(simulationTileKey(enemy.x, enemy.y));
     return false;
   });

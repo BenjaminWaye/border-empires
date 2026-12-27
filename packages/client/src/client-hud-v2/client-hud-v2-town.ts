@@ -5,6 +5,7 @@
 // picked building's Build on button docks at its foot), Raise flag / Overclock
 // at the bottom. All actions reuse the tile menu's own definitions.
 
+import { TRAIN_REGIMENT_ACTION } from "../client-regiments/client-regiments-build-action.js";
 import { tileCoinPerMinute } from "../client-coin-income/client-coin-income.js";
 import { townCoinNote, townPlotIncomeNote, townZeroCoinReason } from "../client-town-plot-income/client-town-plot-income.js";
 import { biotaAdjustedTownManpower, manpowerPerBatch, townFoodSlotDemandForTier } from "@border-empires/shared";
@@ -205,7 +206,8 @@ const builtCardHtml = (facts: readonly TileFact[]): string =>
 
 const buildPanelHtml = (input: TownScreenInput): string => {
   const supportFocus = keyOf(input.focus) !== keyOf(input.town);
-  const placeLabel = supportFocus ? `Build on (${input.focus.x}, ${input.focus.y})` : input.placedBefore ? "Place another" : "Place";
+  // A regiment trains in the town whichever of its tiles is selected.
+  const placeLabel = input.buildSelection === TRAIN_REGIMENT_ACTION ? "Train in town" : supportFocus ? `Build on (${input.focus.x}, ${input.focus.y})` : input.placedBefore ? "Place another" : "Place";
   const work = input.focusView.work ?? [];
   // The selected tile (a support tile, or the town itself, e.g. a Fort on the town) can already hold a
   // building; show what it is and does, including when it's dormant and giving nothing.

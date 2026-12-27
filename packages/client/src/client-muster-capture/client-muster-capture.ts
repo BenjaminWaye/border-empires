@@ -73,9 +73,10 @@ export const handleMusterCaptureMessage = (
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `+${whole(gained)} manpower`, color: MUSTER_CAPTURE_GAIN_COLOR, delta: gained, startedAt: nowMs });
     pushFeed({ title: "Muster flag captured", text: `${from ? `From ${from}` : "Captured"} at (${msg.x}, ${msg.y}): +${whole(gained)} manpower${capped}.`, type: "combat", severity: "success", at: nowMs, ...at });
   } else {
+    const lost = isCount(msg.regiments) ? msg.regiments : 0;
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
-    pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} manpower.`, type: "combat", severity: "warn", at: nowMs, ...at });
+    pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} manpower${lost > 0 ? `, ${lost} regiment${lost === 1 ? "" : "s"} destroyed` : ""}.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();
   return true;

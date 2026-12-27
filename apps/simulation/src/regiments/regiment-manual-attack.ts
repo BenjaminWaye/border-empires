@@ -8,12 +8,13 @@
 // size, so the refusal never gives away the defender's exact count.
 // Flag-fired attacks (session "system-runtime:...") are sized by the flag itself (muster-regiment-sizing.ts).
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
-import type { FrontierCommandType } from "@border-empires/game-domain";
+import type { DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
 import { MUSTER_ATTACK_COST, regimentEffortRatio, regimentWaitFor, regimentWaitText, regimentsEnabled } from "@border-empires/shared";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { parseFrontierPayload } from "../runtime-command-parsers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
-import { commitFromFlag, regimentTileNeed, type RegimentSizingDeps } from "../runtime-muster-tick/muster-regiment-sizing.js";
+import { countAiBattleRefused } from "../ai-attack-odds/ai-attack-odds-runtime.js";
+import { aiBattleCost, commitFromFlag, regimentTileNeed, type RegimentSizingDeps } from "../runtime-muster-tick/muster-regiment-sizing.js";
 
 export type RegimentManualAttackDeps = RegimentSizingDeps & {
   resolveMusterSource: (playerId: string, originKey: string, required: number, preferred?: string) => { sourceKey: string; available: number } | undefined;
@@ -21,14 +22,33 @@ export type RegimentManualAttackDeps = RegimentSizingDeps & {
   enabled?: boolean;
 };
 
-/** The command to run: unchanged, or a human's ATTACK with its commitment in regiments; undefined when it was refused. */
+/**
+ * An AI House's planner attacks from its pool-filled flags, so only land regiments guard changes its commitment: it
+ * brings what its flags bring there (aiBattleCost), or the attack is refused and the planner looks elsewhere.
+ * Before this it sent the tile's own 60 manpower at guarded land, at 0% odds (playtest 2026-12-27).
+ */
+const aiSizedAttack = (deps: RegimentManualAttackDeps, command: CommandEnvelope, target: DomainTileState, payload: NonNullable<ReturnType<typeof parseFrontierPayload>>): CommandEnvelope | undefined => {
+  const commitManpower = aiBattleCost(deps, target, command.playerId);
+  if (commitManpower <= deps.requiredMusterForTarget(target, command.playerId)) return command;
+  const preferred = payload.musterSourceX != null && payload.musterSourceY != null ? simulationTileKey(payload.musterSourceX, payload.musterSourceY) : undefined;
+  if (!deps.resolveMusterSource(command.playerId, simulationTileKey(payload.fromX, payload.fromY), commitManpower, preferred)) {
+    countAiBattleRefused();
+    deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", `Needs ${commitManpower} manpower for (${target.x}, ${target.y})`);
+    return undefined;
+  }
+  return { ...command, payloadJson: JSON.stringify({ ...(JSON.parse(command.payloadJson) as Record<string, unknown>), commitManpower }) };
+};
+
+/** The command to run: unchanged, or an ATTACK with the commitment its battle takes; undefined when it was refused. */
 export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, command: CommandEnvelope, actionType: FrontierCommandType): CommandEnvelope | undefined => {
   if (actionType !== "ATTACK" || !(deps.enabled ?? regimentsEnabled()) || command.sessionId.startsWith("system-runtime:")) return command;
-  if (deps.players.get(command.playerId)?.isAi !== false) return command;
+  const player = deps.players.get(command.playerId);
+  if (!player || player.id.startsWith("barbarian")) return command;
   const payload = parseFrontierPayload(command.payloadJson);
   const clicked = payload ? deps.tiles.get(simulationTileKey(payload.toX, payload.toY)) : undefined;
   const target = clicked ? superTileActionTarget(deps.tiles, clicked) : undefined;
   if (!payload || !target || !target.ownerId || target.ownerId === command.playerId || target.ownershipState !== "SETTLED") return command;
+  if (player.isAi) return aiSizedAttack(deps, command, target, payload);
   const floor = Math.max(1, deps.requiredMusterForTarget(target, command.playerId));
   const ratio = regimentEffortRatio(payload.commitManpower !== undefined ? (payload.commitManpower * MUSTER_ATTACK_COST) / floor : undefined);
   const need = regimentTileNeed(deps, target, command.playerId, ratio);

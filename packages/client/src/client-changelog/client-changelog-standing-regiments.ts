@@ -57,6 +57,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Tap Train Regiment on a flag as fast as you like: when the nearest town fills up, the order goes to the next home with room",
     "Remove a fort of yours and its regiments walk to your nearest town with room instead of being lost",
     "Send Home reads plainly: Send Regiment Home with one regiment, Send Weakest Home when one is hurt",
+    "AI Houses weigh a battle before attacking land your regiments guard: they save up for a real fight, or look for a weaker spot, instead of throwing small attacks away",
+    "Your garrisoned land says what defends it: \"Militia + 2 regiments\", or that no regiment waits within 3 tiles",
+    "A flag of regiments on frontier land warns you that one attack destroys them, and a lost flag says how many regiments fell with it",
+    "Train a regiment from any of a town's support tiles, not only the town's own tile",
+    "The Fortify list says how many regiments each fort holds",
+    "A battle lost by the militia alone says that no regiment was near enough to help",
     "Lose the town or AFC and the regiments waiting in it are lost too",
     "On the staging server only, to try it out"
   ]

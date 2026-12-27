@@ -38,6 +38,13 @@ door to fight from a second tab; stops nothing, so free ports
 pnpm dev:regiments-test
 ```
 
+To defend against an AI House next door instead, with a Fort on that border
+(`REGIMENTS_TEST_PORT_OFFSET=100` runs it beside another world):
+
+```bash
+REGIMENTS_TEST_AI_RIVAL=1 pnpm dev:regiments-test
+```
+
 Real prod-shaped world (carries real players' structures, including yours):
 
 ```bash

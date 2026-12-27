@@ -2,9 +2,12 @@
 // regiments/regiment-flag-sizing.ts has the rule). The ADVANCE scan and the MARCH route search both ask
 // `requiredMusterForTarget` what a tile costs; withRegimentSizing answers in regiments, so saving up,
 // "nearest affordable" and the commitment the attack carries all follow without touching those searches.
-// AI flags and the game with regiments off are left exactly as they were.
+// An AI flag fills from the pool, so it is not sized in whole regiments; only land whose attack would be a battle
+// costs it more (aiBattleCost, playtest 2026-12-27). The game with regiments off is left exactly as it was.
 import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_ATTACK_COST, REGIMENT_MILITIA_SHARE, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
+import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { regimentBattleDefenders } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -58,8 +61,35 @@ const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, pl
   return regimentEffortRatio((commit * MUSTER_ATTACK_COST) / Math.max(1, input.requiredMusterForTarget(target, playerId)));
 };
 
-/** The tick input a flag scans with: unchanged, or (regiments on, human flag) each tile costs whole regiments. */
+/** True for an AI House's flag while regiments are on. */
+const aiBattleSizingActive = (input: Pick<MusterTickInput, "regimentsOnly" | "players">, playerId: string): boolean =>
+  input.regimentsOnly === true && input.players.get(playerId)?.isAi === true;
+
+/**
+ * What an AI flag saves up for one tile: the tile's own cost, or, where the attack would be a battle against
+ * regiments, a human flag's default ratio (2 regiments' manpower for every defending unit, the militia included).
+ * At the tile's own cost it threw 60 manpower at every guarded tile, at 0% odds, until its pool was dry
+ * (playtest 2026-12-27). A home with no regiment waiting keeps the tile's own cost: its militia alone is a fair fight.
+ */
+export const aiBattleCost = (input: RegimentSizingDeps, target: DomainTileState, playerId: string): number => {
+  const need = regimentTileNeed(input, target, playerId, AI_REGIMENT_ATTACK_RATIO);
+  return need.defenders !== undefined && need.defenders > 1 ? need.manpower : input.requiredMusterForTarget(target, playerId);
+};
+
+/** The commitment an AI flag's attack carries on guarded land; undefined where the tile keeps its own cost. */
+export const aiBattleCommit = (input: MusterTickInput, playerId: string, target: DomainTileState, sized: number): number | undefined =>
+  aiBattleSizingActive(input, playerId) && sized > input.requiredMusterForTarget(target, playerId) ? sized : undefined;
+
+/** True (and counted) when the battle for this tile takes more of its manpower cap than an AI House stakes on one. */
+export const aiBattleTooStrong = (input: MusterTickInput, playerId: string, target: DomainTileState, sized: number, manpowerCap: number): boolean => {
+  if ((aiBattleCommit(input, playerId, target, sized) ?? 0) <= manpowerCap * AI_FLAG_BATTLE_POOL_SHARE) return false;
+  countAiBattleTooStrong();
+  return true;
+};
+
+/** The tick input a flag scans with: unchanged, or (regiments on) each tile costs what the battle for it takes. */
 export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): MusterTickInput => {
+  if (aiBattleSizingActive(input, playerId)) return { ...input, requiredMusterForTarget: (target, attackerId) => aiBattleCost(input, target, attackerId ?? playerId) };
   if (!regimentSizingActive(input, playerId)) return input;
   const ratio = flagEffortRatio(input, musterTile, playerId);
   return {

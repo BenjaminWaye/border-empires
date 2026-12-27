@@ -6,7 +6,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, aiBattleTooStrong, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import { isPoorOddsAttack } from "../ai-attack-odds/ai-attack-odds-runtime.js";
@@ -123,22 +123,25 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // Regiments on: each tile costs whole regiments (muster-regiment-sizing.ts).
   // An AI House's flag passes over rival tiles it would most likely lose to; a human flag never does.
   const odds = input.players.get(playerId)?.isAi === true ? input.attackOddsForPlayer?.(playerId) : undefined;
-  const scan = scanAdvanceCandidates(withRegimentSizing(input, musterTile, playerId), musterTile, playerId, availableMuster, order, odds ? (attack) => isPoorOddsAttack(odds, attack) : undefined);
+  const player = input.players.get(playerId);
+  const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
+  const tooStrong = (attack: { enemy: DomainTileState; manpower: number }): boolean => aiBattleTooStrong(input, playerId, attack.enemy, attack.manpower, manpowerCap);
+  const scan = scanAdvanceCandidates(withRegimentSizing(input, musterTile, playerId), musterTile, playerId, availableMuster, order, odds ? (attack) => tooStrong(attack) || isPoorOddsAttack(odds, attack) : undefined);
   const { nearest, nearestAffordable, engagedResolvesAt } = scan;
 
   // The flag commits to its nearest target and saves up for it rather than
   // spending on a cheaper, farther one; only a target the flag can't hold
   // (above its musterFlagCap) is skipped, and reported in `unfundable`.
-  const player = input.players.get(playerId);
-  const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
   const flagCap = musterFlagCapFor(manpowerCap, musterTile.muster?.capLevel, player ?? {}, input.regimentsOnly === true);
   // The most the flag may stage: its cap, or the spending limit set with its orders.
   const stageLimit = musterStageLimit(flagCap, musterTile.muster?.spendCap);
   const picked = nearest
     ? pickAdvanceTarget(nearest, nearestAffordable, availableMuster, stageLimit)
     : { best: undefined, unfundable: undefined };
-  // A human flag grows to fit a target it can't hold yet, and saves up for it, instead of skipping it.
-  const grow = autoGrowForTarget(isHumanFlagOwner(input, playerId), nearest, picked, musterTile.muster, manpowerCap);
+  // A human flag grows to fit a target it can't hold yet, and saves up for it, instead of skipping it; so does an AI
+  // flag facing regiments, whose battle costs more than its flag holds.
+  const aiBattle = nearest !== undefined && aiBattleCommit(input, playerId, nearest.enemy, nearest.required) !== undefined;
+  const grow = autoGrowForTarget(isHumanFlagOwner(input, playerId), nearest, picked, musterTile.muster, manpowerCap, aiBattle);
   const { best, unfundable } = grow?.picked ?? picked;
   const grownCapLevel = grow ? { capLevel: grow.capLevel } : {};
 
@@ -208,7 +211,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // commitment) -- otherwise Double on a Palisade (300) would wait forever at
   // a default 150-manpower flag.
   // Regiments on: the attack carries exactly the regiments the scan sized it at.
-  const commitManpower = regimentSizingActive(input, playerId) ? best.required : clampCommitToStageLimit(
+  const commitManpower = regimentSizingActive(input, playerId) ? best.required : aiBattleCommit(input, playerId, nearestEnemy, best.required) ?? clampCommitToStageLimit(
     advanceFlagCommitForTarget(nearestEnemy, musterTile.muster?.commitManpower, best.required, manpowerCap, input.nowMs),
     best.required,
     musterTile.muster?.spendCap

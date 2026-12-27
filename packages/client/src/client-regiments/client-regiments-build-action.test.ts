@@ -48,6 +48,16 @@ describe("Build ▸ Military ▸ Regiment", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  // Playtest 2026-12-27: a tap on the town's name can open a support tile, whose Military tab had no Regiment row.
+  it("trains in the town from one of its support tiles", () => {
+    push([]);
+    const plot = { x: 11, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" };
+    const tiles = new Map([["10,10", { ...city, terrain: "LAND" }], ["11,10", plot]]) as never;
+    const [row] = regimentBuildActions(plot, { me: "me", manpower: 500, tiles });
+    expect(row).toMatchObject({ targetKey: "10,10", detail: "0 of 2 here. Trains in the town (orders queue). Waiting here, it defends your garrisoned land within 3 tiles" });
+    expect(regimentBuildActions({ ...plot, ownershipState: "FRONTIER" }, { me: "me", manpower: 500, tiles })).toEqual([]);
+  });
+
   // Owner 2026-12-27: forts hold regiments equal to their manpower cost (a Fort: 3).
   it("trains on your forts, and says when a fort is full", () => {
     const fort = { x: 20, y: 20, ownerId: "me", ownershipState: "SETTLED", fort: { ownerId: "me", status: "active", variant: "FORT" as const } };
