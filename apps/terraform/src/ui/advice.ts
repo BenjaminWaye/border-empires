@@ -1,14 +1,17 @@
 import { optionsFor } from "../rules/ai.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { check, contenders, costIn, fairBid } from "../rules/engine.js";
-import { pointsIf } from "../rules/score.js";
+import { gainIf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
 import { costChips, count, h, sheet } from "./dom.js";
 
 const SHOWN = 3;
 type Idea = { readonly action: Action; readonly title: string; readonly why: string };
 
-const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => `${count(pointsIf(game, 0, hex, kind), "point")} now.`;
+const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => {
+  const { total, awards } = gainIf(game, 0, hex, kind);
+  return `${count(total - awards, "point")} now${awards > 0 ? `, and ${awards} for an award if you still hold it at the end` : ""}.`;
+};
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
     case "forest": return { action, title: "Plant a forest", why: pointsText(game, action.hex, "forest") };

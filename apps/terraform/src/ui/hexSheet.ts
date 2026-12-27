@@ -3,7 +3,7 @@ import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
-import { firmOf, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
+import { firmOf, growthPoints, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
 import { costChips, count, h, sheet } from "./dom.js";
@@ -28,7 +28,7 @@ const factsOf = (game: Game, index: number): string[] => {
   const facts: string[] = [];
   const pours = poursUntilFlood(game, index);
   if (hex.walled) facts.push("A levee keeps the sea out.");
-  if (pours > 0) facts.push(`${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
+  if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 && hex.piece ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.owner >= 0 && !hex.piece) { const nights = nightsLeft(game, index); facts.push(nights <= 1 ? `${hex.owner === 0 ? "Your claim" : "This claim"} ends tonight unless something is built here.` : `The claim ends in ${nights} nights unless something is built here.`); }
   if (hex.terrain === "ice") facts.push(`Melts into new land once warmth reaches ${Math.round(meltShare(game, index) * 100)}%.`);
   if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${hex.bonus.kind === "project" ? "a" : hex.bonus.amount} ${BONUS_NAMES[hex.bonus.kind]}.`);
@@ -96,11 +96,11 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   if (hex.terrain === "ocean") {
     if (hex.reef !== undefined) return sheet(titleOf(game, hex), `Scores ${reefPoints(game, hex.reef, index)}: 1, plus 1 beside a city of the same House and 1 beside another of its reefs.`, close, h("div", { class: "list" }, pourHere));
     const paid = house.resources.plants >= (costIn(game, house, { type: "reef", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
-    return sheet(titleOf(game, hex), "Open sea. A reef can grow here.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs. Each one makes the next dearer.`, { type: "reef", hex: index, pay: paid }), pourHere));
+    return sheet(titleOf(game, hex), check(game, 0, { type: "reef", hex: index, pay: paid }).ok ? "Open sea. A reef can grow here." : "Open sea.", close, h("div", { class: "list" }, row("Grow a reef", `${count(pointsIf(game, 0, index, "reef"), "point")}. Reefs score 1, plus 1 beside your city and 1 beside another of your reefs. Each one makes the next dearer.`, { type: "reef", hex: index, pay: paid }), pourHere));
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {
-    const upgrade = hex.piece.grown || hex.piece.kind === "building" ? undefined : hex.piece.kind === "forest" ? row("Let it grow wild", `A giant tree, flowers and birds move in. ${RULES.growForest.points} more points.`, { type: "grow", hex: index }) : row("Raise an arcology", `Towers over the domes. ${RULES.growCity.points} more points.`, { type: "grow", hex: index });
+    const upgrade = hex.piece.grown || hex.piece.kind === "building" ? undefined : hex.piece.kind === "forest" ? row("Let it grow wild", `A giant tree, flowers and birds move in. ${growthPoints(game, index)} more points.`, { type: "grow", hex: index }) : row("Raise an arcology", `Towers over the domes. ${growthPoints(game, index)} more points.`, { type: "grow", hex: index });
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && row("Clear the site", "Takes this building down, and what it pays each day, so you can build here again.", { type: "clear", hex: index })));
   }
 
@@ -117,7 +117,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const air = share(game, "oxygen") < 1 ? " 1 more point tonight, for oxygen." : "";
   const worth = (kind: "forest" | "city", plain: number): string => { const points = pointsIf(game, 0, index, kind); return `${count(points, "point")}${points > plain ? `, ${points - plain} of them for an award` : ""}.`; };
   const rows = [
-    row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""} Tap it later to let it grow wild for ${RULES.growForest.points} more.${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
+    row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest", 1 + mine)}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""}${game.lastDay ? " Too late for it to grow wild: that takes a night." : ` From tomorrow it can grow wild for ${RULES.growForest.points} more.`}${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
     row("Found a city", `${worth("city", RULES.cityPoints + forests)} Room for ${count(room, "more forest")} beside it, worth 1 point each whoever plants them. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
     hex.owner === 0 ? row("Hold it longer", `Keeps your claim for another ${RULES.claimNights} nights.`, { type: "claim", hex: index }, true) : row("Claim it", `Holds the hex for ${RULES.claimNights} nights. Build on it by then, or it is open ground again.`, sealedFor({ type: "claim", hex: index })),
     wall,

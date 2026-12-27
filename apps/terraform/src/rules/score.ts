@@ -120,12 +120,29 @@ export const firmOf = (score: Score): number => score.total - score.awards;
 /** Houses level on points share a place. */
 export const placeOf = (scores: readonly Score[], id: number): number => 1 + scores.filter((score) => score.total > (scores[id]?.total ?? 0)).length;
 
+/** What is shown for a House: its own points while the contest runs, everything once it is over. */
+export const shownOf = (game: Game, score: Score): number => (game.phase === "over" ? score.total : firmOf(score));
+/** Where a House stood this morning, by the points on show. */
+export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = game.dawn): number => 1 + scores.filter((score) => firmOf(score) > (scores[id] ? firmOf(scores[id]) : 0)).length;
+
 /** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
-  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
+  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => shownOf(game, b.score) - shownOf(game, a.score) || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
 
 /** What a House's score would rise by at once if it built this here: the piece, its neighbours and any award it tips. */
 export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => gainIf(game, id, hex, kind).total;
+
+/** What letting a forest or city grow would add, breakthroughs and all. */
+export const growthPoints = (game: Game, hex: number): number => {
+  const at = game.hexes[hex];
+  const house = game.houses[at?.owner ?? -1];
+  if (!at?.piece || !house) return 0;
+  const [before, piece] = [firmOf(scoreOf(game, house)), at.piece];
+  at.piece = { ...piece, grown: true };
+  const gain = firmOf(scoreOf(game, house)) - before;
+  at.piece = piece;
+  return gain;
+};
 
 /** The same, with the part that is only an award changing hands set apart. */
 export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly awards: number } => {

@@ -55,7 +55,7 @@ export const RULES = {
   /** Mornings on which every House may choose a breakthrough. */
   breakthroughDays: { short: [3, 5], full: [4, 7] },
   /** The most one legacy can score. */
-  legacyMost: 14,
+  legacyMost: 12,
   /** From this day the planet takes a step by itself where nobody ordered one. */
   driftFrom: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */

@@ -3,7 +3,7 @@ import { playRivals } from "./rules/ai.js";
 import { breakthroughGain } from "./rules/aiVisions.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
 import { contenders, fairBid, nightsLeft, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
-import { placeOf, gainIf, scoreOf } from "./rules/score.js";
+import { growthPoints, placeOf, gainIf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
 import { breakthroughOf, breakthroughsFor } from "./rules/visions.js";
@@ -15,7 +15,7 @@ import { count, h, icon } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
-import { hintFor, choiceOffer, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
+import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { noteAwards } from "./rules/prizes.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
@@ -89,7 +89,6 @@ const readClimate = (): void => {
   sound.climate(climate.oxygen * 0.7 + climate.temperature * 0.3, climate.oceans);
 };
 
-const pointsForGrowth = (hex: Hex): number => (hex.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points);
 const markersNow = (): Marker[] => {
   if (mode === "day" && spot) { const { hexes, label } = spot; return hexes.map((hex) => ({ hex, label, color: "#ffe07a", lift: 0.6 })); }
   const list: Marker[] = [];
@@ -97,7 +96,7 @@ const markersNow = (): Marker[] => {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
       const { total: points, awards } = gainIf(game, 0, hex, scouting);
-      list.push({ hex, label: `+${points}${awards > 0 ? " award" : ""}${scouting !== "reef" && contenders(game, 0, hex).length > 0 ? ", bid" : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      list.push({ hex, label: `+${points - awards}${awards > 0 ? `, +${awards} award` : ""}${scouting !== "reef" && contenders(game, 0, hex).length > 0 ? ", bid" : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
@@ -105,7 +104,7 @@ const markersNow = (): Marker[] => {
   }
   const site = placing, builder = game.houses[0];
   if (mode === "day" && site && builder) for (const hex of allowedNow() ?? []) { const extra = breakthroughGain(game, builder, hex, { owner: 0, piece: { kind: "building", project: site } }); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
-  if (mode === "day" && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${pointsForGrowth(hex)}`, color: "#a8e05f", lift: 0.9 }); });
+  if (mode === "day" && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }); });
   if (mode === "day") shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
@@ -385,7 +384,7 @@ const landHere = (hex: number): void => {
     later(performance.now() + 3400, () => {
       mode = "report";
       message = "";
-      report = planetCard(game, () => { report = undefined; mode = "day"; sound.play("morning"); lookAt(hex, 21); draw(); });
+      report = planetCard(game, readRecords().played === 0, () => { report = undefined; mode = "day"; sound.play("morning"); lookAt(hex, 21); draw(); });
       draw();
     });
   });
@@ -422,7 +421,7 @@ const deps = (): PanelDeps => ({
   pointAt
 });
 
-const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); }, { steps: mode === "day" ? undo.length : 0, take: takeLast });
+const barNow = (): HTMLElement => topBar(game, (next) => { if (mode === "day") openPanel(next); }, sound.muted(), () => { sound.toggle(); if (mode === "night") nightBar = barNow(); drawUi(); }, () => { const afc = game.houses[0]?.afc ?? 0; lookAt(afc, 22); });
 
 const openSheet = (): HTMLElement | undefined => {
   if (report && mode !== "alive") return report;
@@ -466,7 +465,7 @@ function drawUi(): void {
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
     spot && h("button", { class: "main", onclick: stopPointing }, panel || pouring ? "Back to the list" : "Back"),
-    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas"), choiceOffer(game, openPanel), watchOffer(game, order)),
+    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas"), choiceOffer(game, openPanel), watchOffer(game, order), undoButton(undo.length, takeLast)),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && !spot && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

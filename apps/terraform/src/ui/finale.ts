@@ -1,9 +1,10 @@
 import { RULES, TRAITS, traitOf } from "../rules/content.js";
+import { neighbourOf } from "../rules/reach.js";
 import { placeOf, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { lessonOf } from "./coach.js";
 import { count, h, unfold } from "./dom.js";
-import { portrait } from "./faces.js";
+import { leaderOf, neighbourSays, portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
 import { readRecords } from "../records.js";
 import { legaciesOf, legacyFull } from "../rules/visions.js";
@@ -15,6 +16,15 @@ const STAGE_MS = 2300;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
 const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
+
+/** What the World fair paid this House, so its result can be told on its own. */
+const fairPrize = (game: Game, id: number): number => {
+  const { winner, bids } = game.fair;
+  if (winner === undefined) return 0;
+  if (id === winner) return RULES.fairPoints;
+  const [second] = Object.entries(bids).filter(([house]) => Number(house) !== winner).sort((a, b) => b[1] - a[1] || (game.houses[Number(a[0])]?.rating ?? 0) - (game.houses[Number(b[0])]?.rating ?? 0) || Number(a[0]) - Number(b[0]));
+  return second && Number(second[0]) === id ? RULES.fairSecond : 0;
+};
 
 export type FinaleDeps = { readonly game: Game; /** What rivals took on the last night, in words. */ readonly losses: readonly string[]; readonly record: { readonly record: boolean; readonly before: number | undefined }; readonly again: () => void; readonly look: () => void; readonly onReveal: (last: boolean, won: boolean) => void };
 
@@ -35,8 +45,11 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
     const bonus = h("small", { class: "last" }, "");
     const legacy = legaciesOf(game).find(({ id }) => id === house.legacy);
     const how = h("small", { class: "how" }, "");
-    return { house, score, fill, total, bonus, how, legacy, base: score.total - score.awards - score.legacy, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, bonus, how) };
+    return { house, score, fill, total, bonus, how, legacy, fair: fairPrize(game, house.id), base: score.total - score.awards - score.legacy - fairPrize(game, house.id), row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, bonus, how) };
   });
+  const near = neighbourOf(game);
+  const margin = (me?.score.total ?? 0) - (near ? scoreOf(game, near).total : 0);
+  const beat = margin > 0;
   const rest = h("div", { class: "rest", style: "display:none" });
   const box = h("section", { class: "sheet finale", label: "Final result" }, title, list, rest);
   const finish = (): void => {
@@ -48,7 +61,7 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
     rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
       losses.length > 0 && h("p", { class: "bad" }, `On the last night: ${losses.slice(0, 2).join(" ")}`),
-      game.fair.winner !== undefined && h("p", {}, `${game.fair.winner === 0 ? "You" : game.houses[game.fair.winner]?.name} won the World fair with a bid of ${count(game.fair.bids[game.fair.winner] ?? 0, "coin")}: ${RULES.fairPoints} points.`),
+      near !== undefined && h("div", { class: "who" }, portrait(near.traitId, beat ? "cross" : "glad"), h("p", {}, h("small", {}, `${leaderOf(near.traitId)}, your neighbour, ${beat ? `${count(margin, "point")} behind you` : margin === 0 ? "level with you" : `${count(-margin, "point")} ahead`}`), h("br", {}), `“${neighbourSays(near.traitId, beat ? "beaten" : "wins")}”`)),
       place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
@@ -57,7 +70,7 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };
-  // Three counts, so the order can still change at the last one: what was built, then the awards, then the legacies.
+  // Counted in turn, so the order can still change at the last one: what was built, the World fair, the awards, the legacies.
   const show = (scoreNow: (entry: (typeof rows)[number]) => number): void => {
     const sorted = [...rows].sort((a, b) => scoreNow(b) - scoreNow(a) || rows.indexOf(a) - rows.indexOf(b));
     list.replaceChildren(...sorted.map((entry) => entry.row));
@@ -72,21 +85,31 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
     onReveal(false, false);
   }, 700 + i * REVEAL_MS));
   const counted = 700 + rows.length * REVEAL_MS + 900;
-  setTimeout(() => {
-    title.textContent = "Now the awards";
-    for (const entry of rows) entry.bonus.textContent = entry.score.awards ? `+${entry.score.awards}` : "";
-    show(({ base, score }) => base + score.awards);
-    onReveal(false, false);
-  }, counted);
-  setTimeout(() => {
-    title.textContent = "And what each House leaves behind";
-    for (const { house, score, legacy, bonus, how } of rows) {
-      bonus.textContent = score.legacy ? `+${score.legacy}` : "";
-      how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: half" : ""}` : "";
+  const stages = [
+    ...(game.fair.winner === undefined ? [] : [() => {
+      const [winner, bid] = [game.fair.winner ?? 0, game.fair.bids[game.fair.winner ?? 0] ?? 0];
+      title.textContent = `World fair: ${winner === 0 ? "you win" : `${game.houses[winner]?.name} wins`} with ${count(bid, "coin")}`;
+      for (const { fair, bonus } of rows) bonus.textContent = fair ? `+${fair}` : "";
+      show(({ base, fair }) => base + fair);
+      onReveal(winner === 0, winner === 0);
+    }]),
+    () => {
+      title.textContent = "Now the awards";
+      for (const { score, bonus } of rows) bonus.textContent = score.awards ? `+${score.awards}` : "";
+      show(({ base, fair, score }) => base + fair + score.awards);
+      onReveal(false, false);
+    },
+    () => {
+      title.textContent = "And what each House leaves behind";
+      for (const { house, score, legacy, bonus, how } of rows) {
+        bonus.textContent = score.legacy ? `+${score.legacy}` : "";
+        how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: half" : ""}` : "";
+      }
+      show(({ score }) => score.total);
+      onReveal(false, false);
     }
-    show(({ score }) => score.total);
-    onReveal(false, false);
-  }, counted + STAGE_MS);
-  setTimeout(finish, counted + STAGE_MS * 2);
+  ];
+  stages.forEach((stage, i) => setTimeout(stage, counted + STAGE_MS * i));
+  setTimeout(finish, counted + STAGE_MS * stages.length);
   return box;
 };

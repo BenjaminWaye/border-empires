@@ -1,5 +1,5 @@
 import { projectOf, RULES, traitOf } from "./content.js";
-import { neighbours, within } from "./hex.js";
+import { distance, neighbours, within } from "./hex.js";
 import type { Game, House, Meter, Perks } from "./types.js";
 
 export const houseAt = (game: Game, id: number): House => {
@@ -10,6 +10,12 @@ export const houseAt = (game: Game, id: number): House => {
 
 export const perk = (house: House, key: keyof Perks): number =>
   (traitOf(house.traitId).perks[key] ?? 0) + house.modules.reduce((sum, id) => sum + (projectOf(id).perks?.[key] ?? 0), 0);
+
+/** The rival whose lander stands closest to the player's. */
+export const neighbourOf = (game: Game): House | undefined => {
+  const mine = game.houses[0]?.afc ?? -1;
+  return mine < 0 ? undefined : [...game.houses].filter((house) => house.id > 0 && house.afc >= 0).sort((a, b) => distance(game.grid, mine, a.afc) - distance(game.grid, mine, b.afc))[0];
+};
 
 export const share = (game: Game, meter: Meter): number => Math.min(1, game.meters[meter] / game.goals[meter]);
 

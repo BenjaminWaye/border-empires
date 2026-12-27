@@ -28,8 +28,10 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
       const award = AWARDS.find(({ id }) => id === event.award);
       if (!award) return undefined;
       if (event.house === 0) return event.to > event.from ? { text: `You ${event.to === RULES.awardPoints[0] ? "take the lead" : event.to === RULES.awardTie ? "tie for the lead" : "come second"} for an award: ${lowerFirst(award.text)}`, hex: landerOf(0), weight: 6 } : undefined;
-      const mine = events.some((other) => other.type === "award" && other.award === event.award && other.house === 0 && other.to < other.from);
-      return mine && event.to > event.from ? { text: `${nameOf(event.house)} takes an award from you: ${lowerFirst(award.text)}`, hex: landerOf(event.house), weight: 9 } : undefined;
+      const best = Math.max(...events.map((other) => (other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from ? other.to : 0)));
+      const first = events.find((other) => other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from && other.to === best) === event;
+      const mine = first && events.some((other) => other.type === "award" && other.award === event.award && other.house === 0 && other.to < other.from);
+      return mine && event.to > event.from ? { text: `${nameOf(event.house)} is ahead of you for an award: ${lowerFirst(award.text)}`, hex: landerOf(event.house), weight: 9 } : undefined;
     }
     case "milestone": return event.house === 0 || event.late ? undefined : { text: `${nameOf(event.house)} ${event.shared ? "shares" : "takes"} a milestone for ${event.shared ? RULES.milestoneTie : RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
     case "grown": return event.house === 0 || game.hexes[event.hex]?.piece?.kind !== "city" ? undefined : { text: `${nameOf(event.house)} raises an arcology`, hex: event.hex, weight: 4 };

@@ -66,6 +66,18 @@ const OWN: Readonly<Record<string, Partial<Record<Taunt, string>>>> = {
   coastal: { flooded: "A new harbour. How thoughtful.", leading: "Fair winds, and all of them mine.", milestone: "My ship came in.", beaten: "You sailed right past me. Rude.", hurt: "There are storms in your forecast.", outbid: "Everything has a price at my docks." },
   rangers: { flooded: "Saw that coming from the ridge.", leading: "Walked further than you, is all.", milestone: "My flag was there at sunrise.", beaten: "Stopped to look at the view. My mistake.", hurt: "I know where you camp.", outbid: "Best keep walking." }
 };
+/** The rival who landed nearest: what they say on arrival, and at the end if you beat them or they beat you. */
+const NEIGHBOUR: Readonly<Record<string, readonly [string, string, string]>> = {
+  verdant: ["Mind where you step. I have already planted there.", "Your trees grew truer than mine. This once.", "You planted. I grew. There is a difference."],
+  tidal: ["I like you. I will flood you last.", "Well. I shall have to raise the sea.", "You should have built further uphill."],
+  forge: ["Neighbour! Too cold for you? Give me a week.", "Hah! Beaten by the house next door!", "Come and warm your hands on my trophies."],
+  builders: ["I do hope you won't spoil my view.", "Your skyline is better. I said it. Once.", "I will name a small street after you."],
+  engineers: ["Hello. I have forecast your score. It is adequate.", "You were not in the model. You are now.", "Forecast confirmed. Good effort, neighbour."],
+  drovers: ["That your lander? Bit close to my yard.", "You put a shift in. Credit where it's due.", "Told you. Bit close to my yard."],
+  coastal: ["There will be sea between us soon enough.", "You had the wind today. Enjoy it.", "I'll send a boat when you're ready to concede."],
+  rangers: ["Saw you land. Nice smoke. Everyone saw it.", "Didn't see you coming. That's rare.", "You were easy to follow, friend."]
+};
+export const neighbourSays = (traitId: string, when: "arrives" | "beaten" | "wins"): string => NEIGHBOUR[traitId]?.[when === "arrives" ? 0 : when === "beaten" ? 1 : 2] ?? "";
 export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number): string => {
   const own = OWN[traitId]?.[kind];
   return own && (day + house) % 2 === 0 ? own : LINES[kind][(day + house * 3) % LINES[kind].length] ?? "";

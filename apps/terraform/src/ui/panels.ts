@@ -2,9 +2,10 @@ import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
 import { breakthroughOf, breakthroughPoints } from "../rules/visions.js";
+import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
-import { firmOf, firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, placeOf, pointsNow, standings } from "../rules/score.js";
+import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, pointsNow, standings } from "../rules/score.js";
 import { onWatch } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
@@ -209,13 +210,6 @@ const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", 
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
     ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));
 
-/** Everyone's points as bars, best first: the whole race at a glance. */
-const race = (game: Game, open: (id: number) => void): HTMLElement => {
-  const table = standings(game);
-  const most = Math.max(1, table[0]?.score.total ?? 1);
-  return h("div", { class: "finishes" }, ...table.map(({ house, score }) => h("button", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color}`, onclick: () => open(house.id) }, portrait(house.traitId, "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, h("i", { style: `width:${(100 * score.total) / most}%` })), h("strong", {}, String(firmOf(score))), h("small", { class: "last" }, score.awards ? `+${score.awards}` : ""))));
-};
-
 export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
   if (!me) return h("div", {});
@@ -225,10 +219,10 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
     return next ? `${next.name.replace("House ", "")} is next with ${award.progress(game, next)}.` : "";
   };
   const detail = h("div", {});
-  return sheet("Standings", `You were ${ordinal(placeOf(game.dawn, 0))} this morning. Rivals move tonight.`, close,
+  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. Rivals move tonight.`, close,
     h("small", {}, "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
-    race(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail,
-    h("small", {}, `${stepsOrdered(game) > 0 ? `Your button also counts ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
+    raceBars(game, { extra: stepsOrdered(game), open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
+    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
     watchRow(game, order),
     h("h3", {}, `Milestones: ${RULES.milestonePoints} points for the first there, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} later`),
     h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
