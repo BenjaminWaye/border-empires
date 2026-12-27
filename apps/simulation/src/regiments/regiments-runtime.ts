@@ -38,6 +38,7 @@ import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
 import { refillRegimentAtHome } from "./regiment-refill.js";
+import { rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
 import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
 
@@ -60,6 +61,8 @@ export type RegimentsRuntimeDeps = {
   readonly flagAttacking: (tileKey: string) => boolean;
   /** The tiles of the House's muster flags (ownerIndexes.musterTilesByOwner). */
   readonly flagTileKeys: (playerId: string) => string[];
+  /** The House's town tiles (summaryForPlayer.ownedTownTierByTile): where a removed fort's regiments go. */
+  readonly townTileKeys: (playerId: string) => Iterable<string>;
 };
 
 export type RegimentsRuntime = {
@@ -290,6 +293,11 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     let changed = false;
     let refilled = false;
     const kept: RegimentState[] = [];
+    let rehome: RegimentRehomeInput | undefined;
+    const rehomed = (regiment: RegimentState): boolean => {
+      rehome ??= { playerId: player.id, tiles, townTileKeys: [...deps.townTileKeys(player.id)], regiments, onFlags: flagRegiments(player.id), now: nowMs };
+      return rehomeRegiment(regiment, rehome);
+    };
     for (const regiment of regiments) {
       const homeHeld = homeAt(tiles, player.id, regiment.homeX, regiment.homeY) !== undefined;
       if (regiment.pushPending) {
@@ -303,15 +311,17 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         }
         changed = true;
         if (reinforceFlag(player, regiment)) continue;
-        // The flag was taken down or lost on the way: the regiment goes back to its town or AFC, or is lost with it.
+        // The flag was taken down or lost on the way: the regiment goes back to its town or AFC, or is lost with it
+        // (or walks on to a town with room, when the House took its home down itself: regiment-rehome.ts).
         if (homeHeld) {
           stationAtHome(regiment);
           kept.push(regiment);
-        }
+        } else if (rehomed(regiment)) kept.push(regiment);
         continue;
       }
       if (!homeHeld) {
         changed = true;
+        if (rehomed(regiment)) kept.push(regiment);
         continue;
       }
       if (regiment.status === "TRAINING" && (regiment.readyAt ?? 0) <= nowMs) {

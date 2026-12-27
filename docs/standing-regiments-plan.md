@@ -39,8 +39,11 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   Regiments card sits under that Build list. A fort still being built holds
   none; one being upgraded keeps the old tier's places. A fort guards the land
   within 3 tiles (a battle, with the militia) only while a regiment waits on it;
-  an empty fort leaves its neighbours to today's roll. Lose the fort, or remove
-  it, and the regiments waiting on it are lost, as with a town. The AI trains at
+  an empty fort leaves its neighbours to today's roll. Lose the fort and the
+  regiments waiting on it are lost, as with a town; remove it yourself (or an
+  AFC of yours goes while its tile is still yours) and they walk to your
+  nearest town with room, or are lost if none has room (`regiment-rehome.ts`).
+  One still training finishes on time in that town. The AI trains at
   forts too: they are homes, and usually nearest the border.
 - **Wait.** A trained regiment stays in its town and never lapses.
 - **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance

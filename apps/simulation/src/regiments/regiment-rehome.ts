@@ -1,0 +1,63 @@
+// A home the House took down itself (owner 2026-12-27): a fort removed, or an AFC gone, while its tile is still the
+// House's. Its regiments walk to the House's nearest town with room instead of being lost with it. A home that
+// fell (its tile taken) still loses them (regiments-runtime.ts tickPlayer).
+import type { DomainTileState } from "@border-empires/game-domain";
+import { homedRegimentCount, regimentHomeAt, regimentMarchMs, type FlagRegiment, type RegimentState } from "@border-empires/shared";
+import { simulationTileKey } from "../seed-state/seed-state.js";
+
+export type RegimentRehomeInput = {
+  readonly playerId: string;
+  readonly tiles: ReadonlyMap<string, DomainTileState>;
+  /** The House's town tiles (summaryForPlayer.ownedTownTierByTile). */
+  readonly townTileKeys: Iterable<string>;
+  /** All the House's regiments (they count against a town's places) and those on its flags. */
+  readonly regiments: readonly RegimentState[];
+  readonly onFlags: readonly FlagRegiment[];
+  readonly now: number;
+};
+
+const parseKey = (key: string): { x: number; y: number } | undefined => {
+  const [x, y] = key.split(",").map(Number);
+  return Number.isInteger(x) && Number.isInteger(y) ? { x: x as number, y: y as number } : undefined;
+};
+
+/** The nearest town of the House with a free place, from (x, y); undefined when none has room. */
+export const nearestTownWithRoom = (input: RegimentRehomeInput, x: number, y: number): { x: number; y: number } | undefined => {
+  let best: { x: number; y: number; distance: number } | undefined;
+  for (const key of input.townTileKeys) {
+    const at = parseKey(key);
+    if (!at) continue;
+    const home = regimentHomeAt(input.tiles.get(key), input.playerId);
+    if (home?.kind !== "town" || !home.active) continue;
+    if (homedRegimentCount(input.regiments, input.onFlags, at.x, at.y) >= home.capacity) continue;
+    const distance = Math.max(Math.abs(at.x - x), Math.abs(at.y - y));
+    if (!best || distance < best.distance || (distance === best.distance && (at.y < best.y || (at.y === best.y && at.x < best.x)))) best = { ...at, distance };
+  }
+  return best ? { x: best.x, y: best.y } : undefined;
+};
+
+/**
+ * Moves a regiment whose home is gone to the nearest town with room; false when it is lost instead (its home tile
+ * is no longer the House's, or no town has room). It sets off from where it is: its old home, or the end of its march.
+ * A regiment still training finishes on time and waits in the new town.
+ */
+export const rehomeRegiment = (regiment: RegimentState, input: RegimentRehomeInput): boolean => {
+  if (input.tiles.get(simulationTileKey(regiment.homeX, regiment.homeY))?.ownerId !== input.playerId) return false;
+  const fromX = regiment.status === "MARCHING" ? regiment.targetX ?? regiment.homeX : regiment.homeX;
+  const fromY = regiment.status === "MARCHING" ? regiment.targetY ?? regiment.homeY : regiment.homeY;
+  const town = nearestTownWithRoom(input, fromX, fromY);
+  if (!town) return false;
+  regiment.homeX = town.x;
+  regiment.homeY = town.y;
+  if (regiment.status === "TRAINING") return true;
+  regiment.status = "MARCHING";
+  regiment.targetX = town.x;
+  regiment.targetY = town.y;
+  regiment.departedAt = input.now;
+  regiment.arrivesAt = input.now + regimentMarchMs(fromX, fromY, town.x, town.y);
+  regiment.returning = true;
+  regiment.fromX = fromX;
+  regiment.fromY = fromY;
+  delete regiment.refilledAt;
+  return true;
+};

@@ -19,6 +19,10 @@ const afcTile = (x: number, y: number, ownerId: string, status: "active" | "inac
   x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", afc: { ownerId, status }
 });
 
+const fortTile = (x: number, y: number, ownerId: string): DomainTileState => ({
+  x, y, terrain: "LAND", ownerId, ownershipState: "SETTLED", fort: { ownerId, status: "active", variant: "FORT" }
+});
+
 const setup = (options: { enabled?: boolean; manpower?: number; tier?: PopulationTier } = {}) => {
   let now = 1_000_000;
   const player: DomainPlayer = { id: "p1", isAi: false, points: 0, manpower: options.manpower ?? 500 } as DomainPlayer;
@@ -44,7 +48,8 @@ const setup = (options: { enabled?: boolean; manpower?: number; tier?: Populatio
     isPlayerSubscribed: () => true,
     afterFlagReinforced: (playerId) => void reinforced.push(playerId),
     flagAttacking: () => false,
-    flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : []))
+    flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : [])),
+    townTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.town && tile.ownerId === playerId ? [key] : []))
   };
   const runtime = createRegimentsRuntime(deps);
   let seq = 0;
@@ -272,5 +277,43 @@ describe("regiments runtime", () => {
     t.tiles.delete(simulationTileKey(15, 12));
     t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
     expect(t.player.regiments?.[1]).toMatchObject({ status: "STATIONED" });
+  });
+
+  describe("a fort the House removed itself (owner 2026-12-27)", () => {
+    const trainedAtFort = (tier?: PopulationTier) => {
+      const t = setup(tier ? { tier } : {});
+      t.tiles.set(simulationTileKey(14, 10), fortTile(14, 10, "p1"));
+      t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 14, y: 10 }));
+      t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
+      expect(t.player.regiments?.[0]).toMatchObject({ status: "STATIONED", homeX: 14 });
+      return t;
+    };
+
+    it("sends its regiments on foot to the nearest town with room", () => {
+      const t = trainedAtFort();
+      const { fort: _fort, ...bare } = t.tiles.get(simulationTileKey(14, 10))!;
+      t.tiles.set(simulationTileKey(14, 10), bare);
+      t.runtime.tick(t.advance(1_000));
+      const regiment = t.player.regiments?.[0];
+      expect(regiment).toMatchObject({ status: "MARCHING", homeX: 10, homeY: 10, targetX: 10, targetY: 10, returning: true, fromX: 14, fromY: 10 });
+      expect(regiment!.arrivesAt! - regiment!.departedAt!).toBe(4 * REGIMENT_MARCH_MS_PER_TILE);
+      t.runtime.tick(t.advance(4 * REGIMENT_MARCH_MS_PER_TILE));
+      expect(t.player.regiments?.[0]).toMatchObject({ status: "STATIONED", homeX: 10, homeY: 10 });
+    });
+
+    it("loses them when no town has room", () => {
+      const t = trainedAtFort("SETTLEMENT");
+      const { fort: _fort, ...bare } = t.tiles.get(simulationTileKey(14, 10))!;
+      t.tiles.set(simulationTileKey(14, 10), bare);
+      t.runtime.tick(t.advance(1_000));
+      expect(t.player.regiments).toBeUndefined();
+    });
+
+    it("a captured fort still loses them", () => {
+      const t = trainedAtFort();
+      t.tiles.set(simulationTileKey(14, 10), fortTile(14, 10, "p2"));
+      t.runtime.tick(t.advance(1_000));
+      expect(t.player.regiments).toBeUndefined();
+    });
   });
 });
