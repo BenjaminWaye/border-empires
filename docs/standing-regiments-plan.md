@@ -203,7 +203,7 @@ defensive regiments to a region?", and "regiments should upkeep gold, you need
 to get weaponry from off-planet", but then "you would not be able to defend
 much territory".
 
-- **Forts:** every tier gives the same wall (×1.5) and differs in the
+- **Forts:** every tier gives the same wall (×2) and differs in the
   regiments it holds (3, 4 or 9), which guard the land within 3 tiles.
 - **Upkeep:** a regiment costs 1 Coin a day (starting value; a Town earns about
   10), except while it stands in a fort with room for it. Attacking armies
@@ -213,18 +213,26 @@ much territory".
 - **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
   replaces section 4's "not Coin", and "regiments cost manpower only".
 - **Siege engines break walls, not regiments** (added after the owner: "100%
-  with Dread tower seems like it would be pointless to even have the fort").
-  An engine cancels a fort's wall, a Dread Tower all of it and the smaller ones
-  part, and adds nothing else to the attack. Today's ×2.0 on everything would
-  let a Dread Tower (240 manpower, range 7, reusable) beat a full Fort (300,
-  plus 300 of regiments) for about 50 lost.
-- **Odds** in the open beside a fort, 1:1 to 4:1:
+  with Dread tower seems like it would be pointless to even have the fort"). A
+  Dread Tower halves a fort's wall bonus (×2 to ×1.5), smaller engines take
+  less, and none adds anything else to the attack.
+- **Battles run until a side breaks**, 30 rounds at most instead of 10 (owner:
+  "I don't like the 0% for fort even with double the army"). The attacker
+  giving up after 10 caused most zeros. A battle still takes 15 seconds.
+- **Odds** in the open beside a fort, 1:1 to 4:1 (a prototype of these rules,
+  3,000 samples, not the game's code):
 
-  | Regiments | No siege | Wall gone (Dread Tower) |
+  | Regiments | No siege | Dread Tower |
   | --- | --- | --- |
-  | 3 | 0/0/6/25% | 2/49/67/78% |
-  | 4 | 0/0/0/9% | 0/27/49/67% |
-  | 9 | 0/0/0/0% | 0/0/5/32% |
+  | 3 | 0/13/58/84% | 0/39/83/99% |
+  | 4 | 0/11/49/77% | 0/35/78/95% |
+  | 9 | 0/4/40/65% | 0/29/64/84% |
+
+  At 2:1 against 3 regiments the attacker loses about 760 strength and the
+  regiments 170 without siege, 660 and 250 with a Dread Tower.
+- **Side effect:** a town with no fort falls more easily: with 1 regiment 100%
+  at 2:1 (73% today), with 3 regiments 92% (7% today). Losing battles also cost
+  the attacker more, up to its whole force.
 - **Risks:** a fort nobody filled is weak, which works against "survives being
   away" (GDD); fort perimeters, fort techs and the AI's fort choices need
   rework; the flag-off game must keep today's forts.
