@@ -9,12 +9,21 @@
 # the normal local one. Open
 #   http://localhost:5173/?devPlayerId=player-1
 # Stops nothing: free ports 5173, 3101 and 50051 first.
+# To run another world beside this one, from another worktree, shift every port:
+#   REGIMENTS_TEST_PORT_OFFSET=100 pnpm dev:regiments-test
+#   then open http://localhost:5273/?devPlayerId=player-1
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SQLITE_PATH="${SQLITE_PATH:-${ROOT_DIR}/.local-data/border-empires-regiments-test.db}"
 
-for port in 5173 3101 50051; do
+OFFSET="${REGIMENTS_TEST_PORT_OFFSET:-0}"
+CLIENT_PORT=$((5173 + OFFSET))
+GATEWAY_PORT=$((3101 + OFFSET))
+SIM_PORT=$((50051 + OFFSET))
+METRICS_PORT=$((50052 + OFFSET))
+
+for port in "${CLIENT_PORT}" "${GATEWAY_PORT}" "${SIM_PORT}" "${METRICS_PORT}"; do
   if lsof -ti tcp:"${port}" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port ${port} is in use; stop whatever is on it first." >&2
     exit 1
@@ -25,17 +34,33 @@ mkdir -p "$(dirname "${SQLITE_PATH}")"
 rm -f "${SQLITE_PATH}" "${SQLITE_PATH}-shm" "${SQLITE_PATH}-wal"
 cd "${ROOT_DIR}"
 echo "Booting the regiments test world against ${SQLITE_PATH}"
-REGIMENTS_ENABLED=true \
-GATEWAY_SQLITE_PATH="${SQLITE_PATH}" \
-GATEWAY_DB_APPLY_SCHEMA=1 \
-SIMULATION_SQLITE_PATH="${SQLITE_PATH}" \
-SIMULATION_DB_APPLY_SCHEMA=1 \
-SIMULATION_SEED_PROFILE=regiments-test \
-SIMULATION_REQUIRE_DURABLE_STARTUP_STATE=0 \
-SIMULATION_ENABLE_AI_AUTOPILOT=1 \
-SIMULATION_AI_PLAYER_COUNT=4 \
-SIMULATION_AI_TICK_MS=250 \
-SIMULATION_ENABLE_SYSTEM_AUTOPILOT=1 \
-SIMULATION_SYSTEM_PLAYER_IDS=barbarian-1 \
-SIMULATION_SYSTEM_TICK_MS=100 \
-pnpm dev
+export REGIMENTS_ENABLED=true
+export GATEWAY_SQLITE_PATH="${SQLITE_PATH}"
+export GATEWAY_DB_APPLY_SCHEMA=1
+export SIMULATION_SQLITE_PATH="${SQLITE_PATH}"
+export SIMULATION_DB_APPLY_SCHEMA=1
+export SIMULATION_SEED_PROFILE=regiments-test
+export SIMULATION_REQUIRE_DURABLE_STARTUP_STATE=0
+export SIMULATION_ENABLE_AI_AUTOPILOT=1
+export SIMULATION_AI_PLAYER_COUNT=4
+export SIMULATION_AI_TICK_MS=250
+export SIMULATION_ENABLE_SYSTEM_AUTOPILOT=1
+export SIMULATION_SYSTEM_PLAYER_IDS=barbarian-1
+export SIMULATION_SYSTEM_TICK_MS=100
+
+if [ "${OFFSET}" = "0" ]; then
+  exec pnpm dev
+fi
+
+export SIMULATION_PORT="${SIM_PORT}"
+export SIMULATION_METRICS_PORT="${METRICS_PORT}"
+export SIMULATION_ADDRESS="127.0.0.1:${SIM_PORT}"
+export PORT="${GATEWAY_PORT}"
+export VITE_GATEWAY_WS_URL="ws://127.0.0.1:${GATEWAY_PORT}/ws"
+export VITE_RALLY_API_ORIGIN="http://127.0.0.1:${GATEWAY_PORT}"
+pnpm --filter "@border-empires/simulation^..." --filter "@border-empires/realtime-gateway^..." --filter "@border-empires/client^..." build
+# The client's dev script fixes port 5173, so vite is started here with its own.
+pnpm --filter @border-empires/client exec vite --host 0.0.0.0 --port "${CLIENT_PORT}" --strictPort &
+VITE_PID=$!
+trap 'kill "${VITE_PID}" 2>/dev/null || true' EXIT
+pnpm --parallel --filter @border-empires/simulation --filter @border-empires/realtime-gateway dev
