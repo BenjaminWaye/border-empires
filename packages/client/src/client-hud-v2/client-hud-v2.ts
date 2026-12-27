@@ -67,7 +67,6 @@ import { INTEGRITY_TIP_SLOT_ID, integrityDropTipClick, syncIntegrityDropTip } fr
 import "./client-hud-v2.css";
 import "./client-hud-v2-screens.css";
 import "./client-hud-v2-town-battle.css";
-import "./client-hud-v2-build-goals.css";
 import "./client-hud-v2-profile.css";
 import "./client-hud-v2-economy.css";
 import "./client-hud-v2-compact.css";

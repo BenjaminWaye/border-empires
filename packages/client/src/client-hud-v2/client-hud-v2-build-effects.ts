@@ -14,6 +14,7 @@ import {
   AETHER_CONDENSER_CRYSTAL_PER_DAY, AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY, TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY, TITANIUM_WORKS_TITANIUM_PER_DAY, UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY,
   UMBRITE_WORKS_UMBRITE_PER_DAY, MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE, MANUFACTORY_INSTANT_GOLD_BONUS, manufactoryGoldProductionMultiplier
 } from "@border-empires/game-domain";
+import "./client-hud-v2-build-goals.css";
 import { resourceSimpleIconUrl } from "../client-resource-icons/client-resource-icons.js";
 import type { TileActionDef } from "../client-types.js";
 import { townFocusIcon } from "./client-hud-v2-town-focus.js";
