@@ -18,15 +18,32 @@ static func towns(session: LiveSession) -> Dictionary:
 			known.append([0, index])
 	if known.is_empty():
 		return {"towns": [], "more": 0}
-	var own := HudScreenTownsEmpty._own_sample(session)
-	for entry: Array in known:
-		entry[0] = HudScreenTownsEmpty._distance(world, own, entry[1])
+	var edge := _edge(session)
+	if not edge.is_empty():
+		for entry: Array in known:
+			entry[0] = HudScreenTownsEmpty._distance(world, edge, entry[1])
 	known.sort()
 	var rows: Array = []
 	for entry: Array in known.slice(0, CAP):
 		var index: int = entry[1]
 		rows.append({"index": index, "name": HudScreenTownsEmpty._name(session, world, index), "fogged": String(session.tile(index).get("visibilityState", "")) == "FOG"})
 	return {"towns": rows, "more": maxi(0, known.size() - CAP)}
+
+
+## Our land's edge: a tile with our land on all four sides is never the
+## nearest to a town outside it.
+static func _edge(session: LiveSession) -> PackedInt32Array:
+	var world := session.world
+	var out := PackedInt32Array()
+	for index: int in session.tiles:
+		if String(session.tiles[index].get("ownerId", "")) != session.self_id:
+			continue
+		for by: Vector2i in OrdersRoute.CARDINALS:
+			var near := world.index_of(posmod(index % world.width + by.x, world.width), posmod(index / world.width + by.y, world.height))
+			if String(session.tile(near).get("ownerId", "")) != session.self_id:
+				out.append(index)
+				break
+	return out
 
 
 static func line(town: Dictionary) -> String:

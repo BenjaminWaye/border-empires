@@ -31,7 +31,14 @@ describe("found towns", () => {
   });
 
   it("still lists them for a House with no land", () => {
-    expect(foundTowns(state([town(9, 0, "C"), town(6, 0, "B")])).towns.map((t) => t.name)).toEqual(["C", "B"]);
+    expect(foundTowns(state([town(9, 0, "C"), town(6, 0, "B")])).towns.map((t) => t.name)).toEqual(["B", "C"]);
+  });
+
+  // Review of #3405: "nearest" was measured from 64 sampled tiles, so a town on a big empire's border could lose its row.
+  it("measures from all your land, however large", () => {
+    const land = Array.from({ length: 40 * 40 }, (_, i) => mine(10 + (i % 40), 10 + Math.floor(i / 40)));
+    const found = foundTowns(state([...land, town(9, 13, "Border"), town(50, 21, "East"), town(27, 50, "South"), town(13, 7, "Three"), town(47, 7, "Also")]));
+    expect(found.towns.map((t) => t.name)).toEqual(["Border", "East", "South"]);
   });
 
   it("shows the place only: no distance, direction or route, and nothing about towns not found", () => {

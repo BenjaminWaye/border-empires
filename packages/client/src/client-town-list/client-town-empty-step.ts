@@ -61,7 +61,7 @@ export const townName = (tile: Tile): string => townIdentityForTile(tile)?.name 
 /** A town you know of that nobody held when you last saw it (fogged ones included). */
 export const isNeutralTown = (tile: Tile | undefined): tile is Tile => Boolean(tile && tile.terrain === "LAND" && !tile.ownerId && townIdentityForTile(tile));
 
-export const sampleOwnTiles = (state: Pick<ClientState, "tiles" | "me">): Array<{ x: number; y: number }> => {
+const sampleOwnTiles = (state: ClientState): Array<{ x: number; y: number }> => {
   const own: Array<{ x: number; y: number }> = [];
   for (const tile of state.tiles.values()) if (tile.ownerId === state.me) own.push(tile);
   if (own.length <= OWN_TILE_SAMPLE) return own;

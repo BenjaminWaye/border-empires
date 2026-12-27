@@ -149,11 +149,11 @@ static func _empty_costs(check: Callable) -> void:
 static func _found_towns(check: Callable) -> void:
 	var session := LiveSession.new()
 	session.self_id = ME
-	session.player = {"rememberedTiles": [
+	session.init = {"player": {"rememberedTiles": [
 		{"x": 5, "y": 8, "terrain": "LAND", "townType": "MARKET", "townName": "Farhold", "visibilityState": "FOG"},
 		{"x": 6, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Rival", "ownerId": "foe", "ownershipState": "SETTLED", "visibilityState": "FOG"},
-		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Stale", "visibilityState": "FOG"}]}
-	session.init = {"initialState": {"tiles": [_mine({"x": 5, "y": 5}), {"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Near"}]}}
+		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Stale", "visibilityState": "FOG"},
+		{"x": 5, "y": 6, "terrain": "LAND", "waystationJson": "{\"activated\":false}", "visibilityState": "FOG"}]}, "initialState": {"tiles": [_mine({"x": 5, "y": 5}), {"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Near"}]}}
 	var world := _world()
 	var territory := Territory.new()
 	territory.setup_live(world, [], ME)
@@ -164,6 +164,16 @@ static func _found_towns(check: Callable) -> void:
 	world.town_set[_at(9, 9)] = true
 	check.call(HudScreenChronicleFound.towns(session) == found, "an undiscovered town is never listed")
 	check.call(found["towns"].size() == 2 and HudScreenChronicleFound.line(found["towns"][1]) == "Farhold · last seen unclaimed" and HudScreenChronicleFound.line(found["towns"][0]) == "Near", "a town out of sight says so")
+	# Remembered sites are fogged to every screen that asks: the tracker sends nobody to one last seen days ago.
+	check.call(session.waystation_tiles.has(_at(5, 6)) and session.tile(_at(5, 6)).get("fogged") == true and not session.tile(_at(7, 5)).has("fogged"), "remembered tiles are marked fogged, tiles in sight are not")
+	# The connection dropped: Near left our sight meanwhile, and a drone found Newtown.
+	LiveFogMemory.take_login(session, {"player": {"rememberedTiles": [
+		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Older copy", "visibilityState": "FOG"},
+		{"x": 5, "y": 2, "terrain": "LAND", "townType": "MARKET", "townName": "Newtown", "visibilityState": "FOG"}]},
+		"initialState": {"tiles": [_mine({"x": 5, "y": 5})]}})
+	var lines: Array = HudScreenChronicleFound.towns(session)["towns"].map(HudScreenChronicleFound.line)
+	check.call(lines == ["Near · last seen unclaimed", "Newtown · last seen unclaimed", "Farhold · last seen unclaimed"], "after a reconnect: what left our sight is fogged, what the server remembers is added")
+	check.call(not session.tile(_at(5, 5)).has("fogged"), "land in sight stays in sight")
 	session.free()
 
 

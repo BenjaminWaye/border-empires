@@ -163,9 +163,7 @@ func bind(world_data: WorldData, territory_state: Territory) -> void:
 	var home_tile: Variant = player.get("homeTile")
 	if home_tile is Dictionary:
 		home = world.index_of(int(home_tile["x"]), int(home_tile["y"]))
-	# What stood on explored land out of sight, as last seen (client-remembered-tiles.ts); live tiles go on top.
-	_apply(HudScreenBase.as_array(player.get("rememberedTiles")), true)
-	_apply(init.get("initialState", {}).get("tiles", []), true)
+	LiveFogMemory.take_login(self, init)
 	for batch: Array in _pending:
 		_apply(batch[0], batch[1])
 	_pending.clear()
@@ -445,6 +443,7 @@ func _apply(incoming: Array, full: bool) -> void:
 			continue
 		var state: Dictionary = {} if full or not tiles.has(index) else tiles[index]
 		state.erase("visibilityState")  # VISIBLE or omitted clears FOG (client-gateway-sync.ts)
+		state.erase("fogged")
 		for key: String in entry:
 			var value: Variant = entry[key]
 			var empty: bool = value == null or (value is String and value == "")
@@ -462,6 +461,8 @@ func _apply(incoming: Array, full: bool) -> void:
 				state.erase(key)
 			else:
 				state[key] = value
+		if String(state.get("visibilityState", "")) == "FOG":
+			state["fogged"] = true  # what the screens and the tracker read
 		tiles[index] = state
 		_show(index)
 		changed.append(index)
