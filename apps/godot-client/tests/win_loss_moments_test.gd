@@ -70,6 +70,13 @@ static func _badge(check: Callable) -> void:
 	bubble.setup_crest()
 	bubble.set_badge("#36 → #33", true)
 	check.call(bubble._badge.visible and bubble._badge_text.text == "#36 → #33", "the bubble shows a gained rank")
+	bubble.set_compact(true)
+	bubble._process(0.0)
+	var top := bubble._badge.position.y + bubble._overlay.position.y
+	check.call(top + bubble._badge.size.y <= 0.0, "on a phone it sits above the button, clear of its neighbours")
+	bubble.set_badge("3")
+	bubble._process(0.0)
+	check.call(is_equal_approx(bubble._badge.position.y + bubble._overlay.position.y, -3.0), "a count stays on the corner")
 	bubble.set_badge("0")
 	check.call(not bubble._badge.visible, "no badge for a count of 0")
 	bubble.set_badge("")

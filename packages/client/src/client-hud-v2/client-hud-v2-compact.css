@@ -127,7 +127,8 @@ body.hud-v2-compact .hud-v2-bubble-badge {
   top: -4px; right: -2px; box-sizing: border-box; min-width: 15px; height: 15px; padding: 0 3px; font-size: 9px; line-height: 15px;
 }
 body.hud-v2-compact .hud-v2-bubble-badge-info { line-height: 13px; }
-body.hud-v2-compact .hud-v2-bubble-badge-note { right: 50%; }
+/* Wider than a phone bubble: above the bar, so it hides neither the Diplomacy count nor itself behind Chronicle. */
+body.hud-v2-compact .hud-v2-bubble-badge-note { top: -20px; right: 50%; z-index: 1; }
 
 /* ---- Under the bar: folded tracker left, season pill right; rivals live in Diplomacy ---- */
 body.hud-v2-compact .hud-v2-right { top: var(--v2c-top); right: calc(var(--v2c-safe-right) + var(--v2c-gutter)); max-width: 44vw; gap: 0; }
