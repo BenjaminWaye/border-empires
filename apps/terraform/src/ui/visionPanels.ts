@@ -42,11 +42,11 @@ const placesLater = (game: Game, id: string): number => {
 const couldReach = (game: Game, id: string): number => {
   const [me, entry, deed] = [game.houses[0], breakthroughOf(id), DEEDS[id]];
   if (!me || !entry) return 0;
-  if (deed) return breakthroughPoints(game, me, [id]) + deed(game).more;
+  if (deed) return RULES.breakthroughAtOnce + deed(game).more;
   const woods = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest").length;
   // A thick wood needs about four forests before the first one counts, then most new forests add one.
   const more = id === "deep-woods" ? Math.max(0, Math.min(6, woods + 5 - 4)) : id === "old-growth" ? Math.min(8, woods + 3) : Math.min(id === "harbour-cities" ? 2 : 5, placesFor(game, id) + placesLater(game, id));
-  return breakthroughPoints(game, me, [id]) + more * entry.each;
+  return RULES.breakthroughAtOnce + more * entry.each;
 };
 /** How much room the player has for this today: the seas still rise, so none yet is not never. */
 const spotsText = (game: Game, id: string): string => {
@@ -68,13 +68,12 @@ export const breakthroughPanel = (game: Game, order: (action: Action) => void, c
   const turn = 3 * (me?.breakthroughs.length ?? 0);
   const gone = game.breakthroughs.slice(turn, turn + 3).filter((id) => !open.includes(id)).map((id) => breakthroughOf(id)?.name ?? "");
   const names = me?.breakthroughs.map((id) => breakthroughOf(id)?.name) ?? [];
-  return sheet("Choose a breakthrough", "Free, and yours to the end. It changes where building pays.", close,
+  return sheet("Choose a breakthrough", `Free, and yours to the end. Each is ${RULES.breakthroughAtOnce} points now, then pays for what you add from today.`, close,
     h("div", { class: "list" }, ...open.map((id) => {
       const entry = breakthroughOf(id);
       if (!me || !entry) return "";
-      const now = breakthroughPoints(game, me, [id]);
       const takers = game.houses.filter((house) => house.id > 0 && house.breakthroughs.includes(id)).length;
-      return h("button", { class: "act vision", onclick: () => order({ type: "adopt", breakthrough: id }) }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name), h("small", {}, entry.text), h("strong", {}, `${now ? `${count(now, "point")} at once. ` : ""}${couldReach(game, id) > now ? `Could reach about ${couldReach(game, id)}. ` : ""}`), h("small", {}, spotsText(game, id)), h("small", { class: takers === RULES.breakthroughPlaces - 1 ? "scarce" : "" }, takers === 0 ? `Room for ${RULES.breakthroughPlaces} Houses.` : takers === RULES.breakthroughPlaces - 1 ? "Room for one more House." : `Room for ${RULES.breakthroughPlaces - takers} more Houses.`)));
+      return h("button", { class: "act vision", onclick: () => order({ type: "adopt", breakthrough: id }) }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name), h("small", {}, entry.text), h("strong", {}, `Could reach about ${couldReach(game, id)}. `), h("small", {}, spotsText(game, id)), h("small", { class: takers === RULES.breakthroughPlaces - 1 ? "scarce" : "" }, takers === 0 ? `Room for ${RULES.breakthroughPlaces} Houses.` : takers === RULES.breakthroughPlaces - 1 ? "Room for one more House." : `Room for ${RULES.breakthroughPlaces - takers} more Houses.`)));
     })),
     names.length > 0 && h("small", {}, `You already have ${names.join(" and ")}.`),
     h("small", {}, `${gone.length ? `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} full: ${RULES.breakthroughPlaces} Houses have it. ` : ""}You can close this and look at your map first, but rivals choose tonight and each has room for only ${RULES.breakthroughPlaces} Houses.`));
@@ -125,7 +124,7 @@ export const chosenLegacy = (game: Game, open: () => void): HTMLElement | undefi
 /** The legacy that looks best for the player now, for the reminder on the main screen. */
 export const legacyChip = (game: Game, open: () => void): HTMLElement | undefined => {
   const me = game.houses[0];
-  if (!me || game.day < 4) return undefined;
+  if (!me || game.day < 4 || game.kind.gentle) return undefined;
   const [best] = legaciesOf(game).filter(({ id }) => !me.pledged || id === me.legacy).map((legacy) => ({ legacy, mine: legacyFull(game, me, legacy), rival: Math.max(...game.houses.slice(1).map((house) => legacyFull(game, house, legacy))) })).sort((a, b) => legacyHope(game, me, b.legacy) - legacyHope(game, me, a.legacy));
   return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `${me.pledged ? "Pledged" : "Legacy"}: ${best.legacy.name.replace("The ", "")} ${best.mine}, rival ${best.rival}`);
 };
@@ -152,7 +151,7 @@ export const planetCard = (game: Game, first: boolean, begin: () => void): HTMLE
     h("div", {}, h("h2", {}, "What this planet rewards"), h("small", {}, "It is different every time. You can find it again in Standings.")),
     met,
     part(`${RULES.milestonePoints}`, "Milestones, for the first to get there", milestonesOf(game).map(({ text }) => text)),
-    part("?", "Your legacy: choose one on the last day, or pledge early for more", legaciesOf(game).map(({ text }) => text)),
+    part("?", game.kind.gentle ? "Your legacy: choose one on the last day" : "Your legacy: choose one on the last day, or pledge early for more", legaciesOf(game).map(({ text }) => text)),
     h("p", { class: "tip" }, `On day ${breakthroughDays(game)[0]} you choose a breakthrough that changes how your map scores. Until then: found a city, then plant forests around it.`),
     h("button", { class: "main", onclick: begin }, "Begin"));
 };

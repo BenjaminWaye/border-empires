@@ -19,8 +19,8 @@ import { headlinesOf, secondLook, strikeNews } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { createCardArt } from "./view/cardArt.js";
-import { createGarden, type Garden } from "./garden.js";
-import { marksFor } from "./ui/mapMarks.js";
+import { createGarden, freePlanet, type Garden } from "./garden.js";
+import { bestSpot, marksFor } from "./ui/mapMarks.js";
 import type { Landmark } from "./view/landmarks.js";
 import { placesOf } from "./rules/places.js";
 import { flourish } from "./ui/flourish.js";
@@ -66,7 +66,7 @@ let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
 const art = createCardArt();
 let scouting: "forest" | "city" | "reef" | undefined;
-const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}${scouting === "forest" && game.day >= RULES.colony.from ? ". Tap again to see where a city could go, even far away" : ""}`; sound.play("tap"); draw(); };
+const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}${scouting === "forest" && game.day >= RULES.colony.from ? ". Tap again to see where a city could go, even far away" : ""}`; sound.play("tap"); draw(); if (scouting && scouting !== "forest") { const best = bestSpot(game, scouting); if (best !== undefined) lookAt(best); } };
 /** The day as it was before each order that can still be taken back, newest last. */
 /** What the player did to rivals today, so the morning can say how it landed. */
 let dayEvents: readonly GameEvent[] = [];
@@ -131,7 +131,7 @@ const stopPointing = (): void => { spot = undefined; if (returnTo) stage.rig.fly
 const closeAll = (): void => { disarm(); spot = undefined; returnTo = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
-const openPanel = (next: Panel): void => { sound.play("tap"); if (spot) stopPointing(); closeAll(); panel = next; drawUi(); };
+const openPanel = (next: Panel): void => { sound.play("tap"); if (spot) stopPointing(); closeAll(); message = ""; panel = next; drawUi(); };
 /** How long the next order waits before it is seen on the map, so several can be watched one after another. */
 let wait = 0;
 /** Several orders given with one press are taken back with one press too. */
@@ -354,13 +354,12 @@ const wake = (): void => {
 
 let garden: Garden | undefined;
 /** After the result, the player can go on shaping the planet for as long as they like. */
-const buildOn = (): void => {
-  report = undefined;
-  touring = false;
-  mode = "garden";
+/** With no contest behind it, a contest saved for later is left alone. */
+const buildOn = (alone = false): void => {
+  [report, touring, mode] = [undefined, false, "garden"];
   stage.drift(false);
-  garden = createGarden({ game: () => game, built: (hex) => { shown = copyHexes(); bornAt.set(hex, stage.deliver(game.houses[0]?.afc ?? hex, hex, performance.now())); sound.play("order"); }, say: (text) => { message = text; }, redraw: () => { shown = copyHexes(); draw(); }, done: () => {
-    void stage.picture(game.houses[0]?.afc ?? 0).then((after) => keepsake(firstDay, after, `${game.houses[0]?.name}, built on after the contest`, `Planet ${game.seed}`)).then((image) => hangUp(image, true)).finally(restart);
+  garden = createGarden({ game: () => game, built: (hex) => { shown = copyHexes(); readClimate(); bornAt.set(hex, stage.deliver(game.houses[0]?.afc ?? hex, hex, performance.now())); sound.play("order"); }, say: (text) => { message = text; }, redraw: () => { shown = copyHexes(); readClimate(); draw(); }, done: () => {
+    void stage.picture(game.houses[0]?.afc ?? 0).then((after) => keepsake(firstDay, after, alone ? "Built for its own sake" : `${game.houses[0]?.name}, built on after the contest`, `Planet ${game.seed}`)).then((image) => hangUp(image, !alone)).finally(alone ? leave : restart);
   } });
   message = "Choose what to build, then tap the map. Nobody is counting";
   lookAt(game.houses[0]?.afc ?? 0, 20);
@@ -470,7 +469,7 @@ function drawUi(): void {
       reset();
       // The map opens on a good place to land, so the first thing seen is somewhere to tap.
       lookAt(bestSite(game) ?? 0, 27);
-    }, art));
+    }, () => { game = freePlanet(seedNow()); reset(); void stage.picture(game.houses[0]?.afc ?? 0).then((image) => { firstDay = image; buildOn(true); }); }, art));
     return;
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;

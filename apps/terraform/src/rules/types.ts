@@ -75,6 +75,8 @@ export type House = {
   modules: string[];
   /** Breakthroughs chosen so far, in order. */
   breakthroughs: string[];
+  /** What each breakthrough would already have paid when it was chosen. Only what comes after counts. */
+  headStart?: Record<string, number>;
   /** What this House will be remembered for, sealed on the last day. */
   legacy?: string;
   /** Chosen before the last day, in the open and for good. */

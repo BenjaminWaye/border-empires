@@ -32,6 +32,10 @@ const ghosts = (game: Game): Marker[] => {
   return [...found.values()].slice(0, 2);
 };
 
+/** Where a city or reef would score most: usually out of sight by the time one is looked for. */
+export const bestSpot = (game: Game, kind: "forest" | "city" | "reef"): number | undefined =>
+  [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex, kind)).map((hex) => ({ hex, points: gainIf(game, 0, hex, kind).total })).sort((a, b) => b.points - a.points)[0]?.hex;
+
 /** What can be upgraded today, and what it pays. */
 const growths = (game: Game, shown: readonly Hex[]): Marker[] => shown.flatMap((hex, i) => (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok ? [{ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }] : []));
 
@@ -56,7 +60,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   const builder = game.houses[0];
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) list.push(...growths(game, shown));
-  const plot = day ? plotsTonight(game).find(({ hex }) => hex !== undefined) : undefined;
+  const plot = day ? plotsTonight(game).find(({ hex }, i) => hex !== undefined && (i === 0 || !game.kind.ruthless)) : undefined;
   if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
   if (day && !placing) for (const { hex } of atRisk(game)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;

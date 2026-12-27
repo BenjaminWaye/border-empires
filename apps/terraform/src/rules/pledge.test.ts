@@ -55,7 +55,7 @@ describe("the end clock", () => {
   it("says a finished planet still waits for the first day a contest may end", () => {
     const { game } = start();
     Object.assign(game.meters, game.goals);
-    game.day = 8;
+    game.day = RULES.earliestEnd.full - 2;
     expect(soonestEnd(game)).toBe(RULES.earliestEnd.full);
     expect(endText(game)).toContain(`The last day is day ${RULES.earliestEnd.full}`);
   });

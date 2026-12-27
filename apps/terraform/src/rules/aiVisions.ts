@@ -14,7 +14,7 @@ const LEANS: Readonly<Record<string, readonly string[]>> = {
 };
 
 export const chooseBreakthrough = (game: Game, house: House): void => {
-  const best = breakthroughsFor(game, house).map((id) => ({ id, worth: breakthroughPoints(game, house, [id]) * 1.5 + (LEANS[house.traitId]?.includes(id) ? 2 : 0) + (breakthroughOf(id)?.each ?? 0) + random(game) * 2 })).sort((a, b) => b.worth - a.worth)[0];
+  const best = breakthroughsFor(game, house).map((id) => ({ id, worth: breakthroughPoints(game, house, [id]) * 0.6 + (LEANS[house.traitId]?.includes(id) ? 2 : 0) + (breakthroughOf(id)?.each ?? 0) + random(game) * 2 })).sort((a, b) => b.worth - a.worth)[0];
   if (best) act(game, house.id, { type: "adopt", breakthrough: best.id });
 };
 

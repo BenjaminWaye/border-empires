@@ -14,7 +14,9 @@ floods and warms the planet, and opens the next morning. When temperature, oxyge
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair
 and each secretly chooses the legacy it leaves: full points, or two thirds if a rival with more of it chose the same. Twice before
 that every House picks one of three breakthroughs, which change how its map scores. Only three Houses can hold each.
-From the second breakthrough on, each House can raise one wonder on a hex of its choosing, which scores what touches it. The planet has room for two of each.
+From the second breakthrough on, each House can raise one wonder on a hex of its choosing, which scores what touches it. The planet has room for two of each. Every breakthrough is worth 3 points when chosen and then pays only for what is added.
+Each named place also lets its House build one hex further around it. "Build freely" on the title screen skips the contest:
+no rivals, no coins, and the planet comes to life with what is built.
 Eighteen named places, four of them secret, score when the right things stand together; the player keeps a book of those they have made.
 Houses level on points are parted by land.
 
@@ -25,7 +27,7 @@ Each meter takes only so many steps a night. Every four forests or reefs seed a 
 Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
 morning, so contests stay close.
 
-Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (they
+Rivals can be fair, gentle (they never flood what you build or play schemes on you, and there are no great works or pledges to learn) or ruthless (they
 earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
 bounty. A strike takes coins, burns a forest, darkens an
 arcology or brings down a second storey, and with it any place it was part of. Rivals only ever strike at the player in a plot announced that morning, with its cost. A night watch stops it,

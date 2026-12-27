@@ -5,7 +5,7 @@ import { RULES, TRAITS } from "../rules/content.js";
 import type { Setup } from "../rules/worldgen.js";
 import { todaysSeed, type Records } from "../records.js";
 import { count, h, unfold } from "./dom.js";
-import { gallery } from "./keepsake.js";
+import { gallery, justKept } from "./keepsake.js";
 import { portrait } from "./faces.js";
 import { ordinal } from "./report.js";
 
@@ -16,10 +16,13 @@ export const openHouses = (played: number): readonly string[] => ORDER.slice(0, 
 export const justOpened = (played: number): string | undefined => (played > 0 ? ORDER[OPEN_AT_FIRST + played - 1] : undefined);
 
 const RIVALS = {
-  gentle: `Gentle rivals earn ${-RULES.gentle.daily} fewer coins a day and never scheme against you, outbid you for land, or take or flood what is yours.`,
+  gentle: `Gentle rivals earn ${-RULES.gentle.daily} fewer coins a day and never act against you. There is also less to learn.`,
   fair: `Fair rivals earn ${-RULES.fair.daily} fewer coins a day. They bid, scheme now and then, and go after anyone who runs away with it.`,
   ruthless: "Ruthless rivals earn as much as you do, go after the leader every night and pay back every strike."
 } as const;
+
+/** Who each kind is for, so the choice is made before the first contest and not after it. */
+const FOR = { gentle: "A calm start", fair: "A real contest", ruthless: "They hit back" } as const;
 
 /** The book is painted only once it is opened. */
 const bookFold = (art: (id: string) => string): HTMLElement => {
@@ -29,7 +32,7 @@ const bookFold = (art: (id: string) => string): HTMLElement => {
   return fold;
 };
 
-export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void, art: (id: string) => string): HTMLElement => {
+export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void, free: () => void, art: (id: string) => string): HTMLElement => {
   let chosen = "verdant";
   let short = records.lastShort;
   let rivals: "fair" | "gentle" | "ruthless" = records.lastRivals;
@@ -46,9 +49,9 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
         h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won on the hardest setting" : "Won" }, "★") : undefined), h("small", {}, note, trait.id === chosen ? trait.text : trait.brief)));
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
-      h("div", { class: "pair" }, ...[true, false].map((quick) => h("button", { pressed: short === quick, onclick: () => { short = quick; fill(); } }, quick ? "Short, about 8 days" : "Full, about 11 days"))),
+      h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, h("strong", {}, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`), h("small", {}, FOR[kind])))),
       h("p", { class: "locked" }, RIVALS[rivals]),
-      h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`))));
+      h("div", { class: "pair" }, ...[true, false].map((quick) => h("button", { pressed: short === quick, onclick: () => { short = quick; fill(); } }, quick ? "Short, about 8 days" : "Full, about 9 days"))));
   };
   fill();
   const wins = TRAITS.filter((trait) => records.best[trait.id]?.wins).length;
@@ -62,15 +65,17 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     starts.replaceChildren(
       ...(resume ? [h("button", { class: "main", onclick: resume.go }, `Continue your contest, day ${resume.day}`)] : []),
       ...(asked && resume ? [h("p", { class: "tip" }, `Starting again gives up your contest on day ${resume.day}. Press once more if you mean it.`)] : []),
-      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short, ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)));
+      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short, ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)),
+      h("button", { onclick: free }, "Build freely: no rivals, no points"));
   };
   offerStart();
   const planets = gallery();
   return h("main", { class: "start" },
     h("h1", {}, "Terraform a dead world"),
     h("p", {}, records.played ? `You have won with ${wins} of 8 Houses in ${count(records.played, "contest")}.` : "Warm it, flood it, turn it green. You and seven rival Houses share one planet. When it can support life there is one last day, and the most points wins."),
+    justKept() && planets[0] !== undefined && Object.assign(h("img", { class: "planet" }), { src: planets[0], alt: "The planet you just finished" }),
     records.played > 0 && renownBar(records.renown),
-    houses, options,
+    options, houses,
     starts,
     records.played > 0 && bookFold(art),
     planets.length > 0 && unfold(`Your planets (${planets.length})`, h("div", { class: "list" }, ...planets.map((source) => Object.assign(h("img", { class: "planet" }), { src: source, alt: "One of your finished planets" })))));

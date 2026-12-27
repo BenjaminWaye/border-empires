@@ -1,5 +1,6 @@
 import { projectOf, RULES, traitOf } from "./content.js";
 import { distance, neighbours, within } from "./hex.js";
+import { placesOf } from "./places.js";
 import type { Game, House, Meter, Perks } from "./types.js";
 
 export const houseAt = (game: Game, id: number): House => {
@@ -42,6 +43,7 @@ const rawReach = (game: Game, house: House): Set<number> => {
   const far = RULES.reach + (isLate(game) ? RULES.lateReach : 0);
   for (const h of within(game.grid, house.afc, far + perk(house, "reach"))) reach.add(h);
   game.hexes.forEach((hex, i) => { if (hex.owner === house.id && hex.piece?.kind === "city") for (const h of within(game.grid, i, far)) reach.add(h); });
+  for (const { hex } of placesOf(game, house)) for (const h of within(game.grid, hex, far + RULES.placeReach)) reach.add(h);
   return reach;
 };
 

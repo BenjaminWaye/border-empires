@@ -38,5 +38,5 @@ export const bookPages = (game: Game | undefined, art: (id: string) => string): 
 
 export const bookPanel = ({ game, art, close }: { readonly game: Game; readonly art: (id: string) => string; readonly close: () => void }): HTMLElement => {
   stampAll(game);
-  return sheet("Places to make", `Stand the right things together and your land turns into a named place, worth ${RULES.placePoints} points. You have made ${foundPlaces().size} of ${PLACES.length} so far, on all your planets.`, close, bookPages(game, art));
+  return sheet("Places to make", `Stand the right things together and your land turns into a named place, worth ${RULES.placePoints} points, and from the next morning you can build further around it. You have made ${foundPlaces().size} of ${PLACES.length} so far, on all your planets.`, close, bookPages(game, art));
 };

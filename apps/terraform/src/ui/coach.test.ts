@@ -11,9 +11,12 @@ const start = (): Game => { const game = newGame(3, undefined); landRivals(game)
 const fence = (game: Game): void => { for (const hex of reachOf(game, 0)) { const at = game.hexes[hex]; if (at && at.owner < 0) Object.assign(at, { owner: 2 }); } };
 
 describe("coaching", () => {
-  it("teaches that forests beside cities score twice on day 2", () => {
+  it("teaches that forests beside cities score twice, once planet steps have been explained", () => {
+    // Playtest: "You ordered 4 planet steps, the winner 15. That was the best advice in the game, and it came after I'd lost."
     const game = start();
     game.day = 2;
+    expect(coachFor(game)).toContain("a coin every day after");
+    game.day = 3;
     expect(coachFor(game)).toContain("scores twice");
   });
 

@@ -54,16 +54,20 @@ describe("great works", () => {
   });
 });
 
-describe("great works among gentle rivals", () => {
-  it("never go for more than the bid panel promises", () => {
-    // Playtest: "The start screen says gentle rivals never outbid you. I bid 35 and lost to 52."
+describe("gentle contests", () => {
+  it("leave out great works and pledges, and no rival leaps ahead in one night", () => {
+    // Playtest: "I went to bed 9 points clear and woke up 3rd, because Aurelin had made 42 points overnight."
     for (const seed of [2, 4, 6]) {
       const game = newGame(seed, undefined, { short: true, gentle: true });
       landRivals(game);
-      while (game.day < RULES.greatFrom.short) { playRivals(game); endDay(game); }
-      const promised = Math.round(Math.max(...game.houses.slice(1).map((house) => house.resources.coins)) * RULES.greatGuess[0]);
-      playRivals(game);
-      expect(Math.max(0, ...Object.entries(game.fair.bids).filter(([id]) => id !== "0").map(([, bid]) => bid))).toBeLessThanOrEqual(promised);
+      while (game.day < 8 && !game.lastDay && game.phase === "day") {
+        expect(greatTonight(game)).toBeUndefined();
+        const before = game.houses.map((house) => scoreOf(game, house).total);
+        playRivals(game);
+        endDay(game);
+        for (const house of game.houses.slice(1)) expect(scoreOf(game, house).total - (before[house.id] ?? 0)).toBeLessThanOrEqual(30);
+      }
+      expect(game.houses.some((house) => house.pledged)).toBe(false);
     }
   });
 });

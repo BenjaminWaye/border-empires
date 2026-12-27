@@ -1,3 +1,5 @@
+import { softSpots } from "../rules/raids.js";
+import { legaciesOf, legacyFull } from "../rules/visions.js";
 import { growCoins } from "../rules/works.js";
 import { atLand, openPlots, plotCost } from "../rules/plots.js";
 import { bidFor } from "../rules/intents.js";
@@ -6,7 +8,7 @@ import { projectOf, RULES } from "../rules/content.js";
 import { act, check, contenders, costIn, reachOf } from "../rules/engine.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { poursUntilFlood } from "../rules/ground.js";
-import { forecast } from "../rules/threat.js";
+import { forecast, toBeat } from "../rules/threat.js";
 import { gainIf, growthPoints, pointsNow, scoreOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
 import { costChips, count, h, sheet } from "./dom.js";
@@ -67,10 +69,32 @@ export const readyToGrow = (game: Game): readonly number[] => {
   return ready.filter((_, i) => me !== undefined && groveCoins(game, i + 1) <= me.resources.coins);
 };
 
+/** What the legacy already chosen would pay as things stand. It is only counted at the very end, but it grows with the map today. */
+const legacyNow = (game: Game): number => { const me = game.houses[0]; const legacy = legaciesOf(game).find(({ id }) => id === me?.legacy); return me && legacy ? legacyFull(game, me, legacy) : 0; };
+const legacyFrom = (game: Game, hex: number): number => {
+  const at = game.hexes[hex];
+  if (!at?.piece) return 0;
+  const [piece, before] = [at.piece, legacyNow(game)];
+  at.piece = { ...piece, grown: true };
+  const gain = legacyNow(game) - before;
+  at.piece = piece;
+  return gain;
+};
+
+/** A strike at whoever is likeliest to win counts as much as points of one's own. */
+const strikeBuy = (game: Game): Idea | undefined => {
+  const [me, race] = [game.houses[0], forecast(game)];
+  if (!me || !race || race.mine - race.theirs[0] > 12) return undefined;
+  const spot = softSpots(game, race.rival.id)[0];
+  const choices: readonly { action: Action; points: number }[] = [...(spot ? [{ action: { type: "raid", hex: spot.hex } as const, points: spot.points }] : []), { action: { type: "sabotage", target: race.rival.id }, points: RULES.sabotage.points }];
+  const [best] = choices.filter(({ action }) => check(game, 0, action).ok).map((choice) => ({ ...choice, coins: costIn(game, me, choice.action).coins ?? 0 })).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3));
+  return best && { action: best.action, title: `Strike at ${race.rival.name}`, why: `They lose ${count(best.points, "point")} for ${count(best.coins, "coin")}, unless they are on watch.` };
+};
+
 /** What growing all of these would really add. They can finish the same place together, so their own numbers don't simply add up. */
 export const groveWorth = (game: Game, grove: readonly number[]): number => {
   const trial = structuredClone(game);
-  const points = (): number => { const me = trial.houses[0]; return me ? scoreOf(trial, me).total : 0; };
+  const points = (): number => { const me = trial.houses[0]; return me ? scoreOf(trial, me).total + legacyNow(trial) : 0; };
   const before = points();
   for (const hex of grove) act(trial, 0, { type: "grow", hex });
   return points() - before;
@@ -83,7 +107,7 @@ const lastDayValue = (game: Game, action: Action): { readonly points: number; re
   const coins = costIn(game, me, action).coins ?? 0;
   switch (action.type) {
     case "forest": case "city": case "reef": return { points: gainIf(game, 0, action.hex, action.type).total, coins };
-    case "grow": return { points: growthPoints(game, action.hex), coins };
+    case "grow": return { points: growthPoints(game, action.hex) + legacyFrom(game, action.hex), coins };
     case "warm": return { points: 1, coins };
     case "play": { const project = projectOf(action.project); return { points: pointsNow(game, me, project) + (project.warm ?? 0) + (project.green ?? 0) + (action.hex === undefined ? 0 : breakthroughGain(game, me, action.hex, { owner: 0, piece: { kind: "building", project: action.project } })), coins }; }
     default: return undefined;
@@ -99,7 +123,7 @@ export const bestBuys = (game: Game): readonly Idea[] => {
     const value = lastDayValue(game, action);
     const idea = ideaOf(game, action);
     return value && idea && value.points > 0 && value.coins <= me.resources.coins ? [{ ...idea, ...value }] : [];
-  }).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3)).filter((idea) => { const { action } = idea; const kind = action.type === "play" ? action.project : sortOf(idea); if (seen.has(kind)) return false; seen.add(kind); return true; }).slice(0, SHOWN).map(({ action, title, points, coins }) => ({ action, title, why: `${count(points, "point")} for ${coins > 0 ? count(coins, "coin") : action.type === "warm" ? "your heat" : "your plants"}.` }));
+  }).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3)).filter((idea) => { const { action } = idea; const kind = action.type === "play" ? action.project : sortOf(idea); if (seen.has(kind)) return false; seen.add(kind); return true; }).slice(0, SHOWN).map(({ action, title, points, coins }): Idea => ({ action, title, why: `${count(points, "point")} for ${coins > 0 ? count(coins, "coin") : action.type === "warm" ? "your heat" : "your plants"}.` })).concat(strikeBuy(game) ?? []);
 };
 
 /** Three good moves for a player in a hurry. Each can be ordered from here, after a look at where it goes. */
@@ -108,7 +132,7 @@ export const advicePanel = (game: Game, order: (action: Action, hex?: number) =>
   const ideas = game.lastDay ? bestBuys(game) : ideasFor(game);
   const heading = forecast(game);
   const grove = readyToGrow(game);
-  return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are heading for ${heading.mine}, ${heading.rival.name} for ${heading.theirs[0]} to ${heading.theirs[1]}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
+  return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
     ideas.length === 0 && grove.length < 2 && h("button", { class: "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"),
     h("div", { class: "list" }, ...openPlots(game).slice(0, 1).map((plot) => {
       const action: Action = { type: "guard", what: atLand(game, plot) ? "land" : "lander" };

@@ -5,7 +5,7 @@ import { act, check, endDay, landRivals } from "./engine.js";
 import { dawnPlace, gainIf, growthPoints, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
 import { neighbours } from "./hex.js";
 import type { Game, House } from "./types.js";
-import { BREAKTHROUGHS, breakthroughsFor, LEGACIES, legacyFull, legacyPoints } from "./visions.js";
+import { BREAKTHROUGHS, breakthroughPoints, breakthroughsFor, LEGACIES, legacyFull, legacyPoints, takeBreakthrough } from "./visions.js";
 import { newGame } from "./worldgen.js";
 
 const start = (short = true): Game => { const game = newGame(5, undefined, { short }); landRivals(game); return game; };
@@ -139,5 +139,24 @@ describe("gentle rivals", () => {
     expect(guarded.every((reason) => reason === "Too close to a new settlement")).toBe(true);
     expect(near(true, RULES.elbowRoom.until)).not.toContain("Too close to a new settlement");
     expect(near(false, 1)).not.toContain("Too close to a new settlement");
+  });
+});
+
+describe("a breakthrough", () => {
+  it("is worth the same whichever is chosen, then pays only for what is added", () => {
+    // Playtest: "Company towns read 8 points at once, could reach 18. The others about 10 and about 8. No decision."
+    for (const { id, each } of BREAKTHROUGHS.filter(({ id: name }) => name === "old-growth" || name === "company-towns")) {
+      const game = newGame(5, undefined, { short: true });
+      landRivals(game);
+      const me = houseOf(game, 0);
+      const free = game.hexes.flatMap((hex, i) => (hex.terrain === "land" && hex.owner < 0 && hex.basin < 0 ? [i] : []));
+      free.slice(0, 4).forEach((i) => Object.assign(game.hexes[i] ?? {}, { owner: 0, piece: { kind: "forest", grown: true } }));
+      const before = scoreOf(game, me).total;
+      takeBreakthrough(game, me, id);
+      expect(scoreOf(game, me).total - before).toBe(RULES.breakthroughAtOnce);
+      if (id !== "old-growth") continue;
+      Object.assign(game.hexes[free[4] ?? -1] ?? {}, { owner: 0, piece: { kind: "forest", grown: true } });
+      expect(breakthroughPoints(game, me)).toBe(RULES.breakthroughAtOnce + each);
+    }
   });
 });

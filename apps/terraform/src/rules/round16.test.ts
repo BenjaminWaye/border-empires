@@ -15,7 +15,7 @@ const houseOf = (game: Game, id: number): House => { const house = game.houses[i
 describe("a rival's plan, shown at dawn", () => {
   it("is for ground the player can reach too, and is kept", () => {
     let seen = 0;
-    for (let seed = 1; seed <= 4; seed += 1) {
+    for (let seed = 1; seed <= 6; seed += 1) {
       const game = start(seed);
       while (game.phase === "day" && !game.lastDay) {
         const intent = intentToday(game);

@@ -7,7 +7,7 @@ import { legaciesOf, legacyFull } from "./visions.js";
 
 const bestLegacy = (game: Game, house: House): number => Math.max(0, ...legaciesOf(game).map((legacy) => legacyFull(game, house, legacy)));
 /** What a House usually still makes: its legacy, what its pledge adds, and what its coins buy. Fitted to 176 Houses' last days in simulated contests. */
-const COIN = 0.094;
+export const COIN = 0.094;
 const comingTo = (game: Game, house: House): number => 1.23 * bestLegacy(game, house) + COIN * house.resources.coins + (house.pledged ? 4.6 : 0) + 1.6;
 
 /** A fair reading of what a rival could still gain on the last day. Six in seven land inside it. Everything it uses is open to all. */
@@ -23,8 +23,12 @@ export const threatOf = (game: Game, house: House): number => scoreOf(game, hous
 export const stepsOrdered = (game: Game): number =>
   [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house), ...(game.meters.oxygen < game.goals.oxygen ? game.pending.green : [])].filter((id) => id === 0).length;
 
+/** The most any rival could still finish on. Which of them it is says who to watch, and who to strike. */
+export const toBeat = (game: Game): { readonly rival: House; readonly points: number } | undefined =>
+  game.houses.slice(1).map((rival) => ({ rival, points: scoreOf(game, rival).total + stillToCome(game, rival).high })).sort((a, b) => b.points - a.points)[0];
+
 /** Where the last day is heading: the player's likely total beside the rival likeliest to win. A legacy counts only as far as it is likely to pay, and coins not yet spent count for what they usually buy, as they do for the rival. */
-export const forecast = (game: Game): { readonly mine: number; readonly rival: House; readonly theirs: readonly [number, number]; /** Points that announced strikes would cost, with nothing to stop them. */ readonly atStake: number } | undefined => {
+export const forecast = (game: Game): { readonly mine: number; /** The same without the coins still in hand: what is there to be counted. */ readonly now: number; readonly rival: House; readonly theirs: readonly [number, number]; /** Points that announced strikes would cost, with nothing to stop them. */ readonly atStake: number } | undefined => {
   const me = game.houses[0];
   const [rival] = game.houses.slice(1).sort((a, b) => threatOf(game, b) - threatOf(game, a));
   if (!me || !rival || !game.lastDay) return undefined;
@@ -35,7 +39,7 @@ export const forecast = (game: Game): { readonly mine: number; readonly rival: H
   // Coins in a sealed envelope are not gone: they buy something tonight or come back.
   const sealed = game.pending.sealed.filter((order) => order.house === 0);
   const coins = me.resources.coins + (game.fair.bids[0] ?? 0) + sealed.reduce((sum, order) => sum + order.bid + (order.cost.coins ?? 0), 0);
-  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), rival, theirs: [scoreOf(game, rival).total + soon.low, scoreOf(game, rival).total + soon.high], atStake: openPlots(game).reduce((sum, plot) => sum + plotCost(game, plot).points, 0) };
+  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), now: Math.round(score.total + stepsOrdered(game) + later), rival, theirs: [scoreOf(game, rival).total + soon.low, scoreOf(game, rival).total + soon.high], atStake: openPlots(game).reduce((sum, plot) => sum + plotCost(game, plot).points, 0) };
 };
 
 /** Points a House would end on if nothing more were built: what it has and its best legacy. */

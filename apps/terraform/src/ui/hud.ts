@@ -6,7 +6,7 @@ import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Game, Meter } from "../rules/types.js";
 import { h, lowerFirst, icon } from "./dom.js";
-import { forecast, stepsOrdered } from "../rules/threat.js";
+import { forecast, toBeat, stepsOrdered } from "../rules/threat.js";
 import { chosenLegacy, legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
 import { breakthroughsFor, pledgeDay } from "../rules/visions.js";
@@ -28,6 +28,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
   const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house) + (goal.id === "shaper" ? stepsOrdered(game) : 0)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
   const likely = forecast(game);
+  const target = game.lastDay ? toBeat(game) : undefined;
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
@@ -38,7 +39,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done: +1 point${game.lastDay ? "" : ", +6 coins tonight"}` : "Goal done if your bids win." : `Goal: ${charge.text.toLowerCase()} ${done}/${charge.target}`),
       race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `${race.goal.text}: done, +${RULES.milestonePoints} tonight or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)} ${race.have}/${race.goal.target}${race.goal.target - race.best <= 1 ? ", a rival is close" : ""}`),
-      game.lastDay ? likely && h("button", { class: `charge race${likely.mine - likely.atStake > likely.theirs[1] ? " good" : ""}`, onclick: () => open("scores") }, `Heading for ${likely.mine}${likely.atStake ? `, or ${likely.mine - likely.atStake} if they strike` : ""}. ${likely.rival.name.replace("House ", "")} ${likely.theirs[0]} to ${likely.theirs[1]}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
+      game.lastDay ? likely && target && h("button", { class: `charge race${likely.now - likely.atStake > target.points ? " good" : ""}`, onclick: () => open("scores") }, `You are at ${likely.now}${likely.atStake ? `, ${likely.atStake} at risk` : ""}. ${target.rival.name.replace("House ", "")} could reach ${target.points}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
 };
 
 /** Takes back the last order. It sits with the other tools, where it covers none of the map. */

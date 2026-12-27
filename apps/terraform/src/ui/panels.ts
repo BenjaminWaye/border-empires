@@ -1,6 +1,6 @@
 import { softSpots } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
-import { PLACES, placesOf } from "../rules/places.js";
+import { PLACES, placesIf, placesOf } from "../rules/places.js";
 import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
@@ -102,7 +102,7 @@ export const wonderPanel = ({ game, close, pickHexFor, art }: PanelDeps): HTMLEl
   if (!house) return h("div", {});
   const reach = reachOf(game, 0);
   const sites = [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex) && (game.hexes[hex]?.owner === 0 || reach.has(hex)));
-  const best = (project: string): number => Math.max(0, ...sites.map((hex) => breakthroughGain(game, house, hex, { owner: 0, piece: { kind: "building", project } })));
+  const best = (project: string): number => Math.max(0, ...sites.map((hex) => breakthroughGain(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } }) + RULES.placePoints * placesIf(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } }).length));
   return sheet("Raise a wonder", `One for you, on a hex you choose. What touches it is what it scores, even if built later. The planet has room for ${RULES.wondersEach} of each, so rivals can beat you to one.`, close, h("div", { class: "list" }, ...wondersFor(game, house).map((id) => {
     const project = projectOf(id);
     const cost = costOf(house, { type: "play", project: id });
@@ -148,11 +148,11 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const most = house.resources.coins + held;
     const richest = Math.max(...game.houses.slice(1).map((other) => other.resources.coins));
     const guess = (great ? RULES.greatGuess : RULES.fairGuess).map((part) => Math.max(1, Math.round(richest * part))) as [number, number];
-    let bid = held || Math.max(1, great ? Math.min(most, game.kind.gentle ? guess[0] + 1 : guess[1]) : most);
+    let bid = held || Math.max(1, great ? Math.min(most, guess[1]) : most);
     const shown = h("output", {}, count(bid, "coin"));
     const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
     const purse = `The richest rival holds ${richest} coins. `;
-    const odds = purse + (great && game.kind.gentle ? `Gentle rivals bid ${guess[0]} at most, so ${guess[0] + 1} wins it.${held ? ` You have bid ${held}.` : ""}` : `${guess[0]} might win, ${guess[1]} often does.${held ? ` You have bid ${held}.` : ""}`);
+    const odds = `${purse}${guess[0]} might win, ${guess[1]} often does.${held ? ` You have bid ${held}.` : ""}`;
     return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} Biggest sealed bid wins it tonight, and second place scores ${RULES.greatSecond}. Losers get their coins back.` : `Biggest sealed bid wins tonight.`), h("small", {}, odds),
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
@@ -210,7 +210,7 @@ export const planetPanel = ({ game, order, close, open, pointAt }: PanelDeps, pr
     return h("div", { class: "card" },
       h("div", { class: "row" }, h("div", {}, h("h3", {}, basin.name), h("small", {}, `${floodNote(game, i)}. ${basin.filled} of ${basin.hexes.length} hexes under water.`)), h("button", { onclick: () => (next.length > 0 ? pointAt(next, "Floods next") : pointAt(basin.hexes.slice(-1), basin.name)) }, "Show")),
       basinRoom(game, i) > 0 && pourButton(verdict.ok ? drowns(next) : 0, verdict.ok ? "Pour here" : verdict.reason, verdict.ok, action),
-      basinRoom(game, i) <= 0 && h("small", {}, "This basin is taking all it can tonight."));
+      basinRoom(game, i) <= 0 && h("small", {}, basin.filled >= basin.hexes.length ? "This basin is full." : "No more water can be ordered here tonight."));
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
@@ -287,7 +287,7 @@ export const scoresPanel = ({ game, close, order, leave, open }: PanelDeps): HTM
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     }))),
-    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : game.kind.gentle ? "Legacies: choose one on the last day" : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points include ${stepsOrdered(game)} for tonight's planet steps. ` : ""}${game.day >= 3 && !game.lastDay ? "The faint bars are where rivals would be by morning at yesterday's pace. " : ""}Tap a House to see what it has, or to strike at it.`),
     game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more, and no rival can cut it.`)),
     ...watchRow(game, order),

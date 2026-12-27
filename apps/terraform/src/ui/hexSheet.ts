@@ -1,3 +1,4 @@
+import { growCoins } from "../rules/works.js";
 import { canBeRaided, raidLoss } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
 import { playable } from "../rules/wonders.js";
@@ -13,7 +14,7 @@ import { breakthroughGain } from "../rules/aiVisions.js";
 import { gainIf, growthPoints, pointsIf, pointsNow, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex, Piece } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
-import { costChips, count, h, lowerFirst, sheet, withArticle } from "./dom.js";
+import { costChips, count, h, lowerFirst, sheet, twice, withArticle } from "./dom.js";
 import { portrait } from "./faces.js";
 
 const BONUS_NAMES = { plants: "plants", heat: "heat", coins: "coins", project: "project card" } as const;
@@ -112,8 +113,10 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   }
   if (hex.terrain !== "land" || hex.owner > 0) return sheet(titleOf(game, hex), undefined, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   if (hex.piece) {
-    const upgrade = hex.piece.grown ? undefined : hex.piece.kind === "building" ? row("Add a second storey", game.lastDay ? "One floor higher." : "Pays twice as much every day.", { type: "grow", hex: index }, { points: growthPoints(game, index), more: "It can no longer be taken over. Each one makes the next dearer." }) : hex.piece.kind === "forest" ? row("Let it grow wild", "A giant tree, flowers and birds.", { type: "grow", hex: index }, { points: growthPoints(game, index) }) : row("Raise an arcology", game.lastDay ? "Towers over the domes." : `Towers, and ${RULES.arcologyPays} more coins a day.`, { type: "grow", hex: index }, { points: growthPoints(game, index) });
-    return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && row("Clear the site", "Takes this building down.", { type: "clear", hex: index })));
+    const clear = row("Clear the site", "Takes this building down, with all it pays.", { type: "clear", hex: index });
+    const nextCost = (kind: "forest" | "city"): number => growCoins(game, house, kind, 1);
+    const upgrade = hex.piece.grown ? undefined : hex.piece.kind === "building" ? row("Add a second storey", game.lastDay ? "One floor higher." : "Pays twice as much every day.", { type: "grow", hex: index }, { points: growthPoints(game, index), more: "It can no longer be taken over. Each one makes the next dearer." }) : hex.piece.kind === "forest" ? row("Let it grow wild", `A giant tree, flowers and birds. The next one costs ${nextCost("forest")}.`, { type: "grow", hex: index }, { points: growthPoints(game, index) }) : row("Raise an arcology", `${game.lastDay ? "Towers over the domes." : `Towers, and ${RULES.arcologyPays} more coins a day.`} The next one costs ${nextCost("city")}.`, { type: "grow", hex: index }, { points: growthPoints(game, index) });
+    return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && clear instanceof HTMLButtonElement && twice(clear, () => order({ type: "clear", hex: index }))));
   }
 
   const far = hex.owner < 0 && !reachOf(game, 0).has(index);

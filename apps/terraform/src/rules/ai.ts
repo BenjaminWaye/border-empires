@@ -274,12 +274,15 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.
   const great = greatTonight(game);
   if (great && random(game) < 0.75) {
-    const bid = Math.floor(Math.min(house.resources.coins * (game.kind.gentle ? RULES.greatGuess[0] : 0.7), projectValue(mindOf(game, house), projectOf(great)) * (0.35 + random(game) * 0.45)));
+    const bid = Math.floor(Math.min(house.resources.coins * 0.7, projectValue(mindOf(game, house), projectOf(great)) * (0.25 + random(game) * 0.3)));
     if (bid > 0) act(game, id, { type: "fair", bid });
   }
   // On the last day some coins are held back for the World fair, and whatever is left over joins them.
   if (game.lastDay) { const bid = Math.floor(house.resources.coins * (0.1 + random(game) * 0.3)); if (bid > 0) act(game, id, { type: "fair", bid }); }
+  const dawn = game.dawn[id]?.total ?? 0;
   for (let turn = 0; turn < 30; turn += 1) {
+    // A gentle rival never leaps ahead in one night: what it can't use today waits for tomorrow.
+    if (game.kind.gentle && house.id > 0 && !game.lastDay && scoreOf(game, house).total - dawn >= RULES.gentleLeap) break;
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
     const pick = best[game.kind.ruthless || random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
