@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
 import { crestTier } from "../client-house-crest/client-house-crest-art.js";
-import { INSIGNIA_KEYLINE } from "../client-house-crest/client-house-crest-insignia.js";
+import { INSIGNIA_FRAME, INSIGNIA_KEYLINE } from "../client-house-crest/client-house-crest-insignia.js";
 import { navHtml } from "./client-hud-v2-nav.js";
 
 const FOUND_CREST = CREST_COSMETIC_IDS.find((id) => crestTier(id) === "found")!;
+const PRISM_CREST = CREST_COSMETIC_IDS.find((id) => crestTier(id) === "prism")!;
 
 it("keeps destination names inside buttons and exposes the selected destination", () => {
   const host = document.createElement("div");
@@ -46,4 +47,12 @@ it.each<CrestCosmeticId | undefined>([undefined, "crest-cog", FOUND_CREST])("dra
   const keylines = host.querySelectorAll(`path[d="${INSIGNIA_KEYLINE}"]`);
   expect(keylines).toHaveLength(1);
   expect(Array.from(host.querySelectorAll(hidden ?? "none"))).toEqual(Array.from(keylines));
+});
+
+it("keeps a Prism crest's coloured field and foil edge on the House button", () => {
+  const host = document.createElement("div");
+  host.innerHTML = navHtml({ name: "Wren", color: "#2a4bd0", crest: PRISM_CREST, afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: "towns" });
+  expect(host.querySelector(".house-insignia-keyline")).toBeNull();
+  expect(host.querySelector(`path[d="${INSIGNIA_KEYLINE}"]`)?.getAttribute("fill")).toBe("#2a4bd0");
+  expect(host.querySelector(`path[d="${INSIGNIA_FRAME}"][stroke^="url(#"]`)).not.toBeNull();
 });
