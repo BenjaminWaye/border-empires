@@ -57,8 +57,9 @@ export const resetEmptyTownsStepCacheForTests = (): void => {
 };
 
 const gap = (a: number, b: number, size: number): number => Math.min(Math.abs(a - b), size - Math.abs(a - b));
-const townName = (tile: Tile): string => townIdentityForTile(tile)?.name ?? `Town ${tile.x}, ${tile.y}`;
-const isNeutralTown = (tile: Tile | undefined): tile is Tile => Boolean(tile && tile.terrain === "LAND" && !tile.ownerId && townIdentityForTile(tile));
+export const townName = (tile: Tile): string => townIdentityForTile(tile)?.name ?? `Town ${tile.x}, ${tile.y}`;
+/** A town you know of that nobody held when you last saw it (fogged ones included). */
+export const isNeutralTown = (tile: Tile | undefined): tile is Tile => Boolean(tile && tile.terrain === "LAND" && !tile.ownerId && townIdentityForTile(tile));
 
 const sampleOwnTiles = (state: ClientState): Array<{ x: number; y: number }> => {
   const own: Array<{ x: number; y: number }> = [];
@@ -69,7 +70,7 @@ const sampleOwnTiles = (state: ClientState): Array<{ x: number; y: number }> => 
 };
 
 /** Wrapped Manhattan distance to the nearest sampled tile of your land. */
-const distanceToLand = (own: ReadonlyArray<{ x: number; y: number }>) => (t: { x: number; y: number }): number => {
+export const distanceToLand = (own: ReadonlyArray<{ x: number; y: number }>) => (t: { x: number; y: number }): number => {
   let best = Number.POSITIVE_INFINITY;
   for (const o of own) best = Math.min(best, gap(t.x, o.x, WORLD_WIDTH) + gap(t.y, o.y, WORLD_HEIGHT));
   return best;

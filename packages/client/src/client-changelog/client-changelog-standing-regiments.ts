@@ -46,7 +46,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Train Regiment on a flag: the regiment marches to that flag by itself once trained, and the flag says it's coming",
     "Your regiments march across the map with their strength and arrival time, in 2D and 3D, and fresh battles show crossed swords on the tile",
     "The Attack sheet shows the real odds of a battle at each effort",
-    "The attack warning names your flag and its regiments when a lost fight would take them, and attacking Orders say so too",
+    "The attack warning names your flag when a lost fight could take it, and attacking Orders say so too",
     "Battle luck swings half as much as before, so preparation decides more of the fight",
     "Battle reports say why: the odds, what moved the edge (forts, hills, tech), whose luck it was, and whether morale broke",
     "A worn regiment waiting in its town or AFC refills from your manpower at the training rate; the town card says when it is whole",

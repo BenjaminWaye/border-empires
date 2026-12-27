@@ -3,6 +3,7 @@
 // coming back. It is a tab of its own so both get the whole sheet on a phone instead of a strip above the timeline.
 
 import type { AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
+import type { FoundTowns } from "../client-town-list/client-found-towns.js";
 import { formatAhead, type ForecastItem, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 
 const esc = (text: string): string =>
@@ -40,10 +41,18 @@ const agendaRowHtml = (item: AgendaItem): string => {
 export const agendaHtml = (agenda: readonly AgendaItem[]): string =>
   `<div class="v2c-day">WORTH DOING NOW</div>${agenda.length > 0 ? agenda.map(agendaRowHtml).join("") : `<div class="v2c-agenda-none">Nothing needs a decision right now.</div>`}`;
 
-/** `charges` is the "Your charges" block (client-hud-v2-chronicle-charges.ts), between the decisions and the forecast. */
-export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = [], charges = ""): string => {
+/** Unclaimed towns the player has found; Show only centres the map, and nothing hints at ones not found. */
+export const foundTownsHtml = (found: FoundTowns): string => {
+  const rows = found.towns.map((town) =>
+    `<div class="v2c-ahead-row v2c-ahead-found-town"><span class="v2c-ahead-text">${esc(town.name)}${town.fogged ? " · last seen unclaimed" : ""}</span><button type="button" class="v2c-show" data-v2-ahead-focus data-x="${town.x}" data-y="${town.y}">Show</button></div>`);
+  if (found.more > 0) rows.push(`<div class="v2c-agenda-none">${found.more} more on your map</div>`);
+  return `<div class="v2c-day">UNCLAIMED TOWNS YOU FOUND</div>${rows.join("") || `<div class="v2c-agenda-none">No unclaimed towns found.</div>`}`;
+};
+
+/** `charges` is the "Your charges" block (client-hud-v2-chronicle-charges.ts), then the found towns, between the decisions and the forecast. */
+export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = [], charges = "", found?: FoundTowns): string => {
   const rows = forecast.items.length > 0
     ? `<div class="v2c-day">WHILE YOU ARE AWAY</div>${forecast.items.map(rowHtml).join("")}`
     : `<div class="v2s-empty">Nothing is underway. Queue a build or an expansion before you go, and it will be here.</div>`;
-  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${charges}${aheadReturnHtml(forecast)}${rows}</div>`;
+  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${charges}${found ? foundTownsHtml(found) : ""}${aheadReturnHtml(forecast)}${rows}</div>`;
 };

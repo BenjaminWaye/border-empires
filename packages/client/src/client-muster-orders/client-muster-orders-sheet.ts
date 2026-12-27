@@ -74,7 +74,7 @@ const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
 /** With regiments on, what an attacking order risks (playtest 2026-12-26: losing the flag was "a nasty surprise"). */
-export const REGIMENT_FLAG_STAKE_LINE = "Lose a fight from the flag's tile and you lose the flag.";
+export const REGIMENT_FLAG_STAKE_LINE = "If its last regiment falls attacking, you lose the flag and its tile.";
 
 /** With regiments on, each order in a few words (owner 2026-12-27: "this is a game not a book"). */
 const REGIMENT_ORDER_LINES: Record<MusterOrderId, string> = {
