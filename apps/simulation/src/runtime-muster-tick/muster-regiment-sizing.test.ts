@@ -27,7 +27,7 @@ const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId
 
 // player-1 holds one flag tile; player-2's land lies east of it, with a city 3 tiles in when `townAt` is set.
 // `frontier`: player-2's land next to the flag is frontier, not garrisoned.
-const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; rivalFlag?: ReturnType<typeof worn>[]; now?: () => number } = {}) => {
+const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; attackMod?: number; rivalFlag?: ReturnType<typeof worn>[]; now?: () => number } = {}) => {
   const frontier = options.frontier === true;
   const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true)];
   if (options.rivalFlag) Object.assign(tiles[1]!, { muster: { ownerId: "player-2", amount: options.rivalFlag.length * 100, mode: "HOLD", updatedAt: 1_000, regiments: options.rivalFlag } });
@@ -39,7 +39,7 @@ const world = (amount: number, options: { town?: boolean; flagExtra?: Record<str
   return new SimulationRuntime({
     now: options.now ?? (() => 1_000),
     initialPlayers: new Map([
-      ["player-1", { ...makePlayer("player-1"), isAi: options.isAi ?? false, points: 10_000, mods: { attack: 1, defense: 1, income: 1, vision: 20 } }],
+      ["player-1", { ...makePlayer("player-1"), isAi: options.isAi ?? false, points: 10_000, mods: { attack: options.attackMod ?? 1, defense: 1, income: 1, vision: 20 } }],
       ["player-2", { ...makePlayer("player-2"), isAi: false, ...(regiments.length ? { regiments } : {}) }]
     ]) as never,
     initialState: { tiles, activeLocks: [] } as never
@@ -59,13 +59,18 @@ const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
 
 describe("regiment-sized flag attacks", () => {
   // Owner 2026-12-27, "Battles everywhere": open land's garrison is one defending unit, like a town's.
-  it("sends its effort at open land too: 2 regiments on Normal, 1 on Light", () => {
+  it("sends its effort at open land too: 2 regiments on Normal; on Light, 1 is below even odds and waits", () => {
     const runtime = world(800);
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([200]);
     const light = world(800, { flagExtra: { commitManpower: 30 } });
     light.tickMuster(1_000);
-    expect(lockCosts(light)).toEqual([100]);
+    expect(lockCosts(light)).toEqual([]);
+    expect(musterAt(light)).toMatchObject({ oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
+    // The same Light flag goes once its House attacks well enough to pass even odds.
+    const strong = world(800, { attackMod: 1.5, flagExtra: { commitManpower: 30 } });
+    strong.tickMuster(1_000);
+    expect(lockCosts(strong)).toEqual([100]);
   });
 
   it("sends 2 regiments per defending unit at guarded land on Normal effort, the militia counting as one", () => {
@@ -84,7 +89,7 @@ describe("regiment-sized flag attacks", () => {
   // Review 2026-12-25: a regiment that lost 15 on a frontier tile could never cover "1 regiment" (sized as 100),
   // and damage never heals, so every flag that fought locked up.
   it("sends a worn regiment as one regiment, at the strength it has", () => {
-    const runtime = world(85, { flagExtra: { commitManpower: 30, regiments: [worn("a", 85)] } });
+    const runtime = world(85, { attackMod: 1.5, flagExtra: { commitManpower: 30, regiments: [worn("a", 85)] } });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([85]);
   });

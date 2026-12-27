@@ -33,7 +33,9 @@ const assault = async (variant: FortVariant, sent: number, inside = 0) => {
           // The attacker's own town keeps the flag's tile in supply.
           { x: 69, y: 70, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } },
           { x: 71, y: 70, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", fort: { ownerId: "player-2", status: "active", variant } },
-          { x: 73, y: 70, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } }
+          { x: 73, y: 70, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } },
+          // A Thunder Bastion runs on 4 titanium; without it the fort is dormant and has no wall.
+          ...[73, 74, 75, 76].map((x) => ({ x, y: 72, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", resource: "TITANIUM" }))
         ],
         activeLocks: []
       } as never
@@ -47,12 +49,14 @@ const assault = async (variant: FortVariant, sent: number, inside = 0) => {
       payloadJson: JSON.stringify({ fromX: 70, fromY: 70, toX: 71, toY: 70 })
     });
     await Promise.resolve();
+    const resolution = JSON.parse(runtime.exportState().activeLocks[0]?.combatResolutionJson ?? "{}") as { regimentBattle?: { why?: { factors: { label: string }[] } } };
+    const factors = resolution.regimentBattle?.why?.factors.map((factor) => factor.label) ?? [];
     now += COMBAT_LOCK_MS + 100;
     vi.advanceTimersByTime(COMBAT_LOCK_MS + 100);
     const state = runtime.exportState();
     const owner = (x: number) => state.tiles.find((tile) => tile.x === x && tile.y === 70)?.ownerId;
     const defenders = state.players.find((player) => player.id === "player-2")?.regiments ?? [];
-    return { rejected, fortOwner: owner(71), launchOwner: owner(70), defenderStrength: defenders.reduce((sum, regiment) => sum + regiment.size, 0) };
+    return { rejected, factors, fortOwner: owner(71), launchOwner: owner(70), defenderStrength: defenders.reduce((sum, regiment) => sum + regiment.size, 0) };
   } finally {
     dice.mockRestore();
     vi.useRealTimers();
@@ -61,16 +65,16 @@ const assault = async (variant: FortVariant, sent: number, inside = 0) => {
 
 describe("assaulting a fort with regiments", () => {
   it.each([["FORT", 10], ["TITANIUM_BASTION", 10], ["THUNDER_BASTION", 10]] as const)("takes an empty %s", async (variant, sent) => {
-    expect(await assault(variant, sent)).toMatchObject({ rejected: [], fortOwner: "player-1" });
+    expect(await assault(variant, sent)).toMatchObject({ rejected: [], factors: expect.arrayContaining([`Fort (${variant})`]), fortOwner: "player-1" });
   });
 
   it("refuses an attack on a Thunder Bastion with fewer regiments than it takes", async () => {
     expect(await assault("THUNDER_BASTION", 9)).toMatchObject({ rejected: ["INSUFFICIENT_REGIMENTS"], fortOwner: "player-2" });
   });
 
-  it("wears down a well-held Thunder Bastion, and the attacker's survivors keep their tile", async () => {
-    const held = await assault("THUNDER_BASTION", 22, 4);
+  it("wears down a full Thunder Bastion, and the attacker's survivors keep their tile", async () => {
+    const held = await assault("THUNDER_BASTION", 22, 9);
     expect(held).toMatchObject({ rejected: [], fortOwner: "player-2", launchOwner: "player-1" });
-    expect(held.defenderStrength).toBeLessThan(400);
+    expect(held.defenderStrength).toBeLessThan(900);
   });
 });
