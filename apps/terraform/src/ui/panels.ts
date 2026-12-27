@@ -2,13 +2,14 @@ import { PLACES, placesOf } from "../rules/places.js";
 import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
-import { legaciesOf, legacyFull, breakthroughOf, breakthroughPoints } from "../rules/visions.js";
+import { legaciesOf, legacyFull, breakthroughOf, breakthroughPoints, pledgeDay } from "../rules/visions.js";
 import { stepsOrdered, stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, milestonesOf, MILESTONES, dawnPlace, pointsNow, standings } from "../rules/score.js";
+import { standTarget } from "../rules/stands.js";
 import { greatTonight, hasBounty, isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold } from "./dom.js";
@@ -62,19 +63,28 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
     h("div", { class: "list" }, ...(["plants", "heat"] as const).filter((pay) => house.resources[pay] >= RULES.sellSpare.amount).map((pay) => {
       const sell: Action = { type: "shift", pay };
       return h("button", { class: "act", disabled: !check(game, 0, sell).ok, onclick: () => order(sell) }, h("h3", {}, `Sell spare ${pay}`), h("small", {}, `Swap them for ${RULES.sellSpare.coins} coins.`.replace("them", pay === "heat" ? "it" : "them")), costChips(costOf(house, sell)));
-    })));
+    }), check(game, 0, { type: "send" }).ok && h("button", { class: "act", onclick: () => order({ type: "send" }) }, h("h3", {}, "Send seeds to the next world"), h("small", {}, "1 point. As often as you like."), costChips(costOf(house, { type: "send" })))));
 };
 
 /** A watch stops the next strike. It is always for sale, so being hit is never just bad luck. */
 const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || game.kind.gentle) return undefined;
-  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes and takeovers against you fail. It lasts two nights, or until the night it stops one.");
+  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes and takeovers against you fail. It lasts for tonight.");
   const verdict = check(game, 0, { type: "guard" });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. For tonight only, and dearer each time." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
 
 export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => sheet("Post a night watch?", plotText(game) ?? "At night, rivals can burn your wild forests, black out your arcologies or take your coins.", close, h("div", { class: "list" }, watchRow(game, order)));
+
+/** The last day's gamble, offered only to a player who has fallen well behind. */
+const standRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
+  const leader = standTarget(game, 0);
+  if (!leader || (game.stand !== undefined && game.stand !== 0)) return undefined;
+  if (game.stand === 0) return h("p", { class: "tip" }, `Your last stand against ${leader.name} is settled tonight.`);
+  const verdict = check(game, 0, { type: "stand" });
+  return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Make a last stand"), h("small", {}, `A gamble. Take ${RULES.stand.points} points from ${leader.name}, or lose ${RULES.stand.risk} if a night watch stops you. You can't know yet.`), costChips({ coins: RULES.stand.coins })), () => order({ type: "stand" }));
+};
 
 export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor, art }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
@@ -124,6 +134,7 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
   };
   return sheet("Projects", "Play now, or save for a later day.", close,
     (game.lastDay || great !== undefined) && auction(),
+    standRow(game, order),
     house.hand.length > 0 && h("h3", {}, "Saved"),
     h("div", { class: "hand" }, ...house.hand.map((id) => card(id, true))),
     (house.hand.length > 0 || house.offer.length === 0) && h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
@@ -238,7 +249,7 @@ const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", 
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
     ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs + score.places, score.milestones + score.legacy].map((n) => h("td", {}, String(n))))))));
 
-export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLElement => {
+export const scoresPanel = ({ game, close, order, leave, open }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
   if (!me) return h("div", {});
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "");
@@ -250,6 +261,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
     game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today, from its coins and legacy."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}${game.day >= 3 && !game.lastDay ? "The small numbers are what each gained yesterday. " : ""}Tap a House to see what it has, or to strike at it.`),
+    game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more, and no rival can cut it.`)),
     watchRow(game, order),
     unfold(`Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];

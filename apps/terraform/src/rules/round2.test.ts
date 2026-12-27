@@ -147,7 +147,7 @@ describe("the end", () => {
   it("shares a milestone between everyone who reaches it on the same night, for less than being first alone", () => {
     // Playtest: five Houses each took the full 5 for being "first".
     const game = start();
-    Object.assign(game, { prizes: ["shaper"] });
+    Object.assign(game, { prizes: ["shaper"], day: RULES.milestonesFrom });
     houseOf(game, 2).rating = 33;
     houseOf(game, 4).rating = 31;
     endDay(game);

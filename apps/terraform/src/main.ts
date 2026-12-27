@@ -1,7 +1,8 @@
 import "./ui/style.css";
 import { playRivals } from "./rules/ai.js";
+import { endDayInTheOpen } from "./rules/intents.js";
 import { projectOf, RULES, traitOf } from "./rules/content.js";
-import { fairBid, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
+import { fairBid, act, check, coastBonus, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
 import { placeOf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, goodSites, newGame } from "./rules/worldgen.js";
@@ -227,7 +228,7 @@ const night = (): void => {
   stage.setNight(true);
   const rivals = [...dayEvents, ...playRivals(game)];
   dayEvents = [];
-  const events = endDay(game);
+  const events = endDayInTheOpen(game);
   // The game is already in tomorrow; what follows only shows how it got there.
   save(game.phase === "day" ? game : undefined);
   const start = performance.now() + 400;

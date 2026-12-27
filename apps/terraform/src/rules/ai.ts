@@ -7,6 +7,7 @@ import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { plotAction } from "./plots.js";
+import { promised } from "./intents.js";
 import { greatTonight, hasBounty, onWatch, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
@@ -163,7 +164,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", guard: "", redraw: "", reef: "", adopt: "", legacy: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", guard: "", redraw: "", reef: "", adopt: "", legacy: "", stand: "", send: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -257,6 +258,8 @@ const keepProjects = (game: Game, house: House): void => {
   }
 };
 
+const standsToLose = (game: Game, house: House): boolean => (game.dawn[house.id]?.total ?? 0) === Math.max(...game.dawn.map(({ total }) => total));
+
 /** Plays one AI House's whole day. */
 export const playDay = (game: Game, id: number): GameEvent[] => {
   const house = game.houses[id];
@@ -266,6 +269,13 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   // What it plotted this morning comes before anything else it might spend on.
   const plot = plotAction(game, house);
   if (plot && check(game, id, plot).ok) events.push(...act(game, id, plot));
+  const first = promised(game, house);
+  if (first && check(game, id, first).ok) events.push(...act(game, id, first));
+  // On the last day a leader with something to lose often posts a watch, and only ruthless rivals make a last stand against the player.
+  if (game.lastDay) {
+    if (standsToLose(game, house) && random(game) < RULES.lastWatch && check(game, id, { type: "guard" }).ok) act(game, id, { type: "guard" });
+    if (game.kind.ruthless && random(game) < 0.4 && check(game, id, { type: "stand" }).ok) act(game, id, { type: "stand" });
+  }
   // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.
   const great = greatTonight(game);
   if (great && random(game) < 0.75) {
@@ -278,6 +288,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
     const pick = best[game.kind.ruthless || random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
+      if (check(game, id, { type: "send" }).ok) { act(game, id, { type: "send" }); continue; }
       // Heat the planet no longer needs, and plants with nowhere to go, are turned into coins, then the House looks again.
       const spare = (["heat", "plants"] as const).find((pay) => (pay === "plants" || share(game, "temperature") >= 1) && check(game, id, { type: "shift", pay }).ok);
       if (spare) { act(game, id, { type: "shift", pay: spare }); continue; }

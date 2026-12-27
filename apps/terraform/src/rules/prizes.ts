@@ -4,6 +4,7 @@ import { CHARGES, milestonesOf } from "./score.js";
 import type { Game, GameEvent } from "./types.js";
 
 export const awardMilestones = (game: Game, events: GameEvent[]): void => {
+  if (game.day < RULES.milestonesFrom) return;
   for (const milestone of milestonesOf(game)) {
     const first = game.milestones[milestone.id];
     const late = game.followers[milestone.id] ?? [];

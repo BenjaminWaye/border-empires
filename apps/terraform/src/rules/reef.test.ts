@@ -182,7 +182,7 @@ describe("prices and rivals that feel fair", () => {
 describe("a race that stays open", () => {
   it("pays a smaller prize to a House that reaches a milestone late, once", () => {
     const game = start();
-    Object.assign(game, { prizes: ["shaper"] });
+    Object.assign(game, { prizes: ["shaper"], day: RULES.milestonesFrom });
     const [first, second] = [game.houses[2], game.houses[4]];
     if (!first || !second) throw new Error("no House");
     first.rating = 30;

@@ -51,9 +51,12 @@ export const handOver = (piece: Piece | undefined, from: House, to: House): void
   shiftIncome(piece, from, -1);
   shiftIncome(piece, to, 1);
   const at = piece?.project ? from.played.findIndex(({ id }) => id === piece.project) : -1;
-  const [card] = at < 0 ? [] : from.played.splice(at, 1);
+  const card = from.played[at];
   if (!card) return;
-  to.played.push(card);
+  // It was still played, so it goes on counting as a project for whoever played it.
+  from.played[at] = { ...card, points: 0 };
+  const had = to.played.findIndex(({ id }) => id === card.id);
+  if (had < 0) to.played.push(card); else to.played[had] = card;
   from.projectPoints -= card.points;
   to.projectPoints += card.points;
 };

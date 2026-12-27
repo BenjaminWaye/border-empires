@@ -58,7 +58,7 @@ const spotsText = (game: Game, id: string): string => {
   if (!build) { const young = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest" && !hex.piece.grown).length; return young ? `${count(young, "forest")} of yours can still grow wild.` : "None yet: plant forests first."; }
   const [fits, later] = [placesFor(game, id), placesLater(game, id)];
   const rising = later ? `${later} more as the sea rises.` : "";
-  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `No free place today, but ${later} once the sea rises.` : id === "deep-woods" ? breakthroughPoints(game, me, [id]) ? "" : "None yet: it starts paying at about 5 forests packed together." : id === "company-towns" ? "None yet: it needs free ground beside your city." : "No room for it near you.";
+  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `No free place today, but ${later} once the sea rises.` : id === "deep-woods" ? breakthroughPoints(game, me, [id]) ? "" : "None yet: it starts paying at about 5 forests packed together." : id === "company-towns" ? breakthroughPoints(game, me, [id]) ? "More need free ground beside your city." : "None yet: it needs free ground beside your city." : "No room for it near you.";
 };
 
 /** One free choice out of three that changes how the player's map scores for the rest of the contest. */

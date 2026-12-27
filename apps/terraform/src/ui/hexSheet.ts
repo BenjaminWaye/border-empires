@@ -1,3 +1,4 @@
+import { intentToday } from "../rules/intents.js";
 import { bidAfter, strongBid } from "../rules/ground.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, roomAt, contenders, share } from "../rules/engine.js";
@@ -115,6 +116,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const far = hex.owner < 0 && !reachOf(game, 0).has(index);
   if (far && !(game.day >= RULES.colony.from && roomAt(game, 0, index, "city"))) return sheet(titleOf(game, hex), onRivalHome(game, 0, index) ? "You can't build here: it touches a rival's city or lander." : `Out of reach. Your lander reaches ${RULES.reach + perk(house, "reach")} hexes and each of your cities ${RULES.reach}.${game.day < RULES.colony.from ? ` From day ${RULES.colony.from} it can send a colony further out.` : ""}`, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   const rivals = contenders(game, 0, index);
+  const wanted = intentToday(game)?.hex === index ? intentToday(game) : undefined;
   const room = neighbours(game.grid, index).filter((n) => { const at = game.hexes[n]; return at?.terrain === "land" && !at.piece && at.basin < 0; }).length;
   const cities = neighbours(game.grid, index).filter((n) => game.hexes[n]?.piece?.kind === "city");
   const mine = cities.filter((n) => game.hexes[n]?.owner === 0).length;
@@ -146,6 +148,6 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const purses = rivals.map((id) => `${game.houses[id]?.name.replace("House ", "")} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ");
   const odds = bid === 0 ? "0 rarely wins" : game.day < RULES.auctionsFrom ? "the biggest bid wins" : bid >= strongBid(game) ? "likely to win" : bid >= fairBid(game) ? "about even" : "a long shot";
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-    rivals.length > 0 && bidding(`${rivals.length > 2 ? `${rivals.length} rivals` : rivals.map((id) => game.houses[id]?.name.replace("House ", "")).join(" and ")} could want this too: ${odds}.`, `Orders here wait until tonight, and the biggest bid gets the hex. ${fairBid(game)} wins about half of the time, ${strongBid(game)} mostly.${game.wonBids.length ? ` Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}.` : ""} ${purses}. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps.`),
+    rivals.length > 0 && bidding(`${wanted ? `${game.houses[wanted.house]?.name} wants this tonight and holds ${game.houses[wanted.house]?.resources.coins} coins: ${odds}.` : `${rivals.length > 2 ? `${rivals.length} rivals` : rivals.map((id) => game.houses[id]?.name.replace("House ", "")).join(" and ")} could want this too: ${odds}.`}`, `Orders here wait until tonight, and the biggest bid gets the hex. ${fairBid(game)} wins about half of the time, ${strongBid(game)} mostly.${game.wonBids.length ? ` Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}.` : ""} ${purses}. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps.`),
     h("div", { class: "list" }, ...(only !== undefined ? buildings : far ? rows : [...rows, ...buildings])), story());
 };

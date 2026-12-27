@@ -23,6 +23,9 @@ export const share = (game: Game, meter: Meter): number => Math.min(1, game.mete
 const reachCache = new WeakMap<Game, Map<number, ReadonlySet<number>>>();
 export const reachChanged = (game: Game): void => { reachCache.delete(game); };
 
+/** The last stretch, when everyone reaches further and spare plants can be sent on. */
+export const isLate = (game: Game): boolean => game.day >= RULES.breakthroughDays[game.kind.short ? "short" : "full"][1];
+
 /** The hexes touching a House's lander or one of its cities are its home ground. */
 const homeOf = (game: Game, id: number): ReadonlySet<number> => {
   const home = new Set<number>();
@@ -36,8 +39,9 @@ export const onRivalHome = (game: Game, id: number, hex: number): boolean => raw
 const rawReach = (game: Game, house: House): Set<number> => {
   const reach = new Set<number>();
   if (house.afc < 0) return reach;
-  for (const h of within(game.grid, house.afc, RULES.reach + perk(house, "reach"))) reach.add(h);
-  game.hexes.forEach((hex, i) => { if (hex.owner === house.id && hex.piece?.kind === "city") for (const h of within(game.grid, i, RULES.reach)) reach.add(h); });
+  const far = RULES.reach + (isLate(game) ? RULES.lateReach : 0);
+  for (const h of within(game.grid, house.afc, far + perk(house, "reach"))) reach.add(h);
+  game.hexes.forEach((hex, i) => { if (hex.owner === house.id && hex.piece?.kind === "city") for (const h of within(game.grid, i, far)) reach.add(h); });
   return reach;
 };
 

@@ -2,9 +2,11 @@ import { isGreat, PROJECTS, projectOf, RULES, type Project } from "./content.js"
 import { onWatch, strikePrice, ON_ALERT, bidAtFair, bidProblem, settleGreat, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
-import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
+import { contenders, houseAt, isLate, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
 import { hatchPlot } from "./plots.js";
+import { settleStand, standProblem } from "./stands.js";
+import { workOn } from "./works.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
@@ -64,6 +66,8 @@ export const costOf = (house: House, action: Action): Cost => {
     case "fair": case "adopt": case "legacy": return {};
     case "sabotage": return sabotageCost(house);
     case "raid": return raidCost(house);
+    case "stand": return { coins: RULES.stand.coins };
+    case "send": return { plants: RULES.sendPlants };
     case "clear": return { ...RULES.clear };
     case "keep": return { coins: RULES.keepCoins };
     case "claim": return { coins: RULES.claimCoins + perk(house, "claimCoins") };
@@ -97,6 +101,8 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "legacy": return legacyProblem(game, house, action.legacy);
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
+    case "stand": return standProblem(game, house);
+    case "send": return isLate(game) ? undefined : "Later in the contest";
     case "clear": return clearProblem(game, house, action.hex);
     case "warm": return game.meters.temperature >= game.goals.temperature && action.pay === "coins" ? "The planet is warm enough, so coins buy no more warmth. Your heat still scores" : undefined;
     case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "This basin takes no more water tonight" : undefined;
@@ -268,24 +274,9 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
-  if (action.type === "grow") {
-    const at = game.hexes[action.hex];
-    if (at?.piece) { shiftIncome(at.piece, house, 1); at.piece = { ...at.piece, grown: true }; }
-    if (at) at.paid += verdict.cost.coins ?? 0;
-    house.today.grown += 1;
-    events.push({ type: "grown", house: id, hex: action.hex });
-  }
-  if (action.type === "reef") {
-    const at = game.hexes[action.hex];
-    if (at) at.reef = id;
-    houseAt(game, id).today.reefs += 1;
-    events.push({ type: "reefed", house: id, hex: action.hex });
-  }
-  if (action.type === "wall") {
-    const at = game.hexes[action.hex];
-    if (at) at.walled = true;
-    events.push({ type: "walled", house: id, hex: action.hex });
-  }
+  if (action.type === "stand") game.stand = id;
+  if (action.type === "send") house.projectPoints += 1;
+  workOn(game, house, action, verdict.cost, events);
   if (action.type === "warm") game.pending.warm.push(id);
   if (action.type === "pour") { game.pending.pours.push({ house: id, basin: action.basin }); house.resources.plants += perk(house, "pourPlants"); }
   if (action.type === "play") applyProject(game, house, projectOf(action.project), action, events);
@@ -418,6 +409,7 @@ const startDay = (game: Game): void => {
   game.yesterday = game.dawn;
   game.dawn = game.houses.map((house) => scoreOf(game, house));
   hatchPlot(game);
+  reachChanged(game);
   const lead = Math.max(...game.dawn.map((score) => score.total));
   for (const house of game.houses) {
     // Relief keeps every contest open: the further behind a House is, the more it is sent.
@@ -463,6 +455,7 @@ export const endDay = (game: Game): GameEvent[] => {
   awardMilestones(game, events);
   settleCharges(game, events);
   settleGreat(game, events);
+  settleStand(game, events);
   settleFair(game, events);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };
   // The night the planet comes alive is followed by one last day, so nobody is caught out by the end.

@@ -98,6 +98,9 @@ export const RULES = {
   fair: { daily: -8 },
   /** Points for the first House each day to land a strike on whoever leads that morning. */
   bounty: 2,
+  /** The last day's gamble for a House this far behind: points taken from the leader, or lost if the leader is on watch. */
+  lastWatch: 0.4,
+  stand: { behind: 10, points: 6, risk: 4, coins: 20 },
   /** Days between one plot against the player and the next, and how many Houses may be ahead of a player worth plotting against. */
   plotEvery: { fair: 2, ruthless: 1 },
   plotAgainstBest: 4,
@@ -134,9 +137,15 @@ export const RULES = {
   /** A strike at a House this far ahead of you costs less. */
   chase: { behind: 20, coins: 6 },
   /** How many nights a watch stays up if nobody strikes. */
-  watchNights: 2,
+  watchNights: 1,
   /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
   guard: { coins: 6, rise: 4 },
+  /** Late on, plants with nowhere to go can be sent to the next world for a point. */
+  sendPlants: 8,
+  /** From the second breakthrough on, landers and cities reach this much further, so the last days open new ground. */
+  lateReach: 1,
+  /** The first night a milestone can be won: earlier ones went to whoever happened to land well. */
+  milestonesFrom: 3,
   sellSpare: { amount: 5, coins: 6 },
   lastDay: 20,
   milestonePoints: 5,
@@ -206,7 +215,7 @@ export const PROJECTS: readonly Project[] = [
   { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins or more tomorrow. Gain 2." },
   { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 5 }, text: "A rival loses 16 coins or more tomorrow. Gain 5." },
 
-  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "Strikes and takeovers against you fail. Lasts two nights, or until the night it stops one." },
+  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "Strikes and takeovers against you fail. Lasts tonight only." },
 
   { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, production: { heat: 3 }, text: "3 heat a day." },
   { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, production: { heat: 5 }, text: "5 heat a day." },

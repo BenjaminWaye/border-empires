@@ -105,6 +105,8 @@ export type House = {
 
 /** What a rival has decided at dawn to do to the player tonight, for all to see: strike at this hex, or else at their coins. */
 export type Plot = { readonly house: number; readonly day: number; readonly hex?: number };
+/** Ground a rival is after today, which the player could take first or outbid them for. */
+export type Intent = { readonly house: number; readonly day: number; readonly hex: number; readonly placement: Placement; readonly action: Action; readonly bid: number };
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
 export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly places: number; readonly legacy: number; readonly total: number };
 
@@ -115,7 +117,8 @@ export type Action =
   | { readonly type: "claim" | "city" | "buyout"; readonly hex: number; readonly bid?: number }
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
-  | { readonly type: "redraw" | "guard" }
+  /** A last stand is a gamble against the leader on the last day. */
+  | { readonly type: "redraw" | "guard" | "stand" | "send" }
   /** Free, and for good: a new way for this House's map to score. */
   | { readonly type: "adopt"; readonly breakthrough: string }
   | { readonly type: "legacy"; readonly legacy: string }
@@ -143,6 +146,7 @@ export type SealedOrder = {
 export type GameEvent =
   | { readonly type: "placed"; readonly house: number; readonly hex: number; readonly placement: Placement; readonly project?: string }
   | { readonly type: "played"; readonly house: number; readonly project: string }
+  | { readonly type: "stand"; readonly house: number; readonly target: number; readonly won: boolean }
   | { readonly type: "warmed" | "greened"; readonly house: number }
   | { readonly type: "poured"; readonly house: number; readonly basin: number }
   | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number }
@@ -176,6 +180,9 @@ export type Game = {
   bountyOn?: number;
   /** The latest plot against the player. It is on only for the day it was made. */
   plot?: Plot | undefined;
+  intent?: Intent | undefined;
+  /** The House making a last stand tonight. */
+  stand?: number;
   /** Tonight's bids: for a great work, or on the last day for the World fair. */
   readonly fair: { bids: Record<number, number>; winner?: number };
   /** Orders that change the planet when the day ends. */

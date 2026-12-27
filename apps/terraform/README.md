@@ -24,7 +24,8 @@ morning, so contests stay close.
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (they
 earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
 bounty. Some mornings a rival is seen plotting
-against the player, who can stop it with a night watch. Each planet draws its own milestones, breakthroughs and legacies. Every finished
+against the player, who can stop it with a night watch, or after ground near the
+player, who can outbid them for it. On the last day, a House well behind can gamble on a last stand against the leader. Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash

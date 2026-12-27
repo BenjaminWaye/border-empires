@@ -33,16 +33,13 @@ describe("what the twelfth round of playtests asked for", () => {
     expect(me.offer.some((id) => projectOf(id).kind === "building")).toBe(true);
     expect(game.deck.length + me.offer.length).toBe(cards);
   });
-  it("sends a night watch home after two nights, so it is not a wall for the whole contest", () => {
+  it("sends a night watch home after its night, so it is not a wall for the whole contest", () => {
     const game = newGame(7, "verdant");
     landRivals(game);
     while (game.day < 3) endDay(game);
     const me = game.houses[0];
     if (!me) throw new Error("no House");
     postWatch(game, me);
-    restWatches(game);
-    expect(me.guarded).toBe(true);
-    game.day += RULES.watchNights - 1;
     restWatches(game);
     expect(me.guarded).toBe(false);
   });
