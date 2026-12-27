@@ -8,7 +8,7 @@ export const BREAKTHROUGHS: readonly Breakthrough[] = [
   { id: "living-shores", name: "Living shores", text: "Each of your forests beside the ocean scores 1 more.", each: 1, count: (game, house) => pieces(game, house, "forest").filter((hex) => byTheSea(game, hex)).length },
   { id: "coral-gardens", name: "Coral gardens", text: "Each of your reefs scores 2 more.", each: 2, count: reefsOf },
   { id: "company-towns", name: "Company towns", text: "Each of your buildings touching one of your cities scores 2.", each: 2, count: (game, house) => pieces(game, house, "building").filter((hex) => ownBeside(game, house, hex, "city") > 0).length },
-  { id: "harbour-cities", name: "Harbour cities", text: "Each of your cities beside the ocean scores 3 more.", each: 3, count: (game, house) => pieces(game, house, "city").filter((hex) => byTheSea(game, hex)).length },
+  { id: "harbour-cities", name: "Harbour cities", text: "Each of your cities beside the ocean scores 3 more. Cities can't touch each other.", each: 3, count: (game, house) => pieces(game, house, "city").filter((hex) => byTheSea(game, hex)).length },
   { id: "old-growth", name: "Ancient trees", text: "Each of your wild forests scores 1 more.", each: 1, count: wildWoods },
   { id: "deep-woods", name: "Deep woods", text: "Each of your forests touching 3 or more of your forests scores 2 more.", each: 2, count: (game, house) => pieces(game, house, "forest").filter((hex) => ownBeside(game, house, hex, "forest") >= 3).length }
 ];

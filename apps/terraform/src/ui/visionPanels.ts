@@ -36,8 +36,17 @@ const placesLater = (game: Game, id: string): number => {
 const bestFit = (game: Game, ids: readonly string[]): string | undefined => {
   const me = game.houses[0];
   if (!me) return undefined;
-  const worth = (id: string): number => breakthroughPoints(game, me, [id]) + (breakthroughOf(id)?.each ?? 0) * Math.min(5, placesFor(game, id) * 0.6 + placesLater(game, id) * 0.25);
+  const worth = (id: string): number => breakthroughPoints(game, me, [id]) + couldReach(game, id);
   return [...ids].sort((a, b) => worth(b) - worth(a)).find((id) => worth(id) > 0);
+};
+/** What it could come to with a few more of the right things built, so a slow choice is not hidden behind a quick one. */
+const couldReach = (game: Game, id: string): number => {
+  const [me, entry] = [game.houses[0], breakthroughOf(id)];
+  if (!me || !entry) return 0;
+  const woods = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest").length;
+  // A thick wood needs about four forests before the first one counts, then most new forests add one.
+  const more = id === "deep-woods" ? Math.max(0, Math.min(6, woods + 5 - 4)) : Math.min(id === "harbour-cities" ? 2 : 5, placesFor(game, id) + placesLater(game, id));
+  return breakthroughPoints(game, me, [id]) + more * entry.each;
 };
 /** How much room the player has for this today: the seas still rise, so none yet is not never. */
 const spotsText = (game: Game, id: string): string => {
@@ -47,7 +56,7 @@ const spotsText = (game: Game, id: string): string => {
   if (!build) { const young = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest" && !hex.piece.grown).length; return young ? `${count(young, "forest")} of yours can still grow wild.` : "None yet: plant forests first."; }
   const [fits, later] = [placesFor(game, id), placesLater(game, id)];
   const rising = later ? `${later} more as the sea rises.` : "";
-  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `None yet, but ${later} once the sea rises.` : id === "deep-woods" ? "None yet: it needs a thick wood." : id === "company-towns" ? "None yet: it needs free ground beside your city." : "No room for it near you.";
+  return fits ? `${count(fits, build.one, build.many)} today. ${rising}` : rising ? `None yet, but ${later} once the sea rises.` : id === "deep-woods" ? "None yet: it starts paying at about 5 forests packed together." : id === "company-towns" ? "None yet: it needs free ground beside your city." : "No room for it near you.";
 };
 
 /** One free choice out of three that changes how the player's map scores for the rest of the contest. */
@@ -62,7 +71,7 @@ export const breakthroughPanel = (game: Game, order: (action: Action) => void, c
       if (!me || !entry) return "";
       const now = breakthroughPoints(game, me, [id]);
       const takers = game.houses.filter((house) => house.id > 0 && house.breakthroughs.includes(id)).length;
-      return h("button", { class: "act vision", onclick: () => order({ type: "adopt", breakthrough: id }) }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name, id === fit && h("span", { class: "suits" }, "Suits your map")), h("small", {}, entry.text), h("strong", {}, `${now ? `${count(now, "point")} at once. ` : ""}${spotsText(game, id)}`), takers > 0 && h("small", {}, `${count(takers, "rival")} chose it.`)));
+      return h("button", { class: "act vision", onclick: () => order({ type: "adopt", breakthrough: id }) }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name, id === fit && h("span", { class: "suits" }, "Suits your map")), h("small", {}, entry.text), h("strong", {}, `${now ? `${count(now, "point")} at once. ` : ""}${couldReach(game, id) > now ? `Could reach about ${couldReach(game, id)}. ` : ""}`), h("small", {}, spotsText(game, id)), takers > 0 && h("small", {}, `${count(takers, "rival")} chose it.`)));
     })),
     names.length > 0 && h("small", {}, `You already have ${names.join(" and ")}.`),
     h("small", {}, "Not sure? Close this and look at your map first. You can choose any day before the last."));

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { firmOf, pointsIf, scoreOf } from "./score.js";
+import { dawnPlace, firmOf, growthPoints, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { BREAKTHROUGHS, breakthroughsFor, LEGACIES, legacyFull, legacyPoints } from "./visions.js";
 import { newGame } from "./worldgen.js";
@@ -76,5 +76,48 @@ describe("points that are safe", () => {
     const after = scoreOf(game, me);
     expect(after.awards).toBeLessThanOrEqual(before.awards);
     expect(firmOf(after)).toBe(firmOf(before));
+  });
+});
+
+describe("the prizes on a planet", () => {
+  it("never races Houses for forests alone: each planet has one race for growing, one for settling and one for building", () => {
+    // Playtest: two planets in a row had the same four milestones, and half of them were forests.
+    const kinds = [["forester", "warden", "reefkeeper"], ["founder", "harbourmaster", "pathfinder"], ["machinist", "patron", "works"]];
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const ids = milestonesOf(newGame(seed, undefined, { short: true })).map(({ id }) => id);
+      expect(ids).toHaveLength(4);
+      for (const kind of kinds) expect(ids.filter((id) => kind.includes(id))).toHaveLength(1);
+      ids.forEach((id) => seen.add(id));
+    }
+    expect(seen.size).toBe(10);
+  });
+});
+
+describe("points on show", () => {
+  it("counts a breakthrough in what letting a forest grow wild adds, and leaves the map as it was", () => {
+    // Playtest: the button promised 2 points and paid 3.
+    const game = start();
+    const me = houseOf(game, 0);
+    const hex = game.hexes.findIndex((at) => at.terrain === "land" && at.owner < 0);
+    const at = game.hexes[hex];
+    if (!at) throw new Error("no hex");
+    Object.assign(at, { owner: 0, piece: { kind: "forest" } });
+    expect(growthPoints(game, hex)).toBe(RULES.growForest.points);
+    me.breakthroughs = ["old-growth"];
+    expect(growthPoints(game, hex)).toBe(RULES.growForest.points + 1);
+    expect(at.piece?.grown).toBeFalsy();
+  });
+
+  it("orders Houses by the points shown, and keeps awards apart until the end", () => {
+    // Playtest: a House with 89 was listed above one with 94, because awards still to be won were counted in.
+    const game = start();
+    game.dawn = game.houses.map((house) => ({ ...scoreOf(game, house), awards: house.id === 1 ? 10 : 0, total: scoreOf(game, house).total + (house.id === 1 ? 10 : 0) }));
+    houseOf(game, 2).rating += 5;
+    game.dawn = game.dawn.map((score, id) => (id === 2 ? { ...score, rating: score.rating + 5, total: score.total + 5 } : score));
+    expect(dawnPlace(game, 2)).toBe(1);
+    expect(dawnPlace(game, 1)).toBe(2);
+    const shown = standings(game).map(({ score }) => firmOf(score));
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
   });
 });

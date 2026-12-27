@@ -34,7 +34,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
         h("span", {}, h("h3", {}, trait.house, best?.wins ? h("span", { class: `won${best.hard ? " hard" : ""}`, label: best.hard ? "Won on the hardest setting" : "Won" }, "★") : undefined), h("small", {}, note, trait.text)));
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
-      h("button", { pressed: short, onclick: () => { short = !short; fill(); } }, short ? "Short contest: about 8 days" : "Full contest: about 11 days"),
+      h("div", { class: "pair" }, ...[true, false].map((quick) => h("button", { pressed: short === quick, onclick: () => { short = quick; fill(); } }, quick ? "Short, about 8 days" : "Full, about 11 days"))),
       h("p", { class: "locked" }, RIVALS[rivals]),
       h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`))));
   };

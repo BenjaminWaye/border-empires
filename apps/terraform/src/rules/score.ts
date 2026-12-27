@@ -2,7 +2,7 @@ import { RULES, type Project } from "./content.js";
 import { roomAt } from "./ground.js";
 import { neighbours } from "./hex.js";
 import { reachOf } from "./reach.js";
-import { coast, largestWood, owned, pieces, wildWoods } from "./tally.js";
+import { coast, largestWood, owned, pieces, reefsOf, wildWoods } from "./tally.js";
 import type { Game, Hex, House, Score, Today } from "./types.js";
 import { breakthroughPoints, legacyPoints } from "./visions.js";
 
@@ -16,7 +16,10 @@ export const MILESTONES: readonly Goal[] = [
   { id: "machinist", name: "Machinist", text: "Fit 3 lander upgrades", target: 3, progress: (_, house) => house.modules.length },
   { id: "harbourmaster", name: "Harbourmaster", text: "Own 4 hexes beside the ocean", target: 4, progress: coast },
   { id: "patron", name: "Patron", text: "Play 8 projects", target: 8, progress: (_, house) => house.played.length },
-  { id: "warden", name: "Warden", text: "Let 2 forests grow wild", target: 2, progress: wildWoods }
+  { id: "warden", name: "Warden", text: "Let 2 forests grow wild", target: 2, progress: wildWoods },
+  { id: "works", name: "Works", text: "Own 4 buildings, not counting cities", target: 4, progress: (game, house) => pieces(game, house, "building").length },
+  { id: "reefkeeper", name: "Reefkeeper", text: "Grow 3 reefs", target: 3, progress: reefsOf },
+  { id: "pathfinder", name: "Pathfinder", text: "Own 14 hexes", target: 14, progress: (game, house) => owned(game, house).length }
 ];
 /** Being first alone pays in full; Houses that arrive on the same night each take a smaller share. */
 export const firstPrize = (houses: readonly number[]): number => (houses.length > 1 ? RULES.milestoneTie : RULES.milestonePoints);

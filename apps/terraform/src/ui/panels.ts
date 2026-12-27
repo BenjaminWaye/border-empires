@@ -104,7 +104,7 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
     const richest = Math.max(...game.houses.slice(1).map((other) => other.resources.coins));
     const [low, high] = [Math.round(richest * RULES.fairGuess[0]), Math.round(richest * RULES.fairGuess[1])];
-    return h("div", { class: "card" }, h("h3", {}, `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, `Tonight's biggest sealed bid wins. Rivals spend most of their coins first, so the winning bid is likely to be ${low} to ${high}.${held ? ` You have bid ${held}.` : ""}`),
+    return h("div", { class: "card" }, h("h3", {}, `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, `Tonight's biggest sealed bid wins. Rivals spend most of their coins first, so about ${low} has a chance and ${high} is close to certain.${held ? ` You have bid ${held}.` : ""}`),
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
   };
@@ -205,7 +205,7 @@ export const scoreTable = (game: Game, order?: (action: Action) => void): HTMLEl
   return h("div", { class: "list" }, table(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail);
 };
 const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", { class: "scroll" }, h("table", {},
-  h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "New", "Prizes"].map((name) => h("th", {}, name)))),
+  h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Breakthroughs", "Prizes"].map((name) => h("th", {}, name)))),
   h("tbody", {}, ...standings(game).map(({ house, score }) => h("tr", { class: house.id === 0 ? "me" : "" },
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
     ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));

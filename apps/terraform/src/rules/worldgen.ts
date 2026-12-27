@@ -72,12 +72,13 @@ export const siteScore = (game: Game, hex: number): number =>
 
 export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
 
-const MILESTONE_POOL = ["founder", "forester", "machinist", "harbourmaster", "patron", "warden"];
+/** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */
+const MILESTONE_POOLS = [["forester", "warden", "reefkeeper"], ["founder", "harbourmaster", "pathfinder"], ["machinist", "patron", "works"]];
 const AWARD_POOL = ["landlord", "shoreline", "woodland", "industrialist", "mayor", "keeper"];
-/** Every planet offers World shaper and three more milestones, and four of the six awards. */
+/** Every planet offers World shaper, one milestone from each pool, and four of the six awards. */
 const drawPrizes = (seed: number): string[] => {
   const holder = { rng: (seed ^ 0x5bd1e995) | 0 };
-  return ["shaper", ...shuffle(holder, MILESTONE_POOL).slice(0, 3), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
+  return ["shaper", ...MILESTONE_POOLS.flatMap((pool) => shuffle(holder, pool).slice(0, 1)), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
 };
 
 const drawVisions = (seed: number): { breakthroughs: string[]; legacies: string[] } => {

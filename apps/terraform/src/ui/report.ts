@@ -34,7 +34,7 @@ const MOST_SHOWN = 3;
 /** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
 const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
 /** Losses come before other news, so the first few lines are the ones that matter. */
-const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (line.text.includes("won a milestone") ? 2.5 : 1) : line.tone === "good" ? (/^You(r water| b(lacked|urned))/.test(line.text) ? 1.8 : 2) : 3);
+const weight = (line: Line): number => (line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (/(won|shared) a milestone/.test(line.text) ? 2.5 : 1) : line.tone === "good" ? (/^You(r water| b(lacked|urned))/.test(line.text) ? 1.8 : 2) : 3);
 export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line[]; quote: Quote | undefined } => {
   const lines: Line[] = [];
   /** Ties a rival's words to the line just written, so nobody is quoted about something the card doesn't show. */
@@ -46,7 +46,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   const again = game.phase === "over" ? "" : " You can grow it again.";
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
-    if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} won a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quoteLast(event.house, "milestone"); }
+    if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} ${event.shared ? "shared" : "won"} a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quoteLast(event.house, "milestone"); }
     if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${event.by < 0 ? "The rising sea" : nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quoteLast(event.by, "flooded"); }
     if (event.type === "bought" && event.from === 0) { lines.push({ text: `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quoteLast(event.house, "bought"); }
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
@@ -104,7 +104,9 @@ const WHY: Partial<Record<keyof Score, string>> = {
 const whyOf = (game: Game, id: number): string => {
   const [now, before] = [game.dawn[id], game.yesterday[id]];
   if (!now || !before) return "";
-  const [top] = PARTS.filter(({ key }) => key !== "awards").map(({ key }) => ({ key, by: now[key] - before[key] })).sort((a, b) => b.by - a.by);
+  const parts = PARTS.filter(({ key }) => key !== "awards").map(({ key, name }) => ({ key, name, by: now[key] - before[key] })).filter(({ by }) => by > 0).sort((a, b) => b.by - a.by);
+  const [top, next] = parts;
+  if (top && next && next.by >= 4) return `${parts.slice(0, 3).map(({ name, by }) => `${name} +${by}`).join(", ")}.`.replace(/^./, (first) => first.toUpperCase());
   if (top?.key === "breakthroughs") return `${game.houses[id]?.breakthroughs.map((name) => breakthroughOf(name)?.name.toLowerCase()).join(" and ")} paid ${top.by} of them.`.replace(/^./, (first) => first.toUpperCase());
   return (top && WHY[top.key]) ?? "";
 };
