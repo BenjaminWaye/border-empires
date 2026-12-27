@@ -39,5 +39,15 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   MODULE_LANDING_ENTRY,
   GOALS_IN_AHEAD_ENTRY,
   WIN_LOSS_MOMENTS_ENTRY,
-  FOUND_TOWNS_ENTRY
+  FOUND_TOWNS_ENTRY,
+  {
+    createdAt: 1798393995684,
+    introducedIn: "2026.12.27",
+    title: "AI Houses open a contest on an AFC",
+    why: "They used to start without one and could not build for their first day or two, so early rivals stood still.",
+    changes: [
+      "Every AI House now lands on an AFC at the start of a contest, like yours.",
+      "A House that loses its AFC still pays for the next one."
+    ]
+  }
 ];
