@@ -51,6 +51,9 @@ describe("LOGIN_LORE_QUOTES", () => {
       text: match[1],
       source: match[2] ?? sable
     }));
+    // Rows the pattern above can't read must fail here, not be skipped.
+    const godotList = /const QUOTES := \[\n([\s\S]*?)\n\]/.exec(godotScript)?.[1] ?? "";
+    expect(godotList.split("\n")).toHaveLength(godotQuotes.length);
     expect(godotQuotes).toEqual(LOGIN_LORE_QUOTES);
   });
 

@@ -7,19 +7,18 @@ extends RefCounted
 const SABLE := "Duke Alvra Sable, The Sable Recollections"
 const QUOTES := [
 	["To hold nothing is to owe everything.", "The Writ of Sectors"],
-	["The Court had decided it was time for another game.", SABLE],
 	["Everything you hold starts, from the moment you hold it, to attract attention you did not ask for.", SABLE],
 	["A Duke's debts are never called paid. Only refinanced.", SABLE],
 	["I did not seek a coalition. My accountant built one for me.", SABLE],
 	["Other Dukes stopped congratulating me and started asking careful questions about my intentions.", SABLE],
-	["The Bleed does not hate you. It does not know you exist.", SABLE],
+	["The Bleed does not hate you. It does not know you exist until you make it know.", SABLE],
 	["The Court forgot us for generations. Now it wants us back.", "A town elder beyond the Core"],
-	["Burn fuel. Aether is what brings the Wardens.", "A mechanic beyond the Core"],
+	["We burn fuel. Aether-work is what drew the Wardens.", "A mechanic beyond the Core"],
 	["The Houses came to win a world. We were already living on it.", "A farmer beyond the Core"],
 	["They call it opening a Sector. We called it home.", "A harbour master beyond the Core"],
 	["We were ordered to disband. We refused.", "A soldier in an Insurgent camp"],
 	["Crystal is aether asleep in the rock. Refining wakes it.", "House refinery manual"],
-	["The World Engine crossed the stars in seconds. We lost it fighting over who should own it.", "Court histories"],
+	["The World Engine let ships cross the stars in seconds. We lost it fighting over who should control it.", "Court histories"],
 	["The Wardens were built to hunt the Bleed. Then they turned on everything built with aether.", "Court histories"],
 ]
 

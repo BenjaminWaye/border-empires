@@ -17,19 +17,18 @@ const SABLE = "Duke Alvra Sable, The Sable Recollections";
 
 export const LOGIN_LORE_QUOTES: readonly LoginLoreQuote[] = [
   { text: "To hold nothing is to owe everything.", source: "The Writ of Sectors" },
-  { text: "The Court had decided it was time for another game.", source: SABLE },
   { text: "Everything you hold starts, from the moment you hold it, to attract attention you did not ask for.", source: SABLE },
   { text: "A Duke's debts are never called paid. Only refinanced.", source: SABLE },
   { text: "I did not seek a coalition. My accountant built one for me.", source: SABLE },
   { text: "Other Dukes stopped congratulating me and started asking careful questions about my intentions.", source: SABLE },
-  { text: "The Bleed does not hate you. It does not know you exist.", source: SABLE },
+  { text: "The Bleed does not hate you. It does not know you exist until you make it know.", source: SABLE },
   { text: "The Court forgot us for generations. Now it wants us back.", source: "A town elder beyond the Core" },
-  { text: "Burn fuel. Aether is what brings the Wardens.", source: "A mechanic beyond the Core" },
+  { text: "We burn fuel. Aether-work is what drew the Wardens.", source: "A mechanic beyond the Core" },
   { text: "The Houses came to win a world. We were already living on it.", source: "A farmer beyond the Core" },
   { text: "They call it opening a Sector. We called it home.", source: "A harbour master beyond the Core" },
   { text: "We were ordered to disband. We refused.", source: "A soldier in an Insurgent camp" },
   { text: "Crystal is aether asleep in the rock. Refining wakes it.", source: "House refinery manual" },
-  { text: "The World Engine crossed the stars in seconds. We lost it fighting over who should own it.", source: "Court histories" },
+  { text: "The World Engine let ships cross the stars in seconds. We lost it fighting over who should control it.", source: "Court histories" },
   { text: "The Wardens were built to hunt the Bleed. Then they turned on everything built with aether.", source: "Court histories" }
 ];
 
