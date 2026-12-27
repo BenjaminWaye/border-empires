@@ -59,18 +59,13 @@ const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
 
 describe("regiment-sized flag attacks", () => {
   // Owner 2026-12-27, "Battles everywhere": open land's garrison is one defending unit, like a town's.
-  it("sends its effort at open land too: 2 regiments on Normal; on Light, 1 is below even odds and waits", () => {
+  it("sends its effort at open land too: 2 regiments on Normal, 1 on Light", () => {
     const runtime = world(800);
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([200]);
     const light = world(800, { flagExtra: { commitManpower: 30 } });
     light.tickMuster(1_000);
-    expect(lockCosts(light)).toEqual([]);
-    expect(musterAt(light)).toMatchObject({ oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
-    // The same Light flag goes once its House attacks well enough to pass even odds.
-    const strong = world(800, { attackMod: 1.5, flagExtra: { commitManpower: 30 } });
-    strong.tickMuster(1_000);
-    expect(lockCosts(strong)).toEqual([100]);
+    expect(lockCosts(light)).toEqual([100]);
   });
 
   it("sends 2 regiments per defending unit at guarded land on Normal effort, the militia counting as one", () => {
@@ -191,21 +186,12 @@ describe("regiment-sized flag attacks", () => {
     expect(lockCosts(rich)).toEqual([400]);
   });
 
-  // Owner 2026-12-27: a flag on standing orders waits when its odds are below 50%. On Light it threw regiments at
-  // guarded land until it was empty.
-  it("waits on standing orders when a battle's odds are below 50%, and fights it on more effort", () => {
+  // Owner 2026-12-27: "No, keep attacking". A wait below 50% odds was tried, and kept Light flags off garrisoned land.
+  it("attacks on standing orders whatever its odds", () => {
     const four = { regiments: ["1", "2", "3", "4"].map((id) => worn(id, 100)) };
     const light = world(400, { town: true, rivalRegiments: 1, flagExtra: { ...four, commitManpower: 30, clearing: true } });
     light.tickMuster(1_000);
-    light.tickMuster(2_000);
-    expect(lockCosts(light)).toEqual([]);
-    // It keeps its orders and says why, through the cooldown too.
-    expect(musterAt(light)).toMatchObject({ mode: "ADVANCE", oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
-    expect(musterAt(light).insufficientManpower).toBeUndefined();
-    const normal = world(400, { town: true, rivalRegiments: 1, flagExtra: four });
-    normal.tickMuster(1_000);
-    expect(lockCosts(normal)).toEqual([400]);
-    expect(musterAt(normal).oddsTooLow).toBeUndefined();
+    expect(lockCosts(light)).toEqual([200]);
   });
 
   it("marches on at any odds", () => {

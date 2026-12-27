@@ -149,9 +149,10 @@ Insurgent camps keep the single roll and their flat 60.
   regiments that cover its attack cost, an empty Fort 84% to 3, and an empty
   Titanium or Thunder Bastion always to 5 or 10. The garrison of 50 at ×1.5
   (it was 40 at ×1) costs an attacker about 4 to 11 points at a full Fort.
-- **Poor odds.** A House's flag on standing orders starts no battle below 50%
-  (`FLAG_MIN_BATTLE_ODDS`, see the orders below; it replaces the "keep
-  attacking" answer of earlier on 2026-12-27). AI flags skip rival land below
+- **Poor odds** (owner 2026-12-27: "No, keep attacking"). A House's flag on
+  standing orders attacks whatever its odds. A wait below 50% was tried and
+  dropped the same day: it kept Light flags (42%) off all garrisoned land and
+  Normal flags off every full fort without a Dread Tower. AI flags skip rival land below
   20% (`AI_MIN_FLAG_ATTACK_ODDS`).
 - **Length** (2026-12-27, owner: "I want individual battles to go fast"). Up to
   30 rounds, all worked out at launch, so a battle takes the usual 15 second
@@ -426,15 +427,6 @@ whether the FOOD share should rise with count.
   hands that tile to the defender only when no regiment is left on the flag
   (`regiments/regiment-holds-launch-tile.ts`). A fort there still holds it
   either way.
-- **Odds floor** (owner 2026-12-27): a flag on standing orders (Clear nearby,
-  Take towns, Inflict losses, Hold the border) starts no battle below 50% odds
-  (`FLAG_MIN_BATTLE_ODDS`, `muster-battle-odds.ts`). It takes the next target
-  its orders allow, or waits and says "Odds too low". Insurgent camps are no
-  battle and are attacked as before, and marches and the player's own attacks go
-  ahead at any odds. On Normal effort it refuses a Palisade town or a town on
-  hills with a regiment in it, and a full fort without a Dread Tower. **On Light
-  it refuses all plain garrisoned land** (42%), so a Light flag on standing
-  orders takes only frontier: open for the owner.
 - **Attack size** (owner 2026-12-23, built in the MVP;
   `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
   flag's own attacks (Clear nearby, the other orders, a march) and a player's

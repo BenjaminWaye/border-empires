@@ -12,7 +12,7 @@ export type RegimentCoinUpkeepDeps = {
   readonly flagTileKeys: (playerId: string) => Iterable<string>;
 };
 
-type EconomyRates = { readonly incomePerMinute: number; readonly upkeepPerMinute: { readonly gold: number } };
+export type EconomyRates = { readonly incomePerMinute: number; readonly upkeepPerMinute: { readonly gold: number } };
 
 export type RegimentCoinUpkeep = {
   /** How many of the House's regiments cost Coin right now. */

@@ -115,8 +115,6 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     } else if (flag.insufficientManpower && flag.regimentWait) {
       // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them.
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · Call Regiment`, ...at });
-    } else if (flag.oddsTooLow) {
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting: odds too low`, sub: "Under 50% · raise its effort in Orders", ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {

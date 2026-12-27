@@ -42,8 +42,6 @@ export type ManpowerPanelMusterFlag = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   /** Regiments on: the tile the flag saves regiments for, and roughly how many (MusterState.regimentWait). */
   regimentWait?: RegimentWait | undefined;
-  /** Regiments on: every battle in reach is below even odds, so it waits; the nearest one (MusterState.oddsTooLow). */
-  oddsTooLow?: { x: number; y: number } | undefined;
   /** Regiments on: the regiments standing on the flag, each with its strength (MusterState.regiments). */
   regiments?: FlagRegiment[] | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
@@ -74,7 +72,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "oddsTooLow" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -126,7 +124,6 @@ const musterBaseStatusText = (
       ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
       : `Fighting nearby${countSuffix}.`;
   }
-  if (flag.oddsTooLow) return `Odds too low at (${flag.oddsTooLow.x}, ${flag.oddsTooLow.y}). Raise the effort, or attack it yourself.`;
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {

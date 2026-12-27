@@ -39,13 +39,6 @@ const BAND_UNITS: Readonly<Record<RegimentDefence, { min: number; max: number | 
   HEAVY: { min: 5, max: undefined }
 };
 
-/**
- * A flag on standing orders passes over a battle it would win less often than this, and waits when it finds nothing
- * better (owner 2026-12-27: "Should a flag on standing orders wait when its odds are below 50%", yes). The player's
- * own attacks and marches go ahead at any odds.
- */
-export const FLAG_MIN_BATTLE_ODDS = 0.5;
-
 /** What a flag waiting on a tile reports (MusterState.regimentWait). */
 export type RegimentWait = {
   x: number;

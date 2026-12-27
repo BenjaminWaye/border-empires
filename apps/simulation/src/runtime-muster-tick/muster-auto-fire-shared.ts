@@ -88,8 +88,6 @@ type MusterStatusPatch = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   // Regiments on: the tile a human flag is saving regiments for; see MusterState.regimentWait.
   regimentWait?: RegimentWait | undefined;
-  // Regiments on: only battles below even odds in reach; see MusterState.oddsTooLow.
-  oddsTooLow?: { x: number; y: number } | undefined;
   // ADVANCE only: raise the flag's capLevel (never lowered) so it can stage
   // its scaled effort -- see maybeAdvanceFire. Omitted leaves capLevel as is.
   capLevel?: number | undefined;
@@ -144,8 +142,6 @@ export const syncMusterStatus = <TDelta>(
     muster.routeBlockedBy?.y === patch.routeBlockedBy?.y &&
     muster.routeBlockedBy?.ownerId === patch.routeBlockedBy?.ownerId &&
     sameRegimentWait(muster.regimentWait, patch.regimentWait) &&
-    muster.oddsTooLow?.x === patch.oddsTooLow?.x &&
-    muster.oddsTooLow?.y === patch.oddsTooLow?.y &&
     (patch.capLevel === undefined || patch.capLevel === muster.capLevel)
   ) {
     return;
@@ -165,7 +161,6 @@ export const syncMusterStatus = <TDelta>(
       blockedByFight: patch.blockedByFight,
       routeBlockedBy: patch.routeBlockedBy,
       regimentWait: patch.regimentWait,
-      oddsTooLow: patch.oddsTooLow,
       ...(patch.capLevel !== undefined ? { capLevel: patch.capLevel } : {})
     }
   };
