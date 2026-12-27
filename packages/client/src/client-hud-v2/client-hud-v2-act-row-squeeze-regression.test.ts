@@ -15,4 +15,15 @@ describe("HUD v2 action row: main action beside Aether and Details", () => {
     expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-flag) { flex-wrap: wrap; }");
     expect(css).toContain(".hud-v2-act-row:has(> .hud-v2-act-flag) > .hud-v2-act:not(.hud-v2-act-build, .hud-v2-act-aether, .hud-v2-act-details) { min-width: 100px; }");
   });
+
+  // Attacker playtest 2026-12-27: at 1024 wide a flag tile's five buttons shared one line, and the first two were 28px.
+  it("wraps the row before a button gets too narrow to read", () => {
+    const rules = [...css.matchAll(/^\.hud-v2-act-row \{([^}]*)\}/gm)].map((m) => m[1]);
+    expect(rules.at(-1)).toContain("flex-wrap: wrap");
+    expect(css).toMatch(/^\.hud-v2-act \{[^}]*flex: 1 1 100px/m);
+    // Not a third line either: that pushed the panel's title up under the top bar.
+    expect(css).toMatch(/^\.hud-v2-tile \{[^}]*calc\(100vw - 616px\)/m);
+    expect(css).toMatch(/^\.hud-v2-pop \{[^}]*max-height: clamp\(160px, calc\(100vh - 560px\), 260px\)/m);
+    expect(css).toMatch(/^\.hud-v2-act-primary \{[^}]*flex: 1\.6 1 100px/m);
+  });
 });

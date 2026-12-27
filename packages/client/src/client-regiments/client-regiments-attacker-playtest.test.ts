@@ -13,6 +13,7 @@ import { battlePreviewHtml } from "../client-hud-v2/client-hud-v2-battle.js";
 import { sheetEfforts } from "../client-hud-v2/client-hud-v2-battle-runtime.js";
 import { tileFactsFor } from "../client-hud-v2/client-hud-v2-tile-facts.js";
 import { launchAttacksWithEffort, type AttackLaunchDeps } from "../client-launch-attack-effort/client-launch-attack-effort.js";
+import { orderPreview } from "../client-muster-orders/client-muster-order-preview.js";
 import { stageMusterConsequences } from "../client-muster-stage-confirm/client-muster-stage-confirm.js";
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
 import { createInitialState } from "../client-state/client-state.js";
@@ -183,5 +184,24 @@ describe("what the player is told", () => {
 
   it("explains Stage Muster without a pool draw", () => {
     expect(stageMusterConsequences(150).join(" ")).not.toMatch(/manpower|returns it to your pool/);
+  });
+
+  // Owner 2026-12-27: "waaay too much text". The map marks the targets, so the panel only says what it can't show.
+  it("keeps a flag's Orders note to what the map doesn't mark", () => {
+    const state = createInitialState();
+    state.me = "me";
+    const put = (x: number, y: number, extra: Partial<Tile>): void => { state.tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ...extra } as Tile); };
+    put(50, 50, { ownerId: "me", ownershipState: "SETTLED" });
+    const line = (order: "hold" | "advance" | "towns" | "losses", house?: string): string => orderPreview(state, 50, 50, order, house, (id) => `House ${id}`).line;
+    for (const order of ["hold", "advance", "towns"] as const) expect(line(order)).toBe("Nothing in reach yet.");
+    expect(line("losses", "rival")).toBe("Nothing in reach yet.");
+    expect(line("losses")).toBe("Pick a House.");
+    put(51, 50, { ownerId: "rival", ownershipState: "FRONTIER" });
+    for (const order of ["hold", "advance"] as const) expect(line(order)).toBe("");
+    expect(line("losses", "rival")).toBe("");
+    // Which House it will fight is news, so that stays.
+    expect(line("towns")).toBe("No town in sight. Attacks House rival.");
+    put(51, 50, { ownerId: "rival", ownershipState: "SETTLED", town: {} as NonNullable<Tile["town"]> });
+    expect(line("towns")).toBe("");
   });
 });
