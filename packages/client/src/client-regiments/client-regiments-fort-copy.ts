@@ -40,7 +40,7 @@ export const regimentStructureRole = (kind: string): string | undefined => {
   if (!flagsFillFromRegimentsOnly()) return undefined;
   if (kind in FORT_TIER_LADDER) {
     const variant = kind as FortVariant;
-    return regimentFortCapacity(variant) ? "Holds regiments that guard the land around it. Empty, it falls easily." : "A light wall.";
+    return regimentFortCapacity(variant) ? "Holds regiments that guard the land around it, and pays for them. Empty, it falls easily." : "A light wall.";
   }
   return kind in SIEGE_TIER_LADDER ? "Breaks fort walls in range. No help against regiments." : undefined;
 };

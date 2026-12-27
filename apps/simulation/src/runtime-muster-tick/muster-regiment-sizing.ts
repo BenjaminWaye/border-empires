@@ -87,10 +87,14 @@ export const aiBattleTooStrong = (input: MusterTickInput, playerId: string, targ
   return true;
 };
 
+/** More than any flag holds, so a flag whose House can't pay its regiments waits at every target. */
+const UNPAID_COST = 1_000_000_000;
+
 /** The tick input a flag scans with: unchanged, or (regiments on) each tile costs what the battle for it takes. */
 export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): MusterTickInput => {
   if (aiBattleSizingActive(input, playerId)) return { ...input, requiredMusterForTarget: (target, attackerId) => aiBattleCost(input, target, attackerId ?? playerId) };
   if (!regimentSizingActive(input, playerId)) return input;
+  if (input.regimentsUnpaid?.(playerId)) return { ...input, requiredMusterForTarget: () => UNPAID_COST };
   const ratio = flagEffortRatio(input, musterTile, playerId);
   return {
     ...input,

@@ -8,8 +8,8 @@
 // size, so the refusal never gives away the defender's exact count.
 // Flag-fired attacks (session "system-runtime:...") are sized by the flag itself (muster-regiment-sizing.ts).
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
-import type { DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
-import { MUSTER_ATTACK_COST, regimentEffortRatio, regimentWaitFor, regimentWaitText, regimentsEnabled } from "@border-empires/shared";
+import type { DomainPlayer, DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
+import { MUSTER_ATTACK_COST, REGIMENTS_UNPAID_TEXT, regimentEffortRatio, regimentWaitFor, regimentWaitText, regimentsEnabled } from "@border-empires/shared";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
 import { parseFrontierPayload } from "../runtime-command-parsers.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -22,6 +22,8 @@ export type RegimentManualAttackDeps = RegimentSizingDeps & {
   resolveMusterSource: (playerId: string, originKey: string, required: number, preferred?: string) => { sourceKey: string; available: number } | undefined;
   rejectCommand: (command: CommandEnvelope, code: string, message: string) => void;
   enabled?: boolean;
+  /** True while the House can't pay its regiments: they don't attack (shared regiment-coin-upkeep.ts). */
+  unpaid?: (player: DomainPlayer) => boolean;
 };
 
 /**
@@ -48,6 +50,10 @@ export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, comman
   if (actionType !== "ATTACK" || !(deps.enabled ?? regimentsEnabled()) || command.sessionId.startsWith("system-runtime:")) return command;
   const player = deps.players.get(command.playerId);
   if (!player || player.id.startsWith("barbarian")) return command;
+  if (player.isAi === false && deps.unpaid?.(player)) {
+    deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", REGIMENTS_UNPAID_TEXT);
+    return undefined;
+  }
   const payload = parseFrontierPayload(command.payloadJson);
   const clicked = payload ? deps.tiles.get(simulationTileKey(payload.toX, payload.toY)) : undefined;
   const target = clicked ? superTileActionTarget(deps.tiles, clicked) : undefined;

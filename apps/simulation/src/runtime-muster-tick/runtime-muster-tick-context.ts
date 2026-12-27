@@ -33,6 +33,7 @@ export type MusterTickContextDeps = {
   isInReach: (playerId: string, x: number, y: number) => boolean;
   /** The players' fog memory, for Take towns' towns remembered in the fog. */
   fog: Pick<RuntimeFogMemoryStores, "exploredTiles" | "rememberedTiles">;
+  regimentsUnpaid?: (player: RuntimePlayer) => boolean;
 };
 
 /**
@@ -43,6 +44,10 @@ export type MusterTickContextDeps = {
  */
 export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickContext => ({
   regimentsOnly: regimentsEnabled(),
+  regimentsUnpaid: (playerId: string) => {
+    const player = deps.state.players.get(playerId);
+    return player !== undefined && deps.regimentsUnpaid?.(player) === true;
+  },
   players: deps.state.players,
   tiles: deps.state.tiles,
   activeSiegeBatteriesByOwner: deps.activeSiegeBatteriesByOwner,

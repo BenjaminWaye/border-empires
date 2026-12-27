@@ -82,6 +82,8 @@ export type MusterTickInput = {
   rememberedTownOwner?: ((playerId: string, x: number, y: number) => string | undefined) | undefined;
   // Standing regiments are on (REGIMENTS_ENABLED): human flags fill only from regiments, never the pool (muster-fill-pause.ts).
   regimentsOnly?: boolean | undefined;
+  /** Out of Coin for its regiments: the House's flags attack nothing (shared regiment-coin-upkeep.ts). */
+  regimentsUnpaid?: ((playerId: string) => boolean) | undefined;
 };
 
 export type MusterTickContext = Omit<MusterTickInput, "nowMs" | "musterTilesByOwner">;

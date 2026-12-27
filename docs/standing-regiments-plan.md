@@ -258,17 +258,27 @@ defensive regiments to a region?" Between two Houses, with regiments on
 - Not done: the AI still picks fort tiers and siege sites for the old
   multipliers.
 
-### Proposal: Coin upkeep (2026-12-27, not built)
+### Coin upkeep (built 2026-12-27)
 
 Owner: "regiments should upkeep gold, you need to get weaponry from
-off-planet", but then "you would not be able to defend much territory".
+off-planet", but then "you would not be able to defend much territory". Asked
+whether regiments standing in a fort should cost no gold: "Yes, forts pay".
 
-- A regiment costs 1 Coin a day (starting value; a Town earns about 10), except
-  while it stands in a fort with room for it. Attacking armies drain Coin,
-  border defence doesn't.
-- **Out of Coin:** regiments stop attacking but still defend.
-- **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
-  would replace section 4's "not Coin", and "regiments cost manpower only".
+- **Cost:** every trained regiment costs 1 Coin a day (`REGIMENT_COIN_PER_DAY`,
+  a starting value; a Town earns about 10): at a town or AFC, on the march or on
+  a flag. Regiments still training cost nothing.
+- **Forts pay:** regiments standing in a fort cost nothing, up to the fort's own
+  room (3, 4 or 9). One sent from a fort to a flag costs Coin from then on. A
+  flag planted on a fort's tile is still a flag, so its regiments cost Coin.
+- **Out of Coin:** with less than 1 Coin and all Coin upkeep above income, a
+  player's flags and own attacks stop. Regiments still defend, march and refill.
+- **AI Houses** pay the same Coin. Their attacks still come from the manpower
+  pool, not regiments, so running out doesn't stop them; whether they should
+  weigh the cost before training is open.
+- **Away players:** as with other Coin upkeep, income pays first while passive
+  income is paused, and the treasury only covers the rest.
+- Code: `packages/shared/src/regiments/regiment-coin-upkeep.ts` (the rule),
+  `apps/simulation/src/regiments/regiment-coin-upkeep-runtime.ts`.
 
 ## 1. Problem
 
@@ -325,6 +335,9 @@ else is spent at the moment you need it:
   use them, but AI support is wanted (§11).
 
 ## 4. What regiments cost, and why not Coin
+
+> Superseded for Coin on 2026-12-27: the owner added a Coin upkeep for offworld
+> weapons ("Coin upkeep" above). The bodies are still never paid.
 
 A first draft gave regiments a Coin upkeep, as a brake on large empires. The
 lore rules that out. `docs/lore/galactic-lore.md`, "Coin and local

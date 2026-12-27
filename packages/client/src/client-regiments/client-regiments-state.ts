@@ -9,6 +9,8 @@ export type ClientRegiments = {
   regiments: RegimentState[];
   /** The House's latest battles between regiments, newest first. */
   battles: RegimentBattleReport[];
+  /** Out of Coin for them: they defend but don't attack. */
+  unpaid?: true;
   /** Server clock minus local clock when the push arrived, to count down ETAs. */
   clockOffsetMs: number;
 };
@@ -19,11 +21,14 @@ let current: ClientRegiments | undefined;
 export const applyRegimentsMessage = (msg: Record<string, unknown>, localNowMs = Date.now()): boolean => {
   const payload = parseRegimentsPayload(msg);
   if (!payload) return false;
-  current = payload.enabled ? { regiments: payload.regiments, battles: payload.battles ?? [], clockOffsetMs: payload.serverNow - localNowMs } : undefined;
+  current = payload.enabled ? { regiments: payload.regiments, battles: payload.battles ?? [], ...(payload.unpaid ? { unpaid: true as const } : {}), clockOffsetMs: payload.serverNow - localNowMs } : undefined;
   return true;
 };
 
 export const clientRegiments = (): ClientRegiments | undefined => current;
+
+/** True while your House can't pay its regiments, so none of its flags attack. */
+export const regimentsAreUnpaid = (): boolean => current?.unpaid === true;
 
 /** Test seam. */
 export const resetClientRegiments = (): void => {
