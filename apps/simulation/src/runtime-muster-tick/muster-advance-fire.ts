@@ -124,10 +124,10 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   const order = orderTargetingFor(input, musterTile, playerId);
   // Regiments on: each tile costs whole regiments (muster-regiment-sizing.ts).
   // An AI House's flag passes over rival tiles it would most likely lose to; a human flag passes over a battle
-  // between regiments below even odds (muster-battle-odds.ts).
+  // between regiments below 50% odds, 35% on Light (muster-battle-odds.ts).
   const player = input.players.get(playerId);
   const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
-  const poorOdds = flagPoorOdds(input, playerId, manpowerCap);
+  const poorOdds = flagPoorOdds(input, musterTile, playerId, manpowerCap);
   const scan = scanAdvanceCandidates(withRegimentSizing(input, musterTile, playerId), musterTile, playerId, availableMuster, order, poorOdds);
   const { nearest, nearestAffordable, engagedResolvesAt, passedOver } = scan;
 
@@ -164,7 +164,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightLocks.length > 0, inFlightCount: inFlightLocks.length, nextActionAt: engagedResolvesAt });
     return;
   }
-  // Only battles below even odds in reach: wait, rather than walk off toward other enemies or call the order done.
+  // Only battles below the odds it needs in reach: wait, rather than walk off toward other enemies or call the order done.
   if (!best && !waiting && passedOver && isHumanFlagOwner(input, playerId)) {
     waitForBetterOdds(input, musterTile, originKey, playerId, { x: passedOver.enemy.x, y: passedOver.enemy.y }, inFlightLocks.length);
     return;

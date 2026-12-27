@@ -46,6 +46,15 @@ const BAND_UNITS: Readonly<Record<RegimentDefence, { min: number; max: number | 
  */
 export const FLAG_MIN_BATTLE_ODDS = 0.5;
 
+/**
+ * A Light flag's own, lower floor (owner 2026-12-27: "Let Light attack"): one regiment wins 42% on plain garrisoned
+ * land and goes ahead. A town, land with a regiment near it, or a regiment worn below about 93 is under it.
+ */
+export const FLAG_MIN_BATTLE_ODDS_LIGHT = 0.35;
+
+/** The odds a flag on standing orders needs before it starts a battle, from its effort's ratio. */
+export const flagMinBattleOdds = (ratio: number): number => (ratio <= REGIMENT_EFFORT_RATIOS[0] ? FLAG_MIN_BATTLE_ODDS_LIGHT : FLAG_MIN_BATTLE_ODDS);
+
 /** What a flag waiting on a tile reports (MusterState.regimentWait). */
 export type RegimentWait = {
   x: number;

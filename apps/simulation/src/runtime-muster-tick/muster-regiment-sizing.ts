@@ -53,7 +53,7 @@ export const commitFromFlag = (need: RegimentTileNeed, flagRegiments: readonly F
  * The flag's effort as a ratio. An ADVANCE flag saves it against the generic MUSTER_ATTACK_COST floor; a MARCH
  * saves it against its target's own cost (a fort's is higher), so it is measured against that instead.
  */
-const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): number => {
+export const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): number => {
   const muster = musterTile.muster;
   const commit = muster?.commitManpower;
   const target = muster?.mode === "MARCH" && muster.targetX !== undefined && muster.targetY !== undefined ? input.tiles.get(simulationTileKey(muster.targetX, muster.targetY)) : undefined;

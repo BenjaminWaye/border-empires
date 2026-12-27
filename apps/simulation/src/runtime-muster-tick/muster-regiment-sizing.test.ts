@@ -59,18 +59,21 @@ const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
 
 describe("regiment-sized flag attacks", () => {
   // Owner 2026-12-27, "Battles everywhere": open land's garrison is one defending unit, like a town's.
-  it("sends its effort at open land too: 2 regiments on Normal; on Light, 1 is below even odds and waits", () => {
+  it("sends its effort at open land too: 2 regiments on Normal, 1 on Light", () => {
     const runtime = world(800);
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([200]);
     const light = world(800, { flagExtra: { commitManpower: 30 } });
     light.tickMuster(1_000);
-    expect(lockCosts(light)).toEqual([]);
-    expect(musterAt(light)).toMatchObject({ oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
-    // The same Light flag goes once its House attacks well enough to pass even odds.
-    const strong = world(800, { attackMod: 1.5, flagExtra: { commitManpower: 30 } });
-    strong.tickMuster(1_000);
-    expect(lockCosts(strong)).toEqual([100]);
+    // Owner 2026-12-27, "Let Light attack": 42% on a plain garrison is enough for Light.
+    expect(lockCosts(light)).toEqual([100]);
+  });
+
+  it("waits on Light with a worn regiment, whose odds on a plain garrison are poor", () => {
+    const runtime = world(80, { flagExtra: { commitManpower: 30, regiments: [worn("a", 80)] } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([]);
+    expect(musterAt(runtime)).toMatchObject({ oddsTooLow: { x: 11 + BASE, y: 10 + BASE } });
   });
 
   it("sends 2 regiments per defending unit at guarded land on Normal effort, the militia counting as one", () => {

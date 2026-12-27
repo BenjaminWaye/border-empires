@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { regimentDefenceBand, regimentEffortRatio, regimentNeedText, regimentWaitFor, regimentWaitText, regimentsForFloor } from "./regiment-flag-sizing.js";
+import { regimentDefenceBand, flagMinBattleOdds, regimentEffortRatio, regimentNeedText, regimentWaitFor, regimentWaitText, regimentsForFloor } from "./regiment-flag-sizing.js";
 
 describe("regiment flag sizing", () => {
   it("reads Normal, Extra and Double effort as 2:1, 3:1 and 4:1", () => {
@@ -28,5 +28,12 @@ describe("regiment flag sizing", () => {
     expect(regimentNeedText({ x: 0, y: 0, regiments: 20, defence: "HEAVY" })).toBe("20+");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 3)).toBe("Needs 4–8 regiments for (5, 6), lightly defended. 3 here — call more or lower the effort.");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 1 }, 0)).toBe("Needs 1 regiment for (5, 6). 0 here — call more.");
+  });
+});
+
+describe("flagMinBattleOdds", () => {
+  it("lets a Light flag start a battle at 42% odds, and holds every other effort to 50%", () => {
+    expect(flagMinBattleOdds(1)).toBeLessThan(0.42);
+    expect([2, 3, 4].map(flagMinBattleOdds)).toEqual([0.5, 0.5, 0.5]);
   });
 });
