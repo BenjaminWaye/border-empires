@@ -60,6 +60,9 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The guide card shrinks when it would cover the spot it points at.",
       "Build Farm Plots shows its manpower and counts plots already on the way.",
       "A refused or cancelled order gives back all its manpower, also when you hold more than your cap.",
+      "A House you meet for the first time sends its envoy again.",
+      "An attack its flag can't pay for because the flag is under attack now says so.",
+      "The round button says Attacked, not Defend, when a tile is under attack.",
       "The build slider and the automatic garrison question fit a phone screen."
     ]
   }

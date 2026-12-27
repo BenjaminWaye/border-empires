@@ -74,7 +74,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 	for joint: String in [" is ", " are ", " can "]:
 		subject = subject.get_slice(joint, 0)
 	match String(row["kind"]):
-		"attack": return {"icon": "attack", "word": "Defend", "sub": place}
+		"attack": return {"icon": "attack", "word": "Attacked", "sub": place}
 		"flag": return {"icon": "flag", "word": "Flag", "sub": place}
 		"food": return {"icon": "food", "word": "Food", "sub": row["sub"]}
 		"build": return {"icon": "build", "word": "Build", "sub": title.trim_prefix("Build ")}
