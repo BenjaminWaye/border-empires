@@ -1,3 +1,4 @@
+import { lowerFirst } from "./dom.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { AWARDS } from "../rules/score.js";
 import type { Game, GameEvent } from "../rules/types.js";
@@ -5,7 +6,6 @@ import type { Game, GameEvent } from "../rules/types.js";
 export type Headline = { readonly text: string; readonly hex: number | undefined; readonly weight: number };
 const SHOWN = 2;
 
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]): Headline | undefined => {
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "A rival");

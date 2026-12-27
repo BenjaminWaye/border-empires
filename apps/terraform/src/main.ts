@@ -160,6 +160,7 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
+  const held = house ? scoreOf(game, house).awards - (was?.awards ?? 0) : 0;
   message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
@@ -172,7 +173,8 @@ const order = (action: Action): void => {
     if (action.type !== "wall" && action.type !== "grow" && action.type !== "reef") bornAt.set(hex, touchdown);
     later(touchdown, () => sound.play("land"));
     if (bonus) sound.play("coins");
-    if (gained > 0) stage.float(hex, `+${gained} ${gained === 1 ? "point" : "points"}`, "#ffffff", touchdown);
+    const sure = gained - Math.max(0, held);
+    if (gained > 0) stage.float(hex, held > 0 ? `+${sure} and ★${held}` : `+${gained} ${gained === 1 ? "point" : "points"}`, "#ffffff", touchdown);
     if (bonus) stage.float(hex, bonus.kind === "project" ? "+1 project" : `+${bonus.amount} ${bonus.kind}`, "#fff2c4", performance.now());
     if (coast) stage.float(hex, `+${coast} coins`, "#bfeeff", performance.now() + 500);
     stage.pulse(hex, traitOf(house.traitId).color, touchdown);

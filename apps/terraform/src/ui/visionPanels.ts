@@ -8,10 +8,9 @@ import { leaderOf, neighbourSays, portrait } from "./faces.js";
 import { neighbours } from "../rules/hex.js";
 import { neighbourOf } from "../rules/reach.js";
 import { byTheSea } from "../rules/tally.js";
-import { count, h, icon, sheet, twice, type IconName } from "./dom.js";
+import { count, h, lowerFirst, icon, sheet, twice, type IconName } from "./dom.js";
 
 const LOOKS: Readonly<Record<string, IconName>> = { "living-shores": "plants", "coral-gardens": "star", "company-towns": "works", "harbour-cities": "home", "old-growth": "plants", "deep-woods": "plants", "great-works": "heat", "open-archive": "gear" };
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 const BUILDS: Readonly<Record<string, { readonly kind: "forest" | "city" | "building" | "reef"; readonly one: string; readonly many: string }>> = {
   "living-shores": { kind: "forest", one: "place in reach for one", many: "places in reach for one" }, "deep-woods": { kind: "forest", one: "place in reach for one", many: "places in reach for one" },
@@ -122,7 +121,7 @@ export const legacyChip = (game: Game, open: () => void): HTMLElement | undefine
   const me = game.houses[0];
   if (!me || game.day < 4) return undefined;
   const [best] = legaciesOf(game).filter(({ id }) => !me.pledged || id === me.legacy).map((legacy) => ({ legacy, mine: legacyFull(game, me, legacy), rival: Math.max(...game.houses.slice(1).map((house) => legacyFull(game, house, legacy))) })).sort((a, b) => legacyHope(game, me, b.legacy) - legacyHope(game, me, a.legacy));
-  return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `${me.pledged ? "Pledged" : "Legacy"}: ${best.legacy.name.replace("The ", "")} ${best.mine}, best rival ${best.rival}`);
+  return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `${me.pledged ? "Pledged" : "End bonus, legacy"}: ${best.legacy.name.replace("The ", "")} ${best.mine}, best rival ${best.rival}`);
 };
 
 /** Where the player stands for each legacy, so building towards one can start on day 1. */

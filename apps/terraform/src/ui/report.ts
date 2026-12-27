@@ -8,7 +8,7 @@ import { poursUntilFlood } from "../rules/engine.js";
 import { coachFor } from "./coach.js";
 import { raceBars } from "./race.js";
 import { breakthroughOf } from "../rules/visions.js";
-import { count, h, unfold } from "./dom.js";
+import { count, h, lowerFirst, unfold } from "./dom.js";
 import { leaderOf, portrait, tauntOf, type Taunt } from "./faces.js";
 
 export type Line = { readonly text: string; readonly tone?: "good" | "bad"; /** Who has something to say about it. */ readonly quote?: Quote };
@@ -17,7 +17,6 @@ type Quote = { readonly house: number; readonly kind: Taunt };
 export const ordinal = (n: number): string => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 const nameOf = (game: Game, id: number): string => (id === 0 ? "You" : game.houses[id]?.name ?? "Nobody");
 const pieceName = (piece: { kind: string; project?: string } | undefined): string => (!piece ? "claim" : piece.project ? projectOf(piece.project).name.toLowerCase() : piece.kind);
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 const PARTS: readonly { readonly key: Exclude<keyof Score, "total">; readonly name: string }[] = [
   { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "breakthroughs", name: "breakthroughs" }, { key: "places", name: "places" }, { key: "awards", name: "awards" }, { key: "legacy", name: "legacy" }
@@ -45,6 +44,11 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   const mine = gainOf(game, 0, game.phase === "over");
   const me = game.houses[0];
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
+  const fell = (game.yesterday[0]?.awards ?? 0) - (game.dawn[0]?.awards ?? 0);
+  if (game.phase !== "over" && fell >= 3) {
+    const lost = events.flatMap((event) => (event.type === "award" && event.house === 0 && event.to < event.from ? awardsOf(game).filter(({ id }) => id === event.award).map(({ text }) => lowerFirst(text)) : []));
+    lines.push({ text: `Awards you hold are worth ${fell} less than yesterday${lost.length ? `: rivals caught up on ${[...new Set(lost)].join(" and ")}` : ""}. Take them back before the end.`, tone: "bad" });
+  }
   const again = game.phase === "over" ? "" : " You can grow it again.";
   for (const event of events) {
     if (event.type === "charge" && event.house === 0) lines.push({ text: `Daily goal met: ${CHARGES.find((charge) => charge.id === event.charge)?.text.toLowerCase()}.`, tone: "good" });
@@ -161,7 +165,7 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
   const gain = (game.dawn[0]?.awards ?? 0) - (game.yesterday[0]?.awards ?? 0);
   if (!me || gain <= 0) return [];
   const alone = awardsOf(game).some((award) => awardPoints(game, me, award) === RULES.awardPoints[0]);
-  const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) >= RULES.awardTie).map((award) => lowerFirst(award.text));
+  const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) >= (alone ? RULES.awardPoints[0] : RULES.awardTie)).map((award) => lowerFirst(award.text));
   return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? (alone ? "You are winning an award" : "You are level for an award") : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Paid at the end if you still lead.` : "Take the lead for more points."))];
 };
 

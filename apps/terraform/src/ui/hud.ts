@@ -3,7 +3,7 @@ import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, firmOf, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
-import { h, icon } from "./dom.js";
+import { h, lowerFirst, icon } from "./dom.js";
 import { forecast } from "../rules/threat.js";
 import { chosenLegacy, legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
@@ -17,7 +17,6 @@ const METERS: readonly { readonly meter: Meter; readonly name: string; readonly 
   { meter: "oceans", name: "Oceans", color: "var(--ice)" }
 ];
 
-const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Your planet steps ordered today. They score tonight whatever rivals do, so they are counted already. */
 export const stepsOrdered = (game: Game): number =>

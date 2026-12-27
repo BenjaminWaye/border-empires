@@ -39,6 +39,9 @@ export const takeBreakthrough = (game: Game, house: House, id: string): void => 
   if (out !== undefined) game.deck.unshift(out);
 };
 
+/** Whether a House whose breakthrough pays for buildings still has none to choose from, so the next card dealt should be one. */
+export const wantsBuilding = (house: House): boolean => house.breakthroughs.includes("company-towns") && ![...house.hand, ...house.offer].some((id) => projectOf(id).kind === "building");
+
 export type Legacy = { readonly id: string; readonly name: string; readonly text: string; readonly count: (game: Game, house: House) => number; readonly each: number; readonly every: number };
 export const LEGACIES: readonly Legacy[] = [
   { id: "reserve", name: "The great reserve", text: "2 points for each wild forest", each: 2, every: 1, count: wildWoods },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tauntOf } from "../ui/faces.js";
+import { playRivals } from "./ai.js";
 import { projectOf, RULES, TRAITS } from "./content.js";
 import { act, check, costIn, endDay, landRivals, reachOf } from "./engine.js";
 import { neighbours } from "./hex.js";
@@ -86,5 +87,19 @@ describe("colonies", () => {
     const level = costIn(game, me, { type: "sabotage", target: 1 }).coins ?? 0;
     game.dawn[1] = { ...theirs, total: mine.total + RULES.chase.behind };
     expect(costIn(game, me, { type: "sabotage", target: 1 }).coins).toBe(level - RULES.chase.coins);
+  });
+});
+
+describe("gentle rivals", () => {
+  it("never flood anything the player holds, an empty claim included, as the start screen promises", () => {
+    for (const seed of [2, 5, 9]) {
+      const game = newGame(seed, "verdant", { short: true, gentle: true });
+      landRivals(game);
+      while (!game.lastDay) {
+        for (const basin of game.basins) for (const hex of basin.hexes.slice(basin.filled, basin.filled + 3)) if (check(game, 0, { type: "claim", hex }).ok) act(game, 0, { type: "claim", hex });
+        const events = [...playRivals(game), ...endDay(game)];
+        expect(events.filter((event) => event.type === "flooded" && event.owner === 0 && event.by > 0)).toEqual([]);
+      }
+    }
   });
 });

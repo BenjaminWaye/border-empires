@@ -79,3 +79,5 @@ export const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElem
   };
   return button;
 };
+
+export const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);

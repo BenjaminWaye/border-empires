@@ -1,9 +1,9 @@
 // The words and icons that float over the map.
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { RULES, traitOf } from "../rules/content.js";
+import { projectOf, RULES, traitOf } from "../rules/content.js";
 import { check, nightsLeft, reachOf, roomAt } from "../rules/engine.js";
 import { placesIf } from "../rules/places.js";
-import { gainIf, growthPoints } from "../rules/score.js";
+import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
 import type { Game, Hex } from "../rules/types.js";
 import type { Marker } from "../view/markers.js";
 
@@ -42,7 +42,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
     return list;
   }
   const builder = game.houses[0];
-  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints; if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
+  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }); });
   if (day && !placing) list.push(...ghosts(game));
   if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });

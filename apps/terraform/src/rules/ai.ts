@@ -112,14 +112,14 @@ const cityValue = (mind: Mind, hex: number, reach: ReadonlySet<number>): number 
   return mind.taste.city * (point * RULES.cityPoints + point * green * Math.min(1, 0.4 + mind.daysLeft / 8) + (mind.daysLeft - 1) * RULES.cityPays * 0.8 * mind.coin + opened * Math.min(1.4, mind.daysLeft * 0.25)) + groundValue(mind, hex) + coastBonus(game, house, hex);
 };
 
-/** Gentle rivals never pour where it would drown something the player built. */
+/** Gentle rivals never pour where it would drown something the player holds. */
 const SPARED = -1000;
 const pourValue = (mind: Mind, basinIndex: number, pours = 1): number => {
   const { game, house } = mind;
   const basin = game.basins[basinIndex];
   if (!basin) return 0;
   const queued = game.pending.pours.filter((pour) => pour.basin === basinIndex).length * RULES.hexesPerPour;
-  if (game.kind.gentle && basin.hexes.slice(basin.filled + queued, basin.filled + queued + RULES.hexesPerPour * pours).some((hex) => game.hexes[hex]?.owner === 0 && game.hexes[hex]?.piece)) return SPARED;
+  if (game.kind.gentle && basin.hexes.slice(basin.filled + queued, basin.filled + queued + RULES.hexesPerPour * pours).some((hex) => game.hexes[hex]?.owner === 0)) return SPARED;
   let value = ratingValue(mind);
   for (const hex of basin.hexes.slice(basin.filled + queued, basin.filled + queued + RULES.hexesPerPour)) {
     const at = game.hexes[hex];

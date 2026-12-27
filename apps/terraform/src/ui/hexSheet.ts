@@ -8,7 +8,7 @@ import { breakthroughGain } from "../rules/aiVisions.js";
 import { firmOf, gainIf, growthPoints, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
-import { costChips, count, h, sheet } from "./dom.js";
+import { costChips, count, h, lowerFirst, sheet } from "./dom.js";
 import { portrait } from "./faces.js";
 
 const BONUS_NAMES = { plants: "plants", heat: "heat", coins: "coins", project: "project card" } as const;
@@ -30,7 +30,7 @@ const factsOf = (game: Game, index: number): string[] => {
   const facts: string[] = [];
   const pours = poursUntilFlood(game, index);
   if (hex.walled) facts.push("A levee keeps the sea out.");
-  if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 && hex.piece ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
+  if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.owner >= 0 && !hex.piece) { const nights = nightsLeft(game, index); facts.push(nights <= 1 ? `${hex.owner === 0 ? "Your claim" : "This claim"} ends tonight unless something is built here.` : `The claim ends in ${nights} nights unless something is built here.`); }
   if (hex.terrain === "ice") facts.push(`Melts into new land once warmth reaches ${Math.round(meltShare(game, index) * 100)}%.`);
   if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${hex.bonus.kind === "project" ? "a" : hex.bonus.amount} ${BONUS_NAMES[hex.bonus.kind]}.`);
@@ -121,7 +121,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const worth = (kind: "forest" | "city"): string => {
     const { total, awards, breakthroughs } = gainIf(game, 0, index, kind);
     const made = placesIf(game, house, index, { owner: 0, piece: { kind } });
-    const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name }) => name).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
+    const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name, text }) => `${name} (${lowerFirst(text)})`).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
     return `${count(total, "point")}${extra ? `, ${extra}` : ""}.`;
   };
   const rows = far ? [row("Send a colony", `Your lander flies a city out here, beyond your reach, for ${RULES.colony.coins} coins more. ${worth("city")} You can then build up to 2 hexes from it.${coastNote}`, sealedFor({ type: "city", hex: index }))] : [

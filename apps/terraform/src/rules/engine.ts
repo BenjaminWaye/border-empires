@@ -7,7 +7,7 @@ import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
 import { firmOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
-import { breakthroughProblem, legacyProblem, takeBreakthrough, takeLegacy } from "./visions.js";
+import { breakthroughProblem, legacyProblem, takeBreakthrough, takeLegacy, wantsBuilding } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
 
 export { contenders, perk, reachOf, rivalsReaching, share } from "./reach.js";
@@ -171,7 +171,8 @@ const drawProject = (game: Game, house: House): string | undefined => {
   const wanted = (id: string): boolean => !house.hand.includes(id) && !house.offer.includes(id) && stillUseful(game, house, projectOf(id));
   // The deck is never allowed to run dry: when nothing in it fits, every project is shuffled back in.
   if (!game.deck.some(wanted)) game.deck.push(...shuffle(game, PROJECTS.map((project) => project.id)));
-  const at = game.deck.findIndex(wanted);
+  const building = wantsBuilding(house) ? game.deck.findIndex((id) => projectOf(id).kind === "building" && wanted(id)) : -1;
+  const at = building >= 0 ? building : game.deck.findIndex(wanted);
   return at < 0 ? undefined : game.deck.splice(at, 1)[0];
 };
 
