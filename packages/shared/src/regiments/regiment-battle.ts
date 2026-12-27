@@ -4,7 +4,7 @@
 // regiment within REGIMENT_GARRISON_RADIUS_TILES keeps today's single roll.
 //
 // Each round both sides lose a share of the other side's fighting strength, times a luck roll
-// per side for the whole battle (0.5-1.5) times a smaller one each round (0.75-1.25), with the usual
+// per side for the whole battle (0.3-1.7) times a smaller one each round (0.75-1.25), with the usual
 // combat modifiers folded into one edge (the attacker's effective power over the defender's: forts, hills, river,
 // Garrisoned, Town, tech). Morale falls with losses, measured against the side's whole starting strength, so
 // reserves give a side staying power. The first side at 0 morale (or 0 strength) breaks; after
@@ -12,15 +12,13 @@
 // can't simply win: the defender fields its militia and REGIMENT_BATTLE_BASE_FRONTAGE units (one more behind a
 // fort), the attacker one regiment's worth more than that, and its regiments behind add a quarter of theirs.
 //
-// Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-27, 2,000 samples), 1:1 / 2:1 / 3:1 / 4:1:
-// militia alone, plain land 83 / 100 / 100 / 100% and a town 66 / 100 / 100 / 100%; a town with one regiment
-// 1 / 73 / 85 / 93%, with two 0 / 33 / 55 / 68%, with three 0 / 7 / 33 / 53%; a Palisade town with one
-// 0 / 28 / 53 / 65%. Any fort with no regiment in it falls; one with a regiment wants siege engines (plan, Tuning).
+// Win rates by army size are tabled in the plan (Tuning); regiment-battle.test.ts guards their shape.
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
 export const REGIMENT_BATTLE_MORALE_PER_LOSS = 1;
-export const REGIMENT_BATTLE_MAX_ROUNDS = 10;
+/** Long enough for a side to break: at 10 (until 2026-12-27) a big garrison only had to outlast the attacker's patience. */
+export const REGIMENT_BATTLE_MAX_ROUNDS = 30;
 export const REGIMENT_BATTLE_BASE_FRONTAGE = 2;
 /**
  * What the attacker's regiments behind the front add, against 1 at the front. At 0 (until 2026-12-27) Extra and Double
@@ -42,10 +40,11 @@ export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
  */
 export const REGIMENT_BATTLE_EDGE_KNEE = 0.5;
 /**
- * Width of each side's battle-long luck roll, centred on 1: 0.5-1.5. It was 0.1-1.9 (fitted to today's single
- * roll), which let one roll swamp the preparation; halved after the 2026-12-26 playtest ("narrow the battle luck").
+ * Width of each side's battle-long luck roll, centred on 1: 0.3-1.7. It was 0.1-1.9 (fitted to today's single
+ * roll), which let one roll swamp the preparation, then 0.5-1.5 after the 2026-12-26 playtest ("narrow the battle
+ * luck"); with battles fought to the end that jumped from no chance at 1:1 to certain at 2:1 (owner 2026-12-27).
  */
-export const REGIMENT_BATTLE_LUCK_WIDTH = 1.0;
+export const REGIMENT_BATTLE_LUCK_WIDTH = 1.4;
 export const REGIMENT_BATTLE_REPORTS_KEPT = 5;
 export const MILITIA_UNIT_ID = "militia";
 
@@ -70,7 +69,7 @@ export type RegimentBattleOutcome = {
   attackerLoss: number;
   /** Strength each defending unit lost, by id. */
   defenderLosses: Record<string, number>;
-  /** Each side's battle-long luck roll (0.5-1.5), for the report's "why". */
+  /** Each side's battle-long luck roll (0.3-1.7), for the report's "why". */
   attackerLuck: number;
   defenderLuck: number;
 };
@@ -107,7 +106,14 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
     const attacking = Math.min(attacker, attackerFront) + REGIMENT_BATTLE_RESERVE_SHARE * Math.max(0, attacker - attackerFront);
     const toDefender = Math.min(defending, REGIMENT_BATTLE_ROUND_LOSS * attacking * k * attackerLuck * (0.75 + random() / 2));
     const toAttacker = Math.min(attacker, (REGIMENT_BATTLE_ROUND_LOSS * defending / k) * defenderLuck * (0.75 + random() / 2));
-    for (const unit of front) unit.left = Math.max(0, unit.left - toDefender * (unit.left / defending));
+    // The front unit takes the losses and the next steps up when it falls. Shared across the front, units shrank
+    // without ever falling and kept the fresh regiments behind them out of the fight.
+    let unabsorbed = toDefender;
+    for (const unit of front) {
+      const hit = Math.min(unit.left, unabsorbed);
+      unit.left -= hit;
+      unabsorbed -= hit;
+    }
     attacker -= toAttacker;
     attackerMorale -= (toAttacker / attackerStart) * REGIMENT_BATTLE_MORALE_PER_LOSS;
     defenderMorale -= (toDefender / defenderStart) * REGIMENT_BATTLE_MORALE_PER_LOSS;

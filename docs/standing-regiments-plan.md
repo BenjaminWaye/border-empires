@@ -82,10 +82,11 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
   hills, river, Garrisoned, Town, tech; below 0.5 each further drop counts as
   its square root, `REGIMENT_BATTLE_EDGE_KNEE`), a luck roll per side for the whole
-  battle (0.5–1.5; it was 0.1–1.9 until the 2026-12-26 playtest, when one
-  roll could swamp the preparation) and a small roll each round (0.75–1.25).
+  battle (0.3–1.7; 0.1–1.9 until the 2026-12-26 playtest, when one roll could
+  swamp the preparation, then 0.5–1.5 for a day) and a small roll each round (0.75–1.25).
 - **Morale** falls with losses as a share of the side's whole starting
-  strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
+  strength. The first side at 0 breaks; after 30 rounds the attacker gives
+  up (10 until 2026-12-27, which let a big garrison outlast any attack).
 - **Frontage.** The defender fields 2 units (the militia counts as one; 3 behind
   a fort), the attacker 100 strength more than that. The attacker's regiments
   behind the front add a quarter of their strength
@@ -100,42 +101,36 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   modifiers that moved it most, each side's luck roll, and whether morale broke
   or the attacker gave up (`RegimentBattleWhy`). The last 5 battles ride on the
   REGIMENTS push, memory only.
-- **Tuning** (2026-12-27, luck 0.5–1.5, 2,000 samples, at the sizes a flag
-  sends: ratio × defending units × 100). Extra and Double used to win no more
-  than Normal, because the front was full at 2:1; the reserves' quarter
-  strength fixes that ("same as normal doesn't sound good", owner).
+- **Losses** hit the front unit first (the militia, then the nearest regiment);
+  the next steps up when it falls.
+- **Tuning** (2026-12-27, luck 0.3–1.7, 2,000 samples, at the sizes a flag
+  sends: ratio × defending units × 100). The owner's asks: Extra and Double
+  must beat Normal, twice the army must have a chance at any fort, and an equal
+  army with a Dread Tower too, without making the fort pointless.
 
   | Defence | 1:1 | 2:1 | 3:1 | 4:1 |
   | --- | --- | --- | --- | --- |
-  | Militia, plain land | 83% | 100% | 100% | 100% |
-  | Militia, town | 66% | 100% | 100% | 100% |
-  | Town, 1 regiment | 1% | 73% | 85% | 93% |
-  | Town, 2 regiments | 0% | 33% | 55% | 68% |
-  | Town, 3 regiments | 0% | 7% | 33% | 53% |
-  | Palisade town, 1 regiment | 0% | 28% | 53% | 65% |
+  | Militia, plain land | 95% | 100% | 100% | 100% |
+  | Militia, town | 84% | 100% | 100% | 100% |
+  | Town, 1 regiment | 26% | 90% | 99% | 100% |
+  | Town, 2 regiments | 23% | 80% | 94% | 98% |
+  | Town, 3 regiments | 23% | 75% | 90% | 95% |
+  | Palisade town, 1 regiment | 7% | 63% | 89% | 96% |
+  | Full Fort (3) | 0% | 23% | 53% | 73% |
+  | Full Fort, Dread Tower | 16% | 72% | 90% | 97% |
+  | Full Titanium Bastion (4) | 0% | 20% | 49% | 69% |
+  | Full Titanium Bastion, Dread Tower | 16% | 69% | 87% | 94% |
+  | Full Thunder Bastion (9) | 0% | 13% | 42% | 61% |
+  | Full Thunder Bastion, Dread Tower | 16% | 60% | 79% | 88% |
 
-  **Forts** (owner 2026-12-27, on bastions no army could take: "0% doesn't
-  sound good?"). A fort's strength used to count twice, in its multiplier and
-  in a militia of up to 576. Now the militia is 40 everywhere (36
-  until the owner asked for a rounder number) and an edge below 0.5 eases off. A flag still sends at least the fort's attack cost (Fort 3,
-  Titanium Bastion 5, Thunder Bastion 10 regiments). At a town, 1:1 to 4:1:
-
-  | Fort on the town | Empty | 1 regiment | 1 regiment, siege ×1.6 | 1 regiment, siege ×2.0 |
-  | --- | --- | --- | --- | --- |
-  | Fort | 95–100% | 0–42% | 0–72% | 10–85% |
-  | Titanium Bastion | 100% | 0–5% | 9–42% | 28–57% |
-  | Thunder Bastion | 100% | 0% | 15% | 34% |
-
-  A full fort holds the first assault but wears down, since its regiments keep
-  their losses. With ×2.0 siege at 4:1, before any refill: a Fort with 3 falls
-  in about 2 assaults, a Titanium Bastion with 4 in 3, and a Thunder Bastion
-  with 9 in 6, costing the attacker about 25 regiments.
+  Forts here stand on open land. An empty fort falls to any attack that covers
+  its attack cost (3, 5 or 10 regiments).
 - **Poor odds** (owner 2026-12-27: "No, keep attacking"). A House's flag on
   standing orders attacks whatever its odds; it never waits for better ones.
   AI flags still skip rival land below 20% (`AI_MIN_FLAG_ATTACK_ODDS`).
-- **Length** (2026-12-27, owner: "I want individual battles to go fast"). Ten
-  rounds stay. They are worked out at launch, so a battle takes the usual 15
-  second lock however many it needs; more rounds would only favour the attacker.
+- **Length** (2026-12-27, owner: "I want individual battles to go fast"). Up to
+  30 rounds, all worked out at launch, so a battle takes the usual 15 second
+  lock however many it needs.
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
@@ -196,50 +191,36 @@ If a later version keeps regiments whole at the flag or lets them fight at
 home, a weakened regiment does not regenerate: it is refilled from the pool at
 its town for the missing manpower and a share of the training time.
 
-### Proposal: forts as bases, and Coin upkeep (2026-12-27, not built)
+### Forts as bases (built 2026-12-27)
 
 Owner: "what if forts don't give much defence but instead is a way to provide
-defensive regiments to a region?", and "regiments should upkeep gold, you need
-to get weaponry from off-planet", but then "you would not be able to defend
-much territory".
+defensive regiments to a region?" Between two Houses, with regiments on
+(`regiments/regiment-walls.ts`, `FrontierCombatModifiers.regimentWalls`):
 
-- **Forts:** every tier gives the same wall (×2) and differs in the
-  regiments it holds (3, 4 or 9), which guard the land within 3 tiles.
-- **Upkeep:** a regiment costs 1 Coin a day (starting value; a Town earns about
-  10), except while it stands in a fort with room for it. Attacking armies
-  drain Coin, border defence doesn't, so upkeep doesn't shrink what a House can
-  hold.
+- **One wall.** Every fort tier has a ×2 wall and differs in the regiments it
+  holds (3, 4 or 9). A Palisade keeps ×1.35 and holds none. A third of the wall
+  covers garrisoned land around it, at today's perimeter range.
+- **Siege engines break walls, not regiments** (owner: "100% with Dread tower
+  seems like it would be pointless to even have the fort"). A Siege Battery
+  leaves a fort ×1.6, a Siege Tower ×1.4, a Dread Tower ×1.2. They add nothing
+  against land or towns without a wall.
+- Fort techs still strengthen the wall. A flag still sends at least the fort's
+  attack cost in regiments.
+- Attacks by or on Insurgents, and worlds without regiments, keep the old tiers.
+- Not done: the AI still picks fort tiers and siege sites for the old
+  multipliers.
+
+### Proposal: Coin upkeep (2026-12-27, not built)
+
+Owner: "regiments should upkeep gold, you need to get weaponry from
+off-planet", but then "you would not be able to defend much territory".
+
+- A regiment costs 1 Coin a day (starting value; a Town earns about 10), except
+  while it stands in a fort with room for it. Attacking armies drain Coin,
+  border defence doesn't.
 - **Out of Coin:** regiments stop attacking but still defend.
 - **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
-  replaces section 4's "not Coin", and "regiments cost manpower only".
-- **Siege engines break walls, not regiments** (added after the owner: "100%
-  with Dread tower seems like it would be pointless to even have the fort"). A
-  Dread Tower takes most of a fort's wall (×2 to ×1.2), smaller engines take
-  less, and none adds anything else to the attack.
-- **Battles run until a side breaks**, 30 rounds at most instead of 10 (owner:
-  "I don't like the 0% for fort even with double the army"). The attacker
-  giving up after 10 caused most zeros. A battle still takes 15 seconds.
-- **Luck** 0.3–1.7 per side instead of 0.5–1.5 (owner: "Equal army has 0%
-  with Dread Tower??"). Narrower luck makes the odds jump from 0% to nearly
-  100% between 1:1 and 2:1. The owner narrowed it from 0.1–1.9 on 2026-12-26,
-  so this takes back about half of that.
-- **Odds** in the open beside a fort, 1:1 to 4:1 (a prototype of these rules,
-  3,000 samples, not the game's code):
-
-  | Regiments | No siege | Dread Tower |
-  | --- | --- | --- |
-  | 3 | 0/21/54/73% | 15/71/90/96% |
-  | 4 | 0/19/50/70% | 15/69/87/94% |
-  | 9 | 0/11/42/61% | 14/60/77/87% |
-
-  At 2:1 against 3 regiments the attacker loses about 710 strength and the
-  defence 180 without siege, 440 and 310 with a Dread Tower.
-- **Side effect:** a town with no fort falls more easily: with 1 regiment 93%
-  at 2:1 (73% today), with 3 regiments 80% (7% today). Losing battles also cost
-  the attacker more, up to its whole force.
-- **Risks:** a fort nobody filled is weak, which works against "survives being
-  away" (GDD); fort perimeters, fort techs and the AI's fort choices need
-  rework; the flag-off game must keep today's forts.
+  would replace section 4's "not Coin", and "regiments cost manpower only".
 
 ## 1. Problem
 

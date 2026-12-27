@@ -8,6 +8,8 @@ export interface AfcCombatFacts {
    * raises it from the tile's floor). Absent when no town or AFC of theirs is in range: today's single roll.
    */
   targetRegimentDefenders?: number[];
+  /** Standing regiments are on, so forts and siege engines follow shared regiment-walls.ts. */
+  regimentsOn?: true;
   factoryEquivalents: { titanium: number; umbrite: number };
 }
 
@@ -22,6 +24,6 @@ export function parseAfcCombatFacts(json: string | undefined): AfcCombatFacts | 
     if (!value || typeof value !== "object" || !("factoryEquivalents" in value)) return undefined;
     const factories = value.factoryEquivalents;
     if (!factories || typeof factories !== "object" || !("titanium" in factories) || !("umbrite" in factories) || typeof factories.titanium !== "number" || typeof factories.umbrite !== "number") return undefined;
-    return { ...("targetFortWardReady" in value && typeof value.targetFortWardReady === "boolean" ? { targetFortWardReady: value.targetFortWardReady } : {}), ...("targetTownBesieged" in value && typeof value.targetTownBesieged === "boolean" ? { targetTownBesieged: value.targetTownBesieged } : {}), ...regimentDefendersFrom(value), factoryEquivalents: { titanium: factories.titanium, umbrite: factories.umbrite } };
+    return { ...("targetFortWardReady" in value && typeof value.targetFortWardReady === "boolean" ? { targetFortWardReady: value.targetFortWardReady } : {}), ...("targetTownBesieged" in value && typeof value.targetTownBesieged === "boolean" ? { targetTownBesieged: value.targetTownBesieged } : {}), ...regimentDefendersFrom(value), ...("regimentsOn" in value && value.regimentsOn === true ? { regimentsOn: true as const } : {}), factoryEquivalents: { titanium: factories.titanium, umbrite: factories.umbrite } };
   } catch { return undefined; }
 }

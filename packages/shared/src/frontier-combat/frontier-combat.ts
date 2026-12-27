@@ -4,6 +4,7 @@ import { BREAKTHROUGH_DEBUFF_MULT, NO_WAR_INDUSTRY_ATTACK_VULNERABILITY_MULT } f
 import { attackManpowerLossRangeForFort } from "../structure-costs/structure-costs.js";
 import { CAPTURE_HOLD_DEFENSE_MULT, isCaptureHoldActive } from "../capture-hold/capture-hold.js";
 import { fortPerimeterDefenseMult } from "../fort-perimeter/fort-perimeter.js";
+import { regimentPerimeterMult, regimentWallMult, siegeVersusWallMult } from "../regiments/regiment-walls.js";
 import { TOWN_BESIEGED_DEFENSE_MULT, TOWN_BESIEGED_LABEL } from "../town-siege/town-siege.js";
 
 export type FrontierCombatPreviewTile = {
@@ -121,6 +122,8 @@ export type FrontierCombatModifiers = {
   // hills / the attack crosses a river edge. Omitted when they don't apply.
   hillsDefenseMult?: number | undefined;
   riverCrossingAttackMult?: number | undefined;
+  /** One House attacks another's garrisoned land with standing regiments on: every fort has the same wall, siege only breaks walls (regiment-walls.ts). */
+  regimentWalls?: boolean | undefined;
 };
 
 // Builds the "missing X Weapons Factory" war-industry breakdown label from
@@ -210,10 +213,23 @@ const defenderInfrastructure = (modifiers: FrontierCombatModifiers): SideMultBre
   return { entries, mult };
 };
 
+/** The wall a garrisoned target stands behind: its own fort's or the strongest perimeter over it, never both. */
+const targetWall = (target: FrontierCombatPreviewTile, modifiers: FrontierCombatModifiers): FrontierCombatBreakdownEntry | undefined => {
+  const techMult = modifiers.fortDefenseMult ?? 1;
+  const regimentWalls = modifiers.regimentWalls && target.ownershipState === "SETTLED";
+  const ownFortMult = target.fortVariant ? (regimentWalls ? regimentWallMult(target.fortVariant) : baseFortDefenseMult(target.fortVariant)) * techMult : 1;
+  const perimeterMult =
+    target.fortPerimeterVariant && target.ownershipState === "SETTLED" ? (regimentWalls ? regimentPerimeterMult : fortPerimeterDefenseMult)(target.fortPerimeterVariant, techMult) : 1;
+  if (target.fortVariant && ownFortMult >= perimeterMult) return { label: `Fort (${target.fortVariant})`, mult: ownFortMult };
+  if (target.fortPerimeterVariant && perimeterMult > 1) return { label: `Fort perimeter (${target.fortPerimeterVariant})`, mult: perimeterMult };
+  return undefined;
+};
+
 const attackerBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCombatModifiers): SideMultBreakdown => {
   const entries: FrontierCombatBreakdownEntry[] = [];
   let mult = 1;
-  mult *= foldMult(entries, "Siege/outpost proximity", modifiers.attackerOutpostMult);
+  if (modifiers.regimentWalls && target.ownershipState === "SETTLED") mult *= foldMult(entries, "Siege engine vs walls", siegeVersusWallMult(modifiers.attackerOutpostMult, targetWall(target, modifiers)?.mult ?? 1));
+  else mult *= foldMult(entries, "Siege/outpost proximity", modifiers.attackerOutpostMult);
   mult *= foldMult(entries, modifiers.noWarIndustryVulnerabilityLabel ?? "Target has no war industry", modifiers.noWarIndustryVulnerabilityMult);
   mult *= foldMult(entries, "Dock crossing", modifiers.dockAttackMult);
   mult *= foldMult(entries, "River crossing", modifiers.riverCrossingAttackMult);
@@ -242,17 +258,10 @@ const defenderBattle = (target: FrontierCombatPreviewTile, modifiers: FrontierCo
     mult *= foldMult(entries, "Garrisoned tile", target.ownershipState === "SETTLED" ? 1.3 : undefined);
     mult *= foldMult(entries, "Town", target.townType ? 1.2 : undefined);
     mult *= foldMult(entries, TOWN_BESIEGED_LABEL, target.townType && target.townBesieged ? TOWN_BESIEGED_DEFENSE_MULT : undefined);
-    const techMult = modifiers.fortDefenseMult ?? 1;
-    const ownFortMult = target.fortVariant ? baseFortDefenseMult(target.fortVariant) * techMult : 1;
-    const perimeterMult =
-      target.fortPerimeterVariant && target.ownershipState === "SETTLED" ? fortPerimeterDefenseMult(target.fortPerimeterVariant, techMult) : 1;
-    // Perimeters never stack with each other or with the tile's own fort: the strongest wins.
-    if (target.fortVariant && ownFortMult >= perimeterMult) {
-      entries.push({ label: `Fort (${target.fortVariant})`, mult: ownFortMult });
-      mult *= ownFortMult;
-    } else if (target.fortPerimeterVariant && perimeterMult > 1) {
-      entries.push({ label: `Fort perimeter (${target.fortPerimeterVariant})`, mult: perimeterMult });
-      mult *= perimeterMult;
+    const wall = targetWall(target, modifiers);
+    if (wall) {
+      entries.push(wall);
+      mult *= wall.mult;
     }
   }
   // High ground holds for garrisons and capture-holders alike (undefended

@@ -118,6 +118,22 @@ describe("attacks near a town are battles between regiments", () => {
     expect(walled?.militia).toBe(40);
   });
 
+  // Owner 2026-12-27: siege engines break walls, not regiments; every fort has the same wall.
+  it("fights at a fort's x2 wall whatever its tier, and a Dread Tower only breaks that wall", () => {
+    const edgeAt = (variant?: string, dread = false) => {
+      const tiles = world(true);
+      if (variant) tiles.set("5,5", land(5, 5, { fort: { ownerId: DEFENDER, status: "active", variant } } as Partial<DomainTileState>));
+      if (dread) tiles.set("4,5", { ...tiles.get("4,5")!, siegeBattery: { ownerId: ATTACKER, status: "active", variant: "DREAD_TOWER" } } as DomainTileState);
+      const ctx = context(tiles, defenderWith(undefined));
+      const summary = { settledTileCount: 1, territoryTileKeys: new Set(["4,5"]) } as ReturnType<Ctx["summaryForPlayer"]>;
+      return attack({ ...ctx, summaryForPlayer: () => summary }, 1_000)!.regimentBattle!.why.edge;
+    };
+    expect(edgeAt("FORT")).toBeCloseTo(edgeAt() / 2, 1);
+    expect(edgeAt("THUNDER_BASTION")).toBe(edgeAt("FORT"));
+    expect(edgeAt(undefined, true)).toBe(edgeAt());
+    expect(edgeAt("FORT", true)).toBeCloseTo(edgeAt() / 1.2, 1);
+  });
+
   it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {
     const resolution = attack(context(world(false), defenderWith(undefined)), 300);
     expect(resolution?.regimentBattle).toBeUndefined();

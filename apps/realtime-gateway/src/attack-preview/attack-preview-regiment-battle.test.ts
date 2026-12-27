@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseAfcCombatFacts } from "@border-empires/sim-protocol";
+import { attackPreviewResult } from "./attack-preview.js";
 import { regimentBattlePreview } from "./attack-preview-regiment-battle.js";
 
 describe("the attack preview's battle odds", () => {
@@ -30,5 +32,25 @@ describe("the attack preview's battle odds", () => {
     const preview = regimentBattlePreview({ defenders: [], floor: 960, targetHasActiveFort: true, atkEff: 0.67, defEff: 6.5 })!;
     expect(preview.odds.map((o) => o.regiments)).toEqual([10, 10, 10, 10]);
     expect(preview.odds[0]!.winChance).toBeGreaterThan(0.9);
+  });
+
+  // Owner 2026-12-27: every fort has the same x2 wall, and a Dread Tower only breaks walls. The sheet must score the
+  // sim's fight, so the switch travels with the sim's combat facts.
+  it("scores a fort's wall and a Dread Tower by the regiment rules when the sim says regiments are on", async () => {
+    const edge = async (regimentsOn: boolean, extra: { fort?: string; dread?: boolean }) => {
+      const factoryEquivalents = { titanium: 0, umbrite: 0 };
+      const facts = parseAfcCombatFacts(JSON.stringify({ factoryEquivalents, ...(regimentsOn ? { regimentsOn: true } : {}) }))!;
+      const tiles = [
+        { x: 4, y: 5, terrain: "LAND", ownerId: "p", ownershipState: "SETTLED", ...(extra.dread ? { siegeBatteryJson: JSON.stringify({ ownerId: "p", status: "active", variant: "DREAD_TOWER" }) } : {}) },
+        { x: 5, y: 5, terrain: "LAND", ownerId: "e", ownershipState: "SETTLED", ...(extra.fort ? { fortJson: JSON.stringify({ ownerId: "e", status: "active", variant: extra.fort }) } : {}) }
+      ];
+      const result = await attackPreviewResult("p", tiles as never, undefined, { fromX: 4, fromY: 5, toX: 5, toY: 5 }, [], [], undefined, undefined, async () => facts);
+      return Number(result.atkEff) / Number(result.defEff);
+    };
+    const open = await edge(true, {});
+    expect(open / (await edge(true, { fort: "THUNDER_BASTION" }))).toBeCloseTo(2, 5);
+    expect(open / (await edge(true, { fort: "THUNDER_BASTION", dread: true }))).toBeCloseTo(1.2, 5);
+    expect(await edge(true, { dread: true })).toBeCloseTo(open, 5);
+    expect((await edge(false, { dread: true })) / open).toBeCloseTo(2, 5);
   });
 });
