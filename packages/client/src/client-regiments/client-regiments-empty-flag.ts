@@ -2,7 +2,7 @@
 // warning so the player can see that"). With regiments on, a flag fills only from regiments
 // (client-regiments-flag-note.ts), so an empty one never attacks, and "Holding 0 manpower" did not say so. Such a
 // flag gets a warning line (the flag, the Flags list), a red map alert, and one toast when it runs out, again only
-// after it has held regiments since. A flag with regiments on the way is not empty: it is waiting for them.
+// after it has held regiments since. A flag just raised has run out of nothing: it gets no toast. A flag with regiments on the way is not empty: it is waiting for them.
 import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
 import { onTheWayTo, trainingFor } from "./client-regiments-flag-actions.js";
 
@@ -21,19 +21,22 @@ export const emptyFlagNote = (flag: FlagLike): string =>
 export type EmptyFlagToast = { title: string; detail: string; focus: { x: number; y: number } };
 
 /**
- * Announces each flag once as it becomes empty. `flags` is every one of your flags; a flag that is gone, or holds
- * regiments again, is forgotten so it is announced again the next time it runs out.
+ * Announces each flag once as it runs out of regiments. `flags` is every one of your flags; only one seen holding
+ * regiments (or waiting for some on the way) can run out, so raising a flag no longer opens a warning over the menu
+ * you need to fill it (playtest 2026-12-27).
  */
 export const createEmptyFlagAnnouncer = (): ((flags: readonly FlagLike[], canShow: boolean) => EmptyFlagToast | undefined) => {
-  const announced = new Set<string>();
+  const manned = new Set<string>();
   return (flags, canShow) => {
     const empty = flags.filter(flagHasNoRegiments);
-    const emptyKeys = new Set(empty.map((flag) => `${flag.x},${flag.y}`));
-    for (const key of [...announced]) if (!emptyKeys.has(key)) announced.delete(key);
+    const keyOf = (flag: FlagLike): string => `${flag.x},${flag.y}`;
+    const standing = new Set(flags.map(keyOf));
+    for (const key of [...manned]) if (!standing.has(key)) manned.delete(key);
+    for (const flag of flags) if (!empty.includes(flag)) manned.add(keyOf(flag));
     if (!canShow) return undefined;
-    const fresh = empty.find((flag) => !announced.has(`${flag.x},${flag.y}`));
+    const fresh = empty.find((flag) => manned.has(keyOf(flag)));
     if (!fresh) return undefined;
-    announced.add(`${fresh.x},${fresh.y}`);
+    manned.delete(keyOf(fresh));
     return { title: EMPTY_FLAG_TITLE, detail: `The flag at (${fresh.x}, ${fresh.y}) can't attack. Call or train a regiment.`, focus: { x: fresh.x, y: fresh.y } };
   };
 };

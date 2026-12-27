@@ -1,0 +1,188 @@
+// @vitest-environment happy-dom
+// Attacker playtest, 2026-12-27: a war fought through the real UI. Every screen that quoted odds read the single
+// roll (37%) for battles at 85-100%, the flag's Attack… sheet still talked manpower, Light was sent as Normal, and a
+// won battle left nothing on screen.
+import { REGIMENTS_MESSAGE_TYPE, type FlagRegiment, type RegimentBattleReport } from "@border-empires/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
+import { showArrowGestureConfirmSheet } from "../client-arrow-gesture-confirm-sheet.js";
+import { attackCommitForTarget } from "../client-attack-commit/client-attack-commit.js";
+import { attackOddsAtCommit } from "../client-attack-odds/client-attack-odds.js";
+import { hideEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
+import { battlePreviewHtml } from "../client-hud-v2/client-hud-v2-battle.js";
+import { sheetEfforts } from "../client-hud-v2/client-hud-v2-battle-runtime.js";
+import { tileFactsFor } from "../client-hud-v2/client-hud-v2-tile-facts.js";
+import { launchAttacksWithEffort, type AttackLaunchDeps } from "../client-launch-attack-effort/client-launch-attack-effort.js";
+import { stageMusterConsequences } from "../client-muster-stage-confirm/client-muster-stage-confirm.js";
+import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
+import { createInitialState } from "../client-state/client-state.js";
+import type { Tile, TileCombatBreakdown } from "../client-types.js";
+import { announceRegimentBattles, recentBattleMarkerLabel } from "./client-regiments-battle-alerts.js";
+import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
+import { createEmptyFlagAnnouncer } from "./client-regiments-empty-flag.js";
+import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
+
+const keyFor = (x: number, y: number): string => `${x},${y}`;
+const regiments = (count: number): FlagRegiment[] => Array.from({ length: count }, (_, i) => ({ id: `r${i}`, homeX: 0, homeY: 0, size: 100 }));
+const flagTile = (x: number, y: number, count: number): Tile =>
+  ({ x, y, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster: { ownerId: "me", amount: count * 100, mode: "HOLD", updatedAt: Date.now(), regiments: regiments(count) } }) as Tile;
+
+/** Militia and one regiment on (2,0): the single roll says 37%, the battle 5 / 88 / 90 / 91%. */
+const BATTLE = { units: 2, odds: [{ ratio: 1, regiments: 2, winChance: 0.05 }, { ratio: 2, regiments: 4, winChance: 0.88 }, { ratio: 3, regiments: 6, winChance: 0.9 }, { ratio: 4, regiments: 8, winChance: 0.91 }] };
+
+const setup = (battle: unknown = BATTLE) => {
+  const state = createInitialState();
+  state.me = "me";
+  state.manpower = 1_700;
+  state.manpowerCap = 1_700;
+  state.tiles.set("1,0", { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+  state.tiles.set("2,0", { x: 2, y: 0, terrain: "LAND", ownerId: "enemy", ownershipState: "SETTLED" } as Tile);
+  state.tiles.set("1,1", flagTile(1, 1, 1));
+  state.tiles.set("1,4", flagTile(1, 4, 6));
+  for (const from of ["1,0", "1,4"]) state.attackPreviewCacheByKey.set(`${from}->2,0`, { fromKey: from, toKey: "2,0", valid: true, winChance: 0.37, receivedAt: Date.now() });
+  if (battle) rememberRegimentBattleOdds("2,0", battle);
+  const deps: AttackLaunchDeps = {
+    keyFor, pickOriginForTarget: () => state.tiles.get("1,0"), isTileOwnedByAlly: () => false,
+    queueSpecificTargets: vi.fn((keys: string[]) => ({ queued: keys.length, skipped: 0, queuedKeys: keys })),
+    processActionQueue: vi.fn(() => true), attackQueueFailureReason: () => "", pushFeed: vi.fn(), showCaptureAlert: vi.fn(), hideTileActionMenu: vi.fn()
+  };
+  return { state, deps, target: state.tiles.get("2,0")! };
+};
+const info = (): string => document.querySelector("[data-effort-info]")?.textContent ?? "";
+const notes = (): string => document.querySelector("[data-effort-fill]")?.textContent ?? "";
+const pick = (preset: string): void => document.querySelector<HTMLButtonElement>(`[data-effort-preset="${preset}"]`)?.click();
+const go = (): void => document.querySelector<HTMLButtonElement>("[data-effort-go]")?.click();
+
+beforeEach(() => {
+  window.localStorage.clear();
+  applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000, regiments: [] }, 1_000);
+});
+afterEach(() => {
+  hideEffortConfirmSheet();
+  resetClientRegiments();
+  resetRegimentBattleOdds();
+  resetActionMarkers();
+});
+
+describe("the odds a player attacks on", () => {
+  it("are the battle's at each effort on the Attack sheet", () => {
+    const { state, deps, target } = setup();
+    launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
+    expect(info()).toContain("Win 88%");
+    pick("light");
+    expect(info()).toContain("Win 5%");
+    pick("double");
+    expect(info()).toContain("Win 91%");
+  });
+
+  it("are the battle's on the tile, with the effort they are for", () => {
+    const { state, target } = setup();
+    const side = { base: 10, infrastructure: [], infrastructureMult: 1, effectiveBase: 10, battle: [], battleMult: 1, effective: 10 };
+    const view = { combatBreakdown: { winChance: 0.37, attacker: side, defender: side } as TileCombatBreakdown, overviewLines: [] };
+    expect(tileFactsFor(target, view, state.me)).toContainEqual({ label: "Odds", value: "88% at 2:1", tone: "good" });
+  });
+
+  it("don't move with the effort at open land, which always takes the same regiment", () => {
+    const { state, deps, target } = setup(null);
+    const at = (commit: number) => attackOddsAtCommit(state, target, commit, deps);
+    expect(at(30)).toBe(at(120));
+    expect(at(30)).toBeGreaterThan(0.37);
+  });
+
+  it("show as ratios on the battle screen, not manpower", () => {
+    const { state, deps, target } = setup();
+    launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
+    const efforts = sheetEfforts();
+    expect(efforts.map((e) => e.note)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
+    const side = { id: "me", name: "Me", color: undefined, role: "", sub: "" };
+    const html = battlePreviewHtml({ title: "Jungle", coords: { x: 2, y: 0 }, you: side, them: side, breakdown: undefined, winPct: 88, efforts, commit: undefined });
+    expect(html).toContain("<span>2:1</span>");
+    expect(html).not.toContain(" MP</span>");
+  });
+});
+
+describe("the Attack sheet", () => {
+  it("sends Light as Light: it was dropped and fought at Normal", () => {
+    const { state, deps, target } = setup();
+    launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
+    pick("light");
+    go();
+    expect(attackCommitForTarget(state, 2, 0)).toBe(30);
+  });
+
+  it("names the flag that will pay: the nearest holding enough, not the nearest", () => {
+    const { state, deps, target } = setup();
+    launchAttacksWithEffort(state, { targetKeys: ["2,0"], scope: "single", selected: target }, deps);
+    expect(notes()).toContain("Needs 4 regiments (2 defenders × 2, the militia counts as one) · flag at (1, 4) has 6");
+    expect(notes()).not.toContain("it waits for the rest");
+  });
+});
+
+describe("a flag's Attack… sheet", () => {
+  const open = () => {
+    const { state } = setup();
+    const sendGameMessage = vi.fn((_payload: unknown) => true);
+    const pushFeed = vi.fn();
+    state.tiles.set("2,1", { x: 2, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+    showArrowGestureConfirmSheet(state, { x: 1, y: 4 }, { x: 2, y: 0 }, keyFor, { sendGameMessage, pushFeed, renderHud: vi.fn() });
+    return { state, sendGameMessage, pushFeed };
+  };
+
+  it("offers the four ratios with the battle's odds and what the flag needs", () => {
+    const { state } = open();
+    expect(Array.from(document.querySelectorAll(".effort-confirm-preset small"), (el) => el.textContent)).toEqual(["1:1", "2:1", "3:1", "4:1"]);
+    expect(info()).toContain("Win chance 88%");
+    expect(info()).not.toContain("commits");
+    expect(notes()).toContain("Needs 4 regiments (2 defenders × 2, the militia counts as one) · flag at (1, 4) has 6");
+    expect(notes()).not.toMatch(/pool|fills/i);
+    // The label on the arrow agrees with the sheet.
+    expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
+  });
+
+  it("sends the chosen ratio", () => {
+    const { sendGameMessage, pushFeed } = open();
+    pick("light");
+    go();
+    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", mode: "MARCH", commitManpower: 30 }));
+    expect(pushFeed).toHaveBeenCalledWith("March sent: 1:1 from (1, 4) to (2, 0)", "combat", "info");
+  });
+});
+
+describe("what the player is told", () => {
+  const battle = (overrides: Partial<RegimentBattleReport> = {}): RegimentBattleReport => ({
+    id: "battle:2,0:1", at: 1_000, x: 2, y: 0, side: "ATTACKER", won: true, rounds: 8,
+    attackerStart: 400, attackerLoss: 78.2, defenderStart: 136, defenderLoss: 136, militia: 36, regiments: 1, regimentsLost: 1, ...overrides
+  });
+
+  it("marks a battle's result and losses on its tile, once", () => {
+    const { state } = setup();
+    announceRegimentBattles(state, [battle(), battle({ id: "b2", x: 3, side: "DEFENDER", won: false })], 2_000);
+    expect(pendingActionMarkers().map((m) => [m.x, m.label])).toEqual([[3, "Lost · lost 136 of 136"], [2, "Victory · lost 78 of 400"]]);
+    expect(recentBattleMarkerLabel(2, 0)).toBe("Victory · lost 78 of 400");
+    resetActionMarkers();
+    announceRegimentBattles(state, [battle()], 2_000);
+    expect(pendingActionMarkers()).toEqual([]);
+  });
+
+  it("doesn't mark an old battle resent after a reload", () => {
+    const { state } = setup();
+    announceRegimentBattles(state, [battle({ id: "b3" })], 600_000);
+    expect(pendingActionMarkers()).toEqual([]);
+  });
+
+  it("raises no warning over a flag just raised, only one that runs out", () => {
+    const announce = createEmptyFlagAnnouncer();
+    expect(announce([{ x: 9, y: 9, amount: 0 }], true)).toBeUndefined();
+    announce([{ x: 9, y: 9, amount: 100 }], true);
+    expect(announce([{ x: 9, y: 9, amount: 0 }], true)?.title).toBe("Flag has no regiments");
+  });
+
+  it("never blames manpower for a flag short of regiments", () => {
+    const flag = { x: 1, y: 1, amount: 0, mode: "ADVANCE" as const, nextActionAt: 10_000, insufficientManpower: true };
+    expect(musterStatusText(flag, 1_000)).toBe("Too few regiments for the nearest target — call or train more.");
+  });
+
+  it("explains Stage Muster without a pool draw", () => {
+    expect(stageMusterConsequences(150).join(" ")).not.toMatch(/manpower|returns it to your pool/);
+  });
+});

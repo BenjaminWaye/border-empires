@@ -1,6 +1,8 @@
 import { combatSideIsBesieged, landmarkSuperTileAt, findKnownShieldAmount, fortPerimeterSourceVariant, isCaptureHoldActive, hillsDefenseModifiersAt, isCommitOddsEligibleTarget, winChanceForTile, type FrontierCombatPreviewTile } from "@border-empires/shared";
 import { collectKnownShieldFlags } from "./client-known-shield-flags.js";
 import { besiegedOddsSuffix, townBesiegedFromKnownTiles } from "./client-town-siege/client-town-siege.js";
+import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
+import { regimentTileOdds } from "./client-regiments/client-regiments-march-odds.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { MarchServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
 import type { Tile } from "./client-types.js";
@@ -97,7 +99,8 @@ export const estimateTileWinChance = (
     knownShieldAmount: tile.ownerId ? findKnownShieldAmount(tile.x, tile.y, tile.ownerId, collectKnownShieldFlags(state.tiles.values())) : 0,
     modifiers: { nowMs: Date.now(), ...hillsDefenseModifiersAt(tile.x, tile.y) },
     ...effectiveCommit(tile, commit),
-    ...(serverBaseWinChance != null ? { baseWinChance: serverBaseWinChance } : {})
+    ...(serverBaseWinChance != null ? { baseWinChance: serverBaseWinChance } : {}),
+    ...regimentTileOdds(state, tile, commit)
   }).winChance;
 
 /**
@@ -162,7 +165,8 @@ export const winChanceEntriesAlongLine = (
       knownShieldAmount,
       modifiers: { nowMs: Date.now(), ...hillsDefenseModifiersAt(x, y) },
       ...(commit ? effectiveCommit(tile, commit) : {}),
-      ...(serverBase != null ? { baseWinChance: serverBase } : {})
+      ...(serverBase != null ? { baseWinChance: serverBase } : {}),
+      ...regimentTileOdds(state, tile, commit)
     });
     entries.push({ x, y, winChance, color });
   }
@@ -217,8 +221,11 @@ export const describeMarchWinChance = (
   // The "Besieged" tag follows whichever odds are shown: the server's breakdown
   // when its odds are used, else the shared rule over the known tiles.
   const besieged = serverOdds ? combatSideIsBesieged(serverOdds.defender) : townBesiegedFromKnownTiles(tile, state);
-  const effort = isCommitOddsEligibleTarget(tile, Date.now())
-    ? `commits ${commit.committedManpower} manpower`
-    : "extra manpower doesn't change the odds here";
-  return `Win chance ${winChance}%${besiegedOddsSuffix(besieged)} at (${target.x}, ${target.y}) · ${effort}`;
+  // A flag of regiments commits no manpower: the sheet's note says which regiments go.
+  const effort = flagsFillFromRegimentsOnly()
+    ? ""
+    : isCommitOddsEligibleTarget(tile, Date.now())
+      ? ` · commits ${commit.committedManpower} manpower`
+      : " · extra manpower doesn't change the odds here";
+  return `Win chance ${winChance}%${besiegedOddsSuffix(besieged)} at (${target.x}, ${target.y})${effort}`;
 };

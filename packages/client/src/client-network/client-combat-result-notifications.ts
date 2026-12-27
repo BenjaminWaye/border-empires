@@ -4,6 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
@@ -42,7 +43,7 @@ const reportCombatLossOnMap = (
   flagAutoFire: boolean
 ): void => {
   if (!flagAutoFire) recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
-  showActionMarker(target.x, target.y, "Beaten back");
+  showActionMarker(target.x, target.y, recentBattleMarkerLabel(target.x, target.y) ?? "Beaten back");
 };
 
 /** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
@@ -128,7 +129,7 @@ export const notifyCombatResult = (
     if (lossTarget) reportCombatLossOnMap(state, lossTarget, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+      if (target && markerLabel) showActionMarker(target.x, target.y, recentBattleMarkerLabel(target.x, target.y) ?? markerLabel);
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).

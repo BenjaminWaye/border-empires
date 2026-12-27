@@ -9,7 +9,8 @@ import type { TileCombatBreakdown } from "../client-types.js";
 
 export type BattleSide = { id: string; name: string; color: string | undefined; crest?: CrestCosmeticId | undefined; role: string; sub: string };
 
-export type BattleEffort = { key: string; label: string; amount: number; active: boolean };
+/** `note` is the sheet's own line under the effort: "60 MP", or "2:1" when the attack is sized in regiments. */
+export type BattleEffort = { key: string; label: string; amount: number; note?: string; active: boolean };
 
 /** One spot of the effort sheet's Flag distance switch, mirrored so the battle screen doesn't hide it. */
 /** One choice of the sheet's This tile / All N connected switch. */
@@ -127,7 +128,7 @@ const scopesHtml = (scopes: readonly BattleScope[] | undefined): string =>
 
 export const battlePreviewHtml = (input: BattlePreviewInput): string => {
   const pct = input.winPct ?? (input.breakdown ? Math.round(input.breakdown.winChance * 100) : undefined);
-  const efforts = input.efforts.map((e) => `<button type="button" role="radio" aria-checked="${e.active}" class="v2b-effort${e.active ? " v2b-effort-on" : ""}" data-v2-battle-effort="${esc(e.key)}"><b>${esc(e.label)}</b><span>${e.amount} MP</span></button>`).join("");
+  const efforts = input.efforts.map((e) => `<button type="button" role="radio" aria-checked="${e.active}" class="v2b-effort${e.active ? " v2b-effort-on" : ""}" data-v2-battle-effort="${esc(e.key)}"><b>${esc(e.label)}</b><span>${esc(e.note || `${e.amount} MP`)}</span></button>`).join("");
   // Launch Attack's presets have no slider readout; the chosen preset's amount is the cost.
   const commit = input.commit ?? input.efforts.find((e) => e.active)?.amount;
   return `${headHtml("ASSAULT", "gold", input.title, input.coords)}

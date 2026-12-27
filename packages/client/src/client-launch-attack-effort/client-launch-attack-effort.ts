@@ -15,7 +15,7 @@
 // controls when no target benefits from extra manpower.
 import { isCommitOddsEligibleTarget } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
-import { attackPreviewBreakdownForTarget, previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
+import { attackPreviewBreakdownForTarget } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
 import type { EffortSheetScope } from "../client-effort-confirm-sheet/client-effort-scope-section.js";
 import { hideEffortConfirmSheet, showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
@@ -33,7 +33,7 @@ import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-e
 import { regimentAttackPresetNote, regimentAttackRatio, regimentAttackSpendLine, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
 import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
-import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
+import { attackMayFail, attackOddsAtCommit, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -77,16 +77,13 @@ let sheetTargetKey: string | undefined;
 export const attackEffortSheetTargetKey = (): string | undefined => sheetTargetKey;
 
 /**
- * Win chance at a commitment from the server preview, scaled per effort. Keeps
+ * Win chance at a commitment from the server preview, scaled per effort (a regiment battle has its own odds). Keeps
  * the last base it saw, so a preview refresh in flight doesn't blank the odds
  * or freeze them at another effort's value.
  */
 const stickyCommitWinChance = (state: ClientState, tile: Tile, deps: PreviewDeps): ((commitManpower: number) => number | undefined) => {
-  let lastBase: number | undefined;
-  return (commitManpower) => {
-    lastBase = previewBaseWinChanceForTarget(state, tile, deps) ?? lastBase;
-    return lastBase === undefined ? undefined : winChanceAtCommit(state, tile, lastBase, commitManpower);
-  };
+  const lastBase = new Map<string, number>();
+  return (commitManpower) => attackOddsAtCommit(state, tile, commitManpower, deps, lastBase);
 };
 
 const trackSheetTarget = (shown: boolean, deps: PreviewDeps, tile: Tile | undefined): void => {
@@ -118,9 +115,9 @@ const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefi
   return warning ? { subtitle: warning } : {};
 };
 
-/** Records the chosen commitment, or clears a stale one when the player stayed at the floor. */
+/** Records the chosen commitment, or clears a stale one when the player stayed at the floor. Light (1:1) is below it. */
 const recordCommit = (state: EffortState, tile: Tile, commitManpower: number): void => {
-  if (commitManpower > attackEffortFloorForTarget(tile, state)) setAttackCommit(state, tile.x, tile.y, commitManpower);
+  if (commitManpower !== attackEffortFloorForTarget(tile, state)) setAttackCommit(state, tile.x, tile.y, commitManpower);
   else clearAttackCommit(state, tile.x, tile.y);
 };
 
@@ -175,7 +172,7 @@ export const promptAttackEffortForTarget = (
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
-      options.onConfirm(commitManpower > floor ? commitManpower : undefined);
+      options.onConfirm(commitManpower !== floor ? commitManpower : undefined);
     },
     onCancel: () => {
       sheetTargetKey = undefined;

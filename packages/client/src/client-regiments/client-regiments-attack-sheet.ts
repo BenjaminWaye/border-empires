@@ -3,16 +3,23 @@
 // one at open land, and where a town or AFC guards it the effort's 2, 3 or 4 for every defending unit. So on such a
 // tile the sheet offers the three ratios, not a manpower slider, and says what it sends. A frontier tile keeps its
 // own cost (owner: "keep it at 15 for the frontier"), so its sheet is unchanged.
-import { MUSTER_ATTACK_COST, regimentEffortRatio } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, regimentEffortRatio, regimentsForFloor } from "@border-empires/shared";
 import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import type { Tile } from "../client-types.js";
-import type { RegimentBattleOdds } from "./client-regiments-battle-odds.js";
+import { regimentBattleOddsFor, type RegimentBattleOdds } from "./client-regiments-battle-odds.js";
 
 /** True when the server will size an attack on `tile` in whole regiments: regiments on, another House's garrisoned land. */
 export const regimentSizedAttackTarget = (me: string, tile: Pick<Tile, "ownerId" | "ownershipState">): boolean =>
   flagsFillFromRegimentsOnly() && Boolean(tile.ownerId) && tile.ownerId !== me && tile.ownershipState === "SETTLED";
+
+/** The battle an attack on `tile` would be, with its odds at each ratio; undefined for open land, or before the preview lands. */
+export const regimentBattleAt = (me: string, tile: Pick<Tile, "x" | "y" | "ownerId" | "ownershipState"> | undefined): RegimentBattleOdds | undefined =>
+  tile && regimentSizedAttackTarget(me, tile) ? regimentBattleOddsFor(`${tile.x},${tile.y}`) : undefined;
+
+/** What an attack at open garrisoned land commits whatever the effort: the whole regiments that cover the tile's cost. */
+export const openLandRegimentCommit = (floor: number): number => regimentsForFloor(floor) * REGIMENT_SIZE;
 
 /** The small line under a preset on a regiment-sized sheet: "2:1". */
 export const regimentAttackPresetNote = (preset: MusterCommitPreset): string => `${regimentEffortRatioFor(preset)}:1`;
