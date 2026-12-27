@@ -1,5 +1,7 @@
 # Fast playtest
 
+Status: Active tooling guide.
+
 The staging playtest needs real days, because manpower refills over 24 hours. This one runs in a private
 local world whose clock jumps a day once every persona has played. The game's rules are unchanged: only the
 waiting is skipped. It never touches staging.

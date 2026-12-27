@@ -1,5 +1,7 @@
 # Mark, 41 — "The After-Work Warlord"
 
+Status: Active playtest material.
+
 pt-id: `pt-warlord`
 
 ## Who you are

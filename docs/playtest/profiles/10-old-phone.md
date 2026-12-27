@@ -1,5 +1,7 @@
 # Gerald, 57 — "The Old-Phone Player"
 
+Status: Active playtest material.
+
 pt-id: `pt-oldphone`
 
 ## Who you are

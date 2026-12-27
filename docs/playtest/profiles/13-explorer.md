@@ -1,5 +1,7 @@
 # Mateo, 29 — "The Explorer"
 
+Status: Active playtest material.
+
 pt-id: `pt-explorer`
 
 ## Who you are

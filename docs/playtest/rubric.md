@@ -1,5 +1,7 @@
 # Playtest Rubric and Diary Template
 
+Status: Active playtest material.
+
 ## Score anchors (all personas use these)
 
 | Score | Meaning |

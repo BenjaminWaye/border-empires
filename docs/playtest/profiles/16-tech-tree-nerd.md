@@ -1,5 +1,7 @@
 # Nils, 31 — "The Tech Tree Nerd"
 
+Status: Active playtest material.
+
 pt-id: `pt-techtree`
 
 ## Who you are

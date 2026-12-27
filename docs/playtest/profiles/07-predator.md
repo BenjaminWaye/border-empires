@@ -1,5 +1,7 @@
 # Jay, 27 — "The Predator"
 
+Status: Active playtest material.
+
 pt-id: `pt-predator`
 
 ## Who you are

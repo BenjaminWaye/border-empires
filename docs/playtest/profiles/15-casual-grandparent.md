@@ -1,5 +1,7 @@
 # Rosa, 46 — "The Lapsed Strategist"
 
+Status: Active playtest material.
+
 pt-id: `pt-grandparent`
 
 ## Who you are
