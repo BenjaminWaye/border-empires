@@ -9,7 +9,7 @@
 // It is a low panel docked at the bottom (owner 2026-12-09): the map above stays in view and takes
 // taps, and the order's targets are marked on it as you pick (onPreview), so one Set orders sends.
 
-import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { HOLD_BORDER_RANGE_STEPS, MUSTER_ADVANCE_RANGE_STEPS, MUSTER_ATTACK_COST, MUSTER_STALE_MS } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { describeAdvanceEffort } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import type { OrderHouse } from "./client-muster-order-houses.js";
@@ -64,6 +64,9 @@ export type MusterOrdersSheetOptions = MusterOrdersSheetInput & OptionalSpendLim
   onPreview?: (order: MusterOrderId | undefined, houseId: string | undefined) => string | void;
 };
 
+/** A flag is taken down this long after it was raised; new orders don't restart the count (MusterState.setAt). */
+const FLAG_LIFE_DAYS = MUSTER_STALE_MS / 86_400_000;
+
 const PRESET_LABELS: Record<MusterCommitPreset, string> = { normal: "Normal", extra: "Extra", double: "Double" };
 
 const escapeHtml = (value: string): string =>
@@ -87,7 +90,7 @@ export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeRea
   {
     id: "advance",
     name: "Clear nearby",
-    line: `Attacks Insurgents and enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps, nearest first, then holds.`,
+    line: `Attacks Insurgents and enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps, nearest first, then holds. Works while you are away, until the flag is ${FLAG_LIFE_DAYS} days old.`,
     attacks: true,
     disabledReason: input.siegeReason
   },

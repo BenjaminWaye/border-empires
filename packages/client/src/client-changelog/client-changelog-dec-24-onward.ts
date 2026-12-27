@@ -3,6 +3,7 @@ import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-bea
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
 import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-project-part-repeats.js";
 import { IM_DONE_ENTRY } from "./client-changelog-im-done.js";
 import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
@@ -23,5 +24,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AI_ARMS_AND_ODDS_ENTRY,
   IM_DONE_ENTRY,
   TOWNS_UPGRADE_READY_ENTRY,
-  TOWN_BUILD_GOALS_ENTRY
+  TOWN_BUILD_GOALS_ENTRY,
+  GOALS_IN_AHEAD_ENTRY
 ];

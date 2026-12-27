@@ -15,6 +15,12 @@ describe("muster Orders sheet", () => {
     expect(currentMusterOrder("MARCH")).toBeUndefined();
   });
 
+  // Playtest: nothing said the order runs on while the player is offline, or that the flag comes down by itself.
+  it("says Clear nearby works while the player is away, for as long as the flag stands", () => {
+    showMusterOrdersSheet({ x: 3, y: 4, mode: "ADVANCE", status: "", onConfirm: vi.fn() });
+    expect(document.querySelector("[data-muster-order-line]")?.textContent).toMatch(/then holds\. Works while you are away, until the flag is 2 days old\.$/);
+  });
+
   // Review of #3231: Set orders with the defaults on a marching flag sent HOLD and called the march off.
   it("on a marching flag, Set orders waits for a pick instead of sending Hold", () => {
     const onConfirm = vi.fn();

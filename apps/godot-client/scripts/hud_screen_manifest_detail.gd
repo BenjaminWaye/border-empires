@@ -105,7 +105,7 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 		var discount := data.discount_note(tech)
 		if discount != "":
 			mid.add_child(line("Price %s Coin (%s)" % [price, discount], HudKit.mono_font, HudKit.TAN))
-		var short := data.coin_short(gold, cost, net_per_minute)
+		var short := data.coin_short(gold, cost, net_per_minute, session.now_ms())
 		if short != "":
 			mid.add_child(line(short, HudKit.mono_font, HudKit.TAN))
 			if town >= 0 and go.is_valid():

@@ -416,5 +416,6 @@ func note(flight: Dictionary, now: float) -> String:
 	var legs: Array = current["route"]["legs"]
 	for i in range(legs.size() - 1, -1, -1):
 		if i < stops.size() and int(legs[i]["end"]) != stops[i] and bool(legs[i]["clamped"]):
-			return "Stop moved · range limit"
+			# Any active AFC launches; only the first leg of a new flight starts at one.
+			return "Stop moved · range limit from your nearest AFC" if i == 0 and flying(flight, now).is_empty() else "Stop moved · range limit"
 	return ""

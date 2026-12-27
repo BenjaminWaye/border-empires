@@ -120,14 +120,19 @@ static func head_note(techs: Array, owned: Array, rich := false) -> String:
 	return "%s%d / %d" % [lead, count, techs.size()]
 
 
-## "Need 30 more Coin · +24.0/day" (coinShortText), or "" when affordable.
-static func coin_short(gold: float, cost: float, net_per_minute: float) -> String:
+## "Need 30 more Coin · +24.0/day · about Sun 06:00" (coinShortText), or "" when
+## affordable. A clock time, not a countdown: coin arrives in batches, so a
+## countdown sat still for hours.
+static func coin_short(gold: float, cost: float, net_per_minute: float, now_ms: float) -> String:
 	var short := cost - floorf(gold)
 	if short <= 0.0:
 		return ""
 	var per_day := net_per_minute * 1440.0
 	var text := "Need %s more Coin · %s%.1f/day" % [HudScreenBase.num(short), "+" if per_day >= 0.0 else "−", absf(per_day)]
-	return text if net_per_minute > 0.0 else text + " · feed a town for Coin"
+	if not (net_per_minute > 0.0):
+		return text + " · feed a town for Coin"
+	var ready := HudCoinClock.ready(gold, cost, net_per_minute, now_ms)
+	return "%s · %s" % [text, ready] if ready != "" else text
 
 
 ## What a Manifest unlocks, in the web's order: buildings, abilities, then the
