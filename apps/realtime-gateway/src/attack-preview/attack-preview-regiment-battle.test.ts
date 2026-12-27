@@ -23,4 +23,12 @@ describe("the attack preview's battle odds", () => {
       expect([...odds].sort((a, b) => a - b)).toEqual(odds);
     }
   });
+
+  // Owner 2026-12-27: a fort's militia is a town's, and the sheet counts the regiments the flag really sends:
+  // never fewer than the fort's own attack cost (muster-regiment-sizing.ts).
+  it("never offers fewer regiments than a fort's attack cost, and gives an empty Thunder Bastion a chance", () => {
+    const preview = regimentBattlePreview({ defenders: [], floor: 960, targetHasActiveFort: true, atkEff: 0.67, defEff: 6.5 })!;
+    expect(preview.odds.map((o) => o.regiments)).toEqual([10, 10, 10, 10]);
+    expect(preview.odds[0]!.winChance).toBeGreaterThan(0.9);
+  });
 });

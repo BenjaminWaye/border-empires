@@ -15,7 +15,7 @@
 // Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-27, 2,000 samples), 1:1 / 2:1 / 3:1 / 4:1:
 // militia alone, plain land 91 / 100 / 100 / 100% and a town 77 / 100 / 100 / 100%; a town with one regiment
 // 3 / 75 / 87 / 94%, with two 0 / 35 / 56 / 69%, with three 0 / 8 / 35 / 54%; a Palisade town with one
-// 0 / 41 / 74 / 81%. A Fort town (x2.5) with a regiment holds.
+// 0 / 32 / 56 / 67%. Any fort with no regiment in it falls; one with a regiment wants siege engines (plan, Tuning).
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
@@ -29,10 +29,18 @@ export const REGIMENT_BATTLE_BASE_FRONTAGE = 2;
 export const REGIMENT_BATTLE_RESERVE_SHARE = 0.25;
 /** One regiment's strength (REGIMENT_SIZE), as the attacker's frontage unit; kept here so this file imports nothing. */
 export const REGIMENT_BATTLE_FRONT_UNIT = 100;
-/** The militia's share of the tile's attack floor (requiredMusterForTarget). */
-export const REGIMENT_MILITIA_SHARE = 0.6;
+/**
+ * The free militia a town or AFC raises for each battle, the same behind any walls. Until 2026-12-27 it was 0.6x the
+ * tile's attack floor, so a fort counted twice (its multiplier and up to 576 militia) and none could be taken.
+ */
+export const REGIMENT_MILITIA_STRENGTH = 36;
 /** How strongly the combat modifiers count in a battle (edge ** this). */
 export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
+/**
+ * Below this edge each further drop counts as its square root, so the strongest walls stay hard but not hopeless
+ * (owner 2026-12-27: "0% doesn't sound good?"). It takes a fort, or several smaller defences together, to push the edge this low.
+ */
+export const REGIMENT_BATTLE_EDGE_KNEE = 0.5;
 /**
  * Width of each side's battle-long luck roll, centred on 1: 0.5-1.5. It was 0.1-1.9 (fitted to today's single
  * roll), which let one roll swamp the preparation; halved after the 2026-12-26 playtest ("narrow the battle luck").
@@ -67,6 +75,13 @@ export type RegimentBattleOutcome = {
   defenderLuck: number;
 };
 
+/** What an edge is worth in a battle: edge ** power, easing off below the knee. */
+export const regimentBattleEdgeEffect = (edge: number): number => {
+  const known = Math.max(0.01, edge);
+  const eased = known >= REGIMENT_BATTLE_EDGE_KNEE ? known : Math.sqrt(known * REGIMENT_BATTLE_EDGE_KNEE);
+  return eased ** REGIMENT_BATTLE_EDGE_POWER;
+};
+
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 export const fightRegimentBattle = (input: RegimentBattleInput, random: () => number = Math.random): RegimentBattleOutcome => {
@@ -75,7 +90,7 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
   const attackerStart = input.attackerStrength;
   const frontage = Math.max(1, input.frontage);
   const attackerFront = (frontage + 1) * REGIMENT_BATTLE_FRONT_UNIT;
-  const k = Math.max(0.01, input.edge) ** REGIMENT_BATTLE_EDGE_POWER;
+  const k = regimentBattleEdgeEffect(input.edge);
   // Each side's luck for the whole battle (its commanders, the weather), on top of each round's die.
   const attackerLuck = 1 - REGIMENT_BATTLE_LUCK_WIDTH / 2 + random() * REGIMENT_BATTLE_LUCK_WIDTH;
   const defenderLuck = 1 - REGIMENT_BATTLE_LUCK_WIDTH / 2 + random() * REGIMENT_BATTLE_LUCK_WIDTH;

@@ -78,8 +78,8 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
 `regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).
 An attack on garrisoned land within 3 tiles of one of the defender's towns or
 AFCs is a battle instead of one roll. The defenders are:
-- the home's free **militia**, 0.6× the tile's attack floor, raised fresh for
-  each battle;
+- the home's free **militia**, 36 behind any walls, raised fresh for each
+  battle (0.6× the tile's attack floor until 2026-12-27);
 - every regiment waiting at a home within 3 tiles, nearest first;
 - every regiment on one of the defender's flags within 3 tiles (owner
   2026-12-27). A flag defends the land around it with no home in range, and
@@ -92,7 +92,8 @@ AFCs is a battle instead of one roll. The defenders are:
 Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
-  hills, river, Garrisoned, Town, tech), a luck roll per side for the whole
+  hills, river, Garrisoned, Town, tech; below 0.5 each further drop counts as
+  its square root, `REGIMENT_BATTLE_EDGE_KNEE`), a luck roll per side for the whole
   battle (0.5–1.5; it was 0.1–1.9 until the 2026-12-26 playtest, when one
   roll could swamp the preparation) and a small roll each round (0.75–1.25).
 - **Morale** falls with losses as a share of the side's whole starting
@@ -123,9 +124,24 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   | Town, 1 regiment | 3% | 75% | 87% | 94% |
   | Town, 2 regiments | 0% | 35% | 56% | 69% |
   | Town, 3 regiments | 0% | 8% | 35% | 54% |
-  | Palisade town, 1 regiment | 0% | 41% | 74% | 81% |
+  | Palisade town, 1 regiment | 0% | 32% | 56% | 67% |
 
-  A Fort town with a regiment holds.
+  **Forts** (owner 2026-12-27, on bastions no army could take: "0% doesn't
+  sound good?"). A fort's strength used to count twice, in its multiplier and
+  in a militia of up to 576. Now the militia is 36 everywhere and an edge below
+  0.5 eases off. A flag still sends at least the fort's attack cost (Fort 3,
+  Titanium Bastion 5, Thunder Bastion 10 regiments). At a town, 1:1 to 4:1:
+
+  | Fort on the town | Empty | 1 regiment | 1 regiment, siege ×1.6 | 1 regiment, siege ×2.0 |
+  | --- | --- | --- | --- | --- |
+  | Fort | 99–100% | 0–45% | 0–74% | 13–87% |
+  | Titanium Bastion | 100% | 0–8% | 13–45% | 31–60% |
+  | Thunder Bastion | 100% | 0% | 19% | 38% |
+
+  A full fort holds the first assault but wears down, since its regiments keep
+  their losses. With ×2.0 siege at 4:1, before any refill: a Fort with 3 falls
+  in about 2 assaults, a Titanium Bastion with 4 in 3, and a Thunder Bastion
+  with 9 in 6, costing the attacker about 25 regiments.
 - **Length** (2026-12-27, owner: "I want individual battles to go fast"). Ten
   rounds stay. They are worked out at launch, so a battle takes the usual 15
   second lock however many it needs; more rounds would only favour the attacker.

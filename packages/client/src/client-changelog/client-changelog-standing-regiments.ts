@@ -82,6 +82,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Raising a flag no longer opens a no-regiments warning over it, and Stage Muster says regiments fill it",
     "Regiments left on a flag keep its tile when an attack from it is beaten back; you lose the tile only when the last one falls",
     "A flag on standing orders won't start a battle below 50% odds: it takes the next target, or waits and says \"Odds too low\". Your own attacks and marches still go ahead",
+    "Any fort can fall now: an empty one to a big enough attack, a held one to siege engines or repeated assaults",
+    "The Attack screen counts the regiments a fort really takes, at least 10 for a Thunder Bastion",
     "On the staging server only, to try it out"
   ]
 };

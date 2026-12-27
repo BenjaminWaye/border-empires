@@ -5,7 +5,7 @@
 // An AI flag fills from the pool, so it is not sized in whole regiments; only land whose attack would be a battle
 // costs it more (aiBattleCost, playtest 2026-12-27). The game with regiments off is left exactly as it was.
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_ATTACK_COST, REGIMENT_MILITIA_SHARE, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
@@ -36,7 +36,7 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   const open = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return open;
-  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y, Math.round(floor * REGIMENT_MILITIA_SHARE));
+  const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y);
   if (!units) return open;
   const regiments = Math.max(floorRegiments, ratio * units.length);
   return { regiments, manpower: regiments * REGIMENT_SIZE, floorRegiments, defenders: units.length, inRegiments: true };

@@ -108,6 +108,16 @@ describe("attacks near a town are battles between regiments", () => {
     expect(held?.regimentBattle?.regimentIds).toEqual(["f1"]);
   });
 
+  // Owner 2026-12-27: a fort's strength counted twice, in its walls and in a bigger militia, so none could be taken.
+  it("raises the same militia behind a Thunder Bastion as in an open town", () => {
+    const tiles = world(true);
+    const open = attack(context(tiles, defenderWith(undefined)), 1_000)?.regimentBattle;
+    tiles.set("5,5", land(5, 5, { fort: { ownerId: DEFENDER, status: "active", variant: "THUNDER_BASTION" } } as Partial<DomainTileState>));
+    const walled = attack(context(tiles, defenderWith(undefined)), 1_000)?.regimentBattle;
+    expect(open?.militia).toBe(36);
+    expect(walled?.militia).toBe(36);
+  });
+
   it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {
     const resolution = attack(context(world(false), defenderWith(undefined)), 300);
     expect(resolution?.regimentBattle).toBeUndefined();
@@ -152,7 +162,7 @@ describe("attacks near a town are battles between regiments", () => {
   });
 
   it("fights no battle while regiments are off, or against barbarians", () => {
-    const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, base: 60, preview: () => ({ atkEff: 1, defEff: 1 }) as never, targetHasActiveFort: false };
+    const base = { tiles: world(true), defender: defenderWith(undefined), x: 5, y: 5, commit: 300, preview: () => ({ atkEff: 1, defEff: 1 }) as never, targetHasActiveFort: false };
     expect(regimentBattleForAttack({ ...base, attackerId: ATTACKER, target: world(true).get("5,5"), enabled: false })).toBeUndefined();
     expect(regimentBattleForAttack({ ...base, attackerId: "barbarian-1", target: world(true).get("5,5"), enabled: true })).toBeUndefined();
   });
