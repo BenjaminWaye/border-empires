@@ -1,3 +1,4 @@
+import { cloneAwayLand } from "../welcome-back/away-land.js";
 import type { PlayerEventLogEntry } from "@border-empires/game-domain";
 import type { AutoSettlePrefs, ChosenTrickleResource, IslandNameClaim } from "@border-empires/shared";
 import type { ServerDevQueueEntry, ServerWaypointQueueEntry } from "../player-runtime-summary.js";
@@ -48,6 +49,7 @@ export type RecoveredPlayerState = {
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
   scoutFlightSpends?: number[];
   lastActiveAt?: number;
+  awayLand?: import("@border-empires/game-domain").AwayLand;
   autoSettle?: AutoSettlePrefs;
   // Waystation activation's pooled resource-slot bump -- see
   // runtime-waystation-activation.ts. Must round-trip here or a restart
@@ -107,5 +109,6 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
   ...(player.scoutChargeSpends ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
   ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
   ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
-  ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {})
+  ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
+  ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {})
 });

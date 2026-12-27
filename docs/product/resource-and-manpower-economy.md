@@ -81,6 +81,9 @@ defines what these systems mean in the fiction; follow the
   last 10 minutes (seen by this client, `client-muster-draw-log/`) and its fill
   target. The Launch Attack sheet says how long the attack's flag takes to fill
   at the current rate (`client-muster-fill-eta/`).
+- After more than 24h away, `WELCOME_BACK` also carries `land`: tiles and towns
+  at the last command and now, and the three Houses that took the most tiles
+  (`welcome-back/away-land.ts`, saved with the player; 2026-12-27).
 - On each visit the simulation sends `WELCOME_BACK`: time since the player's
   last command, coin credited, manpower paid by refills and manpower drawn into
   flags in that absence (`apps/simulation/src/welcome-back/welcome-back-ledger.ts`,

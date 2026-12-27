@@ -158,7 +158,7 @@ const esc = (text: string): string =>
 export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
   const events = chronicleHeadlineLines(chronicleHeadlineTally(input));
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
-  const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack) : [];
+  const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : [];
   const lines = [...away, ...events];
   if (lines.length === 0) return "";
   // Nothing gained to open with: the block keeps its alarm colour.

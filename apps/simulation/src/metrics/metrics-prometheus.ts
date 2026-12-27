@@ -1,4 +1,5 @@
 import { formatMetricValue } from "./metrics-format.js";
+import { renderAwayLandPrometheusLines } from "../welcome-back/away-land.js";
 import { renderEncirclementPrometheusLines } from "../encirclement/encirclement-metrics.js";
 import { renderMusterMarchPrometheusLines } from "../runtime-muster-tick/muster-march-metrics.js";
 import { renderAiArmsPrometheusLines } from "./metrics-ai-arms.js";
@@ -380,6 +381,7 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
   lines.push(...renderTownFedRefreshPrometheusLines());
   lines.push(...renderAiEnvoyRevealPrometheusLines());
   lines.push(...renderScoutTownRefillPrometheusLines());
+  lines.push(...renderAwayLandPrometheusLines());
   lines.push(...renderScoutDockedRefundPrometheusLines());
   return lines.join("\n");
 };
