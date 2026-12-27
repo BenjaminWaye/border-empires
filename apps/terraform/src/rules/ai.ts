@@ -221,6 +221,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   }
   game.hexes.forEach((at, hex) => {
     if (at.owner === house.id && at.piece && !at.piece.grown && (at.piece.kind === "forest" || at.piece.kind === "city")) offer({ type: "grow", hex }, mind.point * (at.piece.kind === "forest" ? RULES.growForest.points : RULES.growCity.points) * (poursUntilFlood(game, hex) > 0 ? 0.3 : 1) + (at.piece.kind === "forest" ? milestonePull(mind, "warden") + legacy("wild") + gain(hex, { piece: { ...at.piece, grown: true } }) : 0));
+    if (at.owner === house.id && at.piece?.kind === "building" && !at.piece.grown) offer({ type: "grow", hex }, projectValue(mind, { id: "storey", name: "", kind: "building", coins: 0, text: "", points: RULES.growBuilding.points, production: projectOf(at.piece.project ?? "").production ?? {} }));
     const pours = at.owner === house.id && at.piece ? poursUntilFlood(game, hex) : 0;
     if (pours > 0 && pours <= 2) offer({ type: "wall", hex }, forestValue(mind, hex) * 0.55);
     if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex) && !(game.kind.gentle && at.owner === 0)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 * mind.grudge : 2));
@@ -251,7 +252,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   }
   const mark = markOf(game, house);
   const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
-  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
+  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown && at.piece.kind !== "building") offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
   if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
   // Whoever leads with something worth striking may pay for a quiet night.
   if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
@@ -296,7 +297,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
     events.push(...act(game, id, action));
   }
   if (game.lastDay && house.resources.coins > 0) act(game, id, { type: "fair", bid: house.resources.coins + (game.fair.bids[id] ?? 0) });
-  if (game.lastDay) chooseLegacy(game, house);
+  events.push(...chooseLegacy(game, house));
   keepProjects(game, house);
   return events;
 };

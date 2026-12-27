@@ -81,7 +81,7 @@ export const CHARGES: readonly { readonly id: keyof Today; readonly text: string
   { id: "projects", text: "Play 2 projects", target: 2, from: 1 },
   { id: "cities", text: "Found a city", target: 1, from: 2 },
   { id: "reefs", text: "Grow a reef", target: 1, from: 3 },
-  { id: "grown", text: "Upgrade a forest or city", target: 1, from: 6 }
+  { id: "grown", text: "Upgrade a forest, city or building", target: 1, from: 6 }
 ];
 
 /** The goals a House could meet today, given how much free land it can still reach. */
@@ -113,10 +113,11 @@ export const scoreOf = (game: Game, house: House): Score => {
   const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
   const breakthroughs = breakthroughPoints(game, house);
+  const projects = house.projectPoints + grown("building") * RULES.growBuilding.points;
   const places = placePoints(game, house);
   // Legacies are sealed until the contest is over.
   const legacy = game.phase === "over" ? legacyPoints(game, house) : 0;
-  return { rating, forests, cities, projects: house.projectPoints, milestones, breakthroughs, places, awards, legacy, total: rating + forests + cities + house.projectPoints + milestones + breakthroughs + places + awards + legacy };
+  return { rating, forests, cities, projects, milestones, breakthroughs, places, awards, legacy, total: rating + forests + cities + projects + milestones + breakthroughs + places + awards + legacy };
 };
 
 /** Points nobody can take by passing you. Awards are only handed out when the contest ends, so they are always shown apart. */

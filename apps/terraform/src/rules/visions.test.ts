@@ -42,7 +42,7 @@ describe("breakthroughs", () => {
     while (game.phase === "day") { playRivals(game); endDay(game); }
     for (const house of game.houses) { expect(house.breakthroughs).toHaveLength(2); expect(house.legacy).toBeDefined(); }
     for (const turn of [0, 1]) expect(new Set(game.houses.map((house) => house.breakthroughs[turn])).size).toBeGreaterThan(1);
-    expect(new Set(BREAKTHROUGHS.map(({ id }) => id)).size).toBe(6);
+    expect(new Set(BREAKTHROUGHS.map(({ id }) => id)).size).toBe(8);
   });
 });
 
@@ -56,13 +56,13 @@ describe("legacies", () => {
     me.played.push(...Array.from({ length: 6 }, () => ({ id: "seed-barrage", points: 0 })));
     rival.played.push(...Array.from({ length: 9 }, () => ({ id: "seed-barrage", points: 0 })));
     me.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(6);
+    expect(legacyPoints(game, me)).toBe(4);
     rival.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(3);
+    expect(legacyPoints(game, me)).toBe(2);
     expect(legacyPoints(game, rival)).toBe(legacyFull(game, rival, archive));
     const total = scoreOf(game, me).total;
     game.phase = "over";
-    expect(scoreOf(game, me).total).toBe(total + 3);
+    expect(scoreOf(game, me).total).toBe(total + 2);
   });
 });
 

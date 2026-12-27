@@ -269,7 +269,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         if (!hex.piece) return [{ hex: i, what: "camp", color, bornAt: born }, ...levee];
         if (hex.piece.kind === "afc") return [];
         if (hex.piece.kind === "forest") return [{ hex: i, what: "forest", color, bornAt: born, lush: hex.piece.grown === true, open: inThickWood(hexes, grid, i) }, ...levee];
-        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born, grand: (projectOf(hex.piece.project ?? "").points ?? 0) >= 5 }, ...levee];
+        if (hex.piece.kind === "building") return [{ hex: i, what: projectOf(hex.piece.project ?? "").look ?? "lab", color, bornAt: born, grand: hex.piece.grown === true || (projectOf(hex.piece.project ?? "").points ?? 0) >= 5 }, ...levee];
         const green = neighbours(grid, i).filter((n) => hexes[n]?.piece?.kind === "forest").length;
         return [{ hex: i, what: hex.piece.grown ? "city3" : green >= 4 ? "city2" : green >= 2 ? "city1" : "city0", color, bornAt: born }];
       }).concat(joinsOf(hexes, grid, colors, bornAt), landmarksOf(overlay.places, bornAt));

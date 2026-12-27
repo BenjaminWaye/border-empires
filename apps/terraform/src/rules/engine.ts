@@ -1,13 +1,13 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
-import { buyoutCost, buyoutPays, moveIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
+import { buyoutCost, buyoutPays, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
 import { firmOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
-import { breakthroughProblem, legacyProblem } from "./visions.js";
+import { breakthroughProblem, legacyProblem, takeLegacy } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
 
 export { contenders, perk, reachOf, rivalsReaching, share } from "./reach.js";
@@ -93,7 +93,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
     case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
     case "adopt": return breakthroughProblem(game, house, action.breakthrough);
-    case "legacy": return legacyProblem(game, action.legacy);
+    case "legacy": return legacyProblem(game, house, action.legacy);
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
     case "clear": return clearProblem(game, house, action.hex);
@@ -106,7 +106,8 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 /** What an order costs here: a city costs more to upgrade than a forest, and every reef makes the next one dearer. */
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
-  if (action.type === "grow" && game.hexes[action.hex]?.piece?.kind === "city") return { coins: RULES.growCity.coins };
+  const kind = action.type === "grow" ? game.hexes[action.hex]?.piece?.kind : undefined;
+  if (kind === "city" || kind === "building") return { coins: kind === "city" ? RULES.growCity.coins : RULES.growBuilding.coins + RULES.growBuilding.rise * game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === "building" && at.piece.grown).length };
   if (action.type === "buyout") return buyoutCost(game, action.hex);
   if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + alertPrice(game, action.target) };
   if (action.type === "raid") return { coins: (cost.coins ?? 0) + alertPrice(game, game.hexes[action.hex]?.owner ?? -1) };
@@ -181,7 +182,8 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
   if (!at) return;
   if (order.placement === "buyout") {
     houseAt(game, at.owner).resources.coins += buyoutPays(game, order.hex);
-    moveIncome(at.piece, houseAt(game, at.owner), house);
+    shiftIncome(at.piece, houseAt(game, at.owner), -1);
+    shiftIncome(at.piece, house, 1);
     events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex, ...(at.piece ? { piece: at.piece } : {}) });
   }
   if (at.owner !== house.id) house.today.claims += 1;
@@ -262,11 +264,11 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "shift") house.resources.coins += RULES.sellHeat.coins;
   if (action.type === "guard") postWatch(house);
   if (action.type === "adopt") house.breakthroughs.push(action.breakthrough);
-  if (action.type === "legacy") house.legacy = action.legacy;
+  if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
   if (action.type === "grow") {
     const at = game.hexes[action.hex];
-    if (at?.piece) at.piece = { ...at.piece, grown: true };
+    if (at?.piece) { shiftIncome(at.piece, house, 1); at.piece = { ...at.piece, grown: true }; }
     if (at) at.paid += verdict.cost.coins ?? 0;
     house.today.grown += 1;
     events.push({ type: "grown", house: id, hex: action.hex });
@@ -337,10 +339,7 @@ const flood = (game: Game, basinIndex: number, by: number, events: GameEvent[]):
     if (!at || at.walled) continue;
     const refund = at.owner >= 0 ? Math.floor(at.paid / 2) : 0;
     if (at.owner >= 0) houseAt(game, at.owner).resources.coins += refund;
-    if (at.owner >= 0 && at.piece?.project) {
-      const lost = projectOf(at.piece.project).production;
-      for (const resource of RESOURCES) houseAt(game, at.owner).production[resource] -= lost?.[resource] ?? 0;
-    }
+    if (at.owner >= 0) shiftIncome(at.piece, houseAt(game, at.owner), -1);
     events.push({ type: "flooded", hex, basin: basinIndex, owner: at.owner, by, lost: at.piece, refund });
     // Sunken trees become a reef that keeps scoring for the House that planted them.
     if (at.piece?.kind === "forest") { at.reef = at.owner; houseAt(game, at.owner).resources.plants += RULES.reefPlants; }

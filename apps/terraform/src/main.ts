@@ -147,7 +147,7 @@ const order = (action: Action): void => {
   if (!verdict.ok) { message = verdict.reason; drawUi(); return; }
   // A gift project would let you look at the deck and take it back, so that order stands.
   // A scheme shows at once whether its target was on watch, so it can't be taken back either.
-  const peeks = action.type === "sabotage" || action.type === "raid" || (action.type === "play" && projectOf(action.project).strike !== undefined) || ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
+  const peeks = action.type === "sabotage" || (action.type === "legacy" && !game.lastDay) || action.type === "raid" || (action.type === "play" && projectOf(action.project).strike !== undefined) || ("hex" in action && action.hex !== undefined && game.hexes[action.hex]?.bonus?.kind === "project") || action.type === "redraw";
   undo = peeks ? [] : [...undo, { before: structuredClone(game), hex: "hex" in action ? action.hex : undefined }];
   const house = game.houses[0];
   const hex = "hex" in action ? action.hex : undefined;
@@ -160,7 +160,7 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}` : action.type === "legacy" ? "Your legacy is sealed. You can still change it today." : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. You can still change it today." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
@@ -297,7 +297,7 @@ const night = (): void => {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = "legacy"; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); });
+      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay && !game.houses[0]?.pledged) panel = "legacy"; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); });
     }
     draw();
     if (mode === "alive") comeAlive();

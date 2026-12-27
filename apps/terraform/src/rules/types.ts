@@ -4,7 +4,7 @@ export type Resource = "coins" | "plants" | "heat";
 export type Meter = "temperature" | "oxygen" | "oceans";
 export type Terrain = "land" | "ice" | "ocean";
 export type Bonus = { readonly kind: Resource | "project"; readonly amount: number };
-export type Piece = { readonly kind: "afc" | "city" | "forest" | "building"; readonly project?: string; /** Upgraded: a forest with wildlife, or a city with towers. */ readonly grown?: boolean };
+export type Piece = { readonly kind: "afc" | "city" | "forest" | "building"; readonly project?: string; /** Upgraded: a forest with wildlife, a city with towers, or a building with a second storey. */ readonly grown?: boolean };
 
 export type Hex = {
   terrain: Terrain;
@@ -76,6 +76,8 @@ export type House = {
   breakthroughs: string[];
   /** What this House will be remembered for, sealed on the last day. */
   legacy?: string;
+  /** Chosen before the last day, in the open and for good. */
+  pledged?: boolean;
   /** Every project played, for anyone who wants to see where a score came from. */
   played: { readonly id: string; readonly points: number }[];
   /** Today's small goal and what the House has done towards it. */
@@ -147,6 +149,7 @@ export type GameEvent =
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
+  | { readonly type: "pledged"; readonly house: number; readonly legacy: string }
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
   | { readonly type: "award"; readonly award: string; readonly house: number; readonly from: number; readonly to: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }

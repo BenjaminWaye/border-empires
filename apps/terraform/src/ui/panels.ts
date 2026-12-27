@@ -1,17 +1,17 @@
 import { PLACES, placesOf } from "../rules/places.js";
+import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
-import { likelyEnd } from "../rules/ai.js";
 import { breakthroughOf, breakthroughPoints } from "../rules/visions.js";
 import { stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
-import { basinRoom, habitable, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
+import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, scoreOf, standings } from "../rules/score.js";
 import { onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
-import { costChips, count, h, icon, sheet, type IconName, unfold } from "./dom.js";
+import { costChips, count, h, icon, sheet, twice, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { stepsOrdered, type Panel } from "./hud.js";
 import { ordinal } from "./report.js";
@@ -176,7 +176,7 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
-    h("p", {}, game.lastDay ? "The planet is finished. Only points count today." : game.day < 4 ? `Most ${game.kind.short ? "short" : "full"} contests end around day ${game.kind.short ? 8 : 12}. Faster steps end it sooner.` : habitable(game) ? `The planet is ready. The last day is day ${likelyEnd(game)}, as no ${game.kind.short ? "short" : "full"} contest ends sooner.` : `At this pace the last day is around day ${likelyEnd(game)}. Faster steps end it sooner.`),
+    h("p", {}, endText(game)),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "Spare heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
@@ -190,15 +190,6 @@ const sabotageRow = (game: Game, target: number, order: (action: Action) => void
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
   return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target }))), () => order({ type: "sabotage", target }));
-};
-
-/** A strike can't be taken back, so the first press asks and the second gives the order. */
-const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElement => {
-  const name = button.querySelector("h3");
-  const asks = name?.textContent ?? "";
-  let sure = false;
-  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("sure"); if (name) name.textContent = `${asks}: press again to do it`; };
-  return button;
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -268,7 +259,7 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
       const leaders = game.houses.filter((house) => award.progress(game, house) === most);
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. ${leaders.length === 1 && leaders[0]?.id === 0 ? chaser(award) : `You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.`}` : "Nobody yet")));
     }))),
-    unfold("Legacies: one to choose on the last day", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    unfold("Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
     h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs and places. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));
 };

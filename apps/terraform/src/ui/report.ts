@@ -1,6 +1,8 @@
 import { projectOf, RULES } from "../rules/content.js";
 import { CHARGES, MILESTONES, milestonesOf, awardsOf, awardPoints, dawnPlace, firmOf, standings, scoreOf } from "../rules/score.js";
 import type { Game, GameEvent, Score } from "../rules/types.js";
+import { endText } from "./endClock.js";
+import { LEGACIES } from "../rules/visions.js";
 import { likelyEnd } from "../rules/ai.js";
 import { poursUntilFlood } from "../rules/engine.js";
 import { coachFor } from "./coach.js";
@@ -49,6 +51,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (event.type === "milestone" && event.house > 0 && !event.late) { lines.push({ text: `${nameOf(game, event.house)} ${event.shared ? "shared" : "won"} a milestone: ${lowerFirst(MILESTONES.find((m) => m.id === event.milestone)?.text ?? "")}.`, tone: "bad" }); if (!events.some((other) => other.type === "milestone" && other.milestone === event.milestone && other.house === 0)) quoteLast(event.house, "milestone"); }
     if (event.type === "flooded" && event.owner === 0) { lines.push({ text: `${event.by < 0 ? "The rising sea" : nameOf(game, event.by)} flooded your ${pieceName(event.lost)}.${event.lost?.kind === "forest" ? " It is a reef now: it still scores 1, and you saved 4 plants." : ""}${event.refund ? ` ${count(event.refund, "coin")} came back.` : ""}`, tone: "bad" }); if (event.by > 0) quoteLast(event.by, "flooded"); }
     if (event.type === "bought" && event.from === 0) { lines.push({ text: event.piece ? `${nameOf(game, event.house)} took over your ${pieceName(event.piece)}: they had it half surrounded. You got ${Math.floor(RULES.takeover.coins / 2)} coins. Forests grown wild can't be taken.` : `${nameOf(game, event.house)} bought out your empty claim. You got ${RULES.buyout.coins} coins.`, tone: "bad" }); quoteLast(event.house, "bought"); }
+    if (event.type === "pledged" && event.house > 0) lines.push({ text: `${nameOf(game, event.house)} has pledged its legacy: ${lowerFirst(LEGACIES.find(({ id }) => id === event.legacy)?.name ?? "")}.` });
     if (event.type === "bought" && event.house === 0 && event.piece) lines.push({ text: `You took over a ${pieceName(event.piece)} of ${nameOf(game, event.from)}.`, tone: "good" });
     if (event.type === "struck" && (event.target === 0 || event.house === 0)) {
       const { name, strike } = projectOf(event.project);
@@ -65,7 +68,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (event.type === "raided" && event.house === 0) lines.push(event.turned ? { text: `${nameOf(game, event.target)} was on watch, so your raid came to nothing.`, tone: "bad" } : { text: `You ${event.kind === "city" ? "blacked out an arcology" : "burned a wild forest"} of ${nameOf(game, event.target)}: they lost ${event.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points.`, tone: "good" });
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
-      lines.push({ text: gone ? `Your sealed ${event.placement} couldn't go ahead: that hex was built on or changed hands first. You got your coins back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
+      lines.push({ text: gone ? `Your sealed ${event.placement} couldn't go ahead: ${event.placement === "city" ? "another House founded a city on or beside that hex first" : "that hex was built on or changed hands first"}. You got your coins and your bid back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
       if (!gone) quoteLast(event.winner, "outbid");
     }
     if (event.type === "melted") lines.push({ text: `Polar ice melted: ${count(event.hexes.length, "new hex", "new hexes")} to build on.` });
@@ -195,6 +198,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),
     game.lastDay && raceBars(game, { few: 4, threats: true }),
     game.lastDay && h("small", {}, "What each rival could still gain is on the right."),
+    !game.lastDay && game.day >= 4 && h("small", {}, endText(game)),
     list(aheadOf(game)),
     coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
     (lines.length > first || news.total > 0) && unfold("More from the night", list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),

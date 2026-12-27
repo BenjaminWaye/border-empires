@@ -1,7 +1,7 @@
 // The two big choices of a contest: breakthroughs that change how a House's map scores, and the legacy it leaves.
 import { RULES } from "./content.js";
 import { byTheSea, coast, owned, ownBeside, pieces, reefsOf, wildWoods } from "./tally.js";
-import type { Game, House } from "./types.js";
+import type { Game, GameEvent, House } from "./types.js";
 
 export type Breakthrough = { readonly id: string; readonly name: string; readonly text: string; readonly count: (game: Game, house: House) => number; readonly each: number };
 export const BREAKTHROUGHS: readonly Breakthrough[] = [
@@ -10,7 +10,9 @@ export const BREAKTHROUGHS: readonly Breakthrough[] = [
   { id: "company-towns", name: "Company towns", text: "Each of your buildings touching one of your cities scores 2.", each: 2, count: (game, house) => pieces(game, house, "building").filter((hex) => ownBeside(game, house, hex, "city") > 0).length },
   { id: "harbour-cities", name: "Harbour cities", text: "Each of your cities beside the ocean scores 3 more. Cities can't touch each other.", each: 3, count: (game, house) => pieces(game, house, "city").filter((hex) => byTheSea(game, hex)).length },
   { id: "old-growth", name: "Ancient trees", text: "Each of your wild forests scores 1 more.", each: 1, count: wildWoods },
-  { id: "deep-woods", name: "Deep woods", text: "Each of your forests touching 3 or more of your forests scores 2 more.", each: 2, count: (game, house) => pieces(game, house, "forest").filter((hex) => ownBeside(game, house, hex, "forest") >= 3).length }
+  { id: "deep-woods", name: "Deep woods", text: "Each of your forests touching 3 or more of your forests scores 2 more.", each: 2, count: (game, house) => pieces(game, house, "forest").filter((hex) => ownBeside(game, house, hex, "forest") >= 3).length },
+  { id: "great-works", name: "Great works", text: "Every 2 planet steps you order score 1 more, those already ordered too.", each: 1, count: (_, house) => Math.floor((house.rating - RULES.startRating) / 2) },
+  { id: "open-archive", name: "Open archive", text: "Every 2 projects you play score 1, those already played too.", each: 1, count: (_, house) => Math.floor(house.played.length / 2) }
 ];
 export const breakthroughOf = (id: string): Breakthrough | undefined => BREAKTHROUGHS.find((entry) => entry.id === id);
 export const breakthroughPoints = (game: Game, house: House, ids: readonly string[] = house.breakthroughs): number =>
@@ -29,7 +31,7 @@ export type Legacy = { readonly id: string; readonly name: string; readonly text
 export const LEGACIES: readonly Legacy[] = [
   { id: "reserve", name: "The great reserve", text: "2 points for each wild forest", each: 2, every: 1, count: wildWoods },
   { id: "metropolis", name: "The metropolis", text: "2 points for each city", each: 2, every: 1, count: (game, house) => pieces(game, house, "city").length },
-  { id: "archive", name: "The archive", text: "1 point for each project you have played", each: 1, every: 1, count: (_, house) => house.played.length },
+  { id: "archive", name: "The archive", text: "2 points for every 3 projects you have played", each: 2, every: 3, count: (_, house) => house.played.length },
   { id: "blue-world", name: "The blue world", text: "1 point for each reef, and each of your hexes beside the ocean", each: 1, every: 1, count: (game, house) => coast(game, house) + reefsOf(game, house) },
   { id: "homeland", name: "The homeland", text: "1 point for every 2 hexes you own", each: 1, every: 2, count: (game, house) => owned(game, house).length },
   { id: "guild", name: "The guild", text: "2 points for each building, not counting cities", each: 2, every: 1, count: (game, house) => pieces(game, house, "building").length }
@@ -43,6 +45,18 @@ export const legacyPoints = (game: Game, house: House): number => {
   if (!legacy) return 0;
   const mine = legacyFull(game, house, legacy);
   const beaten = game.houses.some((other) => other !== house && other.legacy === house.legacy && legacyFull(game, other, legacy) > mine);
-  return beaten ? Math.floor(mine / 2) : mine;
+  return beaten ? Math.floor(mine / 2) : mine + (house.pledged && mine > 0 ? RULES.pledgeBonus : 0);
 };
-export const legacyProblem = (game: Game, id: string): string | undefined => (!game.lastDay ? "Legacies are chosen on the last day" : game.legacies.includes(id) ? undefined : "Not a legacy of this planet");
+export const pledgeDay = (game: Game): number => RULES.pledgeFrom[game.kind.short ? "short" : "full"];
+export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {
+  if (!game.legacies.includes(id)) return "Not a legacy of this planet";
+  if (house.pledged) return "You have pledged yours, and a pledge can't be changed";
+  return game.day < pledgeDay(game) && !game.lastDay ? `Legacies can be pledged from day ${pledgeDay(game)}` : undefined;
+};
+/** On the last day the choice is secret and can be changed. Any earlier it is a pledge, which everyone hears of. */
+export const takeLegacy = (game: Game, house: House, id: string, events: GameEvent[]): void => {
+  house.legacy = id;
+  if (game.lastDay) return;
+  house.pledged = true;
+  events.push({ type: "pledged", house: house.id, legacy: id });
+};

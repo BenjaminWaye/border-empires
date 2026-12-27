@@ -7,7 +7,7 @@ import { h, icon } from "./dom.js";
 import { forecast } from "../rules/threat.js";
 import { legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
-import { breakthroughsFor } from "../rules/visions.js";
+import { breakthroughsFor, pledgeDay } from "../rules/visions.js";
 
 export type Panel = "projects" | "planet" | "scores" | "coins" | "ideas" | "breakthrough" | "legacy";
 
@@ -41,7 +41,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). +1 point`),
       race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: ${RULES.milestonePoints} points tonight, or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`),
-      game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for: you ${likely.mine}, ${likely.rival.name.replace("House ", "")} about ${likely.theirs}`) : legacyChip(game, () => open("scores"))));
+      game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for: you ${likely.mine}, ${likely.rival.name.replace("House ", "")} about ${likely.theirs}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores"))));
 };
 
 /** Takes back the last order. It sits with the other tools, where it covers none of the map. */
@@ -53,7 +53,7 @@ export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLEleme
   if (!house) return undefined;
   if (game.lastDay && !house.legacy) return h("button", { class: "main", onclick: () => open("legacy") }, "Choose your legacy");
   if (game.lastDay && !game.fair.bids[0] && house.resources.coins > 0) return h("button", { onclick: () => open("projects") }, "World fair");
-  if (game.lastDay) return h("button", { onclick: () => open("legacy") }, "Change legacy");
+  if (game.lastDay) return house.pledged ? undefined : h("button", { onclick: () => open("legacy") }, "Change legacy");
   return breakthroughsFor(game, house).length > 0 ? h("button", { class: "main", onclick: () => open("breakthrough") }, "Breakthrough") : undefined;
 };
 

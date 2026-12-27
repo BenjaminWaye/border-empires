@@ -1,8 +1,8 @@
 // How the AI weighs breakthroughs and legacies. It sees only what a player can see.
 import { act } from "./engine.js";
 import { random } from "./rng.js";
-import type { Game, Hex, House } from "./types.js";
-import { breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, type Legacy } from "./visions.js";
+import type { Game, GameEvent, Hex, House } from "./types.js";
+import { breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, pledgeDay, type Legacy } from "./visions.js";
 
 /** What Houses lean towards when two choices look alike. */
 const LEANS: Readonly<Record<string, readonly string[]>> = {
@@ -33,19 +33,27 @@ const obviousLegacy = (game: Game, house: House): string | undefined => [...lega
 /** What a legacy is likely to bring: a rival with more of it halves it, and is far likelier to pick it when it is that rival's best. */
 export const legacyHope = (game: Game, house: House, legacy: Legacy): number => {
   const mine = legacyFull(game, house, legacy);
-  const alone = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).reduce((chance, other) => chance * (obviousLegacy(game, other) === legacy.id ? 0.35 : 0.8), 1);
+  const alone = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).reduce((chance, other) => chance * (other.pledged ? (other.legacy === legacy.id ? 0 : 1) : obviousLegacy(game, other) === legacy.id ? 0.35 : 0.8), 1);
   return mine * (0.5 + 0.5 * alone);
 };
 
-export const chooseLegacy = (game: Game, house: House): void => {
+/** A House well ahead for a legacy may pledge itself to it, for the bonus and to warn others off. */
+const pledges = (game: Game, house: House): Legacy | undefined => {
+  if (house.pledged || game.day < pledgeDay(game) || random(game) > 0.4) return undefined;
+  return legaciesOf(game).find((legacy) => { const mine = legacyFull(game, house, legacy); return mine >= 5 && game.houses.every((other) => other === house || legacyFull(game, other, legacy) + 2 <= mine); });
+};
+export const chooseLegacy = (game: Game, house: House): GameEvent[] => {
+  if (house.pledged) return [];
+  if (!game.lastDay) { const pledge = pledges(game, house); return pledge ? act(game, house.id, { type: "legacy", legacy: pledge.id }) : []; }
   const best = legaciesOf(game).map((legacy) => ({ legacy, hope: legacyHope(game, house, legacy) * (0.9 + random(game) * 0.2) })).sort((a, b) => b.hope - a.hope)[0];
-  if (best) act(game, house.id, { type: "legacy", legacy: best.legacy.id });
+  return best ? act(game, house.id, { type: "legacy", legacy: best.legacy.id }) : [];
 };
 
 type Deed = "wild" | "city" | "play" | "building" | "reef" | "claim";
 const FEEDS: Readonly<Record<string, Partial<Record<Deed, number>>>> = { reserve: { wild: 2 }, metropolis: { city: 2 }, archive: { play: 1, building: 1 }, "blue-world": { reef: 1 }, homeland: { claim: 0.5 }, guild: { building: 2 } };
 /** Near the end every House builds towards the legacy that suits it best. */
 export const legacyPull = (game: Game, house: House, deed: Deed): number => {
+  if (house.pledged) return FEEDS[house.legacy ?? ""]?.[deed] ?? 0;
   const [best] = legaciesOf(game).map((legacy) => ({ id: legacy.id, hope: legacyHope(game, house, legacy) })).sort((a, b) => b.hope - a.hope);
   return best ? FEEDS[best.id]?.[deed] ?? 0 : 0;
 };

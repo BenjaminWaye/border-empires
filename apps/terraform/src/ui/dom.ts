@@ -58,3 +58,12 @@ export const unfold = (title: string, ...inside: readonly Node[]): HTMLElement =
   box.addEventListener("toggle", () => { if ((box as HTMLDetailsElement).open) box.scrollIntoView({ block: "start", behavior: "smooth" }); });
   return box;
 };
+
+/** For what can't be taken back: the first press asks and the second gives the order. */
+export const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElement => {
+  const name = button.querySelector("h3");
+  const asks = name?.textContent ?? "";
+  let sure = false;
+  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("sure"); if (name) name.textContent = `${asks}: press again to do it`; };
+  return button;
+};

@@ -1,4 +1,5 @@
-import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
+import { shiftIncome } from "./ground.js";
+import { RULES, SABOTAGE, type Project } from "./content.js";
 import { incomeOf } from "./engine.js";
 import { houseAt } from "./reach.js";
 import type { Cost, Game, GameEvent, House } from "./types.js";
@@ -66,7 +67,7 @@ export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RUL
 
 export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
-  if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
+  if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown || at.piece.kind === "building") return "Only a rival's wild forest or arcology can be raided";
   if (game.day < schemeDay(game)) return `No schemes before day ${schemeDay(game)}`;
   return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
 };
@@ -105,8 +106,7 @@ export const clearProblem = (game: Game, house: House, hex: number): string | un
 export const clearSite = (game: Game, house: House, hex: number): void => {
   const at = game.hexes[hex];
   if (!at?.piece?.project) return;
-  const lost = projectOf(at.piece.project).production;
-  for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] -= lost?.[resource] ?? 0;
+  shiftIncome(at.piece, house, -1);
   at.piece = undefined;
   at.claimedOn = game.day;
 };

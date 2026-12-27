@@ -25,7 +25,7 @@ const takeoverProblem = (game: Game, house: House, hex: number): string | undefi
   const at = game.hexes[hex];
   if (!at?.piece) return undefined;
   if (at.piece.kind === "city" || at.piece.kind === "afc") return "Cities and landers can't be taken over";
-  if (at.piece.grown) return "A forest grown wild can't be taken over";
+  if (at.piece.grown) return "What has been upgraded can't be taken over";
   if (game.kind.gentle && at.owner === 0) return "Gentle rivals leave this alone";
   if (game.day < RULES.takeover.from) return `Nothing can be taken over before day ${RULES.takeover.from}`;
   return builtBeside(game, house, hex) < RULES.takeover.beside ? `To take this over you need ${RULES.takeover.beside} of your own forests, cities or buildings touching it` : undefined;
@@ -33,10 +33,10 @@ const takeoverProblem = (game: Game, house: House, hex: number): string | undefi
 /** An empty claim is cheap. One with something on it costs more, and half of that goes to the House that loses it. */
 export const buyoutCost = (game: Game, hex: number): { readonly coins: number } => ({ coins: game.hexes[hex]?.piece ? RULES.takeover.coins : RULES.buyout.coins });
 export const buyoutPays = (game: Game, hex: number): number => (game.hexes[hex]?.piece ? Math.floor(RULES.takeover.coins / 2) : RULES.buyout.coins);
-/** A building goes on paying, but its new owner. */
-export const moveIncome = (piece: Piece | undefined, from: House, to: House): void => {
+/** Adds or takes away what a building pays its House each day. A second storey doubles it. */
+export const shiftIncome = (piece: Piece | undefined, house: House, times: number): void => {
   const pays = piece?.project ? projectOf(piece.project).production : undefined;
-  for (const resource of ["coins", "plants", "heat"] as const) { from.production[resource] -= pays?.[resource] ?? 0; to.production[resource] += pays?.[resource] ?? 0; }
+  for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] += (pays?.[resource] ?? 0) * times * (piece?.grown ? 2 : 1);
 };
 
 export const groundProblem = (game: Game, house: House, hex: number, placement: Placement): string | undefined => {
@@ -76,9 +76,10 @@ export const roomAt = (game: Game, id: number, hex: number, placement: Placement
 
 export const growProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
-  if (at?.owner !== house.id || (at.piece?.kind !== "forest" && at.piece?.kind !== "city")) return "Only your forests and cities can be upgraded";
+  if (at?.owner !== house.id || !at.piece || at.piece.kind === "afc") return "Only what you have built can be upgraded";
   if (at.piece.grown) return "Already upgraded";
   if (at.piece.kind === "forest" && at.claimedOn === game.day) return "Planted today. Give it a night to take root";
+  if (at.piece.kind === "building") return at.claimedOn === game.day ? "Built today. Give it a night" : undefined;
   if (at.piece.kind === "forest") return share(game, "oxygen") < RULES.growForest.oxygen ? `Needs oxygen at ${percent(RULES.growForest.oxygen)}` : undefined;
   if (share(game, "temperature") < RULES.growCity.temperature) return `Needs warmth at ${percent(RULES.growCity.temperature)}`;
   return neighbours(game.grid, hex).filter((n) => game.hexes[n]?.piece?.kind === "forest").length < RULES.growCity.forests + perk(house, "arcologyForests") ? `Needs ${RULES.growCity.forests} forests beside it` : undefined;
