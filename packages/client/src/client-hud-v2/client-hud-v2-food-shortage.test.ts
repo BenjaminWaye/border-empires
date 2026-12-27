@@ -54,11 +54,11 @@ describe("tracker FOOD shortage", () => {
     const food = shortage(s);
     expect(food?.short).toBe(5);
     const steps = foodShortageSteps(food!);
-    expect(steps.map((step) => step.title)).toEqual(["Garrison grain", "Relay Beacon to fish", "Build 6 Farm Plots (8 plots free)"]);
+    expect(steps.map((step) => step.title)).toEqual(["Garrison grain", "Relay Beacon to fish", "Build 5 Farm Plots (8 plots free)"]);
     expect(steps[0]).toMatchObject({ sub: "+1 FOOD · 2 in reach", focus: { x: 13, y: 10 } });
     expect(steps[1]).toMatchObject({ sub: "+2 FOOD · 8 tiles out · outside reach", beacon: { x: 14, y: 14 } });
     expect(foodShortageHtml(food!, true)).toContain('data-hud-v2-beacon="RELAY_BEACON" data-hud-v2-beacon-x="14" data-hud-v2-beacon-y="14"');
-    expect(steps[2]).toMatchObject({ sub: "300 MP · +1 FOOD each · Bryn", plots: { x: 10, y: 10, count: 6 } });
+    expect(steps[2]).toMatchObject({ sub: "1500 MP · +1 FOOD each · Bryn", plots: { x: 10, y: 10, count: 5 } });
   });
 
   // Owner call 2026-11-20: food in reach -> claim and garrison it; outside reach -> a Relay Beacon toward it.
@@ -85,7 +85,7 @@ describe("tracker FOOD shortage", () => {
   it("offers the drone only when no grain or fish is known nearby", () => {
     const far = tile(10 + FOOD_NEARBY_TILES + 1, 10, { resource: "FARM" });
     const steps = foodShortageSteps(shortage(state([town, ...ring(), far, afc], short))!);
-    expect(steps.map((step) => step.title)).toEqual(["Scout for food", "Build 6 Farm Plots (8 plots free)"]);
+    expect(steps.map((step) => step.title)).toEqual(["Scout for food", "Build 5 Farm Plots (8 plots free)"]);
     expect(steps[0]?.focus).toEqual({ x: 20, y: 10 });
     const near = foodShortageSteps(shortage(state([town, ...ring(), tile(12, 10, { resource: "FARM" }), afc], short))!);
     expect(near.some((step) => step.title === "Scout for food")).toBe(false);
@@ -114,6 +114,13 @@ describe("tracker FOOD shortage", () => {
     expect(shortage(queued)?.plotTown?.free).toBe(4);
   });
 
+  // Review of #3408: with the shortage already covered, the row still sold every plot the manpower could buy.
+  it("leaves plots already on the way out of the count, and sells none once they cover the shortage", () => {
+    const food = shortage(state([town, ...ring(), afc], short))!;
+    expect(foodShortageSteps({ ...food, plotsComing: 3 }).at(-1)).toMatchObject({ sub: "600 MP · +1 FOOD each · Bryn", plots: { count: 2 } });
+    expect(foodShortageSteps({ ...food, plotsComing: 5 }).at(-1)).toEqual({ title: "5 Farm Plots on the way", sub: "+1 FOOD each" });
+  });
+
   it("drops the Farm Plot row when no town has a free plot", () => {
     const full = ring(Object.fromEntries(ring().map((t) => [`${t.x},${t.y}`, { economicStructure: { type: "FARM_PLOT", ownerId: "me", status: "active" } }])));
     expect(foodShortageSteps(shortage(state([town, ...full, afc], short))!).map((step) => step.title)).toEqual(["Scout for food"]);
@@ -125,7 +132,7 @@ describe("tracker FOOD shortage", () => {
     expect(steps[0]?.sub).toBe("+1 FOOD · 3 with Hydrogarden");
     // Hyperfeed (agriculture) also adds +1 on every fish tile (review of #2881).
     expect(steps[1]?.sub).toBe("+3 FOOD · 4 tiles out · outside reach");
-    expect(steps.at(-1)?.sub).toBe("300 MP · +1 FOOD each, 3 upgraded · Bryn");
+    expect(steps.at(-1)?.sub).toBe("900 MP · +1 FOOD each, 3 upgraded · Bryn");
   });
 
   it("is one header in Next step, unfolding into the rows", () => {
@@ -138,7 +145,7 @@ describe("tracker FOOD shortage", () => {
     expect(folded).not.toContain("Scout for food");
     const open = trackerHtml({ ...base, food, foodOpen: true });
     expect(open).toContain("Scout for food");
-    expect(open).toContain(`data-hud-v2-food-plots="10,10" data-hud-v2-food-plots-count="6"`);
+    expect(open).toContain(`data-hud-v2-food-plots="10,10" data-hud-v2-food-plots-count="5"`);
     expect(open.indexOf("Scout for food")).toBeLessThan(open.indexOf("plots free"));
     expect(foodShortageHtml(food, false)).not.toMatch(/→/);
     expect(trackerHtml(base)).not.toContain("Next step");

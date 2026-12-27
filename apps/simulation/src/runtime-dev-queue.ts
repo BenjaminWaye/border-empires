@@ -19,6 +19,7 @@ export type DevQueueEnqueuePayload = {
   fieldX?: number;
   fieldY?: number;
   reservedManpower?: number;
+  reservedOverflow?: number;
   reservedSlotRequirements?: ServerDevQueueEntry["reservedSlotRequirements"];
   awaitingManpower?: true;
   origin?: ServerDevQueueEntry["origin"];
@@ -87,6 +88,7 @@ export const devQueueEnqueue = (
     ...(entry.tier ? { tier: entry.tier } : {}),
     ...devQueueFieldOf(entry),
     ...(entry.reservedManpower ? { reservedManpower: entry.reservedManpower } : {}),
+    ...(entry.reservedOverflow ? { reservedOverflow: entry.reservedOverflow } : {}),
     ...(entry.reservedSlotRequirements ? { reservedSlotRequirements: entry.reservedSlotRequirements } : {}),
     ...(entry.awaitingManpower ? { awaitingManpower: true as const } : {}),
     ...(entry.origin ? { origin: entry.origin } : {})

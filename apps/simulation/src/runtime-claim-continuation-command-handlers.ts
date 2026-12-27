@@ -108,7 +108,7 @@ export const clearCompletedSettleEntry = (
 ): void => {
   const entry = devQueueEntryForTileKey(summary.devQueue, tileKey);
   if (entry?.kind !== "SETTLE") return;
-  if (entry.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower);
+  if (entry.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower, entry.reservedOverflow);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };
 
@@ -135,7 +135,7 @@ export const dropTileClaimContinuation = (
   summary.claimContinuations.delete(tileKey);
   const entry = devQueueEntryForTileKey(summary.devQueue, tileKey);
   if (!entry) return;
-  if (entry.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower);
+  if (entry.reservedManpower) context.refundManpowerReservation(playerId, entry.reservedManpower, entry.reservedOverflow);
   summary.devQueue = devQueueCancel(summary.devQueue, tileKey);
 };
 

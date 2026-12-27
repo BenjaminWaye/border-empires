@@ -33,9 +33,20 @@ describe("one-tap FOOD fix", () => {
   it("prefers grain or fish you hold, then unclaimed food in reach, then Farm Plots", () => {
     const farm = mine(12, 10, { resource: "FARM", ownershipState: "FRONTIER" });
     expect(fixFor(state([town, ...ring(), farm]))).toMatchObject({ kind: "garrison", x: 12, y: 10, label: "Garrison grain" });
-    expect(fixFor(state([town, ...ring()]))).toMatchObject({ kind: "plots", x: 10, y: 10, count: 1, label: "Build 1 Farm Plot" });
+    expect(fixFor(state([town, ...ring()]))).toMatchObject({ kind: "plots", x: 10, y: 10, count: 1, label: "Build 1 Farm Plot · 300 MP" });
     // Short 3, but only manpower for two plots.
-    expect(fixFor(state([town, ...ring()], { supply: 1, demand: 4 }, 620))).toMatchObject({ kind: "plots", count: 2, label: "Build 2 Farm Plots" });
+    expect(fixFor(state([town, ...ring()], { supply: 1, demand: 4 }, 620))).toMatchObject({ kind: "plots", count: 2, label: "Build 2 Farm Plots · 600 MP" });
+  });
+
+  // Fast playtest 2026-12-27: with three plots going up the button still asked for two more, and the player paid.
+  it("counts Farm Plots already queued or building toward the shortage", () => {
+    const building = mine(9, 9, { economicStructure: { ownerId: "me", type: "FARM_PLOT", status: "under_construction" } });
+    const tiles = [town, ...ring().filter((t) => t.x !== 9 || t.y !== 9), building];
+    const s = state(tiles, { supply: 1, demand: 4 }, 2000);
+    expect(fixFor(s)).toMatchObject({ kind: "plots", count: 2 });
+    s.developmentQueue.push({ kind: "BUILD", x: 9, y: 10, tileKey: "9,10", label: "Farm Plot", payload: { type: "BUILD_STRUCTURE", x: 9, y: 10, structureType: "FARM_PLOT" }, optimisticKind: "FARM_PLOT" } as never);
+    expect(fixFor(s)).toMatchObject({ kind: "plots", count: 1 });
+    expect(fixFor(state(tiles))).toBeUndefined();
   });
 
   // Playtest 2026-12-12: the fix garrisoned a captured Hydrogarden outside reach. Only towns, docks and AFCs
@@ -61,7 +72,7 @@ describe("one-tap FOOD fix", () => {
   it("shows the fix beside the folded Short N FOOD header", () => {
     const html = foodShortageHtml(foodShortageForState(state([town, ...ring()]), scanFoodSources(state([town, ...ring()])))!, false);
     expect(html).toContain("Short 1 FOOD");
-    expect(html).toContain('data-hud-v2-food-fix>Build 1 Farm Plot ›</button>');
+    expect(html).toContain('data-hud-v2-food-fix>Build 1 Farm Plot · 300 MP ›</button>');
   });
 
   it("offers it under an unfed town's paused growth on the town screen", () => {

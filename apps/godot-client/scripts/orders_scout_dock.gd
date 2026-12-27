@@ -126,7 +126,7 @@ func render(now: float) -> void:
 	if plan.charges_ready(now) == 0 and plan.stops.is_empty() and not scout.session.afc.charges.is_empty():
 		refill = plan.next_charge_at(now)
 	var mode := "refill" if refill >= 0.0 else ("armed" if stops > 0 else "prompt")
-	var word := "Tap fog" if stops == 0 else ("Add" if not plan.flying(flight, now).is_empty() else "Go")
+	var word := "Tap map" if stops == 0 else ("Add" if not plan.flying(flight, now).is_empty() else "Go")
 	var time := OrdersScoutPlan.clock(refill - now) if mode == "refill" else (OrdersScoutPlan.clock(flight_ms) if stops > 0 else "")
 	var note := plan.note(flight, now)
 	if note == "" and plan.is_free_camp_flight(flight, now):
@@ -204,7 +204,7 @@ func _layout() -> void:
 
 ## The dock's CSS animations, every frame while it shows: the count shakes
 ## when a tap finds no charge (0.45 s) and pulses until the first stop
-## (1.1 s), "Tap fog" breathes (1.6 s) and an armed Go glows (1.4 s).
+## (1.1 s), "Tap map" breathes (1.6 s) and an armed Go glows (1.4 s).
 func _process(_delta: float) -> void:
 	if not _root.visible:
 		return
