@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { REGIMENT_AFC_CAPACITY, regimentHomeAt } from "@border-empires/shared";
 import { createSeedPlayers, createSeedWorld, parseSimulationSeedProfile, simulationTileKey } from "./seed-state.js";
 import { REGIMENTS_TEST_AI_PLAYERS, REGIMENTS_TEST_MANPOWER, applyRegimentsTestKit } from "./regiments-test-kit.js";
@@ -41,6 +41,21 @@ describe("regiments-test seed profile", () => {
     const p1 = new Set(owned("player-1").map((tile) => `${tile.x},${tile.y}`));
     const borders = owned("player-2").some((tile) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => p1.has(`${tile.x + dx},${tile.y + dy}`))));
     expect(borders).toBe(true);
+  }, 120_000);
+
+  it("puts the AI House ai-1 there instead with REGIMENTS_TEST_AI_RIVAL=1, moved from its own landing", () => {
+    vi.stubEnv("REGIMENTS_TEST_AI_RIVAL", "1");
+    try {
+      const world = createSeedWorld("regiments-test");
+      const owned = [...world.tiles.values()].filter((tile) => tile.ownerId === "ai-1");
+      expect(owned.filter((tile) => tile.town)).toMatchObject([{ town: { populationTier: "CITY" } }]);
+      const capital = [...world.tiles.values()].find((tile) => tile.ownerId === "player-1" && tile.town)!;
+      expect(owned.every((tile) => Math.max(Math.abs(tile.x - capital.x), Math.abs(tile.y - capital.y)) <= 9)).toBe(true);
+      expect(world.players.get("ai-1")).toMatchObject({ isAi: true, manpower: REGIMENTS_TEST_MANPOWER });
+      expect([...world.tiles.values()].some((tile) => tile.ownerId === "player-2")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   }, 120_000);
 
   it("leaves the season-20ai world itself untouched", () => {

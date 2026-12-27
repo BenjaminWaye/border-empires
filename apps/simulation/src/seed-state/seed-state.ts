@@ -2,6 +2,7 @@ import { CURRENT_WORLDGEN_VERSION, DEFAULT_AUTO_SETTLE_PREFS } from "@border-emp
 import { STARTING_CAPITAL_MANPOWER_CAP, STARTING_GOLD, type DomainPlayer, type DomainTileState } from "@border-empires/game-domain";
 import { createSeasonSeedWorld } from "../season-seed-world.js";
 import { REGIMENTS_TEST_AI_PLAYERS, applyRegimentsTestKit } from "./regiments-test-kit.js";
+import { regimentsTestRivalId } from "./regiments-test-rival.js";
 import type { DockRouteDefinition } from "../dock-network/dock-network.js";
 
 export const simulationTileKey = (x: number, y: number): string => `${x},${y}`;
@@ -317,7 +318,8 @@ export const createSeedWorld = (profile: SimulationSeedProfile = "default"): Sim
 const regimentsTestSeedWorld = (): SimulationSeedWorld => {
   const generated = createSeasonSeedWorld(SIMULATION_PROFILE_WORLD_SEEDS["regiments-test"], createPlayer, { aiPlayerCount: REGIMENTS_TEST_AI_PLAYERS });
   const world = seasonSeedWorldFrom(generated, (value) => value, "regiments-test");
-  applyRegimentsTestKit(world.players, world.tiles, Date.now(), createPlayer("player-2", false));
+  const rivalId = regimentsTestRivalId();
+  applyRegimentsTestKit(world.players, world.tiles, Date.now(), world.players.get(rivalId) ?? createPlayer(rivalId, false));
   return world;
 };
 
