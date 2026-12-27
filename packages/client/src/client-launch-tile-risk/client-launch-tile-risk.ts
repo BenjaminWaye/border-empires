@@ -28,16 +28,12 @@ const stakeAt = (origin: Pick<Tile, "x" | "y"> & StakeTile, whose: "your" | "the
   return `${stake ? `${stake} ` : ""}(${origin.x}, ${origin.y})`;
 };
 
-/**
- * " and your flag there with its 3 regiments": your flag on the launch tile is captured with it, regiments and all
- * (sim resolveLostOrigin + muster-capture.ts). Nothing said so (playtest 2026-12-26: "a nasty surprise rule").
- */
-const flagStake = (me: string, origin: Pick<Tile, "muster"> | undefined): string => {
-  const muster = origin?.muster;
-  if (!muster || muster.ownerId !== me) return "";
-  const count = muster.regiments?.length ?? 0;
-  return count > 0 ? ` and your flag there with its ${count === 1 ? "regiment" : `${count} regiments`}` : " and your flag there";
-};
+/** Regiments on the player's flag on this tile: while one is left after a lost attack, they hold it (sim regiment-holds-launch-tile.ts, owner 2026-12-27). */
+export const launchTileRegiments = (me: string, origin: Partial<Pick<Tile, "muster">> | undefined): number =>
+  origin?.muster?.ownerId === me ? origin.muster.regiments?.length ?? 0 : 0;
+
+/** " and your flag there": your flag on the launch tile is captured with it (playtest 2026-12-26: "a nasty surprise rule"). */
+const flagStake = (me: string, origin: Pick<Tile, "muster"> | undefined): string => (origin?.muster?.ownerId === me ? " and your flag there" : "");
 
 /**
  * The warning for attacking `target` from `origin` at `winChance` (undefined while the odds load), or "" when a
@@ -53,6 +49,11 @@ export const launchTileRiskNote = (
   if (!target?.ownerId || target.ownerId === me) return "";
   if (winChance === undefined ? !targetCanHoldOut(target) : winChance >= CERTAIN_WIN_CHANCE) return "";
   if (launchTileHeldByFort(origin, nowMs)) return "";
+  const regiments = launchTileRegiments(me, origin);
+  if (origin && regiments > 0) {
+    const [whose, side] = origin.ownerId && origin.ownerId !== me ? (["your ally loses", "their"] as const) : (["you lose", "your"] as const);
+    return `If ${regiments === 1 ? "the regiment there falls" : `all ${regiments} regiments there fall`}, ${whose} ${stakeAt(origin, side)} and your flag there · a fort there prevents it`;
+  }
   // From the player's flag on an ally's land, the ally's tile is the stake (owner decision 2026-12-09).
   if (origin?.ownerId && origin.ownerId !== me) return `If beaten back, your ally loses ${stakeAt(origin, "their")}${flagStake(me, origin) || " and your flag there"} · their fort there prevents it`;
   return origin ? `If beaten back, you lose ${stakeAt(origin, "your")}${flagStake(me, origin)} · a fort there prevents it` : "If beaten back, you lose the launch tile · a fort there prevents it";

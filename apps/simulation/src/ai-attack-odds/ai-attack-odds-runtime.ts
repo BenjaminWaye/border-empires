@@ -7,9 +7,12 @@ import {
   applyOddsScale,
   buildFrontierCombatPreview,
   isUndefendedFrontierTile,
+  regimentBattleWinChance,
+  REGIMENT_ODDS_SAMPLES,
   targetOutpostMult,
   type FrontierCombatModifiers,
-  type OutpostPosition
+  type OutpostPosition,
+  type RegimentBattleInput
 } from "@border-empires/shared";
 import { regimentBattleForAttack } from "../regiments/regiment-battle-attack.js";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
@@ -29,6 +32,16 @@ export type AttackOddsFor = (attack: { from: DomainTileState; enemy: DomainTileS
  * out once and reused for every tile the search weighs.
  */
 export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, siegeBatteryKeys: Iterable<string>): AttackOddsFor => {
+  // A human's flag weighs a battle at the odds its player is shown.
+  const samples = ctx.players.get(attackerId)?.isAi === false ? REGIMENT_ODDS_SAMPLES : AI_BATTLE_ODDS_SAMPLES;
+  // The dice are fixed, so equal battles read the same: a front guarded by one town is sampled once per search.
+  const chanceByBattle = new Map<string, number>();
+  const battleWinChance = (battle: RegimentBattleInput): number => {
+    const key = `${battle.attackerStrength}|${battle.edge}|${battle.frontage}|${battle.defenders.map((unit) => unit.strength).join(",")}`;
+    let chance = chanceByBattle.get(key);
+    if (chance === undefined) chanceByBattle.set(key, (chance = regimentBattleWinChance(battle, samples)));
+    return chance;
+  };
   const sidesByDefender = new Map<string, FrontierCombatModifiers>();
   let siegeAuras: OutpostPosition[] | undefined;
   const auras = (): OutpostPosition[] => {
@@ -68,7 +81,7 @@ export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, s
     );
     // With regiments on, an attack near a home of the defender's is a battle, as in runtime-combat-support.ts.
     const battle = combat.commitEligible
-      ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId, defender: ctx.players.get(defenderId), target, x: target.x, y: target.y, commit: manpower, base: combat.base, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort, oddsSamples: AI_BATTLE_ODDS_SAMPLES })
+      ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId, defender: ctx.players.get(defenderId), target, x: target.x, y: target.y, commit: manpower, base: combat.base, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort, winChanceFor: battleWinChance })
       : undefined;
     if (battle) return battle.winChance;
     return applyOddsScale(buildFrontierCombatPreview(combat.target, combat.modifiers).winChance, combat.oddsScale);

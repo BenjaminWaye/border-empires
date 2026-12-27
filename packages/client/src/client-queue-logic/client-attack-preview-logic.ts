@@ -5,7 +5,7 @@ import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floo
 // server's ATTACK_PREVIEW response for hover/selection/launch-button UI.
 import { applyOddsScale, commitOddsMultiplier, defendingFortVariant, estimatedAttackManpowerLoss, estimatedSettledAttackManpowerLoss, isCommitOddsEligibleTarget, terrainCombatFacts } from "@border-empires/shared";
 import type { RealtimeSocket } from "../client-socket-types.js";
-import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { launchTileRegiments, launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot, Tile, TileCombatBreakdown } from "../client-types.js";
 
@@ -348,7 +348,7 @@ export const attackPreviewBreakdownForTarget = (
       : { toKey, dockFallback: Boolean(to.dockId) }
   );
   if (!preview || !preview.valid || !preview.attacker || !preview.defender || typeof preview.winChance !== "number") return undefined;
-  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}) } } : {};
+  const atRisk = from && launchTileRiskNote(state.me, from, to, preview.winChance) ? { launchTileAtRisk: { x: from.x, y: from.y, ...(from.ownerId !== state.me ? { allied: true } : {}), ...(launchTileRegiments(state.me, from) > 0 ? { held: true } : {}) } } : {};
   return { winChance: preview.winChance, attacker: preview.attacker, defender: preview.defender, ...atRisk };
 };
 

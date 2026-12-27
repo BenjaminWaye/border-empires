@@ -14,6 +14,7 @@ import {
 import { afcCapturePlunderGold, afcPlanetaryDefenseBounty, withAfcCapturePlunder } from "./afc-capture-plunder/afc-capture-plunder.js";
 import { additiveEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import type { PlayerRuntimeSummary } from "./player-runtime-summary.js";
+import { launchTileHeldByRegiments } from "./regiments/regiment-holds-launch-tile.js";
 import { resolveLostOrigin } from "./runtime-lock-resolution-lost-origin.js";
 import { applyCombatEncirclement } from "./runtime-lock-resolution-encirclement.js";
 import { applyShieldConsumptionAndReveal } from "./runtime-lock-resolution-shield-reveal.js";
@@ -172,12 +173,16 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
   // ally's hosting the attacker's flag -- unless it is no longer at stake (the
   // defender, or someone else, captured it mid-fight; launchTileStakeHolder).
   const originHostId = launchTileStakeHolder(context.tiles.get(lock.originKey), lock.playerId, context.players);
-  const originLost =
-    Boolean(combatResult?.changes.some((change) => change.x === lock.originX && change.y === lock.originY)) &&
-    originHostId !== undefined;
+  const isOriginChange = (change: { x: number; y: number }): boolean => change.x === lock.originX && change.y === lock.originY;
+  const originAtStake = Boolean(combatResult?.changes.some(isOriginChange)) && originHostId !== undefined;
+  // A battle between regiments costs the flag only its casualties; the survivors stay on it, and hold its tile.
+  const flagLoss = combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost;
+  const originHeld = originAtStake && launchTileHeldByRegiments(context.tiles.get(lock.originKey), { playerId: lock.playerId, musterSourceKey: lock.musterSourceKey, loss: flagLoss, committed: lock.manpowerCost });
+  const originLost = originAtStake && !originHeld;
+  const resolvedChanges = originHeld ? combatResult?.changes.filter((change) => !isOriginChange(change)) : combatResult?.changes;
   const bounty = attacker ? afcPlanetaryDefenseBounty({ attackerWon, actionType: lock.actionType, previousTarget, bountyPerCamp: additiveEffectForPlayer(attacker, "barbarianCaptureCoinBonus") }) : 0;
   const reportedResult = withAfcCapturePlunder(
-    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(combatResult.changes, (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
+    combatResult && { ...combatResult, changes: withPlanetaryDefenseChangeStates(resolvedChanges ?? [], (x, y) => context.tiles.get(simulationTileKey(x, y)), context.planetaryDefenseCampCount()) },
     afcPlunder + bounty
   );
   // Two opposing forces actually clashed (not an uncontested EXPAND onto
@@ -241,8 +246,7 @@ export function resolveLock(context: RuntimeLockResolutionContext, lock: LockRec
       if (lock.playerId === "barbarian-1") {
         // Barbarian-origin attacks are rate-limited by tile cooldown, not manpower.
       } else {
-        // A battle between regiments costs the flag only its casualties; the survivors stay on it.
-        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, combatResolution?.regimentBattle?.attackerLoss ?? combatResolution?.regimentOpenLandLoss ?? lock.manpowerCost, lock.manpowerCost);
+        context.consumeOriginMuster(lock.musterSourceKey ?? lock.originKey, lock.playerId, flagLoss, lock.manpowerCost);
       }
     }
     // EXPAND's manpower cost (combatResult.manpowerDelta) was already charged

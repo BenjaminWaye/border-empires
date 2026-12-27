@@ -6,7 +6,6 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { ADVANCE_MAX_RANGE_TILES, isNearerAdvanceCandidate, musterWalkFilter, type AdvanceCandidate } from "./muster-auto-fire-shared.js";
-import { countPoorOddsFlagTargetSkipped } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { OrderTargeting } from "./muster-order-targets.js";
 
 /** With orders, the order's rank decides first; then fewest hops, then distance (isNearerAdvanceCandidate). */
@@ -34,9 +33,9 @@ export const scanAdvanceCandidates = (
   playerId: string,
   availableMuster: number,
   order?: OrderTargeting,
-  /** AI flags only: true for a target not worth attacking at these odds. */
+  /** True for a target not worth attacking at these odds: passed over. */
   isPoorOdds?: (attack: { from: DomainTileState; enemy: DomainTileState; manpower: number; flagKey: string }) => boolean
-): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined } => {
+): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined; passedOver: AdvanceCandidate | undefined } => {
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
   const getTile = (x: number, y: number): DomainTileState | undefined =>
     input.tiles.get(simulationTileKey(x, y));
@@ -69,6 +68,8 @@ export const scanAdvanceCandidates = (
   // "no enemy nearby" and wander off expanding toward it. Holds the soonest
   // such fight's resolvesAt.
   let engagedResolvesAt: number | undefined;
+  // The nearest tile passed over for its odds (isPoorOdds).
+  let passedOver: AdvanceCandidate | undefined;
 
   while (head < queue.length) {
     const current = queue[head++]!;
@@ -145,7 +146,7 @@ export const scanAdvanceCandidates = (
         if (!nearer && !nearerAffordable) continue;
         // Weighed last, so only a tile that would otherwise be chosen costs an odds check.
         if (isPoorOdds?.({ from: current, enemy: neighbor, manpower: candidate.required, flagKey: originKey })) {
-          countPoorOddsFlagTargetSkipped();
+          if (isBetterCandidate(candidate, passedOver, order)) passedOver = candidate;
           continue;
         }
         if (nearer) nearest = candidate;
@@ -154,5 +155,5 @@ export const scanAdvanceCandidates = (
     }
   }
 
-  return { nearest, nearestAffordable, engagedResolvesAt };
+  return { nearest, nearestAffordable, engagedResolvesAt, passedOver };
 };

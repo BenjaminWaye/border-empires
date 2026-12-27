@@ -347,6 +347,16 @@ whether the FOOD share should rise with count.
   what it holds belongs to each regiment.
 - Attacks spend the flag's manpower in proportion: pool levy and each
   regiment pay their share of every commitment.
+- **Beaten back** (owner 2026-12-27): a failed attack from the flag's own tile
+  hands that tile to the defender only when no regiment is left on the flag
+  (`regiments/regiment-holds-launch-tile.ts`). A fort there still holds it
+  either way.
+- **Odds floor** (owner 2026-12-27): a flag on standing orders (Clear nearby,
+  Take towns, Inflict losses, Hold the border) starts no battle below 50% odds
+  (`FLAG_MIN_BATTLE_ODDS`, `muster-battle-odds.ts`). It takes the next target
+  its orders allow, or waits and says "Odds too low". Land that is no battle
+  is attacked as before, and marches and the player's own attacks go ahead at
+  any odds.
 - **Attack size** (owner 2026-12-23, built in the MVP;
   `regiments/regiment-flag-sizing.ts`, `muster-regiment-sizing.ts`). A human
   flag's own attacks (Clear nearby, the other orders, a march) and a player's

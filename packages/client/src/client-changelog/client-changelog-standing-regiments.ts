@@ -80,6 +80,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Attack screen drops its notes: only the odds, the effort and \"Sends 4 of 6 regiments\"",
     "A battle's odds no longer change from screen to screen, and more regiments never read lower",
     "Raising a flag no longer opens a no-regiments warning over it, and Stage Muster says regiments fill it",
+    "Regiments left on a flag keep its tile when an attack from it is beaten back; you lose the tile only when the last one falls",
+    "A flag on standing orders won't start a battle below 50% odds: it takes the next target, or waits and says \"Odds too low\". Your own attacks and marches still go ahead",
     "On the staging server only, to try it out"
   ]
 };
