@@ -130,6 +130,8 @@ City, an active AFC, a muster flag and 3,000 manpower; see
 Open `http://localhost:5173/?devPlayerId=player-1`. A rival human House,
 player-2, holds a City on land bordering player-1's (`regiments-test-rival.ts`):
 open `?devPlayerId=player-2` in a second tab to fight battles from both sides.
+The AI Houses start about 160 tiles away; `REGIMENTS_TEST_NEAR_AI=1` moves ai-1,
+with a City and 3,000 manpower, in next door to fight.
 Plain season-20ai is no good for this: player-1 starts on one Settlement with
 no AFC.
 
