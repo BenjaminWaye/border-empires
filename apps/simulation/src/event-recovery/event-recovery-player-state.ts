@@ -46,6 +46,7 @@ export type RecoveredPlayerState = {
   houseCharges?: import("@border-empires/shared").HouseChargesState;
   scoutChargeSpends?: number[];
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
+  chartedHouseIds?: string[];
   scoutFlightSpends?: number[];
   lastActiveAt?: number;
   autoSettle?: AutoSettlePrefs;
@@ -106,6 +107,7 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
   ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
   ...(player.scoutChargeSpends ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
   ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
+  ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
   ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
   ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {})
 });
