@@ -9,7 +9,7 @@ import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
-import { regimentSizingActive, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
@@ -139,7 +139,8 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
       inFlightCount: inFlightLocks.length,
       nextActionAt: cooldownUntil,
       noTargetInRange: musterTile.muster?.noTargetInRange,
-      insufficientManpower: musterTile.muster?.insufficientManpower
+      insufficientManpower: musterTile.muster?.insufficientManpower,
+      regimentWait: musterTile.muster?.regimentWait
     });
     return false;
   }
@@ -227,7 +228,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   // Nearest reachable/unlocked enemy tile regardless of affordability — see
   // the matching field in maybeAdvanceFire for why this is tracked
   // separately from `best`.
-  let foundUnaffordable = false;
+  let unaffordable: DomainTileState | undefined;
   // Any LAND tile we don't own that is closer to the target than the flag,
   // whoever holds it and whether or not it is locked right now. When there is
   // none, the march is stuck because of the terrain, not a passing fight.
@@ -341,7 +342,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
             best = { from: current, enemy: neighbor, score };
           }
         } else {
-          foundUnaffordable = true;
+          unaffordable ??= neighbor;
         }
       } else if (
         // Deliberately NOT reach-gated. validateFrontierCommand allows EXPAND
@@ -387,6 +388,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         inFlightCount: inFlightLocks.length,
         nextActionAt,
         insufficientManpower: !siegeAttack.affordable,
+        regimentWait: siegeAttack.affordable ? undefined : regimentWaitForTile(tickInput, musterTile, playerId, siegeTarget),
         // More than the flag can ever hold: say so (the client offers Expand
         // Capacity) rather than wait silently forever.
         unfundableTarget: !siegeAttack.affordable && siegeAttack.required > musterFlagCapFor(input, playerId, musterTile) ? { x: siegeTarget.x, y: siegeTarget.y, required: siegeAttack.required } : undefined
@@ -426,7 +428,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
       endMarch(input, musterTile, originKey, playerId, "stopped-short");
       return false;
     }
-    reportMarchWait(input, musterTile, originKey, playerId, { blockedBy, routeBlockedBy: routeBlockedBy && { x: routeBlockedBy.x, y: routeBlockedBy.y, ownerId: routeBlockedBy.ownerId }, foundUnaffordable, inFlightCount: inFlightLocks.length });
+    reportMarchWait(input, musterTile, originKey, playerId, { blockedBy, routeBlockedBy: routeBlockedBy && { x: routeBlockedBy.x, y: routeBlockedBy.y, ownerId: routeBlockedBy.ownerId }, foundUnaffordable: unaffordable !== undefined, regimentWait: unaffordable && regimentWaitForTile(tickInput, musterTile, playerId, unaffordable), inFlightCount: inFlightLocks.length });
     return false;
   }
 
