@@ -3,6 +3,7 @@ import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-bea
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { FOUND_TOWNS_ENTRY } from "./client-changelog-found-towns.js";
 import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
 import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-project-part-repeats.js";
 import { FLAG_FILL_VISIT_ENTRY } from "./client-changelog-flag-fill-visit.js";
@@ -37,5 +38,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   PLAIN_INITIAL_BUTTON_ENTRY,
   MODULE_LANDING_ENTRY,
   GOALS_IN_AHEAD_ENTRY,
-  WIN_LOSS_MOMENTS_ENTRY
+  WIN_LOSS_MOMENTS_ENTRY,
+  FOUND_TOWNS_ENTRY
 ];

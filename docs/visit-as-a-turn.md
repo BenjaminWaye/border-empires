@@ -211,6 +211,8 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
 4. **"End visit" summary.** Shows the forecast and the suggested return time.
    ✅ Built 2026-11-23 as the Chronicle's Ahead tab, without an End visit
    button; details in `docs/replenishment-update-plan.md` workstream G.
+   Since 2026-12-27 Ahead also lists the unclaimed towns the player has already
+   found, between the agenda and the forecast; it never points at ones they have not.
    Since 2026-12-26 "I'm done" on the manpower orb is that button
    (§2.4), on the web and in the Godot client.
    Since 2026-11-28 it also lists marching or advancing muster flags and the

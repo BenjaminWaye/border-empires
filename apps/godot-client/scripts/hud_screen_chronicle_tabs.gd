@@ -21,6 +21,7 @@ static func ahead(s: HudScreenChronicle, list: VBoxContainer, phone: bool) -> vo
 	for item: Dictionary in agenda:
 		list.add_child(_agenda_row(s, item, phone))
 	_charges(s, list, phone)
+	HudScreenChronicleFound.fill(s, list, phone)
 	if float(forecast["return_in"]) >= 0.0:
 		list.add_child(_return_card(s, forecast))
 	var items: Array = forecast["items"]
@@ -29,21 +30,24 @@ static func ahead(s: HudScreenChronicle, list: VBoxContainer, phone: bool) -> vo
 		return
 	list.add_child(s.day("WHILE YOU ARE AWAY"))
 	for item: Dictionary in items:
-		var line := HudKit.row(8)
-		var words := s.text(String(item["text"]), HudKit.body_regular_font, 14, HudKit.TEXT, true, 1.35)
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(words)
-		if item.has("focus"):
-			var index := int(item["focus"])
-			var said := String(item["text"])
-			var press := s.stop("ahead", "%d|%s" % [index, said], said, s.show_place.bind(index % s.session.world.width, index / s.session.world.width, "", said))
-			line.add_child(s.show_button("Show", phone, press))
-		elif item.has("open"):
-			line.add_child(s.show_button(String(item["open"]), phone, s.host.open.bind(String(item["open"]))))
-		var row := s.pad(line, [10 if phone else 14, 6 if phone else 7, 10 if phone else 14, 6 if phone else 7])
-		row.custom_minimum_size.y = 44 if phone else 40
-		list.add_child(row)
-		list.add_child(s.rule())
+		show_row(s, list, String(item["text"]), int(item.get("focus", -1)), phone, String(item.get("open", "")))
+
+
+## .v2c-ahead-row: a line with Show for its tile (`index` >= 0), or a button for the screen `open`.
+static func show_row(s: HudScreenChronicle, list: VBoxContainer, said: String, index: int, phone: bool, open := "") -> void:
+	var line := HudKit.row(8)
+	var words := s.text(said, HudKit.body_regular_font, 14, HudKit.TEXT, true, 1.35)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(words)
+	if index >= 0:
+		var press := s.stop("ahead", "%d|%s" % [index, said], said, s.show_place.bind(index % s.session.world.width, index / s.session.world.width, "", said))
+		line.add_child(s.show_button("Show", phone, press))
+	elif open != "":
+		line.add_child(s.show_button(open, phone, s.host.open.bind(open)))
+	var row := s.pad(line, [10 if phone else 14, 6 if phone else 7, 10 if phone else 14, 6 if phone else 7])
+	row.custom_minimum_size.y = 44 if phone else 40
+	list.add_child(row)
+	list.add_child(s.rule())
 
 
 ## "Your charges", between the decisions and the forecast.
