@@ -17,6 +17,7 @@ import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./pl
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import { knockOutRecord } from "./knock-out-record/knock-out-record.js";
 import { announceHouseFallen, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
+import { landFoundingAiAfc } from "./ai-house-founding/ai-house-founding.js";
 import { queueLandingNotice } from "./landing-notice/landing-notice.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 
@@ -352,8 +353,9 @@ export const ensurePlayerHasSpawnTerritory = (
   return true;
 };
 
-// Infrastructure repair never manufactures an AFC. Humans and AI must commission one.
+// Infrastructure repair never replaces a lost AFC: humans and AI commission one. It only lands a new AI House's first.
 export const ensurePlayerHasAfc = (ctx: RuntimeRespawnContext, playerId: string): boolean => {
+  if (landFoundingAiAfc(ctx, playerId)) return true;
   const player = ctx.players.get(playerId);
   if (player) {
     const state = player.afcRecovery ??= { globalLosses: ctx.afcGlobalLosses?.() ?? 0 };
