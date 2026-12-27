@@ -53,6 +53,7 @@ export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLEleme
   if (game.lastDay && !game.fair.bids[0] && house.resources.coins > 0) return h("button", { onclick: () => open("projects") }, "World fair");
   if (game.lastDay) return undefined;
   if (breakthroughsFor(game, house).length === 0 && wondersFor(game, house).length) return h("button", { class: "main", onclick: () => open("wonder") }, "Wonder");
+  if (breakthroughsFor(game, house).length === 0 && game.day >= pledgeDay(game) && !house.pledged && !game.lastDay) return h("button", { class: "main", onclick: () => open("legacy") }, "Legacy");
   if (breakthroughsFor(game, house).length === 0 && greatTonight(game) && !game.fair.bids[0]) return h("button", { onclick: () => open("projects") }, "Great work");
   return breakthroughsFor(game, house).length > 0 ? h("button", { class: "main", onclick: () => open("breakthrough") }, "Breakthrough") : undefined;
 };
@@ -85,13 +86,13 @@ export const hintFor = (game: Game): string | undefined => {
   if (!optionsLeft(game, 0)) return game.lastDay ? house.legacy ? "Nothing left you can afford. Finish the contest." : "Choose your legacy, then finish the contest." : `Nothing left you can afford. End the day.`;
   // Coins past the limit are lost overnight, so say so while they can still be spent.
   if (!game.lastDay && house.resources.coins > RULES.carry) return `You can keep ${RULES.carry} coins overnight. Spend ${house.resources.coins - RULES.carry} more or lose them.`;
-  if (game.lastDay) return `${house.legacy ? "Your legacy is sealed." : "Choose your legacy."} Spend what still scores, then bid the rest at the World fair in Projects.`;
+  if (game.lastDay) return `${house.legacy ? "Your legacy is chosen, and still grows with your map." : "Choose your legacy."} Spend what still scores, then bid the rest at the World fair in Projects.`;
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Found a city on open ground, then plant forests around it: each one beside a city scores twice. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
   if (game.day === 2) return "Blue hexes flood next. Pour water from Planet. To keep a hex of yours dry, tap it and build a levee, a sea wall.";
   if (game.day === 3) return "Points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";
-  if (game.day === RULES.auctionsFrom) return "From today, ground a rival can also reach goes to the biggest sealed bid.";
+  if (game.day === RULES.auctionsFrom) return "From today, ground a rival can also reach goes to the biggest secret bid.";
   if (game.day === 5) return "Rivals' empty flags inside your outline can be bought out.";
   return undefined;
 };

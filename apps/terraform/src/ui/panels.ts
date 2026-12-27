@@ -3,7 +3,7 @@ import { raidWords } from "./raids.js";
 import { PLACES, placesIf, placesOf } from "../rules/places.js";
 import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
-import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
+import { projectOf, RULES, SABOTAGE, traitOf, type Project, lengthOf } from "../rules/content.js";
 import { legaciesOf, legacyFull, breakthroughOf, breakthroughPoints, pledgeDay } from "../rules/visions.js";
 import { stepsOrdered, stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
@@ -16,7 +16,7 @@ import { wondersFor, wondersLeft } from "../rules/wonders.js";
 import { standTarget } from "../rules/stands.js";
 import { greatTonight, hasBounty, isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Guards, Meter } from "../rules/types.js";
-import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold, picture } from "./dom.js";
+import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold, unfolded, picture } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { type Panel } from "./hud.js";
 import { gainOf, ordinal, plotTexts } from "./report.js";
@@ -153,7 +153,7 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
     const purse = `The richest rival holds ${richest} coins. `;
     const odds = `${purse}${guess[0]} might win, ${guess[1]} often does.${held ? ` You have bid ${held}.` : ""}`;
-    return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} Biggest sealed bid wins it tonight, and second place scores ${RULES.greatSecond}. Losers get their coins back.` : `Biggest sealed bid wins tonight.`), h("small", {}, odds),
+    return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} Biggest secret bid wins it tonight, and second place scores ${RULES.greatSecond}. Losers get their coins back.` : `Biggest secret bid wins tonight.`), h("small", {}, odds),
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
   };
@@ -281,13 +281,13 @@ export const scoresPanel = ({ game, close, order, leave, open }: PanelDeps): HTM
   return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. Rivals move tonight${usual > 0 && !game.lastDay ? `: they gained about ${usual} points each yesterday` : ""}.`, close,
     game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today. Level on points, whoever holds more land wins."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
-    unfold(`Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
+    unfolded(game.day <= 5, `Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     }))),
-    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : game.kind.gentle ? "Legacies: choose one on the last day" : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : game.kind.gentle ? "Legacies: choose one on the last day" : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[lengthOf(game)]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points include ${stepsOrdered(game)} for tonight's planet steps. ` : ""}${game.day >= 3 && !game.lastDay ? "The faint bars are where rivals would be by morning at yesterday's pace. " : ""}Tap a House to see what it has, or to strike at it.`),
     game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more, and no rival can cut it.`)),
     ...watchRow(game, order),

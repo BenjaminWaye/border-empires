@@ -5,7 +5,7 @@ import { endDay, landRivals } from "../rules/engine.js";
 import { scoreOf } from "../rules/score.js";
 import { newGame } from "../rules/worldgen.js";
 import { tauntOf } from "./faces.js";
-import { gainOf, linesOf } from "./report.js";
+import { gainOf, linesOf, shownOf } from "./report.js";
 
 describe("morning report", () => {
   it("names a rival's strike and what it cost", () => {
@@ -81,5 +81,17 @@ describe("rival voices", () => {
       const own = TRAITS.map((trait) => tauntOf(kind, 4, trait.id, 0));
       expect(new Set(own).size).toBe(TRAITS.length);
     }
+  });
+});
+
+describe("the last morning", () => {
+  it("says what the night took before anything is pressed", () => {
+    // Playtest: "I went to bed leading on 130 and woke up 6th on 123. It never said what I lost."
+    const game = newGame(3, undefined);
+    landRivals(game);
+    game.lastDay = true;
+    const { lines } = linesOf(game, [{ type: "flooded", hex: 4, basin: 0, owner: 0, by: -1, lost: { kind: "forest", grown: true }, refund: 0 }]);
+    const shown = lines.slice(0, shownOf(lines)).map(({ text }) => text);
+    expect(shown.some((text) => text.startsWith("The rising sea flooded your"))).toBe(true);
   });
 });

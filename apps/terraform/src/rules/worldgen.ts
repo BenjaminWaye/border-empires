@@ -77,13 +77,15 @@ export const goodSites = (game: Game): ReadonlySet<number> => {
   return new Set([...scores].filter(([hex, score]) => score > middle && within(game.grid, hex, 2).every((near) => near === hex || (scores.get(near) ?? -1) < score || ((scores.get(near) ?? -1) === score && near > hex))).map(([hex]) => hex));
 };
 
-/** The best of the good sites, away from the edges of the map where half the view would be empty. */
+/** The best of the good sites, away from the edges of the map where half the view would be empty, and near a sea to come. */
 export const bestSite = (game: Game): number | undefined => {
   const inside = (hex: number): number => { const row = Math.floor(hex / game.grid.width); return Math.min(row, game.grid.height - 1 - row) >= 3 ? 1 : 0; };
-  return [...goodSites(game)].sort((a, b) => inside(b) - inside(a) || siteScore(game, b) - siteScore(game, a))[0];
+  // Low ground two or three hexes off becomes a shore to build around, without drowning what stands at home.
+  const shore = (hex: number): number => (within(game.grid, hex, 3).some((near) => (game.hexes[near]?.basin ?? -1) >= 0) ? 1 : 0);
+  return [...goodSites(game)].sort((a, b) => inside(b) - inside(a) || shore(b) - shore(a) || siteScore(game, b) - siteScore(game, a))[0];
 };
 
-export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
+export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; /** Shorter still. It counts as short everywhere else. */ readonly quick?: boolean; readonly ruthless?: boolean };
 
 /** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */
 const MILESTONE_POOLS = [["forester", "warden", "reefkeeper"], ["founder", "harbourmaster", "pathfinder"], ["machinist", "patron", "works"]];
@@ -128,7 +130,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     name: trait.house,
     traitId: trait.id,
     ai: humanTrait === undefined || id > 0,
-    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
+    resources: { coins: RULES.startCoins + (setup.quick ? RULES.quick.coins : 0) + (trait.start.coins ?? 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
     production: { coins: (trait.production.coins ?? 0) + (id === 0 ? 0 : setup.ruthless ? RULES.ruthless.daily : setup.gentle ? RULES.gentle.daily : setup.short ? RULES.fair.daily : RULES.fair.long), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
     rating: RULES.startRating,
     projectPoints: 0,
@@ -155,7 +157,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     hexes,
     basins,
     houses,
-    meters: { temperature: 0, oxygen: 0, oceans: 0 },
+    meters: setup.quick ? { temperature: Math.round(RULES.shortGoals.temperature * RULES.quick.thawed), oxygen: Math.round(RULES.shortGoals.oxygen * RULES.quick.thawed), oceans: 0 } : { temperature: 0, oxygen: 0, oceans: 0 },
     goals: setup.short ? { ...RULES.shortGoals } : { temperature: RULES.temperatureGoal, oxygen: RULES.oxygenGoal, oceans: carved.reduce((sum, list) => sum + list.length / RULES.hexesPerPour, 0) - RULES.sparePours },
     pending: { warm: [], green: [], pours: [], sealed: [] },
     milestones: {},
@@ -165,7 +167,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     dawn: [],
     yesterday: [],
     wonBids: [],
-    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true },
+    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true, ...(setup.quick ? { quick: true } : {}) },
     seed,
     prizes: drawPrizes(seed),
     ...drawVisions(seed, humanTrait),

@@ -1,5 +1,5 @@
 // The two big choices of a contest: breakthroughs that change how a House's map scores, and the legacy it leaves.
-import { projectOf, RULES, traitOf } from "./content.js";
+import { projectOf, RULES, traitOf, lengthOf } from "./content.js";
 import { byTheSea, coast, owned, ownBeside, pieces, reefsOf, wildWoods } from "./tally.js";
 import type { Game, GameEvent, House } from "./types.js";
 
@@ -20,7 +20,7 @@ const sinceChosen = (house: House, id: string, paid: number): number => { const 
 export const breakthroughPoints = (game: Game, house: House, ids: readonly string[] = house.breakthroughs): number =>
   ids.reduce((sum, id) => { const entry = breakthroughOf(id); return sum + (entry ? sinceChosen(house, id, entry.count(game, house) * entry.each) : 0); }, 0);
 
-export const breakthroughDays = (game: Game): readonly number[] => RULES.breakthroughDays[game.kind.short ? "short" : "full"];
+export const breakthroughDays = (game: Game): readonly number[] => RULES.breakthroughDays[lengthOf(game)];
 /** How many Houses hold a breakthrough. */
 export const takersOf = (game: Game, id: string): number => game.houses.filter((house) => house.breakthroughs.includes(id)).length;
 /** The three a House may choose from now, or none. Every House is offered the same ones, and each has room for only so many Houses. */
@@ -58,7 +58,7 @@ export const LEGACIES: readonly Legacy[] = [
 ];
 export const legaciesOf = (game: Game): readonly Legacy[] => LEGACIES.filter(({ id }) => game.legacies.includes(id));
 /** What a legacy is worth in full, whoever else picks it. */
-export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[game.kind.short ? "short" : "full"], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
+export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[lengthOf(game)], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
 export const sharedLegacy = (points: number): number => Math.floor(points * RULES.sharedLegacy);
 /** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for two thirds. A pledge is never cut: it only loses its bonus. */
 export const legacyPoints = (game: Game, house: House): number => {
@@ -71,7 +71,7 @@ export const legacyPoints = (game: Game, house: House): number => {
   return beaten && !(game.kind.gentle && house.id === 0) ? sharedLegacy(mine) : mine;
 };
 /** Gentle contests have no pledges, only the choice on the last day: one thing less to learn. */
-export const pledgeDay = (game: Game): number => game.kind.gentle ? Infinity : RULES.pledgeFrom[game.kind.short ? "short" : "full"];
+export const pledgeDay = (game: Game): number => game.kind.gentle ? Infinity : RULES.pledgeFrom[lengthOf(game)];
 export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {
   if (!game.legacies.includes(id)) return "Not a legacy of this planet";
   if (house.pledged) return "You have pledged yours, and a pledge can't be changed";

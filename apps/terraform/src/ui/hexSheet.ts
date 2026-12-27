@@ -1,9 +1,9 @@
+import { bidFor, intentToday } from "../rules/intents.js";
 import { atRisk } from "../rules/risk.js";
 import { growCoins } from "../rules/works.js";
 import { canBeRaided, raidLoss } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
 import { playable } from "../rules/wonders.js";
-import { intentToday } from "../rules/intents.js";
 import { bidAfter, strongBid } from "../rules/ground.js";
 import { isWonder, projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, roomAt, contenders, share } from "../rules/engine.js";
@@ -77,7 +77,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   if (hex.piece?.kind === "afc") return landerSheet(game, hex.owner, close);
   const facts = factsOf(game, index);
   const waiting = game.pending.sealed.find((entry) => entry.house === 0 && entry.hex === index);
-  if (waiting) return sheet(titleOf(game, hex), `Your ${waiting.placement === "buyout" ? "buyout" : waiting.placement} is sealed with a bid of ${count(waiting.bid, "coin")}. It is settled tonight.`, close, h("button", { onclick: () => withdraw(index) }, "Take it back and change it"));
+  if (waiting) return sheet(titleOf(game, hex), `Your ${waiting.placement === "buyout" ? "buyout" : waiting.placement} waits on a secret bid of ${count(waiting.bid, "coin")}. It is settled tonight.`, close, h("button", { onclick: () => withdraw(index) }, "Take it back and change it"));
 
   const coast = coastBonus(game, house, index);
   const coastNote = coast > 0 ? ` Coast pays ${coast} coins.` : "";
@@ -93,7 +93,11 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   };
   const story = (): HTMLElement | false => notes.length > 0 && h("details", {}, h("summary", {}, "What these do"), ...notes);
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "This hex never floods.", { type: "wall", hex: index }) : undefined;
+  const most = house.resources.coins;
+  const fairly = bidFor(game, index);
+  const steps = ([["Low", 0.5], ["Fair", 1], ["Sure", 1.8]] as const).map(([name, part]) => ({ name, coins: Math.min(most, Math.max(1, Math.round(fairly * part))) }));
   const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, text),
+    h("div", { class: "bids" }, ...steps.map(({ name, coins }) => h("button", { pressed: bid === coins, onclick: () => setBid(coins) }, h("strong", {}, name), h("small", {}, `Bid ${coins}`)))),
     h("div", { class: "bid" }, h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, `Bid ${bid}`), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")),
     h("details", {}, h("summary", {}, "How bidding works"), h("p", {}, more)));
 
@@ -102,10 +106,11 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   if (hex.terrain === "land" && hex.owner > 0) {
     const rival = game.houses[hex.owner];
     const buy = { type: "buyout", hex: index, bid } as const;
+    const strike = row(raidWords(hex.piece).order, `${rival?.name} loses ${count(raidLoss(game, index), "point")} now.${hasBounty(game, house, hex.owner) ? ` ${RULES.bounty} points for you: they lead.` : ""}`, { type: "raid", hex: index });
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
       !hex.piece && h("div", { class: "list" }, bidding(`${RULES.buyout.coins} coins, plus a bid if you expect competition.`, `${rival?.name} gets the ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or another House bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
       hex.piece && !hex.piece.grown && hex.piece.kind !== "city" && h("div", { class: "list" }, check(game, 0, { type: "buyout", hex: index }).ok ? bidding(`${RULES.takeover.coins} coins, plus a bid in case others want it.`, `The ${hex.piece.kind} stays and is yours tomorrow. ${rival?.name} gets half the price. They can stop it by letting a forest grow wild today.`) : undefined, row("Take it over", hex.piece.kind === "forest" ? `Gone from them. Yours tomorrow, when it can grow wild for ${RULES.growForest.points} more.` : "Its pay and its points come to you tomorrow.", buy, { points: hex.piece.kind === "forest" ? pointsIf(game, 0, index, "forest") : rival?.played.find(({ id }) => id === hex.piece?.project)?.points ?? 0 })),
-      canBeRaided(hex) && raidLoss(game, index) > 0 && h("div", { class: "list" }, row(raidWords(hex.piece).order, `${rival?.name} loses ${count(raidLoss(game, index), "point")} now.${hasBounty(game, house, hex.owner) ? ` ${RULES.bounty} points for you: they lead.` : ""}`, { type: "raid", hex: index })),
+      canBeRaided(hex) && raidLoss(game, index) > 0 && h("div", { class: "list" }, strike instanceof HTMLButtonElement && twice(strike, () => order({ type: "raid", hex: index }))),
       pourHere && h("div", { class: "list" }, pourHere),
       rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${scoreOf(game, rival).total} points.`)));
   }
@@ -149,7 +154,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     pourHere
   ];
   const buildings = playable(game, house).map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => {
-    const piece: Piece = { kind: "building", project: project.id };
+    const piece: Piece = { kind: "building", project: project.id, ...(isWonder(project.id) ? { grown: true } : {}) };
     const places = placesIf(game, house, index, { owner: 0, piece });
     const extra = breakthroughGain(game, house, index, { owner: 0, piece });
     return row(`Build ${project.name.toLowerCase()}`, [project.text, made(piece)].filter(Boolean).join(" "), sealedFor({ type: "play", project: project.id, hex: index }), { hide: only === undefined, points: pointsNow(game, house, project) + (project.warm ?? 0) + (project.green ?? 0) + places.length * RULES.placePoints + extra, more: extra > 0 ? `${count(extra, "point")} from ${isWonder(project.id) ? "what it touches" : "your breakthroughs"}.` : "" });

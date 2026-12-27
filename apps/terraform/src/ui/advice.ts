@@ -1,3 +1,5 @@
+import { placesIf } from "../rules/places.js";
+import { ownBeside } from "../rules/tally.js";
 import { softSpots } from "../rules/raids.js";
 import { legaciesOf, legacyFull } from "../rules/visions.js";
 import { growCoins } from "../rules/works.js";
@@ -11,7 +13,7 @@ import { poursUntilFlood } from "../rules/ground.js";
 import { forecast, toBeat } from "../rules/threat.js";
 import { gainIf, growthPoints, pointsNow, scoreOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
-import { costChips, count, h, sheet } from "./dom.js";
+import { costChips, count, h, sheet, withArticle } from "./dom.js";
 
 const SHOWN = 3;
 type Idea = { readonly action: Action; readonly title: string; readonly why: string };
@@ -23,15 +25,23 @@ const floodsSoon = (game: Game, action: Action): boolean => {
   return pours > 0 && pours <= RULES.poursPerNight * 2;
 };
 const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => `${count(gainIf(game, 0, hex, kind).total, "point")} now.`;
+/** Why here, in a few words: a move that is understood can be made again without asking. */
+const because = (game: Game, hex: number, kind: "forest" | "city"): string => {
+  const me = game.houses[0];
+  if (!me) return "";
+  const beside = ownBeside(game, me, hex, kind === "forest" ? "city" : "forest");
+  const [place] = placesIf(game, me, hex, { owner: 0, piece: { kind } });
+  return `${beside > 0 ? ` It touches ${count(beside, kind === "forest" ? "city" : "forest", kind === "forest" ? "cities" : "forests")} of yours.` : ""}${place ? ` It makes ${withArticle(place.name)}.` : ""}`;
+};
 const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
-    case "forest": return { action, title: "Plant a forest", why: pointsText(game, action.hex, "forest") };
-    case "city": return { action, title: !reachOf(game, 0).has(action.hex) && game.hexes[action.hex]?.owner !== 0 ? "Send a colony" : "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.` };
+    case "forest": return { action, title: "Plant a forest", why: `${pointsText(game, action.hex, "forest")}${because(game, action.hex, "forest")}` };
+    case "city": return { action, title: !reachOf(game, 0).has(action.hex) && game.hexes[action.hex]?.owner !== 0 ? "Send a colony" : "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.${because(game, action.hex, "city")}` };
     case "reef": return { action, title: "Grow a reef", why: pointsText(game, action.hex, "reef") };
     case "buyout": { const at = game.hexes[action.hex]; const from = game.houses[at?.owner ?? -1]?.name ?? "a rival"; return at?.piece ? { action, title: `Take over a ${at.piece.kind} of ${from}`, why: at.piece.kind === "forest" ? pointsText(game, action.hex, "forest") : "It goes on paying, but you." } : { action, title: `Buy out a claim of ${from}`, why: "Good ground, and one less for them." }; }
     case "claim": return { action, title: "Claim a hex", why: game.hexes[action.hex]?.bonus ? "Its gift is yours at once." : "Holds good ground for later." };
-    case "grow": return { action, title: GROWTH[game.hexes[action.hex]?.piece?.kind ?? "forest"], why: "Good points for the price." };
+    case "grow": return { action, title: GROWTH[game.hexes[action.hex]?.piece?.kind ?? "forest"], why: `${count(growthPoints(game, action.hex), "point")} now, and it can no longer be taken over.` };
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
     case "play": return { action, title: projectOf(action.project).name, why: projectOf(action.project).text };
@@ -56,6 +66,10 @@ export const ideasFor = (game: Game): readonly Idea[] => {
     seen.add(sortOf(idea));
     ideas.push(idea);
   }
+  // Heat only does one thing, so a House that has enough is always told of it.
+  const warm: Action = { type: "warm", pay: "heat" };
+  const heat = !seen.has("warm") && check(game, 0, warm).ok ? ideaOf(game, warm) : undefined;
+  if (heat) ideas.push(heat);
   return ideas;
 };
 
@@ -89,6 +103,13 @@ const strikeBuy = (game: Game): Idea | undefined => {
   const choices: readonly { action: Action; points: number }[] = [...(spot ? [{ action: { type: "raid", hex: spot.hex } as const, points: spot.points }] : []), { action: { type: "sabotage", target: race.rival.id }, points: RULES.sabotage.points }];
   const [best] = choices.filter(({ action }) => check(game, 0, action).ok).map((choice) => ({ ...choice, coins: costIn(game, me, choice.action).coins ?? 0 })).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3));
   return best && { action: best.action, title: `Strike at ${race.rival.name}`, why: `They lose ${count(best.points, "point")} for ${count(best.coins, "coin")}, unless they are on watch.` };
+};
+
+/** How much of that is the legacy already chosen, which pays only at the end. */
+const legacyWorth = (game: Game, grove: readonly number[]): number => {
+  const trial = structuredClone(game);
+  for (const hex of grove) act(trial, 0, { type: "grow", hex });
+  return legacyNow(trial) - legacyNow(game);
 };
 
 /** What growing all of these would really add. They can finish the same place together, so their own numbers don't simply add up. */
@@ -132,13 +153,14 @@ export const advicePanel = (game: Game, order: (action: Action, hex?: number) =>
   const ideas = game.lastDay ? bestBuys(game) : ideasFor(game);
   const heading = forecast(game);
   const grove = readyToGrow(game);
+  const later = legacyWorth(game, grove);
   return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
     ideas.length === 0 && grove.length < 2 && h("button", { class: "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"),
     h("div", { class: "list" }, ...openPlots(game).slice(0, 1).map((plot) => {
       const action: Action = { type: "guard", what: atLand(game, plot) ? "land" : "lander" };
       const { points, coins } = plotCost(game, plot);
       return check(game, 0, action).ok && me ? h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, "Post a night watch"), h("small", {}, `Saves ${points ? count(points, "point") : count(coins, "coin")} from ${game.houses[plot.house]?.name}.`)), costChips(costIn(game, me, action))), h("button", { class: "main", onclick: () => order(action) }, "Do it")) : undefined;
-    }), grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${groveWorth(game, grove)} points, all at once.`)), costChips({ coins: groveCoins(game, grove.length) })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
+    }), grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${groveWorth(game, grove) - later} points at once${later > 0 ? `, and ${later} more from your legacy at the end` : ""}.`)), costChips({ coins: groveCoins(game, grove.length) })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
       const hex = "hex" in action ? action.hex : undefined;
       const spare = me ? me.resources.coins - (costIn(game, me, action).coins ?? 0) : 0;
       const bid = hex !== undefined && action.type !== "reef" && contenders(game, 0, hex).length > 0 ? Math.max(0, Math.min(spare, bidFor(game, hex))) : 0;

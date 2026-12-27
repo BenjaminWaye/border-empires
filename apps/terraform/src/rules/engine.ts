@@ -1,7 +1,7 @@
-import { isGreat, isWonder, PROJECTS, projectOf, RULES, type Project } from "./content.js";
+import { isGreat, isWonder, PROJECTS, projectOf, RULES, type Project, lengthOf } from "./content.js";
 import { onWatch, strikePrice, ON_ALERT, bidAtFair, bidProblem, settleGreat, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
-import { neighbours, yOf } from "./hex.js";
+import { distance, neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, isLate, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
 import { hatchPlot } from "./plots.js";
@@ -49,7 +49,7 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
 };
 
 /** Pours a basin can still take, counting those already ordered today. */
-export const stepsPerNight = (game: Game): Record<Meter, number> => RULES.stepsPerNight[game.kind.short ? "short" : "full"];
+export const stepsPerNight = (game: Game): Record<Meter, number> => RULES.stepsPerNight[lengthOf(game)];
 
 export const basinRoom = (game: Game, basin: number): number => {
   const at = game.basins[basin];
@@ -344,7 +344,7 @@ const flood = (game: Game, basinIndex: number, by: number, events: GameEvent[]):
   basin.filled = Math.min(basin.hexes.length, basin.filled + RULES.hexesPerPour);
 };
 
-/** Where the sea rises by itself: the basin where it drowns least, and never what a gentle contest's player built. */
+/** Where the sea rises by itself: the basin where it drowns least, the nearest to the player if several would do, so every landing gets a shore. Never what a gentle contest's player built. */
 const quietBasin = (game: Game): number | undefined => {
   const drowns = (index: number): number => {
     const basin = game.basins[index];
@@ -352,7 +352,9 @@ const quietBasin = (game: Game): number | undefined => {
     if (game.kind.gentle && next.some((at) => at?.owner === 0 && at.piece)) return Infinity;
     return next.filter((at) => at?.piece && !at.walled).length;
   };
-  return game.basins.map((_, i) => i).filter((i) => basinRoom(game, i) > 0 && drowns(i) < Infinity).sort((a, b) => drowns(a) - drowns(b))[0];
+  const home = game.houses[0]?.afc ?? -1;
+  const away = (index: number): number => home < 0 ? 0 : Math.min(...(game.basins[index]?.hexes ?? []).map((hex) => distance(game.grid, home, hex)));
+  return game.basins.map((_, i) => i).filter((i) => basinRoom(game, i) > 0 && drowns(i) < Infinity).sort((a, b) => drowns(a) - drowns(b) || away(a) - away(b))[0];
 };
 
 /** The share of the warmth goal at which this ice becomes land. */
@@ -440,7 +442,7 @@ const lapseClaims = (game: Game, events: GameEvent[]): void => {
   });
 };
 
-export const earliestEnd = (game: Game): number => RULES.earliestEnd[game.kind.short ? "short" : "full"];
+export const earliestEnd = (game: Game): number => RULES.earliestEnd[lengthOf(game)];
 
 export const habitable = (game: Game): boolean => (["temperature", "oxygen", "oceans"] as const).every((meter) => game.meters[meter] >= game.goals[meter]);
 
@@ -465,7 +467,7 @@ export const endDay = (game: Game): GameEvent[] => {
     game.phase = "over";
     events.push({ type: "ended", reason: habitable(game) ? "habitable" : "time" });
   } else {
-    game.lastDay = (habitable(game) && game.day + 1 >= earliestEnd(game)) || game.day + 1 >= RULES.lastDay;
+    game.lastDay = (habitable(game) && game.day + 1 >= earliestEnd(game)) || game.day + 1 >= RULES.lastDay[lengthOf(game)];
     startDay(game);
   }
   return events;

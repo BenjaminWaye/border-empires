@@ -198,7 +198,7 @@ export type Game = {
   /** The planet is finished and this is everyone's last day. */
   lastDay: boolean;
   /** How this contest was set up. */
-  readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean };
+  readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean; readonly quick?: boolean };
   readonly seed: number;
   /** The milestones up for grabs on this planet. */
   readonly prizes: readonly string[];

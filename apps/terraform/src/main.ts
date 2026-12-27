@@ -7,7 +7,7 @@ import { placeIn, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { bestSite, canLand, goodSites, newGame } from "./rules/worldgen.js";
 import { stepsOrdered } from "./rules/threat.js";
-import { breakthroughOf, breakthroughsFor, pledgeDay } from "./rules/visions.js";
+import { breakthroughOf, breakthroughsFor } from "./rules/visions.js";
 import { betterLegacy, breakthroughPanel, legacyPanel, planetCard } from "./ui/visionPanels.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
 import { keepAcrossReloads, load, save } from "./save.js";
@@ -293,14 +293,14 @@ const night = (): void => {
       const me = game.houses[0];
       const place = placeIn(game, 0);
       const record = addRecord(me?.traitId ?? "", me ? scoreOf(game, me).total : 0, place, game.kind);
-      report = finale({ game, record, picture: stage.picture(mine).then((after) => keepsake(firstDay, after, `${me?.name}, ${ordinal(place)} with ${me ? scoreOf(game, me).total : 0} points`, `Planet ${game.seed}, ${game.day} days`)).then((image) => { hangUp(image); return image; }), losses: linesOf(game, [...rivals, ...events]).lines.filter(({ text, tone }) => tone === "bad" && !text.startsWith("You lost")).map(({ text }) => text), buildOn, again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
+      report = finale({ game, record, picture: stage.picture(mine).then((after) => keepsake(firstDay, after, `${me?.name}, ${ordinal(place)} with ${me ? scoreOf(game, me).total : 0} points`, `Planet ${game.seed}, ${game.day} days`)).then((image) => { hangUp(image); return image; }), losses: linesOf(game, [...rivals, ...events]).lines.filter(({ text, tone }) => /last stand/.test(text) || (tone === "bad" && !text.startsWith("You lost"))).map(({ text }) => text), buildOn, again: restart, look: () => { touring = true; stage.drift(false); const mine = game.houses[0]?.afc; if (mine !== undefined) lookAt(mine, 20); drawUi(); }, onReveal: (last, won) => sound.play(last ? (won ? "win" : "good") : "land") });
       lookAt(mine, 27);
       stage.drift(true);
     } else {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; else if (game.day === pledgeDay(game) && !game.houses[0]?.pledged) panel = "legacy"; lookBack(); draw(); });
+      report = morningReport(game, [...rivals, ...events], (guard) => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); if (guard) order({ type: "guard", what: guard }); });
     }
     draw();
     if (mode === "alive") comeAlive();

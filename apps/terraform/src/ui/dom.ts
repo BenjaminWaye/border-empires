@@ -59,6 +59,9 @@ export const unfold = (title: string, ...inside: readonly Node[]): HTMLElement =
   return box;
 };
 
+/** The same, already open while it is what matters most. */
+export const unfolded = (open: boolean, title: string, ...inside: readonly Node[]): HTMLElement => { const box = h("details", {}, h("summary", {}, title), ...inside); (box as HTMLDetailsElement).open = open; return box; };
+
 /** The one order waiting for its second press. It is kept here because the screen is often drawn anew between the two. */
 let armed = "";
 let redrawArmed = (): void => {};

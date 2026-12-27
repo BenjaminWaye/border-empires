@@ -4,7 +4,7 @@ import type { Kind } from "./records.js";
 const BY_PLACE = [100, 75, 60, 50, 40, 30, 25, 20];
 const TITLES: readonly (readonly [number, string])[] = [[0, "Settler"], [60, "Surveyor"], [150, "Pioneer"], [300, "Planet engineer"], [520, "Warden"], [800, "Architect of seas"], [1200, "World-maker"], [1800, "Legend of eight worlds"]];
 
-export const renownFor = (place: number, kind: Kind): number => Math.round((BY_PLACE[place - 1] ?? 20) * (kind.ruthless ? 1.5 : kind.gentle ? 0.75 : 1) * (kind.short ? 1 : 1.25));
+export const renownFor = (place: number, kind: Kind): number => Math.round((BY_PLACE[place - 1] ?? 20) * (kind.ruthless ? 1.5 : kind.gentle ? 0.75 : 1) * (kind.quick ? 0.7 : kind.short ? 1 : 1.25));
 
 export type Standing = { readonly title: string; readonly next?: { readonly title: string; readonly left: number }; /** How far between this title and the next, 0 to 1. */ readonly part: number };
 export const titleFor = (renown: number): Standing => {

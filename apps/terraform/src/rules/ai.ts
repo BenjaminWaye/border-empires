@@ -1,4 +1,4 @@
-import { projectOf, RULES, type Project } from "./content.js";
+import { projectOf, RULES, type Project, lengthOf } from "./content.js";
 import { placesIf } from "./places.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, roomAt, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
@@ -41,14 +41,14 @@ export const daysLeft = (game: Game): number => {
     const pace = Math.min(stepsPerNight(game)[meter], Math.max(game.goals[meter] / PACE_DAYS, (average + game.meters[meter] - game.metersBefore[meter]) / 2));
     return (game.goals[meter] - game.meters[meter]) / pace;
   }));
-  return Math.max(1, Math.min(RULES.lastDay - game.day + 1, slowest));
+  return Math.max(1, Math.min(RULES.lastDay[lengthOf(game)] - game.day + 1, slowest));
 };
 
 /** Coins are only worth what they can still buy: a full treasury near the end is worth little. */
 const coinWorth = (house: House, left: number): number => Math.max(0.25, Math.min(1, (left * 26) / (house.resources.coins + 60)));
 
 /** The day the contest will probably end, counting everyone's last day. */
-export const likelyEnd = (game: Game): number => (game.lastDay ? game.day : Math.min(RULES.lastDay, Math.max(RULES.earliestEnd[game.kind.short ? "short" : "full"], game.day + Math.ceil(daysLeft(game)))));
+export const likelyEnd = (game: Game): number => (game.lastDay ? game.day : Math.min(RULES.lastDay[lengthOf(game)], Math.max(RULES.earliestEnd[lengthOf(game)], game.day + Math.ceil(daysLeft(game)))));
 
 /** Everyone turns on a runaway leader; ruthless rivals are never far from it. Gentle ones leave the player be. */
 const grudgeOf = (game: Game, house: House): number => {

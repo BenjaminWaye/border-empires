@@ -10,6 +10,8 @@ export const RULES = {
   carry: 60,
   startRating: 20,
   startCoins: 60,
+  /** A quick contest starts part of the way: on a planet that is already stirring, with more coins to land with. */
+  quick: { coins: 40, thawed: 0.6 },
   offerSize: 4,
   keepCoins: 3,
   /** Swaps today's offered projects for new ones, once a day. */
@@ -48,7 +50,7 @@ export const RULES = {
   /** Rivals gang up on a House this far ahead of the next one. */
   runaway: 7,
   /** From this day one great work a night goes to the biggest sealed bid. Only one House can ever hold each. */
-  greatFrom: { short: 5, full: 5 },
+  greatFrom: { quick: 4, short: 5, full: 5 },
   /** How many Houses may choose the same breakthrough. */
   breakthroughPlaces: 3,
   /** What a legacy is still worth when a rival with more of it left the same one. */
@@ -61,11 +63,11 @@ export const RULES = {
   /** Mornings on which every House may choose a breakthrough. */
   /** What any breakthrough scores at once. */
   breakthroughAtOnce: 3,
-  breakthroughDays: { short: [3, 5], full: [4, 7] },
+  breakthroughDays: { quick: [2, 4], short: [3, 5], full: [4, 7] },
   /** The most one legacy can score. */
-  legacyMost: { short: 16, full: 22 },
+  legacyMost: { quick: 12, short: 16, full: 22 },
   /** From this day a House may pledge itself to a legacy in the open. It can't be changed. It is never halved, and pays this much more if nobody with more leaves the same one. */
-  pledgeFrom: { short: 4, full: 6 },
+  pledgeFrom: { quick: 5, short: 6, full: 6 },
   pledgeBonus: 5,
   /** From this day the planet takes a step by itself where nobody ordered one. */
   driftFrom: 3,
@@ -124,9 +126,9 @@ export const RULES = {
   /** A reef planted on open sea: 1 point, 1 more beside your city, 1 more beside another of your reefs. */
   reef: { plants: 5, coins: 14, rise: { plants: 1, coins: 3 } },
   /** The most steps each meter can take in one night. Orders past that still score. */
-  stepsPerNight: { short: { temperature: 3, oxygen: 3, oceans: 2 }, full: { temperature: 5, oxygen: 6, oceans: 4 } },
+  stepsPerNight: { quick: { temperature: 4, oxygen: 4, oceans: 3 }, short: { temperature: 3, oxygen: 3, oceans: 2 }, full: { temperature: 5, oxygen: 6, oceans: 4 } },
   /** The air needs time to settle: no last day comes before this one. */
-  earliestEnd: { short: 7, full: 8 },
+  earliestEnd: { quick: 5, short: 7, full: 8 },
   /** Forests and reefs that together seed 1 plant a day. */
   seedersPerPlant: 4,
   /** Coins for Houses well behind the leader: a share of the gap, every morning. */
@@ -160,7 +162,7 @@ export const RULES = {
   /** The first night a milestone can be won: earlier ones went to whoever happened to land well. */
   milestonesFrom: 3,
   sellSpare: { amount: 5, coins: 6 },
-  lastDay: 20,
+  lastDay: { quick: 6, short: 20, full: 20 },
   milestonePoints: 5,
   /** What each House takes when several reach a milestone on the same night. */
   milestoneTie: 3
@@ -225,7 +227,7 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins or more tomorrow. Gain 2." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins or more tomorrow. Gain 2 coins." },
   { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 5 }, text: "A rival loses 16 coins or more tomorrow. Gain 5." },
 
   { id: "night-watch", name: "Night watch", kind: "event", coins: 10, guard: true, text: "Strikes and takeovers against you fail. Lasts tonight only." },
@@ -310,3 +312,7 @@ export const projectOf = (id: string): Project => {
 };
 
 export const BASIN_NAMES = ["Mirror Deep", "Sorrow Basin", "The Bowl", "Long Hollow", "Quiet Reach", "Cradle"];
+
+export type Length = "quick" | "short" | "full";
+/** How long a contest is, for every number that depends on it. */
+export const lengthOf = ({ kind }: { readonly kind: { readonly short: boolean; readonly quick?: boolean } }): Length => (kind.quick ? "quick" : kind.short ? "short" : "full");

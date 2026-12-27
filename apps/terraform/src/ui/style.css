@@ -183,3 +183,4 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .act.legacy.vision{display:grid;grid-template-columns:64px minmax(0,1fr)}.legacy .art{position:relative;width:64px;height:64px;overflow:hidden;border-radius:10px}.legacy .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .page .art em{display:grid;place-items:center;height:100%;font-style:normal;font-size:40px;opacity:.5}
 .options .trio strong,.options .trio small{display:block}
+.bids{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bids button{padding:4px}.bids strong,.bids small{display:block}.bids [aria-pressed=true]{border-color:var(--ice)}

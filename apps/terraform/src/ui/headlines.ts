@@ -1,5 +1,5 @@
 import { raidNews } from "./raids.js";
-import { check } from "../rules/engine.js";
+import { check, poursUntilFlood } from "../rules/engine.js";
 import { openPlots, plotCost } from "../rules/plots.js";
 import { projectOf, RULES } from "../rules/content.js";
 import type { Game, GameEvent } from "../rules/types.js";
@@ -56,6 +56,8 @@ export const secondLook = (game: Game): string | undefined => {
   if (game.lastDay) return plot && plotCost(game, plot).points > 0 && check(game, 0, { type: "guard" }).ok ? `${game.houses[plot.house]?.name} will strike for ${plotCost(game, plot).points} points, and you have no watch. Press Finish again to go on` : undefined;
   const over = me.resources.coins - RULES.carry;
   if (over >= 10) return `You would lose ${over} coins tonight. Press End day again to go on`;
+  const [wet] = game.kind.gentle ? [] : game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && !hex.walled && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${hex.piece.kind} in ${game.basins[hex.basin]?.name}`] : []));
+  if (wet) return `The sea could take your ${wet} tonight. A levee keeps it dry: tap the hex. Press End day again to go on`;
   const idle = Object.values(me.today).every((done) => done === 0) && !game.pending.sealed.some(({ house }) => house === 0) && !game.fair.bids[0];
   return idle && me.resources.coins >= 20 ? "You have ordered nothing today. Press End day again to go on" : undefined;
 };

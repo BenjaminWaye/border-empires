@@ -1,4 +1,4 @@
-import { RULES } from "../rules/content.js";
+import { RULES, lengthOf } from "../rules/content.js";
 import { breakthroughGain, legacyHope } from "../rules/aiVisions.js";
 import { reachOf, roomAt } from "../rules/engine.js";
 import { milestonesOf } from "../rules/score.js";
@@ -80,7 +80,7 @@ export const breakthroughPanel = (game: Game, order: (action: Action) => void, c
 };
 
 /** The most a legacy can pay in this length of contest. */
-const mostOf = (game: Game): number => RULES.legacyMost[game.kind.short ? "short" : "full"];
+const mostOf = (game: Game): number => RULES.legacyMost[lengthOf(game)];
 
 /** The last day's gamble: the best-looking legacy is the one a stronger rival may want too. */
 export const legacyPanel = (game: Game, order: (action: Action) => void, close: () => void, art: (id: string) => string): HTMLElement => {

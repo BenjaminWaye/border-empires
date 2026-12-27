@@ -1,5 +1,5 @@
 import { shiftIncome } from "./ground.js";
-import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
+import { projectOf, RULES, SABOTAGE, type Project, lengthOf } from "./content.js";
 import { incomeOf } from "./engine.js";
 import { afterRaid, canBeRaided, raidLoss } from "./raids.js";
 import { houseAt, reachChanged } from "./reach.js";
@@ -146,7 +146,7 @@ export const bidAtFair = (game: Game, house: House, bid: number): void => {
 
 /** The great work up for bids tonight, if there is one. */
 export const greatTonight = (game: Game): string | undefined => {
-  const from = RULES.greatFrom[game.kind.short ? "short" : "full"];
+  const from = RULES.greatFrom[lengthOf(game)];
   return game.lastDay || game.kind.gentle || game.day < from ? undefined : game.greats[game.day - from];
 };
 

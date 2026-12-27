@@ -1,6 +1,6 @@
 // The words and icons that float over the map.
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { projectOf, RULES, traitOf } from "../rules/content.js";
+import { isWonder, projectOf, RULES, traitOf } from "../rules/content.js";
 import { distance } from "../rules/hex.js";
 import { onRivalHome } from "../rules/reach.js";
 import { check, nightsLeft, reachOf, roomAt, share } from "../rules/engine.js";
@@ -32,9 +32,9 @@ const ghosts = (game: Game): Marker[] => {
   return [...found.values()].slice(0, 2);
 };
 
-/** Where a city or reef would score most: usually out of sight by the time one is looked for. */
+/** Where a city or reef would score most, when none fits near home and it would have to be looked for. */
 export const bestSpot = (game: Game, kind: "forest" | "city" | "reef"): number | undefined =>
-  [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex, kind)).map((hex) => ({ hex, points: gainIf(game, 0, hex, kind).total })).sort((a, b) => b.points - a.points)[0]?.hex;
+  [...reachOf(game, 0)].some((hex) => roomAt(game, 0, hex, kind)) ? undefined : [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex, kind)).map((hex) => ({ hex, points: gainIf(game, 0, hex, kind).total })).sort((a, b) => b.points - a.points)[0]?.hex;
 
 /** What can be upgraded today, and what it pays. */
 const growths = (game: Game, shown: readonly Hex[]): Marker[] => shown.flatMap((hex, i) => (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok ? [{ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }] : []));
@@ -55,18 +55,19 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
     list.push(...growths(game, shown));
+    shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
     return list;
   }
   const builder = game.houses[0];
-  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
+  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing, ...(isWonder(placing) ? { grown: true } : {}) } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) list.push(...growths(game, shown));
   const plot = day ? plotsTonight(game).find(({ hex }, i) => hex !== undefined && (i === 0 || !game.kind.ruthless)) : undefined;
   if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
-  if (day && !placing) for (const { hex } of atRisk(game)) if (hex !== plot?.hex) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
+  // One warning is enough to look closer; more of them would paper over the garden they are about.
+  if (day && !placing && !plot) for (const { hex } of atRisk(game).slice(0, 1)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;
   if (plan && shown[plan.hex]?.owner === -1 && !game.pending.sealed.some(({ house, hex }) => house === 0 && hex === plan.hex)) list.push({ hex: plan.hex, label: `${game.houses[plan.house]?.name.replace("House ", "")} wants this`, color: traitOf(game.houses[plan.house]?.traitId ?? "verdant").color, lift: 1.4 });
   if (day && !placing) list.push(...ghosts(game));
-  if (day && !placing) shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
   if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0 && !(day && onRivalHome(game, 0, i))) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }

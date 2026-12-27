@@ -1,7 +1,7 @@
 import { PLACES } from "../rules/places.js";
 import { bookPages, foundPlaces } from "./book.js";
 import { renownBar } from "./renownBar.js";
-import { RULES, TRAITS } from "../rules/content.js";
+import { RULES, TRAITS, type Length } from "../rules/content.js";
 import type { Setup } from "../rules/worldgen.js";
 import { todaysSeed, type Records } from "../records.js";
 import { count, h, unfold } from "./dom.js";
@@ -21,6 +21,8 @@ const RIVALS = {
   ruthless: "Ruthless rivals earn as much as you do, go after the leader every night and pay back every strike."
 } as const;
 
+const LENGTHS: readonly (readonly [Length, string, string])[] = [["quick", "Quick", "5 or 6 days"], ["short", "Short", "About 8 days"], ["full", "Full", "About 9 days"]];
+
 /** Who each kind is for, so the choice is made before the first contest and not after it. */
 const FOR = { gentle: "A calm start", fair: "A real contest", ruthless: "They hit back" } as const;
 
@@ -34,7 +36,7 @@ const bookFold = (art: (id: string) => string): HTMLElement => {
 
 export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void, free: () => void, art: (id: string) => string): HTMLElement => {
   let chosen = "verdant";
-  let short = records.lastShort;
+  let length: Length = records.lastQuick ? "quick" : records.lastShort ? "short" : "full";
   let rivals: "fair" | "gentle" | "ruthless" = records.lastRivals;
   const houses = h("div", { class: "houses" });
   const options = h("div", { class: "options" });
@@ -51,7 +53,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     options.replaceChildren(
       h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, h("strong", {}, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`), h("small", {}, FOR[kind])))),
       h("p", { class: "locked" }, RIVALS[rivals]),
-      h("div", { class: "pair" }, ...[true, false].map((quick) => h("button", { pressed: short === quick, onclick: () => { short = quick; fill(); } }, quick ? "Short, about 8 days" : "Full, about 9 days"))));
+      h("div", { class: "trio" }, ...LENGTHS.map(([id, name, days]) => h("button", { pressed: length === id, onclick: () => { length = id; fill(); } }, h("strong", {}, name), h("small", {}, days)))));
   };
   fill();
   const wins = TRAITS.filter((trait) => records.best[trait.id]?.wins).length;
@@ -65,7 +67,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     starts.replaceChildren(
       ...(resume ? [h("button", { class: "main", onclick: resume.go }, `Continue your contest, day ${resume.day}`)] : []),
       ...(asked && resume ? [h("p", { class: "tip" }, `Starting again gives up your contest on day ${resume.day}. Press once more if you mean it.`)] : []),
-      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short, ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)),
+      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short: length !== "full", quick: length === "quick", ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)),
       h("button", { onclick: free }, "Build freely: no rivals, no points"));
   };
   offerStart();
