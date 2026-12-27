@@ -11,9 +11,9 @@ import { scoreTable } from "./panels.js";
 import { readRecords } from "../records.js";
 import { legaciesOf, legacyFull } from "../rules/visions.js";
 import { justOpened } from "./start.js";
-import { ordinal } from "./report.js";
+import { ordinal, PARTS } from "./report.js";
 
-const REVEAL_MS = 420;
+const TURN_MS = 1100;
 const STAGE_MS = 2300;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
@@ -34,6 +34,14 @@ const fairPrize = (game: Game, id: number): number => {
   if (id === winner) return RULES.fairPoints;
   const [second] = Object.entries(bids).filter(([house]) => Number(house) !== winner).sort((a, b) => b[1] - a[1] || (game.houses[Number(a[0])]?.rating ?? 0) - (game.houses[Number(b[0])]?.rating ?? 0) || Number(a[0]) - Number(b[0]));
   return second && Number(second[0]) === id ? RULES.fairSecond : 0;
+};
+
+/** What a House made on the last night, biggest first. The World fair and the legacies are counted after it. */
+export const lastNight = (game: Game, id: number, fair: number): string => {
+  const [house, before] = [game.houses[id], game.dawn[id]];
+  if (!house || !before) return "";
+  const now = scoreOf(game, house);
+  return PARTS.filter(({ key }) => key !== "legacy").map(({ key, name }) => ({ name, by: now[key] - before[key] - (key === "projects" ? fair : 0) })).filter(({ by }) => by > 0).sort((a, b) => b.by - a.by).slice(0, 3).map(({ name, by }) => `${name} +${by}`).join(", ");
 };
 
 export type FinaleDeps = {
@@ -84,6 +92,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       near !== undefined && h("div", { class: "who" }, portrait(near.traitId, beat ? "cross" : "glad"), h("p", {}, h("small", {}, `${leaderOf(near.traitId)}, your neighbour, ${beat ? `${count(margin, "point")} behind you` : margin === 0 ? "level with you" : `${count(-margin, "point")} ahead`}`), h("br", {}), `“${neighbourSays(near.traitId, beat ? "beaten" : "wins")}”`)),
       place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. ${game.kind.gentle ? "Fair" : "Ruthless"} rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
+      game.kind.first && !game.kind.gentle && h("p", { class: "tip" }, "New in your next contest: great works to bid for, and legacies you can pledge early for more."),
       renownBar(record.renown, record.earned),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, place === 1 && game.kind.gentle ? "Next: Fair rivals" : "Play again"), h("button", { onclick: look }, "Look around")),
@@ -98,15 +107,25 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     list.replaceChildren(...sorted.map((entry) => entry.row));
     for (const entry of rows) { entry.fill.style.width = `${(100 * scoreNow(entry)) / most}%`; entry.total.textContent = String(scoreNow(entry)); }
   };
-  const byBase = [...rows].sort((a, b) => b.base - a.base);
-  list.replaceChildren(...byBase.map((entry) => entry.row));
-  [...byBase].reverse().forEach((entry, i) => setTimeout(() => {
-    entry.row.style.visibility = "visible";
-    entry.fill.style.width = `${(100 * entry.base) / most}%`;
-    entry.total.textContent = String(entry.base);
+  // The last night is told House by House, from where each stood that morning, so a late winner is seen arriving.
+  const told = new Set<number>();
+  const standing = ({ house, base }: (typeof rows)[number]): number => (told.has(house.id) ? base : Math.min(base, game.dawn[house.id]?.total ?? base));
+  for (const { row } of rows) row.style.visibility = "visible";
+  title.textContent = "This is how the last day began";
+  show(standing);
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const later = (ms: number, run: () => void): void => { timers.push(setTimeout(run, ms)); };
+  [...rows].sort((a, b) => a.base - b.base).forEach((entry, i) => later(1500 + i * TURN_MS, () => {
+    const before = standing(entry);
+    told.add(entry.house.id);
+    title.textContent = `${entry.house.id === 0 ? "You" : entry.house.name}: +${entry.base - before} on the last night`;
+    entry.how.textContent = lastNight(game, entry.house.id, entry.fair);
+    for (const { row } of rows) row.classList.toggle("telling", row === entry.row);
+    show(standing);
     onReveal(false, false);
-  }, 700 + i * REVEAL_MS));
-  const counted = 700 + rows.length * REVEAL_MS + 900;
+  }));
+  const counted = 1500 + rows.length * TURN_MS + 700;
+  later(counted - 50, () => { for (const { row } of rows) row.classList.remove("telling"); });
   const stages = [
     ...(game.fair.winner === undefined ? [] : [() => {
       const [winner, bid] = [game.fair.winner ?? 0, game.fair.bids[game.fair.winner ?? 0] ?? 0];
@@ -125,7 +144,10 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       onReveal(false, false);
     }
   ];
-  stages.forEach((stage, i) => setTimeout(stage, counted + STAGE_MS * i));
-  setTimeout(finish, counted + STAGE_MS * stages.length);
+  stages.forEach((stage, i) => later(counted + STAGE_MS * i, stage));
+  const skip = h("button", { onclick: () => { timers.forEach((id) => clearTimeout(id)); for (const { house } of rows) told.add(house.id); stages.forEach((stage) => stage()); done(); } }, "Skip to the result");
+  const done = (): void => { skip.remove(); for (const { row } of rows) row.classList.remove("telling"); finish(); };
+  list.after(skip);
+  later(counted + STAGE_MS * stages.length, done);
   return box;
 };

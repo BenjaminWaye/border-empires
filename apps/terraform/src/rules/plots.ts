@@ -9,7 +9,7 @@ const wrongedLately = (game: Game, house: House): boolean => house.wronged !== u
 /**
  * Some mornings rivals make up their minds to strike at the player that night, and are seen to. Nothing else they do to the player
  * is a strike, so knowing who, at what and at what cost makes the night watch a sum and not a guess. A House the player struck
- * yesterday comes first; after that whoever is closest in points. When two plot at once, one goes for land and the other for coins,
+ * yesterday comes first; after that whoever is closest in points. Only ruthless rivals plot two at once: one goes for land and the other for coins,
  * and a watch can only stand in one place.
  */
 export const hatchPlot = (game: Game): void => {
@@ -27,7 +27,7 @@ export const hatchPlot = (game: Game): void => {
   const beneath = !game.kind.ruthless && game.dawn.filter(({ total }) => total > mine).length >= RULES.plotAgainstBest;
   if (!grudges && (quiet || beneath)) return;
   const near = (house: House): number => Math.abs((game.dawn[house.id]?.total ?? 0) - mine) - (angry(house) ? 1000 : 0);
-  const pack = game.lastDay || runawayHouse(game) === me || (game.kind.ruthless && game.day >= schemeDay(game) + RULES.packAfter && leads) ? 2 : 1;
+  const pack = game.kind.ruthless && (game.lastDay || runawayHouse(game) === me || game.day >= schemeDay(game) + RULES.packAfter && leads) ? 2 : 1;
   const plotters = game.houses.filter(({ id }) => id > 0).sort((a, b) => near(a) - near(b)).slice(0, pack);
   const hex = softSpots(game, 0)[0]?.hex;
   // One plotter at a time takes turns: land one night, coins the next.

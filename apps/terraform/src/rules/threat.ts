@@ -1,5 +1,6 @@
 import { legacyHope } from "./aiVisions.js";
 import { RULES } from "./content.js";
+import { tonight } from "./foresee.js";
 import { openPlots, plotCost } from "./plots.js";
 import { scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
@@ -9,10 +10,10 @@ import { bestLegacy, legaciesOf, legacyFull } from "./visions.js";
 export const COIN = 0.094;
 const comingTo = (game: Game, house: House): number => 1.23 * bestLegacy(game, house) + COIN * house.resources.coins + (house.pledged ? 4.6 : 0) + 1.6;
 
-/** A fair reading of what a rival could still gain on the last day. Six in seven land inside it. Everything it uses is open to all. */
+/** A fair reading of what a rival could still gain on the last day, from playing it out with other dice. Six in seven land inside it. */
 export const stillToCome = (game: Game, house: House): { readonly low: number; readonly high: number } => {
-  const middle = comingTo(game, house);
-  return { low: Math.max(0, Math.round(middle - 9)), high: Math.round(middle + 9) };
+  const middle = tonight(game)[house.id] ?? 0;
+  return { low: Math.max(0, middle - RULES.foreseeWithin), high: middle + RULES.foreseeWithin };
 };
 
 /** How close a House is to winning, counting what it has yet to spend. */
@@ -26,10 +27,11 @@ export const stepsOrdered = (game: Game): number =>
 export const toBeat = (game: Game): { readonly rival: House; readonly points: number } | undefined =>
   game.houses.slice(1).map((rival) => ({ rival, points: scoreOf(game, rival).total + stillToCome(game, rival).high })).sort((a, b) => b.points - a.points)[0];
 
+const endsOn = (game: Game, house: House): number => scoreOf(game, house).total + (tonight(game)[house.id] ?? 0);
 /** Where the last day is heading: the player's likely total beside the rival likeliest to win. A legacy counts only as far as it is likely to pay, and coins not yet spent count for what they usually buy, as they do for the rival. */
 export const forecast = (game: Game): { readonly mine: number; /** The same without the coins still in hand: what is there to be counted. */ readonly now: number; readonly rival: House; readonly theirs: readonly [number, number]; /** Points that announced strikes would cost, with nothing to stop them. */ readonly atStake: number } | undefined => {
   const me = game.houses[0];
-  const [rival] = game.houses.slice(1).sort((a, b) => threatOf(game, b) - threatOf(game, a));
+  const [rival] = game.houses.slice(1).sort((a, b) => (game.lastDay ? endsOn(game, b) - endsOn(game, a) : 0));
   if (!me || !rival || !game.lastDay) return undefined;
   const score = scoreOf(game, me);
   const legacy = legaciesOf(game).find(({ id }) => id === me.legacy);

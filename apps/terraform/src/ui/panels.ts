@@ -1,6 +1,7 @@
+import { tonight } from "../rules/foresee.js";
 import { softSpots } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
-import { PLACES, placesIf, placesOf } from "../rules/places.js";
+import { PLACES, placeGain, placesOf } from "../rules/places.js";
 import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project, lengthOf } from "../rules/content.js";
@@ -105,7 +106,7 @@ export const wonderPanel = ({ game, close, pickHexFor, art }: PanelDeps): HTMLEl
   if (!house) return h("div", {});
   const reach = reachOf(game, 0);
   const sites = [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex) && (game.hexes[hex]?.owner === 0 || reach.has(hex)));
-  const best = (project: string): number => Math.max(0, ...sites.map((hex) => breakthroughGain(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } }) + RULES.placePoints * placesIf(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } }).length));
+  const best = (project: string): number => Math.max(0, ...sites.map((hex) => breakthroughGain(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } }) + placeGain(game, house, hex, { owner: 0, piece: { kind: "building", project, grown: true } })));
   return sheet("Raise a wonder", `One for you, on a hex you choose. What touches it is what it scores, even if built later. The planet has room for ${RULES.wondersEach} of each, so rivals can beat you to one.`, close, h("div", { class: "list" }, ...wondersFor(game, house).map((id) => {
     const project = projectOf(id);
     const cost = costOf(house, { type: "play", project: id });
@@ -221,7 +222,7 @@ export const planetPanel = ({ game, order, close, open, pointAt }: PanelDeps, pr
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score, until the planet is warm enough. Water waits for another night." : "The planet is warm enough, so coins buy no more warmth. Your heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
-    h("button", { class: "act", onclick: () => open("places") }, h("h3", {}, `Places to make: ${placesOf(game, house).length} of ${PLACES.length}`), h("small", {}, `${RULES.placePoints} points each, for standing the right things together.`)),
+    h("button", { class: "act", onclick: () => open("places") }, h("h3", {}, `Places to make: ${placesOf(game, house).length} of ${PLACES.length}`), h("small", {}, `${RULES.placePoints} points each, and ${RULES.greatPlace} more once nothing around it is left open.`)),
     h("h3", {}, "Pour water into a basin"), h("small", {}, share(game, "oceans") >= 1 ? "The oceans are full." : `Room for ${count(Math.max(0, stepsPerNight(game).oceans - mine.pours), "more pour")} tonight, shared by every House. Each basin takes up to ${RULES.poursPerNight} a night.`), h("div", { class: "list" }, ...basins));
 };
 
@@ -257,6 +258,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     house.breakthroughs.length > 0 && h("p", {}, `Breakthroughs: ${house.breakthroughs.map((name) => `${breakthroughOf(name)?.name} (+${breakthroughPoints(game, house, [name])})`).join(", ")}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
     id > 0 && game.day >= 4 && h("p", {}, house.pledged ? `Pledged ${lowerFirst(best?.legacy.name ?? "")}: ${best?.points} so far.` : best && best.points > 0 ? `Likely legacy at the end: ${lowerFirst(best.legacy.name)}, ${best.points} so far.` : "No legacy to speak of yet."),
+    id > 0 && !game.lastDay && h("p", {}, h("strong", {}, `Likely to make about ${Math.max(0, tonight(game)[id] ?? 0)} points tonight.`)),
     id > 0 && game.lastDay && h("p", {}, h("strong", {}, `Could still gain about ${stillToCome(game, house).low} to ${stillToCome(game, house).high} today`), ", with its coins and legacy."),
     id > 0 && onWatch(game, house) && h("p", { class: "tip" }, house.guards === "land" ? "On watch over its land: burning and blackouts fail, but sabotage works." : house.guards === "lander" ? "On watch over its lander: sabotage backfires, but its land lies open." : "On watch over everything it has: strikes fail."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
@@ -290,9 +292,9 @@ export const scoresPanel = ({ game, close, order, leave, open }: PanelDeps): HTM
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     }))),
-    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : game.kind.gentle ? "Legacies: choose one on the last day" : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[lengthOf(game)]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
-    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points include ${stepsOrdered(game)} for tonight's planet steps. ` : ""}${game.day >= 3 && !game.lastDay ? "The faint bars are where rivals would be by morning at yesterday's pace. " : ""}Tap a House to see what it has, or to strike at it.`),
-    game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more, and no rival can cut it.`)),
+    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : pledgeDay(game) === Infinity ? "Legacies: choose one on the last day" : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[lengthOf(game)]} points, or two thirds if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points include ${stepsOrdered(game)} for tonight's planet steps. ` : ""}${game.day >= 3 && !game.lastDay ? "The faint bars are where rivals are likely to be by morning. " : ""}Tap a House to see what it has, or to strike at it.`),
+    game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more. A rival with more can only take that extra away.`)),
     ...watchRow(game, order),
     h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs and places. Prizes are milestones and, at the end, the legacy.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));

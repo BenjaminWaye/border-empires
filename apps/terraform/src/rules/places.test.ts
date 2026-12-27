@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { paintHex } from "../garden.js";
 import { RULES } from "./content.js";
 import { neighbours } from "./hex.js";
-import { placesIf, placesOf } from "./places.js";
+import { greatIf, placesIf, placesOf } from "./places.js";
 import { gainIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
@@ -30,11 +30,28 @@ describe("places", () => {
     put(game, fourth, "forest");
     expect(placesOf(game, house)[0]).toMatchObject({ hex: middle, name: `${house.name.replace("House ", "")} Gardens` });
   });
+  it("makes a place great when the last gap around it closes, on land or by sea", () => {
+    // Playtest, two rounds: "Let places grow in visible stages."
+    const { game, house, middle, around } = setup();
+    put(game, middle, "city");
+    around.slice(0, 4).forEach((hex) => put(game, hex, "forest"));
+    Object.assign(game.hexes[around[4] ?? 0] ?? {}, { terrain: "ocean" });
+    expect(placesOf(game, house)[0]?.great).toBe(false);
+    const last = around[5] ?? 0;
+    expect(greatIf(game, house, last, { owner: 0, piece: { kind: "forest" } }).map(({ id }) => id)).toContain("garden");
+    const before = scoreOf(game, house).places;
+    put(game, last, "forest");
+    expect(placesOf(game, house).find(({ kind }) => kind.id === "garden")).toMatchObject({ great: true, hex: middle, name: `Great ${house.name.replace("House ", "")} Gardens` });
+    expect(scoreOf(game, house).places - before).toBeGreaterThanOrEqual(RULES.greatPlace);
+    Object.assign(game.hexes[last] ?? {}, { owner: 1 });
+    expect(placesOf(game, house).find(({ kind }) => kind.id === "garden")?.great).toBe(false);
+  });
   it("scores each kind once, however many there are", () => {
     const { game, house, middle, around } = setup();
     [middle, ...around, ...around.flatMap((hex) => neighbours(game.grid, hex))].forEach((hex) => put(game, hex, "forest"));
     expect(placesOf(game, house).map(({ kind }) => kind.id)).toEqual(["heartwood"]);
-    expect(scoreOf(game, house).places).toBe(RULES.placePoints);
+    // The wood closes many rings, and still only one place is great.
+    expect(scoreOf(game, house).places).toBe(RULES.placePoints + RULES.greatPlace);
   });
   it("keeps a few kinds secret, and makes them all the same", () => {
     const { game, house, middle, around } = setup();

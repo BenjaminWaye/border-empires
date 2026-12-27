@@ -147,7 +147,7 @@ export const bidAtFair = (game: Game, house: House, bid: number): void => {
 /** The great work up for bids tonight, if there is one. */
 export const greatTonight = (game: Game): string | undefined => {
   const from = RULES.greatFrom[lengthOf(game)];
-  return game.lastDay || game.kind.gentle || game.day < from ? undefined : game.greats[game.day - from];
+  return game.lastDay || game.kind.gentle || game.kind.first || game.day < from ? undefined : game.greats[game.day - from];
 };
 
 export const bidProblem = (game: Game, house: House, bid: number): string | undefined =>

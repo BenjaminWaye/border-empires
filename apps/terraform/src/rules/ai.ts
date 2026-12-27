@@ -1,5 +1,5 @@
 import { projectOf, RULES, type Project, lengthOf } from "./content.js";
-import { placesIf } from "./places.js";
+import { placeGain } from "./places.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, roomAt, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
 import { threatOf } from "./threat.js";
@@ -184,7 +184,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     seen.set(deed, known);
     return known;
   };
-  const gain = (hex: number, change: Partial<Hex>): number => (breakthroughGain(game, house, hex, change) + placesIf(game, house, hex, change).length * RULES.placePoints) * mind.point;
+  const gain = (hex: number, change: Partial<Hex>): number => (breakthroughGain(game, house, hex, change) + placeGain(game, house, hex, change)) * mind.point;
   const options: Option[] = [];
   const offer = (action: Action, worth: number): void => { const price = priceOf(mind, action); if (price < Infinity) options.push({ action, value: worth + chargePull(mind, action) - price }); };
   const reach = reachOf(game, house.id);

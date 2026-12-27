@@ -3,7 +3,7 @@ import { breakthroughGain, legacyHope } from "../rules/aiVisions.js";
 import { reachOf, roomAt } from "../rules/engine.js";
 import { milestonesOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
-import { breakthroughDays, breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, sharedLegacy, type Legacy } from "../rules/visions.js";
+import { pledgeDay, breakthroughDays, breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, sharedLegacy, type Legacy } from "../rules/visions.js";
 import { leaderOf, neighbourSays, portrait } from "./faces.js";
 import { neighbours } from "../rules/hex.js";
 import { neighbourOf } from "../rules/reach.js";
@@ -87,10 +87,10 @@ export const legacyPanel = (game: Game, order: (action: Action) => void, close: 
   const me = game.houses[0];
   const early = !game.lastDay;
   const held = me?.pledged ? legaciesOf(game).find(({ id }) => id === me.legacy) : undefined;
-  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}, up to ${mostOf(game)}. ${me ? legacyFull(game, me, held) : 0} now, never cut, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
+  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}, up to ${mostOf(game)}. ${me ? legacyFull(game, me, held) : 0} now, counted again at the end, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
   return sheet(early ? "What will you be remembered for?" : "What will you be remembered for?", early ? "Pledge one now, or close this and choose on the last day." : "Choose one. Rivals choose in secret tonight.", close,
     betterLegacy(game) && h("p", { class: "tip" }, `${betterLegacy(game)?.name} looks better for you than your choice.`),
-    h("p", {}, early ? `Pays at the end. Pledged points are safe, with ${RULES.pledgeBonus} extra if no stronger rival picks the same. You can't change a pledge.` : game.kind.gentle ? `Gentle rivals never cut yours.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get two thirds.`),
+    h("p", {}, early ? `Pays at the end. It is counted from your map as it stands then, so losing what it counts still costs you. A rival with more can only take away the ${RULES.pledgeBonus} extra, never the rest. You can't change a pledge.` : game.kind.gentle ? `Gentle rivals never cut yours.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get two thirds.`),
     h("div", { class: "list" }, ...legaciesOf(game).map((legacy) => {
       const mine = me ? legacyFull(game, me, legacy) : 0;
       const stronger = game.houses.filter((house) => house.id > 0 && legacyFull(game, house, legacy) > mine).sort((a, b) => legacyFull(game, b, legacy) - legacyFull(game, a, legacy)).map((house) => `${house.name.replace("House ", "")} ${legacyFull(game, house, legacy)}`);
@@ -151,7 +151,7 @@ export const planetCard = (game: Game, first: boolean, begin: () => void): HTMLE
     h("div", {}, h("h2", {}, "What this planet rewards"), h("small", {}, "It is different every time. You can find it again in Standings.")),
     met,
     part(`${RULES.milestonePoints}`, "Milestones, for the first to get there", milestonesOf(game).map(({ text }) => text)),
-    part("?", game.kind.gentle ? "Your legacy: choose one on the last day" : "Your legacy: choose one on the last day, or pledge early for more", legaciesOf(game).map(({ text }) => text)),
+    part("?", pledgeDay(game) === Infinity ? "Your legacy: choose one on the last day" : "Your legacy: choose one on the last day, or pledge early for more", legaciesOf(game).map(({ text }) => text)),
     h("p", { class: "tip" }, `On day ${breakthroughDays(game)[0]} you choose a breakthrough that changes how your map scores. Until then: found a city, then plant forests around it.`),
     h("button", { class: "main", onclick: begin }, "Begin"));
 };

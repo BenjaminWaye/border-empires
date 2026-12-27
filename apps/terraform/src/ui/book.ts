@@ -31,12 +31,13 @@ export const bookPages = (game: Game | undefined, art: (id: string) => string): 
     const mine = made.find((place) => place.kind === kind);
     const secret = kind.hint !== undefined && !mine && !had.has(kind.id);
     return h("div", { class: `page${mine ? " made" : had.has(kind.id) ? " known" : ""}` },
-      h("div", { class: "art" }, secret ? h("em", {}, "?") : picture(art(`place-${kind.id}`)), h("b", {}, mine ? "✓" : `+${RULES.placePoints}`)),
-      h("strong", {}, mine ? mine.name : secret ? "A secret" : kind.name), h("small", {}, secret ? `“${kind.hint}.”` : `${kind.text}.`), !mine && had.has(kind.id) && h("small", { class: "stamp" }, "Made before"));
+      h("div", { class: "art" }, secret ? h("em", {}, "?") : picture(art(`place-${kind.id}`)), h("b", {}, mine ? mine.great ? "★" : "✓" : `+${RULES.placePoints}`)),
+      h("strong", {}, mine ? mine.name : secret ? "A secret" : kind.name), h("small", {}, secret ? `“${kind.hint}.”` : `${kind.text}.`), !mine && had.has(kind.id) && h("small", { class: "stamp" }, "Made before"),
+      mine && !mine.great && h("small", {}, `Close its ring for ${RULES.greatPlace} more.`));
   }));
 };
 
 export const bookPanel = ({ game, art, close }: { readonly game: Game; readonly art: (id: string) => string; readonly close: () => void }): HTMLElement => {
   stampAll(game);
-  return sheet("Places to make", `Stand the right things together and your land turns into a named place, worth ${RULES.placePoints} points, and from the next morning you can build further around it. You have made ${foundPlaces().size} of ${PLACES.length} so far, on all your planets.`, close, bookPages(game, art));
+  return sheet("Places to make", `Stand the right things together and your land turns into a named place, worth ${RULES.placePoints} points, and from the next morning you can build further around it. Once every hex around it is built on by you, or sea, it becomes a great place for ${RULES.greatPlace} more. You have made ${foundPlaces().size} of ${PLACES.length} so far, on all your planets.`, close, bookPages(game, art));
 };

@@ -184,3 +184,7 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .page .art em{display:grid;place-items:center;height:100%;font-style:normal;font-size:40px;opacity:.5}
 .options .trio strong,.options .trio small{display:block}
 .bids{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bids button{padding:4px}.bids strong,.bids small{display:block}.bids [aria-pressed=true]{border-color:var(--ice)}
+.sum{display:flex;gap:12px;align-items:center}.sum strong{font-size:34px;line-height:1}.sum small{flex:1}.sum.good strong{color:var(--leaf)}.sum.bad strong{color:var(--bad)}
+.plot{flex-wrap:wrap}.plot>p{flex:1 1 0;min-width:0}.plot>.pair{flex:1 1 100%}.plot>.pair:empty{display:none}
+.tools .ideas{border-color:var(--ice);color:var(--ice);font-weight:700}
+.finish.telling{outline:2px solid var(--house);outline-offset:3px;border-radius:10px}

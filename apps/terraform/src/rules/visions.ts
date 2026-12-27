@@ -72,12 +72,12 @@ export const legacyPoints = (game: Game, house: House): number => {
   // Gentle rivals never spoil what the player leaves behind.
   return beaten && !(game.kind.gentle && house.id === 0) ? sharedLegacy(mine) : mine;
 };
-/** Gentle contests have no pledges, only the choice on the last day: one thing less to learn. */
-export const pledgeDay = (game: Game): number => game.kind.gentle ? Infinity : RULES.pledgeFrom[lengthOf(game)];
+/** Gentle contests, and a player's first, have no pledges, only the choice on the last day: one thing less to learn. */
+export const pledgeDay = (game: Game): number => game.kind.gentle || game.kind.first ? Infinity : RULES.pledgeFrom[lengthOf(game)];
 export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {
   if (!game.legacies.includes(id)) return "Not a legacy of this planet";
   if (house.pledged) return "You have pledged yours, and a pledge can't be changed";
-  return game.day < pledgeDay(game) && !game.lastDay ? game.kind.gentle ? "Legacies are chosen on the last day" : `Legacies can be pledged from day ${pledgeDay(game)}` : undefined;
+  return game.day < pledgeDay(game) && !game.lastDay ? pledgeDay(game) === Infinity ? "Legacies are chosen on the last day" : `Legacies can be pledged from day ${pledgeDay(game)}` : undefined;
 };
 /** On the last day the choice is secret and can be changed. Any earlier it is a pledge, which everyone hears of. */
 export const takeLegacy = (game: Game, house: House, id: string, events: GameEvent[]): void => {

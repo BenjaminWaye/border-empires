@@ -104,7 +104,7 @@ describe("contested ground", () => {
     const before = (houseOf(game, 0).resources.coins = RULES.carry);
     const events = endDay(game);
     expect(game.hexes[hex]?.owner).toBe(1);
-    expect(events).toContainEqual({ type: "outbid", house: 0, winner: 1, hex, placement: "forest", bid: 9 });
+    expect(events).toContainEqual({ type: "outbid", house: 0, winner: 1, hex, placement: "forest", bid: 9, own: 4 });
     const income = houseOf(game, 0).rating;
     expect(houseOf(game, 0).resources.coins).toBeGreaterThanOrEqual(before + RULES.forestCoins + 4 + income);
   });

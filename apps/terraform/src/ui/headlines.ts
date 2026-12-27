@@ -1,5 +1,6 @@
 import { raidNews } from "./raids.js";
 import { check, poursUntilFlood } from "../rules/engine.js";
+import { nightsLeft } from "../rules/ground.js";
 import { openPlots, plotCost } from "../rules/plots.js";
 import { projectOf, RULES } from "../rules/content.js";
 import type { Game, GameEvent } from "../rules/types.js";
@@ -58,6 +59,8 @@ export const secondLook = (game: Game): string | undefined => {
   if (over >= 10) return `You would lose ${over} coins tonight. Press End day again to go on`;
   const [wet] = game.kind.gentle ? [] : game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && !hex.walled && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${hex.piece.kind} in ${game.basins[hex.basin]?.name}`] : []));
   if (wet) return `The sea could take your ${wet} tonight. A levee keeps it dry: tap the hex. Press End day again to go on`;
+  const ending = game.hexes.filter((hex, i) => hex.owner === 0 && !hex.piece && nightsLeft(game, i) === 1 && !game.pending.sealed.some((order) => order.house === 0 && order.hex === i)).length;
+  if (ending && me.resources.coins >= 6) return `${ending === 1 ? "A claim of yours ends" : `${ending} of your claims end`} tonight. Tap ${ending === 1 ? "it" : "one"} to build or hold it longer. Press End day again to go on`;
   const idle = Object.values(me.today).every((done) => done === 0) && !game.pending.sealed.some(({ house }) => house === 0) && !game.fair.bids[0];
   return idle && me.resources.coins >= 20 ? "You have ordered nothing today. Press End day again to go on" : undefined;
 };

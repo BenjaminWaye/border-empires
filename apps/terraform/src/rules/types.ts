@@ -157,7 +157,7 @@ export type GameEvent =
   | { readonly type: "stand"; readonly house: number; readonly target: number; readonly won: boolean }
   | { readonly type: "warmed" | "greened"; readonly house: number }
   | { readonly type: "poured"; readonly house: number; readonly basin: number }
-  | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number }
+  | { readonly type: "outbid"; readonly house: number; readonly winner: number; readonly hex: number; readonly placement: Placement; readonly bid: number; /** What this House had bid. */ readonly own: number }
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
   | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number; /** What stood there, and still does. */ readonly piece?: Piece }
@@ -200,7 +200,7 @@ export type Game = {
   /** The planet is finished and this is everyone's last day. */
   lastDay: boolean;
   /** How this contest was set up. */
-  readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean; readonly quick?: boolean };
+  readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean; readonly quick?: boolean; /** A player's first contest: great works and pledges wait for the next one. */ readonly first?: boolean };
   readonly seed: number;
   /** The milestones up for grabs on this planet. */
   readonly prizes: readonly string[];

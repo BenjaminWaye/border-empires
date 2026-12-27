@@ -52,7 +52,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     }), ...(open.length < TRAITS.length ? [h("p", { class: "locked" }, `Finish a contest, win or lose, to open the next of ${TRAITS.length - open.length} more Houses.`)] : []));
     options.replaceChildren(
       h("div", { class: "trio" }, ...(["gentle", "fair", "ruthless"] as const).map((kind) => h("button", { pressed: rivals === kind, onclick: () => { rivals = kind; fill(); } }, h("strong", {}, `${kind.charAt(0).toUpperCase()}${kind.slice(1)} rivals`), h("small", {}, FOR[kind])))),
-      h("p", { class: "locked" }, RIVALS[rivals]),
+      h("p", { class: "locked" }, RIVALS[rivals], records.played === 0 && rivals === "fair" && " Your first contest leaves out great works and pledges."),
       h("div", { class: "trio" }, ...LENGTHS.map(([id, name, days]) => h("button", { pressed: length === id, onclick: () => { length = id; fill(); } }, h("strong", {}, name), h("small", {}, days)))));
   };
   fill();
@@ -67,7 +67,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     starts.replaceChildren(
       ...(resume ? [h("button", { class: "main", onclick: resume.go }, `Continue your contest, day ${resume.day}`)] : []),
       ...(asked && resume ? [h("p", { class: "tip" }, `Starting again gives up your contest on day ${resume.day}. Press once more if you mean it.`)] : []),
-      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short: length !== "full", quick: length === "quick", ruthless: rivals === "ruthless", gentle: rivals === "gentle" })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)),
+      h("div", { class: "pair" }, h("button", { class: resume ? "" : "main", onclick: fresh(() => begin(chosen, false, { short: length !== "full", quick: length === "quick", ruthless: rivals === "ruthless", gentle: rivals === "gentle", first: records.played === 0 })) }, "Play a new planet"), h("button", { onclick: fresh(() => begin(chosen, true, {})) }, today)),
       h("button", { onclick: free }, "Build freely: no rivals, no points"));
   };
   offerStart();

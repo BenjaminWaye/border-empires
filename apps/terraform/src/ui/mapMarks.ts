@@ -1,13 +1,13 @@
 // The words and icons that float over the map.
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { isWonder, projectOf, RULES, traitOf } from "../rules/content.js";
+import { isWonder, projectOf, traitOf } from "../rules/content.js";
 import { distance } from "../rules/hex.js";
 import { onRivalHome } from "../rules/reach.js";
 import { check, nightsLeft, reachOf, roomAt, share } from "../rules/engine.js";
 import { plotsTonight } from "../rules/plots.js";
 import { atRisk } from "../rules/risk.js";
 import { intentToday } from "../rules/intents.js";
-import { placesIf } from "../rules/places.js";
+import { greatIf, placeGain, placesIf } from "../rules/places.js";
 import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
 import type { Game, Hex } from "../rules/types.js";
 import type { Marker } from "../view/markers.js";
@@ -27,6 +27,7 @@ const ghosts = (game: Game): Marker[] => {
   for (const hex of reachOf(game, 0)) for (const kind of ["forest", "city"] as const) {
     if (found.size >= 2) return [...found.values()];
     if (!roomAt(game, 0, hex, kind)) continue;
+    for (const place of greatIf(game, me, hex, { owner: 0, piece: { kind } })) if (!found.has(place.id)) found.set(place.id, { hex, label: `Great ${place.name.toLowerCase()}?`, color: "#ffe07a", lift: 0.2 });
     for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (place.hint === undefined && !found.has(place.id)) found.set(place.id, { hex, label: `${place.name}?`, color: "#ffe9b8", lift: 0.2 });
   }
   return [...found.values()].slice(0, 2);
@@ -71,12 +72,12 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
     return list;
   }
   const builder = game.houses[0];
-  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing, ...(isWonder(placing) ? { grown: true } : {}) } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
+  if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing, ...(isWonder(placing) ? { grown: true } : {}) } } as const; const extra = breakthroughGain(game, builder, hex, change) + placeGain(game, builder, hex, change) + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) list.push(...growths(game, shown));
   const plot = day ? plotsTonight(game).find(({ hex }) => hex !== undefined) : undefined;
   if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
   // One warning is enough to look closer; more of them would paper over the garden they are about.
-  if (day && !placing && !plot) for (const { hex } of atRisk(game).slice(0, 1)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
+  if (day && !placing) for (const { hex } of atRisk(game).filter((risk) => risk.hex !== plot?.hex).slice(0, 1)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;
   if (plan && shown[plan.hex]?.owner === -1 && !game.pending.sealed.some(({ house, hex }) => house === 0 && hex === plan.hex)) list.push({ hex: plan.hex, label: `${game.houses[plan.house]?.name.replace("House ", "")} wants this`, color: traitOf(game.houses[plan.house]?.traitId ?? "verdant").color, lift: 1.4 });
   if (day && !placing) list.push(...ghosts(game));

@@ -36,13 +36,46 @@ export const PLACES: readonly PlaceKind[] = [
   { id: "commons", name: "Shared forest", text: "A forest touching forests of 2 rivals", hint: "Trees don't care about borders", called: (house) => `${house} Commons`, is: (game, house, hex) => has(game, house, hex, "forest") && rivalsBeside(game, house, hex, (at) => at.piece?.kind === "forest") >= 2 }
 ];
 
-export type Place = { readonly kind: PlaceKind; readonly hex: number; readonly name: string };
-/** The places a House has made, one of each kind at most. */
-export const placesOf = (game: Game, house: House): readonly Place[] => PLACES.flatMap((kind) => {
-  const hex = game.hexes.findIndex((_, i) => kind.is(game, house, i));
-  return hex < 0 ? [] : [{ kind, hex, name: kind.called(house.name.replace("House ", "")) }];
-});
-export const placePoints = (game: Game, house: House): number => placesOf(game, house).length * RULES.placePoints;
+/** Whether nothing around this hex is left open: each of six neighbours is sea, or something its House built. */
+const ringed = (game: Game, house: House, hex: number): boolean => {
+  const around = neighbours(game.grid, hex);
+  return around.length === 6 && around.every((n) => { const at = game.hexes[n]; return at?.terrain === "ocean" || (at?.owner === house.id && at.piece !== undefined); });
+};
+
+/** A great place has its ring closed, and scores more for it. */
+export type Place = { readonly kind: PlaceKind; readonly hex: number; readonly name: string; readonly great: boolean };
+/** The places a House has made, one of each kind at most, and a great one if it has any. */
+export const placesOf = (game: Game, house: House): readonly Place[] => {
+  const whole = game.hexes.flatMap((at, i) => ((at.owner === house.id || at.reef === house.id) && ringed(game, house, i) ? [i] : []));
+  // One ring makes one place great, whatever else stands on the same hex, and rings that lean on each other count once.
+  const used = new Set<number>();
+  return PLACES.flatMap((kind) => {
+    const first = game.hexes.findIndex((_, i) => kind.is(game, house, i));
+    if (first < 0) return [];
+    const best = whole.find((i) => !used.has(i) && kind.is(game, house, i));
+    if (best !== undefined) for (const n of [best, ...neighbours(game.grid, best)]) used.add(n);
+    return [{ kind, hex: best ?? first, great: best !== undefined, name: `${best === undefined ? "" : "Great "}${kind.called(house.name.replace("House ", ""))}` }];
+  });
+};
+export const placePoints = (game: Game, house: House): number => placesOf(game, house).reduce((sum, { great }) => sum + RULES.placePoints + (great ? RULES.greatPlace : 0), 0);
+
+/** The kinds of place that would become great if this hex changed. */
+export const greatIf = (game: Game, house: House, hex: number, change: Partial<Hex>): readonly PlaceKind[] => {
+  const at = game.hexes[hex];
+  if (!at) return [];
+  const was = { owner: at.owner, piece: at.piece, reef: at.reef };
+  Object.assign(at, change);
+  const whole = [hex, ...neighbours(game.grid, hex)].filter((n) => (game.hexes[n]?.owner === house.id || game.hexes[n]?.reef === house.id) && ringed(game, house, n));
+  const made = whole.length === 0 ? [] : PLACES.filter((kind) => whole.some((n) => kind.is(game, house, n)));
+  const after = made.length === 0 ? [] : placesOf(game, house).filter(({ great }) => great);
+  Object.assign(at, was);
+  if (after.length === 0) return [];
+  const before = placesOf(game, house).filter(({ great }) => great);
+  const had = new Set(before.map(({ kind }) => kind.id));
+  return after.map(({ kind }) => kind).filter(({ id }) => !had.has(id)).slice(0, Math.max(0, after.length - before.length));
+};
+/** The points from new places and great ones if this hex changed. */
+export const placeGain = (game: Game, house: House, hex: number, change: Partial<Hex>): number => placesIf(game, house, hex, change).length * RULES.placePoints + greatIf(game, house, hex, change).length * RULES.greatPlace;
 
 /** The kinds of place a House would gain if this hex changed. */
 export const placesIf = (game: Game, house: House, hex: number, change: Partial<Hex>): readonly PlaceKind[] => {

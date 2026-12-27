@@ -10,7 +10,7 @@ import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nig
 import { hasBounty } from "../rules/rivalry.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
-import { placesIf } from "../rules/places.js";
+import { greatIf, placeGain, placesIf } from "../rules/places.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { gainIf, growthPoints, pointsIf, pointsNow, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex, Piece } from "../rules/types.js";
@@ -70,6 +70,15 @@ export const landingSheet = (game: Game, index: number, landable: boolean, land:
 
 export type HexSheetDeps = { readonly game: Game; readonly hex: number; readonly bid: number; readonly setBid: (bid: number) => void; readonly order: (action: Action) => void; readonly withdraw: (hex: number) => void; readonly close: () => void; readonly only: string | undefined };
 
+/** The most the player can bid here: what the cheapest order on this hex leaves over. */
+export const bidRoom = (game: Game, hex: number): number => {
+  const me = game.houses[0];
+  if (!me) return 0;
+  const orders: readonly Action[] = [{ type: "claim", hex }, { type: "forest", hex, pay: "plants" }, { type: "forest", hex, pay: "coins" }, { type: "city", hex }, { type: "buyout", hex }];
+  const prices = orders.filter((action) => check(game, 0, action).ok).map((action) => costIn(game, me, action).coins ?? 0);
+  return Math.max(0, me.resources.coins - (prices.length ? Math.min(...prices) : 0));
+};
+
 export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close, only }: HexSheetDeps): HTMLElement => {
   const hex = game.hexes[index];
   const house = game.houses[0];
@@ -88,18 +97,18 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     if (hide && !verdict.ok) return undefined;
     if (more) notes.push(h("p", {}, h("strong", {}, `${name}. `), more));
     // When this order leaves too little for the bid chosen above, say what will really be bid.
-    const cut = "bid" in action && verdict.ok && (action.bid ?? 0) < bid ? `You can only afford to bid ${action.bid ?? 0} on top of this. ` : "";
-    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name, points > 0 && verdict.ok && h("b", { class: "worth", label: count(points, "point") }, `+${points}`)), h("small", {}, verdict.ok ? `${cut}${brief}` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
+    const cut = "bid" in action && verdict.ok && (action.bid ?? 0) < bid ? `Paying for this leaves ${count(action.bid ?? 0, "coin")}, so that is all you can bid. ` : "";
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, name, "bid" in action && verdict.ok && " (secret bid)", points > 0 && verdict.ok && h("b", { class: "worth", label: count(points, "point") }, `+${points}`)), h("small", {}, verdict.ok ? `${cut}${brief}` : verdict.reason), costChips(costIn(game, house, action), "bid" in action ? action.bid ?? 0 : 0));
   };
   const story = (): HTMLElement | false => notes.length > 0 && h("details", {}, h("summary", {}, "What these do"), ...notes);
   const wall = hex.owner === 0 && poursUntilFlood(game, index) > 0 ? row("Build a levee", "This hex never floods.", { type: "wall", hex: index }) : undefined;
-  const most = house.resources.coins;
+  // The order is paid first, so only what is left after the cheapest one here can be bid.
+  const most = bidRoom(game, index);
   const fairly = bidFor(game, index);
-  const steps = ([["Low", 0.5], ["Fair", 1], ["Sure", 1.8]] as const).map(([name, part]) => ({ name, coins: Math.min(most, Math.max(1, Math.round(fairly * part))) }));
+  const steps = ([["Low", 0.5], ["Fair", 1], ["Sure", 1.8]] as const).map(([name, part]) => ({ name, coins: Math.min(most, Math.max(1, Math.round(fairly * part))) })).filter(({ coins }, i, all) => coins > 0 && all.findIndex((other) => other.coins === coins) === i);
   const bidding = (text: string, more: string): HTMLElement => h("div", { class: "card" }, h("p", {}, text),
     h("div", { class: "bids" }, ...steps.map(({ name, coins }) => h("button", { pressed: bid === coins, onclick: () => setBid(coins) }, h("strong", {}, name), h("small", {}, `Bid ${coins}`)))),
-    h("div", { class: "bid" }, h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, `Bid ${bid}`), h("button", { label: "Bid more", disabled: bid >= house.resources.coins, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > house.resources.coins, onclick: () => setBid(bid + 5) }, "+5")),
-    h("details", {}, h("summary", {}, "How bidding works"), h("p", {}, more)));
+    h("details", {}, h("summary", {}, "Set the exact number, and how bidding works"),h("div", { class: "bid" }, h("button", { label: "Bid less", disabled: bid <= 0, onclick: () => setBid(Math.max(0, bid - 1)) }, "−"), h("output", {}, `Bid ${bid}`), h("button", { label: "Bid more", disabled: bid >= most, onclick: () => setBid(bid + 1) }, "+"), h("button", { class: "five", label: "Bid 5 more", disabled: bid + 5 > most, onclick: () => setBid(bid + 5) }, "+5")), h("p", {}, more)));
 
   const queued = game.pending.pours.filter((pour) => pour.basin === hex.basin).length;
   const pourHere = hex.basin >= 0 && basinRoom(game, hex.basin) > 0 ? row(hex.owner > 0 && poursUntilFlood(game, index) === queued + 1 ? "Flood this hex" : `Pour water into ${game.basins[hex.basin]?.name}`, "1 coin a day. The low hexes flood tonight.", { type: "pour", basin: hex.basin }, { points: 1 }) : undefined;
@@ -138,7 +147,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const sealedFor = (action: Action): Action => (rivals.length > 0 ? { ...action, bid: bidAfter(house, costIn(game, house, action), bid) } as Action : action);
   const pay = house.resources.plants >= (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) ? "plants" : "coins";
   const short = Math.max(0, (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) - house.resources.plants);
-  const made = (piece: Piece): string => placesIf(game, house, index, { owner: 0, piece }).map(({ name }) => `Makes ${withArticle(name)}.`).join(" ");
+  const made = (piece: Piece): string => [...placesIf(game, house, index, { owner: 0, piece }).map(({ name }) => `Makes ${withArticle(name)}.`), ...greatIf(game, house, index, { owner: 0, piece }).map(({ name }) => `Closes the ring: a great ${name.toLowerCase()}, +${RULES.greatPlace}.`)].join(" ");
   const worth = (kind: "forest" | "city"): string => {
     const { breakthroughs } = gainIf(game, 0, index, kind);
     const places = placesIf(game, house, index, { owner: 0, piece: { kind } }).map(({ name, text }) => `${RULES.placePoints} of its points are for making ${withArticle(name)}: ${lowerFirst(text)}.`);
@@ -155,9 +164,8 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   ];
   const buildings = playable(game, house).map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => {
     const piece: Piece = { kind: "building", project: project.id, ...(isWonder(project.id) ? { grown: true } : {}) };
-    const places = placesIf(game, house, index, { owner: 0, piece });
     const extra = breakthroughGain(game, house, index, { owner: 0, piece });
-    return row(`Build ${project.name.toLowerCase()}`, [project.text, made(piece)].filter(Boolean).join(" "), sealedFor({ type: "play", project: project.id, hex: index }), { hide: only === undefined, points: pointsNow(game, house, project) + (project.warm ?? 0) + (project.green ?? 0) + places.length * RULES.placePoints + extra, more: extra > 0 ? `${count(extra, "point")} from ${isWonder(project.id) ? "what it touches" : "your breakthroughs"}.` : "" });
+    return row(`Build ${project.name.toLowerCase()}`, [project.text, made(piece)].filter(Boolean).join(" "), sealedFor({ type: "play", project: project.id, hex: index }), { hide: only === undefined, points: pointsNow(game, house, project) + (project.warm ?? 0) + (project.green ?? 0) + placeGain(game, house, index, { owner: 0, piece }) + extra, more: extra > 0 ? `${count(extra, "point")} from ${isWonder(project.id) ? "what it touches" : "your breakthroughs"}.` : "" });
   });
   const purses = rivals.map((id) => `${game.houses[id]?.name.replace("House ", "")} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ");
   const odds = wanted ? bid > wanted.bid ? "enough to beat them" : `they mean to bid about ${wanted.bid}` : bid === 0 ? "0 rarely wins" : game.day < RULES.auctionsFrom ? "the biggest bid wins" : bid >= strongBid(game) ? "likely to win" : bid >= fairBid(game) ? "about even if a rival wants it" : "a long shot";

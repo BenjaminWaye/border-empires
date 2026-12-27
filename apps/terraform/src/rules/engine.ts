@@ -323,7 +323,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       pay(house, order.cost, -1);
       house.resources.coins += order.bid;
       if (order.project && !isWonder(order.project)) house.hand.push(order.project);
-      events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, placement: order.placement, bid: winner?.bid ?? 0 });
+      events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, placement: order.placement, bid: winner?.bid ?? 0, own: order.bid });
     }
   }
 };

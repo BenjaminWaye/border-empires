@@ -16,13 +16,14 @@ import { count, disarm, h, icon, withArticle } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
 import { hangUp, keepsake } from "./ui/keepsake.js";
 import { headlinesOf, secondLook, strikeNews } from "./ui/headlines.js";
-import { hexSheet, landingSheet } from "./ui/hexSheet.js";
+import { bidRoom, hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { createCardArt } from "./view/cardArt.js";
 import { createGarden, freePlanet, type Garden } from "./garden.js";
 import { bestSpot, marksFor } from "./ui/mapMarks.js";
 import type { Landmark } from "./view/landmarks.js";
 import { placesOf } from "./rules/places.js";
+import { openPlots } from "./rules/plots.js";
 import { flourish } from "./ui/flourish.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, watchPanel, wonderPanel, type PanelDeps } from "./ui/panels.js";
@@ -103,7 +104,7 @@ const markersNow = (): Marker[] => marksFor({ game, shown, day: mode === "day", 
 
 /** The hex of a place made just now, whose name is shown until the next tap. */
 let fresh: number | undefined;
-const placesShown = (): Landmark[] => (mode === "alive" && message === "Day 1" ? [] : game.houses.flatMap((house) => placesOf(game, house).map(({ kind, hex, name }) => ({ hex, name, id: kind.id, color: traitOf(house.traitId).color, mine: house.id === 0 }))));
+const placesShown = (): Landmark[] => (mode === "alive" && message === "Day 1" ? [] : game.houses.flatMap((house) => placesOf(game, house).map(({ kind, hex, name, great }) => ({ hex, name, great, id: kind.id, color: traitOf(house.traitId).color, mine: house.id === 0 }))));
 const allowedNow = (): Set<number> | undefined => {
   if (mode === "landing") return new Set(game.hexes.map((_, i) => i).filter((i) => canLand(game, i)));
   if (placing) { const project = placing; return new Set([...reachOf(game, 0), ...game.hexes.map((_, i) => i).filter((i) => game.hexes[i]?.owner === 0)].filter((hex) => check(game, 0, { type: "play", project, hex }).ok)); }
@@ -156,12 +157,12 @@ const order = (action: Action): void => {
   const before = (was?.total ?? 0) + stepsOrdered(game);
   const bonus = hex === undefined || action.type === "buyout" ? undefined : game.hexes[hex]?.bonus;
   const coast = hex === undefined || !house || action.type === "claim" || action.type === "grow" || action.type === "wall" || action.type === "clear" || action.type === "raid" || action.type === "reef" ? 0 : coastBonus(game, house, hex);
-  const had = house ? placesOf(game, house).map(({ kind }) => kind) : [];
+  const had = house ? placesOf(game, house).map(({ kind, great }) => `${kind.id}${great}`) : [];
   const done = act(game, 0, action);
-  const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
+  const place = house && placesOf(game, house).find(({ kind, great }) => !had.includes(`${kind.id}${great}`) && (great || !had.includes(`${kind.id}true`)));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total + stepsOrdered(game) - before : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "truce" ? "They took your coins, and will stay home tonight." : action.type === "guard" ? action.what === "lander" ? "Your watch guards your lander and its coins tonight." : "Your watch guards your land tonight." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "truce" ? "They took your coins, and will stay home tonight." : action.type === "guard" ? action.what === "lander" ? "Your watch guards your lander and its coins tonight." : "Your watch guards your land tonight." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Your bid is in. Rivals can reach this hex too, so it is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
   message = strikeNews(game, done) ?? message;
   const hit = done.find((event) => event.type === "struck");
   const raided = done.find((event) => event.type === "raided");
@@ -191,7 +192,7 @@ const order = (action: Action): void => {
     if (!raided.turned) { stage.blaze(hex, performance.now() + 450); stage.float(hex, `-${raided.points}`, "#ffb3a0", performance.now() + 700); }
     message = said;
   } else if (hit?.type === "struck") { const lander = game.houses[hit.turned ? 0 : hit.target]?.afc ?? -1; if (lander >= 0) { pointAt([lander], hit.turned ? "It backfired" : "Struck"); stage.blaze(lander, performance.now() + 450); message = said; } }
-  if (place) { stampPlaces([place.kind.id]); fresh = place.hex; message = `You made ${withArticle(place.kind.name.toLowerCase())}: ${place.name}. ${RULES.placePoints} points`; sound.play("good"); draw(); return; }
+  if (place) { stampPlaces([place.kind.id]); fresh = place.hex; message = place.great ? `The ring is closed: ${place.name}. ${RULES.greatPlace} more points` : `You made ${withArticle(place.kind.name.toLowerCase())}: ${place.name}. ${RULES.placePoints} points`; sound.play("good"); draw(); return; }
   drawUi();
 };
 
@@ -300,7 +301,7 @@ const night = (): void => {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], (first) => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); if (first) order(first); });
+      report = morningReport(game, [...rivals, ...events], (first) => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); if (first) order(first); if (first && openPlots(game).length > 0) { panel = "watch"; drawUi(); } });
     }
     draw();
     if (mode === "alive") comeAlive();
@@ -445,7 +446,7 @@ const openSheet = (): HTMLElement | undefined => {
   if (report && mode !== "alive") return report;
   if (selected >= 0 && mode === "landing") { const hex = selected; return landingSheet(game, hex, canLand(game, hex), () => landHere(hex), closeAll); }
   if (mode !== "day" || spot) return undefined;
-  if (selected >= 0) return hexSheet({ game, hex: selected, bid: bid ?? Math.min(fairBid(game), game.houses[0]?.resources.coins ?? 0), setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
+  if (selected >= 0) return hexSheet({ game, hex: selected, bid: bid ?? Math.min(fairBid(game), bidRoom(game, selected)), setBid: (next) => { bid = next; drawUi(); }, order, withdraw: takeBack, close: closeSheet, only: placing });
   if (pouring) return planetPanel(deps(), pouring);
   const plain = { projects: projectsPanel, coins: coinsPanel, scores: scoresPanel, wonder: wonderPanel, places: bookPanel }[panel as "projects"] as typeof projectsPanel | undefined;
   if (plain) return plain(deps());
@@ -484,7 +485,7 @@ function drawUi(): void {
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
     spot && h("button", { class: "main", onclick: stopPointing }, panel || pouring ? "Back to the list" : "Back"),
-    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Forests" : scouting === "city" ? "Cities" : scouting === "reef" ? "Reefs" : "Points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas"), choiceOffer(game, openPanel), watchOffer(game, openPanel), undoButton(undo.length, takeLast)),
+    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Forests" : scouting === "city" ? "Cities" : scouting === "reef" ? "Reefs" : "Points"), h("button", { class: "ideas", onclick: () => openPanel("ideas") }, "Ideas"), choiceOffer(game, openPanel), watchOffer(game, openPanel), undoButton(undo.length, takeLast)),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && !spot && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

@@ -85,7 +85,7 @@ export const bestSite = (game: Game): number | undefined => {
   return [...goodSites(game)].sort((a, b) => inside(b) - inside(a) || shore(b) - shore(a) || siteScore(game, b) - siteScore(game, a))[0];
 };
 
-export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; /** Shorter still. It counts as short everywhere else. */ readonly quick?: boolean; readonly ruthless?: boolean };
+export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; /** Shorter still. It counts as short everywhere else. */ readonly quick?: boolean; readonly ruthless?: boolean; /** The player has never finished a contest. */ readonly first?: boolean };
 
 /** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */
 const MILESTONE_POOLS = [["forester", "warden", "reefkeeper"], ["founder", "harbourmaster", "pathfinder"], ["machinist", "patron", "works"]];
@@ -167,7 +167,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     dawn: [],
     yesterday: [],
     wonBids: [],
-    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true, ...(setup.quick ? { quick: true } : {}) },
+    kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true, ...(setup.quick ? { quick: true } : {}), ...(setup.first && !setup.ruthless ? { first: true } : {}) },
     seed,
     prizes: drawPrizes(seed),
     ...drawVisions(seed, humanTrait, setup.ruthless === true),

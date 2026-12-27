@@ -5,7 +5,7 @@ import { endDay, landRivals } from "../rules/engine.js";
 import { scoreOf } from "../rules/score.js";
 import { newGame } from "../rules/worldgen.js";
 import { tauntOf } from "./faces.js";
-import { gainOf, linesOf, shownOf } from "./report.js";
+import { gainOf, linesOf, briefly } from "./report.js";
 
 describe("morning report", () => {
   it("names a rival's strike and what it cost", () => {
@@ -91,7 +91,17 @@ describe("the last morning", () => {
     landRivals(game);
     game.lastDay = true;
     const { lines } = linesOf(game, [{ type: "flooded", hex: 4, basin: 0, owner: 0, by: -1, lost: { kind: "forest", grown: true }, refund: 0 }]);
-    const shown = lines.slice(0, shownOf(lines)).map(({ text }) => text);
+    const shown = briefly(lines, true).shown.map(({ text }) => text);
     expect(shown.some((text) => text.startsWith("The rising sea flooded your"))).toBe(true);
+  });
+});
+
+describe("a busy morning", () => {
+  it("opens with the points and the losses, and keeps good news for later when a strike is announced", () => {
+    // Playtest: "The morning card is a wall of text."
+    const lines = [{ text: "You gained 9 points: planet +9.", tone: "good" as const }, { text: "The rising sea flooded your forest.", tone: "bad" as const }, { text: "Your water took 1 of House Merrow's hexes.", tone: "good" as const }, { text: "Polar ice melted." }];
+    expect(briefly(lines, true).shown).toHaveLength(2);
+    expect(briefly(lines, true).rest).toHaveLength(2);
+    expect(briefly(lines, false).shown).toHaveLength(3);
   });
 });

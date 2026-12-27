@@ -1,4 +1,4 @@
-import { placesIf } from "../rules/places.js";
+import { greatIf, placesIf } from "../rules/places.js";
 import { ownBeside } from "../rules/tally.js";
 import { softSpots } from "../rules/raids.js";
 import { legaciesOf, legacyFull } from "../rules/visions.js";
@@ -31,6 +31,8 @@ const because = (game: Game, hex: number, kind: "forest" | "city"): string => {
   if (!me) return "";
   const beside = ownBeside(game, me, hex, kind === "forest" ? "city" : "forest");
   const [place] = placesIf(game, me, hex, { owner: 0, piece: { kind } });
+  const [great] = greatIf(game, me, hex, { owner: 0, piece: { kind } });
+  if (great) return ` It closes the ring around your ${great.name.toLowerCase()} and makes it great.`;
   return `${beside > 0 ? ` It touches ${count(beside, kind === "forest" ? "city" : "forest", kind === "forest" ? "cities" : "forests")} of yours.` : ""}${place ? ` It makes ${withArticle(place.name)}.` : ""}`;
 };
 const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;

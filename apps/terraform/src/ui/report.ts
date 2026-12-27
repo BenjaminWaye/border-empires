@@ -1,6 +1,8 @@
+import { tonight } from "../rules/foresee.js";
+import { nightsLeft } from "../rules/ground.js";
 import { wondersLeft } from "../rules/wonders.js";
 import { raidNews, raidWords } from "./raids.js";
-import { COIN, leadWithBonuses } from "../rules/threat.js";
+import { leadWithBonuses } from "../rules/threat.js";
 import { isWonder, projectOf, RULES } from "../rules/content.js";
 import { placesOf } from "../rules/places.js";
 import { atLand, plotCost, plotsTonight } from "../rules/plots.js";
@@ -8,7 +10,7 @@ import { intentToday } from "../rules/intents.js";
 import { standTarget } from "../rules/stands.js";
 import { greatTonight, guardCost } from "../rules/rivalry.js";
 import { CHARGES, MILESTONES, milestonesOf, dawnPlace, standings, scoreOf } from "../rules/score.js";
-import type { Action, Game, GameEvent, Score } from "../rules/types.js";
+import type { Action, Game, GameEvent, House, Score } from "../rules/types.js";
 import { endText } from "./endClock.js";
 import { LEGACIES } from "../rules/visions.js";
 import { likelyEnd } from "../rules/ai.js";
@@ -26,8 +28,8 @@ export const ordinal = (n: number): string => `${n}${n === 1 ? "st" : n === 2 ? 
 const nameOf = (game: Game, id: number): string => (id === 0 ? "You" : game.houses[id]?.name ?? "Nobody");
 const pieceName = (piece: { kind: string; project?: string } | undefined): string => (!piece ? "claim" : piece.project ? projectOf(piece.project).name.toLowerCase() : piece.kind);
 
-const PARTS: readonly { readonly key: Exclude<keyof Score, "total">; readonly name: string }[] = [
-  { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "breakthroughs", name: "breakthroughs" }, { key: "places", name: "places" }, { key: "legacy", name: "legacy" }
+export const PARTS: readonly { readonly key: Exclude<keyof Score, "total">; readonly name: string }[] = [
+  { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "breakthroughs", name: "breakthroughs" }, { key: "places", name: "places and wonders" }, { key: "legacy", name: "legacy" }
 ];
 /** Where a House's points came from since yesterday morning: "+9: forests 3, cities 6". */
 export const gainOf = (game: Game, id: number): { readonly total: number; readonly parts: string } => {
@@ -41,7 +43,14 @@ export const gainOf = (game: Game, id: number): { readonly total: number; readon
 const SHOWN = 1;
 const MOST_SHOWN = 3;
 /** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
-export const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
+/** What a morning opens with: the points gained, what was lost, and at most one piece of good news. The rest is a tap away. */
+export const briefly = (lines: readonly Line[], busy: boolean): { readonly shown: readonly Line[]; readonly rest: readonly Line[] } => {
+  const must = lines.filter((line) => weight(line) <= 1 && (line.tone === "bad" || /^You (gained|lost)/.test(line.text))).slice(0, MOST_SHOWN + 1);
+  const extra = busy || must.length > 2 ? [] : lines.filter((line) => !must.includes(line)).slice(0, 1);
+  const shown = [...must, ...extra];
+  return { shown, rest: lines.filter((line) => !shown.includes(line)) };
+};
+const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
 /** Losses come before other news, so the first few lines are the ones that matter. */
 const weight = (line: Line): number => (line.tone === "bad" && / took over your | of yours: /.test(line.text) ? -1 : line.text.startsWith("You gained") || line.text.startsWith("You lost") ? 0 : line.tone === "bad" ? (/(won|shared) a milestone/.test(line.text) ? 2.5 : 1) : line.tone === "good" ? (/^You won the /.test(line.text) ? 0.5 : /^You won .* secret bid/.test(line.text) ? 1.5 : /^You(r water|r night watch| took over| b(lacked|urned))/.test(line.text) ? 1.8 : 2) : 3);
 const worthOf = (piece: { readonly kind: string; readonly project?: string }): string => { const points = piece.project ? projectOf(piece.project).points ?? 0 : 0; return points ? ` You lose ${count(points, "point")}, and they gain ${points === 1 ? "it" : "them"}.` : ""; };
@@ -76,12 +85,12 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     if (event.type === "raided" && event.house === 0) lines.push(event.turned ? { text: `${nameOf(game, event.target)} was on watch, so your raid came to nothing.`, tone: "bad" } : { text: `You ${raidNews(event)} of ${nameOf(game, event.target)}: they lost ${count(event.points, "point")}.`, tone: "good" });
     if (event.type === "outbid" && event.house === 0) {
       const gone = event.winner < 0;
-      lines.push({ text: gone ? `Your secret bid for a ${event.placement} couldn't go ahead: ${event.placement === "city" ? "another House founded a city on or beside that hex first" : "that hex was built on or changed hands first"}. You got your coins and your bid back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${count(event.bid, "coin")}. Your coins are back.`, tone: "bad" });
+      lines.push({ text: gone ? `Your secret bid for a ${event.placement} couldn't go ahead: ${event.placement === "city" ? "another House founded a city on or beside that hex first" : "that hex was built on or changed hands first"}. You got your coins and your bid back.` : `${nameOf(game, event.winner)} beat you to a hex with a bid of ${event.bid}, to your ${event.own}${event.bid === event.own ? ". Ties go to whoever has done less for the planet" : ""}. Your coins are back.`, tone: "bad" });
       if (!gone) quoteLast(event.winner, "outbid");
     }
     if (event.type === "placed" && event.house > 0 && event.project !== undefined && isWonder(event.project) && !game.houses[0]?.played.some(({ id }) => isWonder(id))) {
       const left = wondersLeft(game, event.project);
-      lines.push({ text: `${nameOf(game, event.house)} raised the ${projectOf(event.project).name}. ${left > 0 ? "There is room for one more on this planet." : "There is no room for another."}`, ...(left > 0 ? {} : { tone: "bad" as const }) });
+      lines.push({ text: `${nameOf(game, event.house)} raised the ${projectOf(event.project).name}${left > 0 ? ". There is room for one more on this planet" : ", and there is no room left for yours"}.` });
     }
     if (event.type === "stand" && (event.house === 0 || event.target === 0)) {
       const mineToo = event.house === 0;
@@ -109,7 +118,7 @@ const WHY: Partial<Record<keyof Score, string>> = {
   rating: "Mostly planet steps: each one you order scores 1.",
   milestones: "Mostly a milestone, which pays 5.",
   breakthroughs: "Mostly a breakthrough, which made what they own score more.",
-  places: "Mostly a new place: a town, wood or lagoon that scores by standing together."
+  places: "Mostly a new place or wonder. Places are pieces standing together in a set shape: see Places in Standings."
 };
 /** The main reason a House gained points yesterday, in words a new player can copy. */
 const whyOf = (game: Game, id: number): string => {
@@ -117,7 +126,9 @@ const whyOf = (game: Game, id: number): string => {
   if (!now || !before) return "";
   const parts = PARTS.map(({ key, name }) => ({ key, name, by: now[key] - before[key] })).filter(({ by }) => by > 0).sort((a, b) => b.by - a.by);
   const [top, next] = parts;
-  if (top && next && next.by >= 4) return `${parts.slice(0, 3).map(({ name, by }) => `${name} +${by}`).join(", ")}.`.replace(/^./, (first) => first.toUpperCase());
+  const made = placesOf(game, game.houses[id] as House).at(-1)?.name;
+  const called = (key: string, name: string): string => (key === "places" && made ? `places and wonders, such as ${made},` : name);
+  if (top && next && next.by >= 4) return `${parts.slice(0, 3).map(({ key, name, by }) => `${called(key, name)} +${by}`).join(", ")}.`.replace(/^./, (first) => first.toUpperCase());
   if (top?.key === "breakthroughs") return `${game.houses[id]?.breakthroughs.map((name) => breakthroughOf(name)?.name.toLowerCase()).join(" and ")} paid ${top.by} of them.`.replace(/^./, (first) => first.toUpperCase());
   return (top && WHY[top.key]) ?? "";
 };
@@ -147,15 +158,20 @@ export const surgeNews = (game: Game): readonly { readonly text: string; readonl
   return [{ text: `${best.house.name} made ${best.gain} points today. ${whyOf(game, best.house.id)}`, hex: showpiece < 0 ? best.house.afc : showpiece, gain: `+${best.gain}` }];
 };
 
-/** The rival with the most to spend, before it is spent: a big night should be seen coming, with something to do about it. */
+/** The rival likely to have the biggest night, before it happens: a surge should be seen coming, with something to do about it. */
 export const watchOut = (game: Game): Line | undefined => {
   const [me, ...rivals] = game.houses;
   if (!me || game.day < 4 || game.lastDay) return undefined;
   const mine = scoreOf(game, me).total;
-  const [rich] = rivals.filter((house) => mine - scoreOf(game, house).total <= 25 && scoreOf(game, house).total - mine <= 25).sort((a, b) => b.resources.coins - a.resources.coins);
-  if (!rich || rich.resources.coins < 70 || rich.resources.coins < me.resources.coins) return undefined;
-  return { text: `Watch ${rich.name}: ${rich.resources.coins} coins to spend today, about ${Math.round(rich.resources.coins * COIN * 2)} points. ${check({ ...game, phase: "day" }, 0, { type: "sabotage", target: rich.id }).ok ? "Sabotage them in Standings to slow that down." : "Take the ground you both want first."}` };
+  const gains = tonight(game);
+  const [next] = rivals.filter((house) => scoreOf(game, house).total + (gains[house.id] ?? 0) >= mine).sort((a, b) => (gains[b.id] ?? 0) - (gains[a.id] ?? 0));
+  const gain = next ? gains[next.id] ?? 0 : 0;
+  if (!next || gain < 18) return undefined;
+  return { text: `${next.name} could make about ${gain} points tonight. ${check({ ...game, phase: "day" }, 0, { type: "sabotage", target: next.id }).ok ? "Strike at them in Standings, or take the ground you both want." : "Take the ground you both want first."}` };
 };
+
+/** What the player built that the sea could reach tonight. */
+export const wetTonight = (game: Game): readonly number[] => game.kind.gentle ? [] : game.hexes.flatMap((hex, i) => (hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [i] : []));
 
 /** What tonight could decide, so an ending or a lost milestone is never a surprise. */
 const aheadOf = (game: Game): Line[] => {
@@ -166,8 +182,10 @@ const aheadOf = (game: Game): Line[] => {
   }
   const great = greatTonight(game);
   if (great) lines.push({ text: `Tonight's great work is the ${projectOf(great).name}. Bid for it in Projects: ${lowerFirst(projectOf(great).text)}` });
-  const wet = game.hexes.flatMap((hex, i) => (!game.kind.gentle && hex.owner === 0 && hex.piece && hex.piece.kind !== "afc" && poursUntilFlood(game, i) > 0 && poursUntilFlood(game, i) <= RULES.poursPerNight ? [`${pieceName(hex.piece)} in ${game.basins[hex.basin]?.name}`] : []));
+  const wet = wetTonight(game).map((i) => `${pieceName(game.hexes[i]?.piece)} in ${game.basins[game.hexes[i]?.basin ?? -1]?.name}`);
   if (wet.length && !game.lastDay) lines.unshift({ text: `Tonight's water could flood your ${wet.join(" and ")}. A levee keeps a hex dry.`, tone: "bad" });
+  const ending = game.hexes.filter((hex, i) => hex.owner === 0 && !hex.piece && nightsLeft(game, i) === 1).length;
+  if (ending && !game.lastDay) lines.unshift({ text: `${ending === 1 ? "A claim of yours ends" : `${ending} of your claims end`} tonight. Build there, or tap one to hold it longer.`, tone: "bad" });
   for (const milestone of milestonesOf(game)) {
     if (game.milestones[milestone.id]) continue;
     const near = game.houses.filter((house) => house.id > 0 && milestone.target - milestone.progress(game, house) === 1);
@@ -197,7 +215,7 @@ export const plotTexts = (game: Game): readonly { readonly house: number; readon
   const { points, coins } = plotCost(game, plot);
   const land = atLand(game, plot);
   const what = !land ? points ? "sabotage you" : "steal your coins" : raidWords(game.hexes[plot.hex ?? -1]?.piece).plan;
-  return { house: plot.house, text: `${game.houses[plot.house]?.name} plans to ${what} tonight${plot.grudge ? ", for what you did to them" : ""}.`, cost: `${points ? `Costs you ${count(points, "point")}.` : `Costs you ${count(coins, "coin")} tomorrow.`} A watch on your ${land ? "land" : "lander"} stops it.`, post: land ? "land" : "lander" };
+  return { house: plot.house, text: `${game.houses[plot.house]?.name} plans to ${what} tonight${plot.grudge ? ", for what you did to them" : ""}.`, cost: `${points ? `Costs you ${count(points, "point")}.` : `Costs you ${count(coins, "coin")} tomorrow.`} A watch on your ${land ? "land" : "lander"} stops it.${land && game.hexes[plot.hex ?? -1]?.piece?.kind === "forest" && !game.hexes[plot.hex ?? -1]?.piece?.grown ? " Grown wild, it would only burn back to a young one." : ""}`, post: land ? "land" : "lander" };
 });
 
 /** Ground a rival is after today, near enough for the player to get in the way. */
@@ -219,7 +237,6 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const news = gainOf(game, rival?.house.id ?? 1);
   const speaker = quote ?? sorest(game, events) ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
   const trait = game.houses[speaker?.house ?? 0]?.traitId ?? "";
-  const first = shownOf(lines);
   const counted = game.day >= 4 && !game.lastDay ? leadWithBonuses(game) : undefined;
   // Only worth a sentence when the end bonuses change who is ahead.
   const bonuses = counted && counted.house.id !== (gap >= 0 ? 0 : rival?.house.id) ? counted : undefined;
@@ -229,6 +246,8 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const big = Math.max(...game.houses.slice(1).map(({ id }) => gainOf(game, id).total)) >= 15;
   const plots = plotTexts(game);
   const plot = plots[0];
+  const { shown, rest } = briefly(lines, plot !== undefined);
+  const gained = shown[0] && /^You (gained|lost) (\d+) points?: (.*)$/s.exec(shown[0].text);
   const rivalPlan = intentToday(game);
   // One thing to decide a morning is enough: with a rival's plan on the card, the rest waits behind "More from the night".
   // What the player could lose tonight is never tucked away.
@@ -240,18 +259,20 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, game.day <= 3 && gap < 0 ? `It is early: everyone is within ${count(spread, "point")}.` : gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`, bonuses && ` ${bonuses.by <= 0 ? "With end bonuses it is level." : bonuses.house.id === 0 ? `With end bonuses you lead by ${bonuses.by}.` : `With end bonuses, ${bonuses.house.name} leads you by ${bonuses.by}.`}`)),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
-    list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
-    ...plots.map(({ house, text, cost, post }) => h("div", { class: "who plot" }, portrait(game.houses[house]?.traitId ?? "", "glad"), h("p", {}, h("strong", {}, text), h("br", {}), h("small", {}, cost)),
+    gained !== null && gained !== undefined && h("div", { class: `sum ${gained[1] === "lost" ? "bad" : "good"}` }, h("strong", {}, `${gained[1] === "lost" ? "−" : "+"}${gained[2]}`), h("small", {}, gained[3])),
+    (gained ? shown.length > 1 : true) && list(lines.length ? shown.slice(gained ? 1 : 0) : [{ text: "A quiet night. Nothing of yours changed." }]),
+    ...plots.map(({ house, text, cost, post }) => h("div", { class: "who plot" }, portrait(game.houses[house]?.traitId ?? "", "glad"), h("p", {}, h("strong", {}, text), h("br", {}), h("small", {}, cost)), h("div", { class: "pair" },
       post && check({ ...game, phase: "day" }, 0, { type: "guard", what: post }).ok && h("button", { onclick: () => begin({ type: "guard", what: post }) }, `Guard it: ${guardCost(game.houses[0] ?? { watches: 0 }).coins} coins`),
-      check({ ...game, phase: "day" }, 0, { type: "truce", target: house }).ok && h("button", { onclick: () => begin({ type: "truce", target: house }) }, `Pay them off: ${RULES.truceCoins} coins`))),
-    plots.length > 1 && h("small", {}, "A night watch can only stand in one place. You can pay one of them to stay home, too."),
+      check({ ...game, phase: "day" }, 0, { type: "truce", target: house }).ok && h("button", { onclick: () => begin({ type: "truce", target: house }) }, `Pay them off: ${RULES.truceCoins} coins`)))),
+    plots.length > 1 && h("small", {}, "One watch stands in one place. You can also pay one of them to stay home."),
     !plot && rivalPlan && h("div", { class: "who plan" }, portrait(game.houses[rivalPlan.house]?.traitId ?? "", "calm"), h("p", {}, h("strong", {}, intentText(game)), h("br", {}), h("small", {}, `It's marked on the map. They hold ${game.houses[rivalPlan.house]?.resources.coins} coins: outbid them there, or let it go.`))),
     !plot && !rivalPlan && speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),
-    game.lastDay && raceBars(game, { few: 4, threats: true }),
+    game.lastDay && raceBars(game, { few: 3, threats: true }),
     game.lastDay && h("small", {}, "What each rival could still gain is on the right."),
     list([...alarms, ...(headline ? [headline] : [])]),
+    ...wetTonight(game).slice(0, 1).map((hex) => check({ ...game, phase: "day" }, 0, { type: "wall", hex }).ok && h("button", { onclick: () => begin({ type: "wall", hex }) }, `Build a levee for the ${pieceName(game.hexes[hex]?.piece)}: ${RULES.wall.coins} coins`)),
     coachFor(game) !== undefined && ((ahead.length === 0 && upFront > 0) || /▲|running out/.test(coachFor(game) ?? "")) && h("p", { class: "tip" }, coachFor(game)),
-    (lines.length > first || others.length > 0 || news.total > 0) && unfold("More from the night", h("small", {}, game.day >= 4 ? endText(game) : ""), list([...lines.slice(first), ...others, ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
+    (rest.length > 0 || others.length > 0 || news.total > 0) && unfold("More from the night", h("small", {}, game.day >= 4 ? endText(game) : ""), list([...rest, ...others, ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: () => begin() }, game.lastDay ? "Make it count" : "Start the day"));
 };

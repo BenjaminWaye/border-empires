@@ -84,7 +84,7 @@ export const RULES = {
   /** What a player is advised to bid before any auction has shown the going rate. */
   firstBid: 3,
   /** No schemes in the first days. */
-  schemesFrom: { fair: 3, ruthless: 2 },
+  schemesFrom: { fair: 3, ruthless: 1 },
   /** A strike takes at least what its card says, or this share of a day's coins if that is more, so it still hurts late on. */
   strikeShare: 0.3,
   /** Rivals leave each other alone until this day, except for a ruthless neighbour. */
@@ -95,6 +95,8 @@ export const RULES = {
   shortGoals: { temperature: 15, oxygen: 15, oceans: 7 },
   /** Each kind of place a House's map turns into scores this, once. */
   placePoints: 2,
+  /** What closing the ring around a named place adds: every neighbour built on by its House, or sea. */
+  greatPlace: 3,
   /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
   gentle: { daily: -11 },
   /** Fair rivals play every coin well, so they earn a little less and a good player can still catch them. A long contest gives that player more time to pull away, so there they earn a little more. */
@@ -135,7 +137,7 @@ export const RULES = {
   relief: { from: 3, gap: 3, share: 1, most: 32 },
   /** Gentle rivals never strike, so a runaway player is kept company by quicker relief instead. */
   /** The points after which a gentle rival calls it a day. */
-  gentleLeap: 14,
+  gentleLeap: 13,
   gentleRelief: { share: 1.7, most: 42 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
@@ -151,6 +153,8 @@ export const RULES = {
   guard: { coins: 6, rise: 4 },
   /** What a plotting House asks to stay home for a night. It gets the coins, and one it was struck by first won't get this offer. */
   truceCoins: 14,
+  /** How far a forecast of a rival's last day may be out, either way. */
+  foreseeWithin: 7,
   /** How far behind a pledged legacy a ruthless rival may be and still race for it. */
   contestWithin: 6,
   /** How many of each wonder one planet has room for. */
