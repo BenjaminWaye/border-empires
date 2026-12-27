@@ -16,7 +16,7 @@ const start = (setup = {}): { game: Game; me: House; rival: House } => {
 };
 
 describe("pledging a legacy", () => {
-  it("opens on its day, can't be changed, and pays more unless a rival with more leaves the same one", () => {
+  it("opens on its day, can't be changed, is never halved, and loses only its bonus to a rival with more", () => {
     const { game, me, rival } = start({ short: true });
     Object.assign(game, { legacies: ["archive", "guild", "reserve"] });
     me.played = Array.from({ length: 6 }, () => ({ id: "aquifer", points: 0 }));
@@ -29,7 +29,7 @@ describe("pledging a legacy", () => {
     expect(legacyPoints(game, me)).toBe(legacyFull(game, me, archive) + RULES.pledgeBonus);
     rival.played = Array.from({ length: 9 }, () => ({ id: "aquifer", points: 0 }));
     rival.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(Math.floor(legacyFull(game, me, archive) / 2));
+    expect(legacyPoints(game, me)).toBe(legacyFull(game, me, archive));
   });
 });
 

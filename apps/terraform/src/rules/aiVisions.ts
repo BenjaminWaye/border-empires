@@ -37,10 +37,12 @@ export const legacyHope = (game: Game, house: House, legacy: Legacy): number => 
   return mine * (0.5 + 0.5 * alone);
 };
 
-/** A House well ahead for a legacy may pledge itself to it, for the bonus and to warn others off. */
+/** A House well ahead for a legacy may pledge itself to it for the bonus. Later on, one that would be beaten pledges to keep its points whole. */
 const pledges = (game: Game, house: House): Legacy | undefined => {
   if (house.pledged || game.day < pledgeDay(game) || random(game) > 0.4) return undefined;
-  return legaciesOf(game).find((legacy) => { const mine = legacyFull(game, house, legacy); return mine >= 5 && game.houses.every((other) => other === house || legacyFull(game, other, legacy) + 2 <= mine); });
+  const beaten = (legacy: Legacy, by: number): boolean => game.houses.some((other) => other !== house && legacyFull(game, other, legacy) + by > legacyFull(game, house, legacy));
+  const late = game.day >= pledgeDay(game) + 2;
+  return [...legaciesOf(game)].sort((a, b) => legacyFull(game, house, b) - legacyFull(game, house, a)).find((legacy) => legacyFull(game, house, legacy) >= 5 && (late || !beaten(legacy, 2)));
 };
 export const chooseLegacy = (game: Game, house: House): GameEvent[] => {
   if (house.pledged) return [];

@@ -31,8 +31,8 @@ export const gainOf = (game: Game, id: number, awards = true): { readonly total:
   return { total: changes.reduce((sum, part) => sum + part.by, 0), parts: changes.map((part) => `${part.name} ${part.by > 0 ? "+" : "−"}${Math.abs(part.by)}`).join(", ") };
 };
 
-const SHOWN = 2;
-const MOST_SHOWN = 3;
+const SHOWN = 1;
+const MOST_SHOWN = 2;
 /** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
 const shownOf = (lines: readonly Line[]): number => Math.min(MOST_SHOWN, Math.max(SHOWN, lines.filter((line) => weight(line) < 2).length));
 /** Losses come before other news, so the first few lines are the ones that matter. */
@@ -131,7 +131,7 @@ const aheadOf = (game: Game): Line[] => {
   const me = game.houses[0];
   const mine = gainOf(game, 0, false).total;
   const surging = game.houses.slice(1).map((house) => ({ house, gain: gainOf(game, house.id, false).total })).sort((a, b) => b.gain - a.gain)[0];
-  if (surging && !game.lastDay && game.day > 3 && surging.gain >= 9 && surging.gain > mine + 3) lines.push({ text: `${surging.house.name} made ${surging.gain} points yesterday, to your ${Math.max(0, mine)}. ${whyOf(game, surging.house.id)}` });
+  if (surging && game.day > 3 && surging.gain >= 9 && surging.gain > mine + 3) lines.push({ text: `${surging.house.name} made ${surging.gain} points yesterday, to your ${Math.max(0, mine)}. ${whyOf(game, surging.house.id)}` });
   if (game.lastDay) {
     lines.push({ text: `The World fair is open in Projects. ${RULES.fairPoints} points for the biggest bid, ${RULES.fairSecond} for the second.${me?.guarded || game.kind.gentle ? "" : " Rivals can still burn a wild forest or black out an arcology: a night watch stops them."}` });
   }
@@ -188,6 +188,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const speaker = quote ?? sorest(game, events) ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
   const trait = game.houses[speaker?.house ?? 0]?.traitId ?? "";
   const first = game.lastDay ? 1 : shownOf(lines);
+  const ahead = aheadOf(game);
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
   return h("section", { class: "sheet", label: "Morning report" },
     h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, game.day <= 3 && gap < 0 ? `It is early: everyone is within ${count(spread, "point")}.` : gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`)),
@@ -198,9 +199,8 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),
     game.lastDay && raceBars(game, { few: 4, threats: true }),
     game.lastDay && h("small", {}, "What each rival could still gain is on the right."),
-    !game.lastDay && game.day >= 4 && h("small", {}, endText(game)),
-    list(aheadOf(game)),
-    coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
-    (lines.length > first || news.total > 0) && unfold("More from the night", list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
+    list(ahead.slice(0, 1)),
+    coachFor(game) !== undefined && ahead.length === 0 && h("p", { class: "tip" }, coachFor(game)),
+    (lines.length > first || ahead.length > 1 || news.total > 0) && unfold("More from the night", h("small", {}, game.day >= 4 ? endText(game) : ""), list([...lines.slice(first), ...ahead.slice(1), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));
 };

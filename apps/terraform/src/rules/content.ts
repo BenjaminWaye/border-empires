@@ -56,7 +56,7 @@ export const RULES = {
   breakthroughDays: { short: [3, 5], full: [4, 7] },
   /** The most one legacy can score. */
   legacyMost: { short: 16, full: 22 },
-  /** From this day a House may pledge itself to a legacy in the open. It can't be changed, and pays this much more if nobody with more leaves the same one. */
+  /** From this day a House may pledge itself to a legacy in the open. It can't be changed. It is never halved, and pays this much more if nobody with more leaves the same one. */
   pledgeFrom: { short: 4, full: 6 },
   pledgeBonus: 5,
   /** From this day the planet takes a step by itself where nobody ordered one. */

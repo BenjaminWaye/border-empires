@@ -18,6 +18,14 @@ const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
 const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
 
+/** How the player's own bid at the World fair turned out. */
+const fairResult = (game: Game): string | undefined => {
+  const { winner, bids } = game.fair;
+  const mine = bids[0] ?? 0;
+  if (winner === undefined || mine === 0) return undefined;
+  const prize = fairPrize(game, 0);
+  return `World fair: your ${count(mine, "coin")} ${winner === 0 ? "won it" : `lost to ${game.houses[winner]?.name} with ${bids[winner] ?? 0}${prize ? ", but came second" : ""}`}${prize ? `, for ${count(prize, "point")}` : ""}.`;
+};
 /** What the World fair paid this House, so its result can be told on its own. */
 const fairPrize = (game: Game, id: number): number => {
   const { winner, bids } = game.fair;
@@ -68,6 +76,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     rest.replaceChildren(...[
       h("p", {}, `${made.length ? `You leave behind ${made.join(", ").replace(/, ([^,]*)$/, " and $1")}. ` : ""}${record.record ? (record.before === undefined ? `${me?.score.total} points is your first score with this House.` : `${me?.score.total} points beats your best of ${record.before}.`) : record.before === undefined ? "" : `Your best with this House is ${record.before}.`}`),
       losses.length > 0 && h("p", { class: "bad" }, `On the last night: ${losses.slice(0, 2).join(" ")}`),
+      fairResult(game) !== undefined && h("p", {}, fairResult(game)),
       near !== undefined && h("div", { class: "who" }, portrait(near.traitId, beat ? "cross" : "glad"), h("p", {}, h("small", {}, `${leaderOf(near.traitId)}, your neighbour, ${beat ? `${count(margin, "point")} behind you` : margin === 0 ? "level with you" : `${count(-margin, "point")} ahead`}`), h("br", {}), `“${neighbourSays(near.traitId, beat ? "beaten" : "wins")}”`)),
       place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),

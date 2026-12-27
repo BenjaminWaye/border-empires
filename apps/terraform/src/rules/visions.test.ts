@@ -56,13 +56,13 @@ describe("legacies", () => {
     me.played.push(...Array.from({ length: 6 }, () => ({ id: "seed-barrage", points: 0 })));
     rival.played.push(...Array.from({ length: 9 }, () => ({ id: "seed-barrage", points: 0 })));
     me.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(4);
+    expect(legacyPoints(game, me)).toBe(6);
     rival.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(2);
+    expect(legacyPoints(game, me)).toBe(3);
     expect(legacyPoints(game, rival)).toBe(legacyFull(game, rival, archive));
     const total = scoreOf(game, me).total;
     game.phase = "over";
-    expect(scoreOf(game, me).total).toBe(total + 2);
+    expect(scoreOf(game, me).total).toBe(total + 3);
   });
 });
 

@@ -30,8 +30,8 @@ export const breakthroughProblem = (game: Game, house: House, id: string): strin
 export type Legacy = { readonly id: string; readonly name: string; readonly text: string; readonly count: (game: Game, house: House) => number; readonly each: number; readonly every: number };
 export const LEGACIES: readonly Legacy[] = [
   { id: "reserve", name: "The great reserve", text: "2 points for each wild forest", each: 2, every: 1, count: wildWoods },
-  { id: "metropolis", name: "The metropolis", text: "2 points for each city", each: 2, every: 1, count: (game, house) => pieces(game, house, "city").length },
-  { id: "archive", name: "The archive", text: "2 points for every 3 projects you have played", each: 2, every: 3, count: (_, house) => house.played.length },
+  { id: "metropolis", name: "The metropolis", text: "3 points for every 2 cities", each: 3, every: 2, count: (game, house) => pieces(game, house, "city").length },
+  { id: "archive", name: "The archive", text: "1 point for each project you have played", each: 1, every: 1, count: (_, house) => house.played.length },
   { id: "blue-world", name: "The blue world", text: "1 point for each reef, and each of your hexes beside the ocean", each: 1, every: 1, count: (game, house) => coast(game, house) + reefsOf(game, house) },
   { id: "homeland", name: "The homeland", text: "1 point for every 2 hexes you own", each: 1, every: 2, count: (game, house) => owned(game, house).length },
   { id: "guild", name: "The guild", text: "2 points for each building, not counting cities", each: 2, every: 1, count: (game, house) => pieces(game, house, "building").length }
@@ -39,13 +39,14 @@ export const LEGACIES: readonly Legacy[] = [
 export const legaciesOf = (game: Game): readonly Legacy[] => LEGACIES.filter(({ id }) => game.legacies.includes(id));
 /** What a legacy is worth in full, whoever else picks it. */
 export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[game.kind.short ? "short" : "full"], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
-/** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for half. */
+/** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for half. A pledge is never halved: it only loses its bonus. */
 export const legacyPoints = (game: Game, house: House): number => {
   const legacy = LEGACIES.find(({ id }) => id === house.legacy);
   if (!legacy) return 0;
   const mine = legacyFull(game, house, legacy);
   const beaten = game.houses.some((other) => other !== house && other.legacy === house.legacy && legacyFull(game, other, legacy) > mine);
-  return beaten ? Math.floor(mine / 2) : mine + (house.pledged && mine > 0 ? RULES.pledgeBonus : 0);
+  if (house.pledged) return mine + (beaten || mine === 0 ? 0 : RULES.pledgeBonus);
+  return beaten ? Math.floor(mine / 2) : mine;
 };
 export const pledgeDay = (game: Game): number => RULES.pledgeFrom[game.kind.short ? "short" : "full"];
 export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {

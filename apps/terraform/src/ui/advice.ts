@@ -2,7 +2,7 @@ import { optionsFor } from "../rules/ai.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { check, contenders, costIn } from "../rules/engine.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { strongBid } from "../rules/ground.js";
+import { poursUntilFlood, strongBid } from "../rules/ground.js";
 import { forecast } from "../rules/threat.js";
 import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
@@ -11,6 +11,12 @@ import { costChips, count, h, sheet } from "./dom.js";
 const SHOWN = 3;
 type Idea = { readonly action: Action; readonly title: string; readonly why: string };
 
+/** Building where tonight's or tomorrow's water falls is a trap unless somebody says so. */
+const floodsSoon = (game: Game, action: Action): boolean => {
+  if (action.type !== "forest" && action.type !== "city" && action.type !== "claim" && action.type !== "play") return false;
+  const pours = action.hex === undefined ? 0 : poursUntilFlood(game, action.hex);
+  return pours > 0 && pours <= RULES.poursPerNight * 2;
+};
 const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => {
   const { total, awards } = gainIf(game, 0, hex, kind);
   return `${count(total - awards, "point")} now${awards > 0 ? `, and ${awards} for an award if you still hold it at the end` : ""}.`;
@@ -40,7 +46,7 @@ export const ideasFor = (game: Game): readonly Idea[] => {
   const ideas: Idea[] = [];
   for (const { action, value } of optionsFor(game, me)) {
     if (value <= 0 || ideas.length >= SHOWN) break;
-    const idea = ideaOf(game, action);
+    const idea = floodsSoon(game, action) ? undefined : ideaOf(game, action);
     if (!idea || seen.has(action.type)) continue;
     seen.add(action.type);
     ideas.push(idea);

@@ -59,11 +59,23 @@ export const unfold = (title: string, ...inside: readonly Node[]): HTMLElement =
   return box;
 };
 
+/** The one order waiting for its second press. It is kept here because the screen is often drawn anew between the two. */
+let armed = "";
+let redrawArmed = (): void => {};
+export const disarm = (): void => { armed = ""; };
 /** For what can't be taken back: the first press asks and the second gives the order. */
 export const twice = (button: HTMLButtonElement, go: () => void): HTMLButtonElement => {
   const name = button.querySelector("h3");
   const asks = name?.textContent ?? "";
-  let sure = false;
-  button.onclick = () => { if (sure) { go(); return; } sure = true; button.classList.add("armed"); if (name) name.textContent = `${asks}: press again to do it`; };
+  const show = (): void => { const on = armed === asks; button.classList.toggle("armed", on); if (on) redrawArmed = show; if (name) name.textContent = on ? `${asks}: press again to do it` : asks; };
+  show();
+  button.onclick = () => {
+    if (armed === asks) { disarm(); go(); return; }
+    // Only one order can wait at a time, so the last one goes back to how it was.
+    const before = redrawArmed;
+    armed = asks;
+    before();
+    show();
+  };
   return button;
 };

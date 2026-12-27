@@ -6,11 +6,11 @@ import { placeOf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
 import { canLand, newGame } from "./rules/worldgen.js";
 import { breakthroughOf, breakthroughsFor } from "./rules/visions.js";
-import { breakthroughPanel, legacyPanel, planetCard } from "./ui/visionPanels.js";
+import { betterLegacy, breakthroughPanel, legacyPanel, planetCard } from "./ui/visionPanels.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
 import { keepAcrossReloads, load, save } from "./save.js";
 import { createSound } from "./sound.js";
-import { count, h, icon } from "./ui/dom.js";
+import { count, disarm, h, icon } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
 import { hangUp, keepsake } from "./ui/keepsake.js";
 import { headlinesOf } from "./ui/headlines.js";
@@ -125,7 +125,7 @@ const pointAt = (hexes: readonly number[], label: string): void => {
 /** Where the map was before a panel or a new creature moved it. */
 let returnTo: { readonly x: number; readonly z: number; readonly zoom: number } | undefined;
 const stopPointing = (): void => { spot = undefined; if (returnTo) stage.rig.flyTo(returnTo.x, returnTo.z, returnTo.zoom); returnTo = undefined; message = ""; draw(); };
-const closeAll = (): void => { spot = undefined; returnTo = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
+const closeAll = (): void => { disarm(); spot = undefined; returnTo = undefined; selected = -1; panel = undefined; placing = undefined; pouring = undefined; bid = undefined; draw(); };
 /** Closes the open sheet but keeps a building in hand, so a wrong tap doesn't lose it. */
 const closeSheet = (): void => { if (placing && selected >= 0) { selected = -1; draw(); } else closeAll(); };
 const openPanel = (next: Panel): void => { sound.play("tap"); closeAll(); panel = next; drawUi(); };
@@ -160,7 +160,7 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. You can still change it today." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
@@ -212,9 +212,11 @@ let myView: { readonly x: number; readonly z: number; readonly zoom: number } | 
 const lookBack = (): void => { if (myView) stage.rig.flyTo(myView.x, myView.z, myView.zoom); };
 
 const HEADLINE_MS = 1500;
+/** The player has been told once that another legacy pays much more. */
+let warned = false;
 const night = (): void => {
   // Nobody finishes without a legacy by mistake.
-  if (game.lastDay && !game.houses[0]?.legacy) { openPanel("legacy"); return; }
+  if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = game.houses[0]?.legacy !== undefined; openPanel("legacy"); return; }
   myView = stage.rig.view();
   scouting = undefined;
   undo = [];
@@ -297,7 +299,7 @@ const night = (): void => {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay && !game.houses[0]?.pledged) panel = "legacy"; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); });
+      report = morningReport(game, [...rivals, ...events], () => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); });
     }
     draw();
     if (mode === "alive") comeAlive();

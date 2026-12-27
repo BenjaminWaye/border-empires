@@ -42,7 +42,7 @@ const ADVICE: readonly { readonly key: keyof Score; readonly text: (mine: number
   { key: "rating", text: (mine, theirs) => `You ordered ${mine - RULES.startRating} planet steps, the winner ${theirs - RULES.startRating}. Next time, order more warmth, water and forests early.` },
   { key: "forests", text: (mine, theirs) => `Your forests scored ${mine}, the winner's ${theirs}. Next time, plant more and let them grow wild.` },
   { key: "breakthroughs", text: (mine, theirs) => `Your breakthroughs scored ${mine}, the winner's ${theirs}. Next time, build to suit the ones you choose.` },
-  { key: "legacy", text: (mine, theirs) => `Your legacy scored ${mine}, the winner's ${theirs}. Next time, build towards one from the middle of the contest.` },
+  { key: "legacy", text: (mine, theirs) => `Your legacy scored ${mine}, the winner's ${theirs}. Next time, watch the Legacy line at the top and build what it counts.` },
   { key: "milestones", text: () => "The winner took more milestones. Next time, race for one from day 3." },
   { key: "awards", text: () => "The winner held more awards. Next time, check who leads them on the last day." }
 ];
