@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { CREST_COSMETIC_IDS, type CrestCosmeticId } from "@border-empires/shared";
+import { crestTier } from "../client-house-crest/client-house-crest-art.js";
+import { INSIGNIA_KEYLINE } from "../client-house-crest/client-house-crest-insignia.js";
 import { navHtml } from "./client-hud-v2-nav.js";
+
+const FOUND_CREST = CREST_COSMETIC_IDS.find((id) => crestTier(id) === "found")!;
 
 it("keeps destination names inside buttons and exposes the selected destination", () => {
   const host = document.createElement("div");
@@ -32,16 +37,13 @@ it("fills the crest button with the House colour, edge to edge", () => {
   expect(crest?.querySelector(".hud-v2-crest-emblem .house-insignia")).not.toBeNull();
 });
 
-it("draws no keyline round a bare initial, and keeps it round a crest", () => {
+it.each<CrestCosmeticId | undefined>([undefined, "crest-cog", FOUND_CREST])("draws no stray octagon inside the House button (crest: %s)", (crest) => {
   const css = readFileSync(`${process.cwd()}/src/client-hud-v2/client-hud-v2.css`, "utf8");
   const hidden = /^(\.hud-v2-crest-emblem [^{\n]*house-insignia-keyline) \{ display: none; \}$/m.exec(css)?.[1];
   expect(hidden).toBeDefined();
   const host = document.createElement("div");
-  const base = { name: "Wren", color: "#2a4bd0", afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: "towns" } as const;
-  host.innerHTML = navHtml(base);
-  expect(host.querySelectorAll(".house-insignia-keyline")).toHaveLength(1);
-  expect(host.querySelectorAll(hidden ?? "none")).toHaveLength(1);
-  host.innerHTML = navHtml({ ...base, crest: "crest-cog" });
-  expect(host.querySelectorAll(".house-insignia-keyline")).toHaveLength(1);
-  expect(host.querySelectorAll(hidden ?? "none")).toHaveLength(0);
+  host.innerHTML = navHtml({ name: "Wren", color: "#2a4bd0", ...(crest ? { crest } : {}), afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: "towns" });
+  const keylines = host.querySelectorAll(`path[d="${INSIGNIA_KEYLINE}"]`);
+  expect(keylines).toHaveLength(1);
+  expect(Array.from(host.querySelectorAll(hidden ?? "none"))).toEqual(Array.from(keylines));
 });
