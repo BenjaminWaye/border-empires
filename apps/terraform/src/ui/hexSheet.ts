@@ -125,7 +125,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   };
   const rows = [
     row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest")}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""}${game.lastDay ? " Too late for it to grow wild: that takes a night." : ` From tomorrow it can grow wild for ${RULES.growForest.points} more.`}${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
-    row("Found a city", `${worth("city")} Room for ${count(room, "more forest")} beside it, worth 1 point each whoever plants them. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${coastNote}`, sealedFor({ type: "city", hex: index })),
+    row("Found a city", `${worth("city")} Room for ${count(room, "more forest")} beside it, worth 1 point each whoever plants them. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${rivals.length > 0 ? " If a rival founds one beside it tonight with a bigger bid, yours can't go ahead and your coins come back." : ""}${coastNote}`, sealedFor({ type: "city", hex: index })),
     hex.owner === 0 ? row("Hold it longer", `Keeps your claim for another ${RULES.claimNights} nights.`, { type: "claim", hex: index }, true) : row("Claim it", `Holds the hex for ${RULES.claimNights} nights. Build on it by then, or it is open ground again.`, sealedFor({ type: "claim", hex: index })),
     wall,
     pourHere

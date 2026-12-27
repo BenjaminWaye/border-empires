@@ -1,5 +1,5 @@
 // The two big choices of a contest: breakthroughs that change how a House's map scores, and the legacy it leaves.
-import { RULES } from "./content.js";
+import { projectOf, RULES } from "./content.js";
 import { byTheSea, coast, owned, ownBeside, pieces, reefsOf, wildWoods } from "./tally.js";
 import type { Game, GameEvent, House } from "./types.js";
 
@@ -26,6 +26,18 @@ export const breakthroughsFor = (game: Game, house: House): readonly string[] =>
   return opens === undefined || game.day < opens || game.lastDay ? [] : game.breakthroughs.slice(turn * 3, turn * 3 + 3);
 };
 export const breakthroughProblem = (game: Game, house: House, id: string): string | undefined => (breakthroughsFor(game, house).includes(id) ? undefined : "Not open to you now");
+
+/** A breakthrough that pays for buildings is no use without one, so a building joins the day's offer if none is there. */
+export const takeBreakthrough = (game: Game, house: House, id: string): void => {
+  house.breakthroughs.push(id);
+  const isBuilding = (project: string): boolean => projectOf(project).kind === "building";
+  if (id !== "company-towns" || [...house.hand, ...house.offer].some(isBuilding)) return;
+  const at = game.deck.findIndex(isBuilding);
+  const [building] = at < 0 ? [] : game.deck.splice(at, 1);
+  if (building === undefined) return;
+  const [out] = house.offer.splice(0, 1, building);
+  if (out !== undefined) game.deck.unshift(out);
+};
 
 export type Legacy = { readonly id: string; readonly name: string; readonly text: string; readonly count: (game: Game, house: House) => number; readonly each: number; readonly every: number };
 export const LEGACIES: readonly Legacy[] = [

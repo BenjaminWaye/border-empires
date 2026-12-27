@@ -214,9 +214,13 @@ const lookBack = (): void => { if (myView) stage.rig.flyTo(myView.x, myView.z, m
 const HEADLINE_MS = 1500;
 /** The player has been told once that another legacy pays much more. */
 let warned = false;
+let spilled = 0;
 const night = (): void => {
   // Nobody finishes without a legacy by mistake.
   if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = game.houses[0]?.legacy !== undefined; openPanel("legacy"); return; }
+  // Coins that would be lost are worth one more look.
+  const over = (game.houses[0]?.resources.coins ?? 0) - RULES.carry;
+  if (!game.lastDay && over >= 10 && spilled !== game.day) { spilled = game.day; message = `You would lose ${over} coins tonight. Press End day again to go on`; draw(); return; }
   myView = stage.rig.view();
   scouting = undefined;
   undo = [];

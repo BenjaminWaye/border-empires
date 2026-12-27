@@ -50,7 +50,7 @@ const LINES: Record<Taunt, readonly string[]> = {
   struck: ["Nothing personal.", "Let us see you do it on half rations.", "Oh, was that yours?", "Business is business."],
   leader: ["Heavy is the head that leads.", "Nothing personal. You were winning.", "Someone had to slow you down.", "The view from the top looked too nice."],
   burned: ["It had such lovely trees, too.", "All that growing, for nothing.", "You can always start over.", "Pity. I liked that one."],
-  leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me."],
+  leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me.", "Is anyone else playing?", "Save your coins. Buy me a gift."],
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
   beaten: ["I was one day away. One day.", "Enjoy your little medal.", "I had the speech written already.", "That was meant to be mine."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]
@@ -80,5 +80,5 @@ const NEIGHBOUR: Readonly<Record<string, readonly [string, string, string]>> = {
 export const neighbourSays = (traitId: string, when: "arrives" | "beaten" | "wins"): string => NEIGHBOUR[traitId]?.[when === "arrives" ? 0 : when === "beaten" ? 1 : 2] ?? "";
 export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number): string => {
   const own = OWN[traitId]?.[kind];
-  return own && (day + house) % 2 === 0 ? own : LINES[kind][(day + house * 3) % LINES[kind].length] ?? "";
+  return own && (day + house) % 2 === 0 ? own : LINES[kind][day % LINES[kind].length] ?? "";
 };

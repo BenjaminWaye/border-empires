@@ -44,7 +44,7 @@ const couldReach = (game: Game, id: string): number => {
   if (deed) return breakthroughPoints(game, me, [id]) + deed(game).more;
   const woods = game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest").length;
   // A thick wood needs about four forests before the first one counts, then most new forests add one.
-  const more = id === "deep-woods" ? Math.max(0, Math.min(6, woods + 5 - 4)) : Math.min(id === "harbour-cities" ? 2 : 5, placesFor(game, id) + placesLater(game, id));
+  const more = id === "deep-woods" ? Math.max(0, Math.min(6, woods + 5 - 4)) : id === "old-growth" ? Math.min(8, woods + 3) : Math.min(id === "harbour-cities" ? 2 : 5, placesFor(game, id) + placesLater(game, id));
   return breakthroughPoints(game, me, [id]) + more * entry.each;
 };
 /** How much room the player has for this today: the seas still rise, so none yet is not never. */

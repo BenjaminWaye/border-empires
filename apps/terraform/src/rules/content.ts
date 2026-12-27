@@ -91,8 +91,8 @@ export const RULES = {
   meltAt: [0.35, 0.7],
   growForest: { coins: 14, points: 2, oxygen: 0.4 },
   /** A second storey: the building pays twice as much. Every one makes the House's next dearer. */
-  growBuilding: { coins: 22, rise: 5, points: 2 },
-  growCity: { coins: 24, points: 3, temperature: 0.5, forests: 2 },
+  growBuilding: { coins: 16, rise: 4, points: 2 },
+  growCity: { coins: 24, points: 4, temperature: 0.5, forests: 2 },
   wall: { coins: 8 },
   buyout: { coins: 10 },
   /** Taking a rival's young forest or a building that sits against this many of your own. Half the price goes to them. */
@@ -113,6 +113,8 @@ export const RULES = {
   alertDays: 2,
   /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
   alertCoins: 10,
+  /** How many nights a watch stays up if nobody strikes. */
+  watchNights: 2,
   /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
   guard: { coins: 6, rise: 4 },
   sellHeat: { heat: 5, coins: 6 },
@@ -184,10 +186,10 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow, or a third of a day's income if that is more. Gain 4 coins. Backfires if they are on watch." },
-  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 10 }, text: "A rival loses 16 coins tomorrow, or a third of a day's income if that is more. Gain 10 coins. Backfires if they are on watch." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 2 }, text: "A rival loses 14 coins tomorrow, or a third of a day's income if that is more. Gain 2 coins. Backfires if they are on watch." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 5 }, text: "A rival loses 16 coins tomorrow, or a third of a day's income if that is more. Gain 5 coins. Backfires if they are on watch." },
 
-  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "The next night rivals strike, all their strikes fail." },
+  { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "Strikes against you fail. Lasts two nights, or until the night it stops one." },
 
   { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, production: { heat: 3 }, text: "3 heat a day." },
   { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, production: { heat: 5 }, text: "5 heat a day." },

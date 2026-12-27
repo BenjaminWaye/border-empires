@@ -81,9 +81,14 @@ const drawPrizes = (seed: number): string[] => {
   return ["shaper", ...MILESTONE_POOLS.flatMap((pool) => shuffle(holder, pool).slice(0, 1)), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
 };
 
-const drawVisions = (seed: number): { breakthroughs: string[]; legacies: string[] } => {
+/** The legacy each House is made for. The player's own is always on offer, so no planet turns its strengths into a mistake. */
+const SUITS: Readonly<Record<string, string>> = { verdant: "reserve", rangers: "reserve", tidal: "blue-world", coastal: "blue-world", forge: "guild", drovers: "guild", engineers: "archive", builders: "metropolis" };
+const drawVisions = (seed: number, trait: string | undefined): { breakthroughs: string[]; legacies: string[] } => {
   const holder = { rng: (seed ^ 0x2f6e2b1) | 0 };
-  return { breakthroughs: shuffle(holder, BREAKTHROUGHS.map(({ id }) => id)), legacies: shuffle(holder, LEGACIES.map(({ id }) => id)).slice(0, 3) };
+  const breakthroughs = shuffle(holder, BREAKTHROUGHS.map(({ id }) => id));
+  const own = SUITS[trait ?? ""];
+  const drawn = shuffle(holder, LEGACIES.map(({ id }) => id));
+  return { breakthroughs, legacies: own === undefined ? drawn.slice(0, 3) : [own, ...drawn.filter((id) => id !== own).slice(0, 2)] };
 };
 
 export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
@@ -148,7 +153,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true },
     seed,
     prizes: drawPrizes(seed),
-    ...drawVisions(seed),
+    ...drawVisions(seed, humanTrait),
     fair: { bids: {} },
     metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
   };

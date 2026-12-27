@@ -89,7 +89,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     const by = movers[0] ?? game.houses.filter(({ id }) => id > 0 && now(id) >= mine).sort((a, b) => now(b.id) - now(a.id))[0]?.id;
     if (by !== undefined) lines.push({ text: `${nameOf(game, by)} ${now(by) === mine ? "caught" : "passed"} you for an award, ${lowerFirst(award.text)}: ${now(by)} to your ${mine}. ${game.phase === "over" ? `${count(event.from - event.to, "point")} gone.` : "Pass them again before the end to win it."}`, ...(game.phase === "over" ? { tone: "bad" as const } : {}) });
   }
-  if (me?.relief) lines.push({ text: `You are well behind the leader, so relief ships brought you ${count(me.relief, "coin")}.`, tone: "good" });
+  if (me?.relief) lines.push({ text: `Relief ships brought you ${count(me.relief, "coin")} to help you catch up.`, tone: "good" });
   if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s hexes`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quoteLast(first, "hurt"); }
   const sorted = lines.sort((a, b) => weight(a) - weight(b));
   return { lines: sorted, quote: sorted.slice(0, shownOf(sorted)).find((line) => line.quote)?.quote };

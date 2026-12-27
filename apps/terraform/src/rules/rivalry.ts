@@ -39,7 +39,7 @@ const caught = (game: Game, target: House): boolean => {
 
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
-  if (project.guard) house.guarded = true;
+  if (project.guard) Object.assign(house, { guarded: true, watchedOn: game.day });
   const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
   if (!project.strike || !target) return;
   const turned = caught(game, target);
@@ -61,7 +61,9 @@ export const guardProblem = (game: Game, house: House): string | undefined => {
   if (game.kind.gentle) return "Gentle rivals never strike";
   return game.day < schemeDay(game) - 1 ? `Nobody strikes before day ${schemeDay(game)}` : undefined;
 };
-export const postWatch = (house: House): void => { house.guarded = true; house.watches += 1; };
+export const postWatch = (game: Game, house: House): void => { Object.assign(house, { guarded: true, watchedOn: game.day }); house.watches += 1; };
+/** A watch nobody tested goes home after a while, so it is a choice each time and not a wall for the rest of the contest. */
+export const restWatches = (game: Game): void => { for (const house of game.houses) if (house.watchedOn !== undefined && game.day - house.watchedOn >= RULES.watchNights - 1) house.guarded = false; };
 
 export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RULES.sabotage.rise * house.sabotages });
 

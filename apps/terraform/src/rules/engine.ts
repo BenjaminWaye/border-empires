@@ -1,5 +1,5 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
+import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
@@ -7,7 +7,7 @@ import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
 import { firmOf, scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
-import { breakthroughProblem, legacyProblem, takeLegacy } from "./visions.js";
+import { breakthroughProblem, legacyProblem, takeBreakthrough, takeLegacy } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
 
 export { contenders, perk, reachOf, rivalsReaching, share } from "./reach.js";
@@ -262,8 +262,8 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "clear") clearSite(game, house, action.hex);
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += RULES.sellHeat.coins;
-  if (action.type === "guard") postWatch(house);
-  if (action.type === "adopt") house.breakthroughs.push(action.breakthrough);
+  if (action.type === "guard") postWatch(game, house);
+  if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
   if (action.type === "grow") {
@@ -451,6 +451,7 @@ export const habitable = (game: Game): boolean => (["temperature", "oxygen", "oc
 export const endDay = (game: Game): GameEvent[] => {
   const events: GameEvent[] = [];
   // Only coins left unspent are cut to what can be kept: a refund for a lost bid always comes back whole.
+  restWatches(game);
   if (!game.lastDay) for (const house of game.houses) house.resources.coins = Math.min(RULES.carry, house.resources.coins);
   settleSealed(game, events);
   lapseClaims(game, events);

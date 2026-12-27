@@ -67,9 +67,9 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
 const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || game.kind.gentle) return undefined;
-  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. The next night rivals strike, all their strikes fail.");
+  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes against you fail. It lasts two nights, or until the night it stops one.");
   const verdict = check(game, 0, { type: "guard" });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "The next night rivals strike, all their strikes fail, and a scheme hits its sender instead. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
 
 /** What the less obvious sorts of project are, said on the card itself. */

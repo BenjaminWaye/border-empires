@@ -14,6 +14,19 @@ export type Marks = {
   readonly landsAt: ReadonlyMap<number, number>; /** Places whose names are shown. */ readonly names: readonly { readonly hex: number; readonly name: string }[];
 };
 
+/** One piece away from a place: said on the map, where it can be made, and never more than two at a time. */
+const ghosts = (game: Game): Marker[] => {
+  const me = game.houses[0];
+  if (!me) return [];
+  const found = new Map<string, Marker>();
+  for (const hex of reachOf(game, 0)) for (const kind of ["forest", "city"] as const) {
+    if (found.size >= 2) return [...found.values()];
+    if (!roomAt(game, 0, hex, kind)) continue;
+    for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (!found.has(place.id)) found.set(place.id, { hex, label: `${kind === "forest" ? "Forest" : "City"} here: ${place.name}`, color: "#ffe9b8", lift: 0.5 });
+  }
+  return [...found.values()].slice(0, 2);
+};
+
 export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, landsAt, names }: Marks): Marker[] => {
   const called: Marker[] = names.map(({ hex, name }) => ({ hex, label: name, color: "#ffe9b8", lift: 2.1 }));
   if (day && spot) return [...spot.hexes.map((hex): Marker => ({ hex, label: spot.label, color: "#ffe07a", lift: 0.6 })), ...called];
@@ -31,6 +44,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   const builder = game.houses[0];
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints; if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }); });
+  if (day && !placing) list.push(...ghosts(game));
   if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }

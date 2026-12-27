@@ -18,6 +18,8 @@ export type Standing = { readonly hex: number; readonly what: ModelId | "forest"
 
 export type PiecesView = { /** Lamps and windows burn brighter in the dark; 0 is day. */ readonly night: (dark: number) => void; readonly set: (standing: readonly Standing[]) => void; readonly update: (nowMs: number, groundMoved: boolean) => void };
 
+/** The middle green of a broad-leaved tree. */
+const LEAF = new Color("#567533");
 const BUILD_MS = 1100;
 const GROW_MS = 2600;
 const settle = (t: number): number => { const u = clamp01(t); return u >= 1 ? 1 : 1 + 1.6 * (u - 1) ** 3 + 0.6 * (u - 1) ** 2; };
@@ -56,6 +58,14 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
   const up = new Vector3(0, 1, 0);
   const tint = new Color();
 
+  /** Each House's broad-leaved trees flower in its own colour, so its woods can be told from its neighbour's. */
+  const petals = new Color();
+  const bloom = (color: string, share: number): Color => {
+    petals.set(color);
+    // The tint multiplies the leaves' own green, so that green is divided out first.
+    petals.setRGB(petals.r / LEAF.r, petals.g / LEAF.g, petals.b / LEAF.b).multiplyScalar(0.42);
+    return tint.setScalar(1).lerp(petals, share);
+  };
   const layout = (nowMs: number): void => {
     for (const pool of pools.values()) for (const { mesh } of pool) mesh.count = 0;
     for (const mesh of species) mesh.count = 0;
@@ -73,12 +83,13 @@ export const createPieces = (scene: Scene, grid: Grid, terrain: TerrainView, env
           const z = centre.z + Math.sin(a) * r + (hash(hex * 40 + i, 2) - 0.5) * 0.18;
           const grown = settle((age - hash(hex * 40 + i, 3) * GROW_MS * 0.6) / (GROW_MS * 0.4));
           if (grown <= 0.01) continue;
-          const mesh = species[hash(hex * 40 + i, 4) < 0.45 ? 2 : hash(hex * 40 + i, 5) < 0.5 ? 0 : 1];
+          const leafy = hash(hex * 40 + i, 4) < 0.45;
+          const mesh = species[leafy ? 2 : hash(hex * 40 + i, 5) < 0.5 ? 0 : 1];
           if (!mesh || mesh.count >= MAX_TREES) continue;
           const scale = grown * (lush ? 1.4 : 1) * (0.95 + hash(hex * 40 + i, 6) * 0.6);
           matrix.compose(at.set(x, terrain.heightAt(x, z, hex) - 0.02, z), spin.setFromAxisAngle(up, hash(hex * 40 + i, 7) * 6.28), size.setScalar(scale));
           mesh.setMatrixAt(mesh.count, matrix);
-          mesh.setColorAt(mesh.count, tint.setScalar(0.85 + hash(hex * 40 + i, 8) * 0.3));
+          mesh.setColorAt(mesh.count, bloom(color, leafy ? (hash(hex * 40 + i, 10) < (lush ? 0.75 : 0.5) ? 0.75 : 0.1) : 0).multiplyScalar(0.85 + hash(hex * 40 + i, 8) * 0.3));
           mesh.count += 1;
         }
         continue;
