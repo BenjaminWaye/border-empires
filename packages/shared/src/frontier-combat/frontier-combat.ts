@@ -388,26 +388,6 @@ export const rollFrontierCombat: RollFrontierCombatFn = Object.assign(rollFronti
   __combatModule: FRONTIER_COMBAT_MODULE
 });
 
-// Manpower lost committing an attack against a barbarian or FRONTIER target
-// (raid-cheap; committed manpower is tiny — 10/15 — well under the SETTLED
-// floor). Kept as the old win-cheap/loss-expensive formula since these
-// targets never carry a fort and were not part of the settled-attack
-// rebalance below.
-export const attackManpowerLoss = (committedManpower: number, attackerWon: boolean, atkEff: number, defEff: number): number => {
-  if (committedManpower <= 0) return 0;
-  if (attackerWon) return Math.max(10, committedManpower * 0.16);
-  const combatRatio = defEff / Math.max(1, atkEff);
-  return committedManpower * Math.min(1.25, 0.6 + combatRatio * 0.35);
-};
-
-// Expected manpower loss across both outcomes, weighted by win chance —
-// used for a UI estimate since the actual loss on any single attack is random.
-export const estimatedAttackManpowerLoss = (committedManpower: number, winChance: number, atkEff: number, defEff: number): number => {
-  const lossOnWin = attackManpowerLoss(committedManpower, true, atkEff, defEff);
-  const lossOnLoss = attackManpowerLoss(committedManpower, false, atkEff, defEff);
-  return winChance * lossOnWin + (1 - winChance) * lossOnLoss;
-};
-
 // docs/replenishment-update-plan.md D6: "fixed loss = commitment" for a
 // SETTLED target (fort or no fort) -- the caller (runtime-combat-support.ts)
 // now sets manpowerLoss to the attack's actual committed manpower directly,
