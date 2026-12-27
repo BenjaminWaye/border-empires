@@ -28,7 +28,7 @@ import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, watchPanel, wonderPanel, type PanelDeps } from "./ui/panels.js";
 import { ordinal, linesOf, morningReport, surgeNews } from "./ui/report.js";
 import { startScreen } from "./ui/start.js";
-import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
+import { centreOf, HEX, inView, mapDepth, mapWidth } from "./view/layout.js";
 import type { Marker } from "./view/markers.js";
 import { createStage, type Afc } from "./view/stage.js";
 import { LIFE, settlesAt } from "./ui/life.js";
@@ -161,7 +161,7 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total + stepsOrdered(game) - before : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? action.what === "lander" ? "Your watch guards your lander and its coins tonight." : "Your watch guards your land tonight." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "truce" ? "They took your coins, and will stay home tonight." : action.type === "guard" ? action.what === "lander" ? "Your watch guards your lander and its coins tonight." : "Your watch guards your land tonight." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
   message = strikeNews(game, done) ?? message;
   const hit = done.find((event) => event.type === "struck");
   const raided = done.find((event) => event.type === "raided");
@@ -300,7 +300,7 @@ const night = (): void => {
       mode = game.lastDay ? "alive" : "report";
       const lost = events.some((event) => (event.type === "flooded" && event.owner === 0) || (event.type === "bought" && event.from === 0));
       sound.play(events.some((event) => event.type === "milestone" && event.house === 0) ? "good" : lost ? "bad" : "morning");
-      report = morningReport(game, [...rivals, ...events], (guard) => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); if (guard) order({ type: "guard", what: guard }); });
+      report = morningReport(game, [...rivals, ...events], (first) => { report = undefined; mode = "day"; if (game.day === 3 && readRecords().played === 0) scouting = "forest"; if (game.lastDay) panel = undefined; else if (game.houses[0] && breakthroughsFor(game, game.houses[0]).length > 0) panel = "breakthrough"; lookBack(); draw(); if (first) order(first); });
     }
     draw();
     if (mode === "alive") comeAlive();
@@ -450,7 +450,7 @@ const openSheet = (): HTMLElement | undefined => {
   const plain = { projects: projectsPanel, coins: coinsPanel, scores: scoresPanel, wonder: wonderPanel, places: bookPanel }[panel as "projects"] as typeof projectsPanel | undefined;
   if (plain) return plain(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
-  if (panel === "ideas") return advicePanel(game, (action, hex) => { order(action); if (hex !== undefined) lookAt(hex); }, orderAll, (hex) => pointAt([hex], "Here"), closeAll, night);
+  if (panel === "ideas") return advicePanel(game, (action, hex) => { order(action); if (hex !== undefined && !inView(stage.rig.view(), centreOf(game.grid, hex))) lookAt(hex); }, orderAll, (hex) => pointAt([hex], "Here"), closeAll, night);
   if (panel === "breakthrough") return breakthroughPanel(game, order, closeAll);
   if (panel === "legacy" || panel === "watch") return panel === "watch" ? watchPanel(game, order, closeAll) : legacyPanel(game, order, closeAll, art);
   return undefined;

@@ -150,11 +150,15 @@ export const bestBuys = (game: Game): readonly Idea[] => {
 /** Three good moves for a player in a hurry. Each can be ordered from here, after a look at where it goes. */
 export const advicePanel = (game: Game, order: (action: Action, hex?: number) => void, orderAll: (actions: readonly Action[]) => void, lookAt: (hex: number) => void, close: () => void, endDay: () => void): HTMLElement => {
   const me = game.houses[0];
-  const ideas = game.lastDay ? bestBuys(game) : ideasFor(game);
+  // Against ruthless rivals the buys are listed but not ranked: weighing them is the last day's game.
+  const ranked = !game.kind.ruthless;
+  const buys = game.lastDay ? bestBuys(game) : ideasFor(game);
+  const price = ({ action }: Idea): number => (game.houses[0] && costIn(game, game.houses[0], action).coins) ?? 0;
+  const ideas = game.lastDay && !ranked ? [...buys].sort((a, b) => price(a) - price(b)) : buys;
   const heading = forecast(game);
   const grove = readyToGrow(game);
   const later = legacyWorth(game, grove);
-  return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
+  return sheet(game.lastDay ? ranked ? "Best buys" : "What still scores" : "Ideas for today", heading && ideas.length ? `${ranked ? "The most points for your coins." : "Cheapest first. Which are worth it is yours to judge."} You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
     ideas.length === 0 && grove.length < 2 && h("button", { class: "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"),
     h("div", { class: "list" }, ...openPlots(game).slice(0, 1).map((plot) => {
       const action: Action = { type: "guard", what: atLand(game, plot) ? "land" : "lander" };

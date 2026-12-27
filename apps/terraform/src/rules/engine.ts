@@ -4,7 +4,7 @@ import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, 
 import { distance, neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, isLate, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
-import { hatchPlot } from "./plots.js";
+import { hatchPlot, makeTruce, truceProblem } from "./plots.js";
 import { playable } from "./wonders.js";
 import { settleStand, standProblem } from "./stands.js";
 import { growCoins, workOn } from "./works.js";
@@ -63,6 +63,7 @@ export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
     case "shift": return { [action.pay]: RULES.sellSpare.amount };
     case "guard": return guardCost(house);
+    case "truce": return { coins: RULES.truceCoins };
     case "redraw": return { coins: RULES.redrawCoins };
     case "fair": case "adopt": case "legacy": return {};
     case "sabotage": return sabotageCost(house);
@@ -96,6 +97,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "wall": return wallProblem(game, house, action.hex);
     case "shift": return undefined;
     case "guard": return guardProblem(game, house);
+    case "truce": return truceProblem(game, house, action.target);
     case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
     case "fair": return bidProblem(game, house, action.bid);
     case "adopt": return breakthroughProblem(game, house, action.breakthrough);
@@ -272,6 +274,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += RULES.sellSpare.coins;
   if (action.type === "guard") postWatch(game, house, action.what);
+  if (action.type === "truce") makeTruce(game, action.target);
   if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;

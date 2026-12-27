@@ -1,6 +1,7 @@
 import { RULES, SABOTAGE } from "./content.js";
 import { onWatch, runawayHouse, schemeDay, strikeLoss } from "./rivalry.js";
 import { canBeRaided, raidLoss, softSpots } from "./raids.js";
+import { bestLegacy } from "./visions.js";
 import type { Action, Game, House, Plot } from "./types.js";
 
 const wrongedLately = (game: Game, house: House): boolean => house.wronged !== undefined && game.day - house.wronged === 1;
@@ -16,7 +17,9 @@ export const hatchPlot = (game: Game): void => {
   const last = game.plots?.[0];
   if (!me || game.kind.gentle || game.day < schemeDay(game) + 1) return;
   const mine = game.dawn[0]?.total ?? 0;
-  const leads = game.dawn.every(({ total }) => total <= mine);
+  // Ruthless rivals count what the end will pay too, so a quiet favourite is found out.
+  const bound = (house: House): number => (game.dawn[house.id]?.total ?? 0) + (game.kind.ruthless ? bestLegacy(game, house) : 0);
+  const leads = game.houses.every((house) => bound(house) <= bound(me));
   const angry = (house: House): boolean => wrongedLately(game, house);
   const grudges = game.houses.filter((house) => house.id > 0 && angry(house)).length;
   const quiet = me.alertUntil > game.day || me.guarded || game.day - (last?.day ?? -9) < (game.kind.ruthless && leads ? 1 : RULES.plotEvery);
@@ -33,7 +36,20 @@ export const hatchPlot = (game: Game): void => {
 };
 
 /** Tonight's plots against the player. */
-export const plotsTonight = (game: Game): readonly Plot[] => (game.plots ?? []).filter((plot) => plot.day === game.day);
+export const plotsTonight = (game: Game): readonly Plot[] => (game.plots ?? []).filter((plot) => plot.day === game.day && !plot.settled);
+
+/** Paying a plotter off stops one strike wherever it was aimed, so a watch can stand against the other. Once a day, and not with a House out for revenge. */
+export const truceProblem = (game: Game, house: House, target: number): string | undefined => {
+  const plot = plotsTonight(game).find((entry) => entry.house === target);
+  if (house.id !== 0 || !plot) return "They plan nothing against you";
+  if ((game.plots ?? []).some(({ day, settled }) => day === game.day && settled)) return "One truce a day";
+  return plot.grudge ? "You struck them, so they won't take your coins" : undefined;
+};
+export const makeTruce = (game: Game, target: number): void => {
+  game.plots = (game.plots ?? []).map((plot) => (plot.house === target && plot.day === game.day ? { ...plot, settled: true } : plot));
+  const rival = game.houses[target];
+  if (rival) rival.resources.coins += RULES.truceCoins;
+};
 
 /** Whether a plot goes for something on the player's land, and not for coins. */
 export const atLand = (game: Game, plot: Plot): boolean => { const at = plot.hex === undefined ? undefined : game.hexes[plot.hex]; return at?.owner === 0 && canBeRaided(at); };

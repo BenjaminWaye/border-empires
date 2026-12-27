@@ -8,7 +8,7 @@ import { intentToday } from "../rules/intents.js";
 import { standTarget } from "../rules/stands.js";
 import { greatTonight, guardCost } from "../rules/rivalry.js";
 import { CHARGES, MILESTONES, milestonesOf, dawnPlace, standings, scoreOf } from "../rules/score.js";
-import type { Game, GameEvent, Score } from "../rules/types.js";
+import type { Action, Game, GameEvent, Score } from "../rules/types.js";
 import { endText } from "./endClock.js";
 import { LEGACIES } from "../rules/visions.js";
 import { likelyEnd } from "../rules/ai.js";
@@ -193,9 +193,7 @@ const sorest = (game: Game, events: readonly GameEvent[]): Quote | undefined => 
 };
 
 /** What each plotter means to do to the player tonight, and what it would cost. */
-export const plotTexts = (game: Game): readonly { readonly house: number; readonly text: string; readonly cost: string; /** Where a watch would stop it. */ readonly post?: "land" | "lander" }[] => plotsTonight(game).map((plot, i) => {
-  // Ruthless rivals show only one hand of two, so where to post the watch is a guess.
-  if (i > 0 && game.kind.ruthless) return { house: plot.house, text: `${game.houses[plot.house]?.name} is plotting against you too.`, cost: "They won't say what for." };
+export const plotTexts = (game: Game): readonly { readonly house: number; readonly text: string; readonly cost: string; /** Where a watch would stop it. */ readonly post?: "land" | "lander" }[] => plotsTonight(game).map((plot) => {
   const { points, coins } = plotCost(game, plot);
   const land = atLand(game, plot);
   const what = !land ? points ? "sabotage you" : "steal your coins" : raidWords(game.hexes[plot.hex ?? -1]?.piece).plan;
@@ -210,7 +208,7 @@ export const intentText = (game: Game): string | undefined => {
   return `${game.houses[intent.house]?.name} means to ${what} near you tonight.`;
 };
 
-export const morningReport = (game: Game, events: readonly GameEvent[], begin: (guard?: "land" | "lander") => void): HTMLElement => {
+export const morningReport = (game: Game, events: readonly GameEvent[], begin: (order?: Action) => void): HTMLElement => {
   const { lines, quote } = linesOf(game, events);
   const table = standings(game);
   const place = dawnPlace(game, 0);
@@ -227,13 +225,15 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const bonuses = counted && counted.house.id !== (gap >= 0 ? 0 : rival?.house.id) ? counted : undefined;
   const ahead = aheadOf(game);
   const surge = surgeOf(game);
+  // A night this good is the news, whatever a rival may do next.
+  const big = Math.max(...game.houses.slice(1).map(({ id }) => gainOf(game, id).total)) >= 15;
   const plots = plotTexts(game);
   const plot = plots[0];
   const rivalPlan = intentToday(game);
   // One thing to decide a morning is enough: with a rival's plan on the card, the rest waits behind "More from the night".
   // What the player could lose tonight is never tucked away.
   const alarms = ahead.filter(({ tone }) => tone === "bad");
-  const rivalNews = [watchOut(game), surge, ...ahead.filter((line) => !alarms.includes(line))].filter((line) => line !== undefined);
+  const rivalNews = [...(big ? [surge, watchOut(game)] : [watchOut(game), surge]), ...ahead.filter((line) => !alarms.includes(line))].filter((line) => line !== undefined);
   const upFront = plot || rivalPlan ? 0 : 1;
   const [headline, others] = [rivalNews.slice(0, upFront)[0], rivalNews.slice(upFront)];
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
@@ -242,8 +242,9 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
     ...plots.map(({ house, text, cost, post }) => h("div", { class: "who plot" }, portrait(game.houses[house]?.traitId ?? "", "glad"), h("p", {}, h("strong", {}, text), h("br", {}), h("small", {}, cost)),
-      post && check({ ...game, phase: "day" }, 0, { type: "guard", what: post }).ok && h("button", { onclick: () => begin(post) }, `Guard it: ${guardCost(game.houses[0] ?? { watches: 0 }).coins} coins`))),
-    plots.length > 1 && h("small", {}, "A night watch can only stand in one place."),
+      post && check({ ...game, phase: "day" }, 0, { type: "guard", what: post }).ok && h("button", { onclick: () => begin({ type: "guard", what: post }) }, `Guard it: ${guardCost(game.houses[0] ?? { watches: 0 }).coins} coins`),
+      check({ ...game, phase: "day" }, 0, { type: "truce", target: house }).ok && h("button", { onclick: () => begin({ type: "truce", target: house }) }, `Pay them off: ${RULES.truceCoins} coins`))),
+    plots.length > 1 && h("small", {}, "A night watch can only stand in one place. You can pay one of them to stay home, too."),
     !plot && rivalPlan && h("div", { class: "who plan" }, portrait(game.houses[rivalPlan.house]?.traitId ?? "", "calm"), h("p", {}, h("strong", {}, intentText(game)), h("br", {}), h("small", {}, `It's marked on the map. They hold ${game.houses[rivalPlan.house]?.resources.coins} coins: outbid them there, or let it go.`))),
     !plot && !rivalPlan && speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),

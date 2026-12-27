@@ -3,9 +3,8 @@ import { RULES } from "./content.js";
 import { openPlots, plotCost } from "./plots.js";
 import { scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
-import { legaciesOf, legacyFull } from "./visions.js";
+import { bestLegacy, legaciesOf, legacyFull } from "./visions.js";
 
-const bestLegacy = (game: Game, house: House): number => Math.max(0, ...legaciesOf(game).map((legacy) => legacyFull(game, house, legacy)));
 /** What a House usually still makes: its legacy, what its pledge adds, and what its coins buy. Fitted to 176 Houses' last days in simulated contests. */
 export const COIN = 0.094;
 const comingTo = (game: Game, house: House): number => 1.23 * bestLegacy(game, house) + COIN * house.resources.coins + (house.pledged ? 4.6 : 0) + 1.6;

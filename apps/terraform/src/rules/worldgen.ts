@@ -95,18 +95,18 @@ const drawPrizes = (seed: number): string[] => {
   return ["shaper", ...MILESTONE_POOLS.flatMap((pool) => shuffle(holder, pool).slice(0, 1))];
 };
 
-/** The legacy each House is made for. The player's own is always on offer, so no planet turns its strengths into a mistake. */
+/** The legacy each House is made for. The player's own is always on offer, so no planet turns its strengths into a mistake. Among ruthless rivals it never is, so the way to win is not plain on day 1. */
 const SUITS: Readonly<Record<string, string>> = { verdant: "reserve", rangers: "reserve", tidal: "blue-world", coastal: "blue-world", forge: "guild", drovers: "guild", engineers: "archive", builders: "metropolis" };
 const SHORE = ["coral-gardens", "living-shores", "harbour-cities"];
 const WOODS = ["old-growth", "deep-woods"];
-const drawVisions = (seed: number, trait: string | undefined): { breakthroughs: string[]; legacies: string[] } => {
+const drawVisions = (seed: number, trait: string | undefined, ruthless: boolean): { breakthroughs: string[]; legacies: string[] } => {
   const holder = { rng: (seed ^ 0x2f6e2b1) | 0 };
   // One of each three needs a shore, one pays for woods and one for neither, so every House finds one that fits its map.
   const kinds = [SHORE, WOODS, BREAKTHROUGHS.map(({ id }) => id).filter((id) => !SHORE.includes(id) && !WOODS.includes(id))].map((kind) => shuffle(holder, kind));
   const breakthroughs = [0, 1].flatMap((turn) => kinds.flatMap((kind) => kind.slice(turn, turn + 1)));
   const own = SUITS[trait ?? ""];
   const drawn = shuffle(holder, LEGACIES.map(({ id }) => id));
-  return { breakthroughs, legacies: own === undefined ? drawn.slice(0, 3) : [own, ...drawn.filter((id) => id !== own).slice(0, 2)] };
+  return { breakthroughs, legacies: own === undefined ? drawn.slice(0, 3) : ruthless ? drawn.filter((id) => id !== own).slice(0, 3) : [own, ...drawn.filter((id) => id !== own).slice(0, 2)] };
 };
 
 export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
@@ -170,7 +170,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true, ...(setup.quick ? { quick: true } : {}) },
     seed,
     prizes: drawPrizes(seed),
-    ...drawVisions(seed, humanTrait),
+    ...drawVisions(seed, humanTrait, setup.ruthless === true),
     greats: shuffle({ rng: (seed ^ 0x3c6ef372) | 0 }, GREATS.map(({ id }) => id)),
     fair: { bids: {} },
     metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }

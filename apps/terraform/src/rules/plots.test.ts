@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
-import { act, endDay, landRivals } from "./engine.js";
+import { act, check, endDay, landRivals } from "./engine.js";
 import { hatchPlot, plotCost, plotsTonight } from "./plots.js";
 import { RULES } from "./content.js";
 import { forecast } from "./threat.js";
@@ -39,6 +39,20 @@ describe("plots against the player", () => {
     act(game, 0, { type: "guard", what: "land" });
     expect(playRivals(game)).toContainEqual(expect.objectContaining({ type: "raided", house: 1, target: 0, turned: true }));
     expect(game.hexes[hex]?.piece?.grown).toBe(true);
+  });
+
+  it("can be bought off once a day, for coins the plotter keeps, unless it is out for revenge", () => {
+    // Playtest: "Two threats at once and only one night watch."
+    const { game, hex } = start();
+    act(game, 0, { type: "truce", target: 1 });
+    expect(game.houses[1]?.resources.coins).toBe(80 + RULES.truceCoins);
+    expect(plotsTonight(game)).toEqual([]);
+    expect(check(game, 0, { type: "truce", target: 1 }).ok).toBe(false);
+    playRivals(game);
+    expect(game.hexes[hex]?.piece?.grown).toBe(true);
+    const angry = start().game;
+    angry.plots = [{ house: 1, day: 5, grudge: true }];
+    expect(check(angry, 0, { type: "truce", target: 1 }).ok).toBe(false);
   });
 
   it("never happen to a player whose rivals are gentle, or who is far from the lead of a fair contest", () => {

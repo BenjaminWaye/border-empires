@@ -59,6 +59,8 @@ export const LEGACIES: readonly Legacy[] = [
 export const legaciesOf = (game: Game): readonly Legacy[] => LEGACIES.filter(({ id }) => game.legacies.includes(id));
 /** What a legacy is worth in full, whoever else picks it. */
 export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[lengthOf(game)], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
+/** The most a House could leave behind if the contest ended now. */
+export const bestLegacy = (game: Game, house: House): number => Math.max(0, ...legaciesOf(game).map((legacy) => legacyFull(game, house, legacy)));
 export const sharedLegacy = (points: number): number => Math.floor(points * RULES.sharedLegacy);
 /** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for two thirds. A pledge is never cut: it only loses its bonus. */
 export const legacyPoints = (game: Game, house: House): number => {

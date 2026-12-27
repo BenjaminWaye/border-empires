@@ -30,3 +30,6 @@ export const hash = (n: number, salt = 0): number => {
 };
 export const clamp01 = (t: number): number => Math.max(0, Math.min(1, t));
 export const ease = (t: number): number => { const u = clamp01(t); return u * u * (3 - 2 * u); };
+
+/** Whether a spot is near enough to the middle of the view that the map needn't move to show it. */
+export const inView = (view: { readonly x: number; readonly z: number; readonly zoom: number }, at: { readonly x: number; readonly z: number }): boolean => Math.hypot(at.x - view.x, at.z - view.z) < view.zoom * 0.3;

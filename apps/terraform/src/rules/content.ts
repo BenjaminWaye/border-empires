@@ -75,8 +75,8 @@ export const RULES = {
   /** The winning bid, as shares of what the richest rival holds that morning. */
   /** The runner-up for a great work gets its coins back, and this. */
   greatSecond: 3,
-  fairGuess: [0.34, 0.38],
-  greatGuess: [0.31, 0.42],
+  fairGuess: [0.31, 0.38],
+  greatGuess: [0.31, 0.43],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
   auctionsFrom: 4,
   /** Among gentle rivals, nobody else settles this close to the player's lander until this day. */
@@ -149,6 +149,10 @@ export const RULES = {
   watchNights: 1,
   /** A night watch over your land or over your lander: strikes there fail. Costs more each time. */
   guard: { coins: 6, rise: 4 },
+  /** What a plotting House asks to stay home for a night. It gets the coins, and one it was struck by first won't get this offer. */
+  truceCoins: 14,
+  /** How far behind a pledged legacy a ruthless rival may be and still race for it. */
+  contestWithin: 6,
   /** How many of each wonder one planet has room for. */
   wondersEach: 2,
   /** However many discounts a House has, a building or lander upgrade costs at least this. */

@@ -109,7 +109,7 @@ export type House = {
 };
 
 /** What a rival has decided at dawn to do to the player tonight, for all to see: strike at this hex, or else at their coins. */
-export type Plot = { readonly house: number; readonly day: number; readonly hex?: number; /** The player struck them first. */ readonly grudge?: boolean };
+export type Plot = { readonly house: number; readonly day: number; readonly hex?: number; /** The player struck them first. */ readonly grudge?: boolean; /** Paid off by the player. */ readonly settled?: boolean };
 /** Ground a rival is after today, which the player could take first or outbid them for. */
 export type Intent = { readonly house: number; readonly day: number; readonly hex: number; readonly placement: Placement; readonly action: Action; readonly bid: number };
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
@@ -125,6 +125,8 @@ export type Action =
   /** A last stand is a gamble against the leader on the last day. */
   | { readonly type: "redraw" | "stand" | "send" }
   | { readonly type: "guard"; readonly what?: Guards }
+  /** Coins to a House that has announced a strike, so that it stays home tonight. */
+  | { readonly type: "truce"; readonly target: number }
   /** Free, and for good: a new way for this House's map to score. */
   | { readonly type: "adopt"; readonly breakthrough: string }
   | { readonly type: "legacy"; readonly legacy: string }

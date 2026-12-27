@@ -60,6 +60,10 @@ const FEEDS: Readonly<Record<string, Partial<Record<Deed, number>>>> = { reserve
 /** Near the end every House builds towards the legacy that suits it best. */
 export const legacyPull = (game: Game, house: House, deed: Deed): number => {
   if (house.pledged) return FEEDS[house.legacy ?? ""]?.[deed] ?? 0;
+  // Ruthless rivals close behind on the legacy the player pledged race for it: whoever passes them takes the pledge's bonus away.
+  const [me] = game.houses;
+  const prize = game.kind.ruthless && me?.pledged && house !== me ? legaciesOf(game).find(({ id }) => id === me.legacy) : undefined;
+  if (me && prize && legacyFull(game, me, prize) - legacyFull(game, house, prize) <= RULES.contestWithin) return 1.5 * (FEEDS[prize.id]?.[deed] ?? 0);
   const [best] = legaciesOf(game).map((legacy) => ({ id: legacy.id, hope: legacyHope(game, house, legacy) })).sort((a, b) => b.hope - a.hope);
   return best ? FEEDS[best.id]?.[deed] ?? 0 : 0;
 };
