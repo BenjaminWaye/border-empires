@@ -6,6 +6,9 @@ export const LIFE: Readonly<Record<string, { readonly where: "sea" | "wood" | "m
   songbirds: { where: "wood", now: "Songbirds settle in your forests", later: "The birds will come when you plant a forest" },
   "old-growth": { where: "wood", now: "Wildflowers carpet your old forests", later: "Wildflowers will carpet the forests you plant" },
   herds: { where: "meadow", now: "Herds graze your open land", later: "Herds will come to your open land" },
+  "warm-currents": { where: "sea", now: "Warm water reaches your nearest sea", later: "The currents wait for a sea" },
+  orchards: { where: "meadow", now: "Orchards blossom across your open land", later: "Orchards will blossom on your open land" },
+  "great-migration": { where: "meadow", now: "Great herds cross your open land", later: "The herds will come to your open land" },
   pollinators: { where: "meadow", now: "Flowers open across your open land", later: "Flowers will open on your open land" }
 };
 

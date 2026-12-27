@@ -1,3 +1,5 @@
+import { lockOf, type Lock } from "../rules/locks.js";
+import { worthOf } from "./worth.js";
 import { markFor } from "../rules/plots.js";
 import { standLoss, takeoverLoss } from "../rules/risk.js";
 import { tonight } from "../rules/foresee.js";
@@ -41,8 +43,12 @@ export type PanelDeps = {
 
 const METERS: Record<Meter, string> = { temperature: "warmth", oxygen: "oxygen", oceans: "oceans" };
 const COSTS = ["coins", "plants", "heat"] as const;
+const LOCK_COLORS: Readonly<Record<Meter, string>> = { temperature: "var(--fire)", oxygen: "var(--leaf)", oceans: "var(--ice)" };
+/** How far the planet still has to go before a project can be played: something to work towards, not a refusal. */
+const lockBar = (game: Game, { meter, at, steps }: Lock): HTMLElement =>
+  h("div", { class: "lock" }, `Opens at ${Math.round(at * 100)}% ${METERS[meter]}: ${count(steps, "more step")}`, h("div", { class: "bar", style: `--fill:${LOCK_COLORS[meter]}` }, h("i", { style: `width:${Math.min(100, (100 * share(game, meter)) / at)}%` })));
+
 const needText = (project: Project): string => [
-  ...Object.entries(project.needs ?? {}).map(([meter, value]) => `Needs ${METERS[meter as Meter]} at ${Math.round(value * 100)}%.`),
   ...Object.entries(project.before ?? {}).map(([meter, value]) => `Only until ${METERS[meter as Meter]} reaches ${Math.round(value * 100)}%.`)
 ].join(" ");
 
@@ -137,17 +143,19 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const aimed = (): string => (targets instanceof HTMLSelectElement ? `Strike ${/^(?:On watch: )?(\w+)/.exec(targets.selectedOptions[0]?.textContent ?? "")?.[1] ?? ""}` : "Play");
     const alert = project.strike ? game.houses.filter((other) => other.id > 0 && other.alertUntil > game.day).map(({ name }) => name) : [];
     const now = pointsNow(game, house, project);
+    const worth = worthOf(game, house, project);
+    const lock = lockOf(game, project);
     const suits = !blocked && ((project.per !== undefined && now >= project.per.most * 0.6) || (house.charge === "projects" && house.today.projects < 2));
-    const go = h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, blocked ?? (project.kind === "building" ? "Place it" : project.pours ? "Pick a basin" : project.kind === "module" ? "Fit it" : aimed()));
+    const go = h("button", { class: blocked ? "" : "main", disabled: blocked !== undefined, onclick: play }, lock ? "Not yet" : blocked ?? (project.kind === "building" ? "Place it" : project.pours ? "Pick a basin" : project.kind === "module" ? "Fit it" : aimed()));
     if (!blocked) targets?.addEventListener("change", () => { go.textContent = aimed(); });
     return h("div", { class: "card project" },
       h("div", { class: `art ${project.kind}` }, picture(art(id)) ?? icon(emblemOf(project)), now > 0 && h("b", { label: `${now} points` }, `+${now}`)),
-      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, project.kind === "life" && h("strong", {}, "Life. "), project.text, project.per ? h("strong", {}, ` Worth ${now} now.`) : undefined, needs ? ` ${needs}` : undefined), costChips(costOf(house, action))),
+      h("div", {}, h("h3", {}, project.name, suits && h("span", { class: "suits" }, project.per && now >= project.per.most * 0.6 ? "Suits you" : "Goal")), h("p", {}, project.kind === "life" && h("strong", {}, "Life. "), project.text, needs ? ` ${needs}` : undefined), lock && lockBar(game, lock), worth && h("p", { class: `value ${worth.tone}` }, worth.text), costChips(costOf(house, action))),
       targets,
       alert.length > 0 && h("small", {}, `${alert.join(" and ")} ${alert.length > 1 ? "were" : "was"} hit lately and can't be aimed at yet.`),
       h("div", { class: "pair" },
         go,
-        !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, "Keep it: ", icon("coins"), String(RULES.keepCoins))));
+        !held && !game.lastDay && h("button", { disabled: !keep.ok, onclick: () => order({ type: "keep", project: id }) }, ...(costOf(house, { type: "keep", project: id }).coins ? ["Keep: ", icon("coins"), String(RULES.keepCoins)] : ["Keep"]))));
   };
   const great = greatTonight(game);
   const auction = (): HTMLElement => {
@@ -164,15 +172,15 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
   };
-  return sheet("Projects", "Play now, or save for a later day.", close,
+  return sheet("Projects", `Play a card now, or keep it until the planet is ready for it. You can keep ${RULES.freeHand} for free.`, close,
     wondersFor(game, house).length > 0 && h("button", { class: "act", onclick: () => open("wonder") }, h("h3", {}, "Raise your wonder"), h("small", {}, "One each. Where it stands decides its score.")),
     (game.lastDay || great !== undefined) && auction(),
     standRow(game, order),
-    house.hand.length > 0 && h("h3", {}, "Saved"),
+    house.hand.length > 0 && h("h3", {}, `Your cards: ${house.hand.length}${house.hand.length < RULES.freeHand ? ` of ${RULES.freeHand} kept free` : `. Keeping another costs ${RULES.keepCoins} coins`}`),
     h("div", { class: "hand" }, ...house.hand.map((id) => card(id, true))),
     (house.hand.length > 0 || house.offer.length === 0) && h("h3", {}, house.offer.length > 0 ? "Offered today" : "Nothing more on offer today"),
     h("div", { class: "hand" }, ...house.offer.map((id) => card(id, false))),
-    house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Save any you want to keep first."), costChips(costOf(house, { type: "redraw" }))),
+    house.offer.length > 0 && h("button", { class: "act", disabled: !check(game, 0, { type: "redraw" }).ok, onclick: () => order({ type: "redraw" }) }, h("h3", {}, "Swap these for new projects"), h("small", {}, house.today.redraws > 0 ? "Done for today." : "Once a day. Keep any you want first."), costChips(costOf(house, { type: "redraw" }))),
     h("button", { onclick: () => open("coins") }, "Where your coins come from"));
 };
 

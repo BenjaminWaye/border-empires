@@ -1,4 +1,4 @@
-import { isWonder, RULES } from "./content.js";
+import { isWonder, lengthOf, RULES, type Project } from "./content.js";
 import { shiftIncome } from "./ground.js";
 import type { Action, Cost, Game, GameEvent, House } from "./types.js";
 
@@ -26,3 +26,7 @@ export const workOn = (game: Game, house: House, action: Action, cost: Cost, eve
     events.push({ type: "walled", house: house.id, hex: action.hex });
   }
 };
+
+/** A card that does nothing but pay coins isn't offered once it could no longer earn back its own price. */
+export const tooLate = (game: Game, { kind, coins, points, perks, production = {}, warm, green }: Project): boolean =>
+  (kind === "building" || kind === "module") && !points && !perks && !warm && !green && !production.plants && !production.heat && (production.coins ?? 0) * (RULES.earliestEnd[lengthOf(game)] + 1 - game.day) < coins;

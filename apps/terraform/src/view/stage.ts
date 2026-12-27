@@ -276,7 +276,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
       }).concat(joinsOf(hexes, grid, colors, bornAt), landmarksOf(overlay.places, bornAt));
       pieces.set(standing);
       const lives = (id: string): Set<number> => new Set(afcs.flatMap((afc) => (afc.life.includes(id) ? [afc.owner] : [])));
-      const [fish, song, elder, graze, bloom] = ["great-fish", "songbirds", "old-growth", "herds", "pollinators"].map(lives) as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];
+      const [fish, song, elder, graze, bloom] = [["great-fish", "warm-currents"], ["songbirds"], ["old-growth"], ["herds", "great-migration"], ["pollinators", "orchards"]].map((ids) => new Set(ids.flatMap((id) => [...lives(id)]))) as [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>];
       const where = (test: (hex: Hex, i: number) => boolean): number[] => hexes.flatMap((hex, i) => (test(hex, i) ? [i] : []));
       const seas = where((hex) => hex.terrain === "ocean");
       const open = (hex: Hex): boolean => hex.terrain === "land" && !hex.piece;

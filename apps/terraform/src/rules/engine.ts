@@ -7,7 +7,7 @@ import { awardMilestones, settleCharges } from "./prizes.js";
 import { hatchPlot, makeTruce, truceProblem } from "./plots.js";
 import { playable } from "./wonders.js";
 import { settleStand, standProblem } from "./stands.js";
-import { growCoins, workOn } from "./works.js";
+import { growCoins, workOn, tooLate } from "./works.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
@@ -71,7 +71,7 @@ export const costOf = (house: House, action: Action): Cost => {
     case "stand": return { coins: RULES.stand.coins };
     case "send": return { plants: RULES.sendPlants };
     case "clear": return { ...RULES.clear };
-    case "keep": return { coins: RULES.keepCoins };
+    case "keep": return { coins: house.hand.length < RULES.freeHand ? 0 : RULES.keepCoins };
     case "claim": return { coins: RULES.claimCoins + perk(house, "claimCoins") };
     case "buyout": return { ...RULES.buyout };
     case "wall": return { ...RULES.wall };
@@ -169,7 +169,7 @@ const stillUseful = (game: Game, house: House, project: Project): boolean => {
   if ((project.per || (project.points ?? 0) >= 3) && house.played.some(({ id }) => id === project.id)) return false;
   if (((project.warm && full("temperature")) || (project.green && full("oxygen"))) && !project.points && !(project.production && !game.lastDay)) return false;
   // On the last day only what still turns into points is worth offering.
-  if (game.lastDay && uselessNow(game, house, project)) return false;
+  if (tooLate(game, project) || (game.lastDay && uselessNow(game, house, project))) return false;
   // Gentle rivals never strike, so a watch would guard the player against nothing.
   if (project.guard && (house.guarded || game.lastDay || (game.kind.gentle && house.id === 0))) return false;
   if (project.kind !== "module") return true;

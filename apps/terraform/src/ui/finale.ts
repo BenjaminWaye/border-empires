@@ -1,3 +1,5 @@
+import { shareButton } from "./share.js";
+import { countTo, glide, paceOf } from "./ranking.js";
 import { stampAll } from "./book.js";
 import { RULES, TRAITS, traitOf } from "../rules/content.js";
 import { neighbourOf } from "../rules/reach.js";
@@ -13,8 +15,7 @@ import { legaciesOf, legacyFull } from "../rules/visions.js";
 import { justOpened } from "./start.js";
 import { ordinal, PARTS } from "./report.js";
 
-const TURN_MS = 1100;
-const STAGE_MS = 2300;
+const STAGE_MS = 4000;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
 const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
@@ -96,6 +97,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       renownBar(record.renown, record.earned),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
       h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, place === 1 && game.kind.gentle ? "Next: Fair rivals" : "Play again"), h("button", { onclick: look }, "Look around")),
+      me && shareButton({ house: me.house.name, place, points: me.score.total, days: game.day, daily: game.kind.daily, seed: game.seed }, picture),
       h("button", { onclick: buildOn }, "Build on freely, no points"),
       unfold("Where the points came from", scoreTable(game))].filter((node) => node instanceof Node));
     if (place === 1) box.append(confetti(70));
@@ -104,8 +106,8 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
   // Counted in turn, so the order can still change at the last one: what was built, the World fair, the legacies.
   const show = (scoreNow: (entry: (typeof rows)[number]) => number): void => {
     const sorted = [...rows].sort((a, b) => scoreNow(b) - scoreNow(a) || rows.indexOf(a) - rows.indexOf(b));
-    list.replaceChildren(...sorted.map((entry) => entry.row));
-    for (const entry of rows) { entry.fill.style.width = `${(100 * scoreNow(entry)) / most}%`; entry.total.textContent = String(scoreNow(entry)); }
+    glide(list, sorted.map((entry) => entry.row));
+    for (const entry of rows) { entry.fill.style.width = `${(100 * scoreNow(entry)) / most}%`; countTo(entry.total, scoreNow(entry)); }
   };
   // The last night is told House by House, from where each stood that morning, so a late winner is seen arriving.
   const told = new Set<number>();
@@ -115,7 +117,9 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
   show(standing);
   const timers: ReturnType<typeof setTimeout>[] = [];
   const later = (ms: number, run: () => void): void => { timers.push(setTimeout(run, ms)); };
-  [...rows].sort((a, b) => a.base - b.base).forEach((entry, i) => later(1500 + i * TURN_MS, () => {
+  const turns = [...rows].sort((a, b) => a.base - b.base);
+  const pace = paceOf(turns.map(({ house }) => house.id));
+  turns.forEach((entry, i) => later(pace.starts[i] ?? 0, () => {
     const before = standing(entry);
     told.add(entry.house.id);
     title.textContent = `${entry.house.id === 0 ? "You" : entry.house.name}: ${entry.base < before ? "−" : "+"}${Math.abs(entry.base - before)} on the last night`;
@@ -124,7 +128,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     show(standing);
     onReveal(false, false);
   }));
-  const counted = 1500 + rows.length * TURN_MS + 700;
+  const counted = pace.end + 700;
   later(counted - 50, () => { for (const { row } of rows) row.classList.remove("telling"); });
   const stages = [
     ...(game.fair.winner === undefined ? [] : [() => {

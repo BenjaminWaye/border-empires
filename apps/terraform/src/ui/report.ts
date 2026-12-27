@@ -1,3 +1,4 @@
+import { justOpened } from "../rules/locks.js";
 import { atRisk } from "../rules/risk.js";
 import { foreseen, tonight } from "../rules/foresee.js";
 import { nightsLeft } from "../rules/ground.js";
@@ -46,7 +47,7 @@ const MOST_SHOWN = 3;
 /** Every loss is on the card itself, up to a point: a total that drops without a reason feels like a cheat. */
 /** What a morning opens with: the points gained, what was lost, and at most one piece of good news. The rest is a tap away. */
 export const briefly = (lines: readonly Line[], busy: boolean): { readonly shown: readonly Line[]; readonly rest: readonly Line[] } => {
-  const must = lines.filter((line) => weight(line) <= 1 && (line.tone === "bad" || /^(You (gained|lost)|Relief ships|Your coins at work)/.test(line.text))).slice(0, MOST_SHOWN + 1);
+  const must = lines.filter((line) => weight(line) <= 1 && (line.tone === "bad" || /^(You (gained|lost|can now play)|Relief ships|Your coins at work)/.test(line.text))).slice(0, MOST_SHOWN + 1);
   const extra = busy || must.length > 2 ? [] : lines.filter((line) => !must.includes(line)).slice(0, 1);
   const shown = [...must, ...extra];
   return { shown, rest: lines.filter((line) => !shown.includes(line)) };
@@ -59,6 +60,8 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   const lines: Line[] = [];
   /** Ties a rival's words to the line just written, so nobody is quoted about something the card doesn't show. */
   const quoteLast = (house: number, kind: Taunt): void => { const line = lines.pop(); if (line) lines.push({ ...line, quote: { house, kind } }); };
+  const own = game.houses[0];
+  if (own) for (const { project, meter, at } of justOpened(game, own)) lines.push({ text: `You can now play ${project.name}: ${meter === "temperature" ? "warmth" : meter} has reached ${Math.round(at * 100)}%.`, tone: "good" });
   const mine = gainOf(game, 0);
   const me = game.houses[0];
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });

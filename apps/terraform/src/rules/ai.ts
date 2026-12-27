@@ -1,3 +1,4 @@
+import { lockOf } from "./locks.js";
 import { projectOf, RULES, type Project, lengthOf } from "./content.js";
 import { placeGain } from "./places.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, roomAt, share, stepsPerNight, strikeTarget } from "./engine.js";
@@ -10,7 +11,7 @@ import { playable } from "./wonders.js";
 import { promised } from "./intents.js";
 import { greatTonight, hasBounty, onWatch, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
-import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
+import type { Action, Game, GameEvent, Hex, House, Meter, Resource } from "./types.js";
 
 // The AI plays through the same `check` and `act` as a player, with no bonuses. It values every
 // legal order in coins, takes the best one, and repeats until nothing is worth doing.
@@ -97,7 +98,7 @@ const forestValue = (mind: Mind, hex: number): number => {
     if (piece?.kind === "city") cities += game.hexes[n]?.owner === house.id ? 1 : -0.35;
   }
   const lasts = at && at.basin >= 0 ? 0.35 : 1;
-  const oxygen = share(game, "oxygen") < 1 ? ratingValue(mind) : 0;
+  const oxygen = share(game, "oxygen") < 1 ? ratingValue(mind) + unlockPull(mind, "oxygen") : 0;
   return mind.taste.green * (point * (1 + cities) * lasts + oxygen) + groundValue(mind, hex) + coastBonus(game, house, hex);
 };
 
@@ -146,6 +147,13 @@ const projectValue = (mind: Mind, project: Project): number => {
   if (perks) value += left * (-(perks.forestPlants ?? 0) * 0.9 - (perks.pourCoins ?? 0) * 0.45 - (perks.warmHeat ?? 0) * 0.8 - (perks.cityCoins ?? 0) * 0.35 - (perks.projectCoins ?? 0) * 0.9 + -(perks.buildCoins ?? 0) * 0.8 + (perks.coastCoins ?? 0) * 0.9 + (perks.reach ?? 0) * 1.6 + (perks.forestPays ?? 0) * 0.9 + (perks.lifePays ?? 0) * 0.3 + (perks.pourPlants ?? 0) * 0.8 + (perks.cityPlants ?? 0) * 0.45);
   return value * mind.taste.projects;
 };
+
+/** How much a step on this meter is worth for the saved projects it brings closer. */
+const unlockPull = (mind: Mind, meter: Meter): number => mind.house.hand.reduce((sum, id) => {
+  const project = projectOf(id);
+  const lock = lockOf(mind.game, project);
+  return lock?.meter === meter && lock.steps <= mind.daysLeft * 2 ? sum + Math.max(0, projectValue(mind, project) - project.coins) / (lock.steps + 1) / 2 : sum;
+}, 0);
 
 const milestonePull = (mind: Mind, id: string): number => {
   const milestone = milestonesOf(mind.game).find((entry) => entry.id === id);
@@ -212,10 +220,10 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     if (at?.piece && at.owner !== house.id && check(game, house.id, { type: "buyout", hex }).ok) offer({ type: "buyout", hex }, (at.piece.kind === "forest" ? mind.point * pointsIf(game, house.id, hex, "forest") : groundValue(mind, hex)) + gain(hex, { owner: house.id }) + (at.owner === mind.leader ? mind.point * mind.grudge : 0));
   }
   for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef") + milestonePull(mind, "reefkeeper") + legacy("reef"));
-  const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
+  const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper") + (share(game, "temperature") < 1 ? unlockPull(mind, "temperature") : 0);
   offer({ type: "warm", pay: "heat" }, warm);
   offer({ type: "warm", pay: "coins" }, warm);
-  game.basins.forEach((_, basin) => { if (basinRoom(game, basin) > 0) offer({ type: "pour", basin }, pourValue(mind, basin)); });
+  game.basins.forEach((_, basin) => { if (basinRoom(game, basin) > 0) offer({ type: "pour", basin }, pourValue(mind, basin) + unlockPull(mind, "oceans")); });
   for (const id of playable(game, house)) {
     const project = projectOf(id);
     if (project.strike && game.kind.gentle) continue;
@@ -249,7 +257,7 @@ const keepProjects = (game: Game, house: House): void => {
     return projectValue(mind, project) * (1 - Math.min(0.8, waits * 1.3)) - project.coins;
   };
   for (const id of [...house.offer].sort((a, b) => worth(b) - worth(a)).slice(0, 2)) {
-    if (house.hand.length < 5 && worth(id) > RULES.keepCoins + 2 && house.resources.coins >= RULES.keepCoins + 10) act(game, house.id, { type: "keep", project: id });
+    if (house.hand.length < RULES.freeHand && worth(id) > 2) act(game, house.id, { type: "keep", project: id });
   }
 };
 

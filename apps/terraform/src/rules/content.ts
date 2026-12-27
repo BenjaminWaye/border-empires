@@ -13,6 +13,8 @@ export const RULES = {
   /** A quick contest starts part of the way: on a planet that is already stirring, with more coins to land with. */
   quick: { coins: 40, thawed: 0.6 },
   offerSize: 4,
+  /** Projects a House may hold for nothing. Each one saved beyond that costs coins. */
+  freeHand: 5,
   keepCoins: 3,
   /** Swaps today's offered projects for new ones, once a day. */
   redrawCoins: 4,
@@ -31,6 +33,8 @@ export const RULES = {
   cityPoints: 1,
   reach: 2,
   /** Nights an empty claim lasts before it is open ground again. */
+  /** Coins a point: at or under the first a project is called good value, over the second poor. */
+  worth: { good: 6, poor: 12 },
   claimNights: 4,
   /** An open hex with this many of one House's pieces around it is for that House alone. */
   enclosedBy: 4,
@@ -248,8 +252,8 @@ export const PROJECTS: readonly Project[] = [
 
   { id: "geothermal-plant", name: "Geothermal plant", kind: "building", look: "reactor", coins: 11, production: { heat: 3 }, text: "3 heat a day." },
   { id: "deep-bore", name: "Deep bore", kind: "building", look: "reactor", coins: 19, production: { heat: 5 }, text: "5 heat a day." },
-  { id: "sun-field", name: "Sun field", kind: "building", look: "solar", coins: 10, production: { coins: 2 }, text: "2 coins a day." },
-  { id: "ore-works", name: "Ore works", kind: "building", look: "mine", coins: 17, production: { coins: 4 }, text: "4 coins a day." },
+  { id: "sun-field", name: "Sun field", kind: "building", look: "solar", coins: 10, production: { coins: 3 }, text: "3 coins a day." },
+  { id: "ore-works", name: "Ore works", kind: "building", look: "mine", coins: 17, production: { coins: 5 }, text: "5 coins a day." },
   { id: "glasshouse", name: "Glasshouse", kind: "building", look: "greenhouse", coins: 11, production: { plants: 2 }, text: "2 plants a day." },
   { id: "trade-hall", name: "Trade hall", kind: "building", look: "market", coins: 14, production: { coins: 2 }, points: 1, text: "2 coins a day. Worth 1 point." },
   { id: "field-lab", name: "Field laboratory", kind: "building", look: "lab", coins: 15, production: { coins: 1 }, points: 2, text: "1 coin a day. Worth 2 points." },
@@ -265,6 +269,14 @@ export const PROJECTS: readonly Project[] = [
   { id: "herds", name: "Grazing herds", kind: "life", coins: 18, needs: { oxygen: 0.5 }, production: { coins: 2 }, points: 2, text: "2 coins a day. Worth 2 points." },
   { id: "great-fish", name: "Great fish", kind: "life", coins: 20, needs: { oceans: 0.6 }, points: 3, text: "Worth 3 points." },
   { id: "songbirds", name: "Songbirds", kind: "life", coins: 24, needs: { oxygen: 0.65 }, points: 4, text: "Worth 4 points." },
+
+  // Worth waiting for: poor company on the first day, and the best cards there are once the planet has caught up.
+  { id: "first-rain", name: "First rain", kind: "event", coins: 12, needs: { oceans: 0.55 }, gain: { plants: 8 }, points: 3, text: "Gain 8 plants. Worth 3 points." },
+  { id: "warm-currents", name: "Warm currents", kind: "life", coins: 15, needs: { temperature: 0.65 }, production: { plants: 2 }, points: 4, text: "2 plants a day. Worth 4 points." },
+  { id: "orchards", name: "Orchards", kind: "life", coins: 14, needs: { temperature: 0.5 }, production: { coins: 4 }, points: 2, text: "4 coins a day. Worth 2 points." },
+  { id: "river-trade", name: "River trade", kind: "building", look: "market", coins: 18, needs: { oceans: 0.7 }, production: { coins: 5 }, points: 4, text: "5 coins a day. Worth 4 points." },
+  { id: "open-air", name: "Open-air day", kind: "event", coins: 18, needs: { oxygen: 0.7 }, points: 5, text: "Everyone takes their helmets off. Worth 5 points." },
+  { id: "great-migration", name: "Great migration", kind: "life", coins: 24, needs: { oxygen: 0.8 }, points: 7, text: "Worth 7 points." },
 
   { id: "sky-elevator", name: "Sky elevator", kind: "building", look: "tower", coins: 44, production: { coins: 3 }, points: 5, text: "3 coins a day. Worth 5 points." },
   { id: "magnetic-shield", name: "Magnetic shield", kind: "event", coins: 42, warm: 1, green: 1, points: 3, text: "Raise warmth and oxygen 1 step. Worth 3 points." },
@@ -284,7 +296,7 @@ export const PROJECTS: readonly Project[] = [
   { id: "seed-foundry", name: "Seed foundry", kind: "module", model: "terrain-engineering", coins: 12, perks: { forestPlants: -2, forestCoins: -4 }, text: "Forests cost 2 fewer plants, or 4 fewer coins." },
   { id: "pump-array", name: "Pump array", kind: "module", model: "navigation", coins: 11, perks: { pourCoins: -4 }, text: "Pouring water costs 4 fewer coins." },
   { id: "heat-exchanger", name: "Heat exchanger", kind: "module", model: "masonry", coins: 11, perks: { warmHeat: -2, warmCoins: -3 }, text: "Warming costs 2 less heat, or 3 fewer coins." },
-  { id: "drone-bay", name: "Drone bay", kind: "module", model: "aeronautics", coins: 14, production: { coins: 3 }, text: "3 coins a day." },
+  { id: "drone-bay", name: "Drone bay", kind: "module", model: "aeronautics", coins: 14, production: { coins: 4 }, text: "4 coins a day." },
   { id: "habitat-press", name: "Habitat press", kind: "module", model: "trade", coins: 12, perks: { cityCoins: -6 }, text: "Cities cost 6 fewer coins." },
   { id: "survey-mast", name: "Survey mast", kind: "module", model: "radar", coins: 8, perks: { reach: 1 }, text: "Your lander reaches 1 hex further." },
   { id: "patent-core", name: "Patent core", kind: "module", model: "crystal-lattices", coins: 10, perks: { projectCoins: -2 }, text: "Projects cost 2 fewer coins." },

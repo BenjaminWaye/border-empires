@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { endText, soonestEnd } from "../ui/endClock.js";
-import { RULES } from "./content.js";
+import { projectOf, RULES } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
 import { scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
@@ -39,11 +39,12 @@ describe("a second storey", () => {
     const hex = game.hexes.findIndex((at) => at.terrain === "land" && at.owner < 0);
     const before = me.production.coins;
     Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "building", project: "ore-works" }, claimedOn: 0 });
-    me.production.coins += 4;
+    const pays = projectOf("ore-works").production?.coins ?? 0;
+    me.production.coins += pays;
     me.resources.coins = 100;
     const points = scoreOf(game, me).total;
     act(game, 0, { type: "grow", hex });
-    expect(me.production.coins).toBe(before + 8);
+    expect(me.production.coins).toBe(before + 2 * pays);
     expect(scoreOf(game, me).total).toBe(points + RULES.growBuilding.points);
     expect(check(game, 1, { type: "raid", hex }).ok).toBe(false);
     act(game, 0, { type: "clear", hex });

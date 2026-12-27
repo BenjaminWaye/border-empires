@@ -7,7 +7,8 @@ has no server.
 A full contest takes about eleven days and a short one about eight, followed by one last day where only
 points count. Coins are the only limit on what a House can do in a day,
 and at most 60 can be kept overnight, so nobody saves up for one endless turn. Forests and reefs can be paid for in plants,
-and warmth in heat. A House can: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
+and warmth in heat. A House can hold five project cards for nothing, and pays to keep more. The best ones
+open only once the planet is warm, green or wet enough, and each card says what it would come to by the last day. A House can: claim a hex, plant a forest, found a city, warm the planet, pour water into a basin, or
 play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival, raid a rival's wild forest or arcology, or clear one of
 its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
@@ -36,7 +37,7 @@ bounty. A strike takes coins, burns a forest, darkens an
 arcology or brings down a second storey, and with it any place it was part of. Rivals only ever strike at the player in a plot announced that morning, with its cost. The player can pay the plotter to stay home, or pay more to send it after the best placed rival. A night watch stops it,
 but guards either the player's land or their lander, and against a leader ruthless rivals plot in pairs. Other mornings a rival is
 after ground near the player, who can outbid them for it. On the last day, a House well behind can gamble on a last stand against the leader. Each planet draws its own milestones, breakthroughs and legacies. Every finished
-contest, won or lost, opens another House.
+contest, won or lost, opens another House. The end screen can share the result and a picture of the planet.
 
 ```bash
 pnpm --filter @border-empires/terraform dev      # http://localhost:5180, add ?seed=7 for a fixed planet
@@ -50,6 +51,9 @@ pnpm --filter @border-empires/terraform balance  # plays 60 AI contests and prin
 - `src/view/`: the three.js planet. The AFC, its landing, the courier drones and the trees are the
   Border Empires client's own modules, imported through the `@client` alias.
 - `src/ui/`: panels, reports and styles.
+
+`pnpm --filter @border-empires/terraform build` writes a page to `dist/` that needs no server and loads nothing from
+elsewhere: zip what is inside it to put the game on a static host or a site such as itch.io.
 
 After changing numbers in `content.ts`, run `balance`: contests should end habitable in 8 to 14 days,
 with no House winning far more than one in eight.

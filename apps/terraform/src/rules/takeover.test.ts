@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RULES } from "./content.js";
+import { projectOf, RULES } from "./content.js";
 import { act, check, endDay } from "./engine.js";
 import { neighbours } from "./hex.js";
 import { contenders, reachChanged, reachOf } from "./reach.js";
@@ -134,8 +134,8 @@ describe("taking over what a rival has built", () => {
     const events = endDay(game);
     expect(events).toContainEqual(expect.objectContaining({ type: "bought", house: 0, from: 3, hex }));
     expect(game.hexes[hex]).toMatchObject({ owner: 0, piece: { kind: "building", project: "ore-works" } });
-    expect(game.houses[0]?.production.coins).toBe((mine ?? 0) + 4);
-    expect(game.houses[3]?.production.coins).toBe((theirs ?? 0) - 4);
+    expect(game.houses[0]?.production.coins).toBe((mine ?? 0) + (projectOf("ore-works").production?.coins ?? 0));
+    expect(game.houses[3]?.production.coins).toBe((theirs ?? 0) - (projectOf("ore-works").production?.coins ?? 0));
   });
   it("fails, with the coins back, when the forest grows wild first", () => {
     const { game, hex } = setup({ kind: "forest" });

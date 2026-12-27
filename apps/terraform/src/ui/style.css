@@ -192,3 +192,4 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .act.vision>span:nth-child(2){flex:1 1 0;min-width:0}.act.vision>.cost{margin-left:auto}
 .aims>*{flex:0 0 auto;max-width:100%}.kind{color:var(--coin)}
 .sheet[aria-label="Ideas for today"]{max-height:min(46vh,440px)}.number{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-right:8px;border-radius:12px;background:var(--coin);color:#2b1611;font-size:15px}.where{display:block;color:var(--ink)}
+.project .value{font-weight:600;color:var(--ink)}.project .value.good{color:var(--leaf)}.project .value.poor{color:#ffb3a0}.lock .bar{height:8px;margin-top:4px}.lock{font-size:13px}
