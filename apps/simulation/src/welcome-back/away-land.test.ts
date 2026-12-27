@@ -47,5 +47,9 @@ describe("whole-absence report", () => {
     expect(players.get("p1")?.awayLand?.takenBy).toEqual({});
     for (let i = 0; i < AWAY_LAND_MAX_TAKERS + 3; i += 1) noteAwayTileFlip(players, { fromOwner: "p1", toOwner: `h${i}` });
     expect(Object.keys(players.get("p1")?.awayLand?.takenBy ?? {})).toHaveLength(AWAY_LAND_MAX_TAKERS);
+    // A late conqueror is counted even when the list was already full of one-tile takers.
+    for (let i = 0; i < 20; i += 1) noteAwayTileFlip(players, { fromOwner: "p1", toOwner: "conqueror" });
+    expect(players.get("p1")?.awayLand?.takenBy.conqueror).toBe(20);
+    expect(Object.keys(players.get("p1")?.awayLand?.takenBy ?? {})).toHaveLength(AWAY_LAND_MAX_TAKERS);
   });
 });

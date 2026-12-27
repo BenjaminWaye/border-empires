@@ -28,8 +28,10 @@ export const noteAwayTileFlip = (players: ReadonlyMap<string, AwayLandOwner>, fl
   const takenBy = players.get(flip.fromOwner)?.awayLand?.takenBy;
   if (!takenBy) return;
   if (takenBy[flip.toOwner] === undefined && Object.keys(takenBy).length >= AWAY_LAND_MAX_TAKERS) {
-    takersDropped += 1;
-    return;
+    // Room for the newcomer, who may be the one taking the most: the smallest taker so far goes.
+    const smallest = Object.keys(takenBy).reduce((low, id) => ((takenBy[id] ?? 0) < (takenBy[low] ?? 0) ? id : low));
+    takersDropped += takenBy[smallest] ?? 0;
+    delete takenBy[smallest];
   }
   takenBy[flip.toOwner] = (takenBy[flip.toOwner] ?? 0) + 1;
 };
