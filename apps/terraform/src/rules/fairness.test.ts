@@ -9,7 +9,7 @@ import { newGame } from "./worldgen.js";
 const places = (ruthless: boolean, contests: number): number[] => Array.from({ length: contests }, (_, seed) => {
   const game = newGame(seed, TRAITS[seed % TRAITS.length]?.id, { short: true, ruthless });
   const [me] = game.houses;
-  if (me) me.ai = true;
+  if (me) Object.assign(me, { ai: true });
   landRivals(game);
   while (game.phase === "day") { playRivals(game); endDay(game); }
   return placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
