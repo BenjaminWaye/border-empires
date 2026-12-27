@@ -66,6 +66,6 @@ export const insigniaSvg = (color: string, crest: CrestCosmeticId | undefined): 
   }
   const keyline = tier === "found"
     ? `<path d="${INSIGNIA_KEYLINE}" fill="none" stroke="${AETHER_CYAN}" stroke-opacity="0.85" stroke-width="1.4" stroke-dasharray="6 3"/>`
-    : `<path d="${INSIGNIA_KEYLINE}" fill="none" stroke="${ink}" stroke-opacity="0.28" stroke-width="1"/>`;
+    : `<path class="house-insignia-keyline" d="${INSIGNIA_KEYLINE}" fill="none" stroke="${ink}" stroke-opacity="0.28" stroke-width="1"/>`;
   return `${open}<path d="${INSIGNIA_FRAME}" fill="${field}"/>${keyline}${device}${EDGE}</svg>`;
 };
