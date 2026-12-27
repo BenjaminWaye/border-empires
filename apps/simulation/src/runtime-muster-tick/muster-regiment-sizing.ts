@@ -103,10 +103,16 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
   };
 };
 
-/** Why a regiment-sized flag waits on `target`: the regiments it needs, with only the rough size of a defence. */
+/**
+ * Why a regiment-sized flag waits on `target`: the regiments it needs, with only the rough size of a defence. An AI
+ * flag waits for regiments only where regiments defend; that wait is what its planner sends them for
+ * (ai-regiment-defence-view.ts).
+ */
 export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, target: DomainTileState): RegimentWait | undefined => {
-  if (!regimentSizingActive(input, playerId)) return undefined;
-  const ratio = flagEffortRatio(input, musterTile, playerId);
+  const ai = aiBattleSizingActive(input, playerId);
+  if (!ai && !regimentSizingActive(input, playerId)) return undefined;
+  const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
   const need = regimentTileNeed(input, target, playerId, ratio);
+  if (ai && (need.defenders ?? 0) <= 1) return undefined;
   return regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
 };

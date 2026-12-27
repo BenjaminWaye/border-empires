@@ -132,8 +132,9 @@ every refill on economy and lost garrisons to a stronger human neighbour:
   war reserve. View: `ai-regiment-defence-view.ts`; counter
   `sim_ai_regiment_train_total{outcome}`. Worn regiments refill at home but keep
   the build floor (`regiment-refill.ts`). `ai-regiment-send-planner.ts` runs
-  just before it: a flag short of manpower for its target gets one full
-  regiment at a time (SEND_REGIMENT), and a home always keeps one; counter
+  just before it: a flag short of what a battle against regiments takes
+  (`regimentWait` on its muster) gets one full regiment at a time
+  (SEND_REGIMENT), any home may train for it, and a home always keeps one; counter
   `sim_ai_regiment_send_total{outcome}`.
 - **Attacks on land regiments guard** (2026-12-27): AI flags
   (`muster-regiment-sizing.ts`, `aiBattleCost`) and planner attacks

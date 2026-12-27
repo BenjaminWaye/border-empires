@@ -36,6 +36,13 @@ describe("chooseAiRegimentTrain", () => {
     expect(chooseAiRegimentTrain(input())).toEqual({ outcome: "trained", target: { x: 10, y: 10 } });
   });
 
+  // Playtest 2026-12-27: the AI rival's AFC lay 6 tiles behind its border, so it never raised an army to attack with.
+  it("trains behind the border for a flag waiting for regiments, at the home nearest it", () => {
+    const behind = { ownerAt: () => undefined };
+    expect(chooseAiRegimentTrain(input(behind)).outcome).toBe("no_border_home");
+    expect(chooseAiRegimentTrain(input({ ...behind, defence: defence({ flagsWaiting: [{ x: 38, y: 40 }] }) }))).toEqual({ outcome: "trained", target: { x: 40, y: 40 } });
+  });
+
   it("does nothing while regiments are off (no regiment view)", () => {
     expect(chooseAiRegimentTrain(input({ defence: undefined }))).toEqual({ outcome: "disabled" });
   });

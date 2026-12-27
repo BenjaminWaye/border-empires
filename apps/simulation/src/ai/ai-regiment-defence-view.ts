@@ -28,14 +28,14 @@ export type PlannerRegimentDefence = {
   total: number;
   /** Regiments still training: the AI orders one at a time. */
   training: number;
-  /** Its flags short of manpower for their target, with no regiment on the way (ai-regiment-send-planner.ts). */
+  /** Its flags short of what a battle against regiments takes, with no regiment on the way (ai-regiment-send-planner.ts). */
   flagsWaiting: Array<{ x: number; y: number }>;
 };
 
 /** Same cap as the town-economy view (ai-planner.md): bounds the worker's border scan. */
 export const AI_REGIMENT_HOME_VIEW_MAX = 64;
 
-type HomeViewTile = RegimentHomeTile & { muster?: { ownerId: string; regiments?: readonly FlagRegiment[] | undefined; insufficientManpower?: boolean | undefined } | null | undefined };
+type HomeViewTile = RegimentHomeTile & { muster?: { ownerId: string; regiments?: readonly FlagRegiment[] | undefined; insufficientManpower?: boolean | undefined; regimentWait?: unknown } | null | undefined };
 
 export const regimentDefenceForPlannerView = (input: {
   playerId: string;
@@ -52,7 +52,7 @@ export const regimentDefenceForPlannerView = (input: {
     if (muster?.ownerId !== input.playerId) continue;
     if (muster.regiments) onFlags.push(...muster.regiments);
     const [x, y] = key.split(",").map(Number);
-    if (muster.insufficientManpower !== true || x === undefined || y === undefined) continue;
+    if (muster.insufficientManpower !== true || !muster.regimentWait || x === undefined || y === undefined) continue;
     if (!(input.regiments ?? []).some((regiment) => regiment.status === "MARCHING" && regiment.targetX === x && regiment.targetY === y)) flagsWaiting.push({ x, y });
   }
   const homes: PlannerRegimentHome[] = [];

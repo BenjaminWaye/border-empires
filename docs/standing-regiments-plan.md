@@ -130,9 +130,10 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   nearest a hostile border, one at a time, from manpower above its build floor
   and unmet war reserve (`ai-regiment-train-planner.ts`; counter
   `sim_ai_regiment_train_total`). Owner 2026-12-27: it also sends regiments to
-  its flags. A flag short of manpower for its target gets one at a time from
-  the nearest home, which always keeps one back; only regiments at full
-  strength go (`ai-regiment-send-planner.ts`; counter
+  its flags. A flag short of what a battle against regiments takes gets one
+  at a time from the nearest home, which always keeps one back; only regiments at full
+  strength go, and a home behind the border trains for such a flag too
+  (`ai-regiment-send-planner.ts`; counter
   `sim_ai_regiment_send_total`). Losses are shared between the regiments and
   the flag's pool manpower (`flagRegimentsAfterSpend`).
 - **AI attacks on guarded land** (2026-12-27 playtest: an AI House threw 60
@@ -146,11 +147,8 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
 - **What defends a tile** (2026-12-27): the card of your own garrisoned land
   says "Defended by: Militia + 2 regiments", or that none waits within 3
-  tiles; so does the report of a battle the militia lost alone. A flag of
-  regiments on frontier land warns that one attack destroys them, on the tile
-  and as a red map alert (`client-regiments-guard.ts`). A fort's tiers say how
-  many regiments they hold. (The "one attack destroys them" warning is gone
-  since flags defend themselves.)
+  tiles; so does the report of a battle the militia lost alone. A fort's tiers say how
+  many regiments they hold.
 - **Not covered yet:**
   - AI flags still fill from the pool as well as from regiments.
   - Barbarians fight as today.
@@ -170,8 +168,7 @@ Plain season-20ai is no good for this: player-1 starts on one Settlement with
 no AFC.
 
 Left out of the MVP: home defence (§5.2), the FOOD cost and command capacity
-as a resource (§4), a march limited to reach, the Godot client, and AI
-regiments on flags.
+as a resource (§4), a march limited to reach, and the Godot client.
 
 Code: `packages/shared/src/regiments/regiments.ts` (rules, payload),
 `apps/simulation/src/regiments/regiments-runtime.ts` (commands and ticker,

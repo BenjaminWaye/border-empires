@@ -4,7 +4,8 @@
 // An AI flag that is saving up for its target gets a regiment from the nearest home that can spare one. Rules:
 //  - a home always keeps at least one regiment back, so its land stays defended;
 //  - only regiments at full strength go; worn ones refill at home first;
-//  - only to a flag short of manpower for its target, one regiment on the way to it at a time, so a flag never
+//  - only to a flag short of what a battle against regiments takes (it pays for militia-only land from the pool, and
+//    the playtest of 2026-12-27 saw a regiment wasted on one of those), one regiment on the way to it at a time, so a flag never
 //    pulls more than its fight takes.
 // Runs in the planner worker's preplan step (ai-preplan-command.ts) and emits a normal
 // SEND_REGIMENT {regimentId, x, y}; the sim validates it as it does a human's.

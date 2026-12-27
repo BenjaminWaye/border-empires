@@ -162,6 +162,12 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(100, { town: true, isAi: true, rivalRegiments: 1 });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([]);
+    // It says it waits for regiments, which its planner then sends; for militia-only land it just fills up.
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE } });
+    const militia = world(20, { town: true, isAi: true });
+    militia.tickMuster(1_000);
+    expect(musterAt(militia)).toMatchObject({ insufficientManpower: true });
+    expect(musterAt(militia).regimentWait).toBeUndefined();
   });
 
   // Owner 2026-12-27: regiments on a flag defend its tile, frontier land included, so taking it costs a battle.
