@@ -113,6 +113,10 @@ export const RULES = {
   alertDays: 2,
   /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
   alertCoins: 10,
+  /** From this day a lander can send a city beyond its reach, for more coins, so nobody is ever walled in for good. */
+  colony: { from: 3, coins: 16 },
+  /** A strike at a House this far ahead of you costs less. */
+  chase: { behind: 20, coins: 6 },
   /** How many nights a watch stays up if nobody strikes. */
   watchNights: 2,
   /** A night watch: the next scheme or strike against the House fails. Costs more each time. */

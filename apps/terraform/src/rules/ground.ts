@@ -9,6 +9,13 @@ export const coastBonus = (game: Game, house: House, hex: number): number => oce
 
 export const percent = (value: number): string => `${Math.round(value * 100)}%`;
 const outOfReach = (game: Game, house: House, hex: number): string => (onRivalHome(game, house.id, hex) ? "Too close to a rival's city or lander" : "Out of reach: found a city closer");
+/** A city on free ground beyond the House's reach. It must still keep clear of every rival's city and lander. */
+const isFar = (game: Game, house: House, hex: number): boolean => game.hexes[hex]?.owner !== house.id && !reachOf(game, house.id).has(hex);
+export const colonyCost = (game: Game, house: House, hex: number): number => (isFar(game, house, hex) ? RULES.colony.coins : 0);
+const colonyProblem = (game: Game, hex: number): string | undefined => {
+  if (game.day < RULES.colony.from) return `Out of reach. From day ${RULES.colony.from} your lander can send a colony here`;
+  return neighbours(game.grid, hex).some((n) => { const kind = game.hexes[n]?.piece?.kind; return kind === "city" || kind === "afc"; }) ? "Too close to a rival's city or lander" : undefined;
+};
 
 /** Reefs grow on open sea in reach, one to a hex. */
 export const reefProblem = (game: Game, house: House, hex: number): string | undefined => {
@@ -56,7 +63,8 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
   if (game.kind.gentle && house.id > 0 && first >= 0 && game.day < RULES.elbowRoom.until && distance(game.grid, first, hex) <= RULES.elbowRoom.hexes) return "Too close to a new settlement";
   if (at.piece) return "Something already stands here";
   if (placement === "claim" && at.owner === house.id && (nightsLeft(game, hex) === 0 || nightsLeft(game, hex) === RULES.claimNights)) return "You already hold this hex";
-  if (at.owner !== house.id && !reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
+  const far = !isFar(game, house, hex) ? undefined : placement === "city" ? colonyProblem(game, hex) : outOfReach(game, house, hex);
+  if (far) return far;
   if (game.pending.sealed.some((order) => order.house === house.id && order.hex === hex)) return "You already have an order here";
   if (placement === "city") {
     if (at.basin >= 0) return "Cities can't stand in a basin";

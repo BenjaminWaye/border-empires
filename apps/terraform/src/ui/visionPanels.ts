@@ -22,20 +22,22 @@ const DEEDS: Readonly<Record<string, (game: Game) => { readonly text: string; re
   "great-works": (game) => { const steps = (game.houses[0]?.rating ?? RULES.startRating) - RULES.startRating; return { text: `You have ordered ${count(steps, "step")} so far.`, more: 4 }; },
   "open-archive": (game) => ({ text: `You have played ${count(game.houses[0]?.played.length ?? 0, "project")} so far.`, more: 4 })
 };
+/** Ground in reach and ground already held: a colony could go anywhere, so it is not counted. */
+const nearby = (game: Game): readonly number[] => [...new Set([...reachOf(game, 0), ...[...game.hexes.keys()].filter((hex) => game.hexes[hex]?.owner === 0)])];
 const placesFor = (game: Game, id: string): number => {
   const me = game.houses[0];
   const build = BUILDS[id];
   if (!me) return 0;
   if (!build) return game.hexes.filter((hex) => hex.owner === 0 && hex.piece?.kind === "forest" && !hex.piece.grown).length;
   const trial = { ...me, breakthroughs: [id] };
-  return [...new Set([...reachOf(game, 0), ...game.hexes.keys()])].filter((hex) => roomAt(game, 0, hex, build.kind) && breakthroughGain(game, trial, hex, build.kind === "reef" ? { reef: 0 } : { owner: 0, piece: { kind: build.kind } }) > 0).length;
+  return nearby(game).filter((hex) => roomAt(game, 0, hex, build.kind) && breakthroughGain(game, trial, hex, build.kind === "reef" ? { reef: 0 } : { owner: 0, piece: { kind: build.kind } }) > 0).length;
 };
 /** Places that would suit it once the basins beside them fill. */
 const placesLater = (game: Game, id: string): number => {
   const kind = BUILDS[id]?.kind;
   if (id === "coral-gardens") return [...reachOf(game, 0)].filter((hex) => game.hexes[hex]?.terrain === "land" && (game.hexes[hex]?.basin ?? -1) >= 0).length;
   if (kind === undefined || (id !== "living-shores" && id !== "harbour-cities")) return 0;
-  return [...new Set([...reachOf(game, 0), ...game.hexes.keys()])].filter((hex) => roomAt(game, 0, hex, kind) && !byTheSea(game, hex) && neighbours(game.grid, hex).some((n) => (game.hexes[n]?.basin ?? -1) >= 0 && game.hexes[n]?.terrain === "land")).length;
+  return nearby(game).filter((hex) => roomAt(game, 0, hex, kind) && !byTheSea(game, hex) && neighbours(game.grid, hex).some((n) => (game.hexes[n]?.basin ?? -1) >= 0 && game.hexes[n]?.terrain === "land")).length;
 };
 /** What it could come to with a few more of the right things built, so a slow choice is not hidden behind a quick one. */
 const couldReach = (game: Game, id: string): number => {

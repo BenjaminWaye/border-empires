@@ -223,7 +223,7 @@ describe("a leader who can always be fought", () => {
     // Playtest: the leader was off limits on both of the last two days, so the contest could not be fought for.
     const game = start();
     const me = ready(game);
-    for (const house of game.houses) { house.alertUntil = 99; Object.assign(game.dawn[house.id] ?? {}, { total: house.id === 3 ? 60 : 40 }); }
+    for (const house of game.houses) { house.alertUntil = 99; Object.assign(game.dawn[house.id] ?? {}, { total: house.id === 3 ? 50 : 40 }); }
     expect(check(game, 0, { type: "sabotage", target: 4 })).toEqual({ ok: false, reason: ON_ALERT });
     expect(check(game, 0, { type: "sabotage", target: 3 })).toMatchObject({ ok: true, cost: { coins: RULES.sabotage.coins + RULES.alertCoins } });
     act(game, 0, { type: "sabotage", target: 3 });

@@ -9,7 +9,7 @@ import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, scoreOf, standings } from "../rules/score.js";
-import { onWatch, strikeLoss } from "../rules/rivalry.js";
+import { isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, twice, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
@@ -178,14 +178,14 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
     h("p", {}, endText(game)),
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
-    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "Spare heat still scores."}`),
+    h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score. Water waits for another night." : "The planet is warm enough, so coins buy no more warmth. Your heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
     placesFold(game),
     h("h3", {}, "Pour water into a basin"), h("small", {}, `A basin takes at most ${RULES.poursPerNight} pours a night, from all Houses together.`), h("div", { class: "list" }, ...basins));
 };
 
 const watching = (game: Game, target: number): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house); };
-const dearer = (game: Game, target: number): string => ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "");
+const dearer = (game: Game, target: number): string => ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "") + (game.houses[0] && isChasing(game, game.houses[0], target) ? ` ${RULES.chase.coins} coins off, as they are far ahead of you.` : "");
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });

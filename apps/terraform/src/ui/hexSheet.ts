@@ -1,6 +1,6 @@
 import { bidAfter } from "../rules/ground.js";
 import { projectOf, RULES } from "../rules/content.js";
-import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, contenders, share } from "../rules/engine.js";
+import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, roomAt, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
 import { placesIf } from "../rules/places.js";
@@ -107,7 +107,8 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     return sheet(titleOf(game, hex), facts.join(" ") || undefined, close, h("div", { class: "list" }, upgrade, wall, hex.piece.kind === "building" && row("Clear the site", "Takes this building down, and what it pays each day, so you can build here again.", { type: "clear", hex: index })));
   }
 
-  if (hex.owner < 0 && !reachOf(game, 0).has(index)) return sheet(titleOf(game, hex), onRivalHome(game, 0, index) ? "You can't build here: it touches a rival's city or lander." : `Out of reach. Your lander reaches ${RULES.reach + perk(house, "reach")} hexes and each of your cities ${RULES.reach}.`, close, facts.length > 0 && h("p", {}, facts.join(" ")));
+  const far = hex.owner < 0 && !reachOf(game, 0).has(index);
+  if (far && !(game.day >= RULES.colony.from && roomAt(game, 0, index, "city"))) return sheet(titleOf(game, hex), onRivalHome(game, 0, index) ? "You can't build here: it touches a rival's city or lander." : `Out of reach. Your lander reaches ${RULES.reach + perk(house, "reach")} hexes and each of your cities ${RULES.reach}.${game.day < RULES.colony.from ? ` From day ${RULES.colony.from} it can send a colony further out.` : ""}`, close, facts.length > 0 && h("p", {}, facts.join(" ")));
   const rivals = contenders(game, 0, index);
   const room = neighbours(game.grid, index).filter((n) => { const at = game.hexes[n]; return at?.terrain === "land" && !at.piece && at.basin < 0; }).length;
   const cities = neighbours(game.grid, index).filter((n) => game.hexes[n]?.piece?.kind === "city");
@@ -123,7 +124,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
     const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name }) => name).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
     return `${count(total, "point")}${extra ? `, ${extra}` : ""}.`;
   };
-  const rows = [
+  const rows = far ? [row("Send a colony", `Your lander flies a city out here, beyond your reach, for ${RULES.colony.coins} coins more. ${worth("city")} You can then build up to 2 hexes from it.${coastNote}`, sealedFor({ type: "city", hex: index }))] : [
     row("Plant a forest", `${short > 0 ? `You are ${count(short, "plant")} short, so coins cover the rest. ` : ""}${worth("forest")}${mine ? ` ${mine} from your ${mine === 1 ? "city" : "cities"}.` : ""}${game.lastDay ? " Too late for it to grow wild: that takes a night." : ` From tomorrow it can grow wild for ${RULES.growForest.points} more.`}${air}${cities.length > mine ? " A rival city gains too." : ""}${coastNote}`, sealedFor({ type: "forest", hex: index, pay })),
     row("Found a city", `${worth("city")} Room for ${count(room, "more forest")} beside it, worth 1 point each whoever plants them. Pays ${RULES.cityPays} coins every day. Reaches 2 hexes further.${rivals.length > 0 ? " If a rival founds one beside it tonight with a bigger bid, yours can't go ahead and your coins come back." : ""}${coastNote}`, sealedFor({ type: "city", hex: index })),
     hex.owner === 0 ? row("Hold it longer", `Keeps your claim for another ${RULES.claimNights} nights.`, { type: "claim", hex: index }, true) : row("Claim it", `Holds the hex for ${RULES.claimNights} nights. Build on it by then, or it is open ground again.`, sealedFor({ type: "claim", hex: index })),
@@ -135,5 +136,5 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${placeFor(project.id)}${bonusFor(project.id)}${coastNote}`, sealedFor({ type: "play", project: project.id, hex: index }), only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
     rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} could want this hex too, so you bid for it. The biggest bid tonight gets it${bid === 0 ? ", and 0 rarely wins" : bid === fairBid(game) ? `. ${bid} is a good guess` : ""}.${game.wonBids.length ? ` Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}.` : ""} ${rivals.map((id) => `${game.houses[id]?.name.replace("House ", "")} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ")}.`, `Whatever you order here waits until tonight, so any gift or bonus arrives tomorrow. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps.`),
-    h("div", { class: "list" }, ...(only === undefined ? [...rows, ...buildings] : buildings)));
+    h("div", { class: "list" }, ...(only !== undefined ? buildings : far ? rows : [...rows, ...buildings])));
 };

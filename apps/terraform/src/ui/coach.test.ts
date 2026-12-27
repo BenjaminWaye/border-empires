@@ -17,7 +17,7 @@ describe("coaching", () => {
     expect(coachFor(game)).toContain("scores twice");
   });
 
-  it("points a boxed-in player at buyouts, and only when there is something to buy", () => {
+  it("points a boxed-in player at buyouts, and at a colony when there is nothing to buy", () => {
     const game = start();
     game.day = 9;
     const me = game.houses[0];
@@ -25,6 +25,8 @@ describe("coaching", () => {
     fence(game);
     expect(coachFor(game)).toContain("buy out");
     for (const hex of game.hexes) if (hex.owner === 2) hex.piece = { kind: "city" };
+    expect(coachFor(game)).toContain("send a colony");
+    for (const hex of game.hexes) if (hex.owner < 0) hex.terrain = "ice";
     expect(coachFor(game)).toBeUndefined();
   });
 

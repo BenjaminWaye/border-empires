@@ -27,6 +27,7 @@ export const coachFor = (game: Game): string | undefined => {
     const buys = [...reachOf(game, 0)].filter((hex) => check({ ...game, phase: "day" }, 0, { type: "buyout", hex }).ok).length;
     if (buys > 0) return `Tip: no free land left in reach, but you can buy out ${count(buys, "empty rival claim")}. Tap a flag with no building on it.`;
   }
+  if (free <= 1 && game.day >= RULES.colony.from && [...game.hexes.keys()].some((hex) => !reachOf(game, 0).has(hex) && roomAt(game, 0, hex, "city"))) return `Tip: land in reach is running out, but your lander can send a colony anywhere. Tap free ground far from rivals. It costs ${RULES.colony.coins} coins more than a city nearby.`;
   if (free > 0 && free <= 5 && game.day >= 4 && game.day <= 6) return `Tip: only ${count(free, "free hex", "free hexes")} of dry land left in your reach. Claim what you want, then fill it.`;
   if (cities === 0 && game.day >= 3 && game.day <= 6) return `Tip: you have no city. Each one reaches 2 hexes further, pays ${RULES.cityPays} coins a day and makes forests beside it score twice.`;
   const usual = game.houses.slice(1).reduce((sum, house) => sum + pieces(game, house, "city").length, 0) / (game.houses.length - 1);

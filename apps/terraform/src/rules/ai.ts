@@ -1,6 +1,6 @@
 import { projectOf, RULES, type Project } from "./content.js";
 import { placesIf } from "./places.js";
-import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, stepsPerNight, strikeTarget } from "./engine.js";
+import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, roomAt, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
 import { neighbourOf } from "./reach.js";
 import { isPlayerClose, threatOf } from "./threat.js";
@@ -219,6 +219,8 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     offer({ type: "city", hex }, cityValue(mind, hex, reach) + milestonePull(mind, "founder") + shorePull(hex) + gain(hex, { owner: house.id, piece: { kind: "city" } }) + legacy("city"));
     if (game.hexes[hex]?.owner !== house.id) offer({ type: "claim", hex }, groundValue(mind, hex) + Math.min(mind.daysLeft, RULES.claimNights) / RULES.hexesPerRent + 2.5 + shorePull(hex) + legacy("claim"));
   }
+  // Walled in, a House sends a colony to the best free ground left anywhere.
+  if (game.day >= RULES.colony.from && mind.daysLeft > 1 && house.resources.coins >= RULES.cityCoins + RULES.colony.coins - 6 && !ground.some((hex) => roomAt(game, house.id, hex, "city"))) game.hexes.forEach((at, hex) => { if (at.terrain === "land" && at.owner < 0 && !reach.has(hex) && roomAt(game, house.id, hex, "city")) offer({ type: "city", hex }, cityValue(mind, hex, reach) + milestonePull(mind, "founder") + gain(hex, { owner: house.id, piece: { kind: "city" } }) + legacy("city")); });
   game.hexes.forEach((at, hex) => {
     if (at.owner === house.id && at.piece && !at.piece.grown && (at.piece.kind === "forest" || at.piece.kind === "city")) offer({ type: "grow", hex }, mind.point * (at.piece.kind === "forest" ? RULES.growForest.points : RULES.growCity.points) * (poursUntilFlood(game, hex) > 0 ? 0.3 : 1) + (at.piece.kind === "forest" ? milestonePull(mind, "warden") + legacy("wild") + gain(hex, { piece: { ...at.piece, grown: true } }) : 0));
     if (at.owner === house.id && at.piece?.kind === "building" && !at.piece.grown) offer({ type: "grow", hex }, projectValue(mind, { id: "storey", name: "", kind: "building", coins: 0, text: "", points: RULES.growBuilding.points, production: projectOf(at.piece.project ?? "").production ?? {} }));

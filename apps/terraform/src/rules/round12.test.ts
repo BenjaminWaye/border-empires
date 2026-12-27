@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { tauntOf } from "../ui/faces.js";
 import { projectOf, RULES, TRAITS } from "./content.js";
-import { endDay, landRivals } from "./engine.js";
+import { act, check, costIn, endDay, landRivals, reachOf } from "./engine.js";
+import { neighbours } from "./hex.js";
+import type { Game, House } from "./types.js";
 import { postWatch, restWatches } from "./rivalry.js";
 import { takeBreakthrough } from "./visions.js";
 import { newGame } from "./worldgen.js";
@@ -48,5 +50,41 @@ describe("what the twelfth round of playtests asked for", () => {
       const said = [0, 1, 2, 3].map((later) => tauntOf("leading", day + later, TRAITS[later]?.id ?? "", later + 1));
       expect(new Set(said).size).toBe(4);
     }
+  });
+});
+
+describe("colonies", () => {
+  const started = (): { game: Game; me: House } => {
+    const game = newGame(7, "verdant");
+    landRivals(game);
+    while (game.day < RULES.colony.from) endDay(game);
+    const me = game.houses[0];
+    if (!me) throw new Error("no House");
+    me.resources.coins = 200;
+    return { game, me };
+  };
+  it("let a House found a city beyond its reach for more coins, but never beside a rival's", () => {
+    const { game, me } = started();
+    const far = game.hexes.map((_, i) => i).filter((i) => game.hexes[i]?.terrain === "land" && (game.hexes[i]?.owner ?? 0) < 0 && !reachOf(game, 0).has(i));
+    const open = far.filter((hex) => check(game, 0, { type: "city", hex }).ok);
+    expect(open.length).toBeGreaterThan(0);
+    for (const hex of open) expect(neighbours(game.grid, hex).some((n) => ["city", "afc"].includes(game.hexes[n]?.piece?.kind ?? ""))).toBe(false);
+    const near = game.hexes.findIndex((at, i) => at.terrain === "land" && at.owner < 0 && reachOf(game, 0).has(i));
+    const [hex] = open;
+    if (hex === undefined) throw new Error("nowhere");
+    expect((costIn(game, me, { type: "city", hex }).coins ?? 0) - (costIn(game, me, { type: "city", hex: near }).coins ?? 0)).toBe(RULES.colony.coins);
+    expect(check(game, 0, { type: "forest", hex, pay: "coins" }).ok).toBe(false);
+    act(game, 0, { type: "city", hex });
+    endDay(game);
+    expect(neighbours(game.grid, hex).some((n) => reachOf(game, 0).has(n))).toBe(true);
+  });
+  it("cost a House less to strike a rival far ahead of it", () => {
+    const { game, me } = started();
+    const [mine, theirs] = [game.dawn[0], game.dawn[1]];
+    if (!mine || !theirs) throw new Error("no dawn");
+    game.dawn[1] = { ...theirs, total: mine.total };
+    const level = costIn(game, me, { type: "sabotage", target: 1 }).coins ?? 0;
+    game.dawn[1] = { ...theirs, total: mine.total + RULES.chase.behind };
+    expect(costIn(game, me, { type: "sabotage", target: 1 }).coins).toBe(level - RULES.chase.coins);
   });
 });

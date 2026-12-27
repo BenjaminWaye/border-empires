@@ -20,6 +20,10 @@ const topRival = (game: Game, id: number): number => game.houses.filter((house) 
 const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target;
 export const alertPrice = (game: Game, target: number): number => (houseAt(game, target).alertUntil > game.day ? RULES.alertCoins : 0);
 
+/** What a strike at this House costs on top: more if it was just hit, less if it is far ahead of whoever strikes. */
+export const isChasing = (game: Game, house: House, target: number): boolean => (game.dawn[target]?.total ?? 0) - (game.dawn[house.id]?.total ?? 0) >= RULES.chase.behind;
+export const strikePrice = (game: Game, house: House, target: number): number => alertPrice(game, target) - (isChasing(game, house, target) ? RULES.chase.coins : 0);
+
 /** The House running away with the contest this morning, if any: everyone may turn on it. */
 export const runawayHouse = (game: Game): House | undefined => {
   const [first, second] = game.houses.map((house) => ({ house, total: game.dawn[house.id]?.total ?? 0 })).sort((a, b) => b.total - a.total);

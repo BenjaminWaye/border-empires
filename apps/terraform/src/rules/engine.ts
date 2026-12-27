@@ -1,6 +1,6 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
-import { buyoutCost, buyoutPays, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
+import { strikePrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
+import { buyoutCost, buyoutPays, colonyCost, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
@@ -97,7 +97,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
     case "clear": return clearProblem(game, house, action.hex);
-    case "warm": return game.meters.temperature >= game.goals.temperature && action.pay === "coins" ? "The planet is warm enough. Spare heat still scores" : undefined;
+    case "warm": return game.meters.temperature >= game.goals.temperature && action.pay === "coins" ? "The planet is warm enough, so coins buy no more warmth. Your heat still scores" : undefined;
     case "pour": return !game.basins[action.basin] ? "Choose a basin" : basinRoom(game, action.basin) <= 0 ? "This basin takes no more water tonight" : undefined;
     case "play": return projectProblem(game, house, projectOf(action.project), action);
   }
@@ -109,8 +109,9 @@ export const costIn = (game: Game, house: House, action: Action): Cost => {
   const kind = action.type === "grow" ? game.hexes[action.hex]?.piece?.kind : undefined;
   if (kind === "city" || kind === "building") return { coins: kind === "city" ? RULES.growCity.coins : RULES.growBuilding.coins + RULES.growBuilding.rise * game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === "building" && at.piece.grown).length };
   if (action.type === "buyout") return buyoutCost(game, action.hex);
-  if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + alertPrice(game, action.target) };
-  if (action.type === "raid") return { coins: (cost.coins ?? 0) + alertPrice(game, game.hexes[action.hex]?.owner ?? -1) };
+  if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + strikePrice(game, house, action.target) };
+  if (action.type === "raid") return { coins: (cost.coins ?? 0) + strikePrice(game, house, game.hexes[action.hex]?.owner ?? -1) };
+  if (action.type === "city") return { coins: (cost.coins ?? 0) + colonyCost(game, house, action.hex) };
   if (action.type !== "reef" && action.type !== "forest") return cost;
   const grown = action.type === "reef" ? game.hexes.filter((hex) => hex.reef === house.id).length : 0;
   const plants = (costOf(house, { ...action, pay: "plants" }).plants ?? 0) + grown * RULES.reef.rise.plants;

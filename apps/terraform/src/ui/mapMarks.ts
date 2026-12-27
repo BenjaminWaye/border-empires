@@ -22,7 +22,7 @@ const ghosts = (game: Game): Marker[] => {
   for (const hex of reachOf(game, 0)) for (const kind of ["forest", "city"] as const) {
     if (found.size >= 2) return [...found.values()];
     if (!roomAt(game, 0, hex, kind)) continue;
-    for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (!found.has(place.id)) found.set(place.id, { hex, label: `${kind === "forest" ? "Forest" : "City"} here: ${place.name}`, color: "#ffe9b8", lift: 0.5 });
+    for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (!found.has(place.id)) found.set(place.id, { hex, label: `${place.name}?`, color: "#ffe9b8", lift: 0.2 });
   }
   return [...found.values()].slice(0, 2);
 };
