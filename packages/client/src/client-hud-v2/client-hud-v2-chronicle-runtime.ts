@@ -15,6 +15,8 @@ import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
 import { aheadTabHtml } from "./client-hud-v2-chronicle-ahead.js";
+import { aheadChargesHtml } from "./client-hud-v2-chronicle-charges.js";
+import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
 import { foundTowns, type FoundTowns } from "../client-town-list/client-found-towns.js";
@@ -103,8 +105,10 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
     return;
   }
   if (tab === "ahead") {
-    const ahead = aheadForecast(deps, Date.now());
-    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda, ahead.found)}`);
+    const nowMs = Date.now();
+    const ahead = aheadForecast(deps, nowMs);
+    const charges = aheadChargesHtml(houseChargesWithLiveNames(state.houseCharges, state.playerNames), nowMs);
+    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda, charges, ahead.found)}`);
     return;
   }
   const body = tab === "world"

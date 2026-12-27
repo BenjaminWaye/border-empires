@@ -27,6 +27,12 @@ describe("a fight's result on the map", () => {
     ]);
   });
 
+  it("names a captured AFC instead of a plain Victory", () => {
+    const afcTile = { x: 4, y: 5, terrain: "LAND" as const, ownerId: "elin", afc: { ownerId: "elin", status: "active" as const } };
+    notifyCombatResult(createInitialState(), { attackType: "ATTACK", attackerWon: true, defenderOwnerId: "elin", target: { x: 4, y: 5 } }, { targetTileBefore: afcTile, originTileBefore: undefined }, undefined, deps("Victory", "success"));
+    expect(pendingActionMarkers().map(({ label }) => label)).toEqual(["AFC captured"]);
+  });
+
   it("leaves claims of empty land and garrisons to their own confirmations", () => {
     const state = createInitialState();
     notifyCombatResult(state, { attackType: "EXPAND", attackerWon: true, target: { x: 4, y: 5 } }, noContext, undefined, deps("Territory Claimed", "success"));

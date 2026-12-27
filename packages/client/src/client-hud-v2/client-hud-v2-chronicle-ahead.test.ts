@@ -35,8 +35,9 @@ describe("Chronicle Ahead tab", () => {
   });
 
   it("lists found towns between the decisions and the forecast", () => {
-    const html = aheadTabHtml({ items: [] }, [], { towns: [{ name: "Farhold", x: 5, y: 8, fogged: true }], more: 2 });
-    expect(html.indexOf("WORTH DOING NOW")).toBeLessThan(html.indexOf("UNCLAIMED TOWNS YOU FOUND"));
+    const html = aheadTabHtml({ items: [] }, [], "<p>CHARGES</p>", { towns: [{ name: "Farhold", x: 5, y: 8, fogged: true }], more: 2 });
+    expect(html.indexOf("WORTH DOING NOW")).toBeLessThan(html.indexOf("CHARGES"));
+    expect(html.indexOf("CHARGES")).toBeLessThan(html.indexOf("UNCLAIMED TOWNS YOU FOUND"));
     expect(html.indexOf("Farhold · last seen unclaimed")).toBeLessThan(html.indexOf("Nothing is underway."));
     expect(html).toContain("2 more on your map");
   });

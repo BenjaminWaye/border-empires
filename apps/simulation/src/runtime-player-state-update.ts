@@ -1,6 +1,7 @@
 import { nextManpowerBatchAmount } from "./runtime-manpower.js";
 import { developmentProcessLimitForPlayer } from "./development-process-limit.js";
-import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, type ResourceSlotSources } from "@border-empires/shared";
+import { empireIntegrity, instantGarrisonsRemaining, autoSettlePrefsForOutput, type PlayerRespawnNotice, type ResourceSlotSources } from "@border-empires/shared";
+import { takeLandingNotice } from "./landing-notice/landing-notice.js";
 import type { ManpowerBreakdown } from "@border-empires/sim-protocol";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import { buildModBreakdownForPlayer, recomputeMods } from "./tech-domain-bridge/tech-domain-bridge.js";
@@ -29,6 +30,8 @@ export type RuntimePlayerStateUpdateContext = {
   hasActiveOwnedAfc?: (playerId: string) => boolean;
   /** The knock-out notice still waiting for this House's Redeploy (runtime-respawn-helpers.ts), for the landless card's cause line. */
   pendingRespawnNoticeFor: (playerId: string) => Pick<PendingRespawnNoticeContext, "at" | "reasonCode" | "fellToPlayerId" | "withdrawn" | "fellAtUnknown"> | undefined;
+  /** The notice of this House's last landing; a redeploy's own update carries it once (landing-notice.ts). */
+  lastRespawnNoticeFor?: (playerId: string) => PlayerRespawnNotice | undefined;
   /** Who took the most of this player's land in the last 24h (elimination-captor.ts; the flip log survives a restart). */
   topCaptorOf: (playerId: string) => string | undefined;
   lastEmittedStorageCapByPlayer: Map<string, EmpireStorageCap>;
@@ -127,6 +130,7 @@ export function emitPlayerStateUpdate(
       ...(player.afcUpgradeRuleset ? { afcUpgradeRuleset: player.afcUpgradeRuleset } : {}),
       ...(player.afcUpgradeRuleset && context.hasActiveOwnedAfc ? { afcUpgradeInstallAllowed: context.hasActiveOwnedAfc(player.id) } : {}),
       type: "PLAYER_UPDATE",
+      ...takeLandingNotice(context.lastRespawnNoticeFor?.(playerId)),
       ...mapHintFields(context, playerId),
       gold: player.points,
       mods: player.mods ?? recomputeMods(player),

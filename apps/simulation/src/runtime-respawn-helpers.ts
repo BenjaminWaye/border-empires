@@ -16,7 +16,11 @@ import { createHumanRuntimePlayer, isAiControlledActor } from "./runtime-player-
 import { createEmptyPlayerRuntimeSummary, type PlayerRuntimeSummary } from "./player-runtime-summary.js";
 import type { RuntimePlayer, SimulationTileWireDelta } from "./runtime-types.js";
 import { knockOutRecord } from "./knock-out-record/knock-out-record.js";
+import { announceHouseFallen, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
+import { queueLandingNotice } from "./landing-notice/landing-notice.js";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
+
+export type { HouseTakenBy };
 
 export type RuntimeRespawnContext = SpawnSearchLookups & {
   afcGlobalLosses?: () => number;
@@ -423,9 +427,10 @@ const countRedeploy = (player: { redeploys?: number }): void => {
  * `voluntary`: the House chose Withdraw and redeploy, which lands the same way but is not counted as a redeploy.
  * `requested`: the player pressed Redeploy (REDEPLOY_HOUSE). A human House never lands otherwise: a knock-out
  * leaves it landless until its player chooses to redeploy (owner, 2026-11-29). AI Houses still land at once.
+ * `takenBy`: the player whose action took the last land, who is told this House has fallen.
  */
 export const respawnIfEliminated = (
-  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean }
+  ctx: RuntimeRespawnContext, playerId: string, commandId: string, options?: { voluntary?: boolean; requested?: boolean; takenBy?: HouseTakenBy | undefined }
 ): void => {
   const actor = ctx.players.get(playerId);
   if (!actor) return;
@@ -434,6 +439,7 @@ export const respawnIfEliminated = (
   if (!actor.isAi && !ctx.pendingRespawnNoticeByPlayerId.has(playerId)) {
     preparePlayerRespawnNotice(ctx, playerId, "eliminated", commandId, { wasOnline: true });
   }
+  announceHouseFallen(ctx, playerId, commandId, options?.takenBy);
   if (!isAiControlledActor(playerId, actor.isAi) && options?.voluntary !== true && options?.requested !== true) {
     announceKnockOut(ctx, playerId, commandId);
     return;
@@ -483,5 +489,7 @@ export const respawnIfEliminated = (
     ...(redeploy ? { redeployPlayerIds: [playerId] } : {}),
     tileDeltas: [respawnedTile, ...flattenedTiles, ...clearedBarbarianTiles, ...clearedWaystationTiles].map((deltaTile) => ctx.tileDeltaFromState(liveTile(ctx, deltaTile)))
   });
-  if (!actor.isAi) ctx.emitPlayerStateUpdate({ commandId: respawnCommandId, playerId });
+  if (actor.isAi) return;
+  queueLandingNotice(ctx.lastRespawnNoticeByPlayerId.get(playerId));
+  ctx.emitPlayerStateUpdate({ commandId: respawnCommandId, playerId });
 };

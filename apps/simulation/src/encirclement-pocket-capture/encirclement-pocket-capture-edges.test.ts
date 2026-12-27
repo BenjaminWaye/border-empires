@@ -43,6 +43,15 @@ const severedTendril = (extra: Partial<DomainTileState> = {}) => [
 ];
 
 describe("encirclement pocket capture — edges", () => {
+  it("reports each tile handed over, so an absent player is told who took it", () => {
+    const { context } = harness(severedTendril());
+    const taken: unknown[] = [];
+
+    applyEncirclement({ ...context, onLandTaken: (flip) => void taken.push(flip) }, ["14,10"], "player-2", "cmd", { claimantId: "player-1" });
+
+    expect(taken).toEqual([{ fromOwner: "player-2", toOwner: "player-1" }, { fromOwner: "player-2", toOwner: "player-1" }]);
+  });
+
   it("does not hand over land hanging on the cut tile only through the loser's Aether bridge", () => {
     const bridge: ActiveAetherBridgeView = { bridgeId: "b", ownerId: "player-2", from: { x: 14, y: 10 }, to: { x: 30, y: 30 }, startedAt: 0, endsAt: 99_999 };
     const { tiles, context } = harness([...severedTendril(), frontier(30, 30, "player-2"), frontier(31, 30, "player-2")], { bridges: [bridge] });

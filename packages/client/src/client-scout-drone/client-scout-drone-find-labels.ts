@@ -6,6 +6,7 @@ import type { ScoutFindKind } from "./client-scout-drone-icons.js";
 /** One word under each report icon: players could not tell a waystation pillar or a gem from the icon alone (review 2026-11-21). */
 export const SCOUT_FIND_LABEL: Record<ScoutFindKind, string> = {
   explored: "Tiles",
+  coin: "Coin",
   town: "Town",
   dock: "Dock",
   waystation: "Waystation",

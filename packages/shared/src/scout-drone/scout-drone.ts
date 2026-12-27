@@ -11,6 +11,7 @@
 // draw exactly the flight the server runs.
 
 import type { ScoutDroneCharges } from "./scout-drone-charges.js";
+import type { ScoutSurveyBounty } from "./scout-survey-bounty.js";
 
 /** Live vision radius around the drone while it flies. */
 export const SCOUT_DRONE_VISION_RADIUS = 3;
@@ -82,6 +83,8 @@ export type ScoutReportFindings = {
   /** The most notable find (first town, else dock, waystation, resource, empire, Planetary Defense); absent when nothing was found. */
   focusX?: number;
   focusY?: number;
+  /** Coin the Court paid for this flight's new finds (scout-survey-bounty.ts); absent when nothing paid. */
+  surveyBounty?: ScoutSurveyBounty;
 };
 
 /** Most tiles kept per find group; the counts above stay exact past it. */
@@ -112,6 +115,8 @@ export type ScoutDronePayload = {
    * device (SCOUT_REPORT_SEEN), for at most a day. `id` names the flight; `landedAt` is server clock.
    */
   report?: ScoutReportFindings & { targetX: number; targetY: number; blockedByPlayerId?: string; id?: string; landedAt?: number };
+  /** Only on the landing message that paid a survey bounty, for event replay: the Houses paid for and the treasury after it. */
+  surveyPaid?: { houseIds: string[]; balance: number };
 };
 
 /** A landing report as kept on the player until they have seen it (DomainPlayer.scoutLastReport). */

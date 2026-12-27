@@ -267,6 +267,7 @@ const conqueredTileLabel = (
     terrainAt: (x: number, y: number) => Tile["terrain"];
   }
 ): string => {
+  if (tile?.afc && target) return `Automated Fabrication Complex (${target.x}, ${target.y})`;
   if (tile?.town?.name) return tile.town.name;
   if (tile?.town) return "Town";
   if (tile?.dockId) return "Dock";
@@ -288,6 +289,7 @@ const settledTileLabel = (
 ): string => {
   if (!target) return "Land";
   const tile = deps.tiles.get(deps.keyFor(target.x, target.y));
+  if (tile?.afc && target) return `Automated Fabrication Complex (${target.x}, ${target.y})`;
   if (tile?.town?.name) return tile.town.name;
   if (tile?.town) return "Town";
   if (tile?.dockId) return "Dock";

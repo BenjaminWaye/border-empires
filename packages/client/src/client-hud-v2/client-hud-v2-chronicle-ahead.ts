@@ -49,9 +49,10 @@ export const foundTownsHtml = (found: FoundTowns): string => {
   return `<div class="v2c-day">UNCLAIMED TOWNS YOU FOUND</div>${rows.join("") || `<div class="v2c-agenda-none">No unclaimed towns found.</div>`}`;
 };
 
-export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = [], found?: FoundTowns): string => {
+/** `charges` is the "Your charges" block (client-hud-v2-chronicle-charges.ts), then the found towns, between the decisions and the forecast. */
+export const aheadTabHtml = (forecast: VisitForecast, agenda: readonly AgendaItem[] = [], charges = "", found?: FoundTowns): string => {
   const rows = forecast.items.length > 0
     ? `<div class="v2c-day">WHILE YOU ARE AWAY</div>${forecast.items.map(rowHtml).join("")}`
     : `<div class="v2s-empty">Nothing is underway. Queue a build or an expansion before you go, and it will be here.</div>`;
-  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${found ? foundTownsHtml(found) : ""}${aheadReturnHtml(forecast)}${rows}</div>`;
+  return `<div class="v2c-list v2c-ahead" data-v2-scroll="chronicle-ahead">${agendaHtml(agenda)}${charges}${found ? foundTownsHtml(found) : ""}${aheadReturnHtml(forecast)}${rows}</div>`;
 };

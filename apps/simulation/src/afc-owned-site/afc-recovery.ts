@@ -53,10 +53,11 @@ export function orderAfcReplacement(context: RuntimeStructureCommandContext, act
   if ("problem" in site) return `Can't land an AFC here: ${site.problem}`;
   const globalLosses = context.afcGlobalLosses?.() ?? actor.afcRecovery?.globalLosses ?? 0;
   const cost = afcReplacementCost();
-  if (actor.points < cost) return `Replacement AFC needs ${cost} gold. Continue fighting or withdraw and redeploy.`;
+  if (actor.points < cost) return `Replacement AFC needs ${cost} coin. Continue fighting or withdraw and redeploy.`;
   context.applyManpowerRegen(actor);
   actor.points -= cost;
-  actor.afcRecovery = { globalLosses, requiredSince: actor.afcRecovery?.requiredSince ?? context.now(),
+  const lostAt = actor.afcRecovery?.lostAt;
+  actor.afcRecovery = { globalLosses, requiredSince: actor.afcRecovery?.requiredSince ?? context.now(), ...(lostAt ? { lostAt } : {}),
     pending: { x, y, cost, arrivesAt: context.now() + AFC_REPLACEMENT_DELIVERY_MS, commandId: command.commandId } };
   emitRecoveryState(context, actor, `system-runtime:afc-order:${command.commandId}`);
   context.emitEvent({ eventType: "COMMAND_RESOLVED", playerId: actor.id, commandId: command.commandId });
@@ -69,8 +70,10 @@ export function cancelAfcReplacement(context: Pick<RuntimeStructureCommandContex
   if (!state || !pending) return;
   player.points += pending.cost;
   delete state.pending;
-  if (securedAfc) delete state.requiredSince;
-  else state.requiredSince = Math.max(context.now(), (state.requiredSince ?? 0) + 1);
+  if (securedAfc) {
+    delete state.requiredSince;
+    delete state.lostAt;
+  } else state.requiredSince = Math.max(context.now(), (state.requiredSince ?? 0) + 1);
   state.cancellation = message;
   emitRecoveryState(context, player, `system-runtime:afc-delivery:${pending.commandId}`);
 }
@@ -85,6 +88,7 @@ export function tickAfcDeliveries(context: RuntimeStructureCommandContext, nowMs
     if (!pending) {
       if (hasAfc && state.requiredSince !== undefined) {
         delete state.requiredSince;
+        delete state.lostAt;
         delete state.cancellation;
         emitRecoveryState(context, player, `system-runtime:afc-secured:${player.id}:${nowMs}`);
       }
@@ -100,6 +104,7 @@ export function tickAfcDeliveries(context: RuntimeStructureCommandContext, nowMs
     if (!tile) continue;
     delete state.pending;
     delete state.requiredSince;
+    delete state.lostAt;
     delete state.cancellation;
     landBuiltAfc(context, player, tile, `system-runtime:afc-delivery:${pending.commandId}`, true);
     emitRecoveryState(context, player, `system-runtime:afc-delivery:${pending.commandId}`);
