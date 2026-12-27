@@ -38,7 +38,7 @@ import type { SimulationTileWireDelta } from "../runtime-types.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
 import { refillRegimentAtHome } from "./regiment-refill.js";
-import { rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
+import { nearestHomeWithRoom, rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
 import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
 
@@ -61,8 +61,8 @@ export type RegimentsRuntimeDeps = {
   readonly flagAttacking: (tileKey: string) => boolean;
   /** The tiles of the House's muster flags (ownerIndexes.musterTilesByOwner). */
   readonly flagTileKeys: (playerId: string) => string[];
-  /** The House's town tiles (summaryForPlayer.ownedTownTierByTile): where a removed fort's regiments go. */
-  readonly townTileKeys: (playerId: string) => Iterable<string>;
+  /** The House's tiles (summaryForPlayer.territoryTileKeys): searched for a home with room (regiment-rehome.ts). */
+  readonly territoryTileKeys: (playerId: string) => Iterable<string>;
 };
 
 export type RegimentsRuntime = {
@@ -184,11 +184,24 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     return true;
   };
 
+  /**
+   * Where a flag's Train Regiment trains: the home the client chose, or, when that one is full (two taps before the
+   * first was heard back), the nearest home with room to the flag. A full home with no other room is refused as before.
+   */
+  const flagOrderHome = (actor: DomainPlayer, requested: TrainPayload, flag: { x: number; y: number }): TrainPayload => {
+    const input = { playerId: actor.id, tiles: deps.tiles(), tileKeys: deps.territoryTileKeys(actor.id), regiments: actor.regiments ?? [], onFlags: flagRegiments(actor.id) };
+    const home = homeAt(input.tiles, actor.id, requested.x, requested.y);
+    if (home?.active && homedRegimentCount(input.regiments, input.onFlags, requested.x, requested.y) < home.capacity) return requested;
+    return nearestHomeWithRoom(input, flag.x, flag.y, "any") ?? requested;
+  };
+
   const handleTrainCommand = (command: CommandEnvelope): void => {
     const actor = actorFor(command);
     if (!actor) return;
-    const payload = parseTrainPayload(command.payloadJson);
-    if (!payload) return reject(command, "BAD_COMMAND", "invalid command payload");
+    const requested = parseTrainPayload(command.payloadJson);
+    if (!requested) return reject(command, "BAD_COMMAND", "invalid command payload");
+    const forFlag = parseForFlag(command.payloadJson);
+    const payload = forFlag ? flagOrderHome(actor, requested, forFlag) : requested;
     const home = homeAt(deps.tiles(), actor.id, payload.x, payload.y);
     if (!home) return reject(command, "REGIMENT_INVALID", "Train regiments in one of your garrisoned towns, AFCs or forts");
     const place = regimentHomePlace(home.kind);
@@ -214,7 +227,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       size: REGIMENT_SIZE,
       status: "TRAINING",
       readyAt: regimentQueueEnd(here, now) + REGIMENT_TRAIN_MS,
-      ...forFlagFields(actor.id, parseForFlag(command.payloadJson))
+      ...forFlagFields(actor.id, forFlag)
     };
     actor.regiments = [...(actor.regiments ?? []), regiment];
     deps.emitPlayerStateUpdate(command);
@@ -295,7 +308,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     const kept: RegimentState[] = [];
     let rehome: RegimentRehomeInput | undefined;
     const rehomed = (regiment: RegimentState): boolean => {
-      rehome ??= { playerId: player.id, tiles, townTileKeys: [...deps.townTileKeys(player.id)], regiments, onFlags: flagRegiments(player.id), now: nowMs };
+      rehome ??= { playerId: player.id, tiles, tileKeys: [...deps.territoryTileKeys(player.id)], regiments, onFlags: flagRegiments(player.id), now: nowMs };
       return rehomeRegiment(regiment, rehome);
     };
     for (const regiment of regiments) {

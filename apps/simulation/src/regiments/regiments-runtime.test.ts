@@ -49,7 +49,7 @@ const setup = (options: { enabled?: boolean; manpower?: number; tier?: Populatio
     afterFlagReinforced: (playerId) => void reinforced.push(playerId),
     flagAttacking: () => false,
     flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : [])),
-    townTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.town && tile.ownerId === playerId ? [key] : []))
+    territoryTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.ownerId === playerId ? [key] : []))
   };
   const runtime = createRegimentsRuntime(deps);
   let seq = 0;
@@ -277,6 +277,18 @@ describe("regiments runtime", () => {
     t.tiles.delete(simulationTileKey(15, 12));
     t.runtime.tick(t.advance(REGIMENT_TRAIN_MS));
     expect(t.player.regiments?.[1]).toMatchObject({ status: "STATIONED" });
+  });
+
+  it("a flag's Train Regiment at a full town trains at the nearest home with room instead (two quick taps)", () => {
+    const t = setup({ tier: "TOWN" });
+    t.tiles.set(simulationTileKey(20, 12), afcTile(20, 12, "p1"));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10, flagX: 15, flagY: 12 }));
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10, flagX: 15, flagY: 12 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    expect(t.player.regiments?.map((r) => [r.homeX, r.homeY, r.forFlagX])).toEqual([[10, 10, 15], [20, 12, 15]]);
+    // Without a flag the full town is still refused.
+    t.runtime.handleTrainCommand(t.command("TRAIN_REGIMENT", { x: 10, y: 10 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
   });
 
   describe("a fort the House removed itself (owner 2026-12-27)", () => {

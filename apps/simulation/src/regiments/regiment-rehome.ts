@@ -8,8 +8,8 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 export type RegimentRehomeInput = {
   readonly playerId: string;
   readonly tiles: ReadonlyMap<string, DomainTileState>;
-  /** The House's town tiles (summaryForPlayer.ownedTownTierByTile). */
-  readonly townTileKeys: Iterable<string>;
+  /** The House's tiles (summaryForPlayer.territoryTileKeys): its towns, AFCs and forts are among them. */
+  readonly tileKeys: Iterable<string>;
   /** All the House's regiments (they count against a town's places) and those on its flags. */
   readonly regiments: readonly RegimentState[];
   readonly onFlags: readonly FlagRegiment[];
@@ -21,14 +21,17 @@ const parseKey = (key: string): { x: number; y: number } | undefined => {
   return Number.isInteger(x) && Number.isInteger(y) ? { x: x as number, y: y as number } : undefined;
 };
 
-/** The nearest town of the House with a free place, from (x, y); undefined when none has room. */
-export const nearestTownWithRoom = (input: RegimentRehomeInput, x: number, y: number): { x: number; y: number } | undefined => {
+/**
+ * The House's nearest home with a free place, from (x, y): towns only by default, or any town, AFC or fort.
+ * Undefined when none has room. Ties go to the lower row, then the lower column.
+ */
+export const nearestHomeWithRoom = (input: Omit<RegimentRehomeInput, "now">, x: number, y: number, kinds: "town" | "any" = "town"): { x: number; y: number } | undefined => {
   let best: { x: number; y: number; distance: number } | undefined;
-  for (const key of input.townTileKeys) {
+  for (const key of input.tileKeys) {
+    const home = regimentHomeAt(input.tiles.get(key), input.playerId);
+    if (!home || !home.active || (kinds === "town" && home.kind !== "town")) continue;
     const at = parseKey(key);
     if (!at) continue;
-    const home = regimentHomeAt(input.tiles.get(key), input.playerId);
-    if (home?.kind !== "town" || !home.active) continue;
     if (homedRegimentCount(input.regiments, input.onFlags, at.x, at.y) >= home.capacity) continue;
     const distance = Math.max(Math.abs(at.x - x), Math.abs(at.y - y));
     if (!best || distance < best.distance || (distance === best.distance && (at.y < best.y || (at.y === best.y && at.x < best.x)))) best = { ...at, distance };
@@ -45,7 +48,7 @@ export const rehomeRegiment = (regiment: RegimentState, input: RegimentRehomeInp
   if (input.tiles.get(simulationTileKey(regiment.homeX, regiment.homeY))?.ownerId !== input.playerId) return false;
   const fromX = regiment.status === "MARCHING" ? regiment.targetX ?? regiment.homeX : regiment.homeX;
   const fromY = regiment.status === "MARCHING" ? regiment.targetY ?? regiment.homeY : regiment.homeY;
-  const town = nearestTownWithRoom(input, fromX, fromY);
+  const town = nearestHomeWithRoom(input, fromX, fromY);
   if (!town) return false;
   regiment.homeX = town.x;
   regiment.homeY = town.y;
