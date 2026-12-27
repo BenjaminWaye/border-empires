@@ -7,6 +7,7 @@ import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-proje
 import { IM_DONE_ENTRY } from "./client-changelog-im-done.js";
 import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
 import { PLOT_PICK_COIN_ENTRY } from "./client-changelog-plot-pick-coin.js";
+import { PLAIN_INITIAL_BUTTON_ENTRY } from "./client-changelog-plain-initial-button.js";
 import { SWORN_HOUSES_MAY_FIGHT_ENTRY } from "./client-changelog-sworn-houses-may-fight.js";
 import { TOWN_BUILD_GOALS_ENTRY } from "./client-changelog-town-build-goals.js";
 import { TOWNS_UPGRADE_READY_ENTRY } from "./client-changelog-towns-upgrade-ready.js";
@@ -23,5 +24,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   AI_ARMS_AND_ODDS_ENTRY,
   IM_DONE_ENTRY,
   TOWNS_UPGRADE_READY_ENTRY,
-  TOWN_BUILD_GOALS_ENTRY
+  TOWN_BUILD_GOALS_ENTRY,
+  PLAIN_INITIAL_BUTTON_ENTRY
 ];
