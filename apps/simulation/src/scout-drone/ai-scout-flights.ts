@@ -19,8 +19,9 @@ const DIRECTIONS = 16;
 /** How far from its AFC a House's own border is looked for. */
 const MAX_BORDER_TILES = 60;
 const MAX_TRIES = 3;
-/** After a start, before the first flight: the world is still loading. */
+/** After a start, before the first flight: the world is still loading. The Houses then go one by one, not all at once. */
 export const AI_SCOUT_START_DELAY_MS = 60_000;
+export const AI_SCOUT_START_GAP_MS = 15_000;
 
 export const AI_SCOUT_OUTCOMES = ["launched", "no_afc", "no_charges", "already_out", "refused"] as const;
 type AiScoutOutcome = (typeof AI_SCOUT_OUTCOMES)[number];
@@ -118,7 +119,7 @@ export const createAiScoutFlights = (deps: AiScoutFlightsDeps): { tick: (nowMs: 
         if (player.isAi !== true) continue;
         const due = dueAt.get(player.id);
         if (due === undefined) {
-          dueAt.set(player.id, nowMs + AI_SCOUT_START_DELAY_MS);
+          dueAt.set(player.id, nowMs + AI_SCOUT_START_DELAY_MS + dueAt.size * AI_SCOUT_START_GAP_MS);
           continue;
         }
         if (nowMs < due) continue;

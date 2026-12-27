@@ -37,7 +37,8 @@ const setup = (allies: string[] = []) => {
   const runtime = new SimulationRuntime({
     now: () => clock.now,
     initialPlayers: new Map([["ai-1", house("ai-1", true, allies.includes("ai-1") ? ["me"] : [])], ["me", house("me", false, allies)]]),
-    initialState: { tiles: world(), activeLocks: [] }
+    initialState: { tiles: world(), activeLocks: [] },
+    isPlayerSubscribed: (id) => id === "me"
   });
   runtime.onEvent((event) => events.push(event));
   const tickTo = (ms: number, step = 3_000): void => {
@@ -61,7 +62,8 @@ describe("a House that sees a player first", () => {
     expect(player("me").seenByHouseIds).toEqual(["ai-1"]);
     expect(sawMe()).toEqual([{ type: "HOUSES_SAW_YOU", houseIds: ["ai-1"] }]);
     expect(player("ai-1").scoutChargeSpends?.length).toBe(AI_SCOUT_STOPS);
-    // Its landing report never goes into the shared Activity log.
+    // Nobody watches an AI House's drone: its steps write nothing to the event store.
+    expect(events.filter((event) => event.commandId.startsWith("scout-drone-vision:"))).toEqual([]);
     expect(events.some((event) => event.eventType === "COMMAND_REJECTED")).toBe(false);
   });
 

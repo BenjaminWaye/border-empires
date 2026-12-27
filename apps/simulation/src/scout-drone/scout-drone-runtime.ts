@@ -208,6 +208,8 @@ export const createScoutDroneRuntime = (deps: ScoutDroneRuntimeDeps): ScoutDrone
       deps.visibilityCoverage().addTemporaryReveal(active.playerId, to.x, to.y, SCOUT_DRONE_VISION_RADIUS, deps.visionTransitionCallbacks());
       revealing = undefined;
     }
+    // Nobody is watching (an AI House, or a player offline): a batch per step would only fill the event store.
+    if (deps.isPlayerSubscribed?.(active.playerId) === false) return;
     // The fanout only drains vision edges on a TILE_DELTA_BATCH. Without one
     // here the revealed tiles waited for an unrelated batch, and the next
     // move's leave edges cancelled the unsent enter edges, so land under the
