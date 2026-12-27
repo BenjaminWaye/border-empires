@@ -29,9 +29,10 @@ export const bookPages = (game: Game | undefined, art: (id: string) => string): 
   const had = foundPlaces();
   return h("div", { class: "book" }, ...PLACES.map((kind) => {
     const mine = made.find((place) => place.kind === kind);
+    const secret = kind.hint !== undefined && !mine && !had.has(kind.id);
     return h("div", { class: `page${mine ? " made" : had.has(kind.id) ? " known" : ""}` },
-      h("div", { class: "art" }, picture(art(`place-${kind.id}`)), h("b", {}, mine ? "✓" : `+${RULES.placePoints}`)),
-      h("strong", {}, mine ? mine.name : kind.name), h("small", {}, `${kind.text}.`), !mine && had.has(kind.id) && h("small", { class: "stamp" }, "Made before"));
+      h("div", { class: "art" }, secret ? h("em", {}, "?") : picture(art(`place-${kind.id}`)), h("b", {}, mine ? "✓" : `+${RULES.placePoints}`)),
+      h("strong", {}, mine ? mine.name : secret ? "A secret" : kind.name), h("small", {}, secret ? `“${kind.hint}.”` : `${kind.text}.`), !mine && had.has(kind.id) && h("small", { class: "stamp" }, "Made before"));
   }));
 };
 

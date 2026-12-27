@@ -159,9 +159,9 @@ export type GameEvent =
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number; /** What stood there, and still does. */ readonly piece?: Piece }
   | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Taken tomorrow morning. */ readonly coins?: number; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
-  | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
+  | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city" | "building"; /** Points it cost its House. */ readonly points: number; /** Nothing is left of it: only a claim. */ readonly burnt?: boolean; /** The House on watch lost nothing. */ readonly turned: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
-  | { readonly type: "great"; readonly project: string; readonly house: number; readonly bid: number; /** What the player bid, if they lost. */ readonly mine: number }
+  | { readonly type: "great"; readonly project: string; readonly house: number; readonly bid: number; /** What the player bid, if they lost. */ readonly mine: number; /** The player came second. */ readonly second?: boolean }
   | { readonly type: "pledged"; readonly house: number; readonly legacy: string }
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }

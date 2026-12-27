@@ -64,7 +64,7 @@ describe("saying who did what", () => {
   it("reports how the player's own strike landed, and only calls a leader a leader", () => {
     const game = newGame(3, undefined);
     landRivals(game);
-    const { lines } = linesOf(game, [{ type: "raided", house: 0, target: 2, hex: 4, kind: "forest", turned: false }]);
+    const { lines } = linesOf(game, [{ type: "raided", house: 0, target: 2, hex: 4, kind: "forest", points: 2, turned: false }]);
     expect(lines.map(({ text }) => text).join(" ")).toContain(`You burned a wild forest of ${game.houses[2]?.name}`);
     game.yesterday = game.houses.map((house) => ({ ...scoreOf(game, house), total: house.id === 0 ? 10 : 40 }));
     const hit = [{ type: "struck", house: 2, target: 0, project: "embargo" }] as const;

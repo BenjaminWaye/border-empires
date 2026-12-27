@@ -60,7 +60,7 @@ describe("growing many forests at once", () => {
     const dry = game.hexes.flatMap((hex, i) => (hex.terrain === "land" && hex.basin < 0 && hex.owner < 0 ? [i] : [])).slice(0, 5);
     for (const hex of dry) Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "forest" }, bonus: undefined });
     game.meters.oxygen = game.goals.oxygen;
-    me.resources.coins = RULES.growForest.coins * 3 + 1;
+    me.resources.coins = RULES.growForest.coins * 3 + RULES.growForest.rise * 3 + 1;
     const grove = readyToGrow(game);
     expect(grove).toHaveLength(3);
     for (const hex of grove) act(game, 0, { type: "grow", hex });

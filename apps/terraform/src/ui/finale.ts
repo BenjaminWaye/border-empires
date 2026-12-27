@@ -82,14 +82,14 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       losses.length > 0 && h("p", { class: "bad" }, `On the last night: ${losses.slice(0, 2).join(" ")}`),
       fairResult(game) !== undefined && h("p", {}, fairResult(game)),
       near !== undefined && h("div", { class: "who" }, portrait(near.traitId, beat ? "cross" : "glad"), h("p", {}, h("small", {}, `${leaderOf(near.traitId)}, your neighbour, ${beat ? `${count(margin, "point")} behind you` : margin === 0 ? "level with you" : `${count(-margin, "point")} ahead`}`), h("br", {}), `“${neighbourSays(near.traitId, beat ? "beaten" : "wins")}”`)),
-      place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. Ruthless rivals will give you a closer fight.`),
+      place === 1 && !game.kind.ruthless && runner !== undefined && (me?.score.total ?? 0) - runner.score.total >= 10 && h("p", { class: "tip" }, `You won by ${(me?.score.total ?? 0) - runner.score.total}. ${game.kind.gentle ? "Fair" : "Ruthless"} rivals will give you a closer fight.`),
       lessonOf(game, winner?.id ?? 0) !== undefined && h("p", { class: "tip" }, lessonOf(game, winner?.id ?? 0)),
       renownBar(record.renown, record.earned),
       joined !== undefined && h("div", { class: "who" }, portrait(joined, "glad"), h("p", {}, h("strong", {}, `${traitOf(joined).house} is open to you now. `), traitOf(joined).text)),
-      h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, "Play again"), h("button", { onclick: look }, "Look around")),
+      h("div", { class: "pair" }, h("button", { class: "main", onclick: again }, place === 1 && game.kind.gentle ? "Next: Fair rivals" : "Play again"), h("button", { onclick: look }, "Look around")),
       h("button", { onclick: buildOn }, "Build on freely, no points"),
       unfold("Where the points came from", scoreTable(game))].filter((node) => node instanceof Node));
-    if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
+    if (place === 1) box.append(confetti(70));
     onReveal(true, place === 1);
   };
   // Counted in turn, so the order can still change at the last one: what was built, the World fair, the legacies.

@@ -274,7 +274,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.
   const great = greatTonight(game);
   if (great && random(game) < 0.75) {
-    const bid = Math.floor(Math.min(house.resources.coins * 0.7, projectValue(mindOf(game, house), projectOf(great)) * (0.35 + random(game) * 0.45)));
+    const bid = Math.floor(Math.min(house.resources.coins * (game.kind.gentle ? RULES.greatGuess[0] : 0.7), projectValue(mindOf(game, house), projectOf(great)) * (0.35 + random(game) * 0.45)));
     if (bid > 0) act(game, id, { type: "fair", bid });
   }
   // On the last day some coins are held back for the World fair, and whatever is left over joins them.

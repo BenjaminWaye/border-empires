@@ -26,7 +26,7 @@ import { placesOf } from "./rules/places.js";
 import { flourish } from "./ui/flourish.js";
 import { advicePanel } from "./ui/advice.js";
 import { coinsPanel, planetPanel, projectsPanel, scoresPanel, watchPanel, wonderPanel, type PanelDeps } from "./ui/panels.js";
-import { ordinal, linesOf, morningReport } from "./ui/report.js";
+import { ordinal, linesOf, morningReport, surgeNews } from "./ui/report.js";
 import { startScreen } from "./ui/start.js";
 import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
 import type { Marker } from "./view/markers.js";
@@ -188,7 +188,7 @@ const order = (action: Action): void => {
   if (action.type === "play") { flourish(projectOf(action.project), art(action.project)); showLife(action.project); }
   if (raided?.type === "raided" && hex !== undefined) {
     pointAt([hex], raided.turned ? "Turned away" : "Struck");
-    if (!raided.turned) { stage.blaze(hex, performance.now() + 450); stage.float(hex, `-${game.hexes[hex]?.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points`, "#ffb3a0", performance.now() + 700); }
+    if (!raided.turned) { stage.blaze(hex, performance.now() + 450); stage.float(hex, `-${raided.points}`, "#ffb3a0", performance.now() + 700); }
     message = said;
   } else if (hit?.type === "struck") { const lander = game.houses[hit.turned ? 0 : hit.target]?.afc ?? -1; if (lander >= 0) { pointAt([lander], hit.turned ? "It backfired" : "Struck"); stage.blaze(lander, performance.now() + 450); message = said; } }
   if (place) { stampPlaces([place.kind.id]); fresh = place.hex; message = `You made ${withArticle(place.kind.name.toLowerCase())}: ${place.name}. ${RULES.placePoints} points`; sound.play("good"); draw(); return; }
@@ -216,7 +216,6 @@ let spilled = 0;
 const night = (): void => {
   // Nobody finishes without a legacy by mistake.
   if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = true; openPanel("legacy"); return; }
-  // Coins that would be lost, or a day with nothing done, are worth one more look.
   const doubt = secondLook(game);
   if (doubt && spilled !== game.day) { spilled = game.day; message = doubt; draw(); return; }
   myView = stage.rig.view();
@@ -253,6 +252,7 @@ const night = (): void => {
     if (hex && event.type === "reefed") { hex.reef = event.house; drawWorld(); return; }
     if (!hex || hex.terrain !== "land") return;
     if (event.type === "walled") hex.walled = true;
+    else if (event.type === "raided" && event.burnt) hex.piece = undefined;
     else if (hex.piece) hex.piece = { ...hex.piece, grown: event.type === "grown" };
     if (event.type === "raided") stage.blaze(event.hex, performance.now());
     else stage.pulse(event.hex, colors()[event.house] ?? "#fff", performance.now());
@@ -264,8 +264,8 @@ const night = (): void => {
   lookAt(mine, Math.max(30, stage.rig.zoom()));
 
   // The night's biggest moves, one at a time, with the map on each.
-  const news = headlinesOf(game, [...rivals, ...events]);
-  news.forEach(({ text, hex }, i) => later(last + 300 + i * HEADLINE_MS, () => { message = text; if (hex !== undefined) { lookAt(hex, 22); stage.pulse(hex, "#fff2c4", performance.now() + 250); } drawUi(); }));
+  const news: readonly { text: string; hex?: number | undefined; gain?: string }[] = [...headlinesOf(game, [...rivals, ...events]), ...surgeNews(game)];
+  news.forEach(({ text, hex, gain }, i) => later(last + 300 + i * HEADLINE_MS, () => { message = text; if (hex !== undefined) { lookAt(hex, 22); stage.pulse(hex, "#fff2c4", performance.now() + 250); if (gain) stage.float(hex, gain, "#ffd65c", performance.now() + 500); } drawUi(); }));
   const planetAt = last + 700 + news.length * HEADLINE_MS;
   later(planetAt, () => { message = "The planet changes"; sound.play("warm"); readClimate(); drawWorld(); drawUi(); });
   const floods = events.filter((event): event is Extract<GameEvent, { type: "flooded" }> => event.type === "flooded");
@@ -451,7 +451,7 @@ const openSheet = (): HTMLElement | undefined => {
   const plain = { projects: projectsPanel, coins: coinsPanel, scores: scoresPanel, wonder: wonderPanel, places: bookPanel }[panel as "projects"] as typeof projectsPanel | undefined;
   if (plain) return plain(deps());
   if (panel === "planet") return planetPanel(deps(), undefined);
-  if (panel === "ideas") return advicePanel(game, (action, hex) => { order(action); if (hex !== undefined) lookAt(hex); }, orderAll, (hex) => pointAt([hex], "Here"), closeAll);
+  if (panel === "ideas") return advicePanel(game, (action, hex) => { order(action); if (hex !== undefined) lookAt(hex); }, orderAll, (hex) => pointAt([hex], "Here"), closeAll, night);
   if (panel === "breakthrough") return breakthroughPanel(game, order, closeAll);
   if (panel === "legacy" || panel === "watch") return panel === "watch" ? watchPanel(game, order, closeAll) : legacyPanel(game, order, closeAll, art);
   return undefined;

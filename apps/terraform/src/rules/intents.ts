@@ -1,5 +1,6 @@
 import { playDay } from "./ai.js";
 import { check, endDay } from "./engine.js";
+import { strongBid } from "./ground.js";
 import { reachOf } from "./reach.js";
 import { threatOf } from "./threat.js";
 import type { Action, Game, GameEvent, House, Intent, SealedOrder } from "./types.js";
@@ -40,3 +41,6 @@ export const promised = (game: Game, house: House): Action | undefined => {
   const spare = house.resources.coins - (verdict.cost.coins ?? 0);
   return { ...intent.action, bid: Math.max(0, Math.min(spare, intent.bid)) } as Action;
 };
+
+/** A bid that should win this hex: enough for whoever has said they want it, or what usually wins. */
+export const bidFor = (game: Game, hex: number): number => { const intent = intentToday(game); return Math.max(strongBid(game), intent?.hex === hex ? intent.bid + 1 : 0); };

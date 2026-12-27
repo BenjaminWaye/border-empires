@@ -1,6 +1,7 @@
 import { shiftIncome } from "./ground.js";
 import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
 import { incomeOf } from "./engine.js";
+import { afterRaid, canBeRaided, raidLoss } from "./raids.js";
 import { houseAt, reachChanged } from "./reach.js";
 import type { Cost, Game, GameEvent, Guards, House } from "./types.js";
 
@@ -86,23 +87,29 @@ export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RUL
 
 export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
-  if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown || at.piece.kind === "building") return "Only a rival's wild forest or arcology can be raided";
+  if (!at || at.owner < 0 || at.owner === house.id || !canBeRaided(at)) return "Only a rival's forests, arcologies and second storeys can be raided";
   if (game.day < schemeDay(game)) return `No schemes before day ${schemeDay(game)}`;
   return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
 };
 
-/** Burns a wild forest back to young trees, or darkens an arcology's towers. A House on watch loses nothing. */
+/** Burns a wild forest back to young trees and a young one to the ground, darkens an arcology's towers, or brings down a second storey. A House on watch loses nothing. */
 export const raid = (game: Game, house: House, hex: number, events: GameEvent[]): void => {
   const at = game.hexes[hex];
   const kind = at?.piece?.kind;
-  if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
+  if (!at?.piece || kind === undefined || kind === "afc") return;
   const target = houseAt(game, at.owner);
   if (house.id === 0) target.wronged = game.day;
   const turned = caught(game, target, "land");
-  if (!turned) at.piece = { ...at.piece, grown: false };
+  const points = turned ? 0 : raidLoss(game, hex);
+  const burnt = !turned && !at.piece.grown;
+  if (!turned) {
+    at.piece = afterRaid(at.piece);
+    if (at.piece?.kind === "building") shiftIncome(at.piece, target, -1);
+    if (burnt) at.claimedOn = game.day;
+  }
   target.alertUntil = alertFrom(game, target);
   house.sabotages += 1;
-  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned, ...(turned ? {} : claimBounty(game, house, target)) });
+  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, points, ...(burnt ? { burnt } : {}), turned, ...(turned ? {} : claimBounty(game, house, target)) });
 };
 
 export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
@@ -158,12 +165,14 @@ export const settleGreat = (game: Game, events: GameEvent[]): void => {
   game.fair.bids = {};
   if (!best) return;
   const project = projectOf(great);
+  const second = rest[0]?.house;
+  if (second) second.projectPoints += RULES.greatSecond;
   best.house.modules.push(great);
   best.house.projectPoints += project.points ?? 0;
   best.house.played.push({ id: great, points: project.points ?? 0 });
   for (const resource of ["coins", "plants", "heat"] as const) best.house.production[resource] += project.production?.[resource] ?? 0;
   reachChanged(game);
-  events.push({ type: "great", project: great, house: best.house.id, bid: best.bid, mine });
+  events.push({ type: "great", project: great, house: best.house.id, bid: best.bid, mine, ...(second?.id === 0 ? { second: true } : {}) });
 };
 
 /** On the last night the biggest bid takes the World fair's points. Ties go to the lower planet score. */

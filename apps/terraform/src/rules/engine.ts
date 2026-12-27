@@ -7,7 +7,7 @@ import { awardMilestones, settleCharges } from "./prizes.js";
 import { hatchPlot } from "./plots.js";
 import { playable } from "./wonders.js";
 import { settleStand, standProblem } from "./stands.js";
-import { workOn } from "./works.js";
+import { growCoins, workOn } from "./works.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
@@ -82,7 +82,7 @@ export const costOf = (house: House, action: Action): Cost => {
     case "pour": return { coins: RULES.pourCoins + perk(house, "pourCoins") };
     case "play": {
       const project = projectOf(action.project);
-      return { coins: Math.max(0, project.coins + perk(house, "projectCoins") + (project.kind === "building" || project.kind === "module" ? perk(house, "buildCoins") : 0)), ...(project.plants ? { plants: project.plants } : {}) };
+      return { coins: Math.max(project.kind === "building" || project.kind === "module" ? Math.min(project.coins, RULES.leastCoins) : 0, project.coins + perk(house, "projectCoins") + (project.kind === "building" || project.kind === "module" ? perk(house, "buildCoins") : 0)), ...(project.plants ? { plants: project.plants } : {}) };
     }
   }
 };
@@ -115,7 +115,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
   const kind = action.type === "grow" ? game.hexes[action.hex]?.piece?.kind : undefined;
-  if (kind === "city" || kind === "building") return { coins: kind === "city" ? RULES.growCity.coins : RULES.growBuilding.coins + RULES.growBuilding.rise * game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === "building" && at.piece.grown && !isWonder(at.piece.project ?? "")).length };
+  if (action.type === "grow" && (kind === "forest" || kind === "city" || kind === "building")) return { coins: growCoins(game, house, kind) };
   if (action.type === "buyout") return buyoutCost(game, action.hex);
   if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + strikePrice(game, house, action.target) };
   if (action.type === "raid") return { coins: (cost.coins ?? 0) + strikePrice(game, house, game.hexes[action.hex]?.owner ?? -1) };

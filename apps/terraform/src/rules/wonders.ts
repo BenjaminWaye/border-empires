@@ -1,4 +1,4 @@
-import { WONDERS, isWonder, type Project } from "./content.js";
+import { RULES, WONDERS, isWonder, type Project } from "./content.js";
 import { neighbours } from "./hex.js";
 import { isLate } from "./reach.js";
 import type { Game, Hex, House } from "./types.js";
@@ -15,9 +15,12 @@ export const wonderPoints = (game: Game, house: House): number => game.hexes.red
   return id && isWonder(id) ? sum + (WORTH[id]?.(house, neighbours(game.grid, hex).flatMap((n) => game.hexes[n] ?? [])) ?? 0) : sum;
 }, 0);
 
-/** The wonders a House may still choose from: any one of the three, once, in the later days. */
+/** Only this many of each wonder fit on one planet, so the best ones are a race. */
+export const wondersLeft = (game: Game, id: string): number => RULES.wondersEach - game.hexes.filter((at) => at.piece?.project === id).length;
+
+/** The wonders a House may still choose from, once, in the later days. */
 export const wondersFor = (game: Game, house: House): readonly string[] =>
-  !isLate(game) || house.played.some(({ id }) => isWonder(id)) || game.pending.sealed.some((order) => order.house === house.id && order.project !== undefined && isWonder(order.project)) ? [] : WONDERS.map(({ id }: Project) => id);
+  !isLate(game) || house.played.some(({ id }) => isWonder(id)) || game.pending.sealed.some((order) => order.house === house.id && order.project !== undefined && isWonder(order.project)) ? [] : WONDERS.map(({ id }: Project) => id).filter((id) => wondersLeft(game, id) > 0);
 
 /** Every project a House could play today. */
 export const playable = (game: Game, house: House): readonly string[] => [...house.hand, ...house.offer, ...wondersFor(game, house)];

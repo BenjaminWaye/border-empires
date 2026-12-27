@@ -36,6 +36,14 @@ describe("places", () => {
     expect(placesOf(game, house).map(({ kind }) => kind.id)).toEqual(["heartwood"]);
     expect(scoreOf(game, house).places).toBe(RULES.placePoints);
   });
+  it("keeps a few kinds secret, and makes them all the same", () => {
+    const { game, house, middle, around } = setup();
+    around.slice(0, 5).forEach((hex) => Object.assign(game.hexes[hex] ?? {}, { terrain: "ocean" }));
+    put(game, middle, "building");
+    expect(placesOf(game, house).map(({ kind }) => [kind.id, kind.hint !== undefined])).toEqual([["island", true]]);
+    Object.assign(game.hexes[middle] ?? {}, { walled: true });
+    expect(placesOf(game, house).map(({ kind }) => kind.id)).toEqual(["island", "polder"]);
+  });
   it("does not count a rival's pieces", () => {
     const { game, house, middle, around } = setup();
     put(game, middle, "building");
@@ -63,7 +71,7 @@ describe("gentle rivals", () => {
   it("earn less than fair ones, and the player does not", () => {
     const [fair, gentle] = [newGame(5, "verdant", {}), newGame(5, "verdant", { gentle: true })];
     expect(gentle.houses[0]?.production.coins).toBe(fair.houses[0]?.production.coins);
-    expect(gentle.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.gentle.daily - RULES.fair.daily);
+    expect(gentle.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.gentle.daily - RULES.fair.long);
     expect(RULES.gentle.daily).toBeLessThan(RULES.fair.daily);
   });
 });

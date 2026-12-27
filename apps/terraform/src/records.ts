@@ -26,6 +26,6 @@ export const addRecord = (traitId: string, points: number, place: number, kind: 
   const renown = old.renown + earned;
   const today = todaysSeed();
   const daily = !kind.daily ? old.daily : old.daily?.seed === today ? { ...old.daily, place: Math.min(place, old.daily.place), points: Math.max(points, old.daily.points) } : { seed: today, place, points, streak: old.daily?.seed === yesterdaysSeed() ? old.daily.streak + 1 : 1 };
-  try { localStorage.setItem(KEY, JSON.stringify({ best: { ...old.best, [traitId]: mine }, played: old.played + 1, renown, won: old.won + (place === 1 ? 1 : 0), lastShort: kind.daily ? old.lastShort : kind.short, lastRivals: kind.daily ? old.lastRivals : kind.gentle ? "gentle" : kind.ruthless ? "ruthless" : "fair", daily })); } catch { /* The result still shows. */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ best: { ...old.best, [traitId]: mine }, played: old.played + 1, renown, won: old.won + (place === 1 ? 1 : 0), lastShort: kind.daily ? old.lastShort : kind.short, lastRivals: kind.daily ? old.lastRivals : kind.gentle ? place === 1 ? "fair" : "gentle" : kind.ruthless ? "ruthless" : "fair", daily })); } catch { /* The result still shows. */ }
   return { record, before, renown, earned };
 };

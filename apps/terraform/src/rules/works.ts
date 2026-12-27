@@ -1,5 +1,11 @@
+import { isWonder, RULES } from "./content.js";
 import { shiftIncome } from "./ground.js";
 import type { Action, Cost, Game, GameEvent, House } from "./types.js";
+
+const GROWTH = { forest: RULES.growForest, city: RULES.growCity, building: RULES.growBuilding } as const;
+/** Growing something: dearer for each of its kind a House has grown already (or is about to), so no one kind is the answer to everything. */
+export const growCoins = (game: Game, house: House, kind: keyof typeof GROWTH, more = 0): number =>
+  GROWTH[kind].coins + GROWTH[kind].rise * (more + game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === kind && at.piece.grown && !isWonder(at.piece.project ?? "")).length);
 
 /** What an order does to a hex that is already in use: things grow, reefs are seeded, levees go up. */
 export const workOn = (game: Game, house: House, action: Action, cost: Cost, events: GameEvent[]): void => {

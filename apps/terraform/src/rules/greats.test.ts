@@ -54,6 +54,20 @@ describe("great works", () => {
   });
 });
 
+describe("great works among gentle rivals", () => {
+  it("never go for more than the bid panel promises", () => {
+    // Playtest: "The start screen says gentle rivals never outbid you. I bid 35 and lost to 52."
+    for (const seed of [2, 4, 6]) {
+      const game = newGame(seed, undefined, { short: true, gentle: true });
+      landRivals(game);
+      while (game.day < RULES.greatFrom.short) { playRivals(game); endDay(game); }
+      const promised = Math.round(Math.max(...game.houses.slice(1).map((house) => house.resources.coins)) * RULES.greatGuess[0]);
+      playRivals(game);
+      expect(Math.max(0, ...Object.entries(game.fair.bids).filter(([id]) => id !== "0").map(([, bid]) => bid))).toBeLessThanOrEqual(promised);
+    }
+  });
+});
+
 describe("rivals who hit back", () => {
   it("answer a strike by the player with one of their own", () => {
     // Playtest: "across 14 nights I saw one strike aimed at me ... The rivals race hard but don't fight."

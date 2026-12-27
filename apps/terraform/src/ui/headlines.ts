@@ -1,3 +1,6 @@
+import { raidNews } from "./raids.js";
+import { check } from "../rules/engine.js";
+import { openPlots, plotCost } from "../rules/plots.js";
 import { projectOf, RULES } from "../rules/content.js";
 import type { Game, GameEvent } from "../rules/types.js";
 
@@ -11,7 +14,7 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
   switch (event.type) {
     case "raided": {
       if (event.house === 0) return undefined;
-      const what = event.kind === "city" ? "blacks out an arcology of" : "sets fire to a wild forest of";
+      const what = `${raidNews(event)} of`;
       return { text: event.turned ? `${nameOf(event.target)} was on watch and stopped ${nameOf(event.house)}`.replace(/^you was/, "You were") : `${nameOf(event.house)} ${what} ${event.target === 0 ? "yours" : nameOf(event.target)}`, hex: event.hex, weight: event.target === 0 ? 10 : 6 };
     }
     case "struck": return event.house === 0 ? undefined : { text: event.turned ? `${nameOf(event.house)} strikes at ${nameOf(event.target)}, and the night watch turns it back` : `${nameOf(event.house)} strikes at ${nameOf(event.target)}: ${projectOf(event.project).name.toLowerCase()}`, hex: landerOf(event.target), weight: event.target === 0 ? 9 : 5 };
@@ -40,7 +43,7 @@ export const strikeNews = (game: Game, done: readonly GameEvent[]): string | und
   if (hit?.type !== "struck" && hit?.type !== "raided") return undefined;
   const name = game.houses[hit.target]?.name ?? "They";
   const bounty = hit.bounty ? `. ${hit.bounty} points for you: they led` : "";
-  if (hit.type === "raided") return hit.turned ? `${name} was on watch and lost nothing` : `${name} will not forget this${bounty}`;
+  if (hit.type === "raided") return hit.turned ? `${name} was on watch and lost nothing` : `${name} loses ${hit.points} ${hit.points === 1 ? "point" : "points"} and will not forget it${bounty}`;
   if (hit.turned) return `${name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead`;
   return hit.points ? `${name} loses ${hit.points} points${bounty}` : `${name} loses ${hit.coins ?? 0} coins tomorrow${bounty}`;
 };
@@ -48,7 +51,9 @@ export const strikeNews = (game: Game, done: readonly GameEvent[]): string | und
 /** Why ending the day now may be a slip, if it looks like one. */
 export const secondLook = (game: Game): string | undefined => {
   const me = game.houses[0];
-  if (!me || game.lastDay) return undefined;
+  if (!me) return undefined;
+  const [plot] = openPlots(game);
+  if (game.lastDay) return plot && plotCost(game, plot).points > 0 && check(game, 0, { type: "guard" }).ok ? `${game.houses[plot.house]?.name} will strike for ${plotCost(game, plot).points} points, and you have no watch. Press Finish again to go on` : undefined;
   const over = me.resources.coins - RULES.carry;
   if (over >= 10) return `You would lose ${over} coins tonight. Press End day again to go on`;
   const idle = Object.values(me.today).every((done) => done === 0) && !game.pending.sealed.some(({ house }) => house === 0) && !game.fair.bids[0];

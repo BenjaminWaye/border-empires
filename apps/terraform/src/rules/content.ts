@@ -48,7 +48,7 @@ export const RULES = {
   /** Rivals gang up on a House this far ahead of the next one. */
   runaway: 7,
   /** From this day one great work a night goes to the biggest sealed bid. Only one House can ever hold each. */
-  greatFrom: { short: 4, full: 5 },
+  greatFrom: { short: 5, full: 5 },
   /** How many Houses may choose the same breakthrough. */
   breakthroughPlaces: 3,
   /** What a legacy is still worth when a rival with more of it left the same one. */
@@ -69,6 +69,8 @@ export const RULES = {
   driftFrom: 3,
   /** For this many days a House remembers a strike by the player, and pays it back when it can. */
   /** The winning bid, as shares of what the richest rival holds that morning. */
+  /** The runner-up for a great work gets its coins back, and this. */
+  greatSecond: 3,
   fairGuess: [0.3, 0.36],
   greatGuess: [0.42, 0.54],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
@@ -91,8 +93,8 @@ export const RULES = {
   placePoints: 2,
   /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
   gentle: { daily: -11 },
-  /** Fair rivals play every coin well, so they earn a little less and a good player can still catch them. */
-  fair: { daily: -8 },
+  /** Fair rivals play every coin well, so they earn a little less and a good player can still catch them. A long contest gives that player more time to pull away, so there they earn a little more. */
+  fair: { daily: -8, long: -6 },
   /** Points for the first House each day to land a strike on whoever leads that morning. */
   bounty: 2,
   /** The last day's gamble for a House this far behind: points taken from the leader, or lost if the leader is on watch. */
@@ -107,10 +109,10 @@ export const RULES = {
   ruthless: { daily: 0 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
   meltAt: [0.35, 0.7],
-  growForest: { coins: 14, points: 2, oxygen: 0.4 },
-  /** A second storey: the building pays twice as much. Every one makes the House's next dearer. */
+  growForest: { coins: 12, rise: 1, points: 2, oxygen: 0.4 },
+  /** A second storey: the building pays twice as much. Like wild forests and arcologies, every one makes the House's next dearer. */
   growBuilding: { coins: 16, rise: 4, points: 2 },
-  growCity: { coins: 24, points: 4, temperature: 0.5, forests: 2 },
+  growCity: { coins: 22, rise: 4, points: 4, temperature: 0.5, forests: 2 },
   wall: { coins: 8 },
   buyout: { coins: 10 },
   /** Taking a rival's young forest or a building that sits against this many of your own. Half the price goes to them. */
@@ -128,7 +130,7 @@ export const RULES = {
   /** Coins for Houses well behind the leader: a share of the gap, every morning. */
   relief: { from: 3, gap: 3, share: 1, most: 32 },
   /** Gentle rivals never strike, so a runaway player is kept company by quicker relief instead. */
-  gentleRelief: { share: 2.2, most: 60 },
+  gentleRelief: { share: 1.7, most: 42 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
   /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
@@ -141,6 +143,10 @@ export const RULES = {
   watchNights: 1,
   /** A night watch over your land or over your lander: strikes there fail. Costs more each time. */
   guard: { coins: 6, rise: 4 },
+  /** How many of each wonder one planet has room for. */
+  wondersEach: 2,
+  /** However many discounts a House has, a building or lander upgrade costs at least this. */
+  leastCoins: 4,
   /** Late on, plants with nowhere to go can be sent to the next world for a point. */
   sendPlants: 8,
   /** From the second breakthrough on, landers and cities reach this much further, so the last days open new ground. */
@@ -271,7 +277,7 @@ export const PROJECTS: readonly Project[] = [
 export const GREATS: readonly Project[] = [
   { id: "dawn-mirror", name: "Dawn mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 8, perks: { forestPays: 6 }, text: "8 points, and every forest you plant pays 6 coins." },
   { id: "star-harbour", name: "Star harbour", kind: "module", model: "harborcraft", coins: 0, points: 8, production: { coins: 9 }, text: "8 points and 9 coins a day." },
-  { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 8, perks: { buildCoins: -7 }, text: "8 points, and buildings and lander upgrades cost 7 fewer coins." },
+  { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 8, perks: { buildCoins: -7 }, text: "8 points, and new buildings and lander upgrades cost 7 fewer coins." },
   { id: "far-lens", name: "Far lens", kind: "module", model: "radar", coins: 0, points: 9, perks: { reach: 2 }, text: "9 points, and your lander reaches 2 hexes further." },
   { id: "seed-moon", name: "Seed moon", kind: "module", model: "terrain-engineering", coins: 0, points: 8, production: { plants: 5 }, text: "8 points and 5 plants a day." },
   { id: "glass-capital", name: "Glass capital", kind: "module", model: "trade", coins: 0, points: 9, perks: { cityCoins: -10 }, text: "9 points, and your cities cost 10 fewer coins." },

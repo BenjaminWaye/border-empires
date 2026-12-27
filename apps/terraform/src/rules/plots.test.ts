@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { act, endDay, landRivals } from "./engine.js";
 import { hatchPlot, plotCost, plotsTonight } from "./plots.js";
+import { RULES } from "./content.js";
+import { forecast } from "./threat.js";
 import { scoreOf } from "./score.js";
 import type { Game } from "./types.js";
 import { newGame } from "./worldgen.js";
@@ -79,5 +81,15 @@ describe("plots against the player", () => {
         endDay(game);
       }
     }
+  });
+
+  it("count in the last day's forecast until a watch stands against them", () => {
+    // Playtest: "It said Heading for 147 and I finished on 138. Seven of those points were strikes announced that morning."
+    const { game, hex } = start();
+    game.lastDay = true;
+    game.plots = [{ house: 1, day: 5, hex }, { house: 2, day: 5 }];
+    expect(forecast(game)?.atStake).toBe(RULES.growCity.points + RULES.sabotage.points);
+    act(game, 0, { type: "guard", what: "land" });
+    expect(forecast(game)?.atStake).toBe(RULES.sabotage.points);
   });
 });

@@ -27,7 +27,7 @@ const ghosts = (game: Game): Marker[] => {
   for (const hex of reachOf(game, 0)) for (const kind of ["forest", "city"] as const) {
     if (found.size >= 2) return [...found.values()];
     if (!roomAt(game, 0, hex, kind)) continue;
-    for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (!found.has(place.id)) found.set(place.id, { hex, label: `${place.name}?`, color: "#ffe9b8", lift: 0.2 });
+    for (const place of placesIf(game, me, hex, { owner: 0, piece: { kind } })) if (place.hint === undefined && !found.has(place.id)) found.set(place.id, { hex, label: `${place.name}?`, color: "#ffe9b8", lift: 0.2 });
   }
   return [...found.values()].slice(0, 2);
 };
@@ -63,7 +63,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   if (plan && shown[plan.hex]?.owner === -1 && !game.pending.sealed.some(({ house, hex }) => house === 0 && hex === plan.hex)) list.push({ hex: plan.hex, label: `${game.houses[plan.house]?.name.replace("House ", "")} wants this`, color: traitOf(game.houses[plan.house]?.traitId ?? "verdant").color, lift: 1.4 });
   if (day && !placing) list.push(...ghosts(game));
   if (day && !placing) shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
-  if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
+  if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0 && !(day && onRivalHome(game, 0, i))) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
   for (const house of game.houses) if (house.afc >= 0 && house.id > 0 && performance.now() >= (landsAt.get(house.id) ?? 0)) list.push({ hex: house.afc, label: house.name.replace("House ", ""), color: traitOf(house.traitId).color, lift: 2 });

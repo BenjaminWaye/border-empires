@@ -1,12 +1,7 @@
 import { RULES, SABOTAGE } from "./content.js";
-import { runawayHouse, schemeDay, strikeLoss } from "./rivalry.js";
+import { onWatch, runawayHouse, schemeDay, strikeLoss } from "./rivalry.js";
+import { canBeRaided, raidLoss, softSpots } from "./raids.js";
 import type { Action, Game, House, Plot } from "./types.js";
-
-/** What the player has that a rival would most like to see gone: an arcology, else a wild forest. */
-const prizeOf = (game: Game): number | undefined => {
-  const grown = game.hexes.flatMap((at, hex) => (at.owner === 0 && at.piece?.grown && at.piece.kind !== "building" ? [{ hex, city: at.piece.kind === "city" }] : []));
-  return (grown.find(({ city }) => city) ?? grown[0])?.hex;
-};
 
 const wrongedLately = (game: Game, house: House): boolean => house.wronged !== undefined && game.day - house.wronged === 1;
 
@@ -31,7 +26,7 @@ export const hatchPlot = (game: Game): void => {
   const near = (house: House): number => Math.abs((game.dawn[house.id]?.total ?? 0) - mine) - (angry(house) ? 1000 : 0);
   const pack = game.lastDay || runawayHouse(game) === me || (game.kind.ruthless && game.day >= schemeDay(game) + RULES.packAfter && leads) ? 2 : 1;
   const plotters = game.houses.filter(({ id }) => id > 0).sort((a, b) => near(a) - near(b)).slice(0, pack);
-  const hex = prizeOf(game);
+  const hex = softSpots(game, 0)[0]?.hex;
   // One plotter at a time takes turns: land one night, coins the next.
   const first = pack === 1 && last?.hex !== undefined ? 1 : 0;
   game.plots = plotters.map((house, i) => ({ house: house.id, day: game.day, ...(hex === undefined || i + first > 0 ? {} : { hex }), ...(angry(house) ? { grudge: true } : {}) }));
@@ -40,15 +35,18 @@ export const hatchPlot = (game: Game): void => {
 /** Tonight's plots against the player. */
 export const plotsTonight = (game: Game): readonly Plot[] => (game.plots ?? []).filter((plot) => plot.day === game.day);
 
-/** Whether a plot goes for something the player has grown, and not for coins. */
-export const atLand = (game: Game, plot: Plot): boolean => { const at = plot.hex === undefined ? undefined : game.hexes[plot.hex]; return at?.owner === 0 && at.piece?.grown === true; };
+/** Whether a plot goes for something on the player's land, and not for coins. */
+export const atLand = (game: Game, plot: Plot): boolean => { const at = plot.hex === undefined ? undefined : game.hexes[plot.hex]; return at?.owner === 0 && canBeRaided(at); };
 
 /** What a plot costs the player if nothing stops it. */
 export const plotCost = (game: Game, plot: Plot): { readonly points: number; readonly coins: number } => {
   const me = game.houses[0];
-  if (atLand(game, plot)) return game.hexes[plot.hex ?? -1]?.piece?.kind === "city" ? { points: RULES.growCity.points, coins: 0 } : { points: RULES.growForest.points, coins: 0 };
+  if (atLand(game, plot)) return { points: raidLoss(game, plot.hex ?? -1), coins: 0 };
   return game.lastDay || !me ? { points: RULES.sabotage.points, coins: 0 } : { points: 0, coins: strikeLoss(game, me, SABOTAGE) };
 };
+
+/** The plots tonight that no watch stands against. */
+export const openPlots = (game: Game): readonly Plot[] => plotsTonight(game).filter((plot) => { const [me] = game.houses; return me !== undefined && !onWatch(game, me, atLand(game, plot) ? "land" : "lander"); });
 
 /** What the plotter does when its day comes. It has made up its mind, so a watch posted since doesn't put it off. */
 export const plotAction = (game: Game, house: House): Action | undefined => {
