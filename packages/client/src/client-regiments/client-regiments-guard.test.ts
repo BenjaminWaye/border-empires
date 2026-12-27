@@ -20,8 +20,8 @@ describe("what defends your land", () => {
     push([waiting("a"), waiting("b", { status: "TRAINING", readyAt: NOW + 1 }), waiting("c", { status: "MARCHING", arrivesAt: NOW + 1 }), waiting("d", { homeX: 12 })]);
     expect(guardingRegiments(plot(13, 10), state)).toBe(1);
     expect(guardingRegiments(plot(14, 10), state)).toBe(0);
-    expect(guardFacts(plot(13, 10), state)).toEqual([{ label: "Defended by", value: "Militia + 1 regiment" }]);
-    expect(guardFacts(plot(14, 10), state)).toEqual([{ label: "Defended by", value: "Militia only · no regiment within 3 tiles" }]);
+    expect(guardFacts(plot(13, 10), state)).toEqual([{ label: "Defended by", value: "Garrison + 1 regiment" }]);
+    expect(guardFacts(plot(14, 10), state)).toEqual([{ label: "Defended by", value: "Garrison only · no regiment within 3 tiles" }]);
   });
 
   it("says nothing on a rival's land, plain frontier land, or while regiments are off", () => {
@@ -39,7 +39,7 @@ describe("what defends your land", () => {
     expect(guardingRegiments(plot(18, 10), near)).toBe(2);
     expect(guardingRegiments(plot(19, 10), near)).toBe(0);
     const frontier = plot(15, 10, { ownershipState: "FRONTIER", ...flag(2) });
-    expect(guardFacts(frontier, { me: "me", tiles: new Map([["15,10", frontier]]) })).toEqual([{ label: "Defended by", value: "Militia + 2 regiments" }]);
+    expect(guardFacts(frontier, { me: "me", tiles: new Map([["15,10", frontier]]) })).toEqual([{ label: "Defended by", value: "2 regiments" }]);
     const rivals = plot(15, 10, flag(2, "rival"));
     expect(guardingRegiments(plot(14, 10), { me: "me", tiles: new Map([["15,10", rivals]]) })).toBe(0);
   });

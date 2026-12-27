@@ -40,7 +40,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
 import { refillRegimentAtHome } from "./regiment-refill.js";
 import { nearestHomeWithRoom, rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
-import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
+import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
 
 export type RegimentsRuntimeDeps = {
@@ -347,7 +347,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         changed = true;
       }
       if (regiment.status === "STATIONED" && regiment.size < REGIMENT_SIZE && regiment.refilledAt !== undefined) deps.applyManpowerRegen(player);
-      if (refillRegimentAtHome(player, regiment, nowMs, player.isAi ? AI_BUILD_MANPOWER_FLOOR : 0) > 0) refilled = changed = true;
+      if (refillRegimentAtHome(player, regiment, nowMs, player.isAi ? aiBuildManpowerFloor() : 0) > 0) refilled = changed = true;
       kept.push(regiment);
     }
     // The pool paid for a refill: the House's manpower changed too.

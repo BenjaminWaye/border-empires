@@ -5,7 +5,7 @@ export interface AfcCombatFacts {
   /**
    * With regiments on, an attack on the target is a battle (sim regiment-battle-attack.ts): the strengths of the
    * summarised player's regiments that would defend it, nearest first (the militia is not listed; the preview
-   * raises it from the tile's floor). Absent when no town or AFC of theirs is in range: today's single roll.
+   * raises it from the tile's floor). Absent when no battle is fought (an Insurgent camp, undefended frontier).
    */
   targetRegimentDefenders?: number[];
   factoryEquivalents: { titanium: number; umbrite: number };

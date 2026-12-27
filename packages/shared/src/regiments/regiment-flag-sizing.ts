@@ -1,11 +1,9 @@
 // How many regiments a human flag sends at one tile while REGIMENTS_ENABLED is on (owner 2026-12-23):
 //  - land that isn't garrisoned (a frontier tile, barbarian land) keeps its own cost (owner 2026-12-23: "keep it
 //    at 15 for the frontier");
-//  - garrisoned land no regiment of the defender guards: one regiment at a time (more only when the tile's own
-//    cost is above one regiment's manpower, a fort);
-//  - land the defender's regiments guard (a town or AFC of theirs within REGIMENT_GARRISON_RADIUS_TILES,
-//    regiment-battle.ts): the flag's effort is a ratio, 1, 2, 3 or 4 of its regiments (1:1 added 2026-12-25) for every unit defending
-//    the tile, the town's free militia counting as one. It waits until it holds them all, then sends them
+//  - an Insurgent camp, which fights no battles: one regiment at a time;
+//  - a House's garrisoned land (regiment-battle.ts): the flag's effort is a ratio, 1, 2, 3 or 4 of its regiments (1:1 added 2026-12-25) for every unit defending
+//    the tile, its garrison counting as one. It waits until it holds them all, then sends them
 //    together as one attack.
 // The player is told why a flag waits, but only how big the defence roughly is (owner 2026-12-23: "Rough
 // size"), never the defender's exact regiment count.

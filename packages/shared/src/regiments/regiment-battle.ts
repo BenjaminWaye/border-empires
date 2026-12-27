@@ -1,7 +1,7 @@
 // Battles between regiments (owner 2026-12-23, "Let's try this", option C; docs/standing-regiments-plan.md §0).
-// An attack on garrisoned land near one of the defender's towns or AFCs is fought in rounds instead of one roll:
-// the town's free militia and the regiments stationed nearby defend it. Bare garrisoned land with no town, AFC or
-// regiment within REGIMENT_GARRISON_RADIUS_TILES keeps today's single roll.
+// An attack on any garrisoned tile of a House is fought in rounds instead of one roll (owner 2026-12-27, "Battles
+// everywhere"): the tile's garrison and the regiments within REGIMENT_GARRISON_RADIUS_TILES defend it. The garrison is
+// the "militia" in code and on the wire: 50 soldiers (owner 2026-12-27), more behind a fort, whole for each battle.
 //
 // Each round both sides lose a share of the other side's fighting strength, times a luck roll
 // per side for the whole battle (0.5-1.5) times a smaller one each round (0.75-1.25), with the usual
@@ -13,9 +13,10 @@
 // fort), the attacker one regiment's worth more than that.
 //
 // Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-26, 3,000 samples, luck 0.5-1.5):
-// against the militia alone, plain land 91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1
-// and 72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, ~70% at 2:1 to 4:1 (frontage caps what
-// fights at once, so more only adds staying power). A Palisade or Fort town with a regiment holds.
+// against the garrison alone (2026-12-27, garrison 50 at x1.45), plain land 44% at 1:1 and sure at 2:1; hills or a
+// town 10% at 1:1, 90% at 2:1; a Palisade 6% at 2:1, 60% at 3:1, 88% at 4:1; a Fort 0%. With one regiment there:
+// plain land 0% at 1:1, 67-70% from 2:1; a town 0% at 1:1, 41-51% from 2:1 (frontage caps what fights at once, so
+// more only adds staying power).
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
@@ -24,8 +25,19 @@ export const REGIMENT_BATTLE_MAX_ROUNDS = 10;
 export const REGIMENT_BATTLE_BASE_FRONTAGE = 2;
 /** One regiment's strength (REGIMENT_SIZE), as the attacker's frontage unit; kept here so this file imports nothing. */
 export const REGIMENT_BATTLE_FRONT_UNIT = 100;
-/** The militia's share of the tile's attack floor (requiredMusterForTarget). */
+/** Soldiers in a tile's garrison, and the manpower garrisoning a tile costs while regiments are on (owner 2026-12-27). */
+export const REGIMENT_GARRISON_SIZE = 50;
+/** A fort's garrison, as a share of the tile's attack floor (requiredMusterForTarget): a Palisade 90, a Fort 180. */
 export const REGIMENT_MILITIA_SHARE = 0.6;
+/**
+ * The "Garrisoned tile" bonus in a battle, over the single roll's 1.3: one full regiment beats a plain garrison 44% of
+ * the time (owner 2026-12-27: 40-45%).
+ */
+export const REGIMENT_GARRISON_DEFENSE_MULT = 1.45;
+
+/** The garrison defending a tile whose attack floor is `floor`; frontier a flag holds has only the floor's share. */
+export const garrisonStrength = (floor: number, garrisoned: boolean): number =>
+  Math.max(garrisoned ? REGIMENT_GARRISON_SIZE : 0, Math.round(floor * REGIMENT_MILITIA_SHARE));
 /** How strongly the combat modifiers count in a battle (edge ** this). */
 export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
 /**

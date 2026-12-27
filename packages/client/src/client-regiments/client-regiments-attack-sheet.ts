@@ -1,6 +1,6 @@
 // The Attack sheet with standing regiments on (owner 2026-12-23: "make manual attacks use regiments too"). The
 // server sends whole regiments at an enemy's garrisoned tile (apps/simulation/src/regiments/regiment-manual-attack.ts):
-// one at open land, and where a town or AFC guards it the effort's 2, 3 or 4 for every defending unit. So on such a
+// the effort's 1 to 4 for every defending unit, the tile's garrison counting as one. So on such a
 // tile the sheet offers the three ratios, not a manpower slider, and says what it sends. A frontier tile keeps its
 // own cost (owner: "keep it at 15 for the frontier"), so its sheet is unchanged.
 import { MUSTER_ATTACK_COST, isFlagHeldFrontierTile, regimentEffortRatio } from "@border-empires/shared";
@@ -26,12 +26,12 @@ export const regimentAttackRatio = (commitManpower: number, floor: number): numb
 
 /** What the attack sends, in place of "Spends N MP". */
 export const regimentAttackSpendLine = (ratio: number): string =>
-  `Sends 1 regiment at open land, losing only the tile's cost · ${ratio} for each defender where a town or AFC guards it (its militia counts as one)`;
+  `Sends ${ratio} for each defender (the garrison counts as one) · you lose only the casualties`;
 
 /**
  * "Needs 4 regiments (2 defenders × 2) · flag at (5, 6) has 1, it waits for the rest": what a battle takes and what
  * the flag that pays holds (playtest 2026-12-26: "show Need 3 regiments, have 2"). Undefined until the preview says
- * the target is a battle; open land keeps regimentAttackSpendLine.
+ * the target is a battle.
  */
 export const regimentAttackNeedLine = (
   battle: RegimentBattleOdds | undefined,
@@ -40,7 +40,7 @@ export const regimentAttackNeedLine = (
 ): string | undefined => {
   const entry = battle?.odds.find((o) => o.ratio === ratio);
   if (!battle || !entry) return undefined;
-  const need = `Needs ${entry.regiments === 1 ? "1 regiment" : `${entry.regiments} regiments`} (${battle.units} defender${battle.units === 1 ? "" : "s"} × ${ratio}, the militia counts as one)`;
+  const need = `Needs ${entry.regiments === 1 ? "1 regiment" : `${entry.regiments} regiments`} (${battle.units} defender${battle.units === 1 ? "" : "s"} × ${ratio}, the garrison counts as one)`;
   if (!flag) return need;
   const have = flag.muster?.regiments?.length ?? 0;
   return `${need} · flag at (${flag.x}, ${flag.y}) has ${have}${have < entry.regiments ? ", it waits for the rest" : ""}`;

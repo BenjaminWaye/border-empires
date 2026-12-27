@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { planAutomationCommand } from "./automation-command-planner.js";
 import { spendableBuildManpowerForPlanner, spendableManpowerForPlanner } from "./automation-command-planner-war-reserve.js";
-import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
+import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 
 const CAP = 1_044; // staging ai-2's cap
 const RESERVE = aiWarReserveManpower(CAP);
@@ -45,7 +45,7 @@ describe("spendableBuildManpowerForPlanner (structure builds may spend the pool 
   it("lets builds spend the pool up to the floor even when the reserve is entirely unmet", () => {
     expect(spendableManpowerForPlanner({ ...base, manpower: 30 })).toBe(0);
     expect(spendableBuildManpowerForPlanner({ ...base, manpower: 30 })).toBe(30);
-    expect(spendableBuildManpowerForPlanner({ ...base, manpower: AI_BUILD_MANPOWER_FLOOR + 40 })).toBe(AI_BUILD_MANPOWER_FLOOR);
+    expect(spendableBuildManpowerForPlanner({ ...base, manpower: aiBuildManpowerFloor() + 40 })).toBe(aiBuildManpowerFloor());
   });
 
   it("never exceeds what the war-reserved amount already allows, and never goes negative", () => {

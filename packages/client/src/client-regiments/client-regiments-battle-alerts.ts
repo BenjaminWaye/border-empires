@@ -52,7 +52,7 @@ export const regimentBattleWhyText = (battle: RegimentBattleReport): string => {
 /** The alert text for one battle, from this House's side. */
 export const regimentBattleAlert = (battle: RegimentBattleReport): { title: string; text: string } => {
   const where = `(${battle.x}, ${battle.y})`;
-  const theirs = battle.regiments > 0 ? `militia ${n(battle.militia)}, ${battle.regiments} regiment${battle.regiments === 1 ? "" : "s"}` : `militia ${n(battle.militia)}`;
+  const theirs = battle.regiments > 0 ? `garrison ${n(battle.militia)}, ${battle.regiments} regiment${battle.regiments === 1 ? "" : "s"}` : `garrison ${n(battle.militia)}`;
   const rounds = `${battle.rounds} round${battle.rounds === 1 ? "" : "s"}`;
   if (battle.side === "ATTACKER") {
     return {
@@ -61,7 +61,7 @@ export const regimentBattleAlert = (battle: RegimentBattleReport): { title: stri
     };
   }
   const destroyed = battle.regimentsLost > 0 ? ` ${battle.regimentsLost} regiment${battle.regimentsLost === 1 ? "" : "s"} destroyed.` : "";
-  // Lost with militia alone: say what was missing (playtest 2026-12-27).
+  // Lost with the garrison alone: say what was missing (playtest 2026-12-27).
   const alone = !battle.won && battle.regiments === 0 ? ` No regiment was waiting within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.` : "";
   return {
     title: battle.won ? `Held ${where}` : `Lost ${where} in battle`,

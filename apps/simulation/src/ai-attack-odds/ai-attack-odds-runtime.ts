@@ -68,7 +68,7 @@ export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, s
     );
     // With regiments on, an attack near a home of the defender's is a battle, as in runtime-combat-support.ts.
     const battle = combat.commitEligible
-      ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId, defender: ctx.players.get(defenderId), target, x: target.x, y: target.y, commit: manpower, base: combat.base, preview: () => buildFrontierCombatPreview(combat.target, combat.modifiers), targetHasActiveFort: combat.targetHasActiveFort, oddsSamples: AI_BATTLE_ODDS_SAMPLES })
+      ? regimentBattleForAttack({ tiles: ctx.tiles, attackerId, defender: ctx.players.get(defenderId), target, x: target.x, y: target.y, commit: manpower, base: combat.base, preview: (battle) => buildFrontierCombatPreview(combat.target, { ...combat.modifiers, ...battle }), targetHasActiveFort: combat.targetHasActiveFort, oddsSamples: AI_BATTLE_ODDS_SAMPLES })
       : undefined;
     if (battle) return battle.winChance;
     return applyOddsScale(buildFrontierCombatPreview(combat.target, combat.modifiers).winChance, combat.oddsScale);

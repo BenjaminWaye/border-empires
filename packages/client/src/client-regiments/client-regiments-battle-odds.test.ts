@@ -36,7 +36,7 @@ describe("battle odds on the regiment Attack sheet", () => {
 
   it("says what the battle needs and what the paying flag holds", () => {
     const flag = { x: 3, y: 4, muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }] } } as Tile;
-    expect(regimentAttackNeedLine(battle, 2, flag)).toBe("Needs 4 regiments (2 defenders × 2, the militia counts as one) · flag at (3, 4) has 1, it waits for the rest");
+    expect(regimentAttackNeedLine(battle, 2, flag)).toBe("Needs 4 regiments (2 defenders × 2, the garrison counts as one) · flag at (3, 4) has 1, it waits for the rest");
     expect(regimentAttackNeedLine(undefined, 2, flag)).toBeUndefined();
   });
 });

@@ -17,7 +17,7 @@
 // Cost: gates first, then at most AI_REGIMENT_HOME_VIEW_MAX homes x 80 tile reads.
 import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, WORLD_HEIGHT, WORLD_WIDTH, aiWarReserveManpower } from "@border-empires/shared";
 
-import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
+import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 import type { PlannerPlayerView } from "./planner-world-view.js";
 
@@ -55,9 +55,9 @@ export type AiRegimentTrainChoice = { outcome: AiRegimentTrainOutcome; target?: 
 
 /** Manpower the pool must still hold after paying REGIMENT_SIZE. */
 export const aiRegimentTrainReserve = (input: Pick<AiRegimentTrainInput, "manpowerCapacity" | "musterStagedManpower" | "threatened">): number => {
-  if (input.threatened || typeof input.manpowerCapacity !== "number") return AI_BUILD_MANPOWER_FLOOR;
+  if (input.threatened || typeof input.manpowerCapacity !== "number") return aiBuildManpowerFloor();
   const unmetWarReserve = aiWarReserveManpower(input.manpowerCapacity) - (input.musterStagedManpower ?? 0);
-  return Math.max(AI_BUILD_MANPOWER_FLOOR, unmetWarReserve);
+  return Math.max(aiBuildManpowerFloor(), unmetWarReserve);
 };
 
 const wrap = (value: number, size: number): number => ((value % size) + size) % size;

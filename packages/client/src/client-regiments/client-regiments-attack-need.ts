@@ -1,5 +1,5 @@
 // The regiment Attack sheet's spend line for one target: what a battle needs and what the paying flag holds, once
-// the preview says the target is a battle; else the plain "Sends 1 regiment at open land…" line.
+// the preview says the target is a battle; else the plain "Sends 2 for each defender…" line.
 import { findClosestOwnedMusterTile } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";

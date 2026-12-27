@@ -3,7 +3,7 @@
 // grew large enough to justify its own file.
 import { aiWarReserveManpower } from "@border-empires/shared";
 
-import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
+import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import type { AutomationPlannerInput, AutomationPlannerTile } from "./automation-command-planner-types.js";
 
 /**
@@ -75,14 +75,14 @@ export const spendableManpowerForPlanner = (input: ReserveInput): number => {
 /**
  * Spendable manpower for STRUCTURE builds only (not EXPAND, which stays gated
  * by spendableManpowerForPlanner): the war-reserved amount, but never less than
- * min(pool, AI_BUILD_MANPOWER_FLOOR). The muster tick leaves that much in the
+ * min(pool, aiBuildManpowerFloor). The muster tick leaves that much in the
  * pool for builds (see ai-build-manpower-floor.ts); without this carve-out a
  * flag that never holds the full reserve would leave the floor unspendable.
  */
 export const spendableBuildManpowerForPlanner = (input: ReserveInput): number => {
   const spendable = spendableManpowerForPlanner(input);
   if (input.sessionPrefix !== "ai-runtime" || typeof input.manpowerCapacity !== "number") return spendable;
-  return Math.max(spendable, Math.min(Math.max(0, input.manpower), AI_BUILD_MANPOWER_FLOOR));
+  return Math.max(spendable, Math.min(Math.max(0, input.manpower), aiBuildManpowerFloor()));
 };
 
 /**

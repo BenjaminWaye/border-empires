@@ -12,8 +12,8 @@ const { regimentBattleForAttack } = await import("./regiment-battle-attack.js");
 const { targetRegimentDefendersFor } = await import("../afc-specializations/afc-player-combat-facts.js");
 type Ctx = Parameters<typeof buildLockedCombatResolution>[0];
 
-// Owner 2026-12-23, option C: an attack on garrisoned land near the defender's town or AFC is a battle between
-// regiments (the town's militia plus regiments waiting in range); bare land away from them keeps today's roll.
+// Owner 2026-12-23, option C: an attack on garrisoned land is a battle between regiments: the tile's garrison plus the
+// defender's regiments in range. On every garrisoned tile of a House since 2026-12-27 ("Battles everywhere").
 const ATTACKER = "player-attacker";
 const DEFENDER = "player-defender";
 
@@ -60,7 +60,7 @@ const attack = (ctx: Ctx, commit: number) =>
     originKey: "4,5", originX: 4, originY: 5, targetX: 5, targetY: 5, targetKey: "5,5"
   });
 
-describe("attacks near a town are battles between regiments", () => {
+describe("attacks on garrisoned land are battles between regiments", () => {
   it("fights a battle near the defender's town, with its militia and the regiments waiting there", () => {
     const defender = defenderWith([
       { id: "r1", homeX: 7, homeY: 5, size: 100, status: "STATIONED" },
@@ -92,27 +92,43 @@ describe("attacks near a town are battles between regiments", () => {
   });
 
   // The attack preview's battle odds (gateway attack-preview-regiment-battle.ts) need the regiments that defend the tile.
-  it("tells the attack preview which regiments would defend the tile, and nothing where no battle is fought", () => {
+  it("tells the attack preview which regiments would defend the tile, none on open land", () => {
     const defender = defenderWith([{ id: "r1", homeX: 7, homeY: 5, size: 64, status: "STATIONED" }]);
     expect(targetRegimentDefendersFor({ tiles: world(true) }, defender, world(true).get("5,5"), { x: 5, y: 5 })).toEqual({ targetRegimentDefenders: [64] });
-    expect(targetRegimentDefendersFor({ tiles: world(false) }, defender, world(false).get("5,5"), { x: 5, y: 5 })).toEqual({});
+    expect(targetRegimentDefendersFor({ tiles: world(false) }, defender, world(false).get("5,5"), { x: 5, y: 5 })).toEqual({ targetRegimentDefenders: [] });
+    const camp = { ...defender, id: "barbarian-1" } as DomainPlayer;
+    expect(targetRegimentDefendersFor({ tiles: world(false) }, camp, land(5, 5, { ownerId: "barbarian-1" }), { x: 5, y: 5 })).toEqual({});
   });
 
-  // Owner 2026-12-27: forts hold regiments. A fort guards the land around it only while one waits on it.
-  it("fights a battle near a fort with a regiment on it, and keeps the roll near a fort with none", () => {
+  // Owner 2026-12-27: forts hold regiments.
+  it("has the regiments waiting on a fort defend the land around it", () => {
     const tiles = world(false);
     tiles.set("7,5", land(7, 5, { fort: { ownerId: DEFENDER, status: "active", variant: "FORT" } } as Partial<DomainTileState>));
     const empty = attack(context(tiles, defenderWith(undefined)), 300);
-    expect(empty?.regimentBattle).toBeUndefined();
+    expect(empty?.regimentBattle?.regimentIds).toEqual([]);
     const held = attack(context(tiles, defenderWith([{ id: "f1", homeX: 7, homeY: 5, size: 100, status: "STATIONED" }])), 300);
     expect(held?.regimentBattle?.regimentIds).toEqual(["f1"]);
   });
 
-  it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {
-    const resolution = attack(context(world(false), defenderWith(undefined)), 300);
+  // Owner 2026-12-27: "But we have regiments? How can it be a cost of 60?" and "a garrison should be 50 soldiers ...
+  // and then have a bonus to defending so the chance is 40-45%".
+  it("fights the tile's 50-soldier garrison on open land, at its bonus, costing only casualties", () => {
+    const resolution = attack(context(world(false), defenderWith(undefined)), 100);
+    const battle = resolution?.regimentBattle;
+    expect(battle).toMatchObject({ militia: 50, regimentIds: [], attackerStart: 100 });
+    expect(battle?.why.factors).toContainEqual({ label: "Garrisoned tile", mult: Math.round(100 / 1.45) / 100 });
+    expect(resolution?.result.manpowerDelta).toBe(-(battle?.attackerLoss ?? 0));
+    expect(resolution?.regimentOpenLandLoss).toBeUndefined();
+  });
+
+  it("keeps the single roll and the tile's own cost at an Insurgent camp", () => {
+    const tiles = world(false);
+    tiles.set("5,5", land(5, 5, { ownerId: "barbarian-1" }));
+    const ctx = context(tiles, defenderWith(undefined));
+    (ctx.players as Map<string, DomainPlayer>).set("barbarian-1", { ...defenderWith(undefined), id: "barbarian-1" } as DomainPlayer);
+    const resolution = attack(ctx, 300);
     expect(resolution?.regimentBattle).toBeUndefined();
     // Owner 2026-12-26: "Open land costs a whole regiment doesn't sound good": the tile's own 60, not all 300.
-    expect(resolution?.result.manpowerDelta).toBe(-60);
     expect(resolution?.regimentOpenLandLoss).toBe(60);
   });
 
@@ -120,13 +136,13 @@ describe("attacks near a town are battles between regiments", () => {
   describe("regiments on the defender's flag", () => {
     const flag = (sizes: number[]) => ({ muster: { ownerId: DEFENDER, amount: sizes.reduce((a, b) => a + b, 0), mode: "HOLD", setAt: 0, updatedAt: 0, regiments: sizes.map((size, i) => ({ id: `f${i}`, homeX: 40, homeY: 40, size })) } }) as Partial<DomainTileState>;
 
-    it("defend garrisoned land within 3 tiles of it, and none farther away", () => {
+    it("join the battle for garrisoned land within 3 tiles, and none farther away", () => {
       const near = world(false);
       near.set("8,5", land(8, 5, flag([100, 60])));
       expect(attack(context(near, defenderWith(undefined)), 300)?.regimentBattle?.regimentIds).toEqual(["f0", "f1"]);
       const far = world(false);
       far.set("9,5", land(9, 5, flag([100])));
-      expect(attack(context(far, defenderWith(undefined)), 300)?.regimentBattle).toBeUndefined();
+      expect(attack(context(far, defenderWith(undefined)), 300)?.regimentBattle?.regimentIds).toEqual([]);
     });
 
     it("turn an attack on their own frontier tile into a battle instead of a sure capture", () => {

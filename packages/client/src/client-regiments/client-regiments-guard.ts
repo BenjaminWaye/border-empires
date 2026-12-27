@@ -55,5 +55,7 @@ export const guardFacts = (tile: Tile, state: GuardState): TileFact[] => {
   const homeLost: TileFact[] = homeless > 0 ? [{ label: "Home lost", value: `${plural(homeless)} will walk to a town with room`, tone: "warn" }] : [];
   if (tile.ownershipState !== "SETTLED" && !isFlagHeldFrontierTile(tile)) return homeLost;
   const guards = guardingRegiments(tile, state);
-  return [...homeLost, { label: "Defended by", value: guards > 0 ? `Militia + ${plural(guards)}` : `Militia only · no regiment within ${REGIMENT_GARRISON_RADIUS_TILES} tiles` }];
+  // Frontier a flag holds has no garrison, only the flag's regiments.
+  if (tile.ownershipState !== "SETTLED") return [...homeLost, { label: "Defended by", value: plural(guards) }];
+  return [...homeLost, { label: "Defended by", value: guards > 0 ? `Garrison + ${plural(guards)}` : `Garrison only · no regiment within ${REGIMENT_GARRISON_RADIUS_TILES} tiles` }];
 };

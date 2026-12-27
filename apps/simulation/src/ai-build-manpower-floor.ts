@@ -1,4 +1,4 @@
-import { SETTLE_MANPOWER_COST, STRUCTURE_REGISTRY } from "@border-empires/shared";
+import { STRUCTURE_REGISTRY, garrisonManpowerCost } from "@border-empires/shared";
 
 /**
  * Manpower an AI player is guaranteed to be able to spend on structure builds,
@@ -22,9 +22,9 @@ import { SETTLE_MANPOWER_COST, STRUCTURE_REGISTRY } from "@border-empires/shared
  * manpower), read from the shared constants so a re-tuned cost can't leave
  * this stale. AI players only — humans place and manage their own flags.
  */
-export const AI_BUILD_MANPOWER_FLOOR: number =
-  SETTLE_MANPOWER_COST + (STRUCTURE_REGISTRY["RELAY_BEACON"]?.cost.manpower ?? 0);
+export const aiBuildManpowerFloor = (): number =>
+  garrisonManpowerCost() + (STRUCTURE_REGISTRY["RELAY_BEACON"]?.cost.manpower ?? 0);
 
 /** Pool manpower an AI's muster flags may not draw (0 for humans). */
 export const musterPoolFloorFor = (player: { isAi?: boolean | undefined }): number =>
-  player.isAi === true ? AI_BUILD_MANPOWER_FLOOR : 0;
+  player.isAi === true ? aiBuildManpowerFloor() : 0;

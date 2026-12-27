@@ -354,7 +354,7 @@ beacon-specific check failed.
 Rule out manpower first: planner builds see `manpower - max(0, aiWarReserveManpower(cap) -
 musterStagedManpower)` (reserve is at least `2 * ATTACK_MANPOWER_MIN` = 120; manpower already
 staged in the AI's own muster flags counts toward it). Structure builds may additionally spend
-pool manpower up to `AI_BUILD_MANPOWER_FLOOR` (~50, `ai-build-manpower-floor.ts`) even while the
+pool manpower up to `aiBuildManpowerFloor()` (~50, 80 with regiments on, `ai-build-manpower-floor.ts`) even while the
 reserve is unmet, and AI muster flags never draw the pool below that floor — so a 30-manpower
 beacon should become affordable as soon as the pool reaches 30, regardless of the flag.
 1. `sim_ai_player_manpower{player_id}` near zero and flat/sawtoothing, with

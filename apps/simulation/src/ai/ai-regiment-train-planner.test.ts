@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, aiWarReserveManpower } from "@border-empires/shared";
 
-import { AI_BUILD_MANPOWER_FLOOR } from "../ai-build-manpower-floor.js";
+import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import { chooseAutomationPreplanCommand } from "./ai-preplan-command.js";
 import { aiRegimentTrainReserve, chooseAiRegimentTrain, regimentTrainInputFor, type AiRegimentTrainInput } from "./ai-regiment-train-planner.js";
 import { isAutomationPreplanCommand } from "./ai-command-producer-worker-guards.js";
@@ -49,13 +49,13 @@ describe("chooseAiRegimentTrain", () => {
 
   it("keeps the build manpower floor: no order that would leave the pool below it", () => {
     const threatened = { threatened: true, manpowerCapacity: 1_000 };
-    expect(chooseAiRegimentTrain(input({ ...threatened, manpower: REGIMENT_SIZE + AI_BUILD_MANPOWER_FLOOR - 1 })).outcome).toBe("below_reserve");
-    expect(chooseAiRegimentTrain(input({ ...threatened, manpower: REGIMENT_SIZE + AI_BUILD_MANPOWER_FLOOR })).outcome).toBe("trained");
+    expect(chooseAiRegimentTrain(input({ ...threatened, manpower: REGIMENT_SIZE + aiBuildManpowerFloor() - 1 })).outcome).toBe("below_reserve");
+    expect(chooseAiRegimentTrain(input({ ...threatened, manpower: REGIMENT_SIZE + aiBuildManpowerFloor() })).outcome).toBe("trained");
   });
 
   it("keeps the unmet war reserve too while calm, counting staged muster", () => {
     const warReserve = aiWarReserveManpower(5_000);
-    expect(aiRegimentTrainReserve({ threatened: false, manpowerCapacity: 5_000, musterStagedManpower: 0 })).toBe(Math.max(AI_BUILD_MANPOWER_FLOOR, warReserve));
+    expect(aiRegimentTrainReserve({ threatened: false, manpowerCapacity: 5_000, musterStagedManpower: 0 })).toBe(Math.max(aiBuildManpowerFloor(), warReserve));
     expect(chooseAiRegimentTrain(input({ manpowerCapacity: 5_000, manpower: REGIMENT_SIZE + warReserve - 1 })).outcome).toBe("below_reserve");
     expect(chooseAiRegimentTrain(input({ manpowerCapacity: 5_000, manpower: REGIMENT_SIZE + warReserve - 1, musterStagedManpower: warReserve })).outcome).toBe("trained");
   });

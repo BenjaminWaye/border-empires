@@ -2,15 +2,18 @@
 // Levy regiment at one of its towns or AFCs, the regiment waits there without going
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
-import { MUSTER_TRANSIT_MS_PER_TILE } from "../config.js";
+import { MUSTER_TRANSIT_MS_PER_TILE, SETTLE_MANPOWER_COST } from "../config.js";
 import { FORT_TIER_LADDER } from "../structure-costs/structure-costs.js";
 import type { FortVariant, PopulationTier } from "../types.js";
-import { parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
+import { REGIMENT_GARRISON_SIZE, parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
 
 declare const process: { env: { REGIMENTS_ENABLED?: string } };
 
 /** Server switch, read when the simulation runtime is built; the client learns it from the REGIMENTS push's `enabled`. */
 export const regimentsEnabled = (): boolean => process.env["REGIMENTS_ENABLED"] === "true";
+
+/** Manpower to garrison a tile, before any discount: the soldiers it puts there while regiments are on (owner 2026-12-27). */
+export const garrisonManpowerCost = (): number => (regimentsEnabled() ? REGIMENT_GARRISON_SIZE : SETTLE_MANPOWER_COST);
 
 export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
 /** Manpower one regiment takes from the pool and brings to a flag. */

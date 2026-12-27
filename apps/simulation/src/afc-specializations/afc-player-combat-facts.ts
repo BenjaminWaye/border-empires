@@ -45,5 +45,5 @@ export const targetRegimentDefendersFor = (
 ): { targetRegimentDefenders?: number[] } => {
   if (!regimentsEnabled() || !target || !context.tiles || !tile || !regimentBattleGround(tile) || tile.ownerId !== player.id || player.id.startsWith("barbarian")) return {};
   const units = regimentBattleDefenders(context.tiles, player, target.x, target.y, 0);
-  return units ? { targetRegimentDefenders: units.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.strength) } : {};
+  return { targetRegimentDefenders: units.filter((unit) => unit.id !== MILITIA_UNIT_ID).map((unit) => unit.strength) };
 };

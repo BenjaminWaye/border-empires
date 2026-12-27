@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// Owner 2026-12-23: with regiments on, a human flag attacks unguarded land one regiment at a time, and land the
-// defender's regiments guard with its effort ratio (2, 3 or 4) of regiments for every defending unit, the
-// militia counting as one; while it saves up it says roughly how big the defence is, never the exact count.
+// Owner 2026-12-23: with regiments on, a human flag attacks garrisoned land with its effort ratio (1 to 4) of
+// regiments for every defending unit, the tile's garrison counting as one (everywhere since 2026-12-27); while it saves up it says roughly how big the defence is, never the exact count.
 vi.hoisted(() => {
   process.env.MUSTER_SYSTEM_ENABLED = "true";
 });
@@ -16,8 +15,8 @@ const { aiBattleCounts } = await import("../ai-attack-odds/ai-attack-odds-runtim
 const { COMBAT_LOCK_MS } = await import("@border-empires/shared");
 
 const BASE = 60;
-/** What a won attack on a frontier tile spends of its FRONTIER_ATTACK_MUSTER_COST commitment; a whole regiment spends more. */
-const FRONTIER_WIN_SPEND = 10;
+/** What an attack on a frontier tile spends (FRONTIER_ATTACK_MUSTER_COST). */
+const FRONTIER_SPEND = 15;
 type TileInit = { x: number; y: number; terrain: "LAND"; ownerId?: string; ownershipState?: "SETTLED" | "FRONTIER"; muster?: Record<string, unknown>; town?: Record<string, unknown> };
 const owned = (x: number, y: number, muster?: Record<string, unknown>): TileInit => ({ x: x + BASE, y: y + BASE, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", ...(muster ? { muster } : {}) });
 const rival = (x: number, y: number, town = false, frontier = false): TileInit => ({
@@ -53,19 +52,20 @@ const lockCosts = (runtime: InstanceType<typeof SimulationRuntime>): number[] =>
     const resolution = JSON.parse(lock.combatResolutionJson ?? "{}") as { regimentBattle?: { attackerStart: number }; result?: { manpowerDelta: number } };
     return resolution.regimentBattle?.attackerStart ?? -(resolution.result?.manpowerDelta ?? 0);
   });
-/** The tile's own cost: what a regiment at open land loses (owner 2026-12-26). */
-const OPEN_LAND_COST = 60;
 const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
   const tile = runtime.exportState().tiles.find((entry) => entry.x === 10 + BASE && entry.y === 10 + BASE);
   return tile?.musterJson ? JSON.parse(tile.musterJson) : undefined;
 };
 
 describe("regiment-sized flag attacks", () => {
-  it("sends one regiment at land no regiment guards, which loses only the tile's own cost", () => {
-    // Owner 2026-12-26: "Open land costs a whole regiment doesn't sound good".
+  // Owner 2026-12-27, "Battles everywhere": open land's garrison is one defending unit, like a town's.
+  it("sends its effort at open land too: 2 regiments on Normal, 1 on Light", () => {
     const runtime = world(800);
     runtime.tickMuster(1_000);
-    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
+    expect(lockCosts(runtime)).toEqual([200]);
+    const light = world(800, { flagExtra: { commitManpower: 30 } });
+    light.tickMuster(1_000);
+    expect(lockCosts(light)).toEqual([100]);
   });
 
   it("sends 2 regiments per defending unit at guarded land on Normal effort, the militia counting as one", () => {
@@ -84,9 +84,9 @@ describe("regiment-sized flag attacks", () => {
   // Review 2026-12-25: a regiment that lost 15 on a frontier tile could never cover "1 regiment" (sized as 100),
   // and damage never heals, so every flag that fought locked up.
   it("sends a worn regiment as one regiment, at the strength it has", () => {
-    const runtime = world(85, { flagExtra: { regiments: [worn("a", 85)] } });
+    const runtime = world(85, { flagExtra: { commitManpower: 30, regiments: [worn("a", 85)] } });
     runtime.tickMuster(1_000);
-    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
+    expect(lockCosts(runtime)).toEqual([85]);
   });
 
   it("sends worn regiments as whole ones at guarded land", () => {
@@ -139,16 +139,17 @@ describe("regiment-sized flag attacks", () => {
   it("keeps a frontier tile's own cost, not a whole regiment (owner: \"keep it at 15 for the frontier\")", () => {
     const runtime = world(800, { town: true, frontier: true });
     runtime.tickMuster(1_000);
-    // It commits the frontier cost (FRONTIER_ATTACK_MUSTER_COST); a won frontier attack spends 10 of it.
-    expect(lockCosts(runtime)).toEqual([FRONTIER_WIN_SPEND]);
+    expect(lockCosts(runtime)).toEqual([FRONTIER_SPEND]);
     expect(musterAt(runtime)?.regimentWait).toBeUndefined();
   });
 
-  it("leaves an AI flag on the tile's own cost where only militia defends", () => {
-    const runtime = world(800, { town: true, isAi: true });
-    runtime.tickMuster(1_000);
-    expect(lockCosts(runtime)).toEqual([60]);
-    expect(musterAt(runtime)?.regimentWait).toBeUndefined();
+  // Owner 2026-12-27: a garrison is 50 soldiers, which the tile's own 60 manpower almost never beats.
+  it("has an AI flag bring two regiments' worth where only the garrison defends", () => {
+    for (const town of [true, false]) {
+      const runtime = world(800, { town, isAi: true });
+      runtime.tickMuster(1_000);
+      expect(lockCosts(runtime)).toEqual([200]);
+    }
   });
 
   // Playtest 2026-12-27: an AI House threw its 60 manpower at land one regiment guarded, at 0% odds, over and over.
@@ -162,12 +163,12 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(100, { town: true, isAi: true, rivalRegiments: 1 });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([]);
-    // It says it waits for regiments, which its planner then sends; for militia-only land it just fills up.
+    // It says it waits for regiments, which its planner then sends.
     expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE } });
-    const militia = world(20, { town: true, isAi: true });
-    militia.tickMuster(1_000);
-    expect(musterAt(militia)).toMatchObject({ insufficientManpower: true });
-    expect(musterAt(militia).regimentWait).toBeUndefined();
+    const garrison = world(100, { isAi: true });
+    garrison.tickMuster(1_000);
+    expect(lockCosts(garrison)).toEqual([]);
+    expect(musterAt(garrison)).toMatchObject({ insufficientManpower: true, regimentWait: { regiments: 2 } });
   });
 
   // Owner 2026-12-27: regiments on a flag defend its tile, frontier land included, so taking it costs a battle.
@@ -239,7 +240,7 @@ describe("a player's own attack with regiments on", () => {
     const rejected = attack(runtime);
     await Promise.resolve();
     expect(rejected).toEqual([]);
-    expect(lockCosts(runtime)).toEqual([FRONTIER_WIN_SPEND]);
+    expect(lockCosts(runtime)).toEqual([FRONTIER_SPEND]);
   });
 
   it("reads Double effort as 4:1", async () => {
@@ -261,9 +262,9 @@ describe("a player's own attack with regiments on", () => {
   // Review 2026-12-25: disbanding mid-attack walked the regiments home whole, and the attack's losses missed them.
   it("refuses to disband a flag of regiments while its attack is being fought", async () => {
     const runtime = world(100, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100)] } });
-    const rejected = attack(runtime, { commitManpower: 60 });
+    const rejected = attack(runtime, { commitManpower: 30 });
     await Promise.resolve();
-    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
+    expect(lockCosts(runtime)).toEqual([100]);
     runtime.submitCommand({ commandId: "disband", sessionId: "session-1", playerId: "player-1", clientSeq: 2, issuedAt: 1_000, type: "CLEAR_MUSTER", payloadJson: JSON.stringify({ x: 10 + BASE, y: 10 + BASE }) });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(rejected).toContainEqual(expect.objectContaining({ code: "MUSTER_IN_FIGHT" }));
@@ -271,17 +272,22 @@ describe("a player's own attack with regiments on", () => {
   });
 
   // A won attack; a lost one also loses the tile it was launched from (resolveLostOrigin), flag and all.
-  it("leaves the rest of a regiment on the flag after taking open land", async () => {
+  it("leaves the survivors on the flag after taking open land, losing only casualties", async () => {
     vi.useFakeTimers();
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
     let now = 1_000;
     try {
-      const runtime = world(100, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100)] }, now: () => now });
-      attack(runtime, { commitManpower: 60 });
+      const runtime = world(200, { flagExtra: { mode: "HOLD", regiments: [worn("a", 100), worn("b", 100)] }, now: () => now });
+      attack(runtime);
       await Promise.resolve();
+      expect(lockCosts(runtime)).toEqual([200]);
       now += COMBAT_LOCK_MS + 100;
       vi.advanceTimersByTime(COMBAT_LOCK_MS + 100);
-      expect(musterAt(runtime)).toMatchObject({ amount: 100 - OPEN_LAND_COST, regiments: [{ id: "a", size: 100 - OPEN_LAND_COST }] });
+      const { amount, regiments } = musterAt(runtime);
+      // Even luck against 50 soldiers: some casualties, far from the 200 sent, and never the old flat 60.
+      expect(amount).toBeGreaterThan(150);
+      expect(amount).toBeLessThan(200);
+      expect(regiments).toHaveLength(2);
     } finally {
       randomSpy.mockRestore();
       vi.useRealTimers();
@@ -290,10 +296,10 @@ describe("a player's own attack with regiments on", () => {
 
   it("sends a worn regiment at its own strength", async () => {
     const runtime = world(85, { flagExtra: { mode: "HOLD", regiments: [worn("a", 85)] } });
-    const rejected = attack(runtime, { commitManpower: 60 });
+    const rejected = attack(runtime, { commitManpower: 30 });
     await Promise.resolve();
     expect(rejected).toEqual([]);
-    expect(lockCosts(runtime)).toEqual([OPEN_LAND_COST]);
+    expect(lockCosts(runtime)).toEqual([85]);
   });
 });
 

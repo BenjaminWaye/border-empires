@@ -37,9 +37,9 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   9 (960); a Palisade (30) none (`regimentFortCapacity`). A fort on a town adds
   its places to the town's. It trains from its Build ▸ Military and its
   Regiments card sits under that Build list. A fort still being built holds
-  none; one being upgraded keeps the old tier's places. A fort guards the land
-  within 3 tiles (a battle, with the militia) only while a regiment waits on it;
-  an empty fort leaves its neighbours to today's roll. Lose the fort and the
+  none; one being upgraded keeps the old tier's places. The regiments
+  waiting on a fort defend the land within 3 tiles; an empty fort leaves its
+  neighbours to their own garrisons. Lose the fort and the
   regiments waiting on it are lost, as with a town; remove it yourself (or an
   AFC of yours goes while its tile is still yours) and they walk to your
   nearest town with room, or are lost if none has room (`regiment-rehome.ts`).
@@ -76,20 +76,27 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
 
 **Battles between regiments** (owner 2026-12-23, option C; shared
 `regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).
-An attack on garrisoned land within 3 tiles of one of the defender's towns or
-AFCs is a battle instead of one roll. The defenders are:
-- the home's free **militia**, 0.6× the tile's attack floor, raised fresh for
-  each battle;
+An attack on any garrisoned tile of a House is a battle instead of one roll
+(owner 2026-12-27, "Battles everywhere"; until then only within 3 tiles of a
+town or AFC, and open land cost a flat 60). The defenders are:
+- the tile's **garrison** ("militia" in code), whole for each battle. Owner
+  2026-12-27: "a garrison should be 50 soldiers and also cost 50 and then have
+  a bonus to defending so the chance is 40-45%". So it is 50 soldiers
+  (`REGIMENT_GARRISON_SIZE`; behind a fort 0.6× the tile's attack floor, a
+  Palisade 90, a Fort 180), garrisoning a tile costs 50 manpower instead of 20
+  while regiments are on (`garrisonManpowerCost`; Expansion Doctrine still
+  halves it), and "Garrisoned tile" counts ×1.45 in a battle instead of ×1.3
+  (`REGIMENT_GARRISON_DEFENSE_MULT`);
 - every regiment waiting at a home within 3 tiles, nearest first;
 - every regiment on one of the defender's flags within 3 tiles (owner
   2026-12-27). A flag defends the land around it with no home in range, and
   the frontier tile it stands on: an attack there is a battle too, on bare
-  ground (no garrison, town or fort bonus), instead of a sure capture for 10
+  ground (no garrison, town or fort bonus), instead of a sure capture for 15
   manpower (`isFlagHeldFrontierTile`). Attackers need the same 2:1 for it.
   Other frontier tiles near the flag still fall as before. A flag on an
   ally's land guards its owner's land nearby, not the ally's tile.
 
-Bare garrisoned land with no town or AFC in range keeps today's roll.
+Insurgent camps keep the single roll and their flat 60.
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
   hills, river, Garrisoned, Town, tech), a luck roll per side for the whole
@@ -97,7 +104,7 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   roll could swamp the preparation) and a small roll each round (0.75–1.25).
 - **Morale** falls with losses as a share of the side's whole starting
   strength. The first side at 0 breaks; after 10 rounds the attacker gives up.
-- **Frontage.** The defender fields 2 units (the militia counts as one; 3 behind
+- **Frontage.** The defender fields 2 units (the garrison counts as one; 3 behind
   a fort), the attacker 100 strength more than that; the rest wait as reserves.
 - **Costs.** The attacker's flag pays only its casualties, and the survivors
   stay on it. Defending regiments lose strength, and one at 0 is destroyed.
@@ -109,12 +116,14 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   modifiers that moved it most, each side's luck roll, and whether morale broke
   or the attacker gave up (`RegimentBattleWhy`). The last 5 battles ride on the
   REGIMENTS push, memory only.
-- **Tuning** (2026-12-26, luck 0.5–1.5, 3,000 samples, at the sizes a flag
-  sends: ratio × defending units × 100). Against the militia alone: plain land
-  91% at 1:1, a town 72% at 1:1 and sure at 2:1, a Palisade town 50% at 3:1 and
-  72% at 4:1, a Fort 0%. With one regiment in a town: 1% at 1:1, about 70% at
-  2:1 to 4:1 (frontage caps what fights at once, so more regiments add staying
-  power, not a sure win). A Palisade or Fort town with a regiment holds.
+- **Tuning** (2026-12-27, garrison 50 at ×1.45, luck 0.5–1.5, 6,000 samples,
+  at the sizes a flag sends: ratio × defending units × 100). Against the
+  garrison alone: plain land 44% at 1:1 and sure at 2:1; hills or a town 10%
+  at 1:1 and 90% at 2:1; a Palisade 6% at 2:1, 60% at 3:1, 88% at 4:1; a
+  Palisade town 29% at 3:1 and 67% at 4:1; a Fort 0%. With one regiment there:
+  plain land 0% at 1:1, 67–70% from 2:1; a town 0% at 1:1, 41–51% from 2:1
+  (it was about 70%; frontage caps what fights at once, so more regiments add
+  staying power, not a sure win).
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
@@ -142,16 +151,16 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
   stays: a failed attack must cost something, for humans and AI alike.
 - **AI attacks on guarded land** (2026-12-27 playtest: an AI House threw 60
   manpower at land one regiment guarded, at 0% odds, over and over). An AI
-  House now weighs the battle itself (`ai-attack-odds-runtime.ts`) and, where a
-  regiment waits in range, brings 2:1 like a human's Normal effort: 400
-  manpower against militia and one regiment. Its flag grows and saves up for
+  House now weighs the battle itself (`ai-attack-odds-runtime.ts`) and brings
+  2:1 like a human's Normal effort: 200 manpower against a garrison alone (60
+  almost never beats its 50 soldiers), 400 against it and one regiment. Its flag grows and saves up for
   that. Land that would take more than 80% of its manpower cap it leaves
   alone (`AI_FLAG_BATTLE_POOL_SHARE`), and so does its planner when no flag
   holds enough (`INSUFFICIENT_REGIMENTS`). Counters
   `sim_ai_battle_too_strong_total`, `sim_ai_battle_refused_total`.
 - **What defends a tile** (2026-12-27): the card of your own garrisoned land
-  says "Defended by: Militia + 2 regiments", or that none waits within 3
-  tiles; so does the report of a battle the militia lost alone. A fort's tiers say how
+  says "Defended by: Garrison + 2 regiments", or that none waits within 3
+  tiles; so does the report of a battle the garrison lost alone. A fort's tiers say how
   many regiments they hold.
 - **Not covered yet:**
   - AI flags still fill from the pool as well as from regiments.
@@ -331,13 +340,12 @@ whether the FOOD share should rise with count.
   - Frontier tiles keep their own cost (FRONTIER_ATTACK_MUSTER_COST, 15).
     Owner 2026-12-23: "keep it at 15 for the frontier". Only garrisoned land
     is sized in regiments.
-  - Open garrisoned land, where no town or AFC of the defender is within
-    `REGIMENT_GARRISON_RADIUS_TILES`: one regiment a tile, more only when
-    the tile's own cost is higher (a fort).
-  - Guarded land: the flag's effort is a ratio. Light sends 1 regiment for
+  - An Insurgent camp, which fights no battles: one regiment a tile, which
+    loses only the camp's own cost.
+  - A House's garrisoned land: the flag's effort is a ratio. Light sends 1 regiment for
     every defending unit (added 2026-12-25, owner: "why is there not 1:1?"),
-    Normal 2, Extra 3, Double 4, with the town's militia counting
-    as one unit. The flag waits until it holds them all, then sends them
+    Normal 2, Extra 3, Double 4, with the tile's garrison counting
+    as one unit (open land too since 2026-12-27; it was one regiment a tile). The flag waits until it holds them all, then sends them
     together as one attack.
   - A waiting flag names the tile and the regiments it needs. For guarded
     land it gives only a range from the defence's rough size: light (1-2
@@ -382,7 +390,8 @@ whether the FOOD share should rise with count.
   regiment already on a flag is dropped (`regiments-recovery.ts`). Still
   open: a regiment sent home after the last checkpoint is lost on restart
   (player regiments are a snapshot value, not event-sourced).
-- Owner 2026-12-26: a regiment sent at open garrisoned land (no battle)
+- Owner 2026-12-26: a regiment sent where no battle is fought (since
+  2026-12-27 only an Insurgent camp)
   loses only the tile's own cost, not the whole regiment ("Open land costs
   a whole regiment doesn't sound good"; `regimentOpenLandLoss` in the
   combat resolution). Train Regiment on a flag marks the order for that

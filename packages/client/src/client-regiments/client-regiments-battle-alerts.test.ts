@@ -14,10 +14,10 @@ describe("battle alerts", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("words a battle from each side", () => {
-    expect(regimentBattleAlert(report())).toEqual({ title: "Battle won at (5, 5)", text: "4 rounds. You lost 120 of 400. They lost 176 of 236 (militia 36, 2 regiments)." });
+    expect(regimentBattleAlert(report())).toEqual({ title: "Battle won at (5, 5)", text: "4 rounds. You lost 120 of 400. They lost 176 of 236 (garrison 36, 2 regiments)." });
     expect(regimentBattleAlert(report({ side: "DEFENDER", won: false }))).toEqual({
       title: "Lost (5, 5) in battle",
-      text: "4 rounds. You lost 176 of 236 (militia 36, 2 regiments). They lost 120 of 400. 1 regiment destroyed."
+      text: "4 rounds. You lost 176 of 236 (garrison 36, 2 regiments). They lost 120 of 400. 1 regiment destroyed."
     });
   });
 

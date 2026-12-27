@@ -13,7 +13,6 @@
 // Insurgent camp): then the same sheet first asks, with where to raise the flag
 // (docs/launch-attack-flag-placement-plan.md) and the win chance, and no effort
 // controls when no target benefits from extra manpower.
-import { isCommitOddsEligibleTarget } from "@border-empires/shared";
 import { MUSTER_COMMIT_PRESET_MULTIPLIERS, musterCommitPresetAmount, type MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
 import { attackPreviewBreakdownForTarget, previewBaseWinChanceForTarget, winChanceAtCommit } from "../client-queue-logic/client-attack-preview-logic.js";
 import { besiegedOddsSuffix, targetShowsBesieged } from "../client-town-siege/client-town-siege.js";
@@ -34,8 +33,8 @@ import { regimentAttackPresetNote, regimentAttackRatio, regimentAttackSpendLine,
 import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
-import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
-import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
+import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -91,18 +90,6 @@ const stickyCommitWinChance = (state: ClientState, tile: Tile, deps: PreviewDeps
 
 const trackSheetTarget = (shown: boolean, deps: PreviewDeps, tile: Tile | undefined): void => {
   sheetTargetKey = shown && tile ? deps.keyFor(tile.x, tile.y) : undefined;
-};
-
-/** A target where extra effort buys nothing: its loss depends on the outcome and both sides' strength (attackManpowerLoss). */
-const plainSpendTarget = (state: ClientState, tile: Tile, deps: PreviewDeps | undefined): AttackSpendTarget => {
-  const breakdown = deps ? attackPreviewBreakdownForTarget(state, tile, deps) : undefined;
-  return {
-    commit: attackEffortFloorForTarget(tile, state),
-    fixedLoss: isCommitOddsEligibleTarget(tile, Date.now()),
-    canFail: breakdown ? breakdown.winChance < CERTAIN_WIN_CHANCE : targetCanHoldOut(tile),
-    atkEff: breakdown?.attacker.effective,
-    defEff: breakdown?.defender.effective
-  };
 };
 
 /** The launch and target tiles of every fight in the attack, for the nearby-war growth line. */
@@ -165,7 +152,7 @@ export const promptAttackEffortForTarget = (
     },
     note: (commitManpower) =>
       sheetNoteLines(
-        inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) : attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
+        inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) : attackSpendLine([commitManpower]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
         launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
         attackFlagFillNote(state, origin, tile, commitManpower),
@@ -248,9 +235,7 @@ const promptBulkEffort = (
   const inRegiments = eligible.length > 0 && eligible.every((tile) => regimentSizedAttackTarget(state.me, tile));
   const spendFor = (preset: MusterCommitPreset): string =>
     inRegiments ? regimentAttackSpendLine(regimentEffortRatioFor(preset)) : attackSpendLine(targets.map((tile) =>
-      eligible.includes(tile)
-        ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
-        : plainSpendTarget(state, tile, focus?.deps)));
+      eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state)));
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
@@ -399,7 +384,7 @@ const promptPlainAttackConfirm = (
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
       return sheetNoteLines(
-        attackSpendLine(targets.map((tile) => plainSpendTarget(state, tile, deps))),
+        attackSpendLine(targets.map((tile) => attackEffortFloorForTarget(tile, state))),
         growthLine,
         launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
         first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",

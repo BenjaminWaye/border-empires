@@ -1,5 +1,5 @@
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
-import { SETTLE_COST, SETTLE_MANPOWER_COST, garrisonBaseDurationMsAt } from "@border-empires/shared";
+import { SETTLE_COST, garrisonBaseDurationMsAt, garrisonManpowerCost } from "@border-empires/shared";
 
 import { multiplicativeEffectForPlayer } from "./tech-domain-bridge/tech-domain-bridge.js";
 import { creditManpower } from "./runtime-manpower-ceiling.js";
@@ -8,7 +8,7 @@ export type SettleActorLike = { points: number; manpower: number } & Partial<Pic
 
 /** Garrison manpower after Expansion Doctrine (AFC Dominion IV); bare actors (tests, previews) pay the base price. */
 export const settleManpowerCostFor = (actor: SettleActorLike): number =>
-  actor.techIds ? Math.ceil(SETTLE_MANPOWER_COST * multiplicativeEffectForPlayer({ techIds: actor.techIds, ...(actor.domainIds ? { domainIds: actor.domainIds } : {}) }, "settleManpowerCostMult")) : SETTLE_MANPOWER_COST;
+  actor.techIds ? Math.ceil(garrisonManpowerCost() * multiplicativeEffectForPlayer({ techIds: actor.techIds, ...(actor.domainIds ? { domainIds: actor.domainIds } : {}) }, "settleManpowerCostMult")) : garrisonManpowerCost();
 export type SettleRejection = { code: "INSUFFICIENT_MANPOWER" | "INSUFFICIENT_GOLD"; message: string };
 
 // Manpower-economy rewrite:
