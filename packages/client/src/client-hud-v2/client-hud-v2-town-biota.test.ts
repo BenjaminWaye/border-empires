@@ -70,9 +70,9 @@ describe("HUD v2 town screen sedative biota", () => {
   // was or where it was, and the fix was buried in the list.
   it("leads an unruly town with what it needs, what biota is, where it is, and the fix as a primary button", () => {
     const html = left(unruly, [{ kind: "taken", slots: 7 }, { kind: "vivarium", researched: true, lead: true, plots: "open" }, { kind: "capture", x: 625, y: 171 }]);
-    expect(html).toContain("Unruly: needs 1 more sedative biota");
+    expect(html).toContain("Unruly: needs 1 more biota");
     expect(html).toContain("Sedative biota (❋) is a map resource that grows in grassland, plains, jungle and marsh. A Cultivation Estate on one you have settled supplies 2 slots; a Vivarium on this town's support tiles covers 1.");
-    expect(html).toContain('class="v2s-btn v2s-btn-primary v2t-biota-fix" data-v2-biota-build="build_vivarium">Build Vivarium</button>');
+    expect(html).toContain('class="v2s-btn v2s-btn-primary v2t-biota-fix" data-v2-town-build="build_vivarium">Build Vivarium</button>');
     expect(html).toContain("Show biota at (625, 171)");
     expect(left(unruly, [{ kind: "vivarium", researched: false, lead: true }])).toContain('data-view-tech="census-records">Research Census Office</button>');
     expect(left(unruly, [{ kind: "taken", slots: 1 }, { kind: "capture", x: 30, y: 12 }])).toContain('data-v2-town-goto="30,12">Capture biota at (30, 12)</button>');
@@ -128,7 +128,7 @@ describe("HUD v2 town screen sedative biota", () => {
     document.body.innerHTML = `<div id="hud-v2-screen">${left(unruly, [{ kind: "vivarium", researched: true, lead: true }])}</div>`;
     const deps = { state: createInitialState(), renderHud: () => undefined } as unknown as HudV2Deps;
     screen.id = "town";
-    expect(screenClick(deps, document.querySelector("[data-v2-biota-build]") as Element)).toBe(true);
+    expect(screenClick(deps, document.querySelector("[data-v2-town-build]") as Element)).toBe(true);
     expect(screen.townBuildSelection).toBe("build_vivarium");
     expect(screen.townCategory).toBe("town_support");
   });

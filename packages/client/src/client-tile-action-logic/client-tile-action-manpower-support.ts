@@ -13,8 +13,9 @@ import { tileActionAvailability } from "./client-tile-action-availability.js";
 import type { TileActionLogicDeps } from "./client-tile-action-logic.js";
 import { hasFreeResourceSlots, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
+export const GARRISONS_FIRST_NOTE = "garrisons this tile first";
 export const frontierBuildDetailSuffix = (tile: Tile): string =>
-  tile.ownershipState === "FRONTIER" ? " • garrisons this tile first" : "";
+  tile.ownershipState === "FRONTIER" ? ` • ${GARRISONS_FIRST_NOTE}` : "";
 
 type ManpowerSupportType = "ANCILLARY_DEPOT" | "VIVARIUM";
 /** The tile-action file's chainedBuildAvailability closure (settle-first cost, reach and manpower gates). */

@@ -26,7 +26,8 @@ import { townFocusCardHtml, type TownFocusCardExtras } from "./client-hud-v2-tow
 import { shownTownFocus, townFocusCard, townGrowthEtaPrecise } from "../client-town-focus/client-town-focus.js";
 import { TOWN_FOCUS_MULTIPLIERS } from "@border-empires/shared";
 import { townBiota } from "./client-hud-v2-town-biota.js";
-import { upgradeBiotaFixHtml, upgradeBiotaWarning } from "./client-hud-v2-town-biota-fix.js";
+import { buildGoalPicks, buildGoalsHtml, type TownBuildNeeds } from "./client-hud-v2-build-goals.js";
+import { upgradeBiotaFixHtml, upgradeBiotaNote, vivariumIsBiotaFix } from "./client-hud-v2-town-biota-fix.js";
 import type { NextTierBiotaShortfall } from "../client-town-biota/client-town-biota-forecast.js";
 import type { BiotaStep } from "./client-hud-v2-town-biota-steps.js";
 import type { BiotaTownStatus } from "@border-empires/sim-protocol";
@@ -84,6 +85,10 @@ export type TownScreenInput = {
   biotaSteps?: readonly BiotaStep[];
   /** The upgrade would leave the town short of biota (client-town-biota-forecast.ts); absent when it would not, or that is unknown. */
   upgradeBiota?: { target: PopulationTier; shortfall: NextTierBiotaShortfall } | undefined;
+  /** The empire is short of FOOD slots: Food leads the build list's goal cards. */
+  foodShort?: boolean;
+  /** Biota slots from this town's Vivaria being built or queued (client-hud-v2-town-vivaria.ts). */
+  vivariaComing?: number;
   /** "Aelwatch is now a City" for a short while after an upgrade lands (client-town-tier-upgrade-result.ts). */
   upgradeNote?: string;
   /** The local player, for the Town focus card's refill countdown; the card is left out when absent. */
@@ -173,22 +178,22 @@ const leftPanelHtml = (input: TownScreenInput): string => {
   // still pins it at the panel's foot (order), phones show it as one row under the growth bar.
   const grow = [...input.townView.actions, ...input.townView.buildings].find((a) => GROW_IDS.has(a.id));
   // An upgrade into Unruly says what it would really give, and the biota fix takes the primary slot.
-  const upgradeWarning = input.upgradeBiota ? upgradeBiotaWarning(town.populationTier, input.upgradeBiota.target, input.biota, input.upgradeBiota.shortfall) : grow?.warning;
+  const upgradeWarning = input.upgradeBiota ? upgradeBiotaNote(town.populationTier, input.upgradeBiota.target, input.biota, input.upgradeBiota.shortfall) : grow?.warning;
   // The fix shows once: in the Unruly alert when the town is already short, else under the upgrade. An upgrade
   // into (or while) Unruly is never the gold button, whether or not there is a one-tap fix.
   const unrulyUpgrade = Boolean(input.upgradeBiota || biota.alertHtml);
   // Fix steps only for a town that will be short; a "may" shortfall names no town to fix.
   const upgradeFix = input.upgradeBiota?.shortfall.kind === "town" && !biota.alertHtml ? upgradeBiotaFixHtml(input.biotaSteps ?? []) : "";
   const growHtml = grow
-    ? `<button type="button" class="v2s-btn${unrulyUpgrade ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label)}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
+    ? `<button type="button" class="v2s-btn${unrulyUpgrade ? "" : " v2s-btn-primary"} v2t-grow" data-hud-v2-action="${esc(grow.id)}"${targetAttrs(grow, keyOf(input.town))}${grow.disabled ? " disabled" : ""} title="${esc(grow.disabled ? grow.disabledReason ?? "" : grow.detail ?? "")}">${esc(grow.label.replace(/^Upgrade .+ to /, "Upgrade to "))}</button>${grow.cost ? `<span class="v2t-grow-cost">${esc(grow.cost)}</span>` : ""}${grow.disabled && grow.disabledReason ? `<span class="v2t-grow-why">${esc(grow.disabledReason)}</span>` : ""}${upgradeWarning ? `<span class="v2t-grow-warn">${esc(upgradeWarning)}</span>` : ""}${upgradeFix}`
     : "";
   return `<div class="v2t-name-row">
       <button type="button" class="v2t-step" data-v2-town-step="-1" aria-label="Previous town"${input.townCount > 1 ? "" : " disabled"}>◁</button>
-      <span class="v2t-name"><span class="v2t-title">${esc(name)}</span><span class="v2t-sub">${displayTownPopulationTierLabel(town.populationTier)} · ${esc(character)}</span></span>
+      <span class="v2t-name"><span class="v2t-title">${esc(name)}</span><span class="v2t-sub">${displayTownPopulationTierLabel(town.populationTier)} · ${biota.tagHtml ?? esc(character)}</span></span>
       <button type="button" class="v2t-step" data-v2-town-step="1" aria-label="Next town"${input.townCount > 1 ? "" : " disabled"}>▷</button>
     </div>
-    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     ${biota.alertHtml ?? ""}
+    <div class="v2t-growth"><div class="v2t-growth-row"><span>${growthLabel}</span><span>${fmt(town.population)}${target ? ` / ${fmt(target)}` : ""}</span></div><div class="v2t-bar"><span style="width:${growthPct}%"></span></div>${growth ? `<div class="v2t-growth-row v2t-growth-rate${growth.paused ? " v2t-warn" : ""}"><span>${esc(growth.paused ? growth.eta : townGrowthEtaPrecise(town))}</span><span>${esc(growth.rate)}</span></div>` : ""}${town.isFed === false && input.foodFixLabel ? foodFixButtonHtml(input.foodFixLabel, "v2t-food-fix") : ""}</div>
     <div class="v2t-grow-wrap">${input.upgradeNote ? `<span class="v2t-grow-done" role="status">${esc(input.upgradeNote)}</span>` : ""}${growHtml}</div>
     <div class="v2t-stats">${stats.map((s) => `<div class="v2t-stat"><span class="v2t-stat-k">${s.k}</span><span class="v2t-stat-v${s.tone}">${s.v}</span>${s.n ? `<span class="v2t-stat-n">${s.n}</span>` : ""}</div>`).join("")}${input.plotsHtml ?? ""}</div>
     ${focusCard}
@@ -203,6 +208,21 @@ const builtCardHtml = (facts: readonly TileFact[]): string =>
     ? ""
     : `<div class="v2t-h">Built here</div><div class="v2t-structure">${facts.map((f) => `<div class="v2t-structure-row"><span class="v2t-structure-k">${esc(f.label)}</span><span class="v2t-structure-v${f.tone ? ` v2t-structure-${f.tone}` : ""}">${esc(f.value)}</span></div>`).join("")}</div>`;
 
+/** What the town is short of, for the goal cards: biota now, else after the upgrade it is ready for; and food. */
+const townBuildNeeds = (input: TownScreenInput): TownBuildNeeds => {
+  const coming = input.vivariaComing ?? 0;
+  const short = (need: { needed: number; received: number } | undefined): number =>
+    need && vivariumIsBiotaFix(input.biotaSteps) ? Math.max(0, need.needed - need.received - coming) : 0;
+  const now = short(input.biota);
+  const upgrade = input.upgradeBiota?.shortfall.kind === "town" ? input.upgradeBiota.shortfall : undefined;
+  const later = short(upgrade);
+  return {
+    ...(now > 0 ? { biotaShort: now } : later > 0 ? { biotaShort: later, afterUpgrade: true } : {}),
+    // An ungarrisoned town reads unfed until its garrison lands: not a food problem.
+    food: Boolean(input.foodShort) || (input.town.town?.isFed === false && !ungarrisonedTown(input))
+  };
+};
+
 const buildPanelHtml = (input: TownScreenInput): string => {
   const supportFocus = keyOf(input.focus) !== keyOf(input.town);
   const placeLabel = supportFocus ? `Build on (${input.focus.x}, ${input.focus.y})` : input.placedBefore ? "Place another" : "Place";
@@ -215,8 +235,11 @@ const buildPanelHtml = (input: TownScreenInput): string => {
   const lead = `${workHtml}${built}`;
   // Every building type the tile could take, the ones still locked by research greyed after the rest (owner, First-15 round 1).
   const buildings = [...input.focusView.buildings, ...(input.focusView.lockedBuildings ?? [])];
+  const effects = { clearingHouse: Boolean(input.town.town?.clearingHouseActive) };
   const list = buildListHtml({
     buildings,
+    effects,
+    goalsHtml: buildGoalsHtml(buildGoalPicks(buildings, townBuildNeeds(input), effects), input.buildSelection),
     focusLabel: supportFocus ? `(${input.focus.x}, ${input.focus.y})` : input.townView.title,
     focusHighlighted: supportFocus,
     selection: input.buildSelection,
