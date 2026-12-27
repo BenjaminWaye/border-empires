@@ -55,8 +55,16 @@ if [ "${REGIMENTS_TEST_AI_RIVAL:-0}" = "1" ]; then
   export REGIMENTS_TEST_AI_RIVAL
   export SIMULATION_AI_WORKER=1
 fi
+# The worker threads don't load under tsx, so an AI rival's world runs the simulation compiled.
+start_simulation() {
+  if [ "${REGIMENTS_TEST_AI_RIVAL:-0}" = "1" ]; then
+    pnpm --filter @border-empires/simulation build && cd "${ROOT_DIR}/apps/simulation" && exec node dist/main.js
+  else
+    exec pnpm --filter @border-empires/simulation dev
+  fi
+}
 
-if [ "${OFFSET}" = "0" ]; then
+if [ "${OFFSET}" = "0" ] && [ "${REGIMENTS_TEST_AI_RIVAL:-0}" != "1" ]; then
   exec pnpm dev
 fi
 
@@ -71,7 +79,7 @@ pnpm --filter "@border-empires/simulation^..." --filter "@border-empires/realtim
 pnpm --filter @border-empires/client exec vite --host 0.0.0.0 --port "${CLIENT_PORT}" --strictPort &
 VITE_PID=$!
 trap 'kill "${VITE_PID}" 2>/dev/null || true' EXIT
-pnpm --filter @border-empires/simulation dev &
+start_simulation &
 SIM_PID=$!
 trap 'kill "${VITE_PID}" "${SIM_PID}" 2>/dev/null || true' EXIT
 # The gateway exits for good when the simulation isn't listening yet, which it takes a while to do on a busy machine.
