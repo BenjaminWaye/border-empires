@@ -13,6 +13,7 @@
 // subscribed).
 import { clearCameraLocation } from "./client-view-refresh.js";
 import type { ClientState } from "./client-state/client-state.js";
+import type { PlayerRespawnNotice } from "./client-types.js";
 
 // msg.spawnTile arrives off the wire as unknown -- validate it here rather
 // than trusting a bare cast, since a malformed/tampered payload would
@@ -45,4 +46,18 @@ export const applyJoinSeasonSpawnRecenter = (
   // homeTile-driven INIT recenter.
   clearCameraLocation(state.me || undefined);
   requestViewRefreshSafely(undefined, true);
+};
+
+/**
+ * A redeploy's landing (Redeploy, or Withdraw and redeploy): the camera was left on the old, now unexplored,
+ * spot. Only the PLAYER_UPDATE of the landing itself carries the notice (the simulation's landing-notice.ts), so
+ * neither an ordinary update nor signing in moves the camera; INIT, which repeats the notice, must not call this.
+ */
+export const recenterOnRespawnLanding = (
+  state: Parameters<typeof applyJoinSeasonSpawnRecenter>[0],
+  notice: PlayerRespawnNotice | undefined,
+  requestViewRefreshSafely: (radius?: number, force?: boolean) => void
+): void => {
+  const match = /^(\d+),(\d+)$/.exec(notice?.spawnTileKey ?? "");
+  if (match) applyJoinSeasonSpawnRecenter(state, { x: Number(match[1]), y: Number(match[2]) }, requestViewRefreshSafely);
 };

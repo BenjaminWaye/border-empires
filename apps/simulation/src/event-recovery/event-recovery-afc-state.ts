@@ -1,4 +1,4 @@
-import { AFC_CAMPAIGN_RECORD_LIMIT, type AfcCampaignState } from "@border-empires/shared";
+import { AFC_CAMPAIGN_RECORD_LIMIT, parseAfcLostAt, type AfcCampaignState } from "@border-empires/shared";
 import type { RecoveredPlayerState } from "./event-recovery-player-state.js";
 
 function deadlines(value: unknown): Record<string, number> | undefined {
@@ -14,6 +14,8 @@ export function applyRecoveredAfcState(player: RecoveredPlayerState, payload: Re
     if (typeof raw.globalLosses === "number" && Number.isSafeInteger(raw.globalLosses) && raw.globalLosses >= 0) {
       const state: import("@border-empires/shared").AfcRecoveryState = { globalLosses: raw.globalLosses };
       if (typeof raw.requiredSince === "number" && Number.isFinite(raw.requiredSince)) state.requiredSince = raw.requiredSince;
+      const lostAt = parseAfcLostAt(raw.lostAt);
+      if (lostAt) state.lostAt = lostAt;
       if (typeof raw.cancellation === "string") state.cancellation = raw.cancellation.slice(0, 200);
       const pending = raw.pending;
       if (pending && typeof pending === "object") {

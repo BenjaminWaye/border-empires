@@ -9,6 +9,7 @@ extends Control
 const MARKER_MS := 4000.0
 const MARKER_CAP := 8
 const FLOAT_MS := 5000.0
+const FALLEN := " has fallen"
 const BRASS := Color("d9ad52")
 const BRASS_PALE := Color("f4dfa6")
 const PILL := Color(0.141, 0.094, 0.071, 0.9)
@@ -38,6 +39,8 @@ func setup(hub: Orders) -> void:
 static func result_line(live: LiveSession, body: Dictionary) -> String:
 	var target: Variant = body.get("target")
 	var spot := "(%d, %d)" % [int(target.get("x", 0)), int(target.get("y", 0))] if target is Dictionary else "The tile"
+	if target is Dictionary and live.tiles.get(live._spot(body), {}).get("afc") is Dictionary:
+		spot = "Automated Fabrication Complex " + spot
 	var loss := float(body.get("manpowerDelta", 0))
 	var lost := " Lost %d manpower." % int(round(absf(loss))) if loss < -0.01 else ""
 	var defender := String(body.get("defenderOwnerId", ""))
@@ -60,6 +63,9 @@ static func result_line(live: LiveSession, body: Dictionary) -> String:
 
 func mark(index: int, label: String) -> void:
 	if index < 0:
+		return
+	# The bare ring of the same fight may come after the word that its House fell.
+	if label == "" and _markers.any(func(marker: Dictionary) -> bool: return int(marker["index"]) == index and String(marker["label"]).ends_with(FALLEN)):
 		return
 	for marker: Dictionary in _markers.duplicate():
 		if int(marker["index"]) == index:
@@ -88,7 +94,22 @@ func _on_raw(type: String, body: Dictionary) -> void:
 			mark(orders.state.index_of(body.get("target")), "Attack sent")
 		"FRONTIER_RESULT":
 			mark(orders.state.index_of(body.get("target")), "+1 tile")
+		"HOUSE_FALLEN":
+			_house_fallen(body)
 		# MUSTER_CAPTURED / MUSTER_LOST: the floating badges are FxwFloatingText (fxw_layer.gd, M20).
+
+
+## Our action took a House's last land (client-house-fallen.ts). It may land
+## again at once, so this never says it is gone for good.
+func _house_fallen(body: Dictionary) -> void:
+	var id := String(body.get("fallenPlayerId", ""))
+	if id == "" or session.world == null or not body.has("x") or not body.has("y"):
+		return
+	var named := FlowFallen.known_name(id, session.name_of(id))
+	var line := (named if named != "" else "A rival House") + FALLEN
+	var index := session.world.index_of(int(body["x"]), int(body["y"]))
+	mark(index, line)
+	session._note("%s · You took its last land at (%d, %d)." % [line, int(body["x"]), int(body["y"])], "combat", index)
 
 
 func _process(_delta: float) -> void:

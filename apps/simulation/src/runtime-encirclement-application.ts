@@ -1,5 +1,6 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { SimulationEvent } from "@border-empires/sim-protocol";
+import { takenByTile, type HouseTakenBy } from "./house-fallen/house-fallen-notice.js";
 import { FRONTIER_AUTO_HEAL_MS, WORLD_HEIGHT, WORLD_WIDTH, wrapX, wrapY } from "@border-empires/shared";
 import { abandonedStructureFields } from "./capture-structures/capture-structures.js";
 import { computeEncirclementDeltas } from "./encirclement/encirclement.js";
@@ -28,6 +29,8 @@ export type RuntimeEncirclementApplicationContext = {
   runtimeLogInfo: (payload: Record<string, unknown>, message: string) => void;
   /** Registers the auto-heal deadline for a tile just cut off to neutral -- see runtime-frontier-auto-heal.ts. */
   registerFrontierAutoHeal: (tileKey: string, deadlineAt: number) => void;
+  /** A cut-off tile went to the House that cut it off (the absence report, welcome-back/away-land.ts). */
+  onLandTaken?: (flip: { fromOwner: string | undefined; toOwner: string | undefined }) => void;
   /** True while a lock holds the tile; see encirclement-pocket-capture.ts. */
   hasTileLock?: (tileKey: string) => boolean;
   /**
@@ -35,7 +38,7 @@ export type RuntimeEncirclementApplicationContext = {
    * and email as a wipe-out by attack (runtime-respawn-helpers.ts). Runs after
    * every encirclement / stranded-frontier release; a no-op while land remains.
    */
-  respawnIfEliminated?: (playerId: string, commandId: string) => void;
+  respawnIfEliminated?: (playerId: string, commandId: string, takenBy?: HouseTakenBy) => void;
 };
 
 // Barbarian territory is not supply-connected the way player territory is,
@@ -46,9 +49,10 @@ export const isBarbarianOwner = (ownerId: string): boolean => ownerId.startsWith
 export const respawnIfEliminatedAfterRelease = (
   context: Pick<RuntimeEncirclementApplicationContext, "respawnIfEliminated">,
   playerId: string,
-  commandId: string
+  commandId: string,
+  takenBy?: HouseTakenBy
 ): void => {
-  if (!isBarbarianOwner(playerId)) context.respawnIfEliminated?.(playerId, commandId);
+  if (!isBarbarianOwner(playerId)) context.respawnIfEliminated?.(playerId, commandId, takenBy);
 };
 
 export function activeAetherBridgeNeighborKeysForPlayer(
@@ -215,13 +219,15 @@ export function applyEncirclementForExpand(
  * `claimantId`: the player whose capture changed `changedKeys` (combat only).
  * Frontier of `playerId` cut off by that capture goes to the claimant
  * instead of neutral -- see encirclement-pocket-capture.ts.
+ * `takenById`: the player whose strike cleared `changedKeys` (Aether Lance, bombardment, ...). It claims
+ * nothing, but is told, as a claimant is, when this leaves `playerId` with no land.
  */
 export function applyEncirclement(
   context: RuntimeEncirclementApplicationContext,
   changedKeys: string[],
   playerId: string,
   commandId: string,
-  options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; deferEliminationCheck?: boolean }
+  options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; takenById?: string; deferEliminationCheck?: boolean }
 ): void {
   const getTile = (key: string) => context.tiles.get(key);
   const nowMs = context.now();
@@ -268,7 +274,7 @@ export function applyEncirclement(
   // Combat runs its own wipe-out check after settlement relocation
   // (runtime-lock-resolution.ts), so it defers; every other caller (Aether
   // Lance, bombardment, Create Mountain, hijack, abandon) checks here.
-  if (!options?.deferEliminationCheck) respawnIfEliminatedAfterRelease(context, playerId, commandId);
+  if (!options?.deferEliminationCheck) respawnIfEliminatedAfterRelease(context, playerId, commandId, takenByTile(options?.takenById ?? claimantId, changedKeys[0]));
 }
 
 /**

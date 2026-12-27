@@ -33,6 +33,12 @@ describe("scout drone HUD (player review 2026-11-21)", () => {
   });
 
   // Player report 2026-12-02: the chip read "Defense" under a shield; Insurgents carry the map's raised-fist mark.
+  it("shows the coin the Court paid for the flight's finds, and nothing when it paid none", () => {
+    const paid = { ...report, surveyBounty: { coin: 12, towns: 1, houses: 1 } };
+    expect(scoutReportChips(paid).map((chip) => `${chip.kind}:${chip.count}:${chip.label}`)).toContain("coin:12:Coin");
+    expect(scoutReportChips(report).some((chip) => chip.kind === "coin")).toBe(false);
+  });
+
   it("names Insurgent land Insurgents, with the fist the map stamps on it", () => {
     const insurgents = { ...report, empiresSighted: [], towns: 0, docks: 0, waystations: 0, planetaryDefenseTiles: 1 };
     const [chip] = scoutReportChips(insurgents);

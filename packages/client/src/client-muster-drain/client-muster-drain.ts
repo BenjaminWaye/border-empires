@@ -2,7 +2,7 @@
 // orb and the Manpower panel. A pool fell from 634 to 78 in about 8 minutes,
 // mostly into flags, and nothing showed it (owner request 2026-11-27).
 //
-// Flags draw at their server-reported `ratePerMin` (MUSTER_BASE_RATE_PER_MIN
+// Flags draw at their server-reported `ratePerMin` (musterFillRatePerMin
 // split across the flags still filling, runtime-muster-tick.ts) until full or the
 // pool is empty. A stopped or awaiting-orders flag pauses (ratePerMin 0,
 // muster-fill-pause.ts) until it gets new orders; otherwise clearing a flag is

@@ -1,3 +1,4 @@
+import { resetRankNotice } from "../client-rank-notice/client-rank-notice.js";
 import { applyInitJoinScreenFields } from "../client-join-season-late-join/client-join-season-late-join.js";
 import { hydrateTutorialGuideFromInit } from "../client-tutorial-guide/tutorial-guide-storage.js";
 import { applyInitPlayerStyles, applyPlayerProfileFields } from "../client-player-style-message/client-player-style-message.js";
@@ -407,6 +408,7 @@ export const applyInitMessage = (msg: Record<string, unknown>, deps: ClientNetwo
   if (!state.domainUiSelectedId && state.domainChoices.length > 0) state.domainUiSelectedId = state.domainChoices[0]!;
   state.missions = (msg.missions as any[]) ?? [];
   state.leaderboard = (msg.leaderboard as typeof state.leaderboard) ?? state.leaderboard;
+  resetRankNotice(state);
   state.seasonVictory = (msg.seasonVictory as any[] | undefined) ?? state.seasonVictory;
   state.seasonWinner = (msg.seasonWinner as any | undefined) ?? state.seasonWinner;
   if (typeof msg.acceptLatencyP95Ms === "number") state.bridgeDebugAcceptLatencyP95Ms = msg.acceptLatencyP95Ms;

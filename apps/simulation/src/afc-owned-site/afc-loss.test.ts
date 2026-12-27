@@ -68,6 +68,15 @@ describe("AFC loss event log", () => {
     expect(p.eventLog?.find((item) => item.type === "AFC_LOST")?.text).toBe("Your AFC (Automated Fabrication Complex) at (10, 10) was destroyed.");
   });
 
+  it("records where the last AFC was lost, with a captor only when it was captured", () => {
+    const captured = buildPlayer("p");
+    recordAfcLoss({ afcGlobalLosses: 0, players: new Map([["p", captured], ["e", buildPlayer("e")]]) }, context(0), afc("p"), afc("e"), "capture");
+    expect(captured.afcRecovery?.lostAt).toEqual({ x: 10, y: 10, captorId: "e" });
+    const destroyed = buildPlayer("p");
+    recordAfcLoss({ afcGlobalLosses: 0, players: new Map([["p", destroyed]]) }, context(0), afc("p"), { x: 10, y: 10, terrain: "LAND" }, "destroy");
+    expect(destroyed.afcRecovery?.lostAt).toEqual({ x: 10, y: 10 });
+  });
+
   it("writes nothing for a module update on a still-owned AFC", () => {
     const p = buildPlayer("p");
     const state = { afcGlobalLosses: 0, players: new Map([["p", p]]) };

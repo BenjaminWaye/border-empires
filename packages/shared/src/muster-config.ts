@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH } from "./config.js";
+import { MUSTER_BASE_RATE_PER_MIN, WORLD_HEIGHT, WORLD_WIDTH } from "./config.js";
 
 // Maximum number of actions one ADVANCE/MARCH flag may have committed at
 // once. A flag can launch another action as soon as the prior action starts
@@ -41,6 +41,23 @@ export const musterFlagCap = (manpowerCap: number, capLevel: number | undefined)
   const share = manpowerCap * MUSTER_FLAG_CAP_MANPOWER_FRACTION;
   const raw = Math.max(MUSTER_FLAG_BASE_CAP_FLOOR, share) + (capLevel ?? 0) * share;
   return Math.min(raw, manpowerCap);
+};
+
+/** A House's flags can take a pool at the manpower cap in about this long, so a visit (15-30 minutes) is enough to spend it. */
+export const MUSTER_FULL_RESERVE_MINUTES = 20;
+/** The reserve counts in whole steps, so a trickle into the pool never changes a flag's rate and re-sends an idle flag. */
+export const MUSTER_RESERVE_STEP = 1_000;
+
+/**
+ * Manpower a minute a House's flags draw together, before the split between them and any speed-up. Flags grow with
+ * the manpower cap but the rate was a flat 180/min, so the bigger the House the longer each strike took: an
+ * 11,000 reserve took an hour to commit (playtest Run 7b). The reserve is the larger of the cap and the pool,
+ * since a landing reserve sits far above the cap; the rate falls as such a pool
+ * drains, so staging all of it takes longer than a pool at the cap (11,000 over a 720 cap: about 42 minutes). Below 4,000 it stays at MUSTER_BASE_RATE_PER_MIN.
+ */
+export const musterFillRatePerMin = (manpowerCap: number, pool: number): number => {
+  const reserve = Math.floor(Math.max(manpowerCap, pool, 0) / MUSTER_RESERVE_STEP) * MUSTER_RESERVE_STEP;
+  return Math.max(MUSTER_BASE_RATE_PER_MIN, reserve / MUSTER_FULL_RESERVE_MINUTES);
 };
 
 /**

@@ -3,6 +3,7 @@ import type { RuntimeLockResolutionContext } from "../runtime-lock-resolution.js
 import { applyWinningTileCapture } from "../runtime-winning-capture.js";
 import { applyCombatEncirclement } from "../runtime-lock-resolution-encirclement.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
+import { takenByTile } from "../house-fallen/house-fallen-notice.js";
 import { fortWardIsReady } from "./afc-battle-effects.js";
 
 /** No combat roll, Momentum, recursive Breakthrough, or second primary plunder payout. */
@@ -20,7 +21,7 @@ export function applyBreakthroughCapture(context: RuntimeLockResolutionContext, 
     const relocation = applyWinningTileCapture(context, lock, tile);
     applyCombatEncirclement(context, lock, true, false, tile.ownerId);
     if (relocation !== undefined) context.relocateSettlementForPlayer(tile.ownerId, lock.commandId, relocation);
-    context.respawnIfEliminated(tile.ownerId, lock.commandId);
+    context.respawnIfEliminated(tile.ownerId, lock.commandId, takenByTile(attacker.id, award.key));
     const defender = context.players.get(tile.ownerId);
     if (defender && !defender.isAi) context.emitPlayerStateUpdate({ commandId: lock.commandId, playerId: defender.id });
     captured.push({ x: tile.x, y: tile.y, ownerId: award.ownerId });

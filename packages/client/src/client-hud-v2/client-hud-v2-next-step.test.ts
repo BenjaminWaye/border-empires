@@ -99,10 +99,10 @@ describe("coin shortfall copy", () => {
 
   it("is undefined when affordable and names the gap otherwise", () => {
     expect(coinShortText(50, 40, 0)).toBeUndefined();
-    expect(coinShortText(10, 40, 1)).toBe("Need 30 more Coin · +1440.0/day");
+    expect(coinShortText(10, 40, 1)).toMatch(/^Need 30 more Coin · \+1440\.0\/day · about /);
   });
 
-  // Playtest Run 4: "ready in 34h 18m" sat still between Coin batches; the gap and the rate are the whole story.
+  // Playtest Run 4: "ready in 34h 18m" sat still between Coin batches; the clock time does not (client-hud-v2-coin-clock.test.ts).
   it("gives no ready-in time, and says where Coin comes from when there is no income", () => {
     expect(coinShortText(0, 138, 1 / 60)).not.toContain("ready in");
     expect(coinShortText(0, 138, 0)).toBe("Need 138 more Coin · +0.0/day · feed a town for Coin");

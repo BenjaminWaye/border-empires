@@ -226,7 +226,7 @@ func _token(session: LiveSession, token: Dictionary) -> Control:
 
 ## Bubble badges: AFC upgrades ready, Diplomacy requests and unread threads,
 ## Chronicle's unread activity plus unseen release notes (renderFast).
-static func badges(session: LiveSession, chronicle: HudChronicleBadge) -> Dictionary:
+static func badges(session: LiveSession, figures: HudFigures) -> Dictionary:
 	var counts := {}
 	counts["afc"] = HudScreenAfcText.ready_count(session, session.domain_choices, "", String(session.player.get("afcUpgradeRuleset", session.init.get("afcUpgradeRuleset", ""))), session.player.get("afcUpgradeInstallAllowed", session.init.get("afcUpgradeInstallAllowed")))
 	var social := session.social
@@ -236,8 +236,10 @@ static func badges(session: LiveSession, chronicle: HudChronicleBadge) -> Dictio
 		unread += int(value) if (value is int or value is float) else 1
 	var offers := state.offers.filter(func(row: Variant) -> bool: return row is Dictionary and String(row.get("toPlayerId", "")) == session.self_id).size()
 	counts["diplomacy"] = Array(social.get("allianceRequests", [])).size() + Array(social.get("truceRequests", [])).size() + offers + unread
-	chronicle.start(session)
-	counts["chronicle"] = chronicle.count()
+	figures.chronicle.start(session)
+	counts["chronicle"] = figures.chronicle.count()
+	figures.rank.start(session)
+	counts["ranks"] = figures.rank.text(Time.get_ticks_msec())
 	return counts
 
 

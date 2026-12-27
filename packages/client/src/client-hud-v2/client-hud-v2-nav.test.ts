@@ -20,6 +20,21 @@ it("keeps destination names inside buttons and exposes the selected destination"
   expect(host.querySelector('[data-hud-v2-open="diplomacy"] .hud-v2-bubble-badge-info')).toBeNull();
 });
 
+it("shows a gained rank on the Ranks bubble, and nothing there otherwise", () => {
+  const host = document.createElement("div");
+  const input = { name: "House", color: "#abc", afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: undefined };
+  host.innerHTML = navHtml({ ...input, rankChange: "#36 → #33" });
+  expect(host.querySelector('[data-hud-v2-open="ranks"] .hud-v2-bubble-badge')?.textContent).toBe("#36 → #33");
+  host.innerHTML = navHtml(input);
+  expect(host.querySelector(".hud-v2-bubble-badge")).toBeNull();
+});
+
+it("lifts a gained rank above the phone bar, where it would cover the Diplomacy count and run under Chronicle", () => {
+  const css = readFileSync("src/client-hud-v2/client-hud-v2-compact.css", "utf8");
+  const top = Number(/\.hud-v2-bubble-badge-note \{ top: (-?\d+)px/.exec(css)?.[1]);
+  expect(top).toBeLessThanOrEqual(-15 - 4); // its own height, and the bar's padding
+});
+
 it("keeps the icon-only Profile button named and selected for assistive technology", () => {
   const host = document.createElement("div");
   host.innerHTML = navHtml({ name: "House", color: "#abc", afcReady: 0, diplomacyRequests: 0, chronicleUnread: 0, active: "self" });

@@ -178,6 +178,22 @@ describe("combatResolutionAlert", () => {
     expect(result.manpowerLoss).toBe(50);
   });
 
+  // Playtest 2026-12: taking a rival's AFC read "Tundra (7, 3) was conquered", as if it were bare ground.
+  it("names a conquered AFC", () => {
+    const result = combatResolutionAlert(
+      { attackType: "ATTACK", attackerWon: true, defenderOwnerId: "enemy", target: { x: 7, y: 3 } },
+      {
+        targetTileBefore: { x: 7, y: 3, terrain: "LAND", ownerId: "enemy", ownershipState: "SETTLED", afc: { ownerId: "enemy", status: "active" } } as Tile,
+        originTileBefore: undefined
+      },
+      {
+        playerNameForOwner: () => "Enemy Empire", prettyToken: (value: string) => value, resourceLabel: (value: string) => value,
+        terrainLabel: () => "TUNDRA", terrainAt: () => "LAND", tiles: new Map(), keyFor: (x: number, y: number) => `${x},${y}`
+      }
+    );
+    expect(result.detail).toBe("Automated Fabrication Complex (7, 3) was conquered from Enemy Empire.");
+  });
+
   it("includes the tile coordinates alongside the terrain label when there's no town, dock, or resource on it", () => {
     const result = combatResolutionAlert(
       {

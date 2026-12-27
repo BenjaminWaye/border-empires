@@ -70,7 +70,7 @@ describe("paid AFC recovery after losing the last one", () => {
   it("quotes the shared replacement price, disables unaffordable orders, and accepts FRONTIER sites", () => {
     const frontier = plain("FRONTIER");
     const state = stateOf([frontier]);
-    expect(buildAfcActionForTile(state, frontier, availability)).toEqual({ id: "build_afc", label: "Call down replacement AFC", disabled: true, disabledReason: "Need 20 gold", detail: "20 gold · 60-second landing" });
+    expect(buildAfcActionForTile(state, frontier, availability)).toEqual({ id: "build_afc", label: "Call down replacement AFC", disabled: true, disabledReason: "Need 20 coin", detail: "20 coin · 60-second landing" });
     expect(isValidAfcLandingTile(state, frontier)).toBe(true);
   });
 

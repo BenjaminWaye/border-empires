@@ -11,9 +11,10 @@ import { recordMarchStrike } from "../client-march-summary/client-march-summary.
  * battle screen closed on Confirm it reached only the Chronicle (first-15 r4, pt-warlord). Claims and
  * garrisons have their own confirmations (client-claim-confirm.ts); undefined for those.
  */
-export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined): string | undefined => {
+export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined, targetTileBefore?: Tile): string | undefined => {
   if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
-  return msg.attackerWon ? "Victory" : "Beaten back";
+  if (!msg.attackerWon) return "Beaten back";
+  return targetTileBefore?.afc ? "AFC captured" : "Victory";
 };
 
 /**
@@ -116,7 +117,7 @@ export const notifyCombatResult = (
   // Only the flag's own auto-fire that kept its launch tile stays in the feed.
   const quiet = Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId) && !combatResultLostOrigin(msg);
   const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
-  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId);
+  const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId, context.targetTileBefore);
   const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
   if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
     deps.appendFeedEntry({

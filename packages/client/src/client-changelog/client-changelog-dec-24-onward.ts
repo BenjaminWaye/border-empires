@@ -3,15 +3,21 @@ import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-bea
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
+import { FOUND_TOWNS_ENTRY } from "./client-changelog-found-towns.js";
+import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
 import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-project-part-repeats.js";
+import { FLAG_FILL_VISIT_ENTRY } from "./client-changelog-flag-fill-visit.js";
 import { IM_DONE_ENTRY } from "./client-changelog-im-done.js";
 import { MARCH_APPROVAL_ENTRY } from "./client-changelog-march-approval.js";
 import { MODULE_LANDING_ENTRY } from "./client-changelog-module-landing.js";
 import { PLOT_PICK_COIN_ENTRY } from "./client-changelog-plot-pick-coin.js";
 import { PLAIN_INITIAL_BUTTON_ENTRY } from "./client-changelog-plain-initial-button.js";
+import { SURVEY_BOUNTY_ENTRY } from "./client-changelog-survey-bounty.js";
+import { WHOLE_ABSENCE_ENTRY } from "./client-changelog-whole-absence.js";
 import { SWORN_HOUSES_MAY_FIGHT_ENTRY } from "./client-changelog-sworn-houses-may-fight.js";
 import { TOWN_BUILD_GOALS_ENTRY } from "./client-changelog-town-build-goals.js";
 import { TOWNS_UPGRADE_READY_ENTRY } from "./client-changelog-towns-upgrade-ready.js";
+import { WIN_LOSS_MOMENTS_ENTRY } from "./client-changelog-win-loss-moments.js";
 
 /** Entries from 2026-12-24 on, oldest first (kept out of client-changelog-data.ts for its line limit). */
 export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
@@ -24,8 +30,14 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   BOMBARD_RAZES_BEACON_ENTRY,
   AI_ARMS_AND_ODDS_ENTRY,
   IM_DONE_ENTRY,
+  SURVEY_BOUNTY_ENTRY,
+  FLAG_FILL_VISIT_ENTRY,
+  WHOLE_ABSENCE_ENTRY,
   TOWNS_UPGRADE_READY_ENTRY,
   TOWN_BUILD_GOALS_ENTRY,
   PLAIN_INITIAL_BUTTON_ENTRY,
-  MODULE_LANDING_ENTRY
+  MODULE_LANDING_ENTRY,
+  GOALS_IN_AHEAD_ENTRY,
+  WIN_LOSS_MOMENTS_ENTRY,
+  FOUND_TOWNS_ENTRY
 ];

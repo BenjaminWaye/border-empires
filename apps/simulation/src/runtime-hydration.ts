@@ -1,3 +1,4 @@
+import { cloneAwayLand } from "./welcome-back/away-land.js";
 import { usesPlayerCommandSequence, type CommandEnvelope, type SimulationEvent } from "@border-empires/sim-protocol";
 import { stripRetiredFrontierMaterials } from "./resource-networks/retired-frontier-materials.js";
 import { WORLD_HEIGHT, WORLD_WIDTH, aiNameFromStored, clearForestAroundLandmarkTiles, clearForestOnTownAndDockTiles, isChosenTrickleResource, landBiomeAt, normalizeAutoSettlePrefs, resetForestClearings } from "@border-empires/shared";
@@ -94,8 +95,10 @@ export const createPlayersFromRecoveredState = (
           ...(player.houseCharges ? { houseCharges: structuredClone(player.houseCharges) } : {}),
           ...(player.scoutChargeSpends?.length ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
           ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
+          ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
           ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
           ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
+          ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {}),
           // Legacy snapshots predate the field: normalize once here (missing => DEFAULT, all on).
           autoSettle: normalizeAutoSettlePrefs(player.autoSettle),
           ...(player.waystationResourceSlotBonus ? { waystationResourceSlotBonus: { ...player.waystationResourceSlotBonus } } : {}),
