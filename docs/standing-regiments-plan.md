@@ -214,24 +214,28 @@ much territory".
   replaces section 4's "not Coin", and "regiments cost manpower only".
 - **Siege engines break walls, not regiments** (added after the owner: "100%
   with Dread tower seems like it would be pointless to even have the fort"). A
-  Dread Tower halves a fort's wall bonus (×2 to ×1.5), smaller engines take
+  Dread Tower takes most of a fort's wall (×2 to ×1.2), smaller engines take
   less, and none adds anything else to the attack.
 - **Battles run until a side breaks**, 30 rounds at most instead of 10 (owner:
   "I don't like the 0% for fort even with double the army"). The attacker
   giving up after 10 caused most zeros. A battle still takes 15 seconds.
+- **Luck** 0.3–1.7 per side instead of 0.5–1.5 (owner: "Equal army has 0%
+  with Dread Tower??"). Narrower luck makes the odds jump from 0% to nearly
+  100% between 1:1 and 2:1. The owner narrowed it from 0.1–1.9 on 2026-12-26,
+  so this takes back about half of that.
 - **Odds** in the open beside a fort, 1:1 to 4:1 (a prototype of these rules,
   3,000 samples, not the game's code):
 
   | Regiments | No siege | Dread Tower |
   | --- | --- | --- |
-  | 3 | 0/13/58/84% | 0/39/83/99% |
-  | 4 | 0/11/49/77% | 0/35/78/95% |
-  | 9 | 0/4/40/65% | 0/29/64/84% |
+  | 3 | 0/21/54/73% | 15/71/90/96% |
+  | 4 | 0/19/50/70% | 15/69/87/94% |
+  | 9 | 0/11/42/61% | 14/60/77/87% |
 
-  At 2:1 against 3 regiments the attacker loses about 760 strength and the
-  regiments 170 without siege, 660 and 250 with a Dread Tower.
-- **Side effect:** a town with no fort falls more easily: with 1 regiment 100%
-  at 2:1 (73% today), with 3 regiments 92% (7% today). Losing battles also cost
+  At 2:1 against 3 regiments the attacker loses about 710 strength and the
+  defence 180 without siege, 440 and 310 with a Dread Tower.
+- **Side effect:** a town with no fort falls more easily: with 1 regiment 93%
+  at 2:1 (73% today), with 3 regiments 80% (7% today). Losing battles also cost
   the attacker more, up to its whole force.
 - **Risks:** a fort nobody filled is weak, which works against "survives being
   away" (GDD); fort perimeters, fort techs and the AI's fort choices need
