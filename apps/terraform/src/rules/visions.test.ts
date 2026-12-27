@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { dawnPlace, gainIf, growthPoints, likelyPlace, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
+import { dawnPlace, gainIf, growthPoints, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
 import { neighbours } from "./hex.js";
 import type { Game, House } from "./types.js";
 import { BREAKTHROUGHS, breakthroughsFor, LEGACIES, legacyFull, legacyPoints } from "./visions.js";
@@ -117,17 +117,6 @@ describe("points on show", () => {
     drowned.terrain = "ocean";
     const shore = neighbours(game.grid, sea).find((n) => game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0) ?? -1;
     expect(gainIf(game, 0, shore, "forest")).toMatchObject({ breakthroughs: 1 });
-  });
-
-  it("warns where you are heading when rivals have yet to move", () => {
-    // Playtest: 1st in Standings all day, then 7th by morning.
-    const game = start();
-    const scores = game.houses.map((house) => scoreOf(game, house));
-    game.yesterday = scores;
-    game.dawn = scores.map((score, id) => (id === 0 ? score : { ...score, rating: score.rating + 6, total: score.total + 6 }));
-    houseOf(game, 0).rating += 8;
-    expect(likelyPlace(game, 0)).toBe(8);
-    expect(likelyPlace(game, 0, 5)).toBe(1);
   });
 });
 

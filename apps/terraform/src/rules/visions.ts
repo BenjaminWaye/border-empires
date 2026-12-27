@@ -1,5 +1,5 @@
 // The two big choices of a contest: breakthroughs that change how a House's map scores, and the legacy it leaves.
-import { projectOf, RULES } from "./content.js";
+import { projectOf, RULES, traitOf } from "./content.js";
 import { byTheSea, coast, owned, ownBeside, pieces, reefsOf, wildWoods } from "./tally.js";
 import type { Game, GameEvent, House } from "./types.js";
 
@@ -11,7 +11,7 @@ export const BREAKTHROUGHS: readonly Breakthrough[] = [
   { id: "harbour-cities", name: "Harbour cities", text: "Each of your cities beside the ocean scores 3 more. Cities can't touch each other.", each: 3, count: (game, house) => pieces(game, house, "city").filter((hex) => byTheSea(game, hex)).length },
   { id: "old-growth", name: "Ancient trees", text: "Each of your wild forests scores 1 more.", each: 1, count: wildWoods },
   { id: "deep-woods", name: "Deep woods", text: "Each of your forests touching 3 or more of your forests scores 2 more.", each: 2, count: (game, house) => pieces(game, house, "forest").filter((hex) => ownBeside(game, house, hex, "forest") >= 3).length },
-  { id: "great-works", name: "Great works", text: "Every 2 planet steps you order score 1 more, those already ordered too.", each: 1, count: (_, house) => Math.floor((house.rating - RULES.startRating) / 2) },
+  { id: "great-works", name: "World shapers", text: "Every 2 planet steps you order score 1 more, those already ordered too.", each: 1, count: (_, house) => Math.floor((house.rating - RULES.startRating) / 2) },
   { id: "open-archive", name: "Open archive", text: "Every 3 projects you play score 1, those already played too.", each: 1, count: (_, house) => Math.floor(house.played.length / 3) }
 ];
 export const breakthroughOf = (id: string): Breakthrough | undefined => BREAKTHROUGHS.find((entry) => entry.id === id);
@@ -41,8 +41,8 @@ export const takeBreakthrough = (game: Game, house: House, id: string): void => 
   if (out !== undefined) game.deck.unshift(out);
 };
 
-/** Whether a House whose breakthrough pays for buildings still has none to choose from, so the next card dealt should be one. */
-export const wantsBuilding = (house: House): boolean => house.breakthroughs.includes("company-towns") && ![...house.hand, ...house.offer].some((id) => projectOf(id).kind === "building");
+/** Whether a House that lives by its buildings still has none to choose from, so the next card dealt should be one. */
+export const wantsBuilding = (house: House): boolean => (house.breakthroughs.includes("company-towns") || traitOf(house.traitId).perks.buildCoins !== undefined) && ![...house.hand, ...house.offer].some((id) => projectOf(id).kind === "building");
 
 export type Legacy = { readonly id: string; readonly name: string; readonly text: string; readonly count: (game: Game, house: House) => number; readonly each: number; readonly every: number };
 export const LEGACIES: readonly Legacy[] = [

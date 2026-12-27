@@ -15,8 +15,8 @@ export const justOpened = (played: number): string | undefined => (played > 0 ? 
 
 const RIVALS = {
   gentle: `Gentle rivals earn ${-RULES.gentle.daily} fewer coins a day and never scheme against you, outbid you, or take or flood what is yours.`,
-  fair: "Fair rivals bid, scheme now and then, and go after anyone who runs away with it.",
-  ruthless: `Ruthless rivals start with ${RULES.ruthless.coins} more coins, earn ${RULES.ruthless.daily} more a day and go after the leader every night.`
+  fair: `Fair rivals earn ${-RULES.fair.daily} fewer coins a day. They bid, scheme now and then, and go after anyone who runs away with it.`,
+  ruthless: "Ruthless rivals earn as much as you do, go after the leader every night and pay back every strike."
 } as const;
 
 export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {

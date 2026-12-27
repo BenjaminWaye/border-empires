@@ -91,15 +91,6 @@ export const placeOf = (scores: readonly Score[], id: number): number => 1 + sco
 /** Where a House stood this morning, by the points on show. */
 export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = game.dawn): number => 1 + scores.filter((score) => score.total > (scores[id] ? scores[id].total : 0)).length;
 
-/** Where a House would stand tomorrow if every rival gained tonight what it gained last night. Rivals have yet to move, so their points on show lag behind. */
-export const likelyPlace = (game: Game, id: number, extra = 0): number => {
-  const house = game.houses[id];
-  if (!house) return 1;
-  const mine = scoreOf(game, house).total + extra;
-  const ahead = game.houses.filter((other) => { const [now, before] = [game.dawn[other.id], game.yesterday[other.id]]; return other.id !== id && now && now.total + (before ? Math.max(0, now.total - before.total) : 0) > mine; });
-  return 1 + ahead.length;
-};
-
 /** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
   game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);

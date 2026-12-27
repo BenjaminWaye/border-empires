@@ -7,7 +7,7 @@ type Ribbon = { readonly hexes: Iterable<number>; readonly color: string; readon
 
 export type BordersView = {
   /** Redraws every line that lies on the ground. */
-  readonly draw: (layers: { owners: readonly number[]; colors: readonly string[]; reach: ReadonlySet<number> | undefined; allowed: ReadonlySet<number> | undefined; selected: number; doomed: readonly number[] }) => void;
+  readonly draw: (layers: { owners: readonly number[]; colors: readonly string[]; reach: ReadonlySet<number> | undefined; allowed: ReadonlySet<number> | undefined; /** Colour of the allowed hexes, when it isn't the usual one. */ glow?: string | undefined; selected: number; doomed: readonly number[] }) => void;
 };
 
 const STEPS = 5;
@@ -63,14 +63,14 @@ export const createBorders = (scene: Scene, grid: Grid, terrain: TerrainView): B
   };
 
   return {
-    draw: ({ owners, colors, reach, allowed, selected, doomed }) => {
+    draw: ({ owners, colors, reach, allowed, glow, selected, doomed }) => {
       clear();
       const every = owners.map((_, i) => i);
       ribbons([{ hexes: every, color: "#1b0d08", same: () => false, width: 0.025, inset: 0, lift: 0.012 }], 0.3);
       if (reach) ribbons([{ hexes: reach, color: "#ffffff", same: (_, b) => reach.has(b), width: 0.08, inset: 0.02, lift: 0.03 }], 0.8);
       ribbons(every.filter((i) => (owners[i] ?? -1) >= 0).map((i) => ({ hexes: [i], color: colors[owners[i] ?? 0] ?? "#fff", same: (a: number, b: number) => owners[a] === owners[b], width: 0.13, inset: 0.05, lift: 0.035 })), 0.95);
       if (doomed.length) ribbons([{ hexes: doomed, color: "#52c8f5", same: () => false, width: 0.09, inset: 0.32, lift: 0.04 }], 0.9);
-      if (allowed) ribbons([{ hexes: allowed, color: "#7fe8ff", same: () => false, width: 0.16, inset: 0.2, lift: 0.045 }], 0.85);
+      if (allowed) ribbons([{ hexes: allowed, color: glow ?? "#7fe8ff", same: () => false, width: 0.16, inset: 0.2, lift: 0.045 }], 0.85);
       if (selected >= 0) ribbons([{ hexes: [selected], color: "#ffffff", same: () => false, width: 0.16, inset: 0.02, lift: 0.05 }], 1);
     }
   };

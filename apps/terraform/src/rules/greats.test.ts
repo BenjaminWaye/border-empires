@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { playDay } from "./ai.js";
-import { GREATS, RULES } from "./content.js";
+import { GREATS, PROJECTS, RULES } from "./content.js";
 import { act, check, endDay, incomeOf, landRivals } from "./engine.js";
 import { houseAt } from "./reach.js";
 import { greatTonight } from "./rivalry.js";
@@ -17,6 +17,12 @@ const on = (day: number): Game => {
 };
 
 describe("great works", () => {
+  it("share no id or name with a card, so none can be drawn for free", () => {
+    const all = [...PROJECTS, ...GREATS];
+    expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
+    expect(new Set(all.map(({ name }) => name)).size).toBe(all.length);
+  });
+
   it("come up one a night from their day, never the same twice, and not on the last day", () => {
     const game = on(RULES.greatFrom.short - 1);
     expect(greatTonight(game)).toBeUndefined();
@@ -60,6 +66,27 @@ describe("rivals who hit back", () => {
       return playDay(game, 3).some((event) => (event.type === "struck" || event.type === "raided") && event.target === 0);
     });
     expect(hits.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the bounty on the leader", () => {
+  it("pays the first House each day to land a strike on whoever led that morning", () => {
+    const game = on(5);
+    const [me, leader, other] = [houseAt(game, 0), houseAt(game, 3), houseAt(game, 4)];
+    const score = scoreOf(game, me);
+    game.dawn = game.houses.map((_, id) => ({ ...score, total: id === 3 ? 90 : 60 }));
+    for (const house of [me, other]) house.resources.coins = 200;
+    const before = me.projectPoints;
+    act(game, 0, { type: "sabotage", target: 4 });
+    expect(me.projectPoints).toBe(before);
+    act(game, 0, { type: "sabotage", target: 3 });
+    expect(me.projectPoints).toBe(before + RULES.bounty);
+    act(game, 4, { type: "sabotage", target: 3 });
+    expect(other.projectPoints).toBe(0);
+    game.day += 3;
+    leader.guarded = true;
+    act(game, 0, { type: "sabotage", target: 3 });
+    expect(me.projectPoints).toBe(before + RULES.bounty);
   });
 });
 

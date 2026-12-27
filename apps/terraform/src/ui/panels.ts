@@ -8,13 +8,13 @@ import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
-import { firstPrize, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, standings } from "../rules/score.js";
-import { greatTonight, isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
+import { firstPrize, milestonesOf, MILESTONES, dawnPlace, pointsNow, standings } from "../rules/score.js";
+import { greatTonight, hasBounty, isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { type Panel } from "./hud.js";
-import { ordinal } from "./report.js";
+import { gainOf, ordinal } from "./report.js";
 
 export type PanelDeps = {
   /** The picture on a project's card. */
@@ -56,11 +56,13 @@ export const coinSources = (game: Game): readonly (readonly [string, number])[] 
 export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
-  const sell: Action = { type: "shift", pay: "heat" };
   return sheet("Your coins", `You have ${house.resources.coins}, and earn ${incomeOf(game, house).coins} every morning.`, close,
     h("div", { class: "list" }, ...coinSources(game).map(([from, coins]) => h("div", { class: "row", style: "display:flex;justify-content:space-between;gap:1rem" }, h("span", {}, from), h("strong", {}, `+${coins}`)))),
     !game.lastDay && h("small", {}, `You can keep up to ${RULES.carry} coins overnight. Anything above that is lost.`),
-    house.resources.heat >= RULES.sellHeat.heat && h("div", { class: "list" }, h("button", { class: "act", disabled: !check(game, 0, sell).ok, onclick: () => order(sell) }, h("h3", {}, "Sell spare heat"), h("small", {}, `Swap it for ${RULES.sellHeat.coins} coins.`), costChips(costOf(house, sell)))));
+    h("div", { class: "list" }, ...(["plants", "heat"] as const).filter((pay) => house.resources[pay] >= RULES.sellSpare.amount).map((pay) => {
+      const sell: Action = { type: "shift", pay };
+      return h("button", { class: "act", disabled: !check(game, 0, sell).ok, onclick: () => order(sell) }, h("h3", {}, `Sell spare ${pay}`), h("small", {}, `Swap them for ${RULES.sellSpare.coins} coins.`.replace("them", pay === "heat" ? "it" : "them")), costChips(costOf(house, sell)));
+    })));
 };
 
 /** A watch stops the next strike. It is always for sale, so being hit is never just bad luck. */
@@ -71,6 +73,8 @@ const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | un
   const verdict = check(game, 0, { type: "guard" });
   return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
+
+export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => sheet("Post a night watch?", "At night, rivals can burn your wild forests, black out your arcologies or steal your coins. They pick on whoever is ahead.", close, h("div", { class: "list" }, watchRow(game, order)));
 
 /** What the less obvious sorts of project are, said on the card itself. */
 const KINDS: Partial<Record<Project["kind"], string>> = { module: "Lander upgrade, works every day.", life: "Wildlife.", building: "Building, needs a hex." };
@@ -116,8 +120,8 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     let bid = held || Math.max(1, great ? Math.min(most, guess[1]) : most);
     const shown = h("output", {}, count(bid, "coin"));
     const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
-    const odds = `About ${guess[0]} has a chance, and ${guess[1]} usually wins.${held ? ` You have bid ${held}.` : ""}`;
-    return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} One House only: the biggest sealed bid wins tonight, and the rest get their coins back. ${odds}` : `Tonight's biggest sealed bid wins. Rivals spend most of their coins first. ${odds}`),
+    const odds = `${guess[0]} is about even, ${guess[1]} usually wins.${held ? ` You have bid ${held}.` : ""}`;
+    return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} Biggest sealed bid wins it tonight. Losers get their coins back.` : `Biggest sealed bid wins tonight.`), h("small", {}, odds),
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
   };
@@ -187,7 +191,7 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
 };
 
 const watching = (game: Game, target: number): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house); };
-const dearer = (game: Game, target: number): string => ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "") + (game.houses[0] && isChasing(game, game.houses[0], target) ? ` ${RULES.chase.coins} coins off, as they are far ahead of you.` : "");
+const dearer = (game: Game, target: number): string => (game.houses[0] && hasBounty(game, game.houses[0], target) ? ` You score ${RULES.bounty}: the first strike of the day at the leader pays a bounty.` : "") + ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "") + (game.houses[0] && isChasing(game, game.houses[0], target) ? ` ${RULES.chase.coins} coins off, as they are far ahead of you.` : "");
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
@@ -216,7 +220,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
   return h("div", { class: "card" },
     h("div", { class: "who" }, portrait(house.traitId), h("div", {}, h("h3", {}, id === 0 ? "You" : `${leaderOf(house.traitId)}, ${house.name}`), h("small", {}, traitOf(house.traitId).text))),
     h("p", {}, `Earns ${count(income.coins, "coin")}, ${count(income.plants, "plant")} and ${income.heat} heat a day. Holds ${house.resources.coins} coins and ${house.hand.length ? count(house.hand.length, "saved project") : "no saved projects"}.`),
-    h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals (+${goals})`] : [])].join(", ") || "none yet"}.`),
+    h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals and bounties (+${goals})`] : [])].join(", ") || "none yet"}.`),
     house.breakthroughs.length > 0 && h("p", {}, `Breakthroughs: ${house.breakthroughs.map((name) => `${breakthroughOf(name)?.name} (+${breakthroughPoints(game, house, [name])})`).join(", ")}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
     id > 0 && game.day >= 4 && h("p", {}, house.pledged ? `Has pledged ${lowerFirst(best?.legacy.name ?? "")}: ${best?.points} so far.` : best && best.points > 0 ? `Likely legacy at the end: ${lowerFirst(best.legacy.name)}, ${best.points} so far.` : "No legacy to speak of yet."),
@@ -242,11 +246,12 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "");
   const won = milestonesOf(game).filter(({ id }) => game.milestones[id]?.includes(0) || game.followers[id]?.includes(0)).length;
   const left = milestonesOf(game).filter(({ id }) => !game.milestones[id]).length;
+  const usual = game.day < 3 ? 0 : Math.round(game.houses.slice(1).reduce((sum, { id }) => sum + gainOf(game, id).total, 0) / Math.max(1, game.houses.length - 1));
   const detail = h("div", {});
-  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so if you stop now you would be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
+  return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. Rivals move tonight${usual > 0 && !game.lastDay ? `: they gained about ${usual} points each yesterday` : ""}.`, close,
     game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today, from its coins and legacy."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
-    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
+    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}${game.day >= 3 && !game.lastDay ? "The small numbers are what each gained yesterday. " : ""}Tap a House to see what it has, or to strike at it.`),
     watchRow(game, order),
     unfold(`Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];

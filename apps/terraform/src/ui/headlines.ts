@@ -33,3 +33,24 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
 /** The few things rivals did tonight that are most worth watching, the ones aimed at the player first. */
 export const headlinesOf = (game: Game, events: readonly GameEvent[]): readonly Headline[] =>
   events.flatMap((event) => { const line = headlineOf(game, event, events); return line ? [line] : []; }).filter((line) => line.weight >= (game.day <= 4 ? 7 : 6)).sort((a, b) => b.weight - a.weight).slice(0, SHOWN).reverse();
+
+/** What a strike did, said the moment it is ordered. */
+export const strikeNews = (game: Game, done: readonly GameEvent[]): string | undefined => {
+  const hit = done.find((event) => event.type === "struck" || event.type === "raided");
+  if (hit?.type !== "struck" && hit?.type !== "raided") return undefined;
+  const name = game.houses[hit.target]?.name ?? "They";
+  const bounty = hit.bounty ? `. ${hit.bounty} points for you: they led` : "";
+  if (hit.type === "raided") return hit.turned ? `${name} was on watch and lost nothing` : `${name} will not forget this${bounty}`;
+  if (hit.turned) return `${name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead`;
+  return hit.points ? `${name} loses ${hit.points} points${bounty}` : `${name} feels it tomorrow${bounty}`;
+};
+
+/** Why ending the day now may be a slip, if it looks like one. */
+export const secondLook = (game: Game): string | undefined => {
+  const me = game.houses[0];
+  if (!me || game.lastDay) return undefined;
+  const over = me.resources.coins - RULES.carry;
+  if (over >= 10) return `You would lose ${over} coins tonight. Press End day again to go on`;
+  const idle = Object.values(me.today).every((done) => done === 0) && !game.pending.sealed.some(({ house }) => house === 0) && !game.fair.bids[0];
+  return idle && me.resources.coins >= 20 ? "You have ordered nothing today. Press End day again to go on" : undefined;
+};

@@ -43,6 +43,19 @@ describe("taking over what a rival has built", () => {
     expect(reachOf(game, 0).has(hex)).toBe(false);
     expect(canTake(game, hex)).toBe(true);
   });
+  it("moves the points the building's card scored too", () => {
+    // Playtest: a building was sold as "worth 5 points", and its new owner got none of them.
+    const { game, hex } = setup({ kind: "building", project: "ore-works" });
+    const [me, them] = [game.houses[0], game.houses[3]];
+    if (!me || !them) throw new Error("no Houses");
+    them.played.push({ id: "ore-works", points: 5 });
+    them.projectPoints += 5;
+    const [mine, theirs] = [me.projectPoints, them.projectPoints];
+    act(game, 0, { type: "buyout", hex, bid: 2 });
+    endDay(game);
+    expect([me.projectPoints - mine, them.projectPoints - theirs]).toEqual([5, -5]);
+    expect(me.played.filter(({ id }) => id === "ore-works")).toHaveLength(1);
+  });
   it("moves the building and its income, and pays half the price to the House that loses it", () => {
     const { game, hex } = setup({ kind: "building", project: "ore-works" });
     const [mine, theirs] = [game.houses[0], game.houses[3]].map((house) => house?.production.coins ?? 0);

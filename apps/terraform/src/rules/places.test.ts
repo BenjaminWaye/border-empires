@@ -63,7 +63,7 @@ describe("gentle rivals", () => {
   it("earn less than fair ones, and the player does not", () => {
     const [fair, gentle] = [newGame(5, "verdant", {}), newGame(5, "verdant", { gentle: true })];
     expect(gentle.houses[0]?.production.coins).toBe(fair.houses[0]?.production.coins);
-    expect(gentle.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.gentle.daily);
-    expect(RULES.gentle.daily).toBeLessThan(0);
+    expect(gentle.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.gentle.daily - RULES.fair.daily);
+    expect(RULES.gentle.daily).toBeLessThan(RULES.fair.daily);
   });
 });

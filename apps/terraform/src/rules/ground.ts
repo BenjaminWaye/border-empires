@@ -46,6 +46,18 @@ export const shiftIncome = (piece: Piece | undefined, house: House, times: numbe
   for (const resource of ["coins", "plants", "heat"] as const) house.production[resource] += (pays?.[resource] ?? 0) * times * (piece?.grown ? 2 : 1);
 };
 
+/** A building changes hands with everything it brings: its daily pay, and the points its card scored. */
+export const handOver = (piece: Piece | undefined, from: House, to: House): void => {
+  shiftIncome(piece, from, -1);
+  shiftIncome(piece, to, 1);
+  const at = piece?.project ? from.played.findIndex(({ id }) => id === piece.project) : -1;
+  const [card] = at < 0 ? [] : from.played.splice(at, 1);
+  if (!card) return;
+  to.played.push(card);
+  from.projectPoints -= card.points;
+  to.projectPoints += card.points;
+};
+
 export const groundProblem = (game: Game, house: House, hex: number, placement: Placement): string | undefined => {
   const at = game.hexes[hex];
   if (!at) return "Pick a hex";

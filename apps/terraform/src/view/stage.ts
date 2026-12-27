@@ -21,7 +21,7 @@ import { createWildlife } from "./wildlife.js";
 
 export type Climate = { readonly temperature: number; readonly oxygen: number; readonly oceans: number };
 export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly owner: number; readonly life: readonly string[]; readonly landsAt: number };
-export type Overlay = { readonly places: readonly Landmark[]; readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
+export type Overlay = { readonly places: readonly Landmark[]; readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly glow?: string | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
 
 export type Stage = {
   readonly rig: CameraRig;

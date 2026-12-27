@@ -21,8 +21,9 @@ Each meter takes only so many steps a night. Every four forests or reefs seed a 
 Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
 morning, so contests stay close.
 
-Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (a head
-start, and they sabotage the leader). Each planet draws its own milestones, breakthroughs and legacies. Every finished
+Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (they
+earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
+bounty. Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash

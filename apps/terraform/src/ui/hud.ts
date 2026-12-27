@@ -1,15 +1,15 @@
-import { greatTonight, guardCost } from "../rules/rivalry.js";
+import { greatTonight } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
-import type { Action, Game, Meter } from "../rules/types.js";
+import type { Game, Meter } from "../rules/types.js";
 import { h, lowerFirst, icon } from "./dom.js";
 import { forecast, stepsOrdered } from "../rules/threat.js";
 import { chosenLegacy, legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
 import { breakthroughsFor, pledgeDay } from "../rules/visions.js";
 
-export type Panel = "projects" | "planet" | "scores" | "coins" | "ideas" | "breakthrough" | "legacy";
+export type Panel = "projects" | "planet" | "scores" | "coins" | "watch" | "ideas" | "breakthrough" | "legacy";
 
 const METERS: readonly { readonly meter: Meter; readonly name: string; readonly color: string }[] = [
   { meter: "temperature", name: "Warmth", color: "var(--fire)" },
@@ -34,9 +34,9 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
         h("button", { class: "mute", label: "Go to your lander", onclick: goHome }, icon("home")),
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
-    h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). +1 point`),
-      race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race: you are there. ${RULES.milestonePoints} tonight, ${RULES.milestoneTie} if a rival is too` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`),
-      game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for: you ${likely.mine}, ${likely.rival.name.replace("House ", "")} about ${likely.theirs}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
+    h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done: +1 point${game.lastDay ? "" : ", +6 coins"}` : "Goal done if your bids win." : `Goal: ${charge.text.toLowerCase()} ${done}/${charge.target}`),
+      race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: +${RULES.milestonePoints} tonight` : `Race: ${lowerFirst(race.goal.text)} ${race.have}/${race.goal.target}${race.goal.target - race.best <= 1 ? ", a rival is close" : ""}`),
+      game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for ${likely.mine}, ${likely.rival.name.replace("House ", "")} ${likely.theirs}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
 };
 
 /** Takes back the last order. It sits with the other tools, where it covers none of the map. */
@@ -46,7 +46,7 @@ export const undoButton = (steps: number, take: () => void): HTMLElement | undef
 export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
-  if (game.lastDay && !house.legacy) return h("button", { class: "main", onclick: () => open("legacy") }, "Choose your legacy");
+  if (game.lastDay && !house.legacy) return h("button", { class: "main", onclick: () => open("legacy") }, "Legacy");
   if (game.lastDay && !game.fair.bids[0] && house.resources.coins > 0) return h("button", { onclick: () => open("projects") }, "World fair");
   if (game.lastDay) return undefined;
   if (breakthroughsFor(game, house).length === 0 && greatTonight(game) && !game.fair.bids[0]) return h("button", { onclick: () => open("projects") }, "Great work");
@@ -67,10 +67,10 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
 };
 
 /** A night watch is offered on the main screen when rivals are most likely to strike: while you lead, and on the last day. */
-export const watchOffer = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
+export const watchOffer = (game: Game, open: (panel: Panel) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || !(dawnPlace(game, 0) === 1 || game.lastDay) || !check(game, 0, { type: "guard" }).ok) return undefined;
-  return h("button", { label: `Post a night watch for ${guardCost(house).coins} coins. The next strike against you fails`, onclick: () => order({ type: "guard" }) }, `Night watch, ${guardCost(house).coins} coins`);
+  return h("button", { label: "Night watch: keep tonight's strikes away", onclick: () => open("watch") }, "Night watch");
 };
 
 /** One line that says what to do next, for as long as it is useful. */
@@ -85,7 +85,7 @@ export const hintFor = (game: Game): string | undefined => {
   if (game.day === 1 && mine <= 1) return "Found a city on open ground, then plant forests around it: each one beside a city scores twice. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";
   if (game.day === 2) return "Blue hexes flood next. Pour water from Planet. To keep a hex of yours dry, tap it and build a levee, a sea wall.";
-  if (game.day === 3) return "Show points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";
+  if (game.day === 3) return "Points puts on each hex what a forest or city there would score. Hexes beside your cities are worth more.";
   if (game.day === RULES.auctionsFrom) return "From today, ground a rival can also reach goes to the biggest sealed bid.";
   if (game.day === 5) return "Rivals' empty flags inside your outline can be bought out.";
   return undefined;

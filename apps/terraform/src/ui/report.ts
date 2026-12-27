@@ -116,13 +116,18 @@ const leadersEdge = (game: Game): Line[] => {
   return edge && edge.by >= 3 ? [{ text: `${first.house.name} leads mostly through ${BEHIND[edge.key]}: ${first.score[edge.key]} points to your ${me[edge.key]}.` }] : [];
 };
 
+/** The rival who had the best day, and why. Always on the card: a lead that melts without a reason feels like a cheat. */
+export const surgeOf = (game: Game): Line | undefined => {
+  const mine = gainOf(game, 0).total;
+  const [best] = game.houses.slice(1).map((house) => ({ house, gain: gainOf(game, house.id).total })).sort((a, b) => b.gain - a.gain);
+  if (!best || game.day < 3 || best.gain < 8 || best.gain <= mine + 2) return undefined;
+  return { text: `${best.house.name} made ${best.gain} points yesterday, to your ${Math.max(0, mine)}. ${whyOf(game, best.house.id)}` };
+};
+
 /** What tonight could decide, so an ending or a lost milestone is never a surprise. */
 const aheadOf = (game: Game): Line[] => {
   const lines: Line[] = [];
   const me = game.houses[0];
-  const mine = gainOf(game, 0).total;
-  const surging = game.houses.slice(1).map((house) => ({ house, gain: gainOf(game, house.id).total })).sort((a, b) => b.gain - a.gain)[0];
-  if (surging && game.day > 3 && surging.gain >= 9 && surging.gain > mine + 3) lines.push({ text: `${surging.house.name} made ${surging.gain} points yesterday, to your ${Math.max(0, mine)}. ${whyOf(game, surging.house.id)}` });
   if (game.lastDay) {
     lines.push({ text: `The World fair is open in Projects. ${RULES.fairPoints} points for the biggest bid, ${RULES.fairSecond} for the second.${me?.guarded || game.kind.gentle ? "" : " Rivals can still burn a wild forest or black out an arcology: a night watch stops them."}` });
   }
@@ -137,10 +142,9 @@ const aheadOf = (game: Game): Line[] => {
     if (missing === 1) lines.unshift({ text: `${near.length ? `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} also 1 away. ` : ""}You are 1 away from a milestone: ${lowerFirst(milestone.text)}.`, tone: "good" });
     else if (near.length && missing <= 3) lines.unshift({ text: `${near.length === 1 ? `${near[0]?.name} is` : `${near.length} Houses are`} 1 away from a milestone: ${lowerFirst(milestone.text)}. You need ${missing}.` });
   }
-  // One line about whoever is ahead is enough: what the leader does well, or else who had a big day.
   const edge = game.lastDay ? [] : leadersEdge(game);
   const bids = lines.filter(({ text }) => text.startsWith("Tonight's great work"));
-  const rest = [...edge, ...lines.filter((line) => !bids.includes(line) && (edge.length === 0 || !line.text.includes("points yesterday, to your")))];
+  const rest = [...edge, ...lines.filter((line) => !bids.includes(line))];
   return [...bids, ...rest.slice(0, 2)];
 };
 
@@ -167,18 +171,21 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const speaker = quote ?? sorest(game, events) ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
   const trait = game.houses[speaker?.house ?? 0]?.traitId ?? "";
   const first = game.lastDay ? 1 : shownOf(lines);
-  const bonuses = game.day >= 4 && !game.lastDay ? leadWithBonuses(game) : undefined;
+  const counted = game.day >= 4 && !game.lastDay ? leadWithBonuses(game) : undefined;
+  // Only worth a sentence when the end bonuses change who is ahead.
+  const bonuses = counted && counted.house.id !== (gap >= 0 ? 0 : rival?.house.id) ? counted : undefined;
   const ahead = aheadOf(game);
+  const surge = surgeOf(game);
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
   return h("section", { class: "sheet", label: "Morning report" },
-    h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, game.day <= 3 && gap < 0 ? `It is early: everyone is within ${count(spread, "point")}.` : gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`, bonuses && ` ${bonuses.house.id === 0 ? `With end bonuses you lead by ${bonuses.by}.` : `With end bonuses, ${bonuses.house.name} leads you by ${bonuses.by}.`}`)),
+    h("div", {}, h("h2", {}, game.lastDay ? "The planet is alive. This is the last day." : `Day ${game.day}`), h("small", {}, game.day <= 3 && gap < 0 ? `It is early: everyone is within ${count(spread, "point")}.` : gap > 0 ? `You lead by ${count(gap, "point")}.` : gap === 0 ? `You share the lead with ${rival?.house.name}.` : `You are ${ordinal(place)}, ${count(-gap, "point")} behind ${rival?.house.name}.`, bonuses && ` ${bonuses.by <= 0 ? "With end bonuses it is level." : bonuses.house.id === 0 ? `With end bonuses you lead by ${bonuses.by}.` : `With end bonuses, ${bonuses.house.name} leads you by ${bonuses.by}.`}`)),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
     speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     !game.lastDay && likelyEnd(game) <= game.day + 1 && h("p", { class: "tip" }, h("strong", {}, "Tomorrow is probably the last day."), " Forests planted today can still grow wild tomorrow. Forests planted tomorrow can't."),
     game.lastDay && raceBars(game, { few: 4, threats: true }),
     game.lastDay && h("small", {}, "What each rival could still gain is on the right."),
-    list(ahead.slice(0, 1)),
+    list([surge, ahead[0]].filter((line) => line !== undefined)),
     coachFor(game) !== undefined && (ahead.length === 0 || /▲/.test(coachFor(game) ?? "")) && h("p", { class: "tip" }, coachFor(game)),
     (lines.length > first || ahead.length > 1 || news.total > 0) && unfold("More from the night", h("small", {}, game.day >= 4 ? endText(game) : ""), list([...lines.slice(first), ...ahead.slice(1), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),
     h("button", { class: "main", onclick: begin }, game.lastDay ? "Make it count" : "Start the day"));

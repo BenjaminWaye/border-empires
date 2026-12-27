@@ -6,7 +6,7 @@ import { neighbourOf } from "./reach.js";
 import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
-import { greatTonight, runawayHouse } from "./rivalry.js";
+import { greatTonight, hasBounty, onWatch, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
 
@@ -235,8 +235,9 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   const mark = markOf(game, house);
   const avenging = mark?.id === 0 && isWronged(game, house);
   const spite = Math.max(mind.taste.spite, avenging ? 2.4 : game.kind.ruthless ? 1.1 : 0);
-  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown && at.piece.kind !== "building") offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
-  if (mark && house.resources.coins > (game.kind.ruthless || avenging ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
+  const prize = mark && !onWatch(game, mark) && hasBounty(game, house, mark.id) ? RULES.bounty * mind.point : 0;
+  if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown && at.piece.kind !== "building") offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge + prize); });
+  if (mark && house.resources.coins > (game.kind.ruthless || avenging ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge + prize);
   // Whoever leads with something worth striking may pay for a quiet night.
   if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
   return options.sort((a, b) => b.value - a.value);
@@ -273,8 +274,9 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
     const pick = best[game.kind.ruthless || random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
-      // Heat the planet no longer needs is turned into coins, then the House looks again.
-      if (share(game, "temperature") >= 1 && check(game, id, { type: "shift", pay: "heat" }).ok) { act(game, id, { type: "shift", pay: "heat" }); continue; }
+      // Heat the planet no longer needs, and plants with nowhere to go, are turned into coins, then the House looks again.
+      const spare = (["heat", "plants"] as const).find((pay) => (pay === "plants" || share(game, "temperature") >= 1) && check(game, id, { type: "shift", pay }).ok);
+      if (spare) { act(game, id, { type: "shift", pay: spare }); continue; }
       break;
     }
     let action = pick.action;

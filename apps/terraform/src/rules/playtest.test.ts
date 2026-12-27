@@ -189,7 +189,7 @@ describe("faults found in playtests", () => {
     const fair = newGame(5, "verdant");
     const hard = newGame(5, "verdant", { ruthless: true });
     expect(hard.houses[0]).toEqual(fair.houses[0]);
-    expect(hard.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.ruthless.daily);
+    expect(hard.houses[1]?.production.coins).toBe((fair.houses[1]?.production.coins ?? 0) + RULES.ruthless.daily - RULES.fair.daily);
     expect(standings(hard)).toHaveLength(8);
   });
 });

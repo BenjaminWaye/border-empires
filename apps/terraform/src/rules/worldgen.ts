@@ -70,6 +70,13 @@ export const siteScore = (game: Game, hex: number): number =>
     return score + near * (at.basin >= 0 ? 0.45 : 1) + (at.bonus ? 0.8 : 0);
   }, 0);
 
+/** The best site of each neighbourhood, shown to the player as good places to start all over the map. Any other dry hex works too. */
+export const goodSites = (game: Game): ReadonlySet<number> => {
+  const scores = new Map(game.hexes.flatMap((_, hex) => (canLand(game, hex) ? [[hex, siteScore(game, hex)] as const] : [])));
+  const middle = [...scores.values()].sort((a, b) => a - b)[Math.floor(scores.size / 2)] ?? 0;
+  return new Set([...scores].filter(([hex, score]) => score > middle && within(game.grid, hex, 2).every((near) => near === hex || (scores.get(near) ?? -1) < score || ((scores.get(near) ?? -1) === score && near > hex))).map(([hex]) => hex));
+};
+
 export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
 
 /** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */
@@ -114,8 +121,8 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     name: trait.house,
     traitId: trait.id,
     ai: humanTrait === undefined || id > 0,
-    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.coins : 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
-    production: { coins: (trait.production.coins ?? 0) + (setup.ruthless && id > 0 ? RULES.ruthless.daily : setup.gentle && id > 0 ? RULES.gentle.daily : 0), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
+    resources: { coins: RULES.startCoins + (trait.start.coins ?? 0), plants: trait.start.plants ?? 0, heat: trait.start.heat ?? 0 },
+    production: { coins: (trait.production.coins ?? 0) + (id === 0 ? 0 : RULES[setup.ruthless ? "ruthless" : setup.gentle ? "gentle" : "fair"].daily), plants: trait.production.plants ?? 0, heat: trait.production.heat ?? 0 },
     rating: RULES.startRating,
     projectPoints: 0,
     afc: -1,

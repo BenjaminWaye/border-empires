@@ -27,6 +27,9 @@ const ghosts = (game: Game): Marker[] => {
   return [...found.values()].slice(0, 2);
 };
 
+/** What can be upgraded today, and what it pays. */
+const growths = (game: Game, shown: readonly Hex[]): Marker[] => shown.flatMap((hex, i) => (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok ? [{ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }] : []));
+
 export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, landsAt, names }: Marks): Marker[] => {
   const called: Marker[] = names.map(({ hex, name }, i) => ({ hex, label: name, color: "#ffe9b8", lift: 2.1 + (i % 3) * 0.8 }));
   if (day && spot) return [...spot.hexes.map((hex): Marker => ({ hex, label: spot.label, color: "#ffe07a", lift: 0.6 })), ...called];
@@ -39,11 +42,12 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }
+    list.push(...growths(game, shown));
     return list;
   }
   const builder = game.houses[0];
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
-  if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }); });
+  if (day && !placing) list.push(...growths(game, shown));
   if (day && !placing) list.push(...ghosts(game));
   if (day && !placing) shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
   if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });

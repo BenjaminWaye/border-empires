@@ -1,6 +1,6 @@
 import { isGreat, PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { onWatch, strikePrice, ON_ALERT, bidAtFair, bidProblem, settleGreat, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
-import { buyoutCost, buyoutPays, colonyCost, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
+import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
@@ -57,7 +57,7 @@ export const basinRoom = (game: Game, basin: number): number => {
 
 export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
-    case "shift": return { heat: RULES.sellHeat.heat };
+    case "shift": return { [action.pay]: RULES.sellSpare.amount };
     case "guard": return guardCost(house);
     case "redraw": return { coins: RULES.redrawCoins };
     case "fair": case "adopt": case "legacy": return {};
@@ -184,8 +184,7 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
   if (!at) return;
   if (order.placement === "buyout") {
     houseAt(game, at.owner).resources.coins += buyoutPays(game, order.hex);
-    shiftIncome(at.piece, houseAt(game, at.owner), -1);
-    shiftIncome(at.piece, house, 1);
+    handOver(at.piece, houseAt(game, at.owner), house);
     events.push({ type: "bought", house: house.id, from: at.owner, hex: order.hex, ...(at.piece ? { piece: at.piece } : {}) });
   }
   if (at.owner !== house.id) house.today.claims += 1;
@@ -263,7 +262,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "raid") raid(game, house, action.hex, events);
   if (action.type === "clear") clearSite(game, house, action.hex);
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
-  if (action.type === "shift") house.resources.coins += RULES.sellHeat.coins;
+  if (action.type === "shift") house.resources.coins += RULES.sellSpare.coins;
   if (action.type === "guard") postWatch(game, house);
   if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
@@ -399,7 +398,7 @@ const changePlanet = (game: Game, events: GameEvent[]): void => {
 };
 
 /** Coins a day from trade, the same for every House, growing as the planet comes alive. */
-export const tradeOf = (game: Game): number => Math.floor((RULES.trade * (share(game, "temperature") + share(game, "oxygen") + share(game, "oceans"))) / 3);
+export const tradeOf = (game: Game): number => RULES.trade.from + Math.floor(((RULES.trade.most - RULES.trade.from) * (share(game, "temperature") + share(game, "oxygen") + share(game, "oceans"))) / 3);
 
 export const incomeOf = (game: Game, house: House): Record<Resource, number> => {
   const mine = game.hexes.filter((hex) => hex.owner === house.id);

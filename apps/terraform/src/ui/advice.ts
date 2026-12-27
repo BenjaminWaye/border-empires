@@ -1,10 +1,10 @@
 import { optionsFor } from "../rules/ai.js";
 import { projectOf, RULES } from "../rules/content.js";
-import { check, contenders, costIn, reachOf } from "../rules/engine.js";
+import { act, check, contenders, costIn, reachOf } from "../rules/engine.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { poursUntilFlood, strongBid } from "../rules/ground.js";
 import { forecast } from "../rules/threat.js";
-import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
+import { gainIf, growthPoints, pointsNow, scoreOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
 import { costChips, count, h, sheet } from "./dom.js";
 
@@ -29,11 +29,14 @@ const ideaOf = (game: Game, action: Action): Idea | undefined => {
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
     case "play": return { action, title: projectOf(action.project).name, why: projectOf(action.project).text };
-    case "guard": return { action, title: "Post a night watch", why: "You lead, so rivals will strike at you. The next one fails." };
+    case "guard": return { action, title: "Post a night watch", why: "Rivals may strike at you tonight. The next strike fails." };
     case "wall": return { action, title: "Build a levee", why: "The sea could take this hex soon." };
     default: return undefined;
   }
 };
+
+/** Growing a forest and raising an arcology are the same order to the rules, but not to a player. */
+const sortOf = ({ action, title }: Idea): string => (action.type === "grow" ? title : action.type);
 
 /** The best few orders open to the player, one of each sort, judged the way a rival House would. */
 export const ideasFor = (game: Game): readonly Idea[] => {
@@ -44,8 +47,8 @@ export const ideasFor = (game: Game): readonly Idea[] => {
   for (const { action, value } of optionsFor(game, me)) {
     if (value <= 0 || ideas.length >= SHOWN) break;
     const idea = floodsSoon(game, action) ? undefined : ideaOf(game, action);
-    if (!idea || seen.has(action.type)) continue;
-    seen.add(action.type);
+    if (!idea || seen.has(sortOf(idea))) continue;
+    seen.add(sortOf(idea));
     ideas.push(idea);
   }
   return ideas;
@@ -55,6 +58,15 @@ export const ideasFor = (game: Game): readonly Idea[] => {
 export const readyToGrow = (game: Game): readonly number[] => {
   const ready = [...game.hexes.keys()].filter((hex) => game.hexes[hex]?.piece?.kind === "forest" && check(game, 0, { type: "grow", hex }).ok);
   return ready.slice(0, Math.floor((game.houses[0]?.resources.coins ?? 0) / RULES.growForest.coins));
+};
+
+/** What growing all of these would really add. They can finish the same place together, so their own numbers don't simply add up. */
+export const groveWorth = (game: Game, grove: readonly number[]): number => {
+  const trial = structuredClone(game);
+  const points = (): number => { const me = trial.houses[0]; return me ? scoreOf(trial, me).total : 0; };
+  const before = points();
+  for (const hex of grove) act(trial, 0, { type: "grow", hex });
+  return points() - before;
 };
 
 /** What an order would add to the player's points if the contest ended tonight, and what it costs in coins. */
@@ -80,7 +92,7 @@ export const bestBuys = (game: Game): readonly Idea[] => {
     const value = lastDayValue(game, action);
     const idea = ideaOf(game, action);
     return value && idea && value.points > 0 && value.coins <= me.resources.coins ? [{ ...idea, ...value }] : [];
-  }).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3)).filter(({ action }) => { const kind = action.type === "play" ? action.project : action.type; if (seen.has(kind)) return false; seen.add(kind); return true; }).slice(0, SHOWN).map(({ action, title, points, coins }) => ({ action, title, why: `${count(points, "point")} for ${count(coins, "coin")}.` }));
+  }).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3)).filter((idea) => { const { action } = idea; const kind = action.type === "play" ? action.project : sortOf(idea); if (seen.has(kind)) return false; seen.add(kind); return true; }).slice(0, SHOWN).map(({ action, title, points, coins }) => ({ action, title, why: `${count(points, "point")} for ${coins > 0 ? count(coins, "coin") : action.type === "warm" ? "your heat" : "your plants"}.` }));
 };
 
 /** Three good moves for a player in a hurry. Each can be ordered from here, after a look at where it goes. */
@@ -90,7 +102,7 @@ export const advicePanel = (game: Game, order: (action: Action, hex?: number) =>
   const heading = forecast(game);
   const grove = readyToGrow(game);
   return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are heading for ${heading.mine}, ${heading.rival.name} for about ${heading.theirs}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
-    h("div", { class: "list" }, grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${grove.reduce((sum, hex) => sum + growthPoints(game, hex), 0)} points, all at once.`)), costChips({ coins: grove.length * RULES.growForest.coins })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
+    h("div", { class: "list" }, grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${groveWorth(game, grove)} points, all at once.`)), costChips({ coins: grove.length * RULES.growForest.coins })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
       const hex = "hex" in action ? action.hex : undefined;
       const spare = me ? me.resources.coins - (costIn(game, me, action).coins ?? 0) : 0;
       const bid = hex !== undefined && action.type !== "reef" && contenders(game, 0, hex).length > 0 ? Math.max(0, Math.min(spare, strongBid(game))) : 0;

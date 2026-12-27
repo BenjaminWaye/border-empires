@@ -113,9 +113,9 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     }]),
     () => {
       title.textContent = "And what each House leaves behind";
-      for (const { house, score, legacy, bonus, how } of rows) {
-        bonus.textContent = score.legacy ? `+${score.legacy}` : "";
-        how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: two thirds" : ""}` : "";
+      for (const { house, score, legacy, bonus, how, fair } of rows) {
+        bonus.textContent = score.legacy + fair ? `+${score.legacy + fair}` : "";
+        how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: two thirds" : house.pledged ? ", pledged early" : ""}: ${score.legacy}${fair ? `. World fair: ${fair}` : ""}` : fair ? `World fair: ${fair}` : "";
       }
       show(({ score }) => score.total);
       onReveal(false, false);

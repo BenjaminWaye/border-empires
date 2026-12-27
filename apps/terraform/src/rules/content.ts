@@ -9,7 +9,7 @@ export const RULES = {
   /** Coins a House can keep overnight. Coins are the only limit on a day, so nobody can save up for one endless turn. */
   carry: 60,
   startRating: 20,
-  startCoins: 46,
+  startCoins: 60,
   offerSize: 4,
   keepCoins: 3,
   /** Swaps today's offered projects for new ones, once a day. */
@@ -25,7 +25,7 @@ export const RULES = {
   cityPays: 3,
   arcologyPays: 3,
   /** Trade with the rest of the system: coins a day for every House once the planet is fully alive. */
-  trade: 24,
+  trade: { from: 12, most: 18 },
   cityPoints: 1,
   reach: 2,
   /** Nights an empty claim lasts before it is open ground again. */
@@ -70,8 +70,8 @@ export const RULES = {
   /** For this many days a House remembers a strike by the player, and pays it back when it can. */
   grudgeDays: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */
-  fairGuess: [0.25, 0.5],
-  greatGuess: [0.3, 0.6],
+  fairGuess: [0.33, 0.4],
+  greatGuess: [0.32, 0.45],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
   auctionsFrom: 4,
   /** Among gentle rivals, nobody else settles this close to the player's lander until this day. */
@@ -93,9 +93,13 @@ export const RULES = {
   /** Each kind of place a House's map turns into scores this, once. */
   placePoints: 2,
   /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
-  gentle: { daily: -12 },
-  /** What each rival gets on top when the player asks for ruthless rivals. */
-  ruthless: { coins: 12, daily: 15 },
+  gentle: { daily: -15 },
+  /** Fair rivals play every coin well, so they earn a little less and a good player can still catch them. */
+  fair: { daily: -8 },
+  /** Points for the first House each day to land a strike on whoever leads that morning. */
+  bounty: 2,
+  /** Ruthless rivals earn as much as the player. What makes them hard is how they fight. */
+  ruthless: { daily: 0 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
   meltAt: [0.35, 0.7],
   growForest: { coins: 14, points: 2, oxygen: 0.4 },
@@ -130,7 +134,7 @@ export const RULES = {
   watchNights: 2,
   /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
   guard: { coins: 6, rise: 4 },
-  sellHeat: { heat: 5, coins: 6 },
+  sellSpare: { amount: 5, coins: 6 },
   lastDay: 20,
   milestonePoints: 5,
   /** What each House takes when several reach a milestone on the same night. */
@@ -252,7 +256,7 @@ export const PROJECTS: readonly Project[] = [
 
 /** One of a kind. Never drawn as cards: each is won by sealed bid on one night, and works for its House from then on. */
 export const GREATS: readonly Project[] = [
-  { id: "sky-mirror", name: "Sky mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 5, perks: { forestPays: 6 }, text: "5 points, and every forest you plant pays 6 coins." },
+  { id: "dawn-mirror", name: "Dawn mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 5, perks: { forestPays: 6 }, text: "5 points, and every forest you plant pays 6 coins." },
   { id: "star-harbour", name: "Star harbour", kind: "module", model: "harborcraft", coins: 0, points: 5, production: { coins: 9 }, text: "5 points and 9 coins a day." },
   { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 5, perks: { buildCoins: -7 }, text: "5 points, and buildings and lander upgrades cost 7 fewer coins." },
   { id: "far-lens", name: "Far lens", kind: "module", model: "radar", coins: 0, points: 6, perks: { reach: 2 }, text: "6 points, and your lander reaches 2 hexes further." },

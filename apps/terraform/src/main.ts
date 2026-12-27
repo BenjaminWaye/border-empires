@@ -4,16 +4,16 @@ import { projectOf, RULES, traitOf } from "./rules/content.js";
 import { fairBid, act, check, coastBonus, endDay, land, landRivals, reachOf, roomAt, withdraw } from "./rules/engine.js";
 import { placeOf, scoreOf } from "./rules/score.js";
 import type { Action, Game, GameEvent, Hex } from "./rules/types.js";
-import { canLand, newGame } from "./rules/worldgen.js";
+import { canLand, goodSites, newGame } from "./rules/worldgen.js";
 import { breakthroughOf, breakthroughsFor } from "./rules/visions.js";
 import { betterLegacy, breakthroughPanel, legacyPanel, planetCard } from "./ui/visionPanels.js";
 import { addRecord, readRecords, todaysSeed } from "./records.js";
 import { keepAcrossReloads, load, save } from "./save.js";
 import { createSound } from "./sound.js";
-import { count, disarm, h, icon } from "./ui/dom.js";
+import { count, disarm, h, icon, withArticle } from "./ui/dom.js";
 import { finale } from "./ui/finale.js";
 import { hangUp, keepsake } from "./ui/keepsake.js";
-import { headlinesOf } from "./ui/headlines.js";
+import { headlinesOf, secondLook, strikeNews } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { createCardArt } from "./view/cardArt.js";
@@ -23,7 +23,7 @@ import type { Landmark } from "./view/landmarks.js";
 import { placesOf } from "./rules/places.js";
 import { flourish } from "./ui/flourish.js";
 import { advicePanel } from "./ui/advice.js";
-import { coinsPanel, planetPanel, projectsPanel, scoresPanel, type PanelDeps } from "./ui/panels.js";
+import { coinsPanel, planetPanel, projectsPanel, scoresPanel, watchPanel, type PanelDeps } from "./ui/panels.js";
 import { ordinal, linesOf, morningReport } from "./ui/report.js";
 import { startScreen } from "./ui/start.js";
 import { centreOf, HEX, mapDepth, mapWidth } from "./view/layout.js";
@@ -109,7 +109,7 @@ const allowedNow = (): Set<number> | undefined => {
 const drawWorld = (instant = false): void => {
   const afcs: Afc[] = game.houses.filter((house) => house.afc >= 0).map((house) => ({ hex: house.afc, color: traitOf(house.traitId).color, modules: house.modules, owner: house.id, life: house.played.map(({ id }) => id), landsAt: landsAt.get(house.id) ?? 0 }));
   const doomed = game.basins.flatMap((basin) => basin.hexes.slice(basin.filled).filter((_, i) => i < RULES.hexesPerPour * RULES.poursPerNight)).filter((hex) => shown[hex]?.terrain === "land");
-  stage.show(shown, colors(), climate, afcs, { places: placesShown(), reach: mode === "day" ? new Set([...reachOf(game, 0)].filter((hex) => shown[hex]?.terrain !== "ocean")) : undefined, allowed: allowedNow(), selected, doomed, markers: mode === "start" ? [] : markersNow() }, bornAt, instant);
+  stage.show(shown, colors(), climate, afcs, { places: placesShown(), reach: mode === "day" ? new Set([...reachOf(game, 0)].filter((hex) => shown[hex]?.terrain !== "ocean")) : undefined, allowed: mode === "landing" ? goodSites(game) : allowedNow(), glow: mode === "landing" ? "#b6f27a" : undefined, selected, doomed, markers: mode === "start" ? [] : markersNow() }, bornAt, instant);
 };
 
 const pointAt = (hexes: readonly number[], label: string): void => {
@@ -157,11 +157,10 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? `Bid sealed. The ${game.lastDay ? "World fair" : "great work"} is settled tonight.` : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
+  message = strikeNews(game, done) ?? message;
   const hit = done.find((event) => event.type === "struck");
-  if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
-  if (raided?.type === "raided") message = raided.turned ? `${game.houses[raided.target]?.name} was on watch and lost nothing` : `${game.houses[raided.target]?.name} will not forget this`;
   const stay = action.type === "keep" || action.type === "redraw" || action.type === "shift" || action.type === "warm" || (action.type === "pour" && !pouring);
   const keepOpen = stay ? panel : undefined;
   if (hex !== undefined && house && !verdict.sealed && action.type !== "clear" && action.type !== "raid") {
@@ -188,7 +187,7 @@ const order = (action: Action): void => {
     if (!raided.turned) { stage.blaze(hex, performance.now() + 450); stage.float(hex, `-${game.hexes[hex]?.piece?.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points`, "#ffb3a0", performance.now() + 700); }
     message = said;
   } else if (hit?.type === "struck") { const lander = game.houses[hit.turned ? 0 : hit.target]?.afc ?? -1; if (lander >= 0) { pointAt([lander], hit.turned ? "It backfired" : "Struck"); stage.blaze(lander, performance.now() + 450); message = said; } }
-  if (place) { fresh = place.hex; message = `You made a ${place.kind.name.toLowerCase()}: ${place.name}. ${RULES.placePoints} points`; sound.play("good"); draw(); return; }
+  if (place) { fresh = place.hex; message = `You made ${withArticle(place.kind.name.toLowerCase())}: ${place.name}. ${RULES.placePoints} points`; sound.play("good"); draw(); return; }
   drawUi();
 };
 
@@ -215,9 +214,9 @@ let spilled = 0;
 const night = (): void => {
   // Nobody finishes without a legacy by mistake.
   if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = true; openPanel("legacy"); return; }
-  // Coins that would be lost are worth one more look.
-  const over = (game.houses[0]?.resources.coins ?? 0) - RULES.carry;
-  if (!game.lastDay && over >= 10 && spilled !== game.day) { spilled = game.day; message = `You would lose ${over} coins tonight. Press End day again to go on`; draw(); return; }
+  // Coins that would be lost, or a day with nothing done, are worth one more look.
+  const doubt = secondLook(game);
+  if (doubt && spilled !== game.day) { spilled = game.day; message = doubt; draw(); return; }
   myView = stage.rig.view();
   scouting = undefined;
   undo = [];
@@ -452,7 +451,7 @@ const openSheet = (): HTMLElement | undefined => {
   if (panel === "coins") return coinsPanel(deps());
   if (panel === "ideas") return advicePanel(game, (action, hex) => { order(action); if (hex !== undefined) lookAt(hex); }, orderAll, (hex) => pointAt([hex], "Here"), closeAll);
   if (panel === "breakthrough") return breakthroughPanel(game, order, closeAll);
-  if (panel === "legacy") return legacyPanel(game, order, closeAll);
+  if (panel === "legacy" || panel === "watch") return panel === "watch" ? watchPanel(game, order, closeAll) : legacyPanel(game, order, closeAll);
   if (panel === "scores") return scoresPanel(deps());
   return undefined;
 };
@@ -474,7 +473,7 @@ function drawUi(): void {
   }
   const scroll = ui.querySelector(".sheet")?.scrollTop ?? 0;
   const open = touring ? undefined : openSheet();
-  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Tap a marked hex near gifts and dry ground." : message || (placing && !open ? `Choose a hex for the ${projectOf(placing).name.toLowerCase()}` : undefined) || (mode === "day" && !open && !placing && !spot ? hintFor(game) : undefined);
+  const say = mode === "landing" && selected < 0 ? "Your lander falls from orbit and builds from there. Green outlines are good starts, but any dry hex works." : message || (placing && !open ? `Choose a hex for the ${projectOf(placing).name.toLowerCase()}` : undefined) || (mode === "day" && !open && !placing && !spot ? hintFor(game) : undefined);
   const low = h("div", { class: "low" },
     mode === "landing" && selected < 0 && h("p", { class: "key" }, ...(["coins", "plants", "heat", "project"] as const).map((name) => h("span", {}, icon(name), name === "project" ? "project card" : name)), h("span", {}, h("i", { class: "wet" }), "floods first")),
     say !== undefined && say !== "" && h("p", { class: mode === "alive" ? "say title" : "say" }, say),
@@ -484,7 +483,7 @@ function drawUi(): void {
     touring && h("button", { class: "main", onclick: () => { touring = false; drawUi(); } }, "Show the result"),
     mode === "night" && h("button", { onclick: () => finishNight?.() }, "Skip to morning"),
     spot && h("button", { class: "main", onclick: stopPointing }, panel || pouring ? "Back to the list" : "Back"),
-    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Showing forests" : scouting === "city" ? "Showing cities" : scouting === "reef" ? "Showing reefs" : "Show points"), h("button", { onclick: () => openPanel("ideas") }, game.lastDay ? "Best buys" : "Ideas"), choiceOffer(game, openPanel), watchOffer(game, order), undoButton(undo.length, takeLast)),
+    mode === "day" && !open && !spot && placing === undefined && h("div", { class: "tools" }, h("button", { pressed: scouting !== undefined, onclick: scout }, scouting === "forest" ? "Forests" : scouting === "city" ? "Cities" : scouting === "reef" ? "Reefs" : "Points"), h("button", { onclick: () => openPanel("ideas") }, "Ideas"), choiceOffer(game, openPanel), watchOffer(game, openPanel), undoButton(undo.length, takeLast)),
     placing !== undefined && selected < 0 && h("button", { onclick: closeAll }, "Cancel"),
     mode === "day" && !open && !spot && placing === undefined && navBar(game, openPanel, night));
   const bar = mode === "night" ? nightBar : mode === "day" || mode === "report" ? barNow() : undefined;

@@ -41,6 +41,18 @@ const caught = (game: Game, target: House): boolean => {
   return true;
 };
 
+/** Whether a strike at this House would earn the day's bounty: it led this morning, and nobody has hit it yet today. */
+export const hasBounty = (game: Game, house: House, target: number): boolean => {
+  const best = Math.max(...game.dawn.map((score) => score.total));
+  return target !== house.id && game.bountyOn !== game.day && game.dawn[target]?.total === best && (game.dawn[house.id]?.total ?? 0) < best;
+};
+const claimBounty = (game: Game, house: House, target: House): { readonly bounty?: number } => {
+  if (!hasBounty(game, house, target.id)) return {};
+  game.bountyOn = game.day;
+  house.projectPoints += RULES.bounty;
+  return { bounty: RULES.bounty };
+};
+
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
   if (project.guard) Object.assign(house, { guarded: true, watchedOn: game.day });
@@ -54,7 +66,7 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
   const coins = points ? 0 : strikeLoss(game, hit, project);
   hit.struck.coins += coins;
   hit.alertUntil = alertFrom(game, hit);
-  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : { coins }), ...(turned ? { turned } : {}) });
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : { coins }), ...(turned ? { turned } : claimBounty(game, house, target)) });
 };
 
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
@@ -90,7 +102,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
   if (!turned) at.piece = { ...at.piece, grown: false };
   target.alertUntil = alertFrom(game, target);
   house.sabotages += 1;
-  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned });
+  events.push({ type: "raided", house: house.id, target: target.id, hex, kind, turned, ...(turned ? {} : claimBounty(game, house, target)) });
 };
 
 export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {

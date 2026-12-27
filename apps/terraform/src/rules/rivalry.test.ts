@@ -185,7 +185,7 @@ describe("an economy worth building", () => {
     Object.assign(game.hexes[hex] ?? {}, { piece: { kind: "city", grown: true } });
     expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays);
     Object.assign(game.meters, game.goals);
-    expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays + RULES.trade);
+    expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays + RULES.trade.most - RULES.trade.from);
   });
 });
 
