@@ -42,7 +42,7 @@ export const portrait = (traitId: string, mood: "glad" | "calm" | "cross" = "cal
 
 export const leaderOf = (traitId: string): string => FACES[traitId]?.leader ?? "";
 
-export type Taunt = "flooded" | "outbid" | "bought" | "burned" | "struck" | "leader" | "leading" | "milestone" | "hurt";
+export type Taunt = "flooded" | "outbid" | "bought" | "burned" | "struck" | "leader" | "leading" | "milestone" | "hurt" | "beaten";
 const LINES: Record<Taunt, readonly string[]> = {
   flooded: ["Lovely view you have now. Very blue.", "I did say it was a basin.", "The sea wanted it more than you did.", "Think of it as a garden for fish."],
   outbid: ["You nearly had it. Nearly.", "Coins talk. Yours mumbled.", "I would have paid double.", "Next time, bid like you mean it."],
@@ -52,18 +52,19 @@ const LINES: Record<Taunt, readonly string[]> = {
   burned: ["It had such lovely trees, too.", "All that growing, for nothing.", "You can always start over.", "Pity. I liked that one."],
   leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me."],
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
+  beaten: ["I was one day away. One day.", "Enjoy your little medal.", "I had the speech written already.", "That was meant to be mine."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]
 };
 /** What only this House would say. Every other time it speaks, it uses these, so seven rivals don't sound like one. */
 const OWN: Readonly<Record<string, Partial<Record<Taunt, string>>>> = {
-  verdant: { flooded: "Even drowned roots feed something.", leading: "Listen. You can hear it growing for me.", milestone: "Slow roots, first fruit.", hurt: "Trees have long memories. So have I.", outbid: "I had already chosen the seeds for it." },
-  tidal: { flooded: "High tide. You were warned.", leading: "The current is with me.", milestone: "The tide got there first.", hurt: "Water always comes back.", outbid: "Swept from under you." },
-  forge: { flooded: "Hah! Steam everywhere!", leading: "Hot work. Good work.", milestone: "Struck while it was glowing.", hurt: "Now you have lit something.", outbid: "I burn coins for warmth." },
-  builders: { flooded: "It will make a charming canal.", leading: "My towers can see your towers. Just.", milestone: "I have cut the ribbon already.", hurt: "I will be sending you the bill.", outbid: "My architects thank you." },
-  engineers: { flooded: "Within expected tolerances.", leading: "The numbers were never in doubt.", milestone: "Ahead of schedule.", hurt: "Noted. Filed. Scheduled.", outbid: "I calculated your bid, plus one." },
-  drovers: { flooded: "My lot dug that channel by hand.", leading: "Hard work. You should try it.", milestone: "Up before you were, that's all.", hurt: "Right. Boots on, everyone.", outbid: "We needed the yard space." },
-  coastal: { flooded: "A new harbour. How thoughtful.", leading: "Fair winds, and all of them mine.", milestone: "My ship came in.", hurt: "There are storms in your forecast.", outbid: "Everything has a price at my docks." },
-  rangers: { flooded: "Saw that coming from the ridge.", leading: "Walked further than you, is all.", milestone: "My flag was there at sunrise.", hurt: "I know where you camp.", outbid: "Best keep walking." }
+  verdant: { flooded: "Even drowned roots feed something.", leading: "Listen. You can hear it growing for me.", milestone: "Slow roots, first fruit.", beaten: "I plant slowly. I do not forget.", hurt: "Trees have long memories. So have I.", outbid: "I had already chosen the seeds for it." },
+  tidal: { flooded: "High tide. You were warned.", leading: "The current is with me.", milestone: "The tide got there first.", beaten: "The tide turns, you know.", hurt: "Water always comes back.", outbid: "Swept from under you." },
+  forge: { flooded: "Hah! Steam everywhere!", leading: "Hot work. Good work.", milestone: "Struck while it was glowing.", beaten: "Hah! You are quick. I am hot.", hurt: "Now you have lit something.", outbid: "I burn coins for warmth." },
+  builders: { flooded: "It will make a charming canal.", leading: "My towers can see your towers. Just.", milestone: "I have cut the ribbon already.", beaten: "But I had ordered the ribbon.", hurt: "I will be sending you the bill.", outbid: "My architects thank you." },
+  engineers: { flooded: "Within expected tolerances.", leading: "The numbers were never in doubt.", milestone: "Ahead of schedule.", beaten: "A rounding error. It will not recur.", hurt: "Noted. Filed. Scheduled.", outbid: "I calculated your bid, plus one." },
+  drovers: { flooded: "My lot dug that channel by hand.", leading: "Hard work. You should try it.", milestone: "Up before you were, that's all.", beaten: "Fair play. Won't happen twice.", hurt: "Right. Boots on, everyone.", outbid: "We needed the yard space." },
+  coastal: { flooded: "A new harbour. How thoughtful.", leading: "Fair winds, and all of them mine.", milestone: "My ship came in.", beaten: "You sailed right past me. Rude.", hurt: "There are storms in your forecast.", outbid: "Everything has a price at my docks." },
+  rangers: { flooded: "Saw that coming from the ridge.", leading: "Walked further than you, is all.", milestone: "My flag was there at sunrise.", beaten: "Stopped to look at the view. My mistake.", hurt: "I know where you camp.", outbid: "Best keep walking." }
 };
 export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number): string => {
   const own = OWN[traitId]?.[kind];

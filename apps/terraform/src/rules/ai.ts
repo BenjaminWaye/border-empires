@@ -1,5 +1,6 @@
 import { projectOf, RULES, type Project } from "./content.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, stepsPerNight, strikeTarget } from "./engine.js";
+import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { runawayHouse } from "./rivalry.js";
@@ -141,7 +142,7 @@ const chargePull = (mind: Mind, action: Action): number => {
   const { house, point } = mind;
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   if (!charge || house.today[charge.id] >= charge.target) return 0;
-  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", guard: "", redraw: "", reef: "" }[action.type];
+  const counts = { claim: "claims", forest: "forests", city: "cities", warm: "steps", pour: "steps", play: "projects", grow: "grown", keep: "", wall: "", buyout: "", shift: "", fair: "", sabotage: "", clear: "", raid: "", guard: "", redraw: "", reef: "", adopt: "", legacy: "" }[action.type];
   return counts === charge.id ? (POINT_FOR_CHARGE * point + RULES.chargeCoins * 0.7) / charge.target : 0;
 };
 
@@ -154,11 +155,12 @@ const priceOf = (mind: Mind, action: Action): number => {
 
 type Option = { readonly action: Action; readonly value: number };
 
+/** Ruthless rivals have the awards in mind from the first day; the others only near the end. */
 const AWARD_DAYS = 4;
 /** Near the end the best few orders on the ground are judged again by the awards they would win or break. */
 const withAwards = (mind: Mind, options: readonly Option[]): Option[] => {
   const sorted = [...options].sort((a, b) => b.value - a.value);
-  if (mind.daysLeft > AWARD_DAYS) return sorted;
+  if (mind.daysLeft > AWARD_DAYS && !mind.game.kind.ruthless) return sorted;
   const { game, house } = mind;
   const changeOf = (action: Action): Partial<Hex> | undefined => {
     switch (action.type) {
@@ -176,27 +178,37 @@ const withAwards = (mind: Mind, options: readonly Option[]): Option[] => {
   }).sort((a, b) => b.value - a.value);
 };
 
+/** From this many days out, building towards a legacy counts for something. */
+const LEGACY_DAYS = 4;
 export const optionsFor = (game: Game, house: House): Option[] => {
   const mind = mindOf(game, house);
+  const seen = new Map<string, number>();
+  const legacy = (deed: Parameters<typeof legacyPull>[2]): number => {
+    if (mind.daysLeft > LEGACY_DAYS) return 0;
+    const known = seen.get(deed) ?? legacyPull(game, house, deed) * mind.point * 0.7;
+    seen.set(deed, known);
+    return known;
+  };
+  const gain = (hex: number, change: Partial<Hex>): number => breakthroughGain(game, house, hex, change) * mind.point;
   const options: Option[] = [];
   const offer = (action: Action, worth: number): void => { const price = priceOf(mind, action); if (price < Infinity) options.push({ action, value: worth + chargePull(mind, action) - price }); };
   const reach = reachOf(game, house.id);
   const ground = game.hexes.map((_, i) => i).filter((i) => { const at = game.hexes[i]; return at?.terrain === "land" && !at.piece && (at.owner === house.id || (at.owner < 0 && reach.has(i))); });
   const shorePull = (hex: number): number => (game.hexes[hex]?.owner !== house.id && oceansBeside(game, hex) > 0 ? milestonePull(mind, "harbourmaster") : 0);
   for (const hex of ground) {
-    const forest = forestValue(mind, hex) + milestonePull(mind, "forester") + shorePull(hex);
+    const forest = forestValue(mind, hex) + milestonePull(mind, "forester") + shorePull(hex) + gain(hex, { owner: house.id, piece: { kind: "forest" } }) + (game.hexes[hex]?.owner === house.id ? 0 : legacy("claim"));
     offer({ type: "forest", hex, pay: "plants" }, forest);
     offer({ type: "forest", hex, pay: "coins" }, forest);
-    offer({ type: "city", hex }, cityValue(mind, hex, reach) + milestonePull(mind, "founder") + shorePull(hex));
-    if (game.hexes[hex]?.owner !== house.id) offer({ type: "claim", hex }, groundValue(mind, hex) + Math.min(mind.daysLeft, RULES.claimNights) / RULES.hexesPerRent + 2.5 + shorePull(hex));
+    offer({ type: "city", hex }, cityValue(mind, hex, reach) + milestonePull(mind, "founder") + shorePull(hex) + gain(hex, { owner: house.id, piece: { kind: "city" } }) + legacy("city"));
+    if (game.hexes[hex]?.owner !== house.id) offer({ type: "claim", hex }, groundValue(mind, hex) + Math.min(mind.daysLeft, RULES.claimNights) / RULES.hexesPerRent + 2.5 + shorePull(hex) + legacy("claim"));
   }
   game.hexes.forEach((at, hex) => {
-    if (at.owner === house.id && at.piece && !at.piece.grown && (at.piece.kind === "forest" || at.piece.kind === "city")) offer({ type: "grow", hex }, mind.point * (at.piece.kind === "forest" ? RULES.growForest.points : RULES.growCity.points) * (poursUntilFlood(game, hex) > 0 ? 0.3 : 1) + (at.piece.kind === "forest" ? milestonePull(mind, "warden") : 0));
+    if (at.owner === house.id && at.piece && !at.piece.grown && (at.piece.kind === "forest" || at.piece.kind === "city")) offer({ type: "grow", hex }, mind.point * (at.piece.kind === "forest" ? RULES.growForest.points : RULES.growCity.points) * (poursUntilFlood(game, hex) > 0 ? 0.3 : 1) + (at.piece.kind === "forest" ? milestonePull(mind, "warden") + legacy("wild") + gain(hex, { piece: { ...at.piece, grown: true } }) : 0));
     const pours = at.owner === house.id && at.piece ? poursUntilFlood(game, hex) : 0;
     if (pours > 0 && pours <= 2) offer({ type: "wall", hex }, forestValue(mind, hex) * 0.55);
     if (at.owner >= 0 && at.owner !== house.id && !at.piece && reach.has(hex) && !(game.kind.gentle && at.owner === 0)) offer({ type: "buyout", hex }, (forestValue(mind, hex) - mind.point) * 0.6 + mind.taste.spite * (at.owner === mind.leader ? 5 * mind.grudge : 2));
   });
-  for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef"));
+  for (const hex of reach) if (game.hexes[hex]?.terrain === "ocean" && game.hexes[hex]?.reef === undefined) for (const pay of ["plants", "coins"] as const) offer({ type: "reef", hex, pay }, mind.point * mind.taste.green * pointsIf(game, house.id, hex, "reef") + legacy("reef"));
   const warm = mind.taste.heat * ratingValue(mind) + milestonePull(mind, "shaper");
   offer({ type: "warm", pay: "heat" }, warm);
   offer({ type: "warm", pay: "coins" }, warm);
@@ -204,10 +216,12 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   for (const id of [...house.hand, ...house.offer]) {
     const project = projectOf(id);
     if (project.strike && game.kind.gentle) continue;
-    const worth = projectValue(mind, project) + (project.kind === "module" ? milestonePull(mind, "machinist") : 0) + milestonePull(mind, "patron");
+    const worth = projectValue(mind, project) + (project.kind === "module" ? milestonePull(mind, "machinist") : 0) + milestonePull(mind, "patron") + legacy(project.kind === "building" ? "building" : "play");
     if (project.kind === "building") {
-      const site = ground.filter((hex) => (game.hexes[hex]?.basin ?? 0) < 0).sort((a, b) => groundValue(mind, b) + coastBonus(game, house, b) - forestValue(mind, b) * 0.2 - (groundValue(mind, a) + coastBonus(game, house, a) - forestValue(mind, a) * 0.2))[0];
-      if (site !== undefined) offer({ type: "play", project: id, hex: site }, worth + groundValue(mind, site) + coastBonus(game, house, site));
+      const built = (hex: number): number => gain(hex, { owner: house.id, piece: { kind: "building", project: id } });
+      const suits = (hex: number): number => groundValue(mind, hex) + coastBonus(game, house, hex) - forestValue(mind, hex) * 0.2 + built(hex);
+      const site = ground.filter((hex) => (game.hexes[hex]?.basin ?? 0) < 0).sort((a, b) => suits(b) - suits(a))[0];
+      if (site !== undefined) offer({ type: "play", project: id, hex: site }, worth + groundValue(mind, site) + coastBonus(game, house, site) + built(site));
     } else if (project.pours) {
       const basin = game.basins.map((_, i) => i).filter((i) => basinRoom(game, i) >= Math.min(project.pours ?? 1, 2)).sort((a, b) => pourValue(mind, b, project.pours) - pourValue(mind, a, project.pours))[0];
       if (basin !== undefined && pourValue(mind, basin, project.pours) > SPARED) offer({ type: "play", project: id, basin }, worth);
@@ -242,11 +256,12 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   const house = game.houses[id];
   if (!house) return [];
   const events: GameEvent[] = [];
+  chooseBreakthrough(game, house);
   // On the last day some coins are held back for the World fair, and whatever is left over joins them.
   if (game.lastDay) { const bid = Math.floor(house.resources.coins * (0.1 + random(game) * 0.3)); if (bid > 0) act(game, id, { type: "fair", bid }); }
   for (let turn = 0; turn < 30; turn += 1) {
     const best = optionsFor(game, house).slice(0, 3).filter((option) => option.value > 0);
-    const pick = best[random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
+    const pick = best[game.kind.ruthless || random(game) < 0.93 ? 0 : Math.floor(random(game) * best.length)];
     if (!pick) {
       // Heat the planet no longer needs is turned into coins, then the House looks again.
       if (share(game, "temperature") >= 1 && check(game, id, { type: "shift", pay: "heat" }).ok) { act(game, id, { type: "shift", pay: "heat" }); continue; }
@@ -261,6 +276,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
     events.push(...act(game, id, action));
   }
   if (game.lastDay && house.resources.coins > 0) act(game, id, { type: "fair", bid: house.resources.coins + (game.fair.bids[id] ?? 0) });
+  if (game.lastDay) chooseLegacy(game, house);
   keepProjects(game, house);
   return events;
 };

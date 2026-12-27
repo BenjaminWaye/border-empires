@@ -6,10 +6,12 @@ import { count, h, unfold } from "./dom.js";
 import { portrait } from "./faces.js";
 import { scoreTable } from "./panels.js";
 import { readRecords } from "../records.js";
+import { legaciesOf, legacyFull } from "../rules/visions.js";
 import { justOpened } from "./start.js";
-import { gainOf, ordinal } from "./report.js";
+import { ordinal } from "./report.js";
 
-const REVEAL_MS = 750;
+const REVEAL_MS = 420;
+const STAGE_MS = 2300;
 const MEDALS = ["#ffd65c", "#dfe6ea", "#e0986a"];
 
 const confetti = (pieces: number): HTMLElement => h("div", { class: "confetti" }, ...Array.from({ length: pieces }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${TRAITS[i % TRAITS.length]?.color};animation-delay:${(i % 12) * 0.09}s;animation-duration:${2.2 + (i % 7) * 0.25}s;--spin:${(i % 2 ? 1 : -1) * (300 + i * 20)}deg` })));
@@ -26,14 +28,17 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
   const mine = game.hexes.filter((hex) => hex.owner === 0);
   const made = [["forest", "forests"], ["city", "cities"], ["building", "buildings"]].map(([kind = "", many = ""]) => { const n = mine.filter((hex) => hex.piece?.kind === kind).length; return n ? count(n, kind, many) : ""; }).filter(Boolean);
   const title = h("h2", {}, "The planet lives. Counting the points");
+  const list = h("div", { class: "finishes" });
   const rows = table.map(({ house, score }) => {
     const fill = h("i", { style: "width:0" });
     const total = h("strong", {}, "");
-    const gain = gainOf(game, house.id);
-    return { house, score, fill, total, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, h("small", { class: "last" }, gain.total > 0 ? `+${gain.total}` : ""), (house.id === 0 || house.id === winner?.id) && gain.total > 0 && h("small", { class: "how" }, `Last day: ${gain.parts}`)) };
+    const bonus = h("small", { class: "last" }, "");
+    const legacy = legaciesOf(game).find(({ id }) => id === house.legacy);
+    const how = h("small", { class: "how" }, "");
+    return { house, score, fill, total, bonus, how, legacy, base: score.total - score.awards - score.legacy, row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, bonus, how) };
   });
   const rest = h("div", { class: "rest", style: "display:none" });
-  const box = h("section", { class: "sheet finale", label: "Final result" }, title, h("div", { class: "finishes" }, ...rows.map((entry) => entry.row)), rest);
+  const box = h("section", { class: "sheet finale", label: "Final result" }, title, list, rest);
   const finish = (): void => {
     const runner = table[1];
     const joined = justOpened(readRecords().played);
@@ -52,12 +57,36 @@ export const finale = ({ game, record, losses, again, look, onReveal }: FinaleDe
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };
-  [...rows].reverse().forEach((entry, i) => setTimeout(() => {
+  // Three counts, so the order can still change at the last one: what was built, then the awards, then the legacies.
+  const show = (scoreNow: (entry: (typeof rows)[number]) => number): void => {
+    const sorted = [...rows].sort((a, b) => scoreNow(b) - scoreNow(a) || rows.indexOf(a) - rows.indexOf(b));
+    list.replaceChildren(...sorted.map((entry) => entry.row));
+    for (const entry of rows) { entry.fill.style.width = `${(100 * scoreNow(entry)) / most}%`; entry.total.textContent = String(scoreNow(entry)); }
+  };
+  const byBase = [...rows].sort((a, b) => b.base - a.base);
+  list.replaceChildren(...byBase.map((entry) => entry.row));
+  [...byBase].reverse().forEach((entry, i) => setTimeout(() => {
     entry.row.style.visibility = "visible";
-    entry.fill.style.width = `${(100 * entry.score.total) / most}%`;
-    entry.total.textContent = String(entry.score.total);
-    if (i < rows.length - 1) onReveal(false, false);
-  }, 900 + i * REVEAL_MS));
-  setTimeout(finish, 900 + rows.length * REVEAL_MS + 500);
+    entry.fill.style.width = `${(100 * entry.base) / most}%`;
+    entry.total.textContent = String(entry.base);
+    onReveal(false, false);
+  }, 700 + i * REVEAL_MS));
+  const counted = 700 + rows.length * REVEAL_MS + 900;
+  setTimeout(() => {
+    title.textContent = "Now the awards";
+    for (const entry of rows) entry.bonus.textContent = entry.score.awards ? `+${entry.score.awards}` : "";
+    show(({ base, score }) => base + score.awards);
+    onReveal(false, false);
+  }, counted);
+  setTimeout(() => {
+    title.textContent = "And what each House leaves behind";
+    for (const { house, score, legacy, bonus, how } of rows) {
+      bonus.textContent = score.legacy ? `+${score.legacy}` : "";
+      how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: half" : ""}` : "";
+    }
+    show(({ score }) => score.total);
+    onReveal(false, false);
+  }, counted + STAGE_MS);
+  setTimeout(finish, counted + STAGE_MS * 2);
   return box;
 };

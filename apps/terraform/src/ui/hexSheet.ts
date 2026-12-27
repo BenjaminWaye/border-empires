@@ -3,7 +3,7 @@ import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
-import { pointsIf, reefPoints, scoreOf } from "../rules/score.js";
+import { firmOf, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
 import { costChips, count, h, sheet } from "./dom.js";
@@ -44,7 +44,7 @@ const landerSheet = (game: Game, owner: number, close: () => void): HTMLElement 
   const income = incomeOf(game, house);
   const score = scoreOf(game, house);
   return sheet(owner === 0 ? "Your lander" : `${house.name}'s lander`, "The Automated Fabrication Complex (AFC) that fell from orbit. Its drones build everything.", close,
-    h("p", {}, `${owner === 0 ? "You earn" : "They earn"} ${income.coins} coins, ${income.plants} plants and ${income.heat} heat a day, and ${owner === 0 ? "have" : "hold"} ${score.total} points.`),
+    h("p", {}, `${owner === 0 ? "You earn" : "They earn"} ${income.coins} coins, ${income.plants} plants and ${income.heat} heat a day, and ${owner === 0 ? "have" : "hold"} ${firmOf(score)} points${score.awards ? `, plus ${score.awards} in awards if the contest ended now` : ""}.`),
     h("p", {}, house.modules.length ? `Fitted upgrades: ${house.modules.map((id) => `${projectOf(id).name} (${projectOf(id).text.toLowerCase().replace(/\.$/, "")})`).join("; ")}.` : `No upgrades fitted yet. ${owner === 0 ? "Find them in Projects." : ""}`));
 };
 
@@ -91,7 +91,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
       !hex.piece && h("div", { class: "list" }, bidding(`Buy this claim for ${RULES.buyout.coins} coins, plus a bid if you expect competition.`, `${rival?.name} gets the ${RULES.buyout.coins} coins and you take the hex tonight, unless they build on it first or another House bids more.`), row("Buy it out", "Yours tomorrow morning.", buy)),
       hex.piece?.grown && h("div", { class: "list" }, row(hex.piece.kind === "city" ? "Black out the towers" : "Start a wildfire", `${rival?.name} loses ${hex.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points now, and must pay to grow it again.`, { type: "raid", hex: index })),
       pourHere && h("div", { class: "list" }, pourHere),
-      rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${scoreOf(game, rival).total} points.`)));
+      rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${firmOf(scoreOf(game, rival))} points.`)));
   }
   if (hex.terrain === "ocean") {
     if (hex.reef !== undefined) return sheet(titleOf(game, hex), `Scores ${reefPoints(game, hex.reef, index)}: 1, plus 1 beside a city of the same House and 1 beside another of its reefs.`, close, h("div", { class: "list" }, pourHere));

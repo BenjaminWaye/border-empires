@@ -1,0 +1,48 @@
+// How the AI weighs breakthroughs and legacies. It sees only what a player can see.
+import { act } from "./engine.js";
+import { random } from "./rng.js";
+import type { Game, Hex, House } from "./types.js";
+import { breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, type Legacy } from "./visions.js";
+
+/** What Houses lean towards when two choices look alike. */
+const LEANS: Readonly<Record<string, readonly string[]>> = {
+  verdant: ["old-growth", "deep-woods"], tidal: ["coral-gardens", "living-shores"], forge: ["company-towns"], builders: ["harbour-cities"],
+  engineers: ["company-towns"], drovers: ["company-towns"], coastal: ["harbour-cities", "living-shores"], rangers: ["deep-woods", "living-shores"]
+};
+
+export const chooseBreakthrough = (game: Game, house: House): void => {
+  const best = breakthroughsFor(game, house).map((id) => ({ id, worth: breakthroughPoints(game, house, [id]) * 1.5 + (LEANS[house.traitId]?.includes(id) ? 2 : 0) + (breakthroughOf(id)?.each ?? 0) + random(game) * 2 })).sort((a, b) => b.worth - a.worth)[0];
+  if (best) act(game, house.id, { type: "adopt", breakthrough: best.id });
+};
+
+/** The points a House's breakthroughs would add if this hex changed. */
+export const breakthroughGain = (game: Game, house: House, hex: number, change: Partial<Hex>): number => {
+  const at = game.hexes[hex];
+  if (!at || house.breakthroughs.length === 0) return 0;
+  const was = { owner: at.owner, piece: at.piece, reef: at.reef };
+  const before = breakthroughPoints(game, house);
+  Object.assign(at, change);
+  const gain = breakthroughPoints(game, house) - before;
+  Object.assign(at, was);
+  return gain;
+};
+
+/** What a legacy is likely to bring: less for every House that could outdo it, as any of them may pick it too. */
+export const legacyHope = (game: Game, house: House, legacy: Legacy): number => {
+  const mine = legacyFull(game, house, legacy);
+  const stronger = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).length;
+  return mine * (0.5 + 0.5 * 0.62 ** stronger);
+};
+
+export const chooseLegacy = (game: Game, house: House): void => {
+  const best = legaciesOf(game).map((legacy) => ({ legacy, hope: legacyHope(game, house, legacy) * (0.9 + random(game) * 0.2) })).sort((a, b) => b.hope - a.hope)[0];
+  if (best) act(game, house.id, { type: "legacy", legacy: best.legacy.id });
+};
+
+type Deed = "wild" | "city" | "play" | "building" | "reef" | "claim";
+const FEEDS: Readonly<Record<string, Partial<Record<Deed, number>>>> = { reserve: { wild: 2 }, metropolis: { city: 2 }, archive: { play: 1, building: 1 }, "blue-world": { reef: 1 }, homeland: { claim: 0.5 }, guild: { building: 2 } };
+/** Near the end every House builds towards the legacy that suits it best. */
+export const legacyPull = (game: Game, house: House, deed: Deed): number => {
+  const [best] = legaciesOf(game).map((legacy) => ({ id: legacy.id, hope: legacyHope(game, house, legacy) })).sort((a, b) => b.hope - a.hope);
+  return best ? FEEDS[best.id]?.[deed] ?? 0 : 0;
+};

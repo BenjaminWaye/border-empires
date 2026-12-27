@@ -11,7 +11,9 @@ and warmth in heat. A House can: claim a hex, plant a forest, found a city, warm
 play a project. It can also buy out rivals' empty claims, build levees, sabotage a rival, raid a rival's wild forest or arcology, or clear one of
 its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
-oceans are all full the last day begins, and Houses bid their spare coins for the World fair.
+oceans are all full the last day begins, and Houses bid their spare coins for the World fair
+and each secretly chooses the legacy it leaves: full points, or half if a rival with more of it chose the same. Twice before
+that every House picks one of three breakthroughs, which change how its map scores. Awards are held during the contest and paid at the end.
 
 Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
 
@@ -19,7 +21,7 @@ Once basins fill, reefs can grow on open sea in reach. Houses well behind the le
 morning, so contests stay close.
 
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (a head
-start, and they sabotage the leader). Each planet draws its own milestones and awards. Every finished
+start, and they sabotage the leader). Each planet draws its own milestones, awards, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash
@@ -30,7 +32,7 @@ pnpm --filter @border-empires/terraform balance  # plays 60 AI contests and prin
 
 - `src/rules/`: the game itself, with no browser code. `content.ts` holds every number, House and
   project; `engine.ts` checks and applies orders;
-  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `ai.ts` plays through the same checks as the player.
+  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `visions.ts` holds breakthroughs and legacies; `ai.ts` plays through the same checks as the player.
 - `src/view/`: the three.js planet. The AFC, its landing, the courier drones and the trees are the
   Border Empires client's own modules, imported through the `@client` alias.
 - `src/ui/`: panels, reports and styles.

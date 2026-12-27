@@ -2,6 +2,7 @@ import { BASIN_NAMES, PROJECTS, RULES, TRAITS, traitOf } from "./content.js";
 import { distance, neighbours, within, yOf, type Grid } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import type { Basin, Bonus, Game, Hex, House } from "./types.js";
+import { BREAKTHROUGHS, LEGACIES } from "./visions.js";
 
 const BASIN_COUNT = 5;
 const BASIN_SPACING = 5;
@@ -79,6 +80,11 @@ const drawPrizes = (seed: number): string[] => {
   return ["shaper", ...shuffle(holder, MILESTONE_POOL).slice(0, 3), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
 };
 
+const drawVisions = (seed: number): { breakthroughs: string[]; legacies: string[] } => {
+  const holder = { rng: (seed ^ 0x2f6e2b1) | 0 };
+  return { breakthroughs: shuffle(holder, BREAKTHROUGHS.map(({ id }) => id)), legacies: shuffle(holder, LEGACIES.map(({ id }) => id)).slice(0, 3) };
+};
+
 export const newGame = (seed: number, humanTrait: string | undefined, setup: Setup = {}): Game => {
   const holder = { rng: seed | 0 };
   const grid: Grid = { width: RULES.width, height: RULES.height };
@@ -108,6 +114,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     offer: [],
     hand: [],
     modules: [],
+    breakthroughs: [],
     played: [],
     charge: "",
     today: { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 },
@@ -140,6 +147,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     kind: { daily: setup.daily === true, gentle: setup.gentle === true, ruthless: setup.ruthless === true, short: setup.short === true },
     seed,
     prizes: drawPrizes(seed),
+    ...drawVisions(seed),
     fair: { bids: {} },
     metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
   };

@@ -16,15 +16,15 @@ const pieceName = (piece: { kind: string; project?: string } | undefined): strin
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 const PARTS: readonly { readonly key: Exclude<keyof Score, "total">; readonly name: string }[] = [
-  { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "awards", name: "awards" }
+  { key: "rating", name: "planet" }, { key: "forests", name: "forests and reefs" }, { key: "cities", name: "cities" }, { key: "projects", name: "cards and goals" }, { key: "milestones", name: "milestone" }, { key: "breakthroughs", name: "breakthroughs" }, { key: "awards", name: "awards" }, { key: "legacy", name: "legacy" }
 ];
 /** Where a House's points came from since yesterday morning: "+9: forests 3, cities 6". */
-export const gainOf = (game: Game, id: number): { readonly total: number; readonly parts: string } => {
+export const gainOf = (game: Game, id: number, awards = true): { readonly total: number; readonly parts: string } => {
   const house = game.houses[id];
   const [now, before] = house && game.phase === "over" ? [scoreOf(game, house), game.dawn[id]] : [game.dawn[id], game.yesterday[id]];
   if (!now || !before) return { total: 0, parts: "" };
-  const changes = PARTS.map(({ key, name }) => ({ name, by: now[key] - before[key] })).filter((part) => part.by !== 0).sort((a, b) => b.by - a.by);
-  return { total: now.total - before.total, parts: changes.map((part) => `${part.name} ${part.by > 0 ? "+" : "−"}${Math.abs(part.by)}`).join(", ") };
+  const changes = PARTS.map(({ key, name }) => ({ key, name, by: now[key] - before[key] })).filter((part) => part.by !== 0 && (awards || part.key !== "awards")).sort((a, b) => b.by - a.by);
+  return { total: changes.reduce((sum, part) => sum + part.by, 0), parts: changes.map((part) => `${part.name} ${part.by > 0 ? "+" : "−"}${Math.abs(part.by)}`).join(", ") };
 };
 
 const SHOWN = 2;
@@ -37,7 +37,8 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
   const lines: Line[] = [];
   /** Ties a rival's words to the line just written, so nobody is quoted about something the card doesn't show. */
   const quoteLast = (house: number, kind: Taunt): void => { const line = lines.pop(); if (line) lines.push({ ...line, quote: { house, kind } }); };
-  const mine = gainOf(game, 0);
+  // Until the end awards are only held, never owned, so a change of hands is news and not a loss of points.
+  const mine = gainOf(game, 0, game.phase === "over");
   const me = game.houses[0];
   if (mine.total !== 0) lines.push({ text: `You ${mine.total > 0 ? "gained" : "lost"} ${count(Math.abs(mine.total), "point")}: ${mine.parts}.`, tone: mine.total > 0 ? "good" : "bad" });
   const again = game.phase === "over" ? "" : " You can grow it again.";
@@ -80,7 +81,7 @@ export const linesOf = (game: Game, events: readonly GameEvent[]): { lines: Line
     // The House that moved is the one whose own share of this award went up; a leader who stood still took nothing.
     const movers = events.flatMap((other) => (other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from && now(other.house) >= mine ? [other.house] : [])).sort((a, b) => now(b) - now(a));
     const by = movers[0] ?? game.houses.filter(({ id }) => id > 0 && now(id) >= mine).sort((a, b) => now(b.id) - now(a.id))[0]?.id;
-    if (by !== undefined) lines.push({ text: `${nameOf(game, by)} ${now(by) === mine ? "caught" : "passed"} you for an award, ${lowerFirst(award.text)}: ${now(by)} to your ${mine}. ${count(event.from - event.to, "point")} gone${game.phase === "over" ? "" : " until you pass them"}.`, tone: "bad" });
+    if (by !== undefined) lines.push({ text: `${nameOf(game, by)} ${now(by) === mine ? "caught" : "passed"} you for an award, ${lowerFirst(award.text)}: ${now(by)} to your ${mine}. ${game.phase === "over" ? `${count(event.from - event.to, "point")} gone.` : "Pass them again before the end to win it."}`, ...(game.phase === "over" ? { tone: "bad" as const } : {}) });
   }
   if (me?.relief) lines.push({ text: `You are well behind the leader, so relief ships brought you ${count(me.relief, "coin")}.`, tone: "good" });
   if (victims.size) { lines.push({ text: `Your water took ${[...victims].map(([id, n]) => `${n} of ${nameOf(game, id)}'s hexes`).join(" and ")}.`, tone: "good" }); const [first] = victims.keys(); if (first !== undefined) quoteLast(first, "hurt"); }
@@ -94,7 +95,8 @@ const WHY: Partial<Record<keyof Score, string>> = {
   projects: "Mostly scoring projects.",
   rating: "Mostly planet steps: each one you order scores 1.",
   milestones: "Mostly a milestone, which pays 5.",
-  awards: "Mostly awards: 5 points for holding the most of something. See Standings."
+  breakthroughs: "Mostly a breakthrough, which made what they own score more.",
+  awards: "Mostly awards they now lead: 5 points each if they hold them to the end."
 };
 /** The main reason a House gained points yesterday, in words a new player can copy. */
 const whyOf = (game: Game, id: number): string => {
@@ -145,11 +147,19 @@ const awardGain = (game: Game): readonly HTMLElement[] => {
   if (!me || gain <= 0) return [];
   const alone = awardsOf(game).some((award) => awardPoints(game, me, award) === RULES.awardPoints[0]);
   const leads = awardsOf(game).filter((award) => awardPoints(game, me, award) >= RULES.awardTie).map((award) => lowerFirst(award.text));
-  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? (alone ? "You lead an award" : "You share the lead for an award") : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Yours until someone catches you.` : "Take the lead for more points."))];
+  return [h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#a8e05f" }, `+${gain}`), h("p", {}, h("strong", {}, leads.length ? (alone ? "You are winning an award" : "You are level for an award") : "Second for an award"), h("br", {}), leads.length ? `${leads.join(", ")}. Paid at the end if you still lead.` : "Take the lead for more points."))];
 };
 
 /** Milestones you won last night get a medal of their own. */
 const prizesOf = (events: readonly GameEvent[]): readonly { readonly name: string; readonly text: string; readonly points: number }[] => events.flatMap((event) => (event.type === "milestone" && event.house === 0 ? MILESTONES.filter((entry) => entry.id === event.milestone).map((entry) => ({ ...entry, points: event.late ? RULES.followerPoints : event.shared ? RULES.milestoneTie : RULES.milestonePoints })) : []));
+
+/** The rival who came closest to a milestone the player just took. */
+const sorest = (game: Game, events: readonly GameEvent[]): Quote | undefined => {
+  const won = events.find((event) => event.type === "milestone" && event.house === 0 && !event.late && !event.shared);
+  const goal = MILESTONES.find(({ id }) => won?.type === "milestone" && id === won.milestone);
+  const [next] = goal ? [...game.houses].filter(({ id }) => id > 0).sort((a, b) => goal.progress(game, b) - goal.progress(game, a)) : [];
+  return next && { house: next.id, kind: "beaten" };
+};
 
 export const morningReport = (game: Game, events: readonly GameEvent[], begin: () => void): HTMLElement => {
   const { lines, quote } = linesOf(game, events);
@@ -158,7 +168,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
   const rival = table.find((entry) => entry.house.id > 0);
   const gap = (game.dawn[0]?.total ?? 0) - (rival?.score.total ?? 0);
   const news = gainOf(game, rival?.house.id ?? 1);
-  const speaker = quote ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
+  const speaker = quote ?? sorest(game, events) ?? (gap < 0 && rival ? { house: rival.house.id, kind: "leading" as const } : undefined);
   const trait = game.houses[speaker?.house ?? 0]?.traitId ?? "";
   const first = shownOf(lines);
   const list = (items: readonly Line[]): HTMLElement => h("ul", {}, ...items.map((line) => h("li", { class: line.tone ?? "" }, line.text)));
@@ -167,7 +177,7 @@ export const morningReport = (game: Game, events: readonly GameEvent[], begin: (
     ...awardGain(game),
     ...prizesOf(events).map(({ name, text, points }) => h("div", { class: "prize" }, h("span", { class: "medal", style: "--medal:#ffd65c" }, `+${points}`), h("p", {}, h("strong", {}, name), h("br", {}), `Milestone ${points === RULES.milestonePoints ? "won" : points === RULES.milestoneTie ? "shared" : "reached"}: ${lowerFirst(text)}`))),
     list(lines.length ? lines.slice(0, first) : [{ text: "A quiet night. Nothing of yours changed." }]),
-    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
+    speaker && h("div", { class: "who" }, portrait(trait, speaker.kind === "hurt" || speaker.kind === "beaten" ? "cross" : "glad"), h("p", {}, h("small", {}, leaderOf(trait)), h("br", {}), `“${tauntOf(speaker.kind, game.day, trait, speaker.house)}”`)),
     list(aheadOf(game)),
     coachFor(game) !== undefined && aheadOf(game).length === 0 && h("p", { class: "tip" }, coachFor(game)),
     (lines.length > first || news.total > 0) && unfold("More from the night", list([...lines.slice(first), ...(rival && news.total > 0 ? [{ text: `${gap >= 0 ? "Closest rival" : "Leader"} ${rival.house.name} gained ${news.total}: ${news.parts}.` }] : [])])),

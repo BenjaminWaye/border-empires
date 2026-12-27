@@ -72,6 +72,10 @@ export type House = {
   offer: string[];
   hand: string[];
   modules: string[];
+  /** Breakthroughs chosen so far, in order. */
+  breakthroughs: string[];
+  /** What this House will be remembered for, sealed on the last day. */
+  legacy?: string;
   /** Every project played, for anyone who wants to see where a score came from. */
   played: { readonly id: string; readonly points: number }[];
   /** Today's small goal and what the House has done towards it. */
@@ -96,7 +100,7 @@ export type House = {
 };
 
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
-export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly awards: number; readonly total: number };
+export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly awards: number; readonly legacy: number; readonly total: number };
 
 export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
 
@@ -106,6 +110,9 @@ export type Action =
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
   | { readonly type: "redraw" | "guard" }
+  /** Free, and for good: a new way for this House's map to score. */
+  | { readonly type: "adopt"; readonly breakthrough: string }
+  | { readonly type: "legacy"; readonly legacy: string }
   | { readonly type: "fair"; readonly bid: number }
   | { readonly type: "sabotage"; readonly target: number }
   | { readonly type: "clear" | "raid"; readonly hex: number }
@@ -169,6 +176,9 @@ export type Game = {
   readonly seed: number;
   /** The milestones and awards up for grabs on this planet. */
   readonly prizes: readonly string[];
+  /** Three breakthroughs for the first choice, then three for the second. */
+  readonly breakthroughs: readonly string[];
+  readonly legacies: readonly string[];
   /** Houses that reached a milestone after it was taken. */
   followers: Record<string, readonly number[]>;
   /** Every House's score this morning, and the morning before. */

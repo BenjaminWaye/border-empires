@@ -2,26 +2,9 @@ import { RULES, type Project } from "./content.js";
 import { roomAt } from "./ground.js";
 import { neighbours } from "./hex.js";
 import { reachOf } from "./reach.js";
+import { coast, largestWood, owned, pieces, wildWoods } from "./tally.js";
 import type { Game, Hex, House, Score, Today } from "./types.js";
-
-const owned = (game: Game, house: House): number[] => game.hexes.map((_, i) => i).filter((i) => game.hexes[i]?.owner === house.id);
-const pieces = (game: Game, house: House, kind: string): number[] => owned(game, house).filter((i) => game.hexes[i]?.piece?.kind === kind);
-const coast = (game: Game, house: House): number => owned(game, house).filter((i) => neighbours(game.grid, i).some((n) => game.hexes[n]?.terrain === "ocean")).length;
-
-const wildWoods = (game: Game, house: House): number => pieces(game, house, "forest").filter((i) => game.hexes[i]?.piece?.grown).length;
-
-/** The biggest group of one House's forests that touch each other. */
-const largestWood = (game: Game, house: House): number => {
-  const left = new Set(pieces(game, house, "forest"));
-  let best = 0;
-  for (const first of left) {
-    const wood = [first];
-    left.delete(first);
-    for (const hex of wood) for (const n of neighbours(game.grid, hex)) if (left.delete(n)) wood.push(n);
-    best = Math.max(best, wood.length);
-  }
-  return best;
-};
+import { breakthroughPoints, legacyPoints } from "./visions.js";
 
 export type Goal = { readonly id: string; readonly name: string; readonly text: string; readonly target: number; readonly progress: (game: Game, house: House) => number };
 
@@ -125,8 +108,14 @@ export const scoreOf = (game: Game, house: House): Score => {
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
   const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
-  return { rating, forests, cities, projects: house.projectPoints, milestones, awards, total: rating + forests + cities + house.projectPoints + milestones + awards };
+  const breakthroughs = breakthroughPoints(game, house);
+  // Legacies are sealed until the contest is over.
+  const legacy = game.phase === "over" ? legacyPoints(game, house) : 0;
+  return { rating, forests, cities, projects: house.projectPoints, milestones, breakthroughs, awards, legacy, total: rating + forests + cities + house.projectPoints + milestones + breakthroughs + awards + legacy };
 };
+
+/** Points nobody can take by passing you. Awards are only handed out when the contest ends, so they are always shown apart. */
+export const firmOf = (score: Score): number => score.total - score.awards;
 
 /** Houses level on points share a place. */
 export const placeOf = (scores: readonly Score[], id: number): number => 1 + scores.filter((score) => score.total > (scores[id]?.total ?? 0)).length;

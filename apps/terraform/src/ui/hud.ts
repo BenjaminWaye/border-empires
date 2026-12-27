@@ -1,12 +1,13 @@
 import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { awardPoints, awardsOf, CHARGES, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
+import { CHARGES, firmOf, placeOf, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { h, icon } from "./dom.js";
 import { ordinal } from "./report.js";
+import { breakthroughsFor } from "../rules/visions.js";
 
-export type Panel = "projects" | "planet" | "scores" | "coins" | "ideas";
+export type Panel = "projects" | "planet" | "scores" | "coins" | "ideas" | "breakthrough" | "legacy";
 
 const METERS: readonly { readonly meter: Meter; readonly name: string; readonly color: string }[] = [
   { meter: "temperature", name: "Warmth", color: "var(--fire)" },
@@ -40,16 +41,25 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
       race && game.day > 2 && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: ${lowerFirst(race.goal.text)}. ${RULES.milestonePoints} points tonight, or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`)));
 };
 
+/** The two big choices of a contest, on the main screen for as long as they are open. */
+export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLElement | undefined => {
+  const house = game.houses[0];
+  if (!house) return undefined;
+  if (game.lastDay) return h("button", { class: house.legacy ? "" : "main", onclick: () => open("legacy") }, house.legacy ? "Change legacy" : "Choose your legacy");
+  return breakthroughsFor(game, house).length > 0 ? h("button", { class: "main", onclick: () => open("breakthrough") }, "Breakthrough") : undefined;
+};
+
 export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => void): HTMLElement => {
   const house = game.houses[0];
   const playable = house ? [...house.hand, ...house.offer].filter((project) => check(game, 0, { type: "play", project }).ok).length : 0;
   const ordered = stepsOrdered(game);
-  const points = house ? scoreOf(game, house).total + ordered : 0;
-  const shaky = house && game.lastDay ? awardsOf(game).reduce((sum, award) => { const mine = awardPoints(game, house, award); return sum + (mine > 0 && game.houses.some((other) => other.id > 0 && Math.abs(award.progress(game, other) - award.progress(game, house)) <= 1) ? mine : 0); }, 0) : 0;
+  const score = house && scoreOf(game, house);
+  const points = score ? firmOf(score) + ordered : 0;
+  const held = score?.awards ?? 0;
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, shaky > 0 ? `${points - shaky} are safe` : `${ordinal(placeOf(game.dawn, 0))} at dawn`))),
+    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(placeOf(game.dawn, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, held > 0 ? `+${held} in awards` : `${ordinal(placeOf(game.dawn, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
@@ -64,10 +74,10 @@ export const watchOffer = (game: Game, order: (action: Action) => void): HTMLEle
 export const hintFor = (game: Game): string | undefined => {
   const house = game.houses[0];
   if (!house) return undefined;
-  if (!optionsLeft(game, 0)) return game.lastDay ? "Nothing left you can afford. Finish the contest." : `Nothing left you can afford. End the day.`;
+  if (!optionsLeft(game, 0)) return game.lastDay ? house.legacy ? "Nothing left you can afford. Finish the contest." : "Choose your legacy, then finish the contest." : `Nothing left you can afford. End the day.`;
   // Coins past the limit are lost overnight, so say so while they can still be spent.
   if (!game.lastDay && house.resources.coins > RULES.carry) return `You can keep ${RULES.carry} coins overnight. Spend ${house.resources.coins - RULES.carry} more or lose them.`;
-  if (game.lastDay) return "The planet is alive. Only points count now: spend what you can, then bid the rest at the World fair in Projects.";
+  if (game.lastDay) return `${house.legacy ? "Your legacy is sealed." : "Choose your legacy."} Spend what still scores, then bid the rest at the World fair in Projects.`;
   const mine = game.hexes.filter((hex) => hex.owner === 0).length + game.pending.sealed.filter((order) => order.house === 0).length;
   if (game.day === 1 && mine <= 1) return "Found a city on open ground, then plant forests around it: each one beside a city scores twice. Icons are free gifts.";
   if (game.day === 1 && house.offer.length === 4) return "Now open Projects and play one.";

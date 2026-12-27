@@ -7,6 +7,7 @@ import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
 import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
+import { breakthroughProblem, legacyProblem } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
 
 export { contenders, perk, reachOf, rivalsReaching, share } from "./reach.js";
@@ -59,7 +60,7 @@ export const costOf = (house: House, action: Action): Cost => {
     case "shift": return { heat: RULES.sellHeat.heat };
     case "guard": return guardCost(house);
     case "redraw": return { coins: RULES.redrawCoins };
-    case "fair": return {};
+    case "fair": case "adopt": case "legacy": return {};
     case "sabotage": return sabotageCost(house);
     case "raid": return raidCost(house);
     case "clear": return { ...RULES.clear };
@@ -91,6 +92,8 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "guard": return guardProblem(game, house);
     case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
     case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
+    case "adopt": return breakthroughProblem(game, house, action.breakthrough);
+    case "legacy": return legacyProblem(game, action.legacy);
     case "sabotage": return sabotageProblem(game, house, action.target);
     case "raid": return raidProblem(game, house, action.hex);
     case "clear": return clearProblem(game, house, action.hex);
@@ -256,6 +259,8 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += RULES.sellHeat.coins;
   if (action.type === "guard") postWatch(house);
+  if (action.type === "adopt") house.breakthroughs.push(action.breakthrough);
+  if (action.type === "legacy") house.legacy = action.legacy;
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
   if (action.type === "grow") {
     const at = game.hexes[action.hex];
