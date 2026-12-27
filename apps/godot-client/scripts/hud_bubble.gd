@@ -157,7 +157,7 @@ func _process(_delta: float) -> void:
 		var is_text := not _badge_text.text.is_valid_int()
 		var x := (size.x - _badge.size.x) * 0.5 if is_text else size.x - _badge.size.x - (1.0 if _compact else 6.0)
 		# On a phone it is wider: above the bar, clear of the Diplomacy count and the Chronicle button.
-		_badge.position = Vector2(x, -22.0 if is_text and _compact else -3.0) - _overlay.position
+		_badge.position = Vector2(x, -_badge.size.y - 4.0 if is_text and _compact else -3.0) - _overlay.position
 		_badge.z_index = 1 if is_text else 0
 
 
