@@ -20,6 +20,9 @@ import { portrait } from "./faces.js";
 
 const BONUS_NAMES = { plants: "plants", heat: "heat", coins: "coins", project: "project card" } as const;
 
+/** What waits on open ground for whoever takes it first. */
+export const giftOf = ({ bonus }: Hex): string => (bonus ? `${bonus.kind === "project" ? "a" : bonus.amount} ${BONUS_NAMES[bonus.kind]}` : "");
+
 const titleOf = (game: Game, hex: Hex): string => {
   if (hex.terrain === "ocean") return `${hex.reef === undefined ? "Ocean" : hex.reef === 0 ? "Your reef" : `${game.houses[hex.reef]?.name}'s reef`}, ${game.basins[hex.basin]?.name ?? ""}`;
   if (hex.terrain === "ice") return "Polar ice";
@@ -51,7 +54,7 @@ const factsOf = (game: Game, index: number): string[] => {
   if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight. The sea leaves a reef where a forest stood, and takes anything else for half its price back. A levee keeps it dry." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.owner >= 0 && !hex.piece) { const nights = nightsLeft(game, index); facts.push(nights <= 1 ? `${hex.owner === 0 ? "Your claim" : "This claim"} ends tonight unless something is built here.` : `The claim ends in ${nights} nights unless something is built here.`); }
   if (hex.terrain === "ice") facts.push(`Melts into new land once warmth reaches ${Math.round(meltShare(game, index) * 100)}%.`);
-  if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${hex.bonus.kind === "project" ? "a" : hex.bonus.amount} ${BONUS_NAMES[hex.bonus.kind]}.`);
+  if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${giftOf(hex)}.`);
   if (hex.piece?.kind === "city") facts.push(`Scores ${RULES.cityPoints + forestsBeside(game, index) + (hex.piece.grown ? RULES.growCity.points : 0)}: 1, plus ${count(forestsBeside(game, index), "forest")} beside it${hex.piece.grown ? `, plus ${RULES.growCity.points} for its towers` : ""}.`);
   if (hex.piece?.kind === "forest") facts.push(hex.piece.grown ? `Scores ${1 + RULES.growForest.points} with its wildlife, and 1 more for each city beside it.` : "Scores 1, and 1 more for each city beside it.");
   if (hex.piece?.kind === "building") facts.push(`${projectOf(hex.piece.project ?? "").text}${hex.piece.grown ? ` Its second storey doubles what it pays each day and adds ${RULES.growBuilding.points} points.` : ""}`);

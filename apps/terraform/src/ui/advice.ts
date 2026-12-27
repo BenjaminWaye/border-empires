@@ -1,3 +1,6 @@
+import { distance } from "../rules/hex.js";
+import { giftOf } from "./hexSheet.js";
+import { windFrom } from "../view/layout.js";
 import { sitesFor } from "./mapMarks.js";
 import { greatIf, placesIf } from "../rules/places.js";
 import { ownBeside } from "../rules/tally.js";
@@ -10,7 +13,7 @@ import { optionsFor } from "../rules/ai.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { act, check, contenders, costIn, reachOf } from "../rules/engine.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { poursUntilFlood } from "../rules/ground.js";
+import { nextFlood, poursUntilFlood } from "../rules/ground.js";
 import { forecast, toBeat } from "../rules/threat.js";
 import { gainIf, growthPoints, pointsNow, scoreOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
@@ -45,7 +48,7 @@ const buildingWorth = (game: Game, action: Action): string => {
 };
 /** What kind of help an idea is, so two of them are a choice and not a list to work through. */
 const LATER: ReadonlySet<Action["type"]> = new Set(["city", "claim", "warm", "pour", "wall"]);
-const helps = (action: Action): string => (LATER.has(action.type) || (action.type === "play" && projectOf(action.project).kind === "module") ? "Pays off later" : "Points today");
+const helps = (game: Game, action: Action): string => (action.type === "claim" && game.hexes[action.hex]?.bonus ? "A gift today" : LATER.has(action.type) || (action.type === "play" && projectOf(action.project).kind === "module") ? "Pays off later" : "Points today");
 
 const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
@@ -54,7 +57,7 @@ const ideaOf = (game: Game, action: Action): Idea | undefined => {
     case "city": return { action, title: !reachOf(game, 0).has(action.hex) && game.hexes[action.hex]?.owner !== 0 ? "Send a colony" : "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.${because(game, action.hex, "city")}` };
     case "reef": return { action, title: "Grow a reef", why: pointsText(game, action.hex, "reef") };
     case "buyout": { const at = game.hexes[action.hex]; const from = game.houses[at?.owner ?? -1]?.name ?? "a rival"; return at?.piece ? { action, title: `Take over a ${at.piece.kind} of ${from}`, why: at.piece.kind === "forest" ? pointsText(game, action.hex, "forest") : "It goes on paying, but you." } : { action, title: `Buy out a claim of ${from}`, why: "Good ground, and one less for them." }; }
-    case "claim": return { action, title: "Claim a hex", why: game.hexes[action.hex]?.bonus ? "Its gift is yours at once." : "Holds good ground for later." };
+    case "claim": { const ground = game.hexes[action.hex]; return { action, title: "Claim a hex", why: ground?.bonus ? `You get ${giftOf(ground)} at once, and keep the ground to build on.` : "Holds good ground for later." }; }
     case "grow": return { action, title: GROWTH[game.hexes[action.hex]?.piece?.kind ?? "forest"], why: `${count(growthPoints(game, action.hex), "point")} now, and it can no longer be taken over.` };
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
@@ -161,29 +164,45 @@ export const bestBuys = (game: Game): readonly Idea[] => {
   }).sort((a, b) => b.points / (b.coins + 3) - a.points / (a.coins + 3)).filter((idea) => { const { action } = idea; const kind = action.type === "play" ? action.project : sortOf(idea); if (seen.has(kind)) return false; seen.add(kind); return true; }).slice(0, SHOWN).map(({ action, title, points, coins }): Idea => ({ action, title, why: `${count(points, "point")} for ${coins > 0 ? count(coins, "coin") : action.type === "warm" ? "your heat" : "your plants"}.` })).concat(strikeBuy(game) ?? []);
 };
 
+/** Today's ideas in the order they are listed. */
+const listed = (game: Game): readonly Idea[] => {
+  if (!game.lastDay) return ideasFor(game);
+  const price = ({ action }: Idea): number => (game.houses[0] && costIn(game, game.houses[0], action).coins) ?? 0;
+  return game.kind.ruthless ? [...bestBuys(game)].sort((a, b) => price(a) - price(b)) : bestBuys(game);
+};
+const hexOf = (game: Game, { action }: Idea): number | undefined => ("hex" in action ? action.hex : action.type === "pour" ? nextFlood(game, action.basin)[0] : undefined);
+/** The hex each idea is about, under the number it has in the list. */
+export const ideaHexes = (game: Game): readonly { readonly hex: number; readonly label: string }[] => listed(game).flatMap((idea, i) => { const hex = hexOf(game, idea); return hex === undefined ? [] : [{ hex, label: `${i + 1}` }]; });
+/** "2 hexes north of your lander": an order that lands somewhere has to say where before it is given. */
+export const whereIs = (game: Game, hex: number): string => {
+  const home = game.houses[0]?.afc ?? -1;
+  if (home < 0) return "";
+  const far = distance(game.grid, home, hex);
+  return far === 0 ? "At your lander" : `${far === 1 ? "Just" : `${far} hexes`} ${windFrom(game.grid, home, hex)} of your lander`;
+};
+
 /** Three good moves for a player in a hurry. Each can be ordered from here, after a look at where it goes. */
 export const advicePanel = (game: Game, order: (action: Action, hex?: number) => void, orderAll: (actions: readonly Action[]) => void, lookAt: (hex: number) => void, close: () => void, endDay: () => void): HTMLElement => {
   const me = game.houses[0];
   // Against ruthless rivals the buys are listed but not ranked: weighing them is the last day's game.
   const ranked = !game.kind.ruthless;
-  const buys = game.lastDay ? bestBuys(game) : ideasFor(game);
-  const price = ({ action }: Idea): number => (game.houses[0] && costIn(game, game.houses[0], action).coins) ?? 0;
-  const ideas = game.lastDay && !ranked ? [...buys].sort((a, b) => price(a) - price(b)) : buys;
+  const ideas = listed(game);
   const heading = forecast(game);
   const grove = readyToGrow(game);
   const later = legacyWorth(game, grove);
-  return sheet(game.lastDay ? ranked ? "Best buys" : "What still scores" : "Ideas for today", heading && ideas.length ? `${ranked ? "The most points for your coins." : "Cheapest first. Which are worth it is yours to judge."} You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones. Your coins won't cover them all: points today, or more later?" : "Nothing more worth its price today. End the day.", close,
+  return sheet(game.lastDay ? ranked ? "Best buys" : "What still scores" : "Ideas for today", heading && ideas.length ? `${ranked ? "The most points for your coins." : "Cheapest first. Which are worth it is yours to judge."} You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? `Good moves, not always the best ones.${me && ideas.reduce((sum, { action }) => sum + (costIn(game, me, action).coins ?? 0), 0) > me.resources.coins ? " Your coins won't cover them all: points today, or more later?" : ""}` : "Nothing more worth its price today. End the day.", close,
     ideas.length === 0 && grove.length < 2 && h("button", { class: "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"),
     h("div", { class: "list" }, ...openPlots(game).slice(0, 1).map((plot) => {
       const action: Action = { type: "guard", what: atLand(game, plot) ? "land" : "lander" };
       const { points, coins } = plotCost(game, plot);
       return check(game, 0, action).ok && me ? h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, "Post a night watch"), h("small", {}, `Saves ${points ? count(points, "point") : count(coins, "coin")} from ${game.houses[plot.house]?.name}.`)), costChips(costIn(game, me, action))), h("button", { class: "main", onclick: () => order(action) }, "Do it")) : undefined;
-    }), grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${groveWorth(game, grove) - later} points at once${later > 0 ? `, and ${later} more from your legacy at the end` : ""}.`)), costChips({ coins: groveCoins(game, grove.length) })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {
+    }), grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${groveWorth(game, grove) - later} points at once${later > 0 ? `, and ${later} more from your legacy at the end` : ""}.`)), costChips({ coins: groveCoins(game, grove.length) })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }, i) => {
       const hex = "hex" in action ? action.hex : undefined;
+      const at = hexOf(game, { action, title, why });
       const spare = me ? me.resources.coins - (costIn(game, me, action).coins ?? 0) : 0;
       const bid = hex !== undefined && action.type !== "reef" && contenders(game, 0, hex).length > 0 ? Math.max(0, Math.min(spare, bidFor(game, hex))) : 0;
       const final = bid > 0 ? { ...action, bid } as Action : action;
-      return h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, title), !game.lastDay && h("small", { class: "kind" }, helps(action)), h("small", {}, `${why}${bid > 0 ? ` A rival can reach it too, so this bids ${bid}${game.wonBids.length ? `. Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}` : ""}.` : ""}`)), me && costChips(costIn(game, me, action), bid)),
-        h("div", { class: "pair" }, h("button", { class: "main", disabled: !check(game, 0, final).ok, onclick: () => order(final, hex) }, "Do it"), hex !== undefined && h("button", { onclick: () => lookAt(hex) }, "Where?")));
+      return h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, at !== undefined && h("span", { class: "number" }, `${i + 1}`), title), at !== undefined && h("small", { class: "where" }, `${whereIs(game, at)}${game.lastDay ? "" : ". "}`, !game.lastDay && h("span", { class: "kind" }, helps(game, action))), at === undefined && !game.lastDay && h("small", { class: "kind" }, helps(game, action)), h("small", {}, `${why}${bid > 0 ? ` A rival can reach it too, so this bids ${bid}${game.wonBids.length ? `. Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}` : ""}.` : ""}`)), me && costChips(costIn(game, me, action), bid)),
+        h("div", { class: "pair" }, h("button", { class: "main", disabled: !check(game, 0, final).ok, onclick: () => order(final, hex) }, "Do it"), at !== undefined && h("button", { onclick: () => lookAt(at) }, "Where?")));
     })));
 };

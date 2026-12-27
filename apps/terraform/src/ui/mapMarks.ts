@@ -12,7 +12,7 @@ import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
 import type { Game, Hex, House } from "../rules/types.js";
 import type { Marker } from "../view/markers.js";
 
-export type Marks = {
+export type Marks = { /** Where each numbered idea goes. */ readonly ideas?: readonly { readonly hex: number; readonly label: string }[];
   readonly game: Game; /** The map as drawn, which can lag behind the game at night. */ readonly shown: readonly Hex[]; readonly day: boolean;
   readonly spot: { readonly hexes: readonly number[]; readonly label: string } | undefined;
   readonly scouting: "forest" | "city" | "reef" | undefined; readonly placing: string | undefined; readonly allowed: () => ReadonlySet<number>;
@@ -58,11 +58,13 @@ export const sitesFor = (game: Game, house: House, project: string, allowed: Rea
   return { hex, points: breakthroughGain(game, house, hex, change) + placeGain(game, house, hex, change) + pointsNow(game, house, projectOf(project)) };
 }).sort((a, b) => b.points - a.points);
 
-export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, landsAt, names }: Marks): Marker[] => {
+export const marksFor = ({ game, shown, day, spot, ideas = [], scouting, placing, allowed, landsAt, names }: Marks): Marker[] => {
   // Names close together would cover each other and the town they belong to, so each keeps its distance.
   const apart = names.reduce<{ readonly hex: number; readonly name: string }[]>((kept, place) => (kept.length < 3 && kept.every(({ hex }) => distance(game.grid, hex, place.hex) >= 3) ? [...kept, place] : kept), []);
   const called: Marker[] = apart.map(({ hex, name }) => ({ hex, label: name, color: "#ffe9b8", lift: 2.1 }));
   if (day && spot) return [...spot.hexes.map((hex): Marker => ({ hex, label: spot.label, color: "#ffe07a", lift: 0.6 })), ...called];
+  // With the ideas open, the map shows where each one goes and nothing else.
+  if (ideas.length) return [...ideas.map(({ hex, label }): Marker => ({ hex, label, color: "#ffe07a", lift: 0.6 })), ...called];
   const list: Marker[] = [];
   if (day && scouting && !placing) {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {

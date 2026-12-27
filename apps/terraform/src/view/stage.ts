@@ -21,7 +21,7 @@ import { createWildlife } from "./wildlife.js";
 
 export type Climate = { readonly temperature: number; readonly oxygen: number; readonly oceans: number };
 export type Afc = { readonly hex: number; readonly color: string; readonly modules: readonly string[]; readonly owner: number; readonly life: readonly string[]; readonly landsAt: number };
-export type Overlay = { readonly places: readonly Landmark[]; readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly glow?: string | undefined; readonly selected: number; readonly doomed: readonly number[]; readonly markers: readonly Marker[] };
+export type Overlay = { readonly places: readonly Landmark[]; readonly reach: ReadonlySet<number> | undefined; readonly allowed: ReadonlySet<number> | undefined; readonly glow?: string | undefined; readonly selected: number; readonly doomed: readonly number[]; /** Low ground already filling with the water ordered today. */ readonly wet: readonly number[]; readonly markers: readonly Marker[] };
 
 export type Stage = {
   readonly rig: CameraRig;
@@ -254,8 +254,8 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
         const built = hex.piece !== undefined && hex.piece.kind !== "forest";
         const pole = Math.min(yOf(grid, i), grid.height - 1 - yOf(grid, i));
         terrain.setTarget(i, {
-          height: hex.terrain === "ocean" ? -0.75 : hex.terrain === "ice" ? 0.42 : hex.basin >= 0 ? -0.24 : 0.2 + hex.height * 0.42,
-          water: hex.terrain === "ocean" ? 1 : 0,
+          height: hex.terrain === "ocean" ? -0.75 : hex.terrain === "ice" ? 0.42 : overlay.wet.includes(i) ? -0.42 : hex.basin >= 0 ? -0.24 : 0.2 + hex.height * 0.42,
+          water: hex.terrain === "ocean" ? 1 : overlay.wet.includes(i) ? 0.62 : 0,
           green: greenOf(hexes, i, climate),
           frost: hex.terrain === "ice" ? 1 : hex.terrain === "ocean" ? 0 : pole <= 2 ? cold * (0.62 - pole * 0.18) : 0,
           damp: hex.basin >= 0 ? 1 : 0,

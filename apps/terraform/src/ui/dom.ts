@@ -89,3 +89,9 @@ export const lowerFirst = (text: string): string => text.charAt(0).toLowerCase()
 export const withArticle = (name: string): string => (/[^s]s$/.test(name) ? name : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`);
 
 export const picture = (source: string): HTMLElement | undefined => (source ? Object.assign(h("img", {}), { src: source, alt: "" }) : undefined);
+
+/** How much more of the screen an open panel hides at the bottom than the bar hides at the top, so the map can be centred in what is left. */
+export const coveredBy = (ui: HTMLElement): number => {
+  const panel = ui.querySelector<HTMLElement>(".sheet");
+  return panel ? Math.max(0, panel.offsetHeight - (ui.firstElementChild instanceof HTMLElement ? ui.firstElementChild.offsetHeight : 0)) : 0;
+};

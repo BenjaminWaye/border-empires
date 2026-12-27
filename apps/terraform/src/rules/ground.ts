@@ -150,3 +150,7 @@ export const fairBid = (game: Game): number => {
   const seen = [...game.wonBids].sort((a, b) => a - b);
   return seen.length ? Math.min(12, (seen[Math.floor(seen.length / 2)] ?? 0) + 1) : RULES.firstBid;
 };
+
+/** The low hexes that the water ordered so far will cover tonight. */
+export const wetTonight = (game: Game): readonly number[] =>
+  game.basins.flatMap((basin, index) => basin.hexes.slice(basin.filled, basin.filled + game.pending.pours.filter((pour) => pour.basin === index).length * RULES.hexesPerPour)).filter((hex) => !game.hexes[hex]?.walled);
