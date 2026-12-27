@@ -18,9 +18,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SQLITE_PATH="${SQLITE_PATH:-${ROOT_DIR}/.local-data/border-empires-regiments-test.db}"
 
 OFFSET="${REGIMENTS_TEST_PORT_OFFSET:-0}"
+# Each world has its own save: this script deletes the save it starts on, so a second world would wipe the first.
+WORLD_SUFFIX=""
+[ "${OFFSET}" = "0" ] || WORLD_SUFFIX="-${OFFSET}"
+SQLITE_PATH="${SQLITE_PATH:-${ROOT_DIR}/.local-data/border-empires-regiments-test${WORLD_SUFFIX}.db}"
 CLIENT_PORT=$((5173 + OFFSET))
 GATEWAY_PORT=$((3101 + OFFSET))
 SIM_PORT=$((50051 + OFFSET))
