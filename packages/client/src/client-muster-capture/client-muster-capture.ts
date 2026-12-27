@@ -3,6 +3,7 @@
 // entry and a short-lived "+N" / "−N" label over the tile, drawn by both map
 // renderers from `musterCaptureLabels` (2D: client-map-2d-muster-capture-labels.ts,
 // 3D: syncMusterCaptureLabels in client-map-3d/client-map-3d-fx-cast-overlays.ts).
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { MUSTER_CAPTURED_MESSAGE_TYPE, MUSTER_LOST_MESSAGE_TYPE } from "@border-empires/shared";
 import type { FeedEntry } from "../client-types.js";
 
@@ -75,7 +76,7 @@ export const handleMusterCaptureMessage = (
   } else {
     const by = typeof msg.byPlayerId === "string" ? state.playerNames.get(msg.byPlayerId) : undefined;
     pushMusterCaptureLabel(state, { x: msg.x, y: msg.y, text: `−${whole(msg.amount)} manpower`, color: MUSTER_CAPTURE_LOSS_COLOR, delta: -msg.amount, startedAt: nowMs });
-    pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} manpower.`, type: "combat", severity: "warn", at: nowMs, ...at });
+    pushFeed({ title: "Muster flag lost", text: `${by ? `Taken by ${by}` : "Taken"} at (${msg.x}, ${msg.y}): −${whole(msg.amount)} ${flagsFillFromRegimentsOnly() ? "regiment strength" : "manpower"}.`, type: "combat", severity: "warn", at: nowMs, ...at });
   }
   renderHud();
   return true;

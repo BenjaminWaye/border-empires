@@ -13,4 +13,14 @@ describe("the attack preview's battle odds", () => {
     expect(preview.odds.map((o) => [o.ratio, o.regiments])).toEqual([[1, 2], [2, 4], [3, 6], [4, 8]]);
     expect(preview.odds[0]!.winChance).toBeLessThan(preview.odds[1]!.winChance);
   });
+
+  // Playtest 2026-12-27: 91% on the tile, 86% on the sheet for the same battle, and 85% for twice the regiments.
+  it("reads the same every time, and never lower for more regiments", () => {
+    for (const edge of [0.64, 0.77, 0.9, 1.1]) {
+      const score = () => regimentBattlePreview({ defenders: [100], floor: 60, targetHasActiveFort: false, atkEff: edge, defEff: 1 })!.odds.map((o) => o.winChance);
+      const odds = score();
+      expect(score()).toEqual(odds);
+      expect([...odds].sort((a, b) => a - b)).toEqual(odds);
+    }
+  });
 });

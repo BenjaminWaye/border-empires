@@ -71,17 +71,26 @@ const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
 /** With regiments on, what an attacking order risks (playtest 2026-12-26: losing the flag was "a nasty surprise"). */
-export const REGIMENT_FLAG_STAKE_LINE = "A fight lost from the flag's own tile loses the flag and its regiments · a fort there prevents it.";
+export const REGIMENT_FLAG_STAKE_LINE = "Lose a fight from the flag's tile and you lose the flag.";
+
+/** With regiments on, each order in a few words (owner 2026-12-27: "this is a game not a book"). */
+const REGIMENT_ORDER_LINES: Record<MusterOrderId, string> = {
+  stay: "Attacks nothing.",
+  hold: `Retakes frontier within ${HOLD_BORDER_RANGE_STEPS} steps.`,
+  advance: `Attacks enemies within ${MUSTER_ADVANCE_RANGE_STEPS} steps.`,
+  towns: "Attacks toward the nearest enemy town.",
+  losses: "Attacks one House's flags and supply lines first."
+};
 
 export const musterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] =>
   baseMusterOrderChoices(input).map((choice) =>
-    choice.attacks && flagsFillFromRegimentsOnly() ? { ...choice, line: `${choice.line} ${REGIMENT_FLAG_STAKE_LINE}` } : choice);
+    flagsFillFromRegimentsOnly() ? { ...choice, line: `${REGIMENT_ORDER_LINES[choice.id]}${choice.attacks ? ` ${REGIMENT_FLAG_STAKE_LINE}` : ""}` } : choice);
 
 const baseMusterOrderChoices = (input: Pick<MusterOrdersSheetInput, "siegeReason" | "houses">): MusterOrderChoice[] => [
   {
     id: "stay",
     name: "Stay",
-    line: `Keeps its ${flagsFillFromRegimentsOnly() ? "regiments" : "manpower"} here, staged for your next attack. Attacks nothing on its own.`,
+    line: "Keeps its manpower here, staged for your next attack. Attacks nothing on its own.",
     attacks: false
   },
   {

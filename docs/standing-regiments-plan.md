@@ -106,9 +106,21 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 - **Odds** (2026-12-26). The sim lists the regiments that would defend the
   target in the combat facts (`targetRegimentDefenders`), the gateway preview
   scores the battle at each ratio (`attack-preview-regiment-battle.ts`), and
-  the Attack sheet shows those odds and what the battle needs ("Needs 4
-  regiments (2 defenders × 2) · flag at (5, 6) has 1"). The attack warning
+  the Attack sheet shows those odds and one line, "Sends 4 of 6
+  regiments" or "Needs 4 regiments, has 1" (owner 2026-12-27: "Remove
+  all that text! … this is a game not a book"). The odds are sampled on fixed
+  dice (`regimentBattleWinChance`), so they read the same on every screen and
+  in the report, and more regiments never read lower. The attack warning
   names the flag and its regiments when a lost fight would take them.
+  Every other screen reads the same odds (2026-12-27): the tile's Odds fact (at
+  2:1), the battle screen, the arrow's labels and the flag's Attack… sheet,
+  which offers the same four ratios (`client-regiments-march-odds.ts`). Open
+  land takes the same regiments at every effort, so its odds don't move.
+- **Orders keep regiments** (2026-12-27). `SET_MUSTER` on a standing flag
+  carries its regiments over. A waiting flag's reason (`regimentWait`) lasts
+  through its cooldown, and a march gives one too.
+- **Result on the map** (2026-12-27). A fresh battle marks its tile with the
+  result and the losses, "Victory · lost 78 of 400"; the feed keeps the detail.
 - **Map** (2026-12-26). Marching regiments are drawn on their road with their
   strength and arrival time, and recent battles get crossed swords for 2
   minutes, in the 2D canvas and true-3D (`client-regiments-map/`). In 3D the
@@ -130,6 +142,8 @@ City, an active AFC, a muster flag and 3,000 manpower; see
 Open `http://localhost:5173/?devPlayerId=player-1`. A rival human House,
 player-2, holds a City on land bordering player-1's (`regiments-test-rival.ts`):
 open `?devPlayerId=player-2` in a second tab to fight battles from both sides.
+The AI Houses start about 160 tiles away; `REGIMENTS_TEST_NEAR_AI=1` moves ai-1,
+with a City and 3,000 manpower, in next door to fight.
 Plain season-20ai is no good for this: player-1 starts on one Settlement with
 no AFC.
 

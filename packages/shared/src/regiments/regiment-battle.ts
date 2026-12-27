@@ -103,10 +103,29 @@ export const fightRegimentBattle = (input: RegimentBattleInput, random: () => nu
   return { attackerWon: broke === "DEFENDER", broke, rounds, attackerLoss: round1(attackerStart - attacker), defenderLosses, attackerLuck: Math.round(attackerLuck * 100) / 100, defenderLuck: Math.round(defenderLuck * 100) / 100 };
 };
 
-/** The attacker's chance to win, by sampling the battle; for the result's shown odds. */
-export const regimentBattleWinChance = (input: RegimentBattleInput, samples = 100, random: () => number = Math.random): number => {
+/** Battles fought per shown percentage: about ±2 points, at well under a millisecond. */
+export const REGIMENT_ODDS_SAMPLES = 400;
+
+/** The nth sampled battle's dice, the same every time (mulberry32): for odds shown to a player, never for a real battle. */
+const oddsDice = (battle: number): (() => number) => {
+  let seed = Math.imul(battle + 1, 0x9e3779b1);
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/**
+ * The attacker's chance to win, by sampling the battle; for the odds a player is shown. Each sample is fought on its
+ * own fixed dice, so one battle reads the same on every screen and in its report, and more regiments never read
+ * lower (playtest 2026-12-27: 91% on the tile, 86% on the
+ * sheet, and 85% for twice the regiments).
+ */
+export const regimentBattleWinChance = (input: RegimentBattleInput, samples = REGIMENT_ODDS_SAMPLES, random?: () => number): number => {
   let wins = 0;
-  for (let i = 0; i < samples; i += 1) if (fightRegimentBattle(input, random).attackerWon) wins += 1;
+  for (let i = 0; i < samples; i += 1) if (fightRegimentBattle(input, random ?? oddsDice(i)).attackerWon) wins += 1;
   return wins / samples;
 };
 

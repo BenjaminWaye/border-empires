@@ -72,6 +72,14 @@ describe("regiments on a flag", () => {
     expect(t.player()!.regiments!.map((regiment) => [regiment.id, regiment.status, regiment.size])).toEqual([["hurt", "STATIONED", 64], ["whole", "STATIONED", 100]]);
   });
 
+  it("stay on the flag when it gets new orders", async () => {
+    // Playtest 2026-12-27: Take towns on a flag of seven turned them into a nameless 577 manpower ("No regiments").
+    const regiments = [{ id: "a", homeX: 10, homeY: 10, size: 64 }, { id: "b", homeX: 10, homeY: 10, size: 100 }];
+    const t = build(flagAt(164, regiments));
+    expect(await t.submit("SET_MUSTER", { x: 13, y: 10, mode: "ADVANCE", commitManpower: 30, focus: "TOWNS" })).toMatchObject({ eventType: "COMMAND_RESOLVED" });
+    expect(t.flagMuster()).toMatchObject({ mode: "ADVANCE", amount: 164, regiments });
+  });
+
   it("walk home when the flag goes stale", () => {
     // Owner 2026-12-25: a flag that goes stale sends its regiments home, not into the pool.
     // A second, fresh flag: the tick only looks at a House with a live flag.

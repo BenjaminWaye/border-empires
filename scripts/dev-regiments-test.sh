@@ -12,6 +12,8 @@
 # To run another world beside this one, from another worktree, shift every port:
 #   REGIMENTS_TEST_PORT_OFFSET=100 pnpm dev:regiments-test
 #   then open http://localhost:5273/?devPlayerId=player-1
+# To fight an AI House, not only player-2, move ai-1 in next door (the season's AIs start ~160 tiles off):
+#   REGIMENTS_TEST_NEAR_AI=1 pnpm dev:regiments-test
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

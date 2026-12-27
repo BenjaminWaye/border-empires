@@ -137,6 +137,8 @@ export function handleSetMusterCommand(context: RuntimeStructureCommandContext, 
       ownerId: command.playerId,
       ...(!isNewMuster && target.muster?.momentum ? { momentum: target.muster.momentum } : {}),
       amount: isNewMuster ? 0 : target.muster!.amount,
+      // New orders never dissolve the regiments standing on the flag (playtest 2026-12-27).
+      ...(!isNewMuster && target.muster?.regiments ? { regiments: target.muster.regiments } : {}),
       mode: payload.mode,
       ...(typeof payload.targetX === "number" ? { targetX: payload.targetX } : {}),
       ...(typeof payload.targetY === "number" ? { targetY: payload.targetY } : {}),

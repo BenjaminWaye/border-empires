@@ -125,7 +125,7 @@ export const regimentBattleForAttack = (input: RegimentBattleAttackInput): { res
   const outcome = fightRegimentBattle(battle, input.random);
   const regimentLosses: Record<string, number> = {};
   for (const [id, loss] of Object.entries(outcome.defenderLosses)) if (id !== MILITIA_UNIT_ID) regimentLosses[id] = loss;
-  const winChance = regimentBattleWinChance(battle, 100, input.random);
+  const winChance = regimentBattleWinChance(battle);
   const result: RegimentBattleResult = {
     attackerWon: outcome.attackerWon,
     winChance,

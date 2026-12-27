@@ -100,6 +100,7 @@ describe("a flag with no regiments", () => {
     push([]);
     const announce = createEmptyFlagAnnouncer();
     const empty = [{ x: 10, y: 0, amount: 0 }];
+    announce([{ x: 10, y: 0, amount: 100 }], true);
     expect(announce(empty, false)).toBeUndefined();
     expect(announce(empty, true)).toMatchObject({ title: "Flag has no regiments", focus: { x: 10, y: 0 } });
     expect(announce(empty, true)).toBeUndefined();
