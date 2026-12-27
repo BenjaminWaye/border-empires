@@ -695,8 +695,9 @@ From `docs/visit-as-a-turn.md`:
      15 minutes away. Slots only count when nothing is queued or paused
      behind the running work, and nothing is suggested while a hold is under
      15 minutes from completing.
-   - There is no "End visit" button (`docs/visit-as-a-turn.md` §6 question 1
-     is still open); the tab is simply there to read.
+   - The tab is simply there to read. Since 2026-12-26 an "I'm done" button on
+     the manpower orb closes a visit with the same forecast
+     (`docs/visit-as-a-turn.md` §2.4).
    - Manpower is paid in 4-hour batches. "Full in" uses the server's figure
      for the next batch and a full window of regen for each batch after it
      (`manpowerFullInMs`); without the server's figure it assumes full

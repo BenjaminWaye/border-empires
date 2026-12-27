@@ -35,6 +35,9 @@ import type { Tile } from "../client-types.js";
 /** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
 const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
 
+/** When this visit began (see chronicleSession). */
+export const visitStartedAt = (): number => chronicleSession.startedAt();
+
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
 const chronicleBadgeSeenAt = (): number => (badgeSeenAt ??= Number(storageGet(CHRONICLE_BADGE_SEEN_KEY)) || 0);
@@ -117,7 +120,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
  * so AFC recovery and the other construction gates count), whose rows are gated on a plot that takes them and on
  * the free slots after queued builds.
  */
-const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
+export const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
   const menuActionsForSingleTile = deps.actionFlow.menuActionsForSingleTile;
   if (!menuActionsForSingleTile) return false;
   return tileMenuGatedActions(town, { menuActionsForSingleTile, state: deps.state }).some((action) => !action.disabled && plotPlacedBuildType(action) !== undefined);

@@ -96,8 +96,8 @@ duplicate it on a device that has the local switch on.
    gateway treats a client with no input for 2 minutes as away.
 7. **Ask for permission late.** Not on first launch. Ask the first time the
    player opens the visit report or the Ahead tab after their first visit
-   (there is no "End visit" button, see
-   [`replenishment-update-plan.md`](replenishment-update-plan.md) §G). Ask at
+   (since 2026-12-26 there is also an "I'm done" button, see
+   [`visit-as-a-turn.md`](visit-as-a-turn.md) §2.4). Ask at
    most once automatically, with one line saying what they will get. If they
    decline, the settings page offers it again.
 8. **Push preferences are an explicit list.** `pushNotificationPrefs` stores

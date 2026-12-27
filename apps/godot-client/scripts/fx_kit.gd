@@ -89,10 +89,20 @@ func live_count() -> int:
 	return _effects.size()
 
 
+## The effects' clock in ms (Time.get_ticks_msec()); the --fx-test hook steps
+## its own, a fixed frame at a time, so its pictures show each effect at its
+## real ages on a machine too loaded to keep up.
+static var clock := Callable()
+
+
+static func now_ms() -> float:
+	return float(Time.get_ticks_msec()) if clock.is_null() else float(clock.call())
+
+
 func play(effect: FxEffect, at: Vector3) -> FxEffect:
 	effect.kit = self
 	effect.anchor = at
-	effect.started_ms = float(Time.get_ticks_msec())
+	effect.started_ms = now_ms()
 	effect.root = _roots.pop_back() if not _roots.is_empty() else Node3D.new()
 	effect.root.visible = true
 	effect.root.position = WorldWrap.near(at)
@@ -104,7 +114,7 @@ func play(effect: FxEffect, at: Vector3) -> FxEffect:
 
 
 func _process(_delta: float) -> void:
-	var now := float(Time.get_ticks_msec())
+	var now := now_ms()
 	FxQuality.shared().record_frame(now)
 	for i in range(_effects.size() - 1, -1, -1):
 		var effect := _effects[i]

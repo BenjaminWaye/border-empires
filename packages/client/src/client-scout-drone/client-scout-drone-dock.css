@@ -179,8 +179,8 @@ body.hud-v2-compact.scout-focus:not(.scout-flying) .hud-v2-lens-btn {
 }
 
 /* Phone: sit above the tab bar (client-hud-v2-compact-bottom-reserve.test.ts), left-aligned so
-   the manpower gauge in the right corner stays visible beside it. The gauge is 84px wide and 8px
-   in from the right safe area; 116px keeps 8px clear of it plus the 8px left gutter and 8px spare
+   the manpower gauge in the right corner stays visible beside it. The gauge is 92px wide and 8px
+   in from the right safe area; 116px keeps 8px clear of it plus the 8px left gutter
    (client-scout-drone-dock-layout.test.ts). */
 body.hud-v2-compact #scout-drone-dock {
   bottom: calc(var(--v2c-bottom) + 10px);

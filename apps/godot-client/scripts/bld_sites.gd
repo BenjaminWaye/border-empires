@@ -94,6 +94,8 @@ static func adjust(index: int, state: Dictionary, wanted: Dictionary) -> void:
 		current._beacon_bands(index, state, works, wanted["econ"])  # M34: the beacon goes up band by band
 	if wanted.has("econ") and works is Dictionary and String(works.get("type", "")) == "MINE" and current.batch.has("bld-mine"):
 		wanted["econ"][0] = "bld-crystal-mine" if current._resource(index) == "GEMS" else "bld-mine"  # M56: the web's Mine / Crystal Mine
+	if wanted.has("econ") and FxWorldbreakerGun.hides(index):
+		wanted["econ"][0] = ""  # the gun stands there in moving pieces while it fires; its place among the tile's models is kept
 	var tower: Variant = state.get("observatory")
 	if wanted.has("tower") and tower is Dictionary and String(tower.get("status", "")) == "inactive" and current.batch.has("bld-observatory-dim"):
 		wanted["tower"][0] = "bld-observatory-dim"
