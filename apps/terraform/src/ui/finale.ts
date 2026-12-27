@@ -36,12 +36,12 @@ const fairPrize = (game: Game, id: number): number => {
   return second && Number(second[0]) === id ? RULES.fairSecond : 0;
 };
 
-/** What a House made on the last night, biggest first. The World fair and the legacies are counted after it. */
+/** Everything a House made and lost on the last night, biggest first, so the words add up to what its bar moved. The World fair and the legacies are counted after it. */
 export const lastNight = (game: Game, id: number, fair: number): string => {
   const [house, before] = [game.houses[id], game.dawn[id]];
   if (!house || !before) return "";
   const now = scoreOf(game, house);
-  return PARTS.filter(({ key }) => key !== "legacy").map(({ key, name }) => ({ name, by: now[key] - before[key] - (key === "projects" ? fair : 0) })).filter(({ by }) => by > 0).sort((a, b) => b.by - a.by).slice(0, 3).map(({ name, by }) => `${name} +${by}`).join(", ");
+  return PARTS.filter(({ key }) => key !== "legacy").map(({ key, name }) => ({ name, by: now[key] - before[key] - (key === "projects" ? fair : 0) })).filter(({ by }) => by !== 0).sort((a, b) => b.by - a.by).map(({ name, by }) => `${name} ${by > 0 ? "+" : "−"}${Math.abs(by)}`).join(", ");
 };
 
 export type FinaleDeps = {
@@ -118,7 +118,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
   [...rows].sort((a, b) => a.base - b.base).forEach((entry, i) => later(1500 + i * TURN_MS, () => {
     const before = standing(entry);
     told.add(entry.house.id);
-    title.textContent = `${entry.house.id === 0 ? "You" : entry.house.name}: +${entry.base - before} on the last night`;
+    title.textContent = `${entry.house.id === 0 ? "You" : entry.house.name}: ${entry.base < before ? "−" : "+"}${Math.abs(entry.base - before)} on the last night`;
     entry.how.textContent = lastNight(game, entry.house.id, entry.fair);
     for (const { row } of rows) row.classList.toggle("telling", row === entry.row);
     show(standing);

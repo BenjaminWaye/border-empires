@@ -20,7 +20,7 @@ export const raceBars = (game: Game, { extra = 0, open, few, threats }: RaceDeps
   const soon = (id: number): number => pace(game, id);
   const most = Math.max(1, ...table.map(({ house, points }) => points + soon(house.id)));
   /** With room for only a few: the player, whoever leads, and then whoever could still end highest. */
-  const danger = (entry: (typeof table)[number]): number => (entry.house.id === 0 || entry === table[0] ? Infinity : threats ? entry.points + soon(entry.house.id) : entry.points);
+  const danger = (entry: (typeof table)[number]): number => (entry.house.id === 0 || entry === table[0] || (threats && entry === table[1]) ? Infinity : threats ? entry.points + soon(entry.house.id) : entry.points);
   const shown = few === undefined ? table : [...table].sort((a, b) => danger(b) - danger(a) || 0).slice(0, few).sort((a, b) => table.indexOf(a) - table.indexOf(b));
   return h("div", { class: `finishes${threats ? " threats" : ""}` }, ...shown.map(({ house, points }) => {
     const inside = [portrait(house.traitId, "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, h("i", { class: "next", style: `width:${Math.min(100, (100 * (points + soon(house.id))) / most)}%` }), h("i", { style: `width:${(100 * points) / most}%` })), h("strong", {}, String(points)), h("small", { class: "last" }, threats && house.id > 0 ? `+${stillToCome(game, house).low} to ${stillToCome(game, house).high}` : grew(game, house.id))];

@@ -1,5 +1,6 @@
 import { RULES, SABOTAGE } from "./content.js";
 import { onWatch, runawayHouse, schemeDay, strikeLoss } from "./rivalry.js";
+import { inGreatPlace } from "./places.js";
 import { canBeRaided, raidLoss, softSpots } from "./raids.js";
 import { bestLegacy } from "./visions.js";
 import type { Action, Game, House, Plot } from "./types.js";
@@ -53,7 +54,7 @@ export const makeTruce = (game: Game, target: number, onto?: number): void => {
 };
 
 /** Whether a plot goes for something on the player's land, and not for coins. */
-export const atLand = (game: Game, plot: Plot): boolean => { const at = plot.hex === undefined ? undefined : game.hexes[plot.hex]; return at?.owner === 0 && canBeRaided(at); };
+export const atLand = (game: Game, plot: Plot): boolean => { const at = plot.hex === undefined ? undefined : game.hexes[plot.hex]; return at?.owner === 0 && canBeRaided(at) && !inGreatPlace(game, plot.hex ?? -1); };
 
 /** What a plot costs the player if nothing stops it. */
 export const plotCost = (game: Game, plot: Plot): { readonly points: number; readonly coins: number } => {

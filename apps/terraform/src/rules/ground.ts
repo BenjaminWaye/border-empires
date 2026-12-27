@@ -2,7 +2,7 @@
 import { projectOf, RULES } from "./content.js";
 import { distance, neighbours } from "./hex.js";
 import { inGreatPlace } from "./places.js";
-import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
+import { encloserOf, houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
 import type { Cost, Game, House, Piece, Placement } from "./types.js";
 
 export const oceansBeside = (game: Game, hex: number): number => neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length;
@@ -77,6 +77,8 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
     return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
   }
   if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";
+  const encloser = encloserOf(game, hex);
+  if (encloser !== undefined && encloser !== house.id) return `${houseAt(game, encloser).name} has built all around this`;
   const first = game.houses[0]?.afc ?? -1;
   if (game.kind.gentle && house.id > 0 && first >= 0 && game.day < RULES.elbowRoom.until && distance(game.grid, first, hex) <= RULES.elbowRoom.hexes) return "Too close to a new settlement";
   if (at.piece) return "Something already stands here";

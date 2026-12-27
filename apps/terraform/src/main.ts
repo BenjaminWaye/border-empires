@@ -20,7 +20,7 @@ import { bidRoom, hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
 import { createCardArt } from "./view/cardArt.js";
 import { createGarden, freePlanet, type Garden } from "./garden.js";
-import { bestSpot, marksFor } from "./ui/mapMarks.js";
+import { bestSpot, marksFor, sitesFor } from "./ui/mapMarks.js";
 import type { Landmark } from "./view/landmarks.js";
 import { placesOf } from "./rules/places.js";
 import { celebrate, flourish } from "./ui/flourish.js";
@@ -435,7 +435,7 @@ const deps = (): PanelDeps => ({
   close: closeAll,
   open: openPanel,
   art,
-  pickHexFor: (project) => { closeAll(); message = ""; placing = project; draw(); },
+  pickHexFor: (project) => { closeAll(); message = ""; placing = project; const [me] = game.houses; const [best] = me ? sitesFor(game, me, project, allowedNow() ?? new Set()) : []; if (best && best.points > 0) lookAt(best.hex, 20); draw(); },
   pickBasinFor: (project) => { closeAll(); pouring = project; drawUi(); },
   pointAt
 });

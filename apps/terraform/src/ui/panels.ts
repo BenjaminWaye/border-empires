@@ -1,5 +1,5 @@
 import { markFor } from "../rules/plots.js";
-import { takeoverLoss } from "../rules/risk.js";
+import { standLoss, takeoverLoss } from "../rules/risk.js";
 import { tonight } from "../rules/foresee.js";
 import { softSpots } from "../rules/raids.js";
 import { raidWords } from "./raids.js";
@@ -87,7 +87,7 @@ const watchRow = (game: Game, order: (action: Action) => void): readonly (HTMLEl
 export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => {
   const plots = plotTexts(game);
   return sheet("Post a night watch?", `It stands in one place, for tonight only, and costs ${RULES.guard.rise} coins more each time.${plots.length || game.kind.gentle ? "" : " Nobody has announced a strike tonight, but ground can still be taken over."}`, close,
-    ...plots.map(({ text, cost }) => h("p", {}, h("strong", {}, text), ` ${cost}`)), takeoverLoss(game) > 0 && h("p", {}, h("strong", {}, "A rival could take over something of yours."), ` That would cost ${count(takeoverLoss(game), "point")}. A watch on your land stops it.`), h("div", { class: "list" }, ...watchRow(game, order), ...plots.flatMap(({ house }) => {
+    ...plots.map(({ text, cost }) => h("p", {}, h("strong", {}, text), ` ${cost}`)), takeoverLoss(game) > 0 && h("p", {}, h("strong", {}, "A rival could take over something of yours."), ` That would cost ${count(takeoverLoss(game), "point")}. A watch on your land stops it.`), standLoss(game) > 0 && h("p", {}, h("strong", {}, "You lead, so a rival far behind may make a last stand against you."), ` That would take ${count(standLoss(game), "point")}. Either watch stops it.`), h("div", { class: "list" }, ...watchRow(game, order), ...plots.flatMap(({ house }) => {
       const mark = markFor(game, house);
       const offer = (action: Action, title: string, text: string, coins: number): HTMLElement => { const verdict = check(game, 0, action); return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, title), h("small", {}, verdict.ok ? text : verdict.reason), costChips({ coins })); };
       return [offer({ type: "truce", target: house }, `Pay off ${game.houses[house]?.name}`, "They keep the coins, and stay home tonight.", RULES.truceCoins), ...(mark ? [offer({ type: "truce", target: house, onto: mark.id }, `Send them after ${mark.name}`, "They leave you alone and strike there tonight. A watch could still stop them.", RULES.hireCoins)] : [])];

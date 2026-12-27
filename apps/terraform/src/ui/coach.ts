@@ -18,6 +18,7 @@ export const coachFor = (game: Game): string | undefined => {
   const free = freeLand(game);
   if (game.lastDay) return undefined;
   if (game.day === pledgeDay(game) && !me.pledged) return `Tip: from today you can pledge a legacy, worth up to ${RULES.legacyMost[lengthOf(game)]} points at the end. Tap Legacy at the top to see yours.`;
+  if (game.day === 4 && !game.kind.gentle && !game.kind.first) return "New at the top: Legacy, what your House will be remembered for. It pays on the last day, so build towards one. Tap it to see all three.";
   if (game.day === 2) return "Tip: every step of warmth, water or oxygen you order is a point now and a coin every day after, so the early ones pay best. Tap Planet.";
   if (game.day === 3) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
   const growable = [...game.hexes.keys()].some((hex) => check({ ...game, phase: "day" }, 0, { type: "grow", hex }).ok);

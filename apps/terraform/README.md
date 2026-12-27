@@ -18,7 +18,10 @@ From the second breakthrough on, each House can raise one wonder on a hex of its
 Each named place also lets its House build one hex further around it. A contest is Quick (over by day 6), Short or Full. "Build freely" on the title screen skips the contest:
 no rivals, no coins, and the planet comes to life with what is built.
 Eighteen named places, four of them secret, score when the right things stand together, and more once all six hexes around one are built on or sea; the player keeps a book of those they have made.
+A place closed in that way can no longer be taken over or raided.
 Houses level on points are parted by land.
+
+An open hex with four of one House's pieces around it is for that House alone, so gaps in a garden never go to a bid.
 
 From the middle of a contest one great work a night goes to the biggest sealed bid. Each is one of a kind, and losing bids come back.
 

@@ -42,7 +42,7 @@ export const portrait = (traitId: string, mood: "glad" | "calm" | "cross" = "cal
 
 export const leaderOf = (traitId: string): string => FACES[traitId]?.leader ?? "";
 
-export type Taunt = "flooded" | "outbid" | "bought" | "burned" | "struck" | "leader" | "leading" | "milestone" | "hurt" | "beaten";
+export type Taunt = "flooded" | "outbid" | "bought" | "burned" | "struck" | "leader" | "leading" | "milestone" | "hurt" | "beaten" | "foiled";
 const LINES: Record<Taunt, readonly string[]> = {
   flooded: ["Lovely view you have now. Very blue.", "I did say it was a basin.", "The sea wanted it more than you did.", "Think of it as a garden for fish."],
   outbid: ["You nearly had it. Nearly.", "Coins talk. Yours mumbled.", "I would have paid double.", "Next time, bid like you mean it."],
@@ -53,6 +53,7 @@ const LINES: Record<Taunt, readonly string[]> = {
   leading: ["Do try to keep up.", "They are already drafting my statue.", "I hardly noticed the rest of you.", "This planet suits me.", "Is anyone else playing?", "Save your coins. Buy me a gift."],
   milestone: ["First. Write it down.", "History remembers who got there first.", "You were close, I am told.", "That one was always mine."],
   beaten: ["I was one day away. One day.", "Enjoy your little medal.", "I had the speech written already.", "That was meant to be mine."],
+  foiled: ["You were awake. How tiresome.", "Tell your watchman I said a rude word.", "I was only looking. With a torch.", "Fine. Keep your trees."],
   hurt: ["I will remember that.", "Enjoy it while it lasts.", "Oh, we are doing this, are we?", "I hope you can swim."]
 };
 /** What only this House would say. Every other time it speaks, it uses these, so seven rivals don't sound like one. */

@@ -190,3 +190,4 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .finish.telling{outline:2px solid var(--house);outline-offset:3px;border-radius:10px}
 .flourish.place{border-color:var(--coin);box-shadow:0 0 0 6px #ffd65c44,0 18px 50px #0009}.flourish b{font-size:34px;line-height:1;color:var(--coin)}
 .act.vision>span:nth-child(2){flex:1 1 0;min-width:0}.act.vision>.cost{margin-left:auto}
+.aims>*{flex:0 0 auto;max-width:100%}.kind{display:block;color:var(--coin)}

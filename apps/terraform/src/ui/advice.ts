@@ -1,3 +1,4 @@
+import { sitesFor } from "./mapMarks.js";
 import { greatIf, placesIf } from "../rules/places.js";
 import { ownBeside } from "../rules/tally.js";
 import { softSpots } from "../rules/raids.js";
@@ -35,6 +36,17 @@ const because = (game: Game, hex: number, kind: "forest" | "city"): string => {
   if (great) return ` It closes the ring around your ${great.name.toLowerCase()} and makes it great.`;
   return `${beside > 0 ? ` It touches ${count(beside, kind === "forest" ? "city" : "forest", kind === "forest" ? "cities" : "forests")} of yours.` : ""}${place ? ` It makes ${withArticle(place.name.toLowerCase())}, worth ${RULES.placePoints} points: ${lowerFirst(place.text)}.` : ""}`;
 };
+/** What a building would score where it is meant to go. A wonder without a number looks like the least of the ideas, and is often the best. */
+const buildingWorth = (game: Game, action: Action): string => {
+  const me = game.houses[0];
+  if (!me || action.type !== "play" || action.hex === undefined) return "";
+  const [site] = sitesFor(game, me, action.project, new Set([action.hex]));
+  return site && site.points > 0 ? `${count(site.points, "point")} now. ` : "";
+};
+/** What kind of help an idea is, so two of them are a choice and not a list to work through. */
+const LATER: ReadonlySet<Action["type"]> = new Set(["city", "claim", "warm", "pour", "wall"]);
+const helps = (action: Action): string => (LATER.has(action.type) || (action.type === "play" && projectOf(action.project).kind === "module") ? "Pays off later" : "Points today");
+
 const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
@@ -46,7 +58,7 @@ const ideaOf = (game: Game, action: Action): Idea | undefined => {
     case "grow": return { action, title: GROWTH[game.hexes[action.hex]?.piece?.kind ?? "forest"], why: `${count(growthPoints(game, action.hex), "point")} now, and it can no longer be taken over.` };
     case "warm": return { action, title: `Raise warmth with ${action.pay}`, why: "1 point, and 1 more coin every day." };
     case "pour": return { action, title: `Pour water into ${game.basins[action.basin]?.name ?? "a basin"}`, why: "1 point, and 1 more coin every day." };
-    case "play": return { action, title: projectOf(action.project).name, why: projectOf(action.project).text };
+    case "play": return { action, title: projectOf(action.project).name, why: `${buildingWorth(game, action)}${projectOf(action.project).text}` };
     case "wall": return { action, title: "Build a levee", why: "The sea could take this hex soon." };
     default: return undefined;
   }
@@ -160,7 +172,7 @@ export const advicePanel = (game: Game, order: (action: Action, hex?: number) =>
   const heading = forecast(game);
   const grove = readyToGrow(game);
   const later = legacyWorth(game, grove);
-  return sheet(game.lastDay ? ranked ? "Best buys" : "What still scores" : "Ideas for today", heading && ideas.length ? `${ranked ? "The most points for your coins." : "Cheapest first. Which are worth it is yours to judge."} You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
+  return sheet(game.lastDay ? ranked ? "Best buys" : "What still scores" : "Ideas for today", heading && ideas.length ? `${ranked ? "The most points for your coins." : "Cheapest first. Which are worth it is yours to judge."} You are at ${heading.now}. To be sure of winning, pass ${toBeat(game)?.points}.` : ideas.length ? "Good moves, not always the best ones. Your coins won't cover them all: points today, or more later?" : "Nothing more worth its price today. End the day.", close,
     ideas.length === 0 && grove.length < 2 && h("button", { class: "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"),
     h("div", { class: "list" }, ...openPlots(game).slice(0, 1).map((plot) => {
       const action: Action = { type: "guard", what: atLand(game, plot) ? "land" : "lander" };
@@ -171,7 +183,7 @@ export const advicePanel = (game: Game, order: (action: Action, hex?: number) =>
       const spare = me ? me.resources.coins - (costIn(game, me, action).coins ?? 0) : 0;
       const bid = hex !== undefined && action.type !== "reef" && contenders(game, 0, hex).length > 0 ? Math.max(0, Math.min(spare, bidFor(game, hex))) : 0;
       const final = bid > 0 ? { ...action, bid } as Action : action;
-      return h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, title), h("small", {}, `${why}${bid > 0 ? ` A rival can reach it too, so this bids ${bid}${game.wonBids.length ? `. Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}` : ""}.` : ""}`)), me && costChips(costIn(game, me, action), bid)),
+      return h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, title), !game.lastDay && h("small", { class: "kind" }, helps(action)), h("small", {}, `${why}${bid > 0 ? ` A rival can reach it too, so this bids ${bid}${game.wonBids.length ? `. Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}` : ""}.` : ""}`)), me && costChips(costIn(game, me, action), bid)),
         h("div", { class: "pair" }, h("button", { class: "main", disabled: !check(game, 0, final).ok, onclick: () => order(final, hex) }, "Do it"), hex !== undefined && h("button", { onclick: () => lookAt(hex) }, "Where?")));
     })));
 };

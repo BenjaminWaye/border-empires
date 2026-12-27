@@ -1,3 +1,4 @@
+import { inGreatPlace } from "./places.js";
 import { shiftIncome } from "./ground.js";
 import { projectOf, RULES, SABOTAGE, type Project, lengthOf } from "./content.js";
 import { incomeOf } from "./engine.js";
@@ -88,6 +89,7 @@ export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RUL
 export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
   if (!at || at.owner < 0 || at.owner === house.id || !canBeRaided(at)) return "Only a rival's forests, arcologies and second storeys can be raided";
+  if (inGreatPlace(game, hex)) return "This is part of a great place, so it can't be raided";
   if (game.day < schemeDay(game)) return `No schemes before day ${schemeDay(game)}`;
   return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
 };

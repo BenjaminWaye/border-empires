@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
 import { act, check, endDay } from "./engine.js";
 import { neighbours } from "./hex.js";
-import { reachChanged, reachOf } from "./reach.js";
+import { contenders, reachChanged, reachOf } from "./reach.js";
 import type { Game, Piece } from "./types.js";
 import { takeoverLoss } from "./risk.js";
 import { scoreOf } from "./score.js";
@@ -81,9 +81,27 @@ describe("taking over what a rival has built", () => {
     reachChanged(game);
     for (const house of game.houses) house.resources.coins = 90;
     expect(check(game, 2, { type: "buyout", hex: edge })).toMatchObject({ ok: false, reason: expect.stringContaining("great place") });
+    expect(check(game, 2, { type: "raid", hex: edge })).toMatchObject({ ok: false, reason: expect.stringContaining("great place") });
     Object.assign(game.hexes[ring[3] ?? 0] ?? {}, { owner: -1, piece: undefined });
     reachChanged(game);
     expect(check(game, 2, { type: "buyout", hex: edge }).ok).toBe(true);
+  });
+  it("keeps a gap in somebody's garden for whoever planted it, without a bid", () => {
+    // Playtest: "Planting my dream mangrove became a secret bid. This was the one spreadsheet moment, right when I was happiest."
+    const { game } = setup({ kind: "forest" });
+    const gap = 5 * game.grid.width + 10;
+    const around = neighbours(game.grid, gap);
+    const own = (count: number): void => { around.forEach((hex, i) => Object.assign(game.hexes[hex] ?? {}, { terrain: "land", basin: -1, owner: i < count ? 0 : 2, piece: { kind: "forest" } })); };
+    Object.assign(game.hexes[gap] ?? {}, { terrain: "land", basin: -1, owner: -1, piece: undefined });
+    for (const house of game.houses) Object.assign(house.resources, { coins: 90, plants: 20 });
+    Object.assign(game.hexes[gap + 2] ?? {}, { terrain: "land", basin: -1, owner: 2, piece: { kind: "city" } });
+    own(RULES.enclosedBy - 1);
+    reachChanged(game);
+    expect(check(game, 2, { type: "forest", hex: gap, pay: "plants" }).ok).toBe(true);
+    own(RULES.enclosedBy);
+    reachChanged(game);
+    expect(check(game, 2, { type: "forest", hex: gap, pay: "plants" })).toMatchObject({ ok: false, reason: expect.stringContaining("built all around") });
+    expect(contenders(game, 0, gap)).toEqual([]);
   });
   it("reaches whatever is half surrounded, even in the shadow of a rival's city", () => {
     // Playtest: a forest wedged into the player's own could not be taken: "Too close to a rival's city or lander".

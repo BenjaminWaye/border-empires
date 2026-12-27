@@ -1,4 +1,5 @@
 import { isWonder } from "./content.js";
+import { greatGround } from "./places.js";
 import { houseAt } from "./reach.js";
 import { scoreOf } from "./score.js";
 import type { Game, Hex, Piece } from "./types.js";
@@ -20,5 +21,7 @@ export const raidLoss = (game: Game, hex: number): number => {
 };
 
 /** Where a raid on this House would hurt most, worst first. */
-export const softSpots = (game: Game, id: number): readonly { readonly hex: number; readonly points: number }[] =>
-  game.hexes.flatMap((at, hex) => (at.owner === id && canBeRaided(at) ? [{ hex, points: raidLoss(game, hex) }] : [])).filter(({ points }) => points > 1).sort((a, b) => b.points - a.points);
+export const softSpots = (game: Game, id: number): readonly { readonly hex: number; readonly points: number }[] => {
+  let safe: ReadonlySet<number> | undefined;
+  return game.hexes.flatMap((at, hex) => (at.owner === id && canBeRaided(at) && !(safe ??= greatGround(game, houseAt(game, id))).has(hex) ? [{ hex, points: raidLoss(game, hex) }] : [])).filter(({ points }) => points > 1).sort((a, b) => b.points - a.points);
+};

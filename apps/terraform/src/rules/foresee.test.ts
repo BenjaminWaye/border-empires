@@ -30,4 +30,17 @@ describe("what tonight is likely to bring", () => {
     }
     expect(seen / (seen + missed)).toBeGreaterThan(0.8);
   });
+
+  it("tells the last night in parts that add up to what the bar moved, losses too", () => {
+    // Playtest: "It listed about +18 for him while his bar rose 21. I can't tell how I lost."
+    const game = newGame(4, undefined, { short: true });
+    landRivals(game);
+    const [, rival] = game.houses;
+    if (!rival) throw new Error("no rival");
+    const now = scoreOf(game, rival);
+    game.dawn = game.houses.map((house) => scoreOf(game, house));
+    game.dawn[1] = { ...now, forests: now.forests + 4, cities: now.cities - 5, projects: now.projects - 3, breakthroughs: now.breakthroughs - 2, places: now.places - 1 };
+    const sum = [...lastNight(game, 1, 0).matchAll(/([+−])(\d+)/g)].reduce((total, [, sign, n]) => total + (sign === "+" ? 1 : -1) * Number(n), 0);
+    expect(sum).toBe(5 + 3 + 2 + 1 - 4);
+  });
 });

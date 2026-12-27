@@ -31,6 +31,14 @@ const titleOf = (game: Game, hex: Hex): string => {
 
 const forestsBeside = (game: Game, index: number): number => neighbours(game.grid, index).filter((n) => game.hexes[n]?.piece?.kind === "forest").length;
 
+/** What a name with a question mark over this hex means, said first: a word on the map should explain itself when it is tapped. */
+export const promiseOf = (game: Game, index: number): readonly string[] => {
+  const me = game.houses[0];
+  if (!me || game.phase !== "day" || game.hexes[index]?.piece) return [];
+  const told = new Set<string>();
+  return (["forest", "city"] as const).filter((kind) => roomAt(game, 0, index, kind)).flatMap((kind) => placesIf(game, me, index, { owner: 0, piece: { kind } }).filter(({ id, hint }) => hint === undefined && !told.has(id)).map(({ id, name, text }) => { told.add(id); return `${name}: ${lowerFirst(text)}. A ${kind} here would make one, for ${RULES.placePoints} points.`; }));
+};
+
 const factsOf = (game: Game, index: number): string[] => {
   const hex = game.hexes[index];
   if (!hex) return [];
@@ -39,7 +47,8 @@ const factsOf = (game: Game, index: number): string[] => {
   const risk = hex.owner === 0 ? atRisk(game).find((one) => one.hex === index) : undefined;
   if (risk) facts.push(`At risk: ${risk.rival.name} has half surrounded this and could take it over tonight for ${RULES.takeover.coins} coins. They hold ${risk.rival.resources.coins}. Upgrading it, or a watch on your land, stops them.`);
   if (hex.walled) facts.push("A levee keeps the sea out.");
-  if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
+  facts.push(...promiseOf(game, index));
+  if (pours > 0) facts.push(game.kind.gentle && hex.owner === 0 ? `Low ground in ${game.basins[hex.basin]?.name}. Gentle rivals won't flood it, but your own water can.` : `${game.basins[hex.basin]?.name} floods this hex in ${count(pours, "more pour")}. ${pours <= RULES.poursPerNight ? "It could flood tonight. The sea leaves a reef where a forest stood, and takes anything else for half its price back. A levee keeps it dry." : `It is safe tonight: at most ${RULES.poursPerNight} fall in one night.`}`);
   if (hex.owner >= 0 && !hex.piece) { const nights = nightsLeft(game, index); facts.push(nights <= 1 ? `${hex.owner === 0 ? "Your claim" : "This claim"} ends tonight unless something is built here.` : `The claim ends in ${nights} nights unless something is built here.`); }
   if (hex.terrain === "ice") facts.push(`Melts into new land once warmth reaches ${Math.round(meltShare(game, index) * 100)}%.`);
   if (hex.bonus && hex.terrain === "land") facts.push(`Gift for the first to take it: ${hex.bonus.kind === "project" ? "a" : hex.bonus.amount} ${BONUS_NAMES[hex.bonus.kind]}.`);

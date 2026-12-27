@@ -1,6 +1,8 @@
 import { check } from "./engine.js";
 import { onWatch } from "./rivalry.js";
+import { RULES } from "./content.js";
 import { scoreOf } from "./score.js";
+import { standTarget } from "./stands.js";
 import type { Game, House } from "./types.js";
 
 /** What the player has built that a rival could take over tonight, and which rival. */
@@ -24,4 +26,11 @@ export const takeoverLoss = (game: Game): number => {
     at.owner = 0;
     return loss;
   }));
+};
+
+/** The points a last stand would take from the player tonight. Only ruthless rivals make one, only against the leader, and any watch stops it. */
+export const standLoss = (game: Game): number => {
+  const [me, ...rivals] = game.houses;
+  if (!me || game.phase !== "day" || !game.kind.ruthless || onWatch(game, me)) return 0;
+  return rivals.some(({ id, resources }) => resources.coins >= RULES.stand.coins && standTarget(game, id)?.id === 0) ? RULES.stand.points : 0;
 };

@@ -7,6 +7,7 @@ import { neighbours } from "../rules/hex.js";
 import { groveWorth } from "./advice.js";
 import { withArticle } from "./dom.js";
 import { secondLook } from "./headlines.js";
+import { promiseOf } from "./hexSheet.js";
 import { surgeOf } from "./report.js";
 
 const landed = (seed: number) => {
@@ -27,6 +28,17 @@ describe("numbers and words a player can trust", () => {
     expect(surgeOf(game)?.text).toContain(`${game.houses[3]?.name} made 20 points yesterday, to your 0`);
     game.dawn = game.yesterday;
     expect(surgeOf(game)).toBeUndefined();
+  });
+
+  it("explains the name floating over a hex when that hex is tapped", () => {
+    // Playtest: "'Garden city?' floated over the map. Tapping it opened the ordinary hex menu, with no explanation."
+    const { game } = landed(4);
+    const hex = 5 * game.grid.width + 10;
+    const around = neighbours(game.grid, hex);
+    for (const near of [hex, ...around]) Object.assign(game.hexes[near] ?? {}, { terrain: "land", basin: -1, owner: 0, piece: undefined });
+    expect(promiseOf(game, hex)).toEqual([]);
+    around.slice(0, 4).forEach((near) => Object.assign(game.hexes[near] ?? {}, { piece: { kind: "forest" } }));
+    expect(promiseOf(game, hex).join(" ")).toContain("Garden city: a city touching 4 of your forests. A city here would make one");
   });
 
   it("promises exactly what growing several forests at once will add", () => {

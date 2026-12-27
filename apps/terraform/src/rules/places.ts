@@ -57,10 +57,11 @@ export const placesOf = (game: Game, house: House): readonly Place[] => {
     return [{ kind, hex: best ?? first, great: best !== undefined, name: `${best === undefined ? "" : "Great "}${kind.called(house.name.replace("House ", ""))}` }];
   });
 };
-/** A great place and the ring around it can't be taken over: what is finished stays finished. */
+/** A House's great places and the rings around them. They can't be taken over or raided: what is finished stays finished. */
+export const greatGround = (game: Game, house: House): ReadonlySet<number> => new Set(placesOf(game, house).filter(({ great }) => great).flatMap(({ hex }) => [hex, ...neighbours(game.grid, hex)]));
 export const inGreatPlace = (game: Game, hex: number): boolean => {
   const owner = game.houses[game.hexes[hex]?.owner ?? -1];
-  return owner !== undefined && placesOf(game, owner).some((place) => place.great && (place.hex === hex || neighbours(game.grid, place.hex).includes(hex)));
+  return owner !== undefined && greatGround(game, owner).has(hex);
 };
 export const placePoints = (game: Game, house: House): number => placesOf(game, house).reduce((sum, { great }) => sum + RULES.placePoints + (great ? RULES.greatPlace : 0), 0);
 

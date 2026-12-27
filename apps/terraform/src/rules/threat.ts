@@ -2,7 +2,7 @@ import { legacyHope } from "./aiVisions.js";
 import { RULES } from "./content.js";
 import { tonight } from "./foresee.js";
 import { openPlots, plotCost } from "./plots.js";
-import { takeoverLoss } from "./risk.js";
+import { standLoss, takeoverLoss } from "./risk.js";
 import { scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { bestLegacy, legaciesOf, legacyFull } from "./visions.js";
@@ -30,7 +30,7 @@ export const toBeat = (game: Game): { readonly rival: House; readonly points: nu
 
 const endsOn = (game: Game, house: House): number => scoreOf(game, house).total + (tonight(game)[house.id] ?? 0);
 /** Where the last day is heading: the player's likely total beside the rival likeliest to win. A legacy counts only as far as it is likely to pay, and coins not yet spent count for what they usually buy, as they do for the rival. */
-export const forecast = (game: Game): { readonly mine: number; /** The same without the coins still in hand: what is there to be counted. */ readonly now: number; readonly rival: House; readonly theirs: readonly [number, number]; /** Points that announced strikes would cost, with nothing to stop them. */ readonly atStake: number; /** And what the worst takeover would. */ readonly takeover: number } | undefined => {
+export const forecast = (game: Game): { readonly mine: number; /** The same without the coins still in hand: what is there to be counted. */ readonly now: number; readonly rival: House; readonly theirs: readonly [number, number]; /** Points that announced strikes would cost, with nothing to stop them. */ readonly atStake: number; /** And what the worst takeover would, with a last stand on top. */ readonly takeover: number } | undefined => {
   const me = game.houses[0];
   const [rival] = game.houses.slice(1).sort((a, b) => (game.lastDay ? endsOn(game, b) - endsOn(game, a) : 0));
   if (!me || !rival || !game.lastDay) return undefined;
@@ -41,7 +41,7 @@ export const forecast = (game: Game): { readonly mine: number; /** The same with
   // Coins in a sealed envelope are not gone: they buy something tonight or come back.
   const sealed = game.pending.sealed.filter((order) => order.house === 0);
   const coins = me.resources.coins + (game.fair.bids[0] ?? 0) + sealed.reduce((sum, order) => sum + order.bid + (order.cost.coins ?? 0), 0);
-  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), now: Math.round(score.total + stepsOrdered(game) + later), rival, theirs: [scoreOf(game, rival).total + soon.low, scoreOf(game, rival).total + soon.high], atStake: openPlots(game).reduce((sum, plot) => sum + plotCost(game, plot).points, 0), takeover: takeoverLoss(game) };
+  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), now: Math.round(score.total + stepsOrdered(game) + later), rival, theirs: [scoreOf(game, rival).total + soon.low, scoreOf(game, rival).total + soon.high], atStake: openPlots(game).reduce((sum, plot) => sum + plotCost(game, plot).points, 0), takeover: takeoverLoss(game) + standLoss(game) };
 };
 
 /** Points a House would end on if nothing more were built: what it has and its best legacy. */

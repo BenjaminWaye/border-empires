@@ -1,3 +1,4 @@
+import { standLoss } from "./risk.js";
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { act, check, endDay, landRivals } from "./engine.js";
@@ -88,6 +89,20 @@ describe("plots against the player", () => {
     expect(events).toHaveLength(2);
     expect(events).toContainEqual(expect.objectContaining({ type: "raided", house: 1, turned: true }));
     expect(events.find(({ type }) => type === "struck")).not.toHaveProperty("turned");
+  });
+
+  it("count a last stand among what the leader could lose on the last night", () => {
+    // Playtest: "The bar said 3 at risk. I finished 6 down: Aurelin's last stand took them."
+    const { game } = start({ ruthless: true });
+    game.lastDay = true;
+    game.dawn = game.dawn.map((score, id) => ({ ...score, total: id === 0 ? 100 : 60 }));
+    for (const house of game.houses) house.resources.coins = 60;
+    expect(standLoss(game)).toBe(RULES.stand.points);
+    game.dawn = game.dawn.map((score, id) => ({ ...score, total: id === 0 ? 100 : 101 - RULES.stand.behind }));
+    expect(standLoss(game)).toBe(0);
+    game.dawn = game.dawn.map((score, id) => ({ ...score, total: id === 0 ? 100 : 60 }));
+    act(game, 0, { type: "guard", what: "land" });
+    expect(standLoss(game)).toBe(0);
   });
 
   it("cost exactly what was announced", () => {

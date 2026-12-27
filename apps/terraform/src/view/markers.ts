@@ -1,7 +1,7 @@
 import { CanvasTexture, Group, type PerspectiveCamera, type Raycaster, Vector3, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
 import type { Grid } from "../rules/hex.js";
 import { centreOf, clamp01, mapWidth, wrapDelta } from "./layout.js";
-import { tidy } from "./tidyLabels.js";
+import { tidy, type Box } from "./tidyLabels.js";
 
 export type Icon = "plants" | "heat" | "coins" | "project" | "drop";
 export const ICON_PATHS: Readonly<Record<Icon, { readonly path: string; readonly color: string }>> = {
@@ -130,13 +130,16 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
       camera.updateMatrixWorld();
       const [across, up] = [camera.projectionMatrix.elements[0] ?? 1, camera.projectionMatrix.elements[5] ?? 1];
       const seen = new Vector3();
-      const boxes = words.map((sprite) => {
+      const boxOf = (sprite: Sprite): Box => {
         seen.copy(sprite.position);
         seen.x = camera.position.x + wrapDelta(seen.x - camera.position.x, mapWidth(grid));
         seen.applyMatrix4(camera.matrixWorldInverse);
         const depth = Math.max(0.1, -seen.z);
         return { x: (seen.x * across) / depth, y: (seen.y * up) / depth, width: (sprite.scale.x * across) / depth, height: (sprite.scale.y * up) / depth };
-      });
+      };
+      const boxes = words.map(boxOf);
+      // Rising words are only for a moment, so they may cross others, but they are never cut off.
+      for (const { sprite } of floats) { const box = boxOf(sprite); const [laid] = tidy([box]); sprite.center.set(0.5 - (laid?.shift ?? 0) / box.width, 0.5); }
       tidy(boxes).forEach(({ shown, shift }, i) => {
         const [sprite, box] = [words[i], boxes[i]];
         if (!sprite || !box) return;

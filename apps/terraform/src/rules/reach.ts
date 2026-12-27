@@ -67,6 +67,13 @@ export const reachOf = (game: Game, id: number): ReadonlySet<number> => {
 /** Rivals to outbid for this hex, once auctions have begun. Among gentle rivals there are none. */
 export const contenders = (game: Game, id: number, hex: number): number[] => (game.day < RULES.auctionsFrom || game.kind.gentle ? [] : rivalsReaching(game, id, hex));
 
+/** The House whose own building has all but closed around an open hex. Nobody else can build there: a gap in a garden belongs to the garden. */
+export const encloserOf = (game: Game, hex: number): number | undefined => {
+  if (game.hexes[hex]?.owner !== -1) return undefined;
+  const around = neighbours(game.grid, hex).flatMap((n) => { const at = game.hexes[n]; return at?.piece && at.owner >= 0 ? [at.owner] : []; });
+  return around.find((id) => around.filter((other) => other === id).length >= RULES.enclosedBy);
+};
+
 /** The other Houses that could also build on this unowned hex today. */
 export const rivalsReaching = (game: Game, id: number, hex: number): number[] =>
-  game.hexes[hex]?.owner === -1 ? game.houses.filter((other) => other.id !== id && reachOf(game, other.id).has(hex)).map((other) => other.id) : [];
+  game.hexes[hex]?.owner === -1 ? game.houses.filter((other) => other.id !== id && (encloserOf(game, hex) ?? other.id) === other.id && reachOf(game, other.id).has(hex)).map((other) => other.id) : [];
