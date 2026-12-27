@@ -23,6 +23,7 @@ func _initialize() -> void:
 	MarchParityTest.run(_check)
 	MarchApprovalTest.run(_check)
 	MarchLateResultTest.run(_check)
+	GoalsInAheadTest.run(_check)
 	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)
 	HudDoneTest.run(_check)
@@ -31,6 +32,7 @@ func _initialize() -> void:
 	preload("res://tests/worldbreaker_shot_test.gd").run(_check)
 	preload("res://tests/worldbreaker_gun_test.gd").run(_check)  # the gun kicks and the shell leaves its barrel (owner, 2026-12-26)
 	await SocialParityTest.run_live(self, _check)
+	await GoalsInAheadTest.run_live(self, _check)
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

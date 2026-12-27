@@ -162,6 +162,19 @@ static func welcome(s: HudScreenChronicle) -> Array:
 	return lines
 
 
+## "Since you last looked", unless the 24h timeline starts later than that: then
+## what it covers and how long the player was gone (chronicleHeadlineTitle).
+static func headline_title(timeline: Dictionary, since: float, back: Dictionary) -> String:
+	var from := float(timeline.get("from", 0))
+	var to := float(timeline.get("to", 0))
+	if since >= from:
+		return "Since you last looked"
+	var elapsed := float(back.get("elapsedMs", 0))
+	if float(back.get("at", 0)) > since and elapsed > to - from:
+		return "Last 24 hours only · you were away %s" % away_text(elapsed)
+	return "Last 24 hours only · last looked %s ago" % away_text(to - since) if since > 0.0 else "Last 24 hours only"
+
+
 ## .v2c-headline, or null when there is nothing to say.
 static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	var happened := events(s, timeline)
@@ -172,7 +185,7 @@ static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	var loss_only := first.begins_with("Lost") or first.begins_with("Wiped")
 	var column := HudKit.column(4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(s.text("Since you last looked", HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
+	column.add_child(s.text(headline_title(timeline, s.away_since, s.session.welcome_back), HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
 	for line: String in lines:
 		column.add_child(s.text(line, HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
 	var box := s.pad(column, [12, 10, 12, 10], HudKit.CHIP, HudKit.EDGE, HudKit.RED_HI if loss_only else HudKit.GOLD)

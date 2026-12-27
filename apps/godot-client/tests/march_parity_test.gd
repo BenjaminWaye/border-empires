@@ -492,6 +492,9 @@ static func _rows(check: Callable) -> void:
 	var actions := FixedOrigin.new()
 	actions.origin = _at(13, 10)
 	hub.game.actions = actions
+	hub.select.orders = hub
+	hub.select.confirm.select = hub.select
+	hub.select.confirm.session = session
 	var sheet := hub.launch.single_options(_at(14, 10), func() -> void: pass)
 	var notes := String((sheet["note"] as Callable).call(60, "normal")).split("\n")
 	check.call(String(sheet["mode"]) == "slider" and "Spends 60 MP win or lose" in notes and "Flag holds up to 150 MP from your pool" in notes, "Launch Attack has a slider and says what its flag holds")

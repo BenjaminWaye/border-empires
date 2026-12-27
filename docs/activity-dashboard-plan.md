@@ -43,8 +43,8 @@ merged into `develop`. No player-visible change (old Activity Feed and
   Phase 1 made the Activity dashboard their first client consumer. It fetches
   once on the true first INIT and on manual dashboard open; it does not add a
   synchronous simulation round trip to login. The automatic briefing still
-  uses a trailing-24-hour interval, so the longer-absence truncation wording
-  in §4.2 remains a follow-up.
+  uses a trailing-24-hour interval; the longer-absence wording in §4.2
+  shipped on 2026-12-27.
 - `last_activity_seen_at`/`last_activity_seen_season_id` SQLite migration +
   monotonic, season-scoped `setActivitySeen` (`sqlite-player-profile-store.ts`,
   `player-profile-store.ts`). **No separate `getActivitySeen` method** —
@@ -450,6 +450,11 @@ return briefing queries:
 If the player was gone longer than 24 hours, display both facts:
 
 `You were away 3 days. This activity history covers the latest 24 hours.`
+
+Shipped 2026-12-27 as the Chronicle's heading (`chronicleHeadlineTitle`,
+`headline_title` in Godot): `Last 24 hours only · you were away 3d 3h`, from the
+server's `WELCOME_BACK.elapsedMs`. A player who kept playing without opening the
+Chronicle was not away, so they get `Last 24 hours only · last looked 3d ago`.
 
 Never label a truncated report "since you were away." A first-time player
 with no acknowledgement gets the trailing window but only sees the automatic

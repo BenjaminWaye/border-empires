@@ -40,7 +40,10 @@ describe("Blocked and moved stops say why", () => {
 
   it("says a stop past the range was moved to the limit, and keeps a stop past a rival's land", () => {
     const far = planningState([{ x: 50, y: 50 + SCOUT_DRONE_MAX_LEG_TILES + 8 }]);
-    expect(scoutPlanNote(scoutPlanPreview(far, far.scoutDronePicking.stops, 0), far.scoutDronePicking.stops, () => undefined)).toBe("Stop moved · range limit");
+    expect(scoutPlanNote(scoutPlanPreview(far, far.scoutDronePicking.stops, 0), far.scoutDronePicking.stops, () => undefined)).toBe("Stop moved · range limit from your nearest AFC");
+    // A later leg starts at the stop before it, so its limit is not an AFC's.
+    const second = planningState([{ x: 50, y: 60 }, { x: 50, y: 60 + SCOUT_DRONE_MAX_LEG_TILES + 8 }]);
+    expect(scoutPlanNote(scoutPlanPreview(second, second.scoutDronePicking.stops, 0), second.scoutDronePicking.stops, () => undefined)).toBe("Stop moved · range limit");
     const walled = planningState([{ x: 50, y: 60 }]);
     walled.tiles.set("50,55", { x: 50, y: 55, terrain: "LAND", ownerId: "rival" } as Tile);
     expect(scoutPlanNote(scoutPlanPreview(walled, walled.scoutDronePicking.stops, 0), walled.scoutDronePicking.stops, () => undefined)).toBeUndefined();

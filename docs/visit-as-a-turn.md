@@ -216,6 +216,9 @@ The hook becomes: **"see what my turn produced, and set up the next one"**.
    Since 2026-11-28 it also lists marching or advancing muster flags and the
    player's attacks under way, and the Yours tab's "Lost while you were away"
    group only holds losses from before the current play session began.
+   Since 2026-12-27 a **Your charges** block sits between the agenda and the
+   forecast: each kept House Charge with its progress (`Held · …` once met),
+   opening the Charges screen. Goal and progress only, never a how-to (owner).
 5. **Map playback since last visit.** The most expensive step (it needs a
    bounded border-change history). Must be built for both renderers.
 

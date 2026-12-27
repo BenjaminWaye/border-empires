@@ -330,10 +330,7 @@ func _risk_line(target: int, chance: float) -> String:
 		return ""
 	var from := origin_for(target)
 	if from >= 0:
-		var fort: Variant = session.tile(from).get("fort")
-		if fort is Dictionary and String(fort.get("status", "")) == "active" and float(fort.get("disabledUntil", 0)) <= session.now_ms():
-			return ""
-		return "If beaten back, you lose %s · a fort there prevents it" % orders.state.at(from)
+		return MarchStakes.attack_line(session.self_id, session.tile(from), orders.state.at(from), orders.select.confirm.building_name, session.now_ms())
 	return "If beaten back, you lose the launch tile · a fort there prevents it"
 
 

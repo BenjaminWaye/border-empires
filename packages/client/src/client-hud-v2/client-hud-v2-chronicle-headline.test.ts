@@ -87,6 +87,21 @@ describe("Chronicle headline", () => {
     expect(html).not.toContain("Since you left");
   });
 
+  // docs/activity-dashboard-plan.md §4.2: a truncated report must not read as the whole absence.
+  it("says it covers the last 24 hours, and how long the player was away, after a longer absence", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const card: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "t", occurredAt: now - hour, direction: "GAINED", counterpartyPlayerId: undefined, tileCount: 3, x: 1, y: 1 };
+    const t = timeline([card], { from: now - 24 * hour, to: now }, { tilesClaimed: 3 });
+    const back = { elapsedMs: 75 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const heading = (extra: Partial<ChronicleHeadlineInput>): string => /v2c-headline-h">([^<]*)</.exec(chronicleHeadlineHtml(input(t, extra)))![1]!;
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: back })).toBe("Last 24 hours only · you were away 3d 3h");
+    // Kept playing without opening the Chronicle: not away, but the report is still cut short.
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 24 hours only · last looked 3d 4h ago");
+    expect(heading({ awaySince: 0 })).toBe("Last 24 hours only");
+    expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 9 * hour } })).toBe("Since you last looked");
+  });
+
   // Truce endings moved to the "While you were away" block (client-hud-v2-chronicle-away-diplomacy.ts).
   it("leaves truce news to the away block, and says gains alone", () => {
     const t = timeline([
