@@ -1,3 +1,4 @@
+import { FOUNDING_AFC_COMMAND_PREFIX } from "../ai-house-founding/ai-house-founding.js";
 import type { OwnershipChangeSample } from "../runtime/runtime-ownership-change-sample.js";
 
 // capturedTownAftermath (runtime-capture-aftermath.ts) razes SETTLEMENT-tier
@@ -89,9 +90,11 @@ export type OwnershipChangeHandlerDeps = {
 /**
  * Runtime `onOwnershipChange` handler: a lost town logs (and posts to the
  * ownership-change Slack webhook, except SETTLEMENT-tier losses); a SETTLED
- * tile going neutral without a town is logged as an ownership audit line.
+ * tile going neutral without a town is logged as an ownership audit line. An
+ * AI House's founding landing swaps its seeded settlement for its AFC: no loss.
  */
 export const createOwnershipChangeHandler = (deps: OwnershipChangeHandlerDeps) => (sample: OwnershipChangeSample): void => {
+  if (sample.commandId.startsWith(FOUNDING_AFC_COMMAND_PREFIX)) return;
   const lostTown = sample.townLost;
   const lostSettled = sample.hadOwnershipState === "SETTLED" && !sample.nextOwnerId;
   if (!lostTown && !lostSettled) return;

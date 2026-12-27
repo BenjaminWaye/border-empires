@@ -97,6 +97,13 @@ describe("createOwnershipChangeHandler", () => {
     expect(deps.postWebhook).not.toHaveBeenCalled();
   });
 
+  it("stays quiet when an AI House's opening AFC replaces its seeded settlement", () => {
+    const { deps, handle } = makeHandler();
+    handle({ ...baseSample, nextOwnerId: "ai-1", commandId: "founding-afc:ai-1:1000", previousTownPopulationTier: "SETTLEMENT" });
+    expect(deps.log.warn).not.toHaveBeenCalled();
+    expect(deps.onSettlementTierAlertSkipped).not.toHaveBeenCalled();
+  });
+
   it("logs an ownership audit line when a settled non-town tile goes neutral", () => {
     const { deps, handle } = makeHandler();
     handle({ ...baseSample, townLost: false, hadTown: false, nextOwnerId: undefined });

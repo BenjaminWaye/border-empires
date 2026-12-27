@@ -5,6 +5,9 @@ import { clearWaystationsAroundAfcLanding, withoutLandingWaystation } from "../a
 import { isAiControlledActor } from "../runtime-player-factory.js";
 import type { RuntimeRespawnContext } from "../runtime-respawn-helpers.js";
 
+/** Command id prefix of a founding landing; the town lost alert skips these (ownership-change-alert.ts). */
+export const FOUNDING_AFC_COMMAND_PREFIX = "founding-afc:";
+
 /**
  * Worldgen seeds an AI House as one tile with a SETTLEMENT town and no AFC, while a player's House opens
  * the contest on an AFC. This lands the AI House's opening AFC on that tile, the way a player's lands, so
@@ -25,7 +28,7 @@ export const landFoundingAiAfc = (ctx: RuntimeRespawnContext, playerId: string):
   const [tileKey] = summary.territoryTileKeys;
   const tile = tileKey ? ctx.tiles.get(tileKey) : undefined;
   if (!tileKey || !tile || tile.terrain !== "LAND" || tile.town?.populationTier !== "SETTLEMENT") return false;
-  const commandId = `founding-afc:${playerId}:${ctx.now()}`;
+  const commandId = `${FOUNDING_AFC_COMMAND_PREFIX}${playerId}:${ctx.now()}`;
   const { town: _seededTown, ...site } = withoutLandingWaystation(tile);
   const flattened = prepareAfcLandingFootprint(ctx, tile.x, tile.y, commandId);
   const clearedBarbarians = clearBarbariansAroundAfcLanding(ctx, tile.x, tile.y, commandId);

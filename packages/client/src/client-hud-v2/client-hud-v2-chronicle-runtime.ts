@@ -19,6 +19,7 @@ import { aheadChargesHtml } from "./client-hud-v2-chronicle-charges.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { visitAgenda, type AgendaItem } from "../client-visit-agenda/client-visit-agenda.js";
+import { foundTowns, type FoundTowns } from "../client-town-list/client-found-towns.js";
 import { agendaInputForState } from "../client-visit-agenda/client-visit-agenda-state.js";
 import { plotPlacedBuildType } from "../client-tile-action-logic/client-town-tile-support-gate.js";
 import { tileMenuGatedActions } from "../client-tile-menu-view/client-tile-menu-view.js";
@@ -107,7 +108,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
     const nowMs = Date.now();
     const ahead = aheadForecast(deps, nowMs);
     const charges = aheadChargesHtml(houseChargesWithLiveNames(state.houseCharges, state.playerNames), nowMs);
-    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda, charges)}`);
+    writeHtml("v2c-drawer", `${chronicleHeadHtml(tabs)}${aheadTabHtml(ahead.forecast, ahead.agenda, charges, ahead.found)}`);
     return;
   }
   const body = tab === "world"
@@ -132,12 +133,12 @@ export const townOffersPlotBuild = (deps: HudV2Deps, town: Tile): boolean => {
 
 /** The forecast scans every tile for work in progress, so it is rebuilt at most this often while the tab is open. */
 const AHEAD_MAX_AGE_MS = 5_000;
-let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[] } | undefined;
+let aheadCache: { at: number; forecast: VisitForecast; agenda: AgendaItem[]; found: FoundTowns } | undefined;
 
-const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[] } => {
+const aheadForecast = (deps: HudV2Deps, nowMs: number): { forecast: VisitForecast; agenda: AgendaItem[]; found: FoundTowns } => {
   if (!aheadCache || nowMs - aheadCache.at >= AHEAD_MAX_AGE_MS || nowMs < aheadCache.at) {
     const towns = myTowns(deps, nowMs);
-    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))) };
+    aheadCache = { at: nowMs, forecast: visitForecast(forecastInputForState(deps.state, towns, nowMs)), agenda: visitAgenda(agendaInputForState(deps.state, towns, nowMs, (town) => townOffersPlotBuild(deps, town))), found: foundTowns(deps.state) };
   }
   return aheadCache;
 };
