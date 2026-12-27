@@ -163,6 +163,8 @@ func bind(world_data: WorldData, territory_state: Territory) -> void:
 	var home_tile: Variant = player.get("homeTile")
 	if home_tile is Dictionary:
 		home = world.index_of(int(home_tile["x"]), int(home_tile["y"]))
+	# What stood on explored land out of sight, as last seen (client-remembered-tiles.ts); live tiles go on top.
+	_apply(HudScreenBase.as_array(player.get("rememberedTiles")), true)
 	_apply(init.get("initialState", {}).get("tiles", []), true)
 	for batch: Array in _pending:
 		_apply(batch[0], batch[1])

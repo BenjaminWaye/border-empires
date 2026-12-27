@@ -15,6 +15,7 @@ static func run(check: Callable) -> void:
 	_town_return(check)
 	_empty_towns(check)
 	_empty_costs(check)
+	_found_towns(check)
 	_biota(check)
 	_upgrade_price(check)
 	_upgrade_confirm(check)
@@ -142,6 +143,28 @@ static func _empty_towns(check: Callable) -> void:
 static func _empty_costs(check: Callable) -> void:
 	check.call(HudScreenTownsEmpty.cost_text(25, 20, 0, 4, 40.0, 0.0) == "Expand To 25 MP, then Garrison 20–100 MP · need 5 more MP", "Garrison is a range up to the whole ring")
 	check.call(HudScreenTownsEmpty.cost_text(25, 20, 0, 0, 500.0, 0.0) == "Expand To 25 MP, then Garrison 20 MP", "no range and no shortage")
+
+
+## Ahead lists unclaimed towns we found, also after a restart, when only the server remembers them.
+static func _found_towns(check: Callable) -> void:
+	var session := LiveSession.new()
+	session.self_id = ME
+	session.player = {"rememberedTiles": [
+		{"x": 5, "y": 8, "terrain": "LAND", "townType": "MARKET", "townName": "Farhold", "visibilityState": "FOG"},
+		{"x": 6, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Rival", "ownerId": "foe", "ownershipState": "SETTLED", "visibilityState": "FOG"},
+		{"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Stale", "visibilityState": "FOG"}]}
+	session.init = {"initialState": {"tiles": [_mine({"x": 5, "y": 5}), {"x": 7, "y": 5, "terrain": "LAND", "townType": "MARKET", "townName": "Near"}]}}
+	var world := _world()
+	var territory := Territory.new()
+	territory.setup_live(world, [], ME)
+	session.bind(world, territory)
+	var found := HudScreenChronicleFound.towns(session)
+	check.call(found == {"towns": [{"index": _at(7, 5), "name": "Near", "fogged": false}, {"index": _at(5, 8), "name": "Farhold", "fogged": true}], "more": 0}, "found towns: nearest first, held ones left out, what we see now wins")
+	# A town the world has but we never saw is not hinted at.
+	world.town_set[_at(9, 9)] = true
+	check.call(HudScreenChronicleFound.towns(session) == found, "an undiscovered town is never listed")
+	check.call(found["towns"].size() == 2 and HudScreenChronicleFound.line(found["towns"][1]) == "Farhold · last seen unclaimed" and HudScreenChronicleFound.line(found["towns"][0]) == "Near", "a town out of sight says so")
+	session.free()
 
 
 # ---- 3356: tier upgrades ----
