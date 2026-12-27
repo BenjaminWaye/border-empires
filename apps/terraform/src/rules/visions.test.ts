@@ -53,8 +53,8 @@ describe("legacies", () => {
     expect(check(game, 0, { type: "legacy", legacy: game.legacies[0] ?? "" }).ok).toBe(false);
     const archive = LEGACIES.find(({ id }) => id === "archive");
     if (!archive) throw new Error("no archive");
-    me.played.push(...Array.from({ length: 6 }, () => ({ id: "seed-barrage", points: 0 })));
-    rival.played.push(...Array.from({ length: 9 }, () => ({ id: "seed-barrage", points: 0 })));
+    me.played.push(...Array.from({ length: 9 }, () => ({ id: "seed-barrage", points: 0 })));
+    rival.played.push(...Array.from({ length: 12 }, () => ({ id: "seed-barrage", points: 0 })));
     me.legacy = "archive";
     expect(legacyPoints(game, me)).toBe(6);
     rival.legacy = "archive";

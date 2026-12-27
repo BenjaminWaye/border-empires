@@ -1,6 +1,7 @@
-import { CanvasTexture, Group, type Raycaster, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
+import { CanvasTexture, Group, type PerspectiveCamera, type Raycaster, Vector3, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace, type Scene } from "three";
 import type { Grid } from "../rules/hex.js";
-import { centreOf, clamp01 } from "./layout.js";
+import { centreOf, clamp01, mapWidth, wrapDelta } from "./layout.js";
+import { tidy } from "./tidyLabels.js";
 
 export type Icon = "plants" | "heat" | "coins" | "project" | "drop";
 export const ICON_PATHS: Readonly<Record<Icon, { readonly path: string; readonly color: string }>> = {
@@ -57,6 +58,8 @@ export type MarkersView = {
   /** The hex whose icon or label a tap landed on, nearest first. They float above their hex, so the ground behind is not what was meant. */
   readonly hexAt: (ray: Raycaster) => number | undefined;
   readonly update: (nowMs: number, zoom: number) => void;
+  /** Hides labels that would cover others from here, and slides those at the edge into view. */
+  readonly arrange: (camera: PerspectiveCamera) => void;
 };
 
 const FLOAT_MS = 1900;
@@ -104,7 +107,14 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
         }
       }
     },
-    hexAt: (ray) => ray.intersectObjects(fixed.children, false)[0]?.object.userData["hex"] as number | undefined,
+    hexAt: (ray) => {
+      // The planet is drawn again to the east and west, so a mark on a copy is found by looking from as far to the side.
+      fixed.updateMatrixWorld(true);
+      const from = ray.ray.origin.x;
+      const hits = [0, -mapWidth(grid), mapWidth(grid)].flatMap((shift) => { ray.ray.origin.x = from + shift; return ray.intersectObjects(fixed.children.filter(({ visible }) => visible), false); });
+      ray.ray.origin.x = from;
+      return hits.sort((a, b) => a.distance - b.distance)[0]?.object.userData["hex"] as number | undefined;
+    },
     float: (hex, text, color, nowMs, y) => {
       const at = centreOf(grid, hex);
       const { texture, ratio } = labelTexture(text, color);
@@ -114,6 +124,25 @@ export const createMarkers = (scene: Scene, grid: Grid): MarkersView => {
       sprite.userData["ratio"] = ratio;
       rising.add(sprite);
       floats.push({ sprite, born: nowMs, y });
+    },
+    arrange: (camera) => {
+      const words = fixed.children.filter((sprite): sprite is Sprite => sprite.userData["ratio"] !== undefined);
+      camera.updateMatrixWorld();
+      const [across, up] = [camera.projectionMatrix.elements[0] ?? 1, camera.projectionMatrix.elements[5] ?? 1];
+      const seen = new Vector3();
+      const boxes = words.map((sprite) => {
+        seen.copy(sprite.position);
+        seen.x = camera.position.x + wrapDelta(seen.x - camera.position.x, mapWidth(grid));
+        seen.applyMatrix4(camera.matrixWorldInverse);
+        const depth = Math.max(0.1, -seen.z);
+        return { x: (seen.x * across) / depth, y: (seen.y * up) / depth, width: (sprite.scale.x * across) / depth, height: (sprite.scale.y * up) / depth };
+      });
+      tidy(boxes).forEach(({ shown, shift }, i) => {
+        const [sprite, box] = [words[i], boxes[i]];
+        if (!sprite || !box) return;
+        sprite.visible = shown;
+        sprite.center.set(0.5 - shift / box.width, 0.5);
+      });
     },
     update: (nowMs, zoom) => {
       const grow = 0.6 + zoom * 0.028;

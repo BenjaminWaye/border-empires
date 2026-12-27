@@ -95,3 +95,16 @@ export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number
   const own = OWN[traitId]?.[kind];
   return own && (day + house) % 2 === 0 ? own : LINES[kind][day % LINES[kind].length] ?? "";
 };
+
+/** What a gentle neighbour says at the door. */
+const GIFTS: Readonly<Record<string, string>> = {
+  verdant: "Cuttings from my own garden. Talk to them. They pretend not to listen.",
+  tidal: "Take these. The sea always gives something back, so I thought I would too.",
+  forge: "I was told neighbours bring something. I don't bake.",
+  builders: "A little housewarming present. Your lander has such brave curtains.",
+  engineers: "I calculated the ideal gift. This is it, within four percent.",
+  drovers: "Fell off a wagon. Our wagon. Don't ask.",
+  coastal: "Trade you these for a wave next time you pass the harbour.",
+  rangers: "Saw you were new. Nobody should start a planet on an empty stomach."
+};
+export const giftWords = (traitId: string): string => GIFTS[traitId] ?? "Welcome, neighbour.";

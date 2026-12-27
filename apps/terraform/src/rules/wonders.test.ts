@@ -37,10 +37,21 @@ describe("wonders", () => {
     Object.assign(game.hexes[a ?? 0] ?? {}, { owner: 2, piece: { kind: "forest" } });
     Object.assign(game.hexes[b ?? 0] ?? {}, { owner: 2, piece: { kind: "city" } });
     for (const n of [c, d]) Object.assign(game.hexes[n ?? 0] ?? {}, { terrain: "ocean" });
-    for (const [project, points] of [["meeting-arch", 9], ["sea-crown", 4]] as const) {
+    for (const [project, points] of [["meeting-arch", 6], ["sea-crown", 4]] as const) {
       Object.assign(game.hexes[hex] ?? {}, { piece: { kind: "building", project, grown: true } });
       expect(wonderPoints(game, me)).toBe(points);
     }
+  });
+  it("pay the arch 10 at most, for touching all four", () => {
+    // Playtest: "The Meeting arch gave 18 points for 28 coins when most things cost 4 to 6 coins a point."
+    const { game, me, hex } = start();
+    const [a, b, c, d] = neighbours(game.grid, hex);
+    Object.assign(game.hexes[a ?? 0] ?? {}, { owner: 2, piece: { kind: "forest" } });
+    Object.assign(game.hexes[b ?? 0] ?? {}, { owner: 2, piece: { kind: "city" } });
+    Object.assign(game.hexes[c ?? 0] ?? {}, { owner: 2, piece: { kind: "building", project: "works" } });
+    Object.assign(game.hexes[d ?? 0] ?? {}, { terrain: "ocean" });
+    Object.assign(game.hexes[hex] ?? {}, { piece: { kind: "building", project: "meeting-arch", grown: true } });
+    expect(wonderPoints(game, me)).toBe(10);
   });
   it("can be raised once, only late, and can't be taken over", () => {
     const early = newGame(3, "verdant", { short: true });

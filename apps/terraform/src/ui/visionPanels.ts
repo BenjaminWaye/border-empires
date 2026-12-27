@@ -126,7 +126,7 @@ export const legacyChip = (game: Game, open: () => void): HTMLElement | undefine
   const me = game.houses[0];
   if (!me || game.day < 4 || game.kind.gentle) return undefined;
   const [best] = legaciesOf(game).filter(({ id }) => !me.pledged || id === me.legacy).map((legacy) => ({ legacy, mine: legacyFull(game, me, legacy), rival: Math.max(...game.houses.slice(1).map((house) => legacyFull(game, house, legacy))) })).sort((a, b) => legacyHope(game, me, b.legacy) - legacyHope(game, me, a.legacy));
-  return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `${me.pledged ? "Pledged" : "Legacy"}: ${best.legacy.name.replace("The ", "")} ${best.mine}, rival ${best.rival}`);
+  return best && h("button", { class: `charge race${best.mine >= best.rival && best.mine > 0 ? " good" : ""}`, onclick: open }, `${me.pledged ? "Pledged" : "Legacy"}: ${best.legacy.name.replace("The ", "")}, ${count(best.mine, "point")} so far. Best rival ${best.rival}`);
 };
 
 /** Where the player stands for each legacy, so building towards one can start on day 1. */

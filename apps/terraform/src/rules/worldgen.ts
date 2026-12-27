@@ -117,7 +117,8 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
   const basinOf = new Map(carved.flatMap((hexes, basin) => hexes.map((hex) => [hex, basin] as const)));
   const hexes: Hex[] = heights.map((height, i) => {
     const row = yOf(grid, i);
-    const ice = row === 0 || row === grid.height - 1;
+    // A quick contest starts warm enough for half the polar ice to be gone already.
+    const ice = (row === 0 || row === grid.height - 1) && !(setup.quick && (i + row) % 2 === 0 && RULES.quick.thawed >= RULES.meltAt[0]);
     return { terrain: ice ? "ice" : "land", basin: basinOf.get(i) ?? -1, height, owner: -1, piece: undefined, bonus: rollBonus(holder), paid: 0 };
   });
   const names = shuffle(holder, BASIN_NAMES);

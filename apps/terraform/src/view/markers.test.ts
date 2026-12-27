@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3 } from "three";
 import { expect, it, vi } from "vitest";
-import { centreOf } from "./layout.js";
+import { centreOf, mapWidth } from "./layout.js";
 import { createMarkers } from "./markers.js";
 
 // Only the drawing on the icon needs a real canvas; where it floats does not.
@@ -25,4 +25,8 @@ it("gives a tap on a floating icon to its own hex, not to the ground behind it",
   const aim = (point: Vector3): Raycaster => { const seen = point.project(camera); ray.setFromCamera(new Vector2(seen.x, seen.y), camera); return ray; };
   expect(markers.hexAt(aim(new Vector3(at.x, 1.2, at.z)))).toBe(hex);
   expect(markers.hexAt(aim(new Vector3(at.x + 3, 0, at.z)))).toBeUndefined();
+  // Playtest, again: over the edge of the map, where the planet is drawn a second time, the icon still didn't take the tap.
+  camera.position.x += mapWidth(grid);
+  camera.updateMatrixWorld(true);
+  expect(markers.hexAt(aim(new Vector3(at.x + mapWidth(grid), 1.2, at.z)))).toBe(hex);
 });

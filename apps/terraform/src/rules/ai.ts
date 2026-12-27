@@ -263,7 +263,8 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   chooseBreakthrough(game, house);
   // What it plotted this morning comes before anything else it might spend on.
   const plot = plotAction(game, house);
-  if (plot && check(game, id, plot).ok) events.push(...act(game, id, plot));
+  const struckMe = plot?.type === "raid" && game.hexes[plot.hex]?.owner === 0;
+  if (plot && check(game, id, plot).ok) events.push(...act(game, id, plot).map((event) => ((plot.type === "sabotage" ? plot.target === 0 : struckMe) || (event.type !== "struck" && event.type !== "raided") ? event : { ...event, hired: true })));
   const first = promised(game, house);
   if (first && check(game, id, first).ok) events.push(...act(game, id, first));
   // On the last day a leader with something to lose often posts a watch, and only ruthless rivals make a last stand against the player.

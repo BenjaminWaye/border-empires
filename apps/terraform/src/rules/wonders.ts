@@ -6,7 +6,10 @@ import type { Game, Hex, House } from "./types.js";
 /** What each wonder scores for what touches it. Its site is the whole decision, and what is built around it later still counts. */
 const WORTH: Readonly<Record<string, (house: House, around: readonly Hex[]) => number>> = {
   "world-tree": (house, around) => 2 * around.filter(({ owner, piece }) => owner === house.id && piece?.kind === "forest").length,
-  "meeting-arch": (_, around) => 3 * [around.some(({ piece }) => piece?.kind === "forest"), around.some(({ piece }) => piece?.kind === "city"), around.some(({ piece }) => piece?.kind === "building"), around.some(({ terrain }) => terrain === "ocean")].filter(Boolean).length,
+  "meeting-arch": (_, around) => {
+    const met = [around.some(({ piece }) => piece?.kind === "forest"), around.some(({ piece }) => piece?.kind === "city"), around.some(({ piece }) => piece?.kind === "building"), around.some(({ terrain }) => terrain === "ocean")].filter(Boolean).length;
+    return 2 * met + (met === 4 ? 2 : 0);
+  },
   "sea-crown": (_, around) => 2 * around.filter(({ terrain }) => terrain === "ocean").length
 };
 

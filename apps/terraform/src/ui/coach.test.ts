@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { RULES } from "../rules/content.js";
-import { act, landRivals, reachOf } from "../rules/engine.js";
+import { act, endDay, landRivals, reachOf } from "../rules/engine.js";
 import { chargesFor } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { newGame } from "../rules/worldgen.js";
 import { readyToGrow } from "./advice.js";
 import { coachFor, lessonOf } from "./coach.js";
+import { secondLook } from "./headlines.js";
 
 const start = (): Game => { const game = newGame(3, undefined); landRivals(game); return game; };
 const fence = (game: Game): void => { for (const hex of reachOf(game, 0)) { const at = game.hexes[hex]; if (at && at.owner < 0) Object.assign(at, { owner: 2 }); } };
@@ -68,5 +69,41 @@ describe("growing many forests at once", () => {
     expect(grove).toHaveLength(3);
     for (const hex of grove) act(game, 0, { type: "grow", hex });
     expect(me.resources.coins).toBe(1);
+  });
+});
+
+describe("a gentle contest", () => {
+  it("has neighbours come round with something, each from a House of its own", () => {
+    // Playtest: "Gentle rivals, days 2-6: mostly numbers. I barely noticed them."
+    const visits = (gentle: boolean): string[] => {
+      const game = newGame(12, "verdant", { gentle, short: true });
+      landRivals(game);
+      const givers: string[] = [];
+      while (game.day < 7) {
+        const before = game.houses[0]?.resources.plants ?? 0;
+        for (const event of endDay(game)) if (event.type === "gift") {
+          givers.push(game.houses[event.house]?.name ?? "");
+          if (event.what === "plants") expect(game.houses[0]?.resources.plants).toBeGreaterThanOrEqual(before + event.amount);
+        }
+      }
+      return givers;
+    };
+    expect(new Set(visits(true)).size).toBe(3);
+    expect(visits(false)).toEqual([]);
+  });
+});
+
+describe("the last day", () => {
+  it("asks before coins are thrown away", () => {
+    // Playtest: "I pressed Finish with 70 coins and no World fair bid. I saw no 'are you sure?'"
+    const game = newGame(12, "verdant", { gentle: true });
+    landRivals(game);
+    game.lastDay = true;
+    const me = game.houses[0];
+    if (!me) throw new Error("no House");
+    me.resources.coins = 70;
+    expect(secondLook(game)).toContain("70 coins");
+    me.resources.coins = 4;
+    expect(secondLook(game)).toBeUndefined();
   });
 });

@@ -33,7 +33,7 @@ export const bookPages = (game: Game | undefined, art: (id: string) => string): 
     return h("div", { class: `page${mine ? " made" : had.has(kind.id) ? " known" : ""}` },
       h("div", { class: "art" }, secret ? h("em", {}, "?") : picture(art(`place-${kind.id}`)), h("b", {}, mine ? mine.great ? "★" : "✓" : `+${RULES.placePoints}`)),
       h("strong", {}, mine ? mine.name : secret ? "A secret" : kind.name), h("small", {}, secret ? `“${kind.hint}.”` : `${kind.text}.`), !mine && had.has(kind.id) && h("small", { class: "stamp" }, "Made before"),
-      mine && !mine.great && h("small", {}, `Close its ring for ${RULES.greatPlace} more.`));
+      mine && !mine.great && h("small", {}, `Close its ring for ${RULES.greatPlace} more, and no rival can take it.`));
   }));
 };
 

@@ -54,6 +54,7 @@ export const secondLook = (game: Game): string | undefined => {
   const me = game.houses[0];
   if (!me) return undefined;
   const [plot] = openPlots(game);
+  if (game.lastDay && !plot && !game.fair.bids[0] && me.resources.coins >= 12) return `You still hold ${me.resources.coins} coins, and they are worth nothing after tonight. The World fair in Projects pays ${RULES.fairPoints} points for the biggest bid. Press Finish again to go on`;
   if (game.lastDay) return plot && plotCost(game, plot).points > 0 && check(game, 0, { type: "guard" }).ok ? `${game.houses[plot.house]?.name} will strike for ${plotCost(game, plot).points} points, and you have no watch. Press Finish again to go on` : undefined;
   const over = me.resources.coins - RULES.carry;
   if (over >= 10) return `You would lose ${over} coins tonight. Press End day again to go on`;

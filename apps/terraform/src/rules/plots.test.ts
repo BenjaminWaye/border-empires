@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { hatchPlot, plotCost, plotsTonight } from "./plots.js";
+import { hatchPlot, markFor, plotCost, plotsTonight } from "./plots.js";
 import { RULES } from "./content.js";
 import { forecast } from "./threat.js";
 import { scoreOf } from "./score.js";
@@ -53,6 +53,21 @@ describe("plots against the player", () => {
     const angry = start().game;
     angry.plots = [{ house: 1, day: 5, grudge: true }];
     expect(check(angry, 0, { type: "truce", target: 1 }).ok).toBe(false);
+  });
+
+  it("can be turned on another rival, for a price", () => {
+    // Playtest: "More ways to hurt people than burn, blackout and sabotage. Pay one rival to hit another."
+    const { game, hex } = start();
+    const mark = markFor(game, 1);
+    if (!mark) throw new Error("nobody to send them after");
+    expect(mark.id).toBe(2);
+    expect(check(game, 0, { type: "truce", target: 1, onto: 0 }).ok).toBe(false);
+    expect(check(game, 0, { type: "truce", target: 1, onto: 1 }).ok).toBe(false);
+    act(game, 0, { type: "truce", target: 1, onto: mark.id });
+    expect(game.houses[0]?.resources.coins).toBe(80 - RULES.hireCoins);
+    const strikes = playRivals(game).filter((event) => (event.type === "raided" || event.type === "struck") && event.house === 1);
+    expect(strikes[0]).toMatchObject({ target: mark.id, hired: true });
+    expect(game.hexes[hex]?.piece?.grown).toBe(true);
   });
 
   it("never happen to a player whose rivals are gentle, or who is far from the lead of a fair contest", () => {

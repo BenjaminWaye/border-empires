@@ -18,7 +18,7 @@ export const strikeTarget = (game: Game, id: number): House | undefined => game.
 
 /** Whether a House that was just struck is still off limits. The leader never is: it only costs more, so whoever is winning can always be fought. A plot already announced goes ahead too. */
 const topRival = (game: Game, id: number): number => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0]?.id ?? -1;
-const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target && !(target === 0 && game.plots?.some((plot) => plot.house === id && plot.day === game.day));
+const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target && !game.plots?.some((plot) => plot.house === id && plot.day === game.day && (plot.onto ?? 0) === target);
 export const alertPrice = (game: Game, target: number): number => (houseAt(game, target).alertUntil > game.day ? RULES.alertCoins : 0);
 
 /** What a strike at this House costs on top: more if it was just hit, less if it is far ahead of whoever strikes. */
@@ -80,7 +80,7 @@ export const guardProblem = (game: Game, house: House): string | undefined => {
   return game.day < schemeDay(game) - 1 ? `Nobody strikes before day ${schemeDay(game)}` : undefined;
 };
 export const postWatch = (game: Game, house: House, what?: Guards): void => { Object.assign(house, { guarded: true, guards: what, watchedOn: game.day }); house.watches += 1; };
-/** A watch nobody tested goes home after a while, so it is a choice each time and not a wall for the rest of the contest. */
+/** The last thing at night, once takeovers and last stands are settled. A watch nobody tested goes home after a while, so it is a choice each time and not a wall for the rest of the contest. */
 export const restWatches = (game: Game): void => { for (const house of game.houses) if (house.watchedOn !== undefined && game.day - house.watchedOn >= RULES.watchNights - 1) house.guarded = false; };
 
 export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RULES.sabotage.rise * house.sabotages });

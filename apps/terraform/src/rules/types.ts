@@ -109,7 +109,7 @@ export type House = {
 };
 
 /** What a rival has decided at dawn to do to the player tonight, for all to see: strike at this hex, or else at their coins. */
-export type Plot = { readonly house: number; readonly day: number; readonly hex?: number; /** The player struck them first. */ readonly grudge?: boolean; /** Paid off by the player. */ readonly settled?: boolean };
+export type Plot = { readonly house: number; readonly day: number; readonly hex?: number; /** The player struck them first. */ readonly grudge?: boolean; /** Paid off by the player. */ readonly settled?: boolean; /** Paid to strike at this House instead. */ readonly onto?: number };
 /** Ground a rival is after today, which the player could take first or outbid them for. */
 export type Intent = { readonly house: number; readonly day: number; readonly hex: number; readonly placement: Placement; readonly action: Action; readonly bid: number };
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
@@ -126,7 +126,7 @@ export type Action =
   | { readonly type: "redraw" | "stand" | "send" }
   | { readonly type: "guard"; readonly what?: Guards }
   /** Coins to a House that has announced a strike, so that it stays home tonight. */
-  | { readonly type: "truce"; readonly target: number }
+  | { readonly type: "truce"; readonly target: number; /** The rival they are paid to strike at instead. */ readonly onto?: number }
   /** Free, and for good: a new way for this House's map to score. */
   | { readonly type: "adopt"; readonly breakthrough: string }
   | { readonly type: "legacy"; readonly legacy: string }
@@ -161,9 +161,10 @@ export type GameEvent =
   | { readonly type: "flooded"; readonly hex: number; readonly basin: number; readonly owner: number; readonly by: number; readonly lost: Piece | undefined; readonly refund: number }
   | { readonly type: "grown" | "walled" | "reefed"; readonly house: number; readonly hex: number }
   | { readonly type: "bought"; readonly house: number; readonly from: number; readonly hex: number; /** What stood there, and still does. */ readonly piece?: Piece }
-  | { readonly type: "struck"; readonly house: number; readonly target: number; readonly project: string; /** Taken tomorrow morning. */ readonly coins?: number; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
+  | { readonly type: "struck"; /** The player paid for this one. */ readonly hired?: boolean; readonly house: number; readonly target: number; readonly project: string; /** Taken tomorrow morning. */ readonly coins?: number; /** Taken at once, on the last day. */ readonly points?: number; /** Sent back by a House on watch. */ readonly turned?: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
-  | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city" | "building"; /** Points it cost its House. */ readonly points: number; /** Nothing is left of it: only a claim. */ readonly burnt?: boolean; /** The House on watch lost nothing. */ readonly turned: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
+  | { readonly type: "gift"; readonly house: number; readonly what: "coins" | "plants"; readonly amount: number }
+  | { readonly type: "raided"; /** The player paid for this one. */ readonly hired?: boolean; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city" | "building"; /** Points it cost its House. */ readonly points: number; /** Nothing is left of it: only a claim. */ readonly burnt?: boolean; /** The House on watch lost nothing. */ readonly turned: boolean; /** Points for the first strike of the day at the leader. */ readonly bounty?: number }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
   | { readonly type: "great"; readonly project: string; readonly house: number; readonly bid: number; /** What the player bid, if they lost. */ readonly mine: number; /** The player came second. */ readonly second?: boolean }
   | { readonly type: "pledged"; readonly house: number; readonly legacy: string }

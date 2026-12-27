@@ -12,7 +12,7 @@ export type Goal = { readonly id: string; readonly name: string; readonly text: 
 
 /** Five points for the first House to get there. On the same day, the furthest past the target wins, then the lower rating. */
 export const MILESTONES: readonly Goal[] = [
-  { id: "founder", name: "Founder", text: "Own 3 cities", target: 3, progress: (game, house) => pieces(game, house, "city").length },
+  { id: "founder", name: "Founder", text: "Own 5 cities", target: 5, progress: (game, house) => pieces(game, house, "city").length },
   { id: "forester", name: "Forester", text: "Own 6 forests", target: 6, progress: (game, house) => pieces(game, house, "forest").length },
   { id: "shaper", name: "World shaper", text: "Order 10 planet steps", target: 10, progress: (_, house) => house.rating - RULES.startRating },
   { id: "machinist", name: "Machinist", text: "Fit 3 lander upgrades", target: 3, progress: (_, house) => house.modules.length },
@@ -21,7 +21,7 @@ export const MILESTONES: readonly Goal[] = [
   { id: "warden", name: "Warden", text: "Let 2 forests grow wild", target: 2, progress: wildWoods },
   { id: "works", name: "Works", text: "Own 4 buildings, not counting cities", target: 4, progress: (game, house) => pieces(game, house, "building").length },
   { id: "reefkeeper", name: "Reefkeeper", text: "Grow 3 reefs", target: 3, progress: reefsOf },
-  { id: "pathfinder", name: "Pathfinder", text: "Own 14 hexes", target: 14, progress: (game, house) => owned(game, house).length }
+  { id: "pathfinder", name: "Pathfinder", text: "Own 18 hexes", target: 18, progress: (game, house) => owned(game, house).length }
 ];
 /** Being first alone pays in full; Houses that arrive on the same night each take a smaller share. */
 export const firstPrize = (houses: readonly number[]): number => (houses.length > 1 ? RULES.milestoneTie : RULES.milestonePoints);

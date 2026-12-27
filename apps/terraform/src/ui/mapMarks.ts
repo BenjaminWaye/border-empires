@@ -75,7 +75,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing, ...(isWonder(placing) ? { grown: true } : {}) } } as const; const extra = breakthroughGain(game, builder, hex, change) + placeGain(game, builder, hex, change) + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) list.push(...growths(game, shown));
   const plot = day ? plotsTonight(game).find(({ hex }) => hex !== undefined) : undefined;
-  if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
+  if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: "Their target", color: "#ff9a7a", lift: 1.7 });
   // One warning is enough to look closer; more of them would paper over the garden they are about.
   if (day && !placing) for (const { hex } of atRisk(game).filter((risk) => risk.hex !== plot?.hex).slice(0, 1)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;

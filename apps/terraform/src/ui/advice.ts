@@ -13,7 +13,7 @@ import { poursUntilFlood } from "../rules/ground.js";
 import { forecast, toBeat } from "../rules/threat.js";
 import { gainIf, growthPoints, pointsNow, scoreOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
-import { costChips, count, h, sheet, withArticle } from "./dom.js";
+import { costChips, count, h, lowerFirst, sheet, withArticle } from "./dom.js";
 
 const SHOWN = 3;
 type Idea = { readonly action: Action; readonly title: string; readonly why: string };
@@ -33,7 +33,7 @@ const because = (game: Game, hex: number, kind: "forest" | "city"): string => {
   const [place] = placesIf(game, me, hex, { owner: 0, piece: { kind } });
   const [great] = greatIf(game, me, hex, { owner: 0, piece: { kind } });
   if (great) return ` It closes the ring around your ${great.name.toLowerCase()} and makes it great.`;
-  return `${beside > 0 ? ` It touches ${count(beside, kind === "forest" ? "city" : "forest", kind === "forest" ? "cities" : "forests")} of yours.` : ""}${place ? ` It makes ${withArticle(place.name)}.` : ""}`;
+  return `${beside > 0 ? ` It touches ${count(beside, kind === "forest" ? "city" : "forest", kind === "forest" ? "cities" : "forests")} of yours.` : ""}${place ? ` It makes ${withArticle(place.name.toLowerCase())}, worth ${RULES.placePoints} points: ${lowerFirst(place.text)}.` : ""}`;
 };
 const GROWTH = { forest: "Let a forest grow wild", city: "Raise an arcology", building: "Add a second storey", afc: "" } as const;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {

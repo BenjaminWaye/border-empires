@@ -131,8 +131,8 @@ describe("choices that can't wait or ruin a contest", () => {
     Object.assign(game, { legacies: ["archive"], lastDay: true });
     const [me, rival] = [houseAt(game, 0), houseAt(game, 1)];
     const card = { id: "landing-day", points: 0 };
-    me.played = Array.from({ length: 9 }, () => card);
-    rival.played = Array.from({ length: 10 }, () => card);
+    me.played = Array.from({ length: 12 }, () => card);
+    rival.played = Array.from({ length: 13 }, () => card);
     me.legacy = rival.legacy = "archive";
     const [legacy] = legaciesOf(game);
     if (!legacy) throw new Error("no legacy");

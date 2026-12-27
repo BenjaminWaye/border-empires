@@ -228,6 +228,7 @@ export const createStage = (canvas: HTMLCanvasElement, grid: Grid, onTap: (hex: 
     }
     renderer.clear();
     const { camera } = rig;
+    markers.arrange(camera);
     const home = camera.position.x;
     const half = rig.zoom() * Math.max(0.75, camera.aspect * 0.75) + 4;
     renderer.shadowMap.autoUpdate = true;

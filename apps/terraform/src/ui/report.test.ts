@@ -1,11 +1,13 @@
 import { stepsOrdered } from "../rules/threat.js";
 import { describe, expect, it } from "vitest";
-import { TRAITS } from "../rules/content.js";
+import { RULES, TRAITS } from "../rules/content.js";
 import { endDay, landRivals } from "../rules/engine.js";
+import { neighbours } from "../rules/hex.js";
+import { reachChanged } from "../rules/reach.js";
 import { scoreOf } from "../rules/score.js";
 import { newGame } from "../rules/worldgen.js";
 import { tauntOf } from "./faces.js";
-import { gainOf, linesOf, briefly } from "./report.js";
+import { aheadOf, gainOf, linesOf, briefly } from "./report.js";
 
 describe("morning report", () => {
   it("names a rival's strike and what it cost", () => {
@@ -103,5 +105,19 @@ describe("a busy morning", () => {
     expect(briefly(lines, true).shown).toHaveLength(2);
     expect(briefly(lines, true).rest).toHaveLength(2);
     expect(briefly(lines, false).shown).toHaveLength(3);
+  });
+
+  it("warns of a takeover before the day starts, however much else there is to say", () => {
+    // Playtest: "Rivals took a finished forest of mine on two mornings running. I hadn't noticed a warning for either."
+    const game = newGame(7, undefined);
+    landRivals(game);
+    while (game.day < RULES.takeover.from) endDay(game);
+    const hex = 5 * game.grid.width + 10;
+    const put = (at: number, owner: number): void => { Object.assign(game.hexes[at] ?? {}, { terrain: "land", basin: -1, owner, piece: { kind: "forest" } }); };
+    put(hex, 0);
+    for (const near of neighbours(game.grid, hex)) put(near, 2);
+    for (const house of game.houses) house.resources.coins = 90;
+    reachChanged(game);
+    expect(aheadOf(game)).toContainEqual({ text: expect.stringContaining("could take over your forest tonight"), tone: "bad" });
   });
 });

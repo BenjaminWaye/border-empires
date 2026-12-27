@@ -32,6 +32,8 @@ export const RULES = {
   reach: 2,
   /** Nights an empty claim lasts before it is open ground again. */
   claimNights: 4,
+  /** What a gentle neighbour brings round, and on which evenings. */
+  gift: { days: [1, 3, 5], coins: 5, plants: 3 },
   /** Unbuilt hexes needed for each coin of ground rent a day. */
   hexesPerRent: 2,
   moduleSockets: 6,
@@ -153,6 +155,8 @@ export const RULES = {
   guard: { coins: 6, rise: 4 },
   /** What a plotting House asks to stay home for a night. It gets the coins, and one it was struck by first won't get this offer. */
   truceCoins: 14,
+  /** What it takes to send a plotter after someone else. */
+  hireCoins: 24,
   /** How far a forecast of a rival's last day may be out, either way. */
   foreseeWithin: 7,
   /** How far behind a pledged legacy a ruthless rival may be and still race for it. */
@@ -304,7 +308,7 @@ export const isGreat = (id: string): boolean => GREATS.some((great) => great.id 
 /** One each, in the later days, on a site of the House's choosing. What touches it is what it scores. */
 export const WONDERS: readonly Project[] = [
   { id: "world-tree", name: "World tree", kind: "building", look: "worldtree", coins: 32, text: "2 points for each forest of yours touching it." },
-  { id: "meeting-arch", name: "Meeting arch", kind: "building", look: "arch", coins: 32, text: "3 points for each of these touching it: a forest, a city, a building, the sea." },
+  { id: "meeting-arch", name: "Meeting arch", kind: "building", look: "arch", coins: 32, text: "2 points for each of these touching it: a forest, a city, a building, the sea. 2 more for all four." },
   { id: "sea-crown", name: "Sea crown", kind: "building", look: "seacrown", coins: 32, text: "2 points for each sea hex touching it." }
 ];
 export const isWonder = (id: string): boolean => WONDERS.some((wonder) => wonder.id === id);

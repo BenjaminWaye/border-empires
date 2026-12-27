@@ -39,16 +39,17 @@ export const hatchPlot = (game: Game): void => {
 export const plotsTonight = (game: Game): readonly Plot[] => (game.plots ?? []).filter((plot) => plot.day === game.day && !plot.settled);
 
 /** Paying a plotter off stops one strike wherever it was aimed, so a watch can stand against the other. Once a day, and not with a House out for revenge. */
-export const truceProblem = (game: Game, house: House, target: number): string | undefined => {
+export const truceProblem = (game: Game, house: House, target: number, onto?: number): string | undefined => {
   const plot = plotsTonight(game).find((entry) => entry.house === target);
   if (house.id !== 0 || !plot) return "They plan nothing against you";
   if ((game.plots ?? []).some(({ day, settled }) => day === game.day && settled)) return "One truce a day";
+  if (onto !== undefined && (onto === 0 || onto === target || !game.houses[onto])) return "Choose another rival";
   return plot.grudge ? "You struck them, so they won't take your coins" : undefined;
 };
-export const makeTruce = (game: Game, target: number): void => {
-  game.plots = (game.plots ?? []).map((plot) => (plot.house === target && plot.day === game.day ? { ...plot, settled: true } : plot));
+export const makeTruce = (game: Game, target: number, onto?: number): void => {
+  game.plots = (game.plots ?? []).map((plot) => (plot.house === target && plot.day === game.day ? { ...plot, settled: true, ...(onto === undefined ? {} : { onto }) } : plot));
   const rival = game.houses[target];
-  if (rival) rival.resources.coins += RULES.truceCoins;
+  if (rival) rival.resources.coins += onto === undefined ? RULES.truceCoins : RULES.hireCoins;
 };
 
 /** Whether a plot goes for something on the player's land, and not for coins. */
@@ -64,8 +65,15 @@ export const plotCost = (game: Game, plot: Plot): { readonly points: number; rea
 /** The plots tonight that no watch stands against. */
 export const openPlots = (game: Game): readonly Plot[] => plotsTonight(game).filter((plot) => { const [me] = game.houses; return me !== undefined && !onWatch(game, me, atLand(game, plot) ? "land" : "lander"); });
 
+/** The House this one was paid to strike at tonight. */
+const hiredFor = (game: Game, id: number): number | undefined => (game.plots ?? []).find((plot) => plot.house === id && plot.day === game.day)?.onto;
+/** Whom a paid plotter would be sent after: the best placed rival that isn't the plotter. */
+export const markFor = (game: Game, plotter: number): House | undefined => game.houses.filter(({ id }) => id > 0 && id !== plotter).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
+
 /** What the plotter does when its day comes. It has made up its mind, so a watch posted since doesn't put it off. */
 export const plotAction = (game: Game, house: House): Action | undefined => {
+  const onto = hiredFor(game, house.id);
+  if (onto !== undefined) { const [spot] = softSpots(game, onto); return spot ? { type: "raid", hex: spot.hex } : { type: "sabotage", target: onto }; }
   const plot = plotsTonight(game).find((entry) => entry.house === house.id);
   if (!plot) return undefined;
   return atLand(game, plot) && plot.hex !== undefined ? { type: "raid", hex: plot.hex } : { type: "sabotage", target: 0 };

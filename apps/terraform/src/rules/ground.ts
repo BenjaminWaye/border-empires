@@ -1,6 +1,7 @@
 // What may stand on a hex: ground, sea, growth and levees.
 import { projectOf, RULES } from "./content.js";
 import { distance, neighbours } from "./hex.js";
+import { inGreatPlace } from "./places.js";
 import { houseAt, onRivalHome, perk, reachOf, share } from "./reach.js";
 import type { Cost, Game, House, Piece, Placement } from "./types.js";
 
@@ -35,7 +36,8 @@ const takeoverProblem = (game: Game, house: House, hex: number): string | undefi
   if (at.piece.grown) return "What has been upgraded can't be taken over";
   if (game.kind.gentle && at.owner === 0) return "Gentle rivals leave this alone";
   if (game.day < RULES.takeover.from) return `Nothing can be taken over before day ${RULES.takeover.from}`;
-  return builtBeside(game, house, hex) < RULES.takeover.beside ? `To take this over you need ${RULES.takeover.beside} of your own forests, cities or buildings touching it` : undefined;
+  if (builtBeside(game, house, hex) < RULES.takeover.beside) return `To take this over you need ${RULES.takeover.beside} of your own forests, cities or buildings touching it. You have ${builtBeside(game, house, hex)}`;
+  return inGreatPlace(game, hex) ? "This is part of a great place, so it can't be taken over" : undefined;
 };
 /** An empty claim is cheap. One with something on it costs more, and half of that goes to the House that loses it. */
 export const buyoutCost = (game: Game, hex: number): { readonly coins: number } => ({ coins: game.hexes[hex]?.piece ? RULES.takeover.coins : RULES.buyout.coins });

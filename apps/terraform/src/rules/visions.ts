@@ -51,7 +51,7 @@ export type Legacy = { readonly id: string; readonly name: string; readonly text
 export const LEGACIES: readonly Legacy[] = [
   { id: "reserve", name: "The great reserve", text: "2 points for each wild forest", each: 2, every: 1, count: wildWoods },
   { id: "metropolis", name: "The metropolis", text: "3 points for every 2 cities", each: 3, every: 2, count: (game, house) => pieces(game, house, "city").length },
-  { id: "archive", name: "The archive", text: "1 point for each project you have played", each: 1, every: 1, count: (_, house) => house.played.length },
+  { id: "archive", name: "The archive", text: "1 point for each project you have played after the first 3", each: 1, every: 1, count: (_, house) => Math.max(0, house.played.length - 3) },
   { id: "blue-world", name: "The blue world", text: "1 point for each reef, and each of your hexes beside the ocean", each: 1, every: 1, count: (game, house) => coast(game, house) + reefsOf(game, house) },
   { id: "homeland", name: "The homeland", text: "1 point for every 2 hexes you own", each: 1, every: 2, count: (game, house) => owned(game, house).length },
   { id: "guild", name: "The guild", text: "2 points for each building, not counting cities", each: 2, every: 1, count: (game, house) => pieces(game, house, "building").length }

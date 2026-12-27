@@ -63,7 +63,7 @@ export const costOf = (house: House, action: Action): Cost => {
   switch (action.type) {
     case "shift": return { [action.pay]: RULES.sellSpare.amount };
     case "guard": return guardCost(house);
-    case "truce": return { coins: RULES.truceCoins };
+    case "truce": return { coins: action.onto === undefined ? RULES.truceCoins : RULES.hireCoins };
     case "redraw": return { coins: RULES.redrawCoins };
     case "fair": case "adopt": case "legacy": return {};
     case "sabotage": return sabotageCost(house);
@@ -97,7 +97,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "wall": return wallProblem(game, house, action.hex);
     case "shift": return undefined;
     case "guard": return guardProblem(game, house);
-    case "truce": return truceProblem(game, house, action.target);
+    case "truce": return truceProblem(game, house, action.target, action.onto);
     case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
     case "fair": return bidProblem(game, house, action.bid);
     case "adopt": return breakthroughProblem(game, house, action.breakthrough);
@@ -274,7 +274,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += RULES.sellSpare.coins;
   if (action.type === "guard") postWatch(game, house, action.what);
-  if (action.type === "truce") makeTruce(game, action.target);
+  if (action.type === "truce") makeTruce(game, action.target, action.onto);
   if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
@@ -452,8 +452,7 @@ export const habitable = (game: Game): boolean => (["temperature", "oxygen", "oc
 /** Ends the day for everyone: sealed bids, then the planet, then milestones and the next morning. */
 export const endDay = (game: Game): GameEvent[] => {
   const events: GameEvent[] = [];
-  // Only coins left unspent are cut to what can be kept: a refund for a lost bid always comes back whole.
-  restWatches(game);
+  // Only unspent coins are cut to what can be kept: refunds come back whole.
   if (!game.lastDay) for (const house of game.houses) house.resources.coins = Math.min(RULES.carry, house.resources.coins);
   settleSealed(game, events);
   lapseClaims(game, events);
@@ -464,6 +463,7 @@ export const endDay = (game: Game): GameEvent[] => {
   settleGreat(game, events);
   settleStand(game, events);
   settleFair(game, events);
+  restWatches(game);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };
   // The night the planet comes alive is followed by one last day, so nobody is caught out by the end.
   if (game.lastDay) {

@@ -27,10 +27,10 @@ Each meter takes only so many steps a night. Every four forests or reefs seed a 
 Once basins fill, reefs can grow on open sea in reach. Houses well behind the leader get relief coins each
 morning, so contests stay close.
 
-Rivals can be fair, gentle (they never flood what you build or play schemes on you, and there are no great works or pledges to learn) or ruthless (they
+Rivals can be fair, gentle (they never flood what you build or play schemes on you, three of them bring a small gift, and there are no great works or pledges to learn) or ruthless (they
 earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
 bounty. A strike takes coins, burns a forest, darkens an
-arcology or brings down a second storey, and with it any place it was part of. Rivals only ever strike at the player in a plot announced that morning, with its cost. A night watch stops it,
+arcology or brings down a second storey, and with it any place it was part of. Rivals only ever strike at the player in a plot announced that morning, with its cost. The player can pay the plotter to stay home, or pay more to send it after the best placed rival. A night watch stops it,
 but guards either the player's land or their lander, and against a leader ruthless rivals plot in pairs. Other mornings a rival is
 after ground near the player, who can outbid them for it. On the last day, a House well behind can gamble on a last stand against the leader. Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
