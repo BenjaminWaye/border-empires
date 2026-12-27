@@ -14,7 +14,7 @@ describe("fightRegimentBattle", () => {
   });
 
   it("breaks a small attack against regiments and stops after the last round at the latest", () => {
-    const outcome = fightRegimentBattle({ attackerStrength: 60, defenders: [{ id: "militia", strength: 36 }, { id: "r1", strength: 100 }, { id: "r2", strength: 100 }], frontage: 3, edge: 0.7 }, fixed(0.5));
+    const outcome = fightRegimentBattle({ attackerStrength: 60, defenders: [{ id: "militia", strength: REGIMENT_MILITIA_STRENGTH }, { id: "r1", strength: 100 }, { id: "r2", strength: 100 }], frontage: 3, edge: 0.7 }, fixed(0.5));
     expect(outcome.attackerWon).toBe(false);
     expect(outcome.broke).toBe("ATTACKER");
     expect(outcome.rounds.length).toBeLessThanOrEqual(10);
@@ -27,7 +27,7 @@ describe("fightRegimentBattle", () => {
 
   // Owner 2026-12-27: Extra and Double read "same as normal", which "doesn't sound good".
   it("makes each step of effort pay against a town with a regiment", () => {
-    const defenders = [{ id: "militia", strength: 36 }, { id: "a", strength: 100 }];
+    const defenders = [{ id: "militia", strength: REGIMENT_MILITIA_STRENGTH }, { id: "a", strength: 100 }];
     const [light, normal, extra, double] = [1, 2, 3, 4].map((ratio) => regimentBattleWinChance({ attackerStrength: ratio * 200, defenders, frontage: 2, edge: 0.67 }, 2_000)) as [number, number, number, number];
     expect(light).toBeLessThan(0.1);
     expect(normal).toBeGreaterThan(0.65);
@@ -37,7 +37,7 @@ describe("fightRegimentBattle", () => {
   });
 
   it("still can't be won by numbers alone against a full fort", () => {
-    const defenders = [{ id: "militia", strength: 36 }, ...["a", "b", "c"].map((id) => ({ id, strength: 100 }))];
+    const defenders = [{ id: "militia", strength: REGIMENT_MILITIA_STRENGTH }, ...["a", "b", "c"].map((id) => ({ id, strength: 100 }))];
     expect(regimentBattleWinChance({ attackerStrength: 1_600, defenders, frontage: 3, edge: 0.67 / 2.5 }, 2_000)).toBeLessThan(0.05);
   });
 
@@ -56,7 +56,7 @@ describe("fightRegimentBattle", () => {
     const outcome = fightRegimentBattle({ attackerStrength: 4_000, defenders, frontage: 3, edge: (0.67 * 2) / 6.5 }, fixed(0.5));
     expect(outcome.attackerWon).toBe(false);
     const lost = Object.entries(outcome.defenderLosses).reduce((sum, [id, loss]) => sum + (id === "militia" ? 0 : loss), 0);
-    expect(lost).toBeGreaterThan(250);
+    expect(lost).toBeGreaterThan(200);
   });
 
   it("a better edge wins more often", () => {

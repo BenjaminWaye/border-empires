@@ -114,8 +114,8 @@ describe("attacks near a town are battles between regiments", () => {
     const open = attack(context(tiles, defenderWith(undefined)), 1_000)?.regimentBattle;
     tiles.set("5,5", land(5, 5, { fort: { ownerId: DEFENDER, status: "active", variant: "THUNDER_BASTION" } } as Partial<DomainTileState>));
     const walled = attack(context(tiles, defenderWith(undefined)), 1_000)?.regimentBattle;
-    expect(open?.militia).toBe(36);
-    expect(walled?.militia).toBe(36);
+    expect(open?.militia).toBe(40);
+    expect(walled?.militia).toBe(40);
   });
 
   it("keeps today's single roll on bare land with no town or AFC in range, losing only the tile's cost", () => {

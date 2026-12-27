@@ -13,9 +13,9 @@
 // fort), the attacker one regiment's worth more than that, and its regiments behind add a quarter of theirs.
 //
 // Win rates at the sizes a flag sends (ratio x defenders x 100; 2026-12-27, 2,000 samples), 1:1 / 2:1 / 3:1 / 4:1:
-// militia alone, plain land 91 / 100 / 100 / 100% and a town 77 / 100 / 100 / 100%; a town with one regiment
-// 3 / 75 / 87 / 94%, with two 0 / 35 / 56 / 69%, with three 0 / 8 / 35 / 54%; a Palisade town with one
-// 0 / 32 / 56 / 67%. Any fort with no regiment in it falls; one with a regiment wants siege engines (plan, Tuning).
+// militia alone, plain land 83 / 100 / 100 / 100% and a town 66 / 100 / 100 / 100%; a town with one regiment
+// 1 / 73 / 85 / 93%, with two 0 / 33 / 55 / 68%, with three 0 / 7 / 33 / 53%; a Palisade town with one
+// 0 / 28 / 53 / 65%. Any fort with no regiment in it falls; one with a regiment wants siege engines (plan, Tuning).
 
 export const REGIMENT_GARRISON_RADIUS_TILES = 3;
 export const REGIMENT_BATTLE_ROUND_LOSS = 0.1;
@@ -33,7 +33,7 @@ export const REGIMENT_BATTLE_FRONT_UNIT = 100;
  * The free militia a town or AFC raises for each battle, the same behind any walls. Until 2026-12-27 it was 0.6x the
  * tile's attack floor, so a fort counted twice (its multiplier and up to 576 militia) and none could be taken.
  */
-export const REGIMENT_MILITIA_STRENGTH = 36;
+export const REGIMENT_MILITIA_STRENGTH = 40;
 /** How strongly the combat modifiers count in a battle (edge ** this). */
 export const REGIMENT_BATTLE_EDGE_POWER = 1.25;
 /**

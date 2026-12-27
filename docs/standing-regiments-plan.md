@@ -73,7 +73,7 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
 `regiments/regiment-battle.ts`, sim `regiments/regiment-battle-attack.ts`).
 An attack on garrisoned land within 3 tiles of one of the defender's towns or
 AFCs is a battle instead of one roll. The defenders are:
-- the home's free **militia**, 36 behind any walls, raised fresh for each
+- the home's free **militia**, 40 behind any walls, raised fresh for each
   battle (0.6× the tile's attack floor until 2026-12-27);
 - every regiment waiting at a home within 3 tiles, nearest first.
 
@@ -107,24 +107,24 @@ Bare garrisoned land with no town or AFC in range keeps today's roll.
 
   | Defence | 1:1 | 2:1 | 3:1 | 4:1 |
   | --- | --- | --- | --- | --- |
-  | Militia, plain land | 91% | 100% | 100% | 100% |
-  | Militia, town | 77% | 100% | 100% | 100% |
-  | Town, 1 regiment | 3% | 75% | 87% | 94% |
-  | Town, 2 regiments | 0% | 35% | 56% | 69% |
-  | Town, 3 regiments | 0% | 8% | 35% | 54% |
-  | Palisade town, 1 regiment | 0% | 32% | 56% | 67% |
+  | Militia, plain land | 83% | 100% | 100% | 100% |
+  | Militia, town | 66% | 100% | 100% | 100% |
+  | Town, 1 regiment | 1% | 73% | 85% | 93% |
+  | Town, 2 regiments | 0% | 33% | 55% | 68% |
+  | Town, 3 regiments | 0% | 7% | 33% | 53% |
+  | Palisade town, 1 regiment | 0% | 28% | 53% | 65% |
 
   **Forts** (owner 2026-12-27, on bastions no army could take: "0% doesn't
   sound good?"). A fort's strength used to count twice, in its multiplier and
-  in a militia of up to 576. Now the militia is 36 everywhere and an edge below
-  0.5 eases off. A flag still sends at least the fort's attack cost (Fort 3,
+  in a militia of up to 576. Now the militia is 40 everywhere (36
+  until the owner asked for a rounder number) and an edge below 0.5 eases off. A flag still sends at least the fort's attack cost (Fort 3,
   Titanium Bastion 5, Thunder Bastion 10 regiments). At a town, 1:1 to 4:1:
 
   | Fort on the town | Empty | 1 regiment | 1 regiment, siege ×1.6 | 1 regiment, siege ×2.0 |
   | --- | --- | --- | --- | --- |
-  | Fort | 99–100% | 0–45% | 0–74% | 13–87% |
-  | Titanium Bastion | 100% | 0–8% | 13–45% | 31–60% |
-  | Thunder Bastion | 100% | 0% | 19% | 38% |
+  | Fort | 95–100% | 0–42% | 0–72% | 10–85% |
+  | Titanium Bastion | 100% | 0–5% | 9–42% | 28–57% |
+  | Thunder Bastion | 100% | 0% | 15% | 34% |
 
   A full fort holds the first assault but wears down, since its regiments keep
   their losses. With ×2.0 siege at 4:1, before any refill: a Fort with 3 falls
@@ -195,6 +195,28 @@ with the player), `packages/client/src/client-hud-v2/client-hud-v2-town-regiment
 If a later version keeps regiments whole at the flag or lets them fight at
 home, a weakened regiment does not regenerate: it is refilled from the pool at
 its town for the missing manpower and a share of the training time.
+
+### Proposal: forts as bases, and Coin upkeep (2026-12-27, not built)
+
+Owner: "what if forts don't give much defence but instead is a way to provide
+defensive regiments to a region?", and "regiments should upkeep gold, you need
+to get weaponry from off-planet", but then "you would not be able to defend
+much territory".
+
+- **Forts:** every tier gives the same small wall (×1.25) and differs in the
+  regiments it holds (3, 4 or 9), which guard the land within 3 tiles.
+- **Upkeep:** a regiment costs 1 Coin a day (starting value; a Town earns about
+  10), except while it stands in a fort with room for it. Attacking armies
+  drain Coin, border defence doesn't, so upkeep doesn't shrink what a House can
+  hold.
+- **Out of Coin:** regiments stop attacking but still defend.
+- **Fiction:** Coin "pays offworld for fabricated machines", so weapons fit. It
+  replaces section 4's "not Coin", and "regiments cost manpower only".
+- **Odds** in the open beside a fort, 1:1 to 4:1, no siege: 3 regiments
+  0/12/38/56%, 4 0/0/17/41%, 9 0/0/0/1%; 9 against ×2.0 siege 2/44/71/86%.
+- **Risks:** a fort nobody filled is weak, which works against "survives being
+  away" (GDD); fort perimeters, fort techs and the AI's fort choices need
+  rework; the flag-off game must keep today's forts.
 
 ## 1. Problem
 
