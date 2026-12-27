@@ -3,6 +3,8 @@ import { RULES } from "./content.js";
 import { act } from "./engine.js";
 import { random } from "./rng.js";
 import type { Game, GameEvent, Hex, House } from "./types.js";
+import { isLate } from "./reach.js";
+import { wonderPoints } from "./wonders.js";
 import { breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, pledgeDay, type Legacy } from "./visions.js";
 
 /** What Houses lean towards when two choices look alike. */
@@ -19,11 +21,11 @@ export const chooseBreakthrough = (game: Game, house: House): void => {
 /** The points a House's breakthroughs would add if this hex changed. */
 export const breakthroughGain = (game: Game, house: House, hex: number, change: Partial<Hex>): number => {
   const at = game.hexes[hex];
-  if (!at || house.breakthroughs.length === 0) return 0;
+  if (!at || (house.breakthroughs.length === 0 && !isLate(game))) return 0;
   const was = { owner: at.owner, piece: at.piece, reef: at.reef };
-  const before = breakthroughPoints(game, house);
+  const before = breakthroughPoints(game, house) + wonderPoints(game, house);
   Object.assign(at, change);
-  const gain = breakthroughPoints(game, house) - before;
+  const gain = breakthroughPoints(game, house) + wonderPoints(game, house) - before;
   Object.assign(at, was);
   return gain;
 };

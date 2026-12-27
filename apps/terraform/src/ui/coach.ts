@@ -3,9 +3,11 @@ import { RULES } from "../rules/content.js";
 import { check, reachOf, roomAt } from "../rules/engine.js";
 import { scoreOf } from "../rules/score.js";
 import { pledgeDay } from "../rules/visions.js";
+import { atRisk } from "../rules/risk.js";
 import type { Game, Score } from "../rules/types.js";
 import { count } from "./dom.js";
 
+const OWNED: Readonly<Record<string, string>> = { forest: "forest", building: "building" };
 const freeLand = (game: Game): number => [...reachOf(game, 0)].filter((i) => { const hex = game.hexes[i]; return hex?.owner === -1 && hex.terrain === "land" && hex.basin < 0; }).length;
 
 /** One piece of advice a morning, and only when it fits what the player is facing. */
@@ -17,6 +19,8 @@ export const coachFor = (game: Game): string | undefined => {
   const cities = own("city");
   const free = freeLand(game);
   if (game.lastDay) return undefined;
+  const [risk] = atRisk({ ...game, phase: "day" });
+  if (risk) return `${risk.rival.name} has half surrounded your ${OWNED[game.hexes[risk.hex]?.piece?.kind ?? ""] ?? "ground"} and can take it over tonight. It is marked on the map: upgrade it, or have a watch guard your land.`;
   if (game.day === pledgeDay(game) && !me.pledged) return `Tip: from today you can pledge a legacy, worth up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points at the end. Tap Legacy at the top to see yours.`;
   if (game.day === 2) return "Tip: a forest touching a city scores twice. Leave room around your cities and plant there.";
   const growable = [...game.hexes.keys()].some((hex) => check({ ...game, phase: "day" }, 0, { type: "grow", hex }).ok);

@@ -207,6 +207,29 @@ const build = (id: ModelId): Bag => {
       add("accent", tube(0.2, 0.1, 0.16, 12), 0, 3.4, 0);
       for (let i = 0; i < 3; i += 1) block(Math.cos(i * 2.1) * 0.55, Math.sin(i * 2.1) * 0.55, 0.26, 0.22, 0.26, i);
       break;
+      // The three wonders stand above everything else on the planet.
+    case "worldtree":
+      add("dark", tube(0.16, 0.42, 2.1, 9), 0, 1.05, 0);
+      for (let i = 0; i < 6; i += 1) { const a = i * 1.047; add("dark", tube(0.05, 0.14, 0.7, 6).rotateZ(1.1), -Math.cos(a) * 0.38, 0.12, Math.sin(a) * 0.38, a); }
+      for (let i = 0; i < 11; i += 1) { const a = i * 2.4; const r = Math.sqrt(i / 11) * 0.95; add("leaf", new IcosahedronGeometry(0.44 - r * 0.12, 1).scale(1.1, 0.66, 1.1), Math.cos(a) * r, 2.35 - r * 0.42, Math.sin(a) * r); }
+      for (let i = 0; i < 14; i += 1) { const a = i * 2.4 + 0.6; const r = 0.4 + (i % 4) * 0.18; add("glow", new SphereGeometry(0.045, 7, 5), Math.cos(a) * r, 1.75 + (i % 3) * 0.1, Math.sin(a) * r); }
+      add("accent", new TorusGeometry(0.5, 0.03, 6, 28).rotateX(Math.PI / 2), 0, 0.5, 0);
+      break;
+    case "arch":
+      add("dark", tube(0.85, 0.95, 0.08, 6), 0, 0.03, 0);
+      add("shell", new TorusGeometry(0.72, 0.11, 10, 30, Math.PI).scale(1, 1.7, 1), 0, 0.08, 0);
+      add("accent", new TorusGeometry(0.6, 0.03, 8, 30, Math.PI).scale(1, 1.75, 1), 0, 0.08, 0);
+      add("shell", new TorusGeometry(0.72, 0.08, 10, 30, Math.PI).scale(1, 1.25, 1), 0, 0.08, 0, Math.PI / 2);
+      add("glow", new SphereGeometry(0.13, 14, 10), 0, 1.02, 0);
+      for (let i = 0; i < 6; i += 1) add("glow", new SphereGeometry(0.04, 7, 5), Math.cos(i * 1.047) * 0.82, 0.12, Math.sin(i * 1.047) * 0.82);
+      break;
+    case "seacrown":
+      add("dark", tube(0.72, 0.8, 0.1, 24), 0, 0.04, 0);
+      add("panel", tube(0.62, 0.62, 0.04, 24), 0, 0.11, 0);
+      for (let i = 0; i < 8; i += 1) { const a = i * 0.785; const high = i % 2 ? 1.1 : 1.65; add("shell", tube(0.02, 0.1, high, 6), Math.cos(a) * 0.62, high / 2 + 0.1, Math.sin(a) * 0.62); add("glow", new SphereGeometry(0.055, 8, 6), Math.cos(a) * 0.62, high + 0.14, Math.sin(a) * 0.62); }
+      add("accent", new TorusGeometry(0.62, 0.04, 8, 32).rotateX(Math.PI / 2), 0, 0.55, 0);
+      add("glass", domeShell(0.45), 0, 0.12, 0);
+      break;
   }
   return bag;
 };

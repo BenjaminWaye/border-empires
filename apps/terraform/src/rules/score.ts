@@ -1,4 +1,5 @@
-import { RULES, type Project } from "./content.js";
+import { RULES, type Project, isWonder } from "./content.js";
+import { wonderPoints } from "./wonders.js";
 import { roomAt } from "./ground.js";
 import { neighbours } from "./hex.js";
 import { placePoints } from "./places.js";
@@ -78,12 +79,20 @@ export const scoreOf = (game: Game, house: House): Score => {
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
   const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
   const breakthroughs = breakthroughPoints(game, house);
-  const projects = house.projectPoints + grown("building") * RULES.growBuilding.points;
-  const places = placePoints(game, house);
+  const projects = house.projectPoints + pieces(game, house, "building").filter((i) => game.hexes[i]?.piece?.grown && !isWonder(game.hexes[i]?.piece?.project ?? "")).length * RULES.growBuilding.points;
+  const places = placePoints(game, house) + wonderPoints(game, house);
   // Legacies are sealed until the contest is over.
   const legacy = game.phase === "over" ? legacyPoints(game, house) : 0;
   return { rating, forests, cities, projects, milestones, breakthroughs, places, legacy, total: rating + forests + cities + projects + milestones + breakthroughs + places + legacy };
 };
+
+/** Houses level on points are parted by who holds more land; only Houses level on both share a place. */
+export const placeIn = (game: Game, id: number): number => {
+  const tables = game.houses.map((house) => ({ total: scoreOf(game, house).total, land: landOf(game, house.id) }));
+  const mine = tables[id];
+  return mine ? 1 + tables.filter(({ total, land }) => total > mine.total || (total === mine.total && land > mine.land)).length : 1;
+};
+export const landOf = (game: Game, id: number): number => game.hexes.filter((hex) => hex.owner === id).length;
 
 /** Houses level on points share a place. */
 export const placeOf = (scores: readonly Score[], id: number): number => 1 + scores.filter((score) => score.total > (scores[id]?.total ?? 0)).length;
@@ -93,7 +102,7 @@ export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = gam
 
 /** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
-  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
+  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || (game.phase === "over" ? landOf(game, b.house.id) - landOf(game, a.house.id) : 0) || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
 
 /** What a House's score would rise by at once if it built this here: the piece, its neighbours. */
 export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => gainIf(game, id, hex, kind).total;

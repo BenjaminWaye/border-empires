@@ -87,7 +87,7 @@ ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 nav button{line-height:1.15}
 .key{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;background:#2b1611e6;border-radius:10px;padding:8px 14px;font-size:14px}
 .key span{display:flex;gap:5px;align-items:center}
-.wet{width:14px;height:14px;border:3px solid #52c8f5;border-radius:4px}
+.wet{width:14px;height:14px;border:3px solid #1d4fd8;border-radius:4px}
 .bid .five{width:52px;font-size:16px}
 .houses button{display:flex;gap:10px;align-items:center;text-align:left}
 .houses .more{justify-content:center;text-align:center}
@@ -179,3 +179,5 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .alarm{border-color:#ff9a7a;background:#5a2418}
 @media(max-width:560px){.tools:has(>:nth-child(5)){gap:4px}.tools:has(>:nth-child(5)) button{padding-inline:5px;font-size:13px}}
 .plan{border:1px solid var(--line,#6b4a3a);border-radius:12px;padding:10px}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.page{display:grid;gap:4px;align-content:start;padding:8px;border-radius:12px;border:1px solid #5a3a2e;opacity:.78}.page .art{position:relative;height:84px;overflow:hidden;border-radius:8px}.page .art img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.7)}.page.known .art img{filter:none}.page.made .art img{filter:none}.page.made{opacity:1;border-color:#8bd450}.page.known{opacity:1}.page .art b{position:absolute;right:4px;top:4px;background:#7fe0ff;color:#1b1010;border-radius:99px;padding:1px 7px;font-size:13px}.page.made .art b{background:#8bd450}.page small{line-height:1.3}.stamp{color:#ffd66b}
+.act.legacy.vision{display:grid;grid-template-columns:64px minmax(0,1fr)}.legacy .art{position:relative;width:64px;height:64px;overflow:hidden;border-radius:10px}.legacy .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

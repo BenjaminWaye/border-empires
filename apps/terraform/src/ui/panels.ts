@@ -7,15 +7,17 @@ import { stepsOrdered, stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
-import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
+import { basinRoom, check, costIn, costOf, incomeOf, reachOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, milestonesOf, MILESTONES, dawnPlace, pointsNow, standings } from "../rules/score.js";
+import { breakthroughGain } from "../rules/aiVisions.js";
+import { wondersFor } from "../rules/wonders.js";
 import { standTarget } from "../rules/stands.js";
 import { greatTonight, hasBounty, isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
-import type { Action, Game, Meter } from "../rules/types.js";
-import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold } from "./dom.js";
+import type { Action, Game, Guards, Meter } from "../rules/types.js";
+import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold, picture } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
 import { type Panel } from "./hud.js";
-import { gainOf, ordinal, plotText } from "./report.js";
+import { gainOf, ordinal, plotTexts } from "./report.js";
 
 export type PanelDeps = {
   /** The picture on a project's card. */
@@ -42,7 +44,6 @@ const needText = (project: Project): string => [
 const emblemOf = (project: Project): IconName => (project.strike ? "scheme" : project.guard ? "shield" : project.kind === "module" ? "gear" : project.kind === "building" ? "works" : project.pours ? "drop" : project.warm ? "heat" : project.kind === "life" || project.green || project.gain?.plants ? "plants" : project.gain?.coins ? "coins" : "star");
 
 const shortName = (name: string): string => name.replace("House ", "");
-const picture = (source: string): HTMLElement | undefined => (source ? Object.assign(h("img", {}), { src: source, alt: "" }) : undefined);
 
 /** Where a day's coins come from, so it is plain what makes them grow. */
 export const coinSources = (game: Game): readonly (readonly [string, number])[] => {
@@ -66,16 +67,23 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
     }), check(game, 0, { type: "send" }).ok && h("button", { class: "act", onclick: () => order({ type: "send" }) }, h("h3", {}, "Send seeds to the next world"), h("small", {}, "1 point. As often as you like."), costChips(costOf(house, { type: "send" })))));
 };
 
-/** A watch stops the next strike. It is always for sale, so being hit is never just bad luck. */
-const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
+const POSTS = { land: { title: "Guard your land", text: "Burning, blackouts and takeovers fail." }, lander: { title: "Guard your lander", text: "Sabotage hits whoever sent it, not your coins." } } as const;
+/** One watch, one post: it stands over the land or over the lander. It is always for sale, so being hit is never just bad luck. */
+const watchRow = (game: Game, order: (action: Action) => void): readonly (HTMLElement | undefined)[] => {
   const house = game.houses[0];
-  if (!house || game.kind.gentle) return undefined;
-  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes and takeovers against you fail. It lasts for tonight.");
-  const verdict = check(game, 0, { type: "guard" });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. For tonight only, and dearer each time." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  if (!house || game.kind.gentle) return [];
+  if (onWatch(game, house)) return [h("p", { class: "tip" }, house.guards ? `Your watch guards your ${house.guards} tonight.` : "Your watch guards everything you have tonight.")];
+  return (["land", "lander"] as const).map((what) => {
+    const verdict = check(game, 0, { type: "guard", what });
+    return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard", what }) }, h("h3", {}, POSTS[what].title), h("small", {}, verdict.ok ? POSTS[what].text : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  });
 };
 
-export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => sheet("Post a night watch?", plotText(game) ?? "At night, rivals can burn your wild forests, black out your arcologies or take your coins.", close, h("div", { class: "list" }, watchRow(game, order)));
+export const watchPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => {
+  const plots = plotTexts(game);
+  return sheet("Post a night watch?", `It stands in one place, for tonight only, and costs ${RULES.guard.rise} coins more each time.${plots.length || game.kind.gentle ? "" : " Nobody has announced a strike tonight, but ground can still be taken over."}`, close,
+    ...plots.map(({ text, cost }) => h("p", {}, h("strong", {}, text), ` ${cost}`)), h("div", { class: "list" }, ...watchRow(game, order)));
+};
 
 /** The last day's gamble, offered only to a player who has fallen well behind. */
 const standRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
@@ -84,6 +92,20 @@ const standRow = (game: Game, order: (action: Action) => void): HTMLElement | un
   if (game.stand === 0) return h("p", { class: "tip" }, `Your last stand against ${leader.name} is settled tonight.`);
   const verdict = check(game, 0, { type: "stand" });
   return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Make a last stand"), h("small", {}, `A gamble. Take ${RULES.stand.points} points from ${leader.name}, or lose ${RULES.stand.risk} if a night watch stops you. You can't know yet.`), costChips({ coins: RULES.stand.coins })), () => order({ type: "stand" }));
+};
+
+/** Three wonders, one choice. What each could score on the best free site is worked out, so the choice is about where. */
+export const wonderPanel = ({ game, close, pickHexFor, art }: PanelDeps): HTMLElement => {
+  const house = game.houses[0];
+  if (!house) return h("div", {});
+  const reach = reachOf(game, 0);
+  const sites = [...game.hexes.keys()].filter((hex) => roomAt(game, 0, hex) && (game.hexes[hex]?.owner === 0 || reach.has(hex)));
+  const best = (project: string): number => Math.max(0, ...sites.map((hex) => breakthroughGain(game, house, hex, { owner: 0, piece: { kind: "building", project } })));
+  return sheet("Raise a wonder", "One each, on a hex you choose. What touches it is what it scores, even if you build it later.", close, h("div", { class: "list" }, ...wondersFor(game, house).map((id) => {
+    const project = projectOf(id);
+    const cost = costOf(house, { type: "play", project: id });
+    return h("button", { class: "act vision", disabled: (cost.coins ?? 0) > house.resources.coins || sites.length === 0, onclick: () => pickHexFor(id) }, h("span", { class: "art" }, picture(art(id)) ?? icon("star")), h("span", {}, h("h3", {}, project.name), h("small", {}, project.text), h("strong", {}, ` Best free site now: ${count(best(id), "point")}.`), costChips(cost)));
+  })));
 };
 
 export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinFor, art }: PanelDeps): HTMLElement => {
@@ -127,12 +149,13 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     let bid = held || Math.max(1, great ? Math.min(most, guess[1]) : most);
     const shown = h("output", {}, count(bid, "coin"));
     const change = (by: number): void => { bid = Math.max(1, Math.min(most, bid + by)); shown.textContent = count(bid, "coin"); };
-    const odds = `${guess[0]} is about even, ${guess[1]} usually wins.${held ? ` You have bid ${held}.` : ""}`;
+    const odds = `${guess[0]} might win, ${guess[1]} often does.${held ? ` You have bid ${held}.` : ""}`;
     return h("div", { class: "card great" }, h("h3", {}, great ? `Tonight's great work: ${projectOf(great).name}` : `World fair: ${RULES.fairPoints} points, ${RULES.fairSecond} for second`), h("p", {}, great ? `${projectOf(great).text} Biggest sealed bid wins it tonight. Losers get their coins back.` : `Biggest sealed bid wins tonight.`), h("small", {}, odds),
       h("div", { class: "bid" }, h("span", {}, "Your bid"), h("button", { label: "Bid 5 less", onclick: () => change(-5) }, "−"), shown, h("button", { label: "Bid 5 more", onclick: () => change(5) }, "+")),
       h("button", { class: "main", disabled: most < 1, onclick: () => order({ type: "fair", bid }) }, held ? "Change your bid" : "Seal your bid"));
   };
   return sheet("Projects", "Play now, or save for a later day.", close,
+    wondersFor(game, house).length > 0 && h("button", { class: "act", onclick: () => open("wonder") }, h("h3", {}, "Raise your wonder"), h("small", {}, "One each. Where it stands decides its score.")),
     (game.lastDay || great !== undefined) && auction(),
     standRow(game, order),
     house.hand.length > 0 && h("h3", {}, "Saved"),
@@ -162,16 +185,7 @@ const floodNote = (game: Game, index: number): string => {
   return parts.length ? `Next pour floods ${parts.join(" and ")}` : `Next pour floods ${count(next.length, "empty hex", "empty hexes")}`;
 };
 
-/** What a map can turn into, with what is already there. */
-const placesFold = (game: Game): HTMLElement => {
-  const made = game.houses[0] ? placesOf(game, game.houses[0]) : [];
-  return h("details", {}, h("summary", {}, `Places to make, ${RULES.placePoints} points each (${made.length} of ${PLACES.length})`), h("div", { class: "list" }, ...PLACES.map((kind) => {
-    const mine = made.find((place) => place.kind === kind);
-    return h("div", { class: "row", style: "display:flex;justify-content:space-between;gap:1rem" }, h("div", {}, h("strong", {}, mine ? `${kind.name}: ${mine.name}` : kind.name), h("br", {}), h("small", {}, `${kind.text}.`)), h("strong", {}, mine ? "✓" : `+${RULES.placePoints}`));
-  })));
-};
-
-export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project: string | undefined): HTMLElement => {
+export const planetPanel = ({ game, order, close, open, pointAt }: PanelDeps, project: string | undefined): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
   const mine = { warm: game.pending.warm.length, green: game.pending.green.length, pours: game.pending.pours.length };
@@ -180,14 +194,20 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
     const verdict = check(game, 0, action);
     return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order(action) }, h("h3", {}, share(game, "temperature") >= 1 ? `Keep the air mild with ${pay}` : `Raise warmth with ${pay}`), h("small", {}, verdict.ok ? "1 point, and 1 coin a day." : verdict.reason), costChips(costOf(house, action)));
   };
+  const drowns = (hexes: readonly number[]): number => hexes.filter((hex) => game.hexes[hex]?.owner === 0 && game.hexes[hex]?.piece && !game.hexes[hex]?.walled).length;
+  /** Water that would drown something of the player's own asks first, and says so on the button. */
+  const pourButton = (lost: number, text: string, ok: boolean, action: Action): HTMLElement => {
+    const button = h("button", { class: ok && !lost ? "main act" : "act", disabled: !ok, onclick: () => order(action) }, h("h3", {}, lost ? `Pour, and flood ${count(lost, "hex", "hexes")} you built on` : text), costChips(costOf(house, action)));
+    return lost ? twice(button, () => order(action)) : button;
+  };
   const basins = game.basins.map((basin, i) => {
     const action: Action = project ? { type: "play", project, basin: i } : { type: "pour", basin: i };
     const verdict = check(game, 0, action);
     const next = nextFlood(game, i);
     return h("div", { class: "card" },
       h("div", { class: "row" }, h("div", {}, h("h3", {}, basin.name), h("small", {}, `${floodNote(game, i)}. ${basin.filled} of ${basin.hexes.length} hexes under water.`)), h("button", { onclick: () => (next.length > 0 ? pointAt(next, "Floods next") : pointAt(basin.hexes.slice(-1), basin.name)) }, "Show")),
-      basinRoom(game, i) > 0 && h("button", { class: verdict.ok ? "main act" : "act", disabled: !verdict.ok, onclick: () => order(action) }, h("span", {}, verdict.ok ? "Pour here" : verdict.reason), costChips(costOf(house, action))),
-      basinRoom(game, i) <= 0 && h("small", {}, "No more water tonight."));
+      basinRoom(game, i) > 0 && pourButton(verdict.ok ? drowns(next) : 0, verdict.ok ? "Pour here" : verdict.reason, verdict.ok, action),
+      basinRoom(game, i) <= 0 && h("small", {}, "This basin is taking all it can tonight."));
   });
   if (project) return sheet("Choose a basin", `${projectOf(project).name}: ${projectOf(project).text}`, close, h("div", { class: "list" }, ...basins));
   return sheet("The planet", "Every step you order is 1 point, and 1 more coin every day. It all happens tonight.", close,
@@ -195,16 +215,16 @@ export const planetPanel = ({ game, order, close, pointAt }: PanelDeps, project:
     meterRow(game, "temperature", "Warmth", "var(--fire)", mine.warm), meterRow(game, "oxygen", "Oxygen", "var(--leaf)", mine.green), meterRow(game, "oceans", "Oceans", "var(--ice)", mine.pours),
     h("small", {}, `The planet takes at most ${stepsPerNight(game).temperature} steps of warmth, ${stepsPerNight(game).oxygen} of oxygen and ${stepsPerNight(game).oceans} of water a night. ${share(game, "temperature") < 1 || share(game, "oxygen") < 1 ? "Warmth and oxygen past that still score, until the planet is warm enough. Water waits for another night." : "The planet is warm enough, so coins buy no more warmth. Your heat still scores."}`),
     h("div", { class: "list" }, warm("heat"), warm("coins")),
-    placesFold(game),
-    h("h3", {}, "Pour water into a basin"), h("small", {}, share(game, "oceans") >= 1 ? "The oceans are full." : `Room for ${count(Math.max(0, stepsPerNight(game).oceans - mine.pours), "more pour")} tonight, shared by every House.`), h("div", { class: "list" }, ...basins));
+    h("button", { class: "act", onclick: () => open("places") }, h("h3", {}, `Places to make: ${placesOf(game, house).length} of ${PLACES.length}`), h("small", {}, `${RULES.placePoints} points each, for standing the right things together.`)),
+    h("h3", {}, "Pour water into a basin"), h("small", {}, share(game, "oceans") >= 1 ? "The oceans are full." : `Room for ${count(Math.max(0, stepsPerNight(game).oceans - mine.pours), "more pour")} tonight, shared by every House. Each basin takes up to ${RULES.poursPerNight} a night.`), h("div", { class: "list" }, ...basins));
 };
 
-const watching = (game: Game, target: number): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house); };
+const watching = (game: Game, target: number, what: Guards): boolean => { const house = game.houses[target]; return house !== undefined && onWatch(game, house, what); };
 const dearer = (game: Game, target: number): string => (game.houses[0] && hasBounty(game, game.houses[0], target) ? ` You score ${RULES.bounty}: the first strike of the day at the leader pays a bounty.` : "") + ((game.houses[target]?.alertUntil ?? 0) > game.day ? ` ${RULES.alertCoins} coins dearer, as they were just struck.` : "") + (game.houses[0] && isChasing(game, game.houses[0], target) ? ` ${RULES.chase.coins} coins off, as they are far ahead of you.` : "");
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
-  return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target }))), () => order({ type: "sabotage", target }));
+  return twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target, "lander") ? "A watch guards their lander, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target }))), () => order({ type: "sabotage", target }));
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -214,7 +234,7 @@ const raidRows = (game: Game, target: number, order: (action: Action) => void): 
   if (hex < 0 || !me) return [];
   const verdict = check(game, 0, { type: "raid", hex });
   const points = kind === "city" ? RULES.growCity.points : RULES.growForest.points;
-  return [twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? watching(game, target) ? "They are on watch, so this would fail." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex }))), () => order({ type: "raid", hex }))];
+  return [twice(h("button", { class: "act", disabled: !verdict.ok }, h("h3", {}, kind === "city" ? "Black out an arcology" : "Burn a wild forest"), h("small", {}, verdict.ok ? watching(game, target, "land") ? "A watch guards their land, so this would fail." : `They lose ${points} points at once.${dearer(game, target)}` : verdict.reason), costChips(costIn(game, me, { type: "raid", hex }))), () => order({ type: "raid", hex }))];
 });
 
 /** Everything about one House's score and income, open to all. */
@@ -232,9 +252,9 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals and bounties (+${goals})`] : [])].join(", ") || "none yet"}.`),
     house.breakthroughs.length > 0 && h("p", {}, `Breakthroughs: ${house.breakthroughs.map((name) => `${breakthroughOf(name)?.name} (+${breakthroughPoints(game, house, [name])})`).join(", ")}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
-    id > 0 && game.day >= 4 && h("p", {}, house.pledged ? `Has pledged ${lowerFirst(best?.legacy.name ?? "")}: ${best?.points} so far.` : best && best.points > 0 ? `Likely legacy at the end: ${lowerFirst(best.legacy.name)}, ${best.points} so far.` : "No legacy to speak of yet."),
+    id > 0 && game.day >= 4 && h("p", {}, house.pledged ? `Pledged ${lowerFirst(best?.legacy.name ?? "")}: ${best?.points} so far.` : best && best.points > 0 ? `Likely legacy at the end: ${lowerFirst(best.legacy.name)}, ${best.points} so far.` : "No legacy to speak of yet."),
     id > 0 && game.lastDay && h("p", {}, h("strong", {}, `Could still gain about ${stillToCome(game, house).low} to ${stillToCome(game, house).high} today`), ", with its coins and legacy."),
-    id > 0 && onWatch(game, house) && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
+    id > 0 && onWatch(game, house) && h("p", { class: "tip" }, house.guards === "land" ? "On watch over its land: burning and blackouts fail, but sabotage works." : house.guards === "lander" ? "On watch over its lander: sabotage backfires, but its land lies open." : "On watch over everything it has: strikes fail."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
     ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
 };
@@ -258,11 +278,11 @@ export const scoresPanel = ({ game, close, order, leave, open }: PanelDeps): HTM
   const usual = game.day < 3 ? 0 : Math.round(game.houses.slice(1).reduce((sum, { id }) => sum + gainOf(game, id).total, 0) / Math.max(1, game.houses.length - 1));
   const detail = h("div", {});
   return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. Rivals move tonight${usual > 0 && !game.lastDay ? `: they gained about ${usual} points each yesterday` : ""}.`, close,
-    game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today, from its coins and legacy."),
+    game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today. Level on points, whoever holds more land wins."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
-    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}${game.day >= 3 && !game.lastDay ? "The small numbers are what each gained yesterday. " : ""}Tap a House to see what it has, or to strike at it.`),
+    h("small", {}, `${stepsOrdered(game) > 0 ? `Your points include ${stepsOrdered(game)} for tonight's planet steps. ` : ""}${game.day >= 3 && !game.lastDay ? "The small numbers are what each gained yesterday. " : ""}Tap a House to see what it has, or to strike at it.`),
     game.day >= pledgeDay(game) && !game.lastDay && !me.pledged && h("button", { class: "act", onclick: () => open("legacy") }, h("h3", {}, "Pledge your legacy"), h("small", {}, `Pays at the end. Pledge before the last day for up to ${RULES.pledgeBonus} more, and no rival can cut it.`)),
-    watchRow(game, order),
+    ...watchRow(game, order),
     unfold(`Milestones: ${won} of yours, ${left} still open`, h("small", {}, `A race to get there first. ${RULES.milestonePoints} points for the first House, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} for anyone later.`), h("div", { class: "list" }, ...milestonesOf(game).map((milestone) => {
       const taken = game.milestones[milestone.id];
       const mine = Math.min(milestone.target, milestone.progress(game, me));

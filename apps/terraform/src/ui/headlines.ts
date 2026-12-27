@@ -42,7 +42,7 @@ export const strikeNews = (game: Game, done: readonly GameEvent[]): string | und
   const bounty = hit.bounty ? `. ${hit.bounty} points for you: they led` : "";
   if (hit.type === "raided") return hit.turned ? `${name} was on watch and lost nothing` : `${name} will not forget this${bounty}`;
   if (hit.turned) return `${name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead`;
-  return hit.points ? `${name} loses ${hit.points} points${bounty}` : `${name} feels it tomorrow${bounty}`;
+  return hit.points ? `${name} loses ${hit.points} points${bounty}` : `${name} loses ${hit.coins ?? 0} coins tomorrow${bounty}`;
 };
 
 /** Why ending the day now may be a slip, if it looks like one. */

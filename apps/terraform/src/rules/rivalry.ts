@@ -2,7 +2,7 @@ import { shiftIncome } from "./ground.js";
 import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
 import { incomeOf } from "./engine.js";
 import { houseAt, reachChanged } from "./reach.js";
-import type { Cost, Game, GameEvent, House } from "./types.js";
+import type { Cost, Game, GameEvent, Guards, House } from "./types.js";
 
 /** The first day anyone may strike. */
 export const schemeDay = (game: Game): number => RULES.schemesFrom[game.kind.ruthless ? "ruthless" : "fair"];
@@ -12,12 +12,12 @@ export const strikeLoss = (game: Game, target: House, project: Project): number 
 /** A House that was just struck gets a few days in peace. */
 export const ON_ALERT = `Struck in the last ${RULES.alertDays} days, so it is on its guard`;
 
-/** The House a strike would hit: this morning's leader, or the runner-up when that is you. */
-export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
+/** The House a strike would hit: this morning's leader, or the runner-up when that is you. Rivals never pick the player this way: what they do to the player is plotted in the open. */
+export const strikeTarget = (game: Game, id: number): House | undefined => game.houses.filter((house) => house.id !== id && (id === 0 || house.id !== 0) && house.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0];
 
-/** Whether a House that was just struck is still off limits. The leader never is: it only costs more, so whoever is winning can always be fought. */
+/** Whether a House that was just struck is still off limits. The leader never is: it only costs more, so whoever is winning can always be fought. A plot already announced goes ahead too. */
 const topRival = (game: Game, id: number): number => game.houses.filter((house) => house.id !== id).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0))[0]?.id ?? -1;
-const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target;
+const offLimits = (game: Game, id: number, target: number): boolean => houseAt(game, target).alertUntil > game.day && topRival(game, id) !== target && !(target === 0 && game.plots?.some((plot) => plot.house === id && plot.day === game.day));
 export const alertPrice = (game: Game, target: number): number => (houseAt(game, target).alertUntil > game.day ? RULES.alertCoins : 0);
 
 /** What a strike at this House costs on top: more if it was just hit, less if it is far ahead of whoever strikes. */
@@ -32,10 +32,10 @@ export const runawayHouse = (game: Game): House | undefined => {
 /** A House just hit is left alone for a while. Only ruthless rivals hit a runaway leader every night. */
 const alertFrom = (game: Game, house: House): number => game.day + (game.kind.ruthless && runawayHouse(game) === house ? 1 : RULES.alertDays);
 
-export const onWatch = (game: Game, house: House): boolean => house.guarded || house.caughtOn === game.day;
+export const onWatch = (game: Game, house: House, what?: Guards): boolean => (house.guarded || house.caughtOn === game.day) && (what === undefined || house.guards === undefined || house.guards === what);
 /** Whether a watch stops this strike. The first one it stops uses it up, but only once the night is over. */
-const caught = (game: Game, target: House): boolean => {
-  if (!onWatch(game, target)) return false;
+const caught = (game: Game, target: House, what: Guards): boolean => {
+  if (!onWatch(game, target, what)) return false;
   target.guarded = false;
   target.caughtOn = game.day;
   return true;
@@ -55,11 +55,11 @@ const claimBounty = (game: Game, house: House, target: House): { readonly bounty
 
 /** A scheme lands tomorrow morning, on its target or, if that House is on watch, on whoever sent it. */
 export const scheme = (game: Game, house: House, project: Project, chosen: number | undefined, events: GameEvent[]): void => {
-  if (project.guard) Object.assign(house, { guarded: true, watchedOn: game.day });
+  if (project.guard) Object.assign(house, { guarded: true, guards: undefined, watchedOn: game.day });
   const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
   if (!project.strike || !target) return;
   if (house.id === 0) target.wronged = game.day;
-  const turned = caught(game, target);
+  const turned = caught(game, target, "lander");
   const hit = turned ? house : target;
   const points = game.lastDay ? RULES.sabotage.points : 0;
   if (points) hit.projectPoints -= points;
@@ -78,7 +78,7 @@ export const guardProblem = (game: Game, house: House): string | undefined => {
   if (game.kind.gentle) return "Gentle rivals never strike";
   return game.day < schemeDay(game) - 1 ? `Nobody strikes before day ${schemeDay(game)}` : undefined;
 };
-export const postWatch = (game: Game, house: House): void => { Object.assign(house, { guarded: true, watchedOn: game.day }); house.watches += 1; };
+export const postWatch = (game: Game, house: House, what?: Guards): void => { Object.assign(house, { guarded: true, guards: what, watchedOn: game.day }); house.watches += 1; };
 /** A watch nobody tested goes home after a while, so it is a choice each time and not a wall for the rest of the contest. */
 export const restWatches = (game: Game): void => { for (const house of game.houses) if (house.watchedOn !== undefined && game.day - house.watchedOn >= RULES.watchNights - 1) house.guarded = false; };
 
@@ -98,7 +98,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
   if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
   const target = houseAt(game, at.owner);
   if (house.id === 0) target.wronged = game.day;
-  const turned = caught(game, target);
+  const turned = caught(game, target, "land");
   if (!turned) at.piece = { ...at.piece, grown: false };
   target.alertUntil = alertFrom(game, target);
   house.sabotages += 1;

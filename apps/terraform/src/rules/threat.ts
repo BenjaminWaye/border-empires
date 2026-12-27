@@ -18,28 +18,23 @@ export const stillToCome = (game: Game, house: House): { readonly low: number; r
 /** How close a House is to winning, counting what it has yet to spend. */
 export const threatOf = (game: Game, house: House): number => scoreOf(game, house).total + comingTo(game, house);
 
-/** Whether the player is near enough to winning that the rival next door makes it personal. */
-export const isPlayerClose = (game: Game): boolean => {
-  const me = game.houses[0];
-  return me !== undefined && Math.max(...game.houses.map((house) => threatOf(game, house))) - threatOf(game, me) <= RULES.nemesisWithin;
-};
-
 /** Your planet steps ordered today. They score tonight whatever rivals do, so they are counted already. */
 export const stepsOrdered = (game: Game): number =>
   [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house), ...(game.meters.oxygen < game.goals.oxygen ? game.pending.green : [])].filter((id) => id === 0).length;
 
 /** Where the last day is heading: the player's likely total beside the rival likeliest to win. A legacy counts only as far as it is likely to pay, and coins not yet spent count for what they usually buy, as they do for the rival. */
-export const forecast = (game: Game): { readonly mine: number; readonly rival: House; readonly theirs: number } | undefined => {
+export const forecast = (game: Game): { readonly mine: number; readonly rival: House; readonly theirs: readonly [number, number] } | undefined => {
   const me = game.houses[0];
   const [rival] = game.houses.slice(1).sort((a, b) => threatOf(game, b) - threatOf(game, a));
   if (!me || !rival || !game.lastDay) return undefined;
   const score = scoreOf(game, me);
   const legacy = legaciesOf(game).find(({ id }) => id === me.legacy);
   const later = legacy ? (me.pledged ? legacyFull(game, me, legacy) + RULES.pledgeBonus / 2 : legacyHope(game, me, legacy)) : Math.max(0, ...legaciesOf(game).map((one) => legacyHope(game, me, one)));
+  const soon = stillToCome(game, rival);
   // Coins in a sealed envelope are not gone: they buy something tonight or come back.
   const sealed = game.pending.sealed.filter((order) => order.house === 0);
   const coins = me.resources.coins + (game.fair.bids[0] ?? 0) + sealed.reduce((sum, order) => sum + order.bid + (order.cost.coins ?? 0), 0);
-  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), rival, theirs: Math.round(threatOf(game, rival)) };
+  return { mine: Math.round(score.total + stepsOrdered(game) + later + COIN * coins), rival, theirs: [scoreOf(game, rival).total + soon.low, scoreOf(game, rival).total + soon.high] };
 };
 
 /** Points a House would end on if nothing more were built: what it has and its best legacy. */

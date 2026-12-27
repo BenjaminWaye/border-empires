@@ -77,6 +77,12 @@ export const goodSites = (game: Game): ReadonlySet<number> => {
   return new Set([...scores].filter(([hex, score]) => score > middle && within(game.grid, hex, 2).every((near) => near === hex || (scores.get(near) ?? -1) < score || ((scores.get(near) ?? -1) === score && near > hex))).map(([hex]) => hex));
 };
 
+/** The best of the good sites, away from the edges of the map where half the view would be empty. */
+export const bestSite = (game: Game): number | undefined => {
+  const inside = (hex: number): number => { const row = Math.floor(hex / game.grid.width); return Math.min(row, game.grid.height - 1 - row) >= 3 ? 1 : 0; };
+  return [...goodSites(game)].sort((a, b) => inside(b) - inside(a) || siteScore(game, b) - siteScore(game, a))[0];
+};
+
 export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; readonly short?: boolean; readonly ruthless?: boolean };
 
 /** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */

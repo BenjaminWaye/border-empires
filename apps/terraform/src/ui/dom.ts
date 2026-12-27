@@ -84,3 +84,5 @@ export const lowerFirst = (text: string): string => text.charAt(0).toLowerCase()
 
 /** "a wood", "an arcology", "hanging terraces". */
 export const withArticle = (name: string): string => (/[^s]s$/.test(name) ? name : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`);
+
+export const picture = (source: string): HTMLElement | undefined => (source ? Object.assign(h("img", {}), { src: source, alt: "" }) : undefined);

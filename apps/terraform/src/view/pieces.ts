@@ -6,7 +6,7 @@ import { centreOf, clamp01, hash, HEX } from "./layout.js";
 import { createFinishes, createModel, type ModelId } from "./models.js";
 import type { TerrainView } from "./terrain.js";
 
-const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "city3", "levee", "pier", "path", "glade", "lighthouse", "fountain", "treehouse", "pavilion", "crane", "windmill", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower"];
+const MODEL_IDS: readonly ModelId[] = ["camp", "city0", "city1", "city2", "city3", "levee", "pier", "path", "glade", "lighthouse", "fountain", "treehouse", "pavilion", "crane", "windmill", "reactor", "solar", "greenhouse", "mine", "lab", "market", "tower", "worldtree", "arch", "seacrown"];
 const MAX_EACH = 90;
 const MAX_STONES = 700;
 const roomFor = (id: ModelId): number => (id === "path" ? MAX_STONES : MAX_EACH);

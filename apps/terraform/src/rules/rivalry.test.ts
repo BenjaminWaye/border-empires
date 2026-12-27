@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plotTonight } from "./plots.js";
+import { plotsTonight } from "./plots.js";
 import { playRivals } from "./ai.js";
 import { RULES, SABOTAGE } from "./content.js";
 import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } from "./engine.js";
@@ -132,7 +132,7 @@ describe("rivalry", () => {
     expect(check(game, 0, { type: "redraw" }).ok).toBe(true);
   });
 
-  it("has fair rivals sabotage only a House that is running away with it, or the player who struck them first", () => {
+  it("has fair rivals sabotage only a House that is running away with it, or the player in a plot everyone can see", () => {
     let seen = 0;
     for (const setup of [{}, { ruthless: true }]) {
       const game = start(setup);
@@ -142,10 +142,8 @@ describe("rivalry", () => {
         for (const event of playRivals(game)) {
           if (event.type !== "struck" || event.project !== "sabotage") continue;
           seen += 1;
-          const wronged = game.houses[event.house]?.wronged;
-          if (event.target === 0 && wronged !== undefined && game.day - wronged <= RULES.grudgeDays) continue;
           // A plot against the player is announced that morning.
-          if (event.target === 0 && plotTonight(game)?.house === event.house) continue;
+          if (event.target === 0 && plotsTonight(game).some(({ house }) => house === event.house)) continue;
           if (!game.kind.ruthless) { expect(runaway).toBe(true); expect(event.target).toBe(first?.id); }
         }
         endDay(game);
@@ -290,7 +288,7 @@ describe("a night watch", () => {
     while (game.phase === "day" && !game.lastDay) { playRivals(game); endDay(game); }
     const before = forecast(game);
     expect(before?.rival.id).toBeGreaterThan(0);
-    expect(before?.theirs).toBeGreaterThan(scoreOf(game, houseOf(game, before?.rival.id ?? 1)).total);
+    expect(before?.theirs[1]).toBeGreaterThan(scoreOf(game, houseOf(game, before?.rival.id ?? 1)).total);
     houseOf(game, 0).projectPoints += 5;
     game.pending.warm.push(0, 0);
     expect(forecast(game)?.mine).toBe((before?.mine ?? 0) + 7);

@@ -2,11 +2,11 @@ import { projectOf, RULES, type Project } from "./content.js";
 import { placesIf } from "./places.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, roomAt, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
-import { neighbourOf } from "./reach.js";
-import { isPlayerClose, threatOf } from "./threat.js";
+import { threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { plotAction } from "./plots.js";
+import { playable } from "./wonders.js";
 import { promised } from "./intents.js";
 import { greatTonight, hasBounty, onWatch, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
@@ -57,17 +57,13 @@ const grudgeOf = (game: Game, house: House): number => {
   return first ? 2.2 : game.kind.ruthless ? 1.5 : 1;
 };
 
-const isWronged = (game: Game, house: House): boolean => house.wronged !== undefined && game.day - house.wronged <= RULES.grudgeDays;
-/** Whom a rival strikes at. Everyone turns on a runaway; on the last day, and always when ruthless, on whoever is likeliest to win. A ruthless neighbour goes for the player as soon as they are close. Gentle rivals leave the player be. */
+/** Whom a rival strikes at. Everyone turns on a runaway; on the last day, and always when ruthless, on whoever is likeliest to win. What they do to the player is plotted in the open instead (see plots.ts). */
 const markOf = (game: Game, house: House): House | undefined => {
-  const [first, player] = [runawayHouse(game), game.houses[0]];
-  const open = (other: House | undefined): House | undefined => (other && other.id !== house.id && other.alertUntil <= game.day ? other : undefined);
+  const first = runawayHouse(game);
+  const open = (other: House | undefined): House | undefined => (other && other.id > 0 && other.id !== house.id && other.alertUntil <= game.day ? other : undefined);
   if (game.kind.gentle) return first?.id === 0 ? undefined : open(first);
-  // A strike by the player is answered in kind.
-  if (player && isWronged(game, house) && open(player)) return player;
   if (first) return open(first);
   if (!game.kind.ruthless && !game.lastDay) return undefined;
-  if (game.kind.ruthless && player && neighbourOf(game) === house && isPlayerClose(game) && open(player)) return player;
   // Early on they build instead of brawling, and later only strikes at a House that could still win are worth the coins.
   if (game.day < RULES.brawlsFrom) return undefined;
   const [top] = game.houses.filter((other) => other !== house).sort((a, b) => threatOf(game, b) - threatOf(game, a));
@@ -220,7 +216,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   offer({ type: "warm", pay: "heat" }, warm);
   offer({ type: "warm", pay: "coins" }, warm);
   game.basins.forEach((_, basin) => { if (basinRoom(game, basin) > 0) offer({ type: "pour", basin }, pourValue(mind, basin)); });
-  for (const id of [...house.hand, ...house.offer]) {
+  for (const id of playable(game, house)) {
     const project = projectOf(id);
     if (project.strike && game.kind.gentle) continue;
     const worth = projectValue(mind, project) + (project.kind === "module" ? milestonePull(mind, "machinist") : project.kind === "building" ? milestonePull(mind, "works") : 0) + milestonePull(mind, "patron") + legacy(project.kind === "building" ? "building" : "play");
@@ -235,13 +231,12 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     } else offer({ type: "play", project: id }, worth);
   }
   const mark = markOf(game, house);
-  const avenging = mark?.id === 0 && isWronged(game, house);
-  const spite = Math.max(mind.taste.spite, avenging ? 2.4 : game.kind.ruthless ? 1.1 : 0);
+  const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
   const prize = mark && !onWatch(game, mark) && hasBounty(game, house, mark.id) ? RULES.bounty * mind.point : 0;
   if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown && at.piece.kind !== "building") offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge + prize); });
-  if (mark && house.resources.coins > (game.kind.ruthless || avenging ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge + prize);
+  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge + prize);
   // Whoever leads with something worth striking may pay for a quiet night.
-  if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
+  if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard", what: random(game) < 0.6 ? "land" : "lander" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
   return options.sort((a, b) => b.value - a.value);
 };
 
@@ -273,7 +268,7 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   if (first && check(game, id, first).ok) events.push(...act(game, id, first));
   // On the last day a leader with something to lose often posts a watch, and only ruthless rivals make a last stand against the player.
   if (game.lastDay) {
-    if (standsToLose(game, house) && random(game) < RULES.lastWatch && check(game, id, { type: "guard" }).ok) act(game, id, { type: "guard" });
+    if (standsToLose(game, house) && random(game) < RULES.lastWatch && check(game, id, { type: "guard" }).ok) act(game, id, { type: "guard", what: random(game) < 0.6 ? "land" : "lander" });
     if (game.kind.ruthless && random(game) < 0.4 && check(game, id, { type: "stand" }).ok) act(game, id, { type: "stand" });
   }
   // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.

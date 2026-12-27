@@ -14,6 +14,10 @@ floods and warms the planet, and opens the next morning. When temperature, oxyge
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair
 and each secretly chooses the legacy it leaves: full points, or two thirds if a rival with more of it chose the same. Twice before
 that every House picks one of three breakthroughs, which change how its map scores. Only three Houses can hold each.
+From the second breakthrough on, each House can raise one wonder on a hex of its choosing, which scores what touches it.
+Ten named places, such as a harbour town, score when the right things stand together; the player keeps a book of those they have made.
+Houses level on points are parted by land.
+
 From the middle of a contest one great work a night goes to the biggest sealed bid. Each is one of a kind, and losing bids come back.
 
 Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
@@ -23,9 +27,9 @@ morning, so contests stay close.
 
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (they
 earn as much as you, strike the leader and pay back every strike). The first strike of each day at the leader pays a
-bounty. Some mornings a rival is seen plotting
-against the player, who can stop it with a night watch, or after ground near the
-player, who can outbid them for it. On the last day, a House well behind can gamble on a last stand against the leader. Each planet draws its own milestones, breakthroughs and legacies. Every finished
+bounty. Rivals only ever strike at the player in a plot announced that morning, with its cost. A night watch stops it,
+but guards either the player's land or their lander, and against a leader ruthless rivals plot in pairs. Other mornings a rival is
+after ground near the player, who can outbid them for it. On the last day, a House well behind can gamble on a last stand against the leader. Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash
@@ -36,7 +40,7 @@ pnpm --filter @border-empires/terraform balance  # plays 60 AI contests and prin
 
 - `src/rules/`: the game itself, with no browser code. `content.ts` holds every number, House and
   project; `engine.ts` checks and applies orders;
-  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `visions.ts` holds breakthroughs and legacies; `ai.ts` plays through the same checks as the player.
+  `reach.ts` and `ground.ts` say who can build where; `rivalry.ts` holds schemes, sabotage and the World fair; `plots.ts` holds what rivals announce against the player; `wonders.ts` and `places.ts` score what stands together; `visions.ts` holds breakthroughs and legacies; `ai.ts` plays through the same checks as the player.
 - `src/view/`: the three.js planet. The AFC, its landing, the courier drones and the trees are the
   Border Empires client's own modules, imported through the `@client` alias.
 - `src/ui/`: panels, reports and styles.

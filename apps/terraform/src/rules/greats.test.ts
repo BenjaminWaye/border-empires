@@ -1,5 +1,6 @@
+import { plotsTonight } from "./plots.js";
 import { describe, expect, it } from "vitest";
-import { playDay } from "./ai.js";
+import { playRivals } from "./ai.js";
 import { GREATS, PROJECTS, RULES } from "./content.js";
 import { act, check, endDay, incomeOf, landRivals } from "./engine.js";
 import { houseAt } from "./reach.js";
@@ -46,7 +47,7 @@ describe("great works", () => {
     act(game, 0, { type: "fair", bid: 20 });
     expect(endDay(game)).toContainEqual({ type: "great", project: "star-harbour", house: 0, bid: 20, mine: 0 });
     expect(incomeOf(game, me).coins).toBeGreaterThanOrEqual(mine + 9);
-    expect(scoreOf(game, me).projects).toBe(points + 5);
+    expect(scoreOf(game, me).projects).toBe(points + 8);
     expect(me.resources.coins).toBeLessThan(10 + incomeOf(game, me).coins + RULES.relief.most + 1);
     expect(rival.resources.coins).toBeGreaterThanOrEqual(30 + theirs);
     expect(game.fair.bids).toEqual({});
@@ -63,7 +64,10 @@ describe("rivals who hit back", () => {
       for (const house of game.houses) house.resources.coins = 200;
       act(game, 0, { type: "sabotage", target: 3 });
       expect(houseAt(game, 3).wronged).toBe(5);
-      return playDay(game, 3).some((event) => (event.type === "struck" || event.type === "raided") && event.target === 0);
+      playRivals(game);
+      endDay(game);
+      expect(plotsTonight(game)[0]).toMatchObject({ house: 3, grudge: true });
+      return playRivals(game).some((event) => (event.type === "struck" || event.type === "raided") && event.target === 0 && event.house === 3);
     });
     expect(hits.length).toBeGreaterThanOrEqual(3);
   });

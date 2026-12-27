@@ -1,6 +1,7 @@
+import { stampAll } from "./book.js";
 import { RULES, TRAITS, traitOf } from "../rules/content.js";
 import { neighbourOf } from "../rules/reach.js";
-import { placeOf, scoreOf, standings } from "../rules/score.js";
+import { landOf, placeIn, scoreOf, standings } from "../rules/score.js";
 import type { Game } from "../rules/types.js";
 import { lessonOf } from "./coach.js";
 import { count, h, unfold } from "./dom.js";
@@ -41,8 +42,9 @@ export type FinaleDeps = {
 
 /** Counts the Houses in from last to first, then hands over the result. */
 export const finale = ({ game, picture, record, losses, again, look, buildOn, onReveal }: FinaleDeps): HTMLElement => {
+  stampAll(game);
   const table = standings(game);
-  const place = placeOf(game.houses.map((house) => scoreOf(game, house)), 0);
+  const place = placeIn(game, 0);
   const most = table[0]?.score.total ?? 1;
   const me = table.find((entry) => entry.house.id === 0);
   const winner = table[0]?.house;
@@ -67,9 +69,11 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
   const box = h("section", { class: "sheet finale", label: "Final result" }, title, land, list, rest);
   const finish = (): void => {
     const runner = table[1];
-    const tied = runner?.house.id !== 0 && runner?.score.total === table[0]?.score.total;
+    const level = runner?.score.total === table[0]?.score.total;
+    const onLand = level && winner !== undefined && runner !== undefined && landOf(game, winner.id) > landOf(game, runner.house.id);
+    const tied = level && !onLand && runner?.house.id !== 0;
     const joined = justOpened(readRecords().played);
-    title.textContent = place === 1 && runner?.score.total === me?.score.total ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} ${tied ? "shares the win" : "wins"}. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
+    title.textContent = place === 1 && onLand && runner ? `Level with ${runner.house.name}, and you win on land: ${landOf(game, 0)} hexes to ${landOf(game, runner.house.id)}` : place === 1 && level ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} ${tied ? "shares the win" : "wins"}. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
     hang();

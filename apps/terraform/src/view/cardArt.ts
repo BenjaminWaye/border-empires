@@ -3,7 +3,8 @@ import { ACESFilmicToneMapping, AmbientLight, BoxGeometry, type BufferGeometry, 
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { createLeafGeometry, createPineGeometry, createSpruceGeometry } from "@client/client-map-3d-trees/client-map-3d-tree-models.js";
 import { createAfcOverlayGroup } from "@client/client-map-3d-afc-module-family.js";
-import { projectOf } from "../rules/content.js";
+import { projectOf, type Project } from "../rules/content.js";
+import { SCENES } from "./sceneArt.js";
 import { hash } from "./layout.js";
 import { createFinishes, createModel, type ModelId } from "./models.js";
 import { elderTree, fishBody, grazer, paint, wing } from "./wildlife.js";
@@ -12,7 +13,7 @@ const SIZE = { width: 288, height: 176 };
 const GROUND = { dust: "#b3592c", moss: "#8f8a3c", grass: "#6f9638", sea: "#17788a", snow: "#d9d2c8" } as const;
 const SKY = { dust: "#a35a3a", day: "#79b4cf", dusk: "#54405f", night: "#1f2647" } as const;
 const HORIZON = { dust: "#e0a070", day: "#e9f1dc", dusk: "#e08a68", night: "#5a5f96" } as const;
-type Set = { readonly ground: keyof typeof GROUND; readonly sky: keyof typeof SKY; readonly build: (kit: Kit) => void; /** How far away the camera stands. */ readonly far?: number; readonly high?: number };
+export type CardScene = { readonly ground: keyof typeof GROUND; readonly sky: keyof typeof SKY; readonly build: (kit: Kit) => void; /** How far away the camera stands. */ readonly far?: number; readonly high?: number };
 type Kit = {
   readonly model: (id: ModelId, x?: number, z?: number, scale?: number, turn?: number) => void;
   readonly solid: (geometry: BufferGeometry, color: string, x: number, y: number, z: number, glow?: number) => Mesh;
@@ -26,7 +27,7 @@ const each = (n: number, act: (i: number, x: number, z: number) => void, radius:
 const flock = ({ thing }: Kit, colors: readonly string[], n: number): void => { for (let i = 0; i < n; i += 1) { const [x, y, z] = [(i - n / 2) * 0.42, 1.15 + hash(i, 3) * 0.8, hash(i, 4) * 0.9 - 0.3]; for (const side of [1, -1] as const) { const mesh = thing(paint(wing(side), colors[i % colors.length] ?? "#fff"), x, y, z, 2.1, 0.7); mesh.rotation.z = side * 0.45; } } };
 const cloud = ({ solid }: Kit, x: number, y: number, z: number): void => { for (const [dx, r] of [[-0.42, 0.26], [0, 0.38], [0.42, 0.28]] as const) solid(new IcosahedronGeometry(r, 1), "#f4f1ea", x + dx, y + r * 0.3, z); };
 
-const SETS: Readonly<Record<string, Set>> = {
+const SETS: Readonly<Record<string, CardScene>> = {
   "ice-comet": { ground: "dust", sky: "night", build: ({ solid, streak }) => { streak("#bfeaff", 0.75, 1.75, -0.4, 2.4, 0.3); solid(new IcosahedronGeometry(0.42, 0), "#d8f3ff", -0.05, 1.05, -0.1, 0.35); solid(new TorusGeometry(0.62, 0.05, 6, 24).rotateX(Math.PI / 2), "#8fd8f0", -0.4, 0.08, 0.2, 0.4); } },
   "ember-shower": { ground: "dust", sky: "dusk", build: ({ solid, streak }) => { for (const [x, y, z] of [[-0.9, 1.2, 0], [0.1, 1.6, -0.5], [0.8, 0.9, 0.3], [-0.3, 0.6, 0.6]] as const) { solid(new IcosahedronGeometry(0.17, 0), "#ff8a3c", x, y, z, 1.6); streak("#ffb45e", x + 0.4, y + 0.42, z, 1, 0.13); } } },
   aquifer: { ground: "dust", sky: "day", build: ({ solid }) => { solid(new CylinderGeometry(0.75, 0.75, 0.06, 24), "#2ca3bd", 0, 0.04, 0); solid(new CylinderGeometry(0.06, 0.14, 1.5, 10), "#bfeeff", 0, 0.75, 0, 0.3); for (let i = 0; i < 9; i += 1) solid(new IcosahedronGeometry(0.09, 0), "#d8f6ff", Math.cos(i * 0.7) * 0.3, 1.45 - (i % 3) * 0.14, Math.sin(i * 0.7) * 0.3, 0.3); } },
@@ -63,6 +64,9 @@ const SETS: Readonly<Record<string, Set>> = {
   "world-archive": { ground: "moss", sky: "night", far: 4.1, build: ({ model, solid }) => { model("lab", 0, 0.1, 1.15); for (let i = 0; i < 5; i += 1) solid(new BoxGeometry(0.16, 0.9 + (i % 2) * 0.35, 0.16), "#9fe8ff", (i - 2) * 0.42, 0.5, -0.85, 0.9); } },
   "field-lab": { ground: "dust", sky: "day", far: 3.6, build: ({ model, dots }) => { model("lab"); dots(14, ["#8fb05c", "#b9c24e"], 0.09, 1.4); } },
   "geothermal-plant": { ground: "dust", sky: "day", far: 3.7, build: ({ model }) => model("reactor") },
+  "world-tree": { ground: "grass", sky: "day", far: 7.4, high: 1.25, build: ({ model, trees }) => { model("worldtree", 0, 0, 1); trees(8, 1.3, 1.9, 0.6); } },
+  "meeting-arch": { ground: "grass", sky: "dusk", far: 5.6, high: 0.75, build: ({ model }) => { model("arch", 0, 0, 1); } },
+  "sea-crown": { ground: "sea", sky: "day", far: 6.4, high: 0.85, build: ({ model }) => { model("seacrown", 0, 0, 1); } },
   "seed-ark": { ground: "dust", sky: "night", build: ({ solid }) => { solid(new CylinderGeometry(0.42, 0.42, 1.05, 20), "#e6e0d4", 0, 0.75, 0); solid(new SphereGeometry(0.42, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), "#a9e4ee", 0, 1.27, 0, 0.3); solid(new CylinderGeometry(0.44, 0.44, 0.09, 20), "#7fae3a", 0, 0.75, 0, 0.6); solid(new ConeGeometry(0.34, 0.5, 14).rotateX(Math.PI), "#ffb45e", 0, 0.02, 0, 1.8); } }
 };
 
@@ -120,7 +124,8 @@ export const createCardArt = (): ((id: string) => string) => {
       return texture;
     };
     const draw = (id: string): string => {
-      const project = projectOf(id);
+      // Places and legacies are painted here too, though they are not cards.
+      const project: Partial<Project> = SCENES[id] ? {} : projectOf(id);
       const stage = new Group();
       const spare: (BufferGeometry | Material)[] = [];
       const put = (mesh: Mesh): Mesh => { mesh.castShadow = true; mesh.receiveShadow = true; stage.add(mesh); return mesh; };
@@ -132,7 +137,7 @@ export const createCardArt = (): ((id: string) => string) => {
         dots: (count, colors, size, spread, y = 0) => each(count, (i, x, z) => { kit.solid(new IcosahedronGeometry(size * (0.6 + hash(i, 1) * 0.8), 0).scale(1, 0.45, 1), colors[i % colors.length] ?? "#fff", x, y + 0.02, z); }, spread),
         streak: (color, x, y, z, long, wide) => { const mesh = kit.solid(new ConeGeometry(wide, long, 12, 1, true), color, x, y, z, 1.4); mesh.castShadow = false; Object.assign(mesh.material, { transparent: true, opacity: 0.38, depthWrite: false, side: DoubleSide }); mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), new Vector3(0.62, 0.7, -0.1).normalize()); }
       };
-      const set: Set = SETS[id] ?? { ground: project.kind === "module" ? "dust" : "moss", sky: project.kind === "module" ? "dusk" : "day", far: project.look === "tower" ? 6.8 : 3.7, high: project.look === "tower" ? 1.7 : 0.35, build: () => undefined };
+      const set: CardScene = SCENES[id] ?? SETS[id] ?? { ground: project.kind === "module" ? "dust" : "moss", sky: project.kind === "module" ? "dusk" : "day", far: project.look === "tower" ? 6.8 : 3.7, high: project.look === "tower" ? 1.7 : 0.35, build: () => undefined };
       let borrowed: Object3D | undefined;
       set.build(kit);
       if (!SETS[id] && project.look) kit.model(project.look, 0, 0, 1);

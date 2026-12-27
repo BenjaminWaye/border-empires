@@ -1,10 +1,11 @@
-import { isGreat, PROJECTS, projectOf, RULES, type Project } from "./content.js";
+import { isGreat, isWonder, PROJECTS, projectOf, RULES, type Project } from "./content.js";
 import { onWatch, strikePrice, ON_ALERT, bidAtFair, bidProblem, settleGreat, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, colonyCost, handOver, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, isLate, perk, reachChanged, reachOf, share } from "./reach.js";
 import { awardMilestones, settleCharges } from "./prizes.js";
 import { hatchPlot } from "./plots.js";
+import { playable } from "./wonders.js";
 import { settleStand, standProblem } from "./stands.js";
 import { workOn } from "./works.js";
 import { random, shuffle } from "./rng.js";
@@ -28,7 +29,7 @@ const METER_NAMES: Record<Meter, string> = { temperature: "warmth", oxygen: "oxy
 const uselessNow = (game: Game, house: House, project: Project): boolean => !pointsNow(game, house, project) && (project.strike !== undefined || !(project.gain?.coins || project.gain?.plants));
 
 const projectProblem = (game: Game, house: House, project: Project, action: Extract<Action, { type: "play" }>): string | undefined => {
-  if (!house.hand.includes(project.id) && !house.offer.includes(project.id)) return "Not on offer today";
+  if (!playable(game, house).includes(project.id)) return isWonder(project.id) ? "You can raise only one wonder" : "Not on offer today";
   for (const meter of ["temperature", "oxygen", "oceans"] as const) {
     const needs = project.needs?.[meter];
     if (needs !== undefined && share(game, meter) < needs) return `Needs ${METER_NAMES[meter]} at ${percent(needs)}`;
@@ -36,7 +37,7 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
     if (before !== undefined && share(game, meter) > before) return `Too late: ${METER_NAMES[meter]} is past ${percent(before)}`;
   }
   if (project.strike && (action.target === undefined ? strikeTarget(game, house.id) === undefined : houseAt(game, action.target).alertUntil > game.day)) return ON_ALERT;
-  if (game.lastDay && uselessNow(game, house, project)) return "Too late to help";
+  if (game.lastDay && !isWonder(project.id) && uselessNow(game, house, project)) return "Too late to help";
   if (project.kind === "module" && house.modules.filter((id) => !isGreat(id)).length >= RULES.moduleSockets) return "All six lander upgrades are fitted";
   if (project.kind === "building") return groundProblem(game, house, action.hex ?? -1, "building");
   if (project.pours) {
@@ -114,7 +115,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
 export const costIn = (game: Game, house: House, action: Action): Cost => {
   const cost = costOf(house, action);
   const kind = action.type === "grow" ? game.hexes[action.hex]?.piece?.kind : undefined;
-  if (kind === "city" || kind === "building") return { coins: kind === "city" ? RULES.growCity.coins : RULES.growBuilding.coins + RULES.growBuilding.rise * game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === "building" && at.piece.grown).length };
+  if (kind === "city" || kind === "building") return { coins: kind === "city" ? RULES.growCity.coins : RULES.growBuilding.coins + RULES.growBuilding.rise * game.hexes.filter((at) => at.owner === house.id && at.piece?.kind === "building" && at.piece.grown && !isWonder(at.piece.project ?? "")).length };
   if (action.type === "buyout") return buyoutCost(game, action.hex);
   if (action.type === "sabotage") return { coins: (cost.coins ?? 0) + strikePrice(game, house, action.target) };
   if (action.type === "raid") return { coins: (cost.coins ?? 0) + strikePrice(game, house, game.hexes[action.hex]?.owner ?? -1) };
@@ -145,7 +146,7 @@ export const check = (game: Game, id: number, action: Action): Verdict => {
 /** Whether a House can still afford anything on the ground or for the planet today. */
 export const optionsLeft = (game: Game, id: number): boolean => {
   const house = houseAt(game, id);
-  const planet: Action[] = [{ type: "warm", pay: "heat" }, { type: "warm", pay: "coins" }, ...game.basins.map((_, basin): Action => ({ type: "pour", basin })), ...[...house.hand, ...house.offer].map((project): Action => ({ type: "play", project }))];
+  const planet: Action[] = [{ type: "warm", pay: "heat" }, { type: "warm", pay: "coins" }, ...game.basins.map((_, basin): Action => ({ type: "pour", basin })), ...playable(game, house).map((project): Action => ({ type: "play", project }))];
   if (planet.some((action) => check(game, id, action).ok)) return true;
   const ground = [...reachOf(game, id), ...game.hexes.map((_, i) => i).filter((i) => game.hexes[i]?.owner === id)];
   if (ground.some((hex) => (["grow", "wall", "buyout"] as const).some((type) => check(game, id, { type, hex }).ok))) return true;
@@ -206,7 +207,7 @@ const place = (game: Game, order: Omit<SealedOrder, "bid">, events: GameEvent[])
   at.claimedOn = game.day;
   at.paid += order.cost.coins ?? 0;
   if (order.placement !== "claim" && order.placement !== "buyout") {
-    at.piece = order.placement === "building" && order.project ? { kind: "building", project: order.project } : { kind: order.placement === "building" ? "city" : order.placement };
+    at.piece = order.placement === "building" && order.project ? { kind: "building", project: order.project, ...(isWonder(order.project) ? { grown: true } : {}) } : { kind: order.placement === "building" ? "city" : order.placement };
     house.resources.coins += coastBonus(game, house, order.hex);
   }
   if (order.placement === "city") reachChanged(game);
@@ -251,7 +252,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   const house = houseAt(game, id);
   const events: GameEvent[] = [];
   pay(house, verdict.cost, 1);
-  if (action.type === "play") { const from = house.hand.includes(action.project) ? house.hand : house.offer; from.splice(from.indexOf(action.project), 1); }
+  if (action.type === "play" && !isWonder(action.project)) { const from = house.hand.includes(action.project) ? house.hand : house.offer; from.splice(from.indexOf(action.project), 1); }
   const placement = placementOf(action);
   if (placement && "hex" in action && action.hex !== undefined) {
     const order = { house: id, hex: action.hex, placement, cost: verdict.cost, ...(action.type === "play" ? { project: action.project } : {}) };
@@ -270,7 +271,7 @@ export const act = (game: Game, id: number, action: Action): GameEvent[] => {
   if (action.type === "clear") clearSite(game, house, action.hex);
   if (action.type === "keep") { house.offer.splice(house.offer.indexOf(action.project), 1); house.hand.push(action.project); }
   if (action.type === "shift") house.resources.coins += RULES.sellSpare.coins;
-  if (action.type === "guard") postWatch(game, house);
+  if (action.type === "guard") postWatch(game, house, action.what);
   if (action.type === "adopt") takeBreakthrough(game, house, action.breakthrough);
   if (action.type === "legacy") takeLegacy(game, house, action.legacy, events);
   if (action.type === "warm" || action.type === "pour") house.today.steps += 1;
@@ -292,7 +293,7 @@ export const withdraw = (game: Game, id: number, hex: number): void => {
   const house = houseAt(game, id);
   pay(house, order.cost, -1);
   house.resources.coins += order.bid;
-  if (order.project) house.hand.push(order.project);
+  if (order.project && !isWonder(order.project)) house.hand.push(order.project);
 };
 
 const settleSealed = (game: Game, events: GameEvent[]): void => {
@@ -308,7 +309,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       const house = houseAt(game, order.house);
       const at = game.hexes[order.hex];
       const nextToCity = order.placement === "city" && neighbours(game.grid, order.hex).some((n) => game.hexes[n]?.piece?.kind === "city");
-      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && buyoutCost(game, order.hex).coins === order.cost.coins && !at.piece?.grown && !(at.piece && onWatch(game, houseAt(game, at.owner))) : at !== undefined && at.owner < 0;
+      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && buyoutCost(game, order.hex).coins === order.cost.coins && !at.piece?.grown && !(at.piece && onWatch(game, houseAt(game, at.owner), "land")) : at !== undefined && at.owner < 0;
       if (!winner && free && !nextToCity) {
         winner = order;
         place(game, order, events);
@@ -318,7 +319,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       // Beaten: coins come back in full, and the project returns to hand.
       pay(house, order.cost, -1);
       house.resources.coins += order.bid;
-      if (order.project) house.hand.push(order.project);
+      if (order.project && !isWonder(order.project)) house.hand.push(order.project);
       events.push({ type: "outbid", house: order.house, winner: winner?.house ?? -1, hex: order.hex, placement: order.placement, bid: winner?.bid ?? 0 });
     }
   }
@@ -412,9 +413,10 @@ const startDay = (game: Game): void => {
   reachChanged(game);
   const lead = Math.max(...game.dawn.map((score) => score.total));
   for (const house of game.houses) {
+    const pace = game.kind.gentle && house.id > 0 && lead === game.dawn[0]?.total ? RULES.gentleRelief : RULES.relief;
     // Relief keeps every contest open: the further behind a House is, the more it is sent.
     const behind = lead - (game.dawn[house.id] ?? scoreOf(game, house)).total;
-    house.relief = game.day < RULES.relief.from || behind < RULES.relief.gap ? 0 : Math.min(RULES.relief.most, Math.floor(behind * RULES.relief.share));
+    house.relief = game.day < RULES.relief.from || behind < RULES.relief.gap ? 0 : Math.min(pace.most, Math.floor(behind * pace.share));
     house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 };
     const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);
     // Never the same goal two days running, unless it is the only one that can be met.

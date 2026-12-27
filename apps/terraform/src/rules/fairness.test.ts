@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { TRAITS } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { plotTonight } from "./plots.js";
+import { atLand, plotsTonight } from "./plots.js";
 import { placeOf, scoreOf } from "./score.js";
 import { newGame } from "./worldgen.js";
 
@@ -14,7 +14,8 @@ const places = (ruthless: boolean, contests: number): number[] => Array.from({ l
   landRivals(game);
   while (game.phase === "day") {
     // A plot is announced at dawn, so a player this good answers it.
-    if (plotTonight(game) && check(game, 0, { type: "guard" }).ok) act(game, 0, { type: "guard" });
+    const [plot] = plotsTonight(game);
+    if (plot && check(game, 0, { type: "guard" }).ok) act(game, 0, { type: "guard", what: atLand(game, plot) ? "land" : "lander" });
     playRivals(game);
     endDay(game);
   }

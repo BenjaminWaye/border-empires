@@ -2,8 +2,10 @@
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { projectOf, RULES, traitOf } from "../rules/content.js";
 import { distance } from "../rules/hex.js";
+import { onRivalHome } from "../rules/reach.js";
 import { check, nightsLeft, reachOf, roomAt, share } from "../rules/engine.js";
-import { plotTonight } from "../rules/plots.js";
+import { plotsTonight } from "../rules/plots.js";
+import { atRisk } from "../rules/risk.js";
 import { intentToday } from "../rules/intents.js";
 import { placesIf } from "../rules/places.js";
 import { gainIf, growthPoints, pointsNow } from "../rules/score.js";
@@ -54,16 +56,17 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   const builder = game.houses[0];
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) list.push(...growths(game, shown));
-  const plot = day ? plotTonight(game) : undefined;
+  const plot = day ? plotsTonight(game).find(({ hex }) => hex !== undefined) : undefined;
   if (plot?.hex !== undefined && shown[plot.hex]?.owner === 0) list.push({ hex: plot.hex, label: `${game.houses[plot.house]?.name.replace("House ", "")}'s target`, color: "#ff9a7a", lift: 1.7 });
+  if (day && !placing) for (const { hex } of atRisk(game)) list.push({ hex, label: "At risk", color: "#ff9a7a", lift: 1.5 });
   const plan = day ? intentToday(game) : undefined;
   if (plan && shown[plan.hex]?.owner === -1 && !game.pending.sealed.some(({ house, hex }) => house === 0 && hex === plan.hex)) list.push({ hex: plan.hex, label: `${game.houses[plan.house]?.name.replace("House ", "")} wants this`, color: traitOf(game.houses[plan.house]?.traitId ?? "verdant").color, lift: 1.4 });
   if (day && !placing) list.push(...ghosts(game));
   if (day && !placing) shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
   if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
-  shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
+  shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0 && !(day && onRivalHome(game, 0, i))) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }
   for (const house of game.houses) if (house.afc >= 0 && house.id > 0 && performance.now() >= (landsAt.get(house.id) ?? 0)) list.push({ hex: house.afc, label: house.name.replace("House ", ""), color: traitOf(house.traitId).color, lift: 2 });
-  for (const order of game.pending.sealed) if (order.house === 0) list.push({ hex: order.hex, label: order.placement === "buyout" ? `Buying, ${order.bid}` : `Sealed, ${order.bid}`, color: "#ffffff", lift: 0.8 });
+  for (const order of game.pending.sealed) if (order.house === 0) list.push({ hex: order.hex, label: order.placement === "buyout" ? `Buying, ${order.bid}` : `Your bid, ${order.bid}`, color: "#ffffff", lift: 0.8 });
   return [...list, ...called];
 };

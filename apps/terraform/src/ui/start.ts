@@ -1,3 +1,5 @@
+import { PLACES } from "../rules/places.js";
+import { bookPages, foundPlaces } from "./book.js";
 import { renownBar } from "./renownBar.js";
 import { RULES, TRAITS } from "../rules/content.js";
 import type { Setup } from "../rules/worldgen.js";
@@ -19,7 +21,15 @@ const RIVALS = {
   ruthless: "Ruthless rivals earn as much as you do, go after the leader every night and pay back every strike."
 } as const;
 
-export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void): HTMLElement => {
+/** The book is painted only once it is opened. */
+const bookFold = (art: (id: string) => string): HTMLElement => {
+  const inside = h("div", {});
+  const fold = unfold(`Places you have made (${foundPlaces().size} of ${PLACES.length})`, inside);
+  fold.addEventListener("toggle", () => { if (!inside.firstChild) inside.append(bookPages(undefined, art)); });
+  return fold;
+};
+
+export const startScreen = (records: Records, resume: { day: number; go: () => void } | undefined, begin: (trait: string, daily: boolean, setup: Setup) => void, art: (id: string) => string): HTMLElement => {
   let chosen = "verdant";
   let short = records.lastShort;
   let rivals: "fair" | "gentle" | "ruthless" = records.lastRivals;
@@ -62,6 +72,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
     records.played > 0 && renownBar(records.renown),
     houses, options,
     starts,
+    records.played > 0 && bookFold(art),
     planets.length > 0 && unfold(`Your planets (${planets.length})`, h("div", { class: "list" }, ...planets.map((source) => Object.assign(h("img", { class: "planet" }), { src: source, alt: "One of your finished planets" })))));
 
 };

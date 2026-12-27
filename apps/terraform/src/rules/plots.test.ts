@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { act, endDay, landRivals } from "./engine.js";
-import { hatchPlot, plotTonight } from "./plots.js";
+import { hatchPlot, plotCost, plotsTonight } from "./plots.js";
 import { scoreOf } from "./score.js";
 import type { Game } from "./types.js";
 import { newGame } from "./worldgen.js";
@@ -13,7 +13,7 @@ const start = (kind = {}): { game: Game; hex: number } => {
   while (game.day < 5) endDay(game);
   const hex = game.hexes.findIndex((at) => at.terrain === "land" && at.owner < 0 && at.basin < 0);
   Object.assign(game.hexes[hex] ?? {}, { owner: 0, piece: { kind: "city", grown: true } });
-  game.plot = undefined;
+  game.plots = undefined;
   const me = game.houses[0];
   if (!me) throw new Error("no House");
   const score = scoreOf(game, me);
@@ -26,7 +26,7 @@ const start = (kind = {}): { game: Game; hex: number } => {
 describe("plots against the player", () => {
   it("are seen at dawn, made by whoever is closest, and carried out that night", () => {
     const { game, hex } = start();
-    expect(plotTonight(game)).toEqual({ house: 1, day: 5, hex });
+    expect(plotsTonight(game)).toEqual([{ house: 1, day: 5, hex }]);
     const events = playRivals(game);
     expect(events).toContainEqual(expect.objectContaining({ type: "raided", house: 1, target: 0, hex, turned: false }));
     expect(game.hexes[hex]?.piece?.grown).toBe(false);
@@ -34,17 +34,50 @@ describe("plots against the player", () => {
 
   it("run into a night watch posted after they were seen", () => {
     const { game, hex } = start();
-    act(game, 0, { type: "guard" });
+    act(game, 0, { type: "guard", what: "land" });
     expect(playRivals(game)).toContainEqual(expect.objectContaining({ type: "raided", house: 1, target: 0, turned: true }));
     expect(game.hexes[hex]?.piece?.grown).toBe(true);
   });
 
   it("never happen to a player whose rivals are gentle, or who is far from the lead of a fair contest", () => {
-    expect(plotTonight(start({ gentle: true }).game)).toBeUndefined();
+    expect(plotsTonight(start({ gentle: true }).game)).toEqual([]);
     const { game } = start();
-    game.plot = undefined;
+    game.plots = undefined;
     game.dawn = game.dawn.map((score, id) => ({ ...score, total: id === 0 ? 10 : 60 }));
     hatchPlot(game);
-    expect(plotTonight(game)).toBeUndefined();
+    expect(plotsTonight(game)).toEqual([]);
+  });
+
+  it("come in pairs among ruthless rivals, one for land and one for coins, and a watch stops only one", () => {
+    // Playtest: "defence is solved by one button".
+    const { game, hex } = start({ ruthless: true });
+    expect(plotsTonight(game)).toEqual([{ house: 1, day: 5, hex }, { house: 2, day: 5 }]);
+    act(game, 0, { type: "guard", what: "land" });
+    const events = playRivals(game).filter((event) => (event.type === "raided" || event.type === "struck") && event.target === 0);
+    expect(events).toHaveLength(2);
+    expect(events).toContainEqual(expect.objectContaining({ type: "raided", house: 1, turned: true }));
+    expect(events.find(({ type }) => type === "struck")).not.toHaveProperty("turned");
+  });
+
+  it("cost exactly what was announced", () => {
+    // Playtest: "I could not price the watch until it was too late."
+    const { game } = start();
+    game.plots = [{ house: 1, day: 5 }];
+    const [plot] = plotsTonight(game);
+    const said = plot && plotCost(game, plot);
+    const hit = playRivals(game).find((event) => event.type === "struck" && event.target === 0);
+    expect(hit).toMatchObject({ coins: said?.coins });
+  });
+
+  it("are the only strikes a player ever meets", () => {
+    for (const setup of [{}, { ruthless: true }]) {
+      const game = newGame(12, undefined, { short: true, ...setup });
+      landRivals(game);
+      while (game.phase === "day") {
+        const plotters = plotsTonight(game).map(({ house }) => house);
+        for (const event of playRivals(game)) if ((event.type === "struck" || event.type === "raided") && event.target === 0) expect(plotters).toContain(event.house);
+        endDay(game);
+      }
+    }
   });
 });

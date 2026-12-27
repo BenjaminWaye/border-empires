@@ -58,6 +58,7 @@ export type Perks = {
 
 export type Production = Record<Resource, number>;
 
+export type Guards = "land" | "lander";
 export type House = {
   readonly id: number;
   readonly name: string;
@@ -87,6 +88,8 @@ export type House = {
   alertUntil: number;
   /** Turns the next scheme against this House back on its sender. */
   guarded: boolean;
+  /** What the watch stands over: grown land and ground, or the lander and its coins. Both if this is not set. */
+  guards?: Guards | undefined;
   /** The day the watch was posted. */
   watchedOn?: number;
   /** The day the player last struck this House. */
@@ -104,7 +107,7 @@ export type House = {
 };
 
 /** What a rival has decided at dawn to do to the player tonight, for all to see: strike at this hex, or else at their coins. */
-export type Plot = { readonly house: number; readonly day: number; readonly hex?: number };
+export type Plot = { readonly house: number; readonly day: number; readonly hex?: number; /** The player struck them first. */ readonly grudge?: boolean };
 /** Ground a rival is after today, which the player could take first or outbid them for. */
 export type Intent = { readonly house: number; readonly day: number; readonly hex: number; readonly placement: Placement; readonly action: Action; readonly bid: number };
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
@@ -118,7 +121,8 @@ export type Action =
   | { readonly type: "grow" | "wall"; readonly hex: number }
   | { readonly type: "forest"; readonly hex: number; readonly pay: "plants" | "coins"; readonly bid?: number }
   /** A last stand is a gamble against the leader on the last day. */
-  | { readonly type: "redraw" | "guard" | "stand" | "send" }
+  | { readonly type: "redraw" | "stand" | "send" }
+  | { readonly type: "guard"; readonly what?: Guards }
   /** Free, and for good: a new way for this House's map to score. */
   | { readonly type: "adopt"; readonly breakthrough: string }
   | { readonly type: "legacy"; readonly legacy: string }
@@ -178,8 +182,8 @@ export type Game = {
   readonly greats: readonly string[];
   /** The day somebody last claimed the bounty on the leader. */
   bountyOn?: number;
-  /** The latest plot against the player. It is on only for the day it was made. */
-  plot?: Plot | undefined;
+  /** The latest plots against the player. They are on only for the day they were made. */
+  plots?: readonly Plot[] | undefined;
   intent?: Intent | undefined;
   /** The House making a last stand tonight. */
   stand?: number;

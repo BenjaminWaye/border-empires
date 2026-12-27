@@ -68,10 +68,9 @@ export const RULES = {
   /** From this day the planet takes a step by itself where nobody ordered one. */
   driftFrom: 3,
   /** For this many days a House remembers a strike by the player, and pays it back when it can. */
-  grudgeDays: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */
-  fairGuess: [0.33, 0.4],
-  greatGuess: [0.32, 0.45],
+  fairGuess: [0.3, 0.36],
+  greatGuess: [0.42, 0.54],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
   auctionsFrom: 4,
   /** Among gentle rivals, nobody else settles this close to the player's lander until this day. */
@@ -84,8 +83,6 @@ export const RULES = {
   strikeShare: 0.3,
   /** Rivals leave each other alone until this day, except for a ruthless neighbour. */
   brawlsFrom: 4,
-  /** A ruthless neighbour goes for the player once this few points could decide it. */
-  nemesisWithin: 20,
   /** The planet is habitable before every last basin is full. */
   sparePours: 9,
   /** A short contest needs less of everything. */
@@ -93,7 +90,7 @@ export const RULES = {
   /** Each kind of place a House's map turns into scores this, once. */
   placePoints: 2,
   /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
-  gentle: { daily: -15 },
+  gentle: { daily: -11 },
   /** Fair rivals play every coin well, so they earn a little less and a good player can still catch them. */
   fair: { daily: -8 },
   /** Points for the first House each day to land a strike on whoever leads that morning. */
@@ -101,9 +98,11 @@ export const RULES = {
   /** The last day's gamble for a House this far behind: points taken from the leader, or lost if the leader is on watch. */
   lastWatch: 0.4,
   stand: { behind: 10, points: 6, risk: 4, coins: 20 },
-  /** Days between one plot against the player and the next, and how many Houses may be ahead of a player worth plotting against. */
-  plotEvery: { fair: 2, ruthless: 1 },
+  /** Days between one plot against the player and the next (every day against a leader among ruthless rivals), and how many Houses may be ahead of a player worth plotting against. */
+  plotEvery: 2,
   plotAgainstBest: 4,
+  /** Among ruthless rivals, two plot at once against a player in the lead, from this many days after the first strikes. */
+  packAfter: 2,
   /** Ruthless rivals earn as much as the player. What makes them hard is how they fight. */
   ruthless: { daily: 0 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
@@ -128,6 +127,8 @@ export const RULES = {
   seedersPerPlant: 4,
   /** Coins for Houses well behind the leader: a share of the gap, every morning. */
   relief: { from: 3, gap: 3, share: 1, most: 32 },
+  /** Gentle rivals never strike, so a runaway player is kept company by quicker relief instead. */
+  gentleRelief: { share: 2.2, most: 60 },
   /** A House hit by a scheme can't be hit again before this many days pass. */
   alertDays: 2,
   /** What it costs extra to strike at the leader while it is on its guard. Nobody else can be struck then. */
@@ -138,7 +139,7 @@ export const RULES = {
   chase: { behind: 20, coins: 6 },
   /** How many nights a watch stays up if nobody strikes. */
   watchNights: 1,
-  /** A night watch: the next scheme or strike against the House fails. Costs more each time. */
+  /** A night watch over your land or over your lander: strikes there fail. Costs more each time. */
   guard: { coins: 6, rise: 4 },
   /** Late on, plants with nowhere to go can be sent to the next world for a point. */
   sendPlants: 8,
@@ -172,7 +173,7 @@ export const traitOf = (id: string): Trait => {
   return trait;
 };
 
-export type Look = "reactor" | "solar" | "greenhouse" | "mine" | "lab" | "market" | "tower";
+export type Look = "reactor" | "solar" | "greenhouse" | "mine" | "lab" | "market" | "tower" | "worldtree" | "arch" | "seacrown";
 export type Project = {
   readonly id: string;
   readonly name: string;
@@ -268,20 +269,28 @@ export const PROJECTS: readonly Project[] = [
 
 /** One of a kind. Never drawn as cards: each is won by sealed bid on one night, and works for its House from then on. */
 export const GREATS: readonly Project[] = [
-  { id: "dawn-mirror", name: "Dawn mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 5, perks: { forestPays: 6 }, text: "5 points, and every forest you plant pays 6 coins." },
-  { id: "star-harbour", name: "Star harbour", kind: "module", model: "harborcraft", coins: 0, points: 5, production: { coins: 9 }, text: "5 points and 9 coins a day." },
-  { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 5, perks: { buildCoins: -7 }, text: "5 points, and buildings and lander upgrades cost 7 fewer coins." },
-  { id: "far-lens", name: "Far lens", kind: "module", model: "radar", coins: 0, points: 6, perks: { reach: 2 }, text: "6 points, and your lander reaches 2 hexes further." },
-  { id: "seed-moon", name: "Seed moon", kind: "module", model: "terrain-engineering", coins: 0, points: 5, production: { plants: 5 }, text: "5 points and 5 plants a day." },
-  { id: "glass-capital", name: "Glass capital", kind: "module", model: "trade", coins: 0, points: 6, perks: { cityCoins: -10 }, text: "6 points, and your cities cost 10 fewer coins." },
-  { id: "song-tower", name: "Song tower", kind: "module", model: "aeronautics", coins: 0, points: 7, perks: { lifePays: 8 }, text: "7 points, and every life project you play pays 8 coins." }
+  { id: "dawn-mirror", name: "Dawn mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 8, perks: { forestPays: 6 }, text: "8 points, and every forest you plant pays 6 coins." },
+  { id: "star-harbour", name: "Star harbour", kind: "module", model: "harborcraft", coins: 0, points: 8, production: { coins: 9 }, text: "8 points and 9 coins a day." },
+  { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 8, perks: { buildCoins: -7 }, text: "8 points, and buildings and lander upgrades cost 7 fewer coins." },
+  { id: "far-lens", name: "Far lens", kind: "module", model: "radar", coins: 0, points: 9, perks: { reach: 2 }, text: "9 points, and your lander reaches 2 hexes further." },
+  { id: "seed-moon", name: "Seed moon", kind: "module", model: "terrain-engineering", coins: 0, points: 8, production: { plants: 5 }, text: "8 points and 5 plants a day." },
+  { id: "glass-capital", name: "Glass capital", kind: "module", model: "trade", coins: 0, points: 9, perks: { cityCoins: -10 }, text: "9 points, and your cities cost 10 fewer coins." },
+  { id: "song-tower", name: "Song tower", kind: "module", model: "aeronautics", coins: 0, points: 10, perks: { lifePays: 8 }, text: "10 points, and every life project you play pays 8 coins." }
 ];
 export const isGreat = (id: string): boolean => GREATS.some((great) => great.id === id);
+
+/** One each, in the later days, on a site of the House's choosing. What touches it is what it scores. */
+export const WONDERS: readonly Project[] = [
+  { id: "world-tree", name: "World tree", kind: "building", look: "worldtree", coins: 24, text: "2 points for each forest of yours touching it." },
+  { id: "meeting-arch", name: "Meeting arch", kind: "building", look: "arch", coins: 24, text: "3 points for each of these touching it: a forest, a city, a building, the sea." },
+  { id: "sea-crown", name: "Sea crown", kind: "building", look: "seacrown", coins: 24, text: "2 points for each sea hex touching it." }
+];
+export const isWonder = (id: string): boolean => WONDERS.some((wonder) => wonder.id === id);
 
 /** Never drawn as a card: any House can order it, for a price that rises. */
 export const SABOTAGE: Project = { id: "sabotage", name: "Sabotage", kind: "event", coins: RULES.sabotage.coins, strike: { coins: RULES.sabotage.takes }, text: "A rival of your choice loses coins tomorrow." };
 
-const PROJECTS_BY_ID = new Map([...PROJECTS, ...GREATS, SABOTAGE].map((project) => [project.id, project]));
+const PROJECTS_BY_ID = new Map([...PROJECTS, ...GREATS, ...WONDERS, SABOTAGE].map((project) => [project.id, project]));
 export const projectOf = (id: string): Project => {
   const project = PROJECTS_BY_ID.get(id);
   if (!project) throw new Error(`Unknown project ${id}`);
