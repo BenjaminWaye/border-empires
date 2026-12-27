@@ -139,7 +139,7 @@ describe("forts as regiment homes (playtest 2026-12-27)", () => {
     expect(stats().join()).not.toContain("regiment");
     applyRegimentsMessage({ type: "REGIMENTS", enabled: true, serverNow: 1, regiments: [] }, 1);
     try {
-      expect(stats().map((stat) => stat.split(" · ").at(-1))).toEqual(["holds no regiments", "holds 3 regiments", "holds 4 regiments", "holds 9 regiments"]);
+      expect(stats()).toEqual(["Walls ×1.35", "3 regiments · walls ×2", "4 regiments · walls ×2", "9 regiments · walls ×2"]);
     } finally {
       resetClientRegiments();
     }

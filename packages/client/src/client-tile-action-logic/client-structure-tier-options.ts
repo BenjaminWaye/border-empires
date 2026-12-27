@@ -18,7 +18,6 @@ import {
   siegeRangeRadius,
   siegeTierForChoice,
   siegeTierTechId,
-  regimentFortCapacity,
   type FortVariant,
   type SiegeBatteryVariant
 } from "@border-empires/shared";
@@ -34,7 +33,6 @@ import type { StructureTierOption, Tile } from "../client-types.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentFortStat, regimentSiegeStat } from "../client-regiments/client-regiments-fort-copy.js";
 import { FORT_MODULE_TECH_ID, fortModuleWaived, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
-import { clientRegiments } from "../client-regiments/client-regiments-state.js";
 import { missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
 const SIEGE_MODULE_TECH_ID = "leatherworking";
@@ -44,9 +42,7 @@ type OptionState = ClientState;
 const fortTierStat = (variant: FortVariant): string => {
   if (flagsFillFromRegimentsOnly()) return regimentFortStat(variant);
   const ring = fortPerimeterSummary(variant);
-  // Regiments on: a fort is a home for them too, a Palisade is not.
-  const holds = clientRegiments() ? ` · ${regimentFortCapacity(variant) > 0 ? `holds ${regimentFortCapacity(variant)} regiments` : "holds no regiments"}` : "";
-  return `Defense ×${FORT_TIER_LADDER[variant].defenseMult.toFixed(2)} · perimeter ×${ring.mult}, ${ring.reach}${holds}`;
+  return `Defense ×${FORT_TIER_LADDER[variant].defenseMult.toFixed(2)} · perimeter ×${ring.mult}, ${ring.reach}`;
 };
 
 const techName = (state: OptionState, techId: string): string => state.techCatalog.find((tech) => tech.id === techId)?.name ?? techId;
