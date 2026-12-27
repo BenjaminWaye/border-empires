@@ -18,6 +18,7 @@ import type { WaystationOpenFxEntry } from "./client-waystation-holo-crates/holo
 import { isTrue3DRendererActive } from "./client-renderer-mode.js";
 import { drawRememberedStructures2D, type RememberedStructures2DDeps } from "./client-remembered-structures-2d/client-remembered-structures-2d.js";
 import type { Tile } from "./client-types.js";
+import type { AfcModuleLandings } from "./client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { drawTownTierUpgrade2D } from "./client-town-tier-upgrade-fx/client-map-2d-town-tier-upgrade.js";
 import type { TownTierUpgradeFxEntry } from "./client-town-tier-upgrade-fx/client-town-tier-upgrade-fx.js";
 import { drawSiegeRangeTile2D, ownSiegeRangeField, type SiegeRangeState } from "./client-siege-range/client-siege-range.js";
@@ -28,8 +29,8 @@ export type TileFeatureOverlayDeps2D = {
   structureAccentColor: (ownerId: string, fallback: string) => string;
   effectiveOverlayColor: (ownerId: string) => string;
   afcJoinDrop: AfcJoinDropState;
-  /** AFC module delivery landing times by tile key. */
-  afcModuleDeliveryLandedAt: ReadonlyMap<string, number>;
+  /** AFC modules on their way down (or just landed) by tile key. */
+  afcModuleLandings: AfcModuleLandings;
   /** Buildings on fogged tiles, drawn as last seen and standing still. */
   remembered: RememberedStructures2DDeps;
   /** Town tier-upgrade celebrations by tile key (client-town-tier-upgrade-fx/). */
@@ -67,7 +68,7 @@ export const drawTileFeatureOverlays2D = (
   if (t.terrain === "LAND" && t.warScarUntil !== undefined) drawWarScars2D(deps.ctx, t, px, py, size, Date.now());
   if (t.terrain === "LAND" && t.waystation) drawWaystation2D(deps.ctx, t, px, py, size, nowMs);
   else if (t.terrain === "LAND" && deps.waystationOpenFxByKey?.size) drawWaystationOpening2D(deps.ctx, deps.waystationOpenFxByKey.get(tileKey), px, py, size, nowMs, Date.now());
-  if (t.terrain === "LAND" && t.afc) drawAfcTile2D(deps.ctx, t, px, py, size, nowMs, deps.afcModuleDeliveryLandedAt.get(tileKey), deps.afcJoinDrop);
+  if (t.terrain === "LAND" && t.afc) drawAfcTile2D(deps.ctx, t, px, py, size, nowMs, deps.afcModuleLandings.get(tileKey), deps.afcJoinDrop);
   if (t.naturalWonder) drawNaturalWonderOverlay2D(deps.ctx, naturalWonderOverlayForTile(t), t.ownerId ?? "", px, py, size, deps.structureAccentColor, t.naturalWonder, t.ownershipState === "SETTLED");
   // Capture-hold garrison: 2D counterpart of the 3D standing squad. Checks
   // the deadline, not just the field, so a long-expired hold costs nothing.

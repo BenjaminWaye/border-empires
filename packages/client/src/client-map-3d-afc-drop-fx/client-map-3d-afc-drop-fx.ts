@@ -13,7 +13,6 @@
 import {
   AdditiveBlending,
   CanvasTexture,
-  SRGBColorSpace,
   CylinderGeometry,
   Group,
   Mesh,
@@ -28,7 +27,7 @@ import {
   type Object3D
 } from "three";
 import { createAfcOverlayGroup, type AfcOverlayGroup } from "../client-map-3d-afc-module-family.js";
-import { makeGlowTexture, makeStreakTexture } from "../client-map-3d-afc-module-delivery-fx.js";
+import { makeGlowTexture, makeSmokeTexture, makeStreakTexture } from "../client-map-3d-afc-module-delivery-fx.js";
 import {
   AFC_JOIN_DESCENT_MS,
   AFC_JOIN_MODEL_OVERLAP_MS,
@@ -58,27 +57,6 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t);
 const setOpacity = (material: Mesh["material"] | Sprite["material"], opacity: number): void => {
   if (Array.isArray(material)) return;
   (material as MeshBasicMaterial | SpriteMaterial).opacity = clamp01(opacity);
-};
-
-/** Soft grey puff: opaque core fading to nothing, so overlapping puffs blend into a cloud instead of a stack of visible discs. */
-const makeSmokeTexture = (): CanvasTexture | null => {
-  if (typeof document === "undefined") return null;
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, "rgba(176,160,142,0.95)");
-  grad.addColorStop(0.5, "rgba(160,146,130,0.55)");
-  grad.addColorStop(1, "rgba(150,138,124,0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
 };
 
 type SmokePuff = { readonly mesh: Sprite; readonly delayMs: number; readonly riseHeight: number; readonly driftX: number; readonly driftZ: number };

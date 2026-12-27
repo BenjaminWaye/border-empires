@@ -1,0 +1,11 @@
+/* An unlocked AFC module is coming down in close-up: nothing floats over it for those few seconds. The guide card in
+   particular sits right where the module falls on a phone, and a first module unlock is one of its steps. */
+#tutorial-guide-root,
+#discovery-tip-overlay,
+.hud-explain-callout,
+.hcb-root { transition: opacity 0.2s ease, visibility 0.2s; }
+
+body.hud-v2-module-landing #tutorial-guide-root,
+body.hud-v2-module-landing #discovery-tip-overlay,
+body.hud-v2-module-landing .hud-explain-callout,
+body.hud-v2-module-landing .hcb-root { opacity: 0 !important; visibility: hidden !important; }

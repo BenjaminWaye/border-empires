@@ -641,7 +641,7 @@ Deliberately not built, and why:
   directions (furnace drums, lens presses, neural vats, coil arcs, ...).
   Natural follow-up once the shared mechanism ships and the team has a
   feel for how much per-module art is worth the investment.
-- **A true geometry pop-in/unfold tween** on the module's own permanent
+- **A true geometry pop-in/unfold tween** (the descent is done, see "Update 2026-12-27") on the module's own permanent
   mesh, instead of appearing instantly underneath the FX. Needs
   `AfcOverlayGroup` reworked toward some form of persistent per-instance
   state across rebuilds — a materially larger architectural change,
@@ -666,3 +666,22 @@ Manifest is a full-screen view that stayed open, so the landing played behind it
 `applyTechUpdateToState` now sets `afcModuleLandingFocus`, and the HUD closes the Manifest to the map on its next
 render (`client-hud-v2-tech-requests.ts`). The 2D renderer still shows only the AFC icon pulse.
 
+## Update 2026-12-27: the module itself comes down, in close-up
+
+Owner request: zoom in on where an unlocked module lands and animate it coming down. The 0.7 s streak played before
+the camera arrived, and the module's model was already standing on its socket while it fell.
+
+- **One timeline** (`client-afc-module-landing-timeline.ts`): 750 ms lead, 1.9 s descent (streak, braking burn, near-hover,
+  final drop), touchdown. The 3D sequence, the 2D glyph and the "docked" marker all read it.
+- **Camera**: once the Manifest closes, `zoomInOnLanding` (`client-hud-v2-camera.ts`) glides in to `landingZoomFor` and stays.
+  It never zooms out, skips the glide under reduced motion, and leaves the map alone if another screen was opened.
+  Only an unlock moves the camera; modules called down between AFCs get the new descent but not the zoom.
+- **Nothing covers it**: the Manifest and any tile sheet close; the guide card, tips, hints and charges bubble fade out
+  (`body.hud-v2-module-landing`); full-screen cards, popups and the "3D is slow" prompt wait (`isAfcModuleLandingPlaying`).
+  The zoom is fitted to the screen's narrow side so the whole socket ring stays in view on a phone.
+- **3D**: the FX layer drops the module's own model (`createAfcModuleModel`). `AfcOverlayGroup` keeps the permanent copy off
+  its socket (`setLandingCheck`) and draws it at touchdown (`settleLanded`) without a terrain rebuild. A delivery waits in
+  the queue until its socket is known, and one already past touchdown is dropped, not replayed.
+- **2D**: a sealed crate comes down on the AFC over a closing ring, then the existing flare plays.
+
+This supersedes the "true geometry pop-in" item in the Phase 2 backlog as far as the descent goes.
