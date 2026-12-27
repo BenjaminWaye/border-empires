@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MANPOWER_REFILL_WINDOW_MS, lastManpowerRefillAtMs, nextManpowerRefillAtMs } from "@border-empires/shared";
-import { formatReserveShort, orbHtml, orbInputForState, orbOverflowFraction, orbLiquidStyle, type OrbState } from "./client-hud-v2-orb.js";
+import { formatReserveShort, orbHtml, orbArcPath, orbInputForState, type OrbState } from "./client-hud-v2-orb.js";
 
 const MIN = 60_000;
 const base = { manpower: 1975, manpowerCap: 5622, nextRefillAt: 45 * MIN, nowMs: 0 };
@@ -46,18 +46,6 @@ describe("manpower orb next batch", () => {
     expect(orbHtml(base)).toContain('data-hud-explain="manpower"');
   });
 
-  it("explains overflow without presenting the cap as a maximum holding", () => {
-    const html = orbHtml({ ...base, manpower: 6000 });
-    expect(html).not.toContain(">Above capacity<");
-    expect(html).toContain('class="hud-v2-orb-overflow"');
-    expect(html).not.toContain("<pattern");
-    expect(html).not.toContain('hud-v2-orb-excess-ring');
-    expect(html).not.toContain(">+378<");
-    expect(html).toContain('<span class="hud-v2-orb-cap-long">Capacity </span><span class="hud-v2-orb-cap-short">Cap </span>5,622<');
-    expect(html).toContain("above capacity");
-    expect(orbHtml({ ...base, manpower: 5622 })).not.toContain("Above capacity");
-  });
-
   it("formats the tooltip like the visible text", () => {
     expect(orbHtml({ ...base, nextBatchAmount: 1200 })).toContain('title="Manpower 1975 of 5622, next batch +1,200 in 45m. Expand, garrison, build, attack');
     expect(orbHtml({ ...base })).toContain('title="Manpower 1975 of 5622, next batch in 45m. ');
@@ -91,40 +79,30 @@ describe("orbInputForState", () => {
   });
 });
 
-describe("overfilled liquid", () => {
-  it("grows proportionally with the surplus rather than drawing the same border at every overflow level", () => {
-    expect(orbOverflowFraction(50, 100)).toBe(0);
-    expect(orbOverflowFraction(100, 100)).toBe(0);
-    expect(orbOverflowFraction(125, 100)).toBeCloseTo(0.2);
-    expect(orbOverflowFraction(200, 100)).toBeCloseTo(0.5);
-    expect(orbOverflowFraction(2720, 150)).toBeCloseTo(2570 / 2720);
-    expect(orbHtml({ ...base, manpower: 200, manpowerCap: 100 })).toContain('class="hud-v2-orb-surface"');
+describe("manpower meter", () => {
+  const share = (html: string, cls: string): string | undefined => new RegExp(`${cls}"[^>]* d="([^"]+)"`).exec(html)?.[1];
+
+  it("fills the ring by the pool's share of capacity, with a fainter stretch for the next batch", () => {
+    const html = orbHtml({ ...base, manpower: 40, manpowerCap: 100, nextBatchAmount: 20 });
+    expect(share(html, "hud-v2-orb-meter-now")).toBe(orbArcPath(77, 0.4));
+    expect(share(html, "hud-v2-orb-meter-next")).toBe(orbArcPath(77, 0.6));
+    expect(html).toContain(">40</span>");
+    expect(html).toContain(">/100</span>");
   });
 
-  it("shows carried manpower even when normal capacity is zero", () => {
-    expect(orbOverflowFraction(25, 0)).toBe(1);
-    expect(orbOverflowFraction(0, 0)).toBe(0);
-    expect(orbHtml({ ...base, manpower: 25, manpowerCap: 0 })).not.toContain("hud-v2-orb-empty");
+  it("is full at capacity and above, with no batch to come", () => {
+    for (const manpower of [100, 2720]) {
+      const html = orbHtml({ ...base, manpower, manpowerCap: 100, nextBatchAmount: 20 });
+      expect(share(html, "hud-v2-orb-meter-now")).toBe(orbArcPath(77, 1));
+      expect(html).not.toContain("hud-v2-orb-meter-next");
+    }
+  });
+
+  it("is empty with nothing left, and full of carried manpower even with no capacity", () => {
+    expect(orbHtml({ ...base, manpower: 0, manpowerCap: 100 })).not.toContain("hud-v2-orb-meter-now");
     expect(orbHtml({ ...base, manpower: 0, manpowerCap: 0 })).toContain("hud-v2-orb-empty");
+    expect(orbHtml({ ...base, manpower: 25, manpowerCap: 0 })).not.toContain("hud-v2-orb-empty");
   });
-});
-
-it("only bubbles above capacity, with bounded intensity and the original liquid colour", () => {
-  const count = (manpower: number): number => (orbHtml({ ...base, manpower, manpowerCap: 100 }).match(/class="hud-v2-orb-bubble"/g) ?? []).length;
-  expect(count(40)).toBe(0);
-  expect(count(100)).toBe(0);
-  expect(count(125)).toBe(3);
-  expect(count(200)).toBe(4);
-  expect(count(1000000)).toBe(6);
-  expect(orbHtml({ ...base, manpower: 200, manpowerCap: 100 })).not.toContain("hud-v2-orb-overflow-lip");
-  expect(orbHtml({ ...base, manpower: 200, manpowerCap: 100, color: "#3dd1ce" })).toContain('class="hud-v2-orb-overflow"' + orbLiquidStyle("#3dd1ce"));
-});
-
-it("fills the entire glass at capacity and above, without a wave-shaped air gap", () => {
-  const fullGlass = 'd="M0 0 H180 V180 H0 Z"';
-  expect(orbHtml({ ...base, manpower: 100, manpowerCap: 100 })).toContain(fullGlass);
-  expect(orbHtml({ ...base, manpower: 125, manpowerCap: 100 })).toContain(fullGlass);
-  expect(orbHtml({ ...base, manpower: 40, manpowerCap: 100 })).not.toContain(fullGlass);
 });
 
 // Owner request 2026-11-27: a pool fell from 634 to 78 in about 8 minutes, mostly into muster flags

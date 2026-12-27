@@ -416,9 +416,13 @@ func _tabs(phone: bool) -> Control:
 			number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			number.custom_minimum_size = Vector2(18, 16)
 			var badge := pad(number, [5, 0, 5, 0], HudKit.RED_HI)
-			badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			inside.add_child(badge)
+			# Over the tab's corner: a badge clearing must not move the next tabs under the finger.
+			badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+			badge.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			badge.z_index = 1
+			badge.name = "Badge"
+			button.add_child(badge)
 		var side := 8 if phone else 12
 		inside.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		inside.offset_bottom = -4
@@ -426,8 +430,6 @@ func _tabs(phone: bool) -> Control:
 		# Measured from the font: nothing here is in the tree yet.
 		var spacing := 0.72 if phone else 1.2
 		var wide := HudKit.title_font.get_string_size(String(entry[1]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + spacing * String(entry[1]).length()
-		if count > 0:
-			wide += 6.0 + maxf(18.0, 10.0 + HudKit.mono_bold_font.get_string_size(str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
 		button.custom_minimum_size.x = ceilf(wide) + side * 2.0
 		if not on:
 			button.mouse_entered.connect(func() -> void: label.add_theme_color_override("font_color", HudKit.TEXT))

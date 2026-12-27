@@ -424,12 +424,12 @@ describe("manpower orb", () => {
     expect(orbHtml({ manpower: 100, manpowerCap: 100, nextRefillAt: 30 * 60_000, nowMs: 0 })).not.toContain(">next batch");
   });
 
-  it("fills the jar with your empire colour, darkened, and keeps gold for anything that is not a plain colour", () => {
-    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#3f7fd0" })).toContain('style="fill: color-mix(in srgb, #3f7fd0 75%, #000)"');
+  it("draws the meter in your empire colour, lifted when dark, and keeps gold for anything that is not a plain colour", () => {
+    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#3f7fd0" })).toContain('style="stroke: #3f7fd0"');
     expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: 'red" onload="x' })).not.toContain("style=");
     expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0 })).not.toContain("style=");
-    // Review: near-black vanished into the glass and pale colours washed out the numbers.
-    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#141414" })).toContain("#141414 55%, #fff");
-    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#ffff66" })).toContain("#ffff66 55%, #000");
+    // Near-black would vanish into the dark track.
+    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#141414" })).toContain("#141414 50%, #fff");
+    expect(orbHtml({ manpower: 40, manpowerCap: 100, nextRefillAt: undefined, nowMs: 0, color: "#ffff66" })).toContain('style="stroke: #ffff66"');
   });
 });
