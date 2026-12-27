@@ -2,6 +2,7 @@ import { recoverBusyDevelopmentAttempt, refusedDevelopmentTileKey } from "../cli
 import { applyPlayerResourceState, applyResourceTradeMessage } from "../client-diplomacy-trade/client-player-resource-state.js";
 import { announceRelicWakesForClient, applyRelicAndProgressionUpdate } from "../client-relic-overlay/relic-map-hints.js";
 import { handleIntelResult } from "./client-network-intel-result.js";
+import { applyGlobalStatusUpdate } from "./client-network-global-status.js";
 import { aetherHijackAlertFeedEntry, applyAfcHijackMessage, applyAfcStateMessage } from "../client-afc-upgrades/client-afc-state.js";
 import { applyMapPushMessage } from "./client-map-push-messages.js";
 import { notifyCombatResult } from "./client-combat-result-notifications.js";
@@ -12,10 +13,9 @@ import { resetFrontierActionStateAfterError } from "./client-frontier-error-rese
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
-import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js"; import { applyJoinSeasonSpawnRecenter, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
+import { resetClientForNewSeason } from "../client-season-rollover/client-season-rollover.js"; import { resetFortPerimeterCoverage } from "../client-fort-perimeter/client-fort-perimeter.js"; import { applyJoinSeasonSpawnRecenter, recenterOnRespawnLanding, parseJoinSeasonAckSpawnTile } from "../client-join-season-spawn-recenter.js";
 import { feedEntryForEventLogEntry, seedFeedFromEventLog } from "../client-event-log-html.js"; import { eventLogDepsFromClientState, notifyWaystationActivationsFromEventLog } from "../client-waystation-activation/client-waystation-activation-catchup.js"; import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { ClientState } from "../client-state/client-state.js";
-import type { SeasonStatsView } from "../client-types.js";
 import { setServerDeployingSession } from "../client-server-deploying-session/client-server-deploying-session.js";
 import type { RealtimeSocket } from "../client-socket-types.js";
 import { buildServerErrorContext } from "../client-server-error-context/client-server-error-context.js";
@@ -1020,6 +1020,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       if (typeof msg.profileNeedsSetup === "boolean") state.profileSetupRequired = msg.profileNeedsSetup;
       if (typeof msg.canToggleFog === "boolean") state.mapRevealEligible = msg.canToggleFog;
       applyIncomingRespawnNotice((msg as { respawnNotice?: unknown }).respawnNotice);
+      recenterOnRespawnLanding(state, normalizeRespawnNotice(msg.respawnNotice), requestViewRefreshSafely); // only a redeploy's own landing update carries one
       state.domainIds = (msg.domainIds as string[]) ?? state.domainIds;
       applyRelicAndProgressionUpdate(state, msg); announceRelicWakesForClient(state, appendFeedEntry); // a rival's running relic gets one feed line; the map plate and edge tab name it on screen
       state.domainChoices = (msg.domainChoices as string[]) ?? state.domainChoices;
@@ -1048,11 +1049,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
     }
 
     if (msg.type === "GLOBAL_STATUS_UPDATE") {
-      state.leaderboard = (msg.leaderboard as typeof state.leaderboard) ?? state.leaderboard;
-      applySeasonVictorySnapshot(state, msg.seasonVictory as any[] | undefined, msg.seasonWinner as any | undefined, state.me);
-      if (typeof msg.acceptLatencyP95Ms === "number") state.bridgeDebugAcceptLatencyP95Ms = msg.acceptLatencyP95Ms;
-      if (msg.seasonStats) state.seasonStats = msg.seasonStats as SeasonStatsView;
-      if (Array.isArray(msg.scoreHistory)) state.seasonScoreHistory = msg.scoreHistory as typeof state.seasonScoreHistory;
+      applyGlobalStatusUpdate(state, msg);
       renderHud(); return;
     }
 

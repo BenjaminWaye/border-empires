@@ -1,0 +1,77 @@
+extends RefCounted
+## What the game says when a House falls, a rival's AFC is taken, and our rank
+## improves (client-house-fallen, client-alerts and client-rank-notice tests).
+
+
+static func run(check: Callable) -> void:
+	_house_fallen(check)
+	_afc_taken(check)
+	_rank(check)
+	_badge(check)
+
+
+static func _battle(session: LiveSession) -> OrdersBattle:
+	var battle := OrdersBattle.new()
+	battle.session = session
+	return battle
+
+
+static func _house_fallen(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.territory = Territory.new()
+	session.territory.ids = {"p2": session.territory.names.size()}
+	session.territory.names.append("House Thornwald")
+	var battle := _battle(session)
+	var at := TownParityTest._at(4, 5)
+	battle._on_raw("HOUSE_FALLEN", {"fallenPlayerId": "p2", "x": 4, "y": 5})
+	battle.mark(at, "")
+	check.call(battle._markers.size() == 1 and battle._markers[0]["index"] == at and battle._markers[0]["label"] == "House Thornwald has fallen", "a House's fall is marked on its last tile, and the fight's bare ring leaves it")
+	check.call(session.chronicle.size() == 1 and session.chronicle[0]["text"] == "House Thornwald has fallen · You took its last land at (4, 5).", "and told once in the Chronicle")
+	battle._on_raw("HOUSE_FALLEN", {"fallenPlayerId": "p9", "x": 6, "y": 5})
+	check.call(battle._markers[1]["label"] == "A rival House has fallen", "a House without a name is not shown by raw id")
+	battle._on_raw("HOUSE_FALLEN", {"fallenPlayerId": "p2"})
+	check.call(battle._markers.size() == 2, "a message without a place is ignored")
+	battle.free()
+	session.free()
+
+
+static func _afc_taken(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.tiles[TownParityTest._at(4, 5)] = {"ownerId": "p2", "afc": {"ownerId": "p2", "status": "active"}}
+	var body := {"attackType": "ATTACK", "attackerWon": true, "defenderOwnerId": "p2", "target": {"x": 4, "y": 5}}
+	check.call(OrdersBattle.result_line(session, body) == "Victory · Automated Fabrication Complex (4, 5) was conquered from p2.", "a taken AFC is named")
+	body["target"] = {"x": 6, "y": 5}
+	check.call(OrdersBattle.result_line(session, body) == "Victory · (6, 5) was conquered from p2.", "other land is not")
+	session.free()
+
+
+static func _standings(rank: int) -> Dictionary:
+	return {"leaderboard": {"overall": [{"id": "p2", "rank": 1}], "selfOverall": {"id": "me", "rank": rank}}}
+
+
+static func _rank(check: Callable) -> void:
+	var notice := HudRankNotice.new()
+	for step: Array in [[36, 0], [35, 5000], [33, 10000]]:
+		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0]), "me", step[1])
+		check.call(notice.text(step[1]) == "", "rank: nothing on the first standings or mid-run")
+	check.call(notice.text(22000) == "#36 → #33" and notice.text(31999) == "#36 → #33", "rank: one notice for a run of captures")
+	check.call(notice.text(32000) == "" and notice.text(90000) == "", "rank: shown once")
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(34), "me", 100000)
+	check.call(notice.text(120000) == "", "rank: a drop is quiet")
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(33), "me", 121000)
+	check.call(notice.text(140000) == "", "rank: two Houses trading places stay quiet")
+	notice.take("INIT", {}, "me", 150000)
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 151000)
+	check.call(notice.text(170000) == "", "rank: a reconnect starts over")
+
+
+static func _badge(check: Callable) -> void:
+	var bubble := HudBubble.new()
+	bubble.setup_crest()
+	bubble.set_badge("#36 → #33", true)
+	check.call(bubble._badge.visible and bubble._badge_text.text == "#36 → #33", "the bubble shows a gained rank")
+	bubble.set_badge("0")
+	check.call(not bubble._badge.visible, "no badge for a count of 0")
+	bubble.set_badge("")
+	check.call(not bubble._badge.visible, "or for no text")
+	bubble.free()

@@ -93,3 +93,31 @@ describe("JOIN_SEASON_ACK recenters the camera on a live spawn", () => {
     expect(requestViewRefresh).not.toHaveBeenCalled();
   });
 });
+
+// Playtest 2026-12: pressing Redeploy landed the House but left the camera on the old, now unexplored, spot.
+describe("a redeploy's landing update recenters the camera", () => {
+  const notice = {
+    id: "respawn-1", at: 1, reasonCode: "eliminated", title: "t", summary: "s", detail: "d", triggerEvent: "e", playerId: "player-1", playerName: "P",
+    previousTerritoryTiles: 1, previousTerritoryStrength: 1, previousExposure: 1, wasEliminated: true, respawnPending: false, spawnTileKey: "155,227"
+  };
+  const receive = (msg: Record<string, unknown>) => {
+    vi.stubGlobal("window", { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
+    const state = createState();
+    Object.assign(state, { me: "player-1", camX: 430, camY: 250, homeTile: { x: 430, y: 250 } });
+    const ws = new FakeWebSocket();
+    const { requestViewRefresh } = bindWithDeps(state, ws);
+    ws.emit("message", { data: JSON.stringify(msg) });
+    return { state, requestViewRefresh };
+  };
+
+  it("moves the camera and home to the landing", () => {
+    const { state, requestViewRefresh } = receive({ type: "PLAYER_UPDATE", respawnNotice: notice });
+    expect(state).toMatchObject({ camX: 155, camY: 227, homeTile: { x: 155, y: 227 } });
+    expect(requestViewRefresh).toHaveBeenCalledWith(undefined, true);
+  });
+
+  it("leaves the camera alone on an ordinary update", () => {
+    const { state } = receive({ type: "PLAYER_UPDATE", gold: 5 });
+    expect(state).toMatchObject({ camX: 430, camY: 250, homeTile: { x: 430, y: 250 } });
+  });
+});

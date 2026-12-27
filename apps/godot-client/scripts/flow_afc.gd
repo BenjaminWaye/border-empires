@@ -37,7 +37,7 @@ func _frame() -> void:
 	words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_child(FlowKit.text("AFC offline", FlowKit.cinzel, 13, FlowKit.TEXT, 0.06))
-	words.add_child(FlowKit.text("Requires %d gold" % COST, FlowKit.cinzel, 13, FlowKit.TEXT, 0.06))
+	words.add_child(FlowKit.text("Requires %d coin" % COST, FlowKit.cinzel, 13, FlowKit.TEXT, 0.06))
 	_pill.add_child(words)
 	_pill.pressed.connect(func() -> void:
 		_confirming = false
@@ -120,7 +120,7 @@ func _process(_delta: float) -> void:
 		_pill.reset_size()
 		_place(_pill, view, phone)
 	if is_open:
-		var key := "%s|%s|%s|%s|%s" % [_state_key(), gold() >= COST, _confirming, _note, view.x <= 480.0]
+		var key := "%s|%s|%s|%s|%s|%s" % [_state_key(), _loss(), gold() >= COST, _confirming, _note, view.x <= 480.0]
 		if key != _rendered:
 			_rendered = key
 			_render(view.x <= 480.0)
@@ -131,6 +131,30 @@ func _place(node: Control, view: Vector2, phone: bool) -> void:
 		node.position = Vector2(12, view.y - 58 - 104 - node.size.y)
 	else:
 		node.position = Vector2((view.x - node.size.x) * 0.5, view.y - 24 - node.size.y).floor()
+
+
+## "Captured by House Kara · (10, 10)": what happened and where, no advice; ""
+## for a loss saved without a place (lossLine, client-afc-recovery.ts).
+static func loss_line(lost: Variant, captor: String) -> String:
+	if not (lost is Dictionary) or not lost.has("x") or not lost.has("y"):
+		return ""
+	var what := "Destroyed"
+	if String(lost.get("captorId", "")) != "":
+		what = "Captured by %s" % captor if captor != "" else "Captured"
+	return "%s · (%d, %d)" % [what, int(lost["x"]), int(lost["y"])]
+
+
+func _loss() -> String:
+	var lost: Variant = recovery().get("lostAt")
+	var id := String(lost.get("captorId", "")) if lost is Dictionary else ""
+	return loss_line(lost, FlowFallen.known_name(id, flow.name_of(id)) if id != "" else "")
+
+
+func _show_loss() -> void:
+	var lost: Variant = recovery().get("lostAt")
+	if lost is Dictionary and session.world != null:
+		_dismiss()
+		flow.game.fly_to(session.world.index_of(int(lost["x"]), int(lost["y"])))
 
 
 func _button(label: String, kind: String, on_press: Callable) -> Button:
@@ -157,6 +181,10 @@ func _render(narrow: bool) -> void:
 	var head := FlowKit.column(8)
 	head.add_child(FlowKit.text("House recovery · Fabrication offline", FlowKit.spaced(FlowKit.mono_bold, 0.08, 11), 11, FlowKit.MUTED, 0.0, true))
 	head.add_child(FlowKit.wrap(FlowKit.text("Your last AFC has been lost", FlowKit.cinzel, 20 if narrow else 22, FlowKit.GOLD_HI)))
+	var loss := _loss()
+	if loss != "":
+		head.add_child(FlowKit.wrap(FlowKit.text(loss, FlowKit.spectral_600, 15, FlowKit.TEXT)))
+		head.add_child(_button("Show on map", "ghost", _show_loss))
 	var head_box := FlowKit.panel(FlowKit.box(Color.TRANSPARENT, FlowKit.LINE, 0, 0, side, 0))
 	var head_style := head_box.get_theme_stylebox("panel") as StyleBoxFlat
 	head_style.border_width_bottom = 1
@@ -166,14 +194,14 @@ func _render(narrow: bool) -> void:
 	body.add_child(head_box)
 	var text := FlowKit.column(12)
 	text.add_child(FlowKit.wrap(FlowKit.text("Call down a new AFC to continue construction.", FlowKit.spectral_600, 15, FlowKit.TEXT)))
-	text.add_child(FlowKit.wrap(FlowKit.text("Until it lands, your AFC provides no gold or manpower. Your surviving forces and other holdings remain operational.", FlowKit.spectral, 15, FlowKit.MUTED)))
+	text.add_child(FlowKit.wrap(FlowKit.text("Until it lands, your AFC provides no coin or manpower. Your surviving forces and other holdings remain operational.", FlowKit.spectral, 15, FlowKit.MUTED)))
 	var called_off := String(recovery().get("cancellation", "")) if recovery().get("cancellation") is String else ""
 	if called_off != "":
 		text.add_child(FlowKit.wrap(FlowKit.text(called_off, FlowKit.spectral, 15, FlowKit.MUTED)))
 	var quote := FlowKit.panel(FlowKit.box(FlowKit.WELL, FlowKit.LINE, 4, 1))
 	var cells := FlowKit.row(0)
 	quote.add_child(cells)
-	for entry: Array in [["Replacement cost", "%d gold" % COST], ["Delivery time", "60 seconds"]]:
+	for entry: Array in [["Replacement cost", "%d coin" % COST], ["Delivery time", "60 seconds"]]:
 		var cell := FlowKit.column(4)
 		cell.add_child(FlowKit.text(entry[0], FlowKit.mono, 11, FlowKit.MUTED))
 		cell.add_child(FlowKit.text(entry[1], FlowKit.mono_bold, 16, FlowKit.GOLD_HI))
@@ -184,7 +212,7 @@ func _render(narrow: bool) -> void:
 		cells.add_child(holder)
 	text.add_child(FlowKit.pad(quote, 0, 4, 0, 0))
 	if gold() < COST:
-		text.add_child(FlowKit.wrap(FlowKit.text("Requires %d gold. Earn income from surviving holdings, continue fighting, or withdraw and redeploy." % COST, FlowKit.spectral, 15, WARNING)))
+		text.add_child(FlowKit.wrap(FlowKit.text("Requires %d coin. Earn income from surviving holdings, continue fighting, or withdraw and redeploy." % COST, FlowKit.spectral, 15, WARNING)))
 	if _note != "":
 		text.add_child(FlowKit.wrap(FlowKit.text(_note, FlowKit.spectral, 15, WARNING)))
 	body.add_child(FlowKit.pad(text, side, 16, side, 16))
@@ -228,4 +256,4 @@ func _choose() -> void:
 			_note = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy."
 		return
 	_dismiss()
-	flow.toast("Call down AFC · %d gold · choose a tile, then confirm" % COST)
+	flow.toast("Call down AFC · %d coin · choose a tile, then confirm" % COST)

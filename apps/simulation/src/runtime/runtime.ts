@@ -481,7 +481,7 @@ import {
   preparePlayerRespawnNotice as preparePlayerRespawnNoticeImpl,
   respawnIfEliminated as respawnIfEliminatedImpl,
   respawnPlayerOnUnownedLand as respawnPlayerOnUnownedLandImpl,
-  type RallySpawnOutcome, type RuntimeRespawnContext
+  type HouseTakenBy, type RallySpawnOutcome, type RuntimeRespawnContext
 } from "../runtime-respawn-helpers.js";
 import { SpawnPlacementIndex } from "../spawn-placement/spawn-placement-index.js";
 import { relocateSettlementForPlayer as relocateSettlementForPlayerImpl } from "../runtime-relocated-settlement-tile.js";
@@ -1354,7 +1354,7 @@ export class SimulationRuntime {
       runtimeLogInfo: (payload, message) => runtimeLogInfo(payload, message),
       registerFrontierAutoHeal: (tileKey, deadlineAt) => this.registerFrontierAutoHeal(tileKey, deadlineAt), hasTileLock: (tileKey) => this.state.locksByTile.has(tileKey),
       // Encirclement / stranded-frontier wipe-outs get the same "empire fell" respawn as attack ones.
-      respawnIfEliminated: (playerId, commandId) => this.respawnIfEliminated(playerId, commandId)
+      respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy)
     };
   }
 
@@ -1390,7 +1390,7 @@ export class SimulationRuntime {
       relocateSettlementForPlayer: (playerId, commandId, population) => this.relocateSettlementForPlayer(playerId, commandId, population),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       respawnPlayerOnUnownedLand: (playerId, commandId) => this.respawnPlayerOnUnownedLand(playerId, commandId),
-      respawnIfEliminated: (playerId, commandId) => this.respawnIfEliminated(playerId, commandId),
+      respawnIfEliminated: (playerId, commandId, takenBy) => this.respawnIfEliminated(playerId, commandId, takenBy),
       ensureGrossIncomeSettlementForPlayer: (playerId, commandId) => this.ensureGrossIncomeSettlementForPlayer(playerId, commandId),
       maybeActivateWaystation: (targetKey, x, y, playerId, commandId) => this.activateWaystationAt(targetKey, x, y, playerId, commandId),
       maybeDrainClaimContinuation: (targetKey, x, y, playerId) => tryDrainClaimContinuationImpl(this.claimContinuationCommandContext(), playerId, targetKey, x, y),
@@ -2426,7 +2426,7 @@ export class SimulationRuntime {
       players: this.state.players,
       mapHintsForPlayer: id => playerMapHints({ player: this.state.players.get(id), tiles: this.state.tiles, summaryForPlayer: pid => this.summaryForPlayer(pid), relicIndex: this.relicMapHintIndex, neutralTileKeys: this.neutralBeaconTileKeys, isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y), campLeadFor: (pid) => this.scoutDrones.campLeadFor(pid) }), exploredCountForPlayer: (pid) => this.fog.exploredTiles.exploredCount(pid), now: () => this.now(),
       lastEmittedStorageCapByPlayer: this.lastEmittedStorageCapByPlayer,
-      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id),
+      pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id), lastRespawnNoticeFor: (id) => this.lastRespawnNoticeByPlayerId.get(id),
       topCaptorOf: (id) => this.activityLogs.topCaptorOf(id),
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
@@ -2956,7 +2956,7 @@ export class SimulationRuntime {
     changedKeys: string[],
     playerId: string,
     commandId: string,
-    options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; deferEliminationCheck?: boolean }
+    options?: { bfsCap?: number; skipCutOff?: boolean; claimantId?: string; takenById?: string; deferEliminationCheck?: boolean }
   ): void {
     applyEncirclementImpl(this.encirclementApplicationContext(), changedKeys, playerId, commandId, options);
   }
@@ -3022,7 +3022,7 @@ export class SimulationRuntime {
     consumeOriginMusterImpl(this.temporaryRevealContext(), originKey, playerId, amount);
   }
 
-  private respawnIfEliminated(playerId: string, commandId: string): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId); }
+  private respawnIfEliminated(playerId: string, commandId: string, takenBy?: HouseTakenBy): void { respawnIfEliminatedImpl(this.respawnContext(), playerId, commandId, { takenBy }); }
 
   private commandDispatchHandlers(): RuntimeCommandDispatchHandlers {
     return {

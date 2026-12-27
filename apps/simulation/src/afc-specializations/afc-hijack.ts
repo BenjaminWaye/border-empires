@@ -39,7 +39,7 @@ export interface AfcHijackDeps {
   isStructureDormant: (playerId: string, tileKey: string, field: "observatory") => boolean;
   replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string) => void;
   tileDeltaFromState: (tile: DomainTileState) => SimulationTileWireDelta;
-  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number }) => void;
+  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number; takenById?: string }) => void;
   emitEvent: (event: SimulationEvent) => void;
   emitPlayerMessage: (command: Pick<CommandEnvelope, "commandId" | "playerId">, payload: Record<string, unknown>) => void;
   emitPlayerStateUpdate: (command: Pick<CommandEnvelope, "commandId" | "playerId">) => void;
@@ -174,7 +174,7 @@ export function tickResonanceHijacks(deps: AfcHijackDeps, now: number): number {
     deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId: hijack.byPlayerId, tileDeltas: [{ ...deps.tileDeltaFromState(next), ...(musterCleared ? { musterJson: "" } : {}) }] });
     // A captured muster flag is destroyed with its manpower; every viewer's cached flag must clear (same as Aether Purge).
     if (musterCleared) deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: `${commandId}:bc`, playerId: "__broadcast__", tileDeltas: [{ x: next.x, y: next.y, ownerId: next.ownerId, ownershipState: next.ownershipState, musterJson: "" }] });
-    if (succeeded && victimId) deps.applyEncirclement([key], victimId, commandId, { bfsCap: 2000 });
+    if (succeeded && victimId) deps.applyEncirclement([key], victimId, commandId, { bfsCap: 2000, takenById: hijack.byPlayerId });
     if (succeeded) for (const playerId of [hijack.byPlayerId, victimId]) if (playerId && !deps.players.get(playerId)?.isAi) deps.emitPlayerStateUpdate({ commandId, playerId });
     sendAfcHijacks(deps, [hijack.byPlayerId, victimId], now, { targetX: tile.x, targetY: tile.y, casterX: hijack.casterX, casterY: hijack.casterY, attackerId: hijack.byPlayerId, victimId, status: succeeded ? "succeeded" : "failed" });
   }

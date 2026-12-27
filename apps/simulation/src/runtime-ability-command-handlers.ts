@@ -73,7 +73,7 @@ export type RuntimeAbilityCommandContext = {
   isStructureDormant: (playerId: string, tileKey: string, field: "observatory" | "economicStructure") => boolean;
   replaceTileState: (tileKey: string, tile: DomainTileState, commandId?: string, strikeByPlayerId?: string) => void;
   // Re-checks the owner's frontier connectivity after a tile of theirs was purged (AETHER_LANCE).
-  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number }) => void;
+  applyEncirclement: (changedKeys: string[], playerId: string, commandId: string, options?: { bfsCap?: number; takenById?: string }) => void;
   isCoastalLand: (x: number, y: number) => boolean;
   closestAetherBridgeOrigin: (playerId: string, targetX: number, targetY: number) => { x: number; y: number } | undefined;
   wallSegments: (originX: number, originY: number, direction: AetherWallDirection, length: 1 | 2 | 3) => AetherWallSegment[];

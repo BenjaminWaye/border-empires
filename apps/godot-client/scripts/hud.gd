@@ -378,9 +378,9 @@ func set_empire(name: String, color: Color, tiles: int, towns: int, _rank: int, 
 
 
 func _badges(session: LiveSession) -> void:
-	var counts := HudRight.badges(session, _figures.chronicle)
+	var counts := HudRight.badges(session, _figures)
 	for item in _bubbles:
-		item.set_badge(int(counts.get(item.key, 0)), item.key == "chronicle")
+		item.set_badge(str(counts.get(item.key, 0)), item.key in ["chronicle", "ranks"])
 
 
 ## The live session through main.gd, when this is a live game.
