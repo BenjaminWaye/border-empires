@@ -208,7 +208,7 @@ export const scoreTable = (game: Game, order?: (action: Action) => void): HTMLEl
   return h("div", { class: "list" }, table(game, (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); }), detail);
 };
 const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", { class: "scroll" }, h("table", {},
-  h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Breakthroughs", "Prizes"].map((name) => h("th", {}, name)))),
+  h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Bonus", "Prizes"].map((name) => h("th", {}, name)))),
   h("tbody", {}, ...standings(game).map(({ house, score }) => h("tr", { class: house.id === 0 ? "me" : "" },
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
     ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));
