@@ -5,7 +5,7 @@ import { neighbours } from "../rules/hex.js";
 import { onRivalHome, perk } from "../rules/reach.js";
 import { placesIf } from "../rules/places.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
-import { firmOf, gainIf, growthPoints, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
+import { gainIf, growthPoints, pointsIf, reefPoints, scoreOf } from "../rules/score.js";
 import type { Action, Game, Hex } from "../rules/types.js";
 import { siteScore } from "../rules/worldgen.js";
 import { costChips, count, h, lowerFirst, sheet } from "./dom.js";
@@ -46,7 +46,7 @@ const landerSheet = (game: Game, owner: number, close: () => void): HTMLElement 
   const income = incomeOf(game, house);
   const score = scoreOf(game, house);
   return sheet(owner === 0 ? "Your lander" : `${house.name}'s lander`, "The Automated Fabrication Complex (AFC) that fell from orbit. Its drones build everything.", close,
-    h("p", {}, `${owner === 0 ? "You earn" : "They earn"} ${income.coins} coins, ${income.plants} plants and ${income.heat} heat a day, and ${owner === 0 ? "have" : "hold"} ${firmOf(score)} points${score.awards ? `, plus ${score.awards} in awards if the contest ended now` : ""}.`),
+    h("p", {}, `${owner === 0 ? "You earn" : "They earn"} ${income.coins} coins, ${income.plants} plants and ${income.heat} heat a day, and ${owner === 0 ? "have" : "hold"} ${score.total} points.`),
     h("p", {}, house.modules.length ? `Fitted upgrades: ${house.modules.map((id) => `${projectOf(id).name} (${projectOf(id).text.toLowerCase().replace(/\.$/, "")})`).join("; ")}.` : `No upgrades fitted yet. ${owner === 0 ? "Find them in Projects." : ""}`));
 };
 
@@ -94,7 +94,7 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
       hex.piece && !hex.piece.grown && hex.piece.kind !== "city" && h("div", { class: "list" }, check(game, 0, { type: "buyout", hex: index }).ok ? bidding(`Take it over for ${RULES.takeover.coins} coins, plus a bid in case others want it.`, `The ${hex.piece.kind} stays and is yours tomorrow. ${rival?.name} gets half the price. They can stop it by letting a forest grow wild today.`) : undefined, row("Take it over", `${hex.piece.kind === "forest" ? `${count(pointsIf(game, 0, index, "forest"), "point")} for you, and gone from them. ` : "What it pays each day comes to you. "}Settled tonight.`, buy)),
       hex.piece?.grown && hex.piece.kind !== "building" && h("div", { class: "list" }, row(hex.piece.kind === "city" ? "Black out the towers" : "Start a wildfire", `${rival?.name} loses ${hex.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points} points now, and must pay to grow it again.`, { type: "raid", hex: index })),
       pourHere && h("div", { class: "list" }, pourHere),
-      rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${firmOf(scoreOf(game, rival))} points.`)));
+      rival && h("div", { class: "who" }, portrait(rival.traitId), h("small", {}, `${rival.name} has ${scoreOf(game, rival).total} points.`)));
   }
   if (hex.terrain === "ocean") {
     if (hex.reef !== undefined) return sheet(titleOf(game, hex), `Scores ${reefPoints(game, hex.reef, index)}: 1, plus 1 beside a city of the same House and 1 beside another of its reefs.`, close, h("div", { class: "list" }, pourHere));
@@ -119,9 +119,9 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const short = Math.max(0, (costIn(game, house, { type: "forest", hex: index, pay: "plants" }).plants ?? 0) - house.resources.plants);
   const air = share(game, "oxygen") < 1 ? " 1 more point tonight, for oxygen." : "";
   const worth = (kind: "forest" | "city"): string => {
-    const { total, awards, breakthroughs } = gainIf(game, 0, index, kind);
+    const { total, breakthroughs } = gainIf(game, 0, index, kind);
     const made = placesIf(game, house, index, { owner: 0, piece: { kind } });
-    const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name, text }) => `${name} (${lowerFirst(text)})`).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`, awards > 0 && `${awards} for an award if you still hold it at the end`].filter(Boolean).join(", ");
+    const extra = [made.length > 0 && `${made.length * RULES.placePoints} for making a ${made.map(({ name, text }) => `${name} (${lowerFirst(text)})`).join(" and a ")}`, breakthroughs > 0 && `${breakthroughs} from your breakthroughs`].filter(Boolean).join(", ");
     return `${count(total, "point")}${extra ? `, ${extra}` : ""}.`;
   };
   const rows = far ? [row("Send a colony", `Your lander flies a city out here, beyond your reach, for ${RULES.colony.coins} coins more. ${worth("city")} You can then build up to 2 hexes from it.${coastNote}`, sealedFor({ type: "city", hex: index }))] : [

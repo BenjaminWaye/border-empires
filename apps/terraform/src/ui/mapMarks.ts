@@ -28,14 +28,14 @@ const ghosts = (game: Game): Marker[] => {
 };
 
 export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, landsAt, names }: Marks): Marker[] => {
-  const called: Marker[] = names.map(({ hex, name }) => ({ hex, label: name, color: "#ffe9b8", lift: 2.1 }));
+  const called: Marker[] = names.map(({ hex, name }, i) => ({ hex, label: name, color: "#ffe9b8", lift: 2.1 + (i % 3) * 0.8 }));
   if (day && spot) return [...spot.hexes.map((hex): Marker => ({ hex, label: spot.label, color: "#ffe07a", lift: 0.6 })), ...called];
   const list: Marker[] = [];
-  if (day && scouting) {
+  if (day && scouting && !placing) {
     for (const hex of new Set([...reachOf(game, 0), ...game.hexes.keys()])) {
       if (!roomAt(game, 0, hex, scouting)) continue;
-      const { total: points, awards } = gainIf(game, 0, hex, scouting);
-      list.push({ hex, label: `+${points - awards}${awards > 0 ? ` ★${awards}` : ""}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
+      const { total: points } = gainIf(game, 0, hex, scouting);
+      list.push({ hex, label: `+${points}`, color: points > 2 ? "#ffe07a" : points > 1 ? "#c9f59a" : "#cdbdb4", lift: 0.5 });
       const gift = shown[hex]?.bonus;
       if (gift && (shown[hex]?.owner ?? -1) < 0) list.push({ hex, icon: gift.kind, lift: 1.25 });
     }

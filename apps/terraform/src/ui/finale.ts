@@ -56,7 +56,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     const bonus = h("small", { class: "last" }, "");
     const legacy = legaciesOf(game).find(({ id }) => id === house.legacy);
     const how = h("small", { class: "how" }, "");
-    return { house, score, fill, total, bonus, how, legacy, fair: fairPrize(game, house.id), base: score.total - score.awards - score.legacy - fairPrize(game, house.id), row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, bonus, how) };
+    return { house, score, fill, total, bonus, how, legacy, fair: fairPrize(game, house.id), base: score.total - score.legacy - fairPrize(game, house.id), row: h("div", { class: `finish${house.id === 0 ? " me" : ""}`, style: `--house:${traitOf(house.traitId).color};visibility:hidden` }, portrait(house.traitId, house.id === winner?.id ? "glad" : "calm", 32), h("span", {}, house.id === 0 ? "You" : house.name.replace("House ", "")), h("div", { class: "bar", style: "--fill:var(--house)" }, fill), total, bonus, how) };
   });
   const near = neighbourOf(game);
   const margin = (me?.score.total ?? 0) - (near ? scoreOf(game, near).total : 0);
@@ -88,7 +88,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
     if (place <= 3) box.append(confetti(place === 1 ? 70 : 24));
     onReveal(true, place === 1);
   };
-  // Counted in turn, so the order can still change at the last one: what was built, the World fair, the awards, the legacies.
+  // Counted in turn, so the order can still change at the last one: what was built, the World fair, the legacies.
   const show = (scoreNow: (entry: (typeof rows)[number]) => number): void => {
     const sorted = [...rows].sort((a, b) => scoreNow(b) - scoreNow(a) || rows.indexOf(a) - rows.indexOf(b));
     list.replaceChildren(...sorted.map((entry) => entry.row));
@@ -111,12 +111,6 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       show(({ base, fair }) => base + fair);
       onReveal(winner === 0, winner === 0);
     }]),
-    () => {
-      title.textContent = "Now the awards";
-      for (const { score, bonus } of rows) bonus.textContent = score.awards ? `+${score.awards}` : "";
-      show(({ base, fair, score }) => base + fair + score.awards);
-      onReveal(false, false);
-    },
     () => {
       title.textContent = "And what each House leaves behind";
       for (const { house, score, legacy, bonus, how } of rows) {

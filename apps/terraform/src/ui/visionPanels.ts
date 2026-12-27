@@ -1,7 +1,7 @@
 import { RULES } from "../rules/content.js";
 import { breakthroughGain, legacyHope } from "../rules/aiVisions.js";
 import { reachOf, roomAt } from "../rules/engine.js";
-import { awardsOf, milestonesOf } from "../rules/score.js";
+import { milestonesOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
 import { breakthroughDays, breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, type Legacy } from "../rules/visions.js";
 import { leaderOf, neighbourSays, portrait } from "./faces.js";
@@ -86,13 +86,13 @@ export const legacyPanel = (game: Game, order: (action: Action) => void, close: 
   if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}. ${me ? legacyFull(game, me, held) : 0} now, never halved, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
   return sheet(early ? "Pledge your legacy early?" : "What will you be remembered for?", early ? `Everyone will hear of it and you can't change it, but a rival can never halve it.` : "Choose one. Rivals choose in secret tonight.", close,
     betterLegacy(game) && h("p", { class: "tip" }, `${betterLegacy(game)?.name} looks better for you than your choice.`),
-    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get half. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.`),
+    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : game.kind.gentle ? `Gentle rivals never halve yours. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get half. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.`),
     h("div", { class: "list" }, ...legaciesOf(game).map((legacy) => {
       const mine = me ? legacyFull(game, me, legacy) : 0;
       const stronger = game.houses.filter((house) => house.id > 0 && legacyFull(game, house, legacy) > mine).sort((a, b) => legacyFull(game, b, legacy) - legacyFull(game, a, legacy)).map((house) => `${house.name.replace("House ", "")} ${legacyFull(game, house, legacy)}`);
       const chosen = me?.legacy === legacy.id;
       const choose = () => order({ type: "legacy", legacy: legacy.id });
-      const card = h("button", { class: "act legacy", pressed: chosen, ...(early ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${Math.floor(mine / 2)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
+      const card = h("button", { class: "act legacy", pressed: chosen, ...(early ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, game.kind.gentle ? early ? "Kept in full." : "Paid in full." : stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${Math.floor(mine / 2)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
       return early ? twice(card, choose) : card;
     })));
 };
@@ -146,7 +146,6 @@ export const planetCard = (game: Game, first: boolean, begin: () => void): HTMLE
     h("div", {}, h("h2", {}, "What this planet rewards"), h("small", {}, "It is different every time. You can find it again in Standings.")),
     met,
     part(`${RULES.milestonePoints}`, "Milestones, for the first to get there", milestonesOf(game).map(({ text }) => text)),
-    part(`${RULES.awardPoints[0]}`, "Awards, handed out at the very end", awardsOf(game).map(({ text }) => text)),
     part("?", "Your legacy: choose one on the last day, or pledge early for more", legaciesOf(game).map(({ text }) => text)),
     h("p", { class: "tip" }, `On day ${breakthroughDays(game)[0]} you choose a breakthrough that changes how your map scores. Until then: found a city, then plant forests around it.`),
     h("button", { class: "main", onclick: begin }, "Begin"));

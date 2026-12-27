@@ -65,6 +65,7 @@ tr.me td{font-weight:700;background:var(--raised)}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 
 .start{margin:auto auto 0;width:100%;max-width:760px;max-height:100%;overflow-y:auto;padding:24px max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:16px;background:linear-gradient(#2b161100,#2b1611e8 90px)}
+.starts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:2;padding:12px 0;background:#2b1611}
 .start>p{max-width:56ch;font-size:17px}
 .houses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
 .houses button{text-align:left;display:grid;gap:2px;align-content:start}

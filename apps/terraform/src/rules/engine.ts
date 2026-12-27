@@ -1,11 +1,11 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { strikePrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
+import { onWatch, strikePrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, colonyCost, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
-import { awardMilestones, settleAwards, settleCharges } from "./prizes.js";
+import { awardMilestones, settleCharges } from "./prizes.js";
 import { random, shuffle } from "./rng.js";
-import { firmOf, scoreOf, pointsNow, chargesFor } from "./score.js";
+import { scoreOf, pointsNow, chargesFor } from "./score.js";
 import type { Action, Cost, Game, GameEvent, House, Meter, Placement, Resource, SealedOrder } from "./types.js";
 import { breakthroughProblem, legacyProblem, takeBreakthrough, takeLegacy, wantsBuilding } from "./visions.js";
 import { canLand, siteScore } from "./worldgen.js";
@@ -317,7 +317,7 @@ const settleSealed = (game: Game, events: GameEvent[]): void => {
       const house = houseAt(game, order.house);
       const at = game.hexes[order.hex];
       const nextToCity = order.placement === "city" && neighbours(game.grid, order.hex).some((n) => game.hexes[n]?.piece?.kind === "city");
-      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && buyoutCost(game, order.hex).coins === order.cost.coins && !at.piece?.grown : at !== undefined && at.owner < 0;
+      const free = order.placement === "buyout" ? at !== undefined && at.owner >= 0 && at.owner !== order.house && buyoutCost(game, order.hex).coins === order.cost.coins && !at.piece?.grown && !(at.piece && onWatch(game, houseAt(game, at.owner))) : at !== undefined && at.owner < 0;
       if (!winner && free && !nextToCity) {
         winner = order;
         place(game, order, events);
@@ -417,10 +417,10 @@ const startDay = (game: Game): void => {
   game.phase = "day";
   game.yesterday = game.dawn;
   game.dawn = game.houses.map((house) => scoreOf(game, house));
-  const lead = Math.max(...game.dawn.map(firmOf));
+  const lead = Math.max(...game.dawn.map((score) => score.total));
   for (const house of game.houses) {
     // Relief keeps every contest open: the further behind a House is, the more it is sent.
-    const behind = lead - firmOf(game.dawn[house.id] ?? scoreOf(game, house));
+    const behind = lead - (game.dawn[house.id] ?? scoreOf(game, house)).total;
     house.relief = game.day < RULES.relief.from || behind < RULES.relief.gap ? 0 : Math.min(RULES.relief.most, Math.floor(behind * RULES.relief.share));
     house.today = { forests: 0, claims: 0, cities: 0, steps: 0, projects: 0, grown: 0, redraws: 0, reefs: 0 };
     const charges = chargesFor(game, house, [...reachOf(game, house.id)].filter((hex) => game.hexes[hex]?.owner === -1 && game.hexes[hex]?.terrain === "land").length);
@@ -460,7 +460,6 @@ export const endDay = (game: Game): GameEvent[] => {
   game.metersBefore = { ...game.meters };
   changePlanet(game, events);
   awardMilestones(game, events);
-  settleAwards(game, events);
   settleCharges(game, events);
   settleFair(game, events);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };

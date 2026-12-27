@@ -7,7 +7,7 @@ import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { runawayHouse } from "./rivalry.js";
-import { awardPull, CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
+import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
 
 // The AI plays through the same `check` and `act` as a player, with no bonuses. It values every
@@ -172,29 +172,6 @@ const priceOf = (mind: Mind, action: Action): number => {
 
 type Option = { readonly action: Action; readonly value: number };
 
-/** Ruthless rivals have the awards in mind from the first day; the others only near the end. */
-const AWARD_DAYS = 4;
-/** Near the end the best few orders on the ground are judged again by the awards they would win or break. */
-const withAwards = (mind: Mind, options: readonly Option[]): Option[] => {
-  const sorted = [...options].sort((a, b) => b.value - a.value);
-  if (mind.daysLeft > AWARD_DAYS && !mind.game.kind.ruthless) return sorted;
-  const { game, house } = mind;
-  const changeOf = (action: Action): Partial<Hex> | undefined => {
-    switch (action.type) {
-      case "forest": case "city": return { owner: house.id, piece: { kind: action.type } };
-      case "claim": case "buyout": return { owner: house.id };
-      case "grow": { const piece = game.hexes[action.hex]?.piece; return piece && { piece: { ...piece, grown: true } }; }
-      case "play": return action.hex === undefined ? undefined : { owner: house.id, piece: { kind: "building", project: action.project } };
-      default: return undefined;
-    }
-  };
-  return sorted.map((option, i) => {
-    const { action } = option;
-    const change = i < 16 ? changeOf(action) : undefined;
-    return change && "hex" in action && action.hex !== undefined ? { action, value: option.value + mind.point * 0.8 * awardPull(game, house.id, mind.leader, action.hex, change) } : option;
-  }).sort((a, b) => b.value - a.value);
-};
-
 /** From this many days out, building towards a legacy counts for something. */
 const LEGACY_DAYS = 4;
 export const optionsFor = (game: Game, house: House): Option[] => {
@@ -258,7 +235,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
   if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
   // Whoever leads with something worth striking may pay for a quiet night.
   if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
-  return withAwards(mind, options);
+  return options.sort((a, b) => b.value - a.value);
 };
 
 const keepProjects = (game: Game, house: House): void => {

@@ -4,7 +4,7 @@ import { neighbours } from "./hex.js";
 import { byTheSea, ownBeside } from "./tally.js";
 import type { Game, Hex, House } from "./types.js";
 
-export type PlaceId = "harbour" | "garden" | "heartwood" | "lagoon" | "yard" | "belt";
+export type PlaceId = "harbour" | "garden" | "heartwood" | "lagoon" | "yard" | "belt" | "terraces" | "elders" | "mangrove" | "quarter";
 export type PlaceKind = { readonly id: PlaceId; readonly name: string; readonly text: string; readonly called: (house: string) => string; /** Whether this hex is one. */ readonly is: (game: Game, house: House, hex: number) => boolean };
 
 const has = (game: Game, house: House, hex: number, kind: string): boolean => game.hexes[hex]?.owner === house.id && game.hexes[hex]?.piece?.kind === kind;
@@ -16,7 +16,11 @@ export const PLACES: readonly PlaceKind[] = [
   { id: "heartwood", name: "Heartwood", text: "A forest touching 5 of your forests", called: (house) => `${house} Heartwood`, is: (game, house, hex) => has(game, house, hex, "forest") && ownBeside(game, house, hex, "forest") >= 5 },
   { id: "lagoon", name: "Coral lagoon", text: "A reef touching 2 of your reefs", called: (house) => `${house} Lagoon`, is: (game, house, hex) => game.hexes[hex]?.reef === house.id && reefsBeside(game, house, hex) >= 2 },
   { id: "yard", name: "Builders' yard", text: "A building touching 2 of your buildings", called: (house) => `${house} Yard`, is: (game, house, hex) => has(game, house, hex, "building") && ownBeside(game, house, hex, "building") >= 2 },
-  { id: "belt", name: "Green belt", text: "A forest touching 2 of your cities", called: (house) => `${house} Green`, is: (game, house, hex) => has(game, house, hex, "forest") && ownBeside(game, house, hex, "city") >= 2 }
+  { id: "belt", name: "Green belt", text: "A forest touching 2 of your cities", called: (house) => `${house} Green`, is: (game, house, hex) => has(game, house, hex, "forest") && ownBeside(game, house, hex, "city") >= 2 },
+  { id: "mangrove", name: "Mangrove", text: "A forest touching 2 ocean hexes", called: (house) => `${house} Mangrove`, is: (game, house, hex) => has(game, house, hex, "forest") && neighbours(game.grid, hex).filter((n) => game.hexes[n]?.terrain === "ocean").length >= 2 },
+  { id: "elders", name: "Elder grove", text: "A wild forest touching 2 of your wild forests", called: (house) => `${house} Elders`, is: (game, house, hex) => has(game, house, hex, "forest") && game.hexes[hex]?.piece?.grown === true && neighbours(game.grid, hex).filter((n) => has(game, house, n, "forest") && game.hexes[n]?.piece?.grown).length >= 2 },
+  { id: "terraces", name: "Hanging terraces", text: "An arcology touching 3 of your forests", called: (house) => `${house} Terraces`, is: (game, house, hex) => has(game, house, hex, "city") && game.hexes[hex]?.piece?.grown === true && ownBeside(game, house, hex, "forest") >= 3 },
+  { id: "quarter", name: "Old quarter", text: "A building with a second storey, beside your city", called: (house) => `${house} Quarter`, is: (game, house, hex) => has(game, house, hex, "building") && game.hexes[hex]?.piece?.grown === true && ownBeside(game, house, hex, "city") >= 1 }
 ];
 
 export type Place = { readonly kind: PlaceKind; readonly hex: number; readonly name: string };

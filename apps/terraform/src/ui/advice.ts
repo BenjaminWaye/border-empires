@@ -1,6 +1,6 @@
 import { optionsFor } from "../rules/ai.js";
 import { projectOf, RULES } from "../rules/content.js";
-import { check, contenders, costIn } from "../rules/engine.js";
+import { check, contenders, costIn, reachOf } from "../rules/engine.js";
 import { breakthroughGain } from "../rules/aiVisions.js";
 import { poursUntilFlood, strongBid } from "../rules/ground.js";
 import { forecast } from "../rules/threat.js";
@@ -17,14 +17,11 @@ const floodsSoon = (game: Game, action: Action): boolean => {
   const pours = action.hex === undefined ? 0 : poursUntilFlood(game, action.hex);
   return pours > 0 && pours <= RULES.poursPerNight * 2;
 };
-const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => {
-  const { total, awards } = gainIf(game, 0, hex, kind);
-  return `${count(total - awards, "point")} now${awards > 0 ? `, and ${awards} for an award if you still hold it at the end` : ""}.`;
-};
+const pointsText = (game: Game, hex: number, kind: "forest" | "city" | "reef"): string => `${count(gainIf(game, 0, hex, kind).total, "point")} now.`;
 const ideaOf = (game: Game, action: Action): Idea | undefined => {
   switch (action.type) {
     case "forest": return { action, title: "Plant a forest", why: pointsText(game, action.hex, "forest") };
-    case "city": return { action, title: "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.` };
+    case "city": return { action, title: !reachOf(game, 0).has(action.hex) && game.hexes[action.hex]?.owner !== 0 ? "Send a colony" : "Found a city", why: `${pointsText(game, action.hex, "city")} Pays ${RULES.cityPays} coins every day and opens more land.` };
     case "reef": return { action, title: "Grow a reef", why: pointsText(game, action.hex, "reef") };
     case "buyout": { const at = game.hexes[action.hex]; const from = game.houses[at?.owner ?? -1]?.name ?? "a rival"; return at?.piece ? { action, title: `Take over a ${at.piece.kind} of ${from}`, why: at.piece.kind === "forest" ? pointsText(game, action.hex, "forest") : "It goes on paying, but you." } : { action, title: `Buy out a claim of ${from}`, why: "Good ground, and one less for them." }; }
     case "claim": return { action, title: "Claim a hex", why: game.hexes[action.hex]?.bonus ? "Its gift is yours at once." : "Holds good ground for later." };
@@ -90,7 +87,7 @@ export const bestBuys = (game: Game): readonly Idea[] => {
 export const advicePanel = (game: Game, order: (action: Action, hex?: number) => void, orderAll: (actions: readonly Action[]) => void, lookAt: (hex: number) => void, close: () => void): HTMLElement => {
   const me = game.houses[0];
   const ideas = game.lastDay ? bestBuys(game) : ideasFor(game);
-  const heading = forecast(game, 0);
+  const heading = forecast(game);
   const grove = readyToGrow(game);
   return sheet(game.lastDay ? "Best buys" : "Ideas for today", heading && ideas.length ? `The most points for your coins. You are heading for ${heading.mine}, ${heading.rival.name} for about ${heading.theirs}.` : ideas.length ? "Good moves, not always the best ones." : "Nothing more worth its price today. End the day.", close,
     h("div", { class: "list" }, grove.length > 1 && h("div", { class: "card" }, h("div", { class: "row" }, h("div", {}, h("h3", {}, `Let ${grove.length} forests grow wild`), h("small", {}, `${grove.reduce((sum, hex) => sum + growthPoints(game, hex), 0)} points, all at once.`)), costChips({ coins: grove.length * RULES.growForest.coins })), h("button", { class: "main", onclick: () => orderAll(grove.map((hex) => ({ type: "grow", hex }))) }, "Grow them all")), ...ideas.map(({ action, title, why }) => {

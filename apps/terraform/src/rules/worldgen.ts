@@ -74,18 +74,20 @@ export type Setup = { readonly gentle?: boolean; readonly daily?: boolean; reado
 
 /** One race of each kind, so no planet is all forests: what grows, where people settle, and what gets built. */
 const MILESTONE_POOLS = [["forester", "warden", "reefkeeper"], ["founder", "harbourmaster", "pathfinder"], ["machinist", "patron", "works"]];
-const AWARD_POOL = ["landlord", "shoreline", "woodland", "industrialist", "mayor", "keeper"];
-/** Every planet offers World shaper, one milestone from each pool, and four of the six awards. */
+/** Every planet offers World shaper and one milestone from each pool. */
 const drawPrizes = (seed: number): string[] => {
   const holder = { rng: (seed ^ 0x5bd1e995) | 0 };
-  return ["shaper", ...MILESTONE_POOLS.flatMap((pool) => shuffle(holder, pool).slice(0, 1)), ...shuffle(holder, AWARD_POOL).slice(0, 4)];
+  return ["shaper", ...MILESTONE_POOLS.flatMap((pool) => shuffle(holder, pool).slice(0, 1))];
 };
 
 /** The legacy each House is made for. The player's own is always on offer, so no planet turns its strengths into a mistake. */
 const SUITS: Readonly<Record<string, string>> = { verdant: "reserve", rangers: "reserve", tidal: "blue-world", coastal: "blue-world", forge: "guild", drovers: "guild", engineers: "archive", builders: "metropolis" };
+const SHORE = ["coral-gardens", "living-shores", "harbour-cities"];
 const drawVisions = (seed: number, trait: string | undefined): { breakthroughs: string[]; legacies: string[] } => {
   const holder = { rng: (seed ^ 0x2f6e2b1) | 0 };
-  const breakthroughs = shuffle(holder, BREAKTHROUGHS.map(({ id }) => id));
+  // One of each three needs a shore, so a House far from the sea still has two it can use.
+  const [shore, inland] = [true, false].map((wet) => shuffle(holder, BREAKTHROUGHS.map(({ id }) => id).filter((id) => SHORE.includes(id) === wet)));
+  const breakthroughs = [0, 1].flatMap((turn) => [...(shore ?? []).slice(turn, turn + 1), ...(inland ?? []).slice(turn * 2, turn * 2 + 2)]);
   const own = SUITS[trait ?? ""];
   const drawn = shuffle(holder, LEGACIES.map(({ id }) => id));
   return { breakthroughs, legacies: own === undefined ? drawn.slice(0, 3) : [own, ...drawn.filter((id) => id !== own).slice(0, 2)] };
@@ -127,7 +129,6 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     alertUntil: 0,
     sabotages: 0, watches: 0,
     relief: 0,
-    held: {},
     guarded: false,
     caughtOn: 0,
     struck: { coins: 0 }

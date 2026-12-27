@@ -1,4 +1,4 @@
-// What a House has on the map, counted. Scores, awards, breakthroughs and legacies all count the same way.
+// What a House has on the map, counted. Scores, breakthroughs and legacies all count the same way.
 import { neighbours } from "./hex.js";
 import type { Game, House } from "./types.js";
 

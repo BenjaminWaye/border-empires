@@ -2,18 +2,18 @@ import { PLACES, placesOf } from "../rules/places.js";
 import { endText } from "./endClock.js";
 import { nextFlood } from "../rules/ground.js";
 import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
-import { breakthroughOf, breakthroughPoints } from "../rules/visions.js";
-import { stillToCome } from "../rules/threat.js";
+import { legaciesOf, breakthroughOf, breakthroughPoints } from "../rules/visions.js";
+import { stepsOrdered, stillToCome } from "../rules/threat.js";
 import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
-import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, scoreOf, standings } from "../rules/score.js";
+import { firstPrize, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, standings } from "../rules/score.js";
 import { isChasing, onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
-import { costChips, count, h, icon, sheet, twice, type IconName, unfold } from "./dom.js";
+import { costChips, count, h, icon, lowerFirst, sheet, twice, type IconName, unfold } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
-import { stepsOrdered, type Panel } from "./hud.js";
+import { type Panel } from "./hud.js";
 import { ordinal } from "./report.js";
 
 export type PanelDeps = {
@@ -67,9 +67,9 @@ export const coinsPanel = ({ game, order, close }: PanelDeps): HTMLElement => {
 const watchRow = (game: Game, order: (action: Action) => void): HTMLElement | undefined => {
   const house = game.houses[0];
   if (!house || game.kind.gentle) return undefined;
-  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes against you fail. It lasts two nights, or until the night it stops one.");
+  if (onWatch(game, house)) return h("p", { class: "tip" }, "You are on watch. Strikes and takeovers against you fail. It lasts two nights, or until the night it stops one.");
   const verdict = check(game, 0, { type: "guard" });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "guard" }) }, h("h3", {}, "Post a night watch"), h("small", {}, verdict.ok ? "Strikes and takeovers against you fail, and a scheme hits its sender instead. Lasts two nights, or until the night it stops one. Rivals go for the leader first." : verdict.reason), costChips(costOf(house, { type: "guard" })));
 };
 
 /** What the less obvious sorts of project are, said on the card itself. */
@@ -209,14 +209,14 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
   const income = incomeOf(game, house);
   const cards = house.played.filter(({ points }) => points > 0).map(({ id: card, points }) => `${projectOf(card).name} (+${points})`);
   const goals = house.projectPoints - house.played.reduce((sum, { points }) => sum + points, 0);
-  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${firstPrize(game.milestones[m.id] ?? [])})`), ...MILESTONES.filter((m) => game.followers[m.id]?.includes(id)).map((m) => `${m.text}, later (+${RULES.followerPoints})`), ...awardsOf(game).map((award) => ({ award, points: awardPoints(game, house, award) })).filter(({ points }) => points > 0).map(({ award, points }) => `${award.text} (+${points})`)];
+  const prizes = [...MILESTONES.filter((m) => game.milestones[m.id]?.includes(id)).map((m) => `${m.text} (+${firstPrize(game.milestones[m.id] ?? [])})`), ...MILESTONES.filter((m) => game.followers[m.id]?.includes(id)).map((m) => `${m.text}, later (+${RULES.followerPoints})`)];
   return h("div", { class: "card" },
     h("div", { class: "who" }, portrait(house.traitId), h("div", {}, h("h3", {}, id === 0 ? "You" : `${leaderOf(house.traitId)}, ${house.name}`), h("small", {}, traitOf(house.traitId).text))),
     h("p", {}, `Earns ${count(income.coins, "coin")}, ${count(income.plants, "plant")} and ${income.heat} heat a day. Holds ${house.resources.coins} coins and ${house.hand.length ? count(house.hand.length, "saved project") : "no saved projects"}.`),
     h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals (+${goals})`] : [])].join(", ") || "none yet"}.`),
     house.breakthroughs.length > 0 && h("p", {}, `Breakthroughs: ${house.breakthroughs.map((name) => `${breakthroughOf(name)?.name} (+${breakthroughPoints(game, house, [name])})`).join(", ")}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
-    id > 0 && game.lastDay && h("p", {}, h("strong", {}, `Could still gain about ${stillToCome(game, house).low} to ${stillToCome(game, house).high} today`), ", with its coins, awards and legacy."),
+    id > 0 && game.lastDay && h("p", {}, h("strong", {}, `Could still gain about ${stillToCome(game, house).low} to ${stillToCome(game, house).high} today`), ", with its coins and legacy."),
     id > 0 && onWatch(game, house) && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
     ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
@@ -230,21 +230,17 @@ const table = (game: Game, open: (id: number) => void): HTMLElement => h("div", 
   h("thead", {}, h("tr", {}, ...["House", "Points", "Planet", "Forest", "City", "Cards", "Bonus", "Prizes"].map((name) => h("th", {}, name)))),
   h("tbody", {}, ...standings(game).map(({ house, score }) => h("tr", { class: house.id === 0 ? "me" : "" },
     h("td", {}, h("button", { class: "open", onclick: () => open(house.id) }, h("span", { class: "chip", style: `--house:${traitOf(house.traitId).color}` }), house.id === 0 ? "You" : house.name.replace("House ", ""))),
-    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs + score.places, score.milestones + score.awards + score.legacy].map((n) => h("td", {}, String(n))))))));
+    ...[score.total, score.rating, score.forests, score.cities, score.projects, score.breakthroughs + score.places, score.milestones + score.legacy].map((n) => h("td", {}, String(n))))))));
 
 export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLElement => {
   const me = game.houses[0];
   if (!me) return h("div", {});
   const nameOf = (id: number): string => (id === 0 ? "you" : game.houses[id]?.name ?? "");
-  const chaser = (award: Award): string => {
-    const next = [...game.houses].filter((house) => house.id > 0).sort((a, b) => award.progress(game, b) - award.progress(game, a))[0];
-    return next ? `${next.name.replace("House ", "")} is next with ${award.progress(game, next)}.` : "";
-  };
   const won = milestonesOf(game).filter(({ id }) => game.milestones[id]?.includes(0) || game.followers[id]?.includes(0)).length;
   const left = milestonesOf(game).filter(({ id }) => !game.milestones[id]).length;
   const detail = h("div", {});
   return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so if you stop now you would be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
-    h("small", {}, game.lastDay ? "Beside each rival is about what it could still gain today, from its coins, awards and legacy." : "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
+    game.lastDay && h("small", {}, "Beside each rival is about what it could still gain today, from its coins and legacy."),
     raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
     watchRow(game, order),
@@ -254,13 +250,8 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
       const rival = [...game.houses].filter((other) => other.id > 0).sort((a, b) => milestone.progress(game, b) - milestone.progress(game, a))[0];
       return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, milestone.text), h("small", {}, taken ? `Won by ${taken.map(nameOf).join(" and ")}.${taken.includes(0) || game.followers[milestone.id]?.includes(0) ? "" : ` You ${mine} of ${milestone.target}, still worth ${RULES.followerPoints}.`}` : `You ${mine} of ${milestone.target}. ${rival?.name.replace("House ", "")} ${rival ? milestone.progress(game, rival) : 0}.`)), !taken && h("div", { class: "bar" }, h("i", { style: `width:${(100 * mine) / milestone.target}%` })));
     }))),
-    unfold(`Awards: you hold ${scoreOf(game, me).awards} points`, h("small", {}, `For having the most of something when the contest ends. ${RULES.awardPoints[0]} points, ${RULES.awardTie} each if you tie, ${RULES.awardPoints[1]} for second.`), h("div", { class: "list" }, ...awardsOf(game).map((award) => {
-      const most = Math.max(...game.houses.map((house) => award.progress(game, house)));
-      const leaders = game.houses.filter((house) => award.progress(game, house) === most);
-      return h("div", { class: "card" }, h("div", { class: "row" }, h("span", {}, award.text), h("small", {}, most > 0 ? `${leaders.length === 1 && leaders[0]?.id === 0 ? "You lead" : `${leaders.map(({ id, name }) => (id === 0 ? "You" : name.replace("House ", ""))).join(", ")} ${leaders.length > 1 ? "tie" : "leads"}`} with ${most}. ${leaders.length === 1 && leaders[0]?.id === 0 ? chaser(award) : `You have ${award.progress(game, me)}, worth ${awardPoints(game, me, award)}.`}` : "Nobody yet")));
-    }))),
-    unfold("Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
-    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs and places. Prizes are milestones, awards as they stand and, at the end, the legacy.")),
+    unfold(me.legacy ? `Legacies: yours is ${lowerFirst(legaciesOf(game).find(({ id }) => id === me.legacy)?.name ?? "")}` : "Legacies: choose one on the last day, or pledge early", h("small", {}, `What your House will be remembered for. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]} points, or half if a rival with more picks the same.`), h("div", { class: "list" }, ...legacyRows(game))),
+    h("details", {}, h("summary", {}, "Where every House's points come from"), scoreTable(game, order), h("small", {}, "Planet is 20 to start with, plus 1 for every step of warmth, oxygen or water a House ordered. City counts points, not cities. Cards are projects and daily goals. Bonus is from breakthroughs and places. Prizes are milestones and, at the end, the legacy.")),
     h("button", { onclick: leave }, "Leave for now. This contest is saved"));
 };
 

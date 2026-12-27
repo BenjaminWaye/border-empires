@@ -33,6 +33,7 @@ const obviousLegacy = (game: Game, house: House): string | undefined => [...lega
 /** What a legacy is likely to bring: a rival with more of it halves it, and is far likelier to pick it when it is that rival's best. */
 export const legacyHope = (game: Game, house: House, legacy: Legacy): number => {
   const mine = legacyFull(game, house, legacy);
+  if (game.kind.gentle && house.id === 0) return mine;
   const alone = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).reduce((chance, other) => chance * (other.pledged ? (other.legacy === legacy.id ? 0 : 1) : obviousLegacy(game, other) === legacy.id ? 0.35 : 0.8), 1);
   return mine * (0.5 + 0.5 * alone);
 };

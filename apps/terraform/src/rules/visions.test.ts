@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
 import { RULES } from "./content.js";
 import { act, check, endDay, landRivals } from "./engine.js";
-import { dawnPlace, firmOf, gainIf, growthPoints, likelyPlace, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
+import { dawnPlace, gainIf, growthPoints, likelyPlace, milestonesOf, pointsIf, scoreOf, standings } from "./score.js";
 import { neighbours } from "./hex.js";
 import type { Game, House } from "./types.js";
 import { BREAKTHROUGHS, breakthroughsFor, LEGACIES, legacyFull, legacyPoints } from "./visions.js";
@@ -66,20 +66,6 @@ describe("legacies", () => {
   });
 });
 
-describe("points that are safe", () => {
-  it("never drop because a rival passed you for an award", () => {
-    // Playtest: "I woke to 44 after going to bed on 52". Awards are held apart until the end.
-    const game = start();
-    const me = houseOf(game, 0);
-    game.hexes.forEach((at) => { if (at.owner < 0 && at.terrain === "land") at.owner = 0; });
-    const before = scoreOf(game, me);
-    game.hexes.forEach((at) => { if (at.owner === 0 && !at.piece) at.owner = 1; });
-    const after = scoreOf(game, me);
-    expect(after.awards).toBeLessThanOrEqual(before.awards);
-    expect(firmOf(after)).toBe(firmOf(before));
-  });
-});
-
 describe("the prizes on a planet", () => {
   it("never races Houses for forests alone: each planet has one race for growing, one for settling and one for building", () => {
     // Playtest: two planets in a row had the same four milestones, and half of them were forests.
@@ -110,20 +96,18 @@ describe("points on show", () => {
     expect(at.piece?.grown).toBeFalsy();
   });
 
-  it("orders Houses by the points shown, and keeps awards apart until the end", () => {
-    // Playtest: a House with 89 was listed above one with 94, because awards still to be won were counted in.
+  it("orders Houses by the points shown, this morning and now", () => {
+    // Playtest: a House with 89 was listed above one with 94.
     const game = start();
-    game.dawn = game.houses.map((house) => ({ ...scoreOf(game, house), awards: house.id === 1 ? 10 : 0, total: scoreOf(game, house).total + (house.id === 1 ? 10 : 0) }));
     houseOf(game, 2).rating += 5;
-    game.dawn = game.dawn.map((score, id) => (id === 2 ? { ...score, rating: score.rating + 5, total: score.total + 5 } : score));
+    game.dawn = game.houses.map((house) => scoreOf(game, house));
     expect(dawnPlace(game, 2)).toBe(1);
     expect(dawnPlace(game, 1)).toBe(2);
-    const shown = standings(game).map(({ score }) => firmOf(score));
-    expect(shown).toEqual([...shown].sort((a, b) => b - a));
+    const shown = standings(game).map(({ score }) => score.total);
+    expect(shown).toEqual([...shown].sort((x, y) => y - x));
   });
 
-  it("tells points from a breakthrough apart from points for an award", () => {
-    // Playtest: "3 points, 2 of them for an award", when the 2 came at once from Deep woods.
+  it("tells points from a breakthrough apart from the rest", () => {
     const game = start();
     const me = houseOf(game, 0);
     me.breakthroughs = ["living-shores"];
@@ -132,7 +116,7 @@ describe("points on show", () => {
     if (!drowned) throw new Error("no basin");
     drowned.terrain = "ocean";
     const shore = neighbours(game.grid, sea).find((n) => game.hexes[n]?.terrain === "land" && (game.hexes[n]?.owner ?? 0) < 0) ?? -1;
-    expect(gainIf(game, 0, shore, "forest")).toMatchObject({ breakthroughs: 1, awards: 0 });
+    expect(gainIf(game, 0, shore, "forest")).toMatchObject({ breakthroughs: 1 });
   });
 
   it("warns where you are heading when rivals have yet to move", () => {

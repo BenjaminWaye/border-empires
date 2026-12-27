@@ -93,8 +93,6 @@ export type House = {
   caughtOn: number;
   /** Coins this House was sent this morning for being behind. */
   relief: number;
-  /** What each award paid this House this morning. */
-  held: Record<string, number>;
   /** How often this House has ordered sabotage. */
   sabotages: number;
   /** Night watches posted so far; each makes the next cost more. */
@@ -104,7 +102,7 @@ export type House = {
 };
 
 export type Today = { forests: number; claims: number; cities: number; steps: number; projects: number; grown: number; reefs: number; /** Times the offered projects were swapped today. */ redraws: number };
-export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly places: number; readonly awards: number; readonly legacy: number; readonly total: number };
+export type Score = { readonly rating: number; readonly forests: number; readonly cities: number; readonly projects: number; readonly milestones: number; readonly breakthroughs: number; readonly places: number; readonly legacy: number; readonly total: number };
 
 export type Placement = "claim" | "forest" | "city" | "building" | "buyout";
 
@@ -153,7 +151,6 @@ export type GameEvent =
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
   | { readonly type: "pledged"; readonly house: number; readonly legacy: string }
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
-  | { readonly type: "award"; readonly award: string; readonly house: number; readonly from: number; readonly to: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
   | { readonly type: "milestone"; readonly house: number; readonly milestone: string; /** Someone else was there first. */ readonly late?: boolean; readonly shared?: boolean }
   | { readonly type: "ended"; readonly reason: "habitable" | "time" };
@@ -179,7 +176,7 @@ export type Game = {
   /** How this contest was set up. */
   readonly kind: { readonly daily: boolean; readonly gentle: boolean; readonly ruthless: boolean; readonly short: boolean };
   readonly seed: number;
-  /** The milestones and awards up for grabs on this planet. */
+  /** The milestones up for grabs on this planet. */
   readonly prizes: readonly string[];
   /** Three breakthroughs for the first choice, then three for the second. */
   readonly breakthroughs: readonly string[];

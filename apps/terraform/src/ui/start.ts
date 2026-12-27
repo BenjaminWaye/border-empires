@@ -46,7 +46,7 @@ export const startScreen = (records: Records, resume: { day: number; go: () => v
   const today = daily?.seed === todaysSeed() ? `Today's planet: ${ordinal(daily.place)}, ${daily.points} points` : `Today's planet${daily && daily.streak > 1 ? `, ${daily.streak} days running` : ", same for everyone"}`;
   // A saved contest is only given up on purpose: the first press asks, the second starts afresh.
   let sure = resume === undefined;
-  const starts = h("div", { class: "list" });
+  const starts = h("div", { class: "list starts" });
   const offerStart = (asked = false): void => {
     const fresh = (go: () => void) => (): void => { if (sure) go(); else { sure = true; offerStart(true); } };
     starts.replaceChildren(

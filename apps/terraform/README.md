@@ -13,7 +13,7 @@ its own buildings. Pressing **End day** lets the rivals play, settles sealed bid
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair
 and each secretly chooses the legacy it leaves: full points, or half if a rival with more of it chose the same. Twice before
-that every House picks one of three breakthroughs, which change how its map scores. Awards are held during the contest and paid at the end.
+that every House picks one of three breakthroughs, which change how its map scores.
 
 Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
 
@@ -21,7 +21,7 @@ Once basins fill, reefs can grow on open sea in reach. Houses well behind the le
 morning, so contests stay close.
 
 Rivals can be fair, gentle (they never flood what you build or play schemes on you) or ruthless (a head
-start, and they sabotage the leader). Each planet draws its own milestones, awards, breakthroughs and legacies. Every finished
+start, and they sabotage the leader). Each planet draws its own milestones, breakthroughs and legacies. Every finished
 contest, won or lost, opens another House.
 
 ```bash

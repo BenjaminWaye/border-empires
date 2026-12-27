@@ -12,7 +12,7 @@ export const BREAKTHROUGHS: readonly Breakthrough[] = [
   { id: "old-growth", name: "Ancient trees", text: "Each of your wild forests scores 1 more.", each: 1, count: wildWoods },
   { id: "deep-woods", name: "Deep woods", text: "Each of your forests touching 3 or more of your forests scores 2 more.", each: 2, count: (game, house) => pieces(game, house, "forest").filter((hex) => ownBeside(game, house, hex, "forest") >= 3).length },
   { id: "great-works", name: "Great works", text: "Every 2 planet steps you order score 1 more, those already ordered too.", each: 1, count: (_, house) => Math.floor((house.rating - RULES.startRating) / 2) },
-  { id: "open-archive", name: "Open archive", text: "Every 2 projects you play score 1, those already played too.", each: 1, count: (_, house) => Math.floor(house.played.length / 2) }
+  { id: "open-archive", name: "Open archive", text: "Every 3 projects you play score 1, those already played too.", each: 1, count: (_, house) => Math.floor(house.played.length / 3) }
 ];
 export const breakthroughOf = (id: string): Breakthrough | undefined => BREAKTHROUGHS.find((entry) => entry.id === id);
 export const breakthroughPoints = (game: Game, house: House, ids: readonly string[] = house.breakthroughs): number =>
@@ -61,7 +61,8 @@ export const legacyPoints = (game: Game, house: House): number => {
   const mine = legacyFull(game, house, legacy);
   const beaten = game.houses.some((other) => other !== house && other.legacy === house.legacy && legacyFull(game, other, legacy) > mine);
   if (house.pledged) return mine + (beaten || mine === 0 ? 0 : RULES.pledgeBonus);
-  return beaten ? Math.floor(mine / 2) : mine;
+  // Gentle rivals never spoil what the player leaves behind.
+  return beaten && !(game.kind.gentle && house.id === 0) ? Math.floor(mine / 2) : mine;
 };
 export const pledgeDay = (game: Game): number => RULES.pledgeFrom[game.kind.short ? "short" : "full"];
 export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {

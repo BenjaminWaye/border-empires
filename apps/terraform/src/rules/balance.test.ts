@@ -58,7 +58,7 @@ describe("a contest between eight AI Houses", () => {
       if (at.length) console.log(`day ${day + 1}`, `coins left ${mean(at.map((d) => d.coins)).toFixed(0)}`, `orders ${mean(at.map((d) => d.orders)).toFixed(1)}`, `outbid ${mean(at.map((d) => d.outbid)).toFixed(1)}`, `hexes lost ${mean(at.map((d) => d.lost)).toFixed(1)}`);
     }
     const parts = runs.flatMap((run) => { const top = standings(run.game)[0]; return top ? [top.score] : []; });
-    console.log("winner", (["rating", "forests", "cities", "projects", "milestones", "awards", "total"] as const).map((key) => `${key} ${mean(parts.map((p) => p[key])).toFixed(1)}`).join(", "));
+    console.log("winner", (["rating", "forests", "cities", "projects", "milestones", "total"] as const).map((key) => `${key} ${mean(parts.map((p) => p[key])).toFixed(1)}`).join(", "));
     console.log("gap to second", mean(runs.map((run) => { const t = standings(run.game); return (t[0]?.score.total ?? 0) - (t[1]?.score.total ?? 0); })).toFixed(1), "first to last", mean(runs.map((run) => { const t = standings(run.game); return (t[0]?.score.total ?? 0) - (t[7]?.score.total ?? 0); })).toFixed(1));
     console.log("meters", (["temperature", "oxygen", "oceans"] as const).map((m) => `${m} ${mean(runs.map((r) => r.game.meters[m] / r.game.goals[m])).toFixed(2)}`).join(" "), "landed", mean(runs.map((r) => r.game.houses.filter((h) => h.afc >= 0).length)));
   });

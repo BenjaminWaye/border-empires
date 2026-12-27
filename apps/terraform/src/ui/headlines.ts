@@ -1,6 +1,4 @@
-import { lowerFirst } from "./dom.js";
 import { projectOf, RULES } from "../rules/content.js";
-import { AWARDS } from "../rules/score.js";
 import type { Game, GameEvent } from "../rules/types.js";
 
 export type Headline = { readonly text: string; readonly hex: number | undefined; readonly weight: number };
@@ -23,15 +21,6 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
     case "played": {
       const points = [...(game.houses[event.house]?.played ?? [])].reverse().find((entry) => entry.id === event.project)?.points ?? 0;
       return event.house === 0 || points < 4 ? undefined : { text: `${nameOf(event.house)} plays ${projectOf(event.project).name.toLowerCase()} for ${points} points`, hex: landerOf(event.house), weight: 4 + points / 10 };
-    }
-    case "award": {
-      const award = AWARDS.find(({ id }) => id === event.award);
-      if (!award) return undefined;
-      if (event.house === 0) return event.to > event.from ? { text: `You ${event.to === RULES.awardPoints[0] ? "take the lead" : event.to === RULES.awardTie ? "tie for the lead" : "come second"} for an award: ${lowerFirst(award.text)}`, hex: landerOf(0), weight: 6 } : undefined;
-      const best = Math.max(...events.map((other) => (other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from ? other.to : 0)));
-      const first = events.find((other) => other.type === "award" && other.award === event.award && other.house > 0 && other.to > other.from && other.to === best) === event;
-      const mine = first && events.some((other) => other.type === "award" && other.award === event.award && other.house === 0 && other.to < other.from);
-      return mine && event.to > event.from ? { text: `${nameOf(event.house)} is ahead of you for an award: ${lowerFirst(award.text)}`, hex: landerOf(event.house), weight: 9 } : undefined;
     }
     case "milestone": return event.house === 0 || event.late ? undefined : { text: `${nameOf(event.house)} ${event.shared ? "shares" : "takes"} a milestone for ${event.shared ? RULES.milestoneTie : RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
     case "grown": return event.house === 0 || game.hexes[event.hex]?.piece?.kind !== "city" ? undefined : { text: `${nameOf(event.house)} raises an arcology`, hex: event.hex, weight: 4 };

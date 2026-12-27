@@ -6,7 +6,7 @@ import { schemeDay, strikeLoss, ON_ALERT } from "./rivalry.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
 import { forecast, stillToCome } from "./threat.js";
-import { awardsOf, firmOf, gainIf, pointsIf, scoreOf } from "./score.js";
+import { pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
 
@@ -185,36 +185,6 @@ describe("an economy worth building", () => {
     Object.assign(game.meters, game.goals);
     expect(incomeOf(game, me).coins).toBe(before + RULES.cityPays + RULES.arcologyPays + RULES.trade);
   });
-
-  it("pays less for sharing the lead for an award than for holding it alone", () => {
-    const game = newGame(5, undefined);
-    landRivals(game);
-    Object.assign(game, { prizes: ["mayor"] });
-    const [me, rival] = [game.houses[0], game.houses[1]];
-    if (!me || !rival) throw new Error("no House");
-    const land = game.hexes.flatMap((at, i) => (at.terrain === "land" && at.owner < 0 ? [i] : []));
-    const city = (i: number, owner: number): void => { Object.assign(game.hexes[land[i] ?? 0] ?? {}, { owner, piece: { kind: "city" } }); };
-    [0, 1].forEach((i) => city(i, 0));
-    expect(scoreOf(game, me).awards).toBe(RULES.awardPoints[0]);
-    [2, 3].forEach((i) => city(i, 1));
-    expect([scoreOf(game, me).awards, scoreOf(game, rival).awards]).toEqual([RULES.awardTie, RULES.awardTie]);
-  });
-});
-
-describe("what a hex would score", () => {
-  it("sets award points apart, so a label can say why one city is worth so much", () => {
-    const game = start();
-    Object.assign(game, { prizes: ["mayor"] });
-    const [award] = awardsOf(game);
-    // One city already stands; a second is what takes the award for most cities.
-    const free = [...reachOf(game, 0)].filter((i) => { const at = game.hexes[i]; return at?.terrain === "land" && at.basin < 0 && at.owner < 0; });
-    Object.assign(game.hexes[free[0] ?? -1] ?? {}, { owner: 0, piece: { kind: "city" } });
-    const hex = free[1] ?? -1;
-    const gain = gainIf(game, 0, hex, "city");
-    expect(award).toBeDefined();
-    expect(gain.awards).toBe(RULES.awardPoints[0]);
-    expect(gain.total - gain.awards).toBeGreaterThanOrEqual(RULES.cityPoints);
-  });
 });
 
 describe("a leader who can always be fought", () => {
@@ -285,7 +255,7 @@ describe("a night watch", () => {
       const game = newGame(seed, undefined, { short: true });
       landRivals(game);
       while (game.phase === "day" && !game.lastDay) { playRivals(game); endDay(game); }
-      const told = game.houses.map((house) => ({ now: firmOf(scoreOf(game, house)), ...stillToCome(game, house) }));
+      const told = game.houses.map((house) => ({ now: scoreOf(game, house).total, ...stillToCome(game, house) }));
       playRivals(game);
       endDay(game);
       for (const house of game.houses.slice(1)) { const entry = told[house.id]; if (!entry) continue; const gain = scoreOf(game, house).total - entry.now; seen += 1; if (gain >= entry.low - 3 && gain <= entry.high + 3) inside += 1; }
@@ -298,27 +268,26 @@ describe("a night watch", () => {
     const game = newGame(7, undefined, { short: true });
     landRivals(game);
     while (game.day < RULES.relief.from) endDay(game);
-    // One rival holds a stack of awards, which are only paid at the end.
+    // One rival has more land and buildings, but fewer points.
     const rival = houseOf(game, 1);
-    Object.assign(game, { prizes: ["landlord", "woodland", "industrialist", "keeper"] });
     const free = game.hexes.filter((hex) => hex.terrain === "land" && hex.owner < 0 && hex.basin < 0);
     free.slice(0, 14).forEach((hex, i) => Object.assign(hex, { owner: 1, piece: i < 11 ? { kind: "forest", grown: true } : { kind: "building", project: "deep-bore" } }));
     const me = houseOf(game, 0);
-    me.rating += firmOf(scoreOf(game, rival)) - firmOf(scoreOf(game, me)) + 2;
-    expect(scoreOf(game, rival).total - scoreOf(game, me).total).toBeGreaterThan(RULES.relief.gap);
+    me.rating += scoreOf(game, rival).total - scoreOf(game, me).total + 2;
     endDay(game);
     expect(me.relief).toBe(0);
-    expect(forecast(game, 0)).toBeUndefined();
+    expect(forecast(game)).toBeUndefined();
   });
 
   it("tells the player on the last day where they are heading, beside the likeliest winner", () => {
     const game = newGame(3, undefined, { short: true });
     landRivals(game);
     while (game.phase === "day" && !game.lastDay) { playRivals(game); endDay(game); }
-    const before = forecast(game, 0);
+    const before = forecast(game);
     expect(before?.rival.id).toBeGreaterThan(0);
-    expect(before?.theirs).toBeGreaterThan(firmOf(scoreOf(game, houseOf(game, before?.rival.id ?? 1))));
+    expect(before?.theirs).toBeGreaterThan(scoreOf(game, houseOf(game, before?.rival.id ?? 1)).total);
     houseOf(game, 0).projectPoints += 5;
-    expect(forecast(game, 2)?.mine).toBe((before?.mine ?? 0) + 7);
+    game.pending.warm.push(0, 0);
+    expect(forecast(game)?.mine).toBe((before?.mine ?? 0) + 7);
   });
 });

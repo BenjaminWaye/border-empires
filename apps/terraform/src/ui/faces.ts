@@ -78,7 +78,20 @@ const NEIGHBOUR: Readonly<Record<string, readonly [string, string, string]>> = {
   rangers: ["Saw you land. Nice smoke. Everyone saw it.", "Didn't see you coming. That's rare.", "You were easy to follow, friend."]
 };
 export const neighbourSays = (traitId: string, when: "arrives" | "beaten" | "wins"): string => NEIGHBOUR[traitId]?.[when === "arrives" ? 0 : when === "beaten" ? 1 : 2] ?? "";
+/** The leader speaks most mornings, so each has several things to say. */
+const BOASTS: Readonly<Record<string, readonly string[]>> = {
+  verdant: ["Listen. You can hear it growing for me.", "Another morning, another mile of green.", "Even my weeds are ahead of you.", "Sit down a while. My shade is free."],
+  tidal: ["The current is with me.", "I rose in the night. Did you notice?", "All rivers end at my door.", "Can you swim? You may want to learn."],
+  forge: ["Hot work. Good work.", "Smell that? That is progress. And sulphur.", "I slept two hours. It was too many.", "Come closer. It is warm at the top."],
+  builders: ["My towers can see your towers. Just.", "I have run out of plinths.", "Do wave. I am on the ninth floor.", "I named a fountain after myself today."],
+  engineers: ["The numbers were never in doubt.", "I checked your figures. I am sorry.", "Everything is on schedule. Especially me.", "I have begun drafting the victory report."],
+  drovers: ["Hard work. You should try it.", "My herd has a better view than you.", "We were done by breakfast.", "Mind the mud. It is all mine."],
+  coastal: ["Fair winds, and all of them mine.", "Business is good. Business is very good.", "I could lend you something. At a rate.", "Three ships in, none of them yours."],
+  rangers: ["Walked further than you, is all.", "From up here you look quite small.", "I left tracks. You could follow them.", "Quiet night. Good hunting."]
+};
 export const tauntOf = (kind: Taunt, day: number, traitId: string, house: number): string => {
+  const boasts = kind === "leading" ? BOASTS[traitId] : undefined;
+  if (boasts) return boasts[(day + house) % boasts.length] ?? "";
   const own = OWN[traitId]?.[kind];
   return own && (day + house) % 2 === 0 ? own : LINES[kind][day % LINES[kind].length] ?? "";
 };

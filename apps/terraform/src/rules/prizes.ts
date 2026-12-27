@@ -1,6 +1,6 @@
-// Milestones, awards and daily goals: what the night hands out once everything is built.
+// Milestones and daily goals: what the night hands out once everything is built.
 import { RULES } from "./content.js";
-import { awardPoints, awardsOf, CHARGES, milestonesOf } from "./score.js";
+import { CHARGES, milestonesOf } from "./score.js";
 import type { Game, GameEvent } from "./types.js";
 
 export const awardMilestones = (game: Game, events: GameEvent[]): void => {
@@ -14,21 +14,6 @@ export const awardMilestones = (game: Game, events: GameEvent[]): void => {
     if (!first) game.milestones[milestone.id] = reached;
     else game.followers[milestone.id] = [...late, ...reached];
     for (const house of reached) events.push({ type: "milestone", house, milestone: milestone.id, ...(first ? { late: true } : {}), ...(!first && reached.length > 1 ? { shared: true } : {}) });
-  }
-};
-
-/** Remembers what each award pays a House right now, so the night can say what changed hands. */
-export const noteAwards = (game: Game, id: number): void => {
-  const house = game.houses[id];
-  if (house) for (const award of awardsOf(game)) house.held[award.id] = awardPoints(game, house, award);
-};
-
-/** Says who gained or lost an award, so a change of hands is never just a number. */
-export const settleAwards = (game: Game, events: GameEvent[]): void => {
-  for (const award of awardsOf(game)) for (const house of game.houses) {
-    const [from, to] = [house.held[award.id] ?? 0, awardPoints(game, house, award)];
-    if (from !== to) events.push({ type: "award", award: award.id, house: house.id, from, to });
-    house.held[award.id] = to;
   }
 };
 

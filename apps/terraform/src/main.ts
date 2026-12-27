@@ -16,7 +16,6 @@ import { hangUp, keepsake } from "./ui/keepsake.js";
 import { headlinesOf } from "./ui/headlines.js";
 import { hexSheet, landingSheet } from "./ui/hexSheet.js";
 import { hintFor, choiceOffer, undoButton, navBar, topBar, type Panel, watchOffer } from "./ui/hud.js";
-import { noteAwards } from "./rules/prizes.js";
 import { createCardArt } from "./view/cardArt.js";
 import { createGarden, type Garden } from "./garden.js";
 import { marksFor } from "./ui/mapMarks.js";
@@ -63,7 +62,7 @@ let touring = false;
 /** Shows what a forest or a city would score on every hex in reach. */
 const art = createCardArt();
 let scouting: "forest" | "city" | "reef" | undefined;
-const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex. ★ is for an award, if you hold it to the end` : `Nowhere in reach for a ${scouting}`; sound.play("tap"); draw(); };
+const scout = (): void => { scouting = scouting === undefined ? "forest" : scouting === "forest" ? "city" : scouting === "city" && game.hexes.some((_, hex) => roomAt(game, 0, hex, "reef")) ? "reef" : undefined; message = !scouting ? "" : markersNow().length ? `Points for a ${scouting} on each hex` : `Nowhere in reach for a ${scouting}${scouting === "forest" && game.day >= RULES.colony.from ? ". Tap again to see where a city could go, even far away" : ""}`; sound.play("tap"); draw(); };
 /** The day as it was before each order that can still be taken back, newest last. */
 /** What the player did to rivals today, so the morning can say how it landed. */
 let dayEvents: readonly GameEvent[] = [];
@@ -139,8 +138,6 @@ const orderAll = (actions: readonly Action[]): void => {
 };
 const takeBack = (hex: number): void => { undo = []; withdraw(game, 0, hex); save(game); sound.play("tap"); draw(); };
 
-/** Points that stay, and apart from them what an award would add if it is still held at the end. */
-const gainText = (all: number, awards: number): string => [all - awards > 0 ? `${count(all - awards, "more point")}` : "", awards > 0 ? `+${awards} if you hold this award to the end` : ""].filter(Boolean).join(", ");
 
 const order = (action: Action): void => {
   const verdict = check(game, 0, action);
@@ -160,8 +157,7 @@ const order = (action: Action): void => {
   const place = house && placesOf(game, house).find(({ kind }) => !had.includes(kind));
   sound.play(verdict.sealed ? "seal" : action.type === "warm" ? "warm" : action.type === "pour" || pouring ? "pour" : "order");
   const gained = house ? scoreOf(game, house).total - before : 0;
-  const held = house ? scoreOf(game, house).awards - (was?.awards ?? 0) : 0;
-  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? gainText(gained, (house ? scoreOf(game, house).awards : 0) - (was?.awards ?? 0)) : "";
+  message = action.type === "adopt" ? `${breakthroughOf(action.breakthrough)?.name}. ${breakthroughOf(action.breakthrough)?.text}${action.breakthrough === "company-towns" ? " Buildings come from your projects." : ""}` : action.type === "legacy" ? game.lastDay ? "Your legacy is sealed. Change it today by tapping it at the top." : "You have pledged your legacy. Every House has heard of it" : action.type === "guard" ? "You are on watch. The next strike against you fails." : action.type === "warm" ? "Ordered. The planet warms tonight." : action.type === "pour" || pouring ? "Ordered. The water falls tonight." : verdict.sealed ? "Order sealed. It is settled tonight." : action.type === "fair" ? "Bid sealed. The World fair is settled tonight." : action.type === "clear" ? "Cleared. The hex is free again." : gained > 0 ? count(gained, "more point") : "";
   const hit = done.find((event) => event.type === "struck");
   if (hit?.type === "struck") message = hit.turned ? `${game.houses[hit.target]?.name} was on watch. It lands on you ${hit.points ? "" : "tomorrow "}instead` : hit.points ? `${game.houses[hit.target]?.name} loses ${hit.points} points` : `${game.houses[hit.target]?.name} feels it tomorrow`;
   const raided = done.find((event) => event.type === "raided");
@@ -173,8 +169,7 @@ const order = (action: Action): void => {
     if (action.type !== "wall" && action.type !== "grow" && action.type !== "reef") bornAt.set(hex, touchdown);
     later(touchdown, () => sound.play("land"));
     if (bonus) sound.play("coins");
-    const sure = gained - Math.max(0, held);
-    if (gained > 0) stage.float(hex, held > 0 ? `+${sure} and ★${held}` : `+${gained} ${gained === 1 ? "point" : "points"}`, "#ffffff", touchdown);
+    if (gained > 0) stage.float(hex, `+${gained} ${gained === 1 ? "point" : "points"}`, "#ffffff", touchdown);
     if (bonus) stage.float(hex, bonus.kind === "project" ? "+1 project" : `+${bonus.amount} ${bonus.kind}`, "#fff2c4", performance.now());
     if (coast) stage.float(hex, `+${coast} coins`, "#bfeeff", performance.now() + 500);
     stage.pulse(hex, traitOf(house.traitId).color, touchdown);
@@ -219,7 +214,7 @@ let warned = false;
 let spilled = 0;
 const night = (): void => {
   // Nobody finishes without a legacy by mistake.
-  if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = game.houses[0]?.legacy !== undefined; openPanel("legacy"); return; }
+  if (game.lastDay && (!game.houses[0]?.legacy || (!warned && betterLegacy(game)))) { warned = true; openPanel("legacy"); return; }
   // Coins that would be lost are worth one more look.
   const over = (game.houses[0]?.resources.coins ?? 0) - RULES.carry;
   if (!game.lastDay && over >= 10 && spilled !== game.day) { spilled = game.day; message = `You would lose ${over} coins tonight. Press End day again to go on`; draw(); return; }
@@ -230,7 +225,6 @@ const night = (): void => {
   mode = "night";
   nightBar = barNow();
   stage.setNight(true);
-  noteAwards(game, 0);
   const rivals = [...dayEvents, ...playRivals(game)];
   dayEvents = [];
   const events = endDay(game);
@@ -323,12 +317,15 @@ const comeAlive = (): void => {
   shown = newGame(game.seed, "builders", game.kind).hexes.map((hex) => ({ ...hex, bonus: undefined }));
   climate = { temperature: 0, oxygen: 0, oceans: 0 };
   message = "Day 1";
-  void stage.picture(mine).then((image) => { firstDay = image; });
   lookAt(mine, 40);
   drawWorld(true);
   drawUi();
   const now = performance.now();
-  later(now + 2200, () => {
+  firstDay = undefined;
+  // A slow phone may need longer to draw the dead planet, and it must not change before its picture is taken.
+  const taken = stage.picture(mine).then((image) => { if (mode === "alive" && message === "Day 1") firstDay = image; });
+  later(now + 2200, () => void taken.then(() => {
+    if (mode !== "alive") return;
     shown = copyHexes();
     climate = today;
     message = "The planet is alive";
@@ -336,8 +333,8 @@ const comeAlive = (): void => {
     shown.forEach((hex, i) => { if (hex.piece?.kind === "forest") bornAt.set(i, performance.now() - 700 + (i % 9) * 60); });
     stage.drift(true);
     draw();
-  });
-  later(now + 9000, wake);
+    later(performance.now() + 6800, wake);
+  }));
 };
 const wake = (): void => {
   if (mode !== "alive") return;
@@ -367,7 +364,7 @@ const buildOn = (): void => {
   draw();
 };
 const leave = (): void => { closeAll(); report = undefined; touring = false; mode = "start"; drawUi(); };
-const restart = (): void => { save(undefined); report = undefined; touring = false; stage.drift(false); mode = "start"; game = newGame(seedNow(), "builders"); reset(); };
+const restart = (): void => { save(undefined); report = undefined; touring = false; warned = false; stage.drift(false); mode = "start"; game = newGame(seedNow(), "builders"); reset(); };
 const reset = (): void => {
   bornAt.clear();
   landsAt.clear();

@@ -4,7 +4,7 @@ import { neighbours } from "./hex.js";
 import { placePoints } from "./places.js";
 import { reachOf } from "./reach.js";
 import { coast, largestWood, owned, pieces, reefsOf, wildWoods } from "./tally.js";
-import type { Game, Hex, House, Score, Today } from "./types.js";
+import type { Game, House, Score, Today } from "./types.js";
 import { breakthroughPoints, legacyPoints } from "./visions.js";
 
 export type Goal = { readonly id: string; readonly name: string; readonly text: string; readonly target: number; readonly progress: (game: Game, house: House) => number };
@@ -26,26 +26,6 @@ export const MILESTONES: readonly Goal[] = [
 export const firstPrize = (houses: readonly number[]): number => (houses.length > 1 ? RULES.milestoneTie : RULES.milestonePoints);
 export const milestonesOf = (game: Game): readonly Goal[] => MILESTONES.filter(({ id }) => game.prizes.includes(id));
 
-/** Five points for the most, two for second. They count from the moment they are held, and move when someone passes you. */
-export type Award = Omit<Goal, "target"> & { /** Fewer than this earns nothing, so nobody holds an award on the first day. */ readonly from: number };
-export const AWARDS: readonly Award[] = [
-  { id: "landlord", name: "Landlord", text: "Most hexes owned", from: 6, progress: (game, house) => owned(game, house).length },
-  { id: "shoreline", name: "Shoreline", text: "Most hexes beside the ocean", from: 3, progress: coast },
-  { id: "woodland", name: "Woodland", text: "Largest connected wood", from: 3, progress: largestWood },
-  { id: "industrialist", name: "Industrialist", text: "Most buildings, not counting cities", from: 2, progress: (game, house) => pieces(game, house, "building").length },
-  { id: "mayor", name: "Mayor", text: "Most cities", from: 2, progress: (game, house) => pieces(game, house, "city").length },
-  { id: "keeper", name: "Keeper", text: "Most forests grown wild", from: 1, progress: wildWoods }
-];
-export const awardsOf = (game: Game): readonly Award[] => AWARDS.filter(({ id }) => game.prizes.includes(id));
-
-export const awardPoints = (game: Game, house: House, award: Award): number => {
-  const mine = award.progress(game, house);
-  if (mine < award.from) return 0;
-  const ahead = game.houses.filter((other) => award.progress(game, other) > mine).length;
-  if (ahead === 0 && game.houses.some((other) => other !== house && award.progress(game, other) === mine)) return RULES.awardTie;
-  return RULES.awardPoints[ahead] ?? 0;
-};
-
 const TALLIES: Record<NonNullable<Project["per"]>["count"], (game: Game, house: House) => number> = {
   coast,
   cities: (game, house) => pieces(game, house, "city").length,
@@ -53,20 +33,6 @@ const TALLIES: Record<NonNullable<Project["per"]>["count"], (game: Game, house: 
   wood: largestWood,
   wild: wildWoods,
   claims: (game, house) => owned(game, house).filter((i) => !game.hexes[i]?.piece).length
-};
-
-/** What an order on this hex would bring in awards, counting what it takes from the House in the lead. */
-export const awardPull = (game: Game, id: number, leader: number, hex: number, change: Partial<Hex>): number => {
-  const [at, house, first] = [game.hexes[hex], game.houses[id], game.houses[leader]];
-  if (!at || !house) return 0;
-  const sum = (who: House | undefined): number => (who ? awardsOf(game).reduce((all, award) => all + awardPoints(game, who, award), 0) : 0);
-  const rival = first === house ? undefined : first;
-  const was = { owner: at.owner, piece: at.piece };
-  const [mine, theirs] = [sum(house), sum(rival)];
-  Object.assign(at, change);
-  const gain = sum(house) - mine + (theirs - sum(rival)) * 0.5;
-  Object.assign(at, was);
-  return gain;
 };
 
 /** What a project would score for this House if it were played now. */
@@ -111,40 +77,34 @@ export const scoreOf = (game: Game, house: House): Score => {
   const towns = pieces(game, house, "city");
   const cities = towns.length * RULES.cityPoints + towns.reduce((sum, city) => sum + neighbours(game.grid, city).filter((n) => game.hexes[n]?.piece?.kind === "forest").length, 0) + grown("city") * RULES.growCity.points;
   const milestones = Object.values(game.milestones).filter((houses) => houses.includes(house.id)).reduce((sum, houses) => sum + firstPrize(houses), 0) + Object.values(game.followers).filter((houses) => houses.includes(house.id)).length * RULES.followerPoints;
-  const awards = awardsOf(game).reduce((sum, award) => sum + awardPoints(game, house, award), 0);
   const breakthroughs = breakthroughPoints(game, house);
   const projects = house.projectPoints + grown("building") * RULES.growBuilding.points;
   const places = placePoints(game, house);
   // Legacies are sealed until the contest is over.
   const legacy = game.phase === "over" ? legacyPoints(game, house) : 0;
-  return { rating, forests, cities, projects, milestones, breakthroughs, places, awards, legacy, total: rating + forests + cities + projects + milestones + breakthroughs + places + awards + legacy };
+  return { rating, forests, cities, projects, milestones, breakthroughs, places, legacy, total: rating + forests + cities + projects + milestones + breakthroughs + places + legacy };
 };
-
-/** Points nobody can take by passing you. Awards are only handed out when the contest ends, so they are always shown apart. */
-export const firmOf = (score: Score): number => score.total - score.awards;
 
 /** Houses level on points share a place. */
 export const placeOf = (scores: readonly Score[], id: number): number => 1 + scores.filter((score) => score.total > (scores[id]?.total ?? 0)).length;
 
-/** What is shown for a House: its own points while the contest runs, everything once it is over. */
-export const shownOf = (game: Game, score: Score): number => (game.phase === "over" ? score.total : firmOf(score));
 /** Where a House stood this morning, by the points on show. */
-export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = game.dawn): number => 1 + scores.filter((score) => firmOf(score) > (scores[id] ? firmOf(scores[id]) : 0)).length;
+export const dawnPlace = (game: Game, id: number, scores: readonly Score[] = game.dawn): number => 1 + scores.filter((score) => score.total > (scores[id] ? scores[id].total : 0)).length;
 
 /** Where a House would stand tomorrow if every rival gained tonight what it gained last night. Rivals have yet to move, so their points on show lag behind. */
 export const likelyPlace = (game: Game, id: number, extra = 0): number => {
   const house = game.houses[id];
   if (!house) return 1;
-  const mine = firmOf(scoreOf(game, house)) + extra;
-  const ahead = game.houses.filter((other) => { const [now, before] = [game.dawn[other.id], game.yesterday[other.id]]; return other.id !== id && now && firmOf(now) + (before ? Math.max(0, firmOf(now) - firmOf(before)) : 0) > mine; });
+  const mine = scoreOf(game, house).total + extra;
+  const ahead = game.houses.filter((other) => { const [now, before] = [game.dawn[other.id], game.yesterday[other.id]]; return other.id !== id && now && now.total + (before ? Math.max(0, now.total - before.total) : 0) > mine; });
   return 1 + ahead.length;
 };
 
 /** Best first. Houses level on points share the place; the player is listed first among them. */
 export const standings = (game: Game): { house: House; score: Score }[] =>
-  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => shownOf(game, b.score) - shownOf(game, a.score) || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
+  game.houses.map((house) => ({ house, score: scoreOf(game, house) })).sort((a, b) => b.score.total - a.score.total || Number(b.house.id === 0) - Number(a.house.id === 0) || b.house.resources.coins - a.house.resources.coins);
 
-/** What a House's score would rise by at once if it built this here: the piece, its neighbours and any award it tips. */
+/** What a House's score would rise by at once if it built this here: the piece, its neighbours. */
 export const pointsIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): number => gainIf(game, id, hex, kind).total;
 
 /** What letting a forest or city grow would add, breakthroughs and all. */
@@ -152,21 +112,21 @@ export const growthPoints = (game: Game, hex: number): number => {
   const at = game.hexes[hex];
   const house = game.houses[at?.owner ?? -1];
   if (!at?.piece || !house) return 0;
-  const [before, piece] = [firmOf(scoreOf(game, house)), at.piece];
+  const [before, piece] = [scoreOf(game, house).total, at.piece];
   at.piece = { ...piece, grown: true };
-  const gain = firmOf(scoreOf(game, house)) - before;
+  const gain = scoreOf(game, house).total - before;
   at.piece = piece;
   return gain;
 };
 
-/** The same, with the part that is only an award changing hands set apart. */
-export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly awards: number; readonly breakthroughs: number } => {
+/** The same, with the part that comes from breakthroughs set apart. */
+export const gainIf = (game: Game, id: number, hex: number, kind: "forest" | "city" | "reef"): { readonly total: number; readonly breakthroughs: number } => {
   const [at, house] = [game.hexes[hex], game.houses[id]];
-  if (!at || !house) return { total: 0, awards: 0, breakthroughs: 0 };
+  if (!at || !house) return { total: 0, breakthroughs: 0 };
   const was = { owner: at.owner, piece: at.piece, reef: at.reef };
   const before = scoreOf(game, house);
   Object.assign(at, kind === "reef" ? { reef: id } : { owner: id, piece: { kind } });
   const after = scoreOf(game, house);
   Object.assign(at, was);
-  return { total: after.total - before.total, awards: after.awards - before.awards, breakthroughs: after.breakthroughs - before.breakthroughs };
+  return { total: after.total - before.total, breakthroughs: after.breakthroughs - before.breakthroughs };
 };

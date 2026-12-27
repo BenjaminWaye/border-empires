@@ -103,3 +103,15 @@ describe("gentle rivals", () => {
     }
   });
 });
+
+describe("round 13", () => {
+  it("never offers a House three breakthroughs that all need a shore", () => {
+    // Playtest: "Two of the three choices said No room for it near you, so there was no choice."
+    const shore = ["coral-gardens", "living-shores", "harbour-cities"];
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const { breakthroughs } = newGame(seed, undefined, { short: true });
+      expect(new Set(breakthroughs).size).toBe(6);
+      for (const turn of [0, 3]) expect(breakthroughs.slice(turn, turn + 3).filter((id) => shore.includes(id))).toHaveLength(1);
+    }
+  });
+});

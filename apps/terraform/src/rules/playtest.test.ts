@@ -5,7 +5,7 @@ import { PROJECTS, projectOf, RULES } from "./content.js";
 import { distance } from "./hex.js";
 import { act, check, endDay, landRivals, reachOf, rivalsReaching } from "./engine.js";
 import { schemeDay, ON_ALERT } from "./rivalry.js";
-import { awardsOf, milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
+import { milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame, type Setup } from "./worldgen.js";
 
@@ -39,16 +39,6 @@ describe("faults found in playtests", () => {
     act(game, 0, { type: "play", project: card.id });
     expect(house.today.steps).toBe(card.warm);
     expect(house.played).toContainEqual({ id: card.id, points: 0 });
-  });
-
-  it("counts awards all game, so nobody leaps past you on the last morning", () => {
-    const game = start();
-    Object.assign(game, { prizes: ["landlord"] });
-    const before = scoreOf(game, houseOf(game, 0)).total;
-    for (const hex of [...reachOf(game, 0)].slice(0, 9)) Object.assign(game.hexes[hex] ?? {}, { terrain: "land", owner: 0, piece: { kind: "afc" } });
-    expect(scoreOf(game, houseOf(game, 0)).total).toBe(before + RULES.awardPoints[0]);
-    game.lastDay = true;
-    expect(scoreOf(game, houseOf(game, 0)).total).toBe(before + RULES.awardPoints[0]);
   });
 
   it("never lets one basin rise by more than the promised pours in a night", () => {
@@ -171,8 +161,8 @@ describe("faults found in playtests", () => {
     expect(check(game, 0, poach)).toMatchObject({ ok: true });
   });
 
-  it("offers different prizes on different planets, always four milestones and four awards", () => {
-    const sets = [1, 2, 3, 4, 5, 6].map((seed) => { const game = newGame(seed, undefined); expect(milestonesOf(game)).toHaveLength(4); expect(awardsOf(game)).toHaveLength(4); return [...game.prizes].sort().join(); });
+  it("offers different prizes on different planets, always four milestones", () => {
+    const sets = [1, 2, 3, 4, 5, 6].map((seed) => { const game = newGame(seed, undefined); expect(milestonesOf(game)).toHaveLength(4); return [...game.prizes].sort().join(); });
     expect(new Set(sets).size).toBeGreaterThan(3);
     expect([...newGame(1, undefined).prizes].sort().join()).toBe(sets[0]);
   });

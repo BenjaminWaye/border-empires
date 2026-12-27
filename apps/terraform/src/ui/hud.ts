@@ -1,10 +1,10 @@
 import { guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
-import { CHARGES, firmOf, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
+import { CHARGES, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { h, lowerFirst, icon } from "./dom.js";
-import { forecast } from "../rules/threat.js";
+import { forecast, stepsOrdered } from "../rules/threat.js";
 import { chosenLegacy, legacyChip } from "./visionPanels.js";
 import { ordinal } from "./report.js";
 import { breakthroughsFor, pledgeDay } from "../rules/visions.js";
@@ -18,10 +18,6 @@ const METERS: readonly { readonly meter: Meter; readonly name: string; readonly 
 ];
 
 
-/** Your planet steps ordered today. They score tonight whatever rivals do, so they are counted already. */
-export const stepsOrdered = (game: Game): number =>
-  [...game.pending.warm, ...game.pending.pours.map((pour) => pour.house), ...(game.meters.oxygen < game.goals.oxygen ? game.pending.green : [])].filter((id) => id === 0).length;
-
 export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean, toggleSound: () => void, goHome: () => void): HTMLElement => {
   const house = game.houses[0];
   if (!house) return h("div", {});
@@ -29,7 +25,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
   const charge = CHARGES.find((entry) => entry.id === house.charge);
   const done = charge ? Math.min(charge.target, house.today[charge.id] + (charge.id === "claims" || charge.id === "forests" || charge.id === "cities" ? game.pending.sealed.filter((order) => order.house === 0 && (charge.id === "claims" || `${order.placement}s`.replace("citys", "cities") === charge.id)).length : 0)) : 0;
   const race = milestonesOf(game).filter(({ id }) => !game.milestones[id]).map((goal) => ({ goal, have: Math.min(goal.target, goal.progress(game, house) + (goal.id === "shaper" ? stepsOrdered(game) : 0)), best: Math.max(...game.houses.slice(1).map((other) => goal.progress(game, other))) })).sort((a, b) => b.have / b.goal.target - a.have / a.goal.target)[0];
-  const likely = forecast(game, stepsOrdered(game));
+  const likely = forecast(game);
   const sure = charge !== undefined && house.today[charge.id] >= charge.target;
   return h("div", { class: "top" },
     h("div", { class: "row" },
@@ -39,7 +35,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
         h("button", { class: "mute", label: muted ? "Turn sound on" : "Turn sound off", onclick: toggleSound }, icon(muted ? "silent" : "sound")))),
     h("button", { class: "meters", label: "Open the planet panel", onclick: () => open("planet") }, ...METERS.map(({ meter, name, color }) => h("span", {}, `${name} ${Math.floor(share(game, meter) * 100)}%`, h("div", { class: "bar", style: `--fill:${color}` }, h("i", { style: `width:${share(game, meter) * 100}%` }))))),
     h("div", { class: "aims" }, charge && h("p", { class: `charge${done >= charge.target ? " good" : ""}` }, done >= charge.target ? sure ? `Goal done. 1 point${game.lastDay ? "" : " and 6 coins"} tonight.` : "Goal done if your sealed bids win tonight." : `Goal: ${charge.text.toLowerCase()} (${done} of ${charge.target}). +1 point`),
-      race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race won: ${RULES.milestonePoints} points tonight, or ${RULES.milestoneTie} if shared` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`),
+      race && game.day > 2 && (game.day < 4 || race.have >= race.goal.target || race.goal.target - race.have <= 1) && h("button", { class: `charge race${race.have >= race.goal.target ? " good" : ""}`, onclick: () => open("scores") }, race.have >= race.goal.target ? `Race: you are there. ${RULES.milestonePoints} tonight, ${RULES.milestoneTie} if a rival is too` : `Race: ${lowerFirst(race.goal.text)}, ${race.have} of ${race.goal.target}. ${race.goal.target - race.best <= 1 ? "A rival is close" : "Pays 5"}`),
       game.lastDay ? likely && h("button", { class: `charge race${likely.mine > likely.theirs ? " good" : ""}`, onclick: () => open("scores") }, `Heading for: you ${likely.mine}, ${likely.rival.name.replace("House ", "")} about ${likely.theirs}`) : legacyChip(game, () => open(game.day >= pledgeDay(game) ? "legacy" : "scores")), game.lastDay && chosenLegacy(game, () => open("legacy"))));
 };
 
@@ -61,12 +57,11 @@ export const navBar = (game: Game, open: (panel: Panel) => void, endDay: () => v
   const playable = house ? [...house.hand, ...house.offer].filter((project) => check(game, 0, { type: "play", project }).ok).length : 0;
   const ordered = stepsOrdered(game);
   const score = house && scoreOf(game, house);
-  const points = score ? firmOf(score) + ordered : 0;
-  const held = score?.awards ?? 0;
+  const points = score ? score.total + ordered : 0;
   return h("nav", {},
     h("button", { onclick: () => open("projects") }, "Projects", playable > 0 && h("b", { label: `${playable} you can afford` }, String(playable))),
     h("button", { onclick: () => open("planet") }, "Planet"),
-    h("button", { label: `Standings. You have ${points} points${held ? `, ${held} more if you hold your awards to the end,` : ""} and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, game.day <= 3 ? "so far" : `${ordinal(dawnPlace(game, 0))} at dawn`))),
+    h("button", { label: `Standings. You have ${points} points and were ${ordinal(dawnPlace(game, 0))} this morning`, onclick: () => open("scores") }, h("span", { class: "tally" }, h("strong", {}, `${points} pts`), h("small", {}, game.day <= 3 ? "so far" : `${ordinal(dawnPlace(game, 0))} at dawn`))),
     h("button", { class: optionsLeft(game, 0) ? "" : "main", onclick: endDay }, game.lastDay ? "Finish" : "End day"));
 };
 
