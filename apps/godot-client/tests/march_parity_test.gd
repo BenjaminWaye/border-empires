@@ -419,6 +419,7 @@ static func _flag_figures(check: Callable) -> void:
 	check.call(MusterFill.holds_line(4000.0, {}, 60.0) == "Flag holds up to 400 MP from your pool", "a new flag fills to its cap")
 	check.call(MusterFill.holds_line(4000.0, {"amount": 0, "mode": "HOLD"}, 500.0) == "Flag holds up to 800 MP from your pool", "a bigger commitment grows the flag")
 	check.call(MusterFill.holds_line(4000.0, {"amount": 0, "mode": "HOLD", "spendCap": 120}, 15.0) == "Flag holds up to 120 MP from your pool", "a spending limit stops it lower")
+	check.call(MarchNotes.base_rate(1350.0, 3999.0) == 180.0 and MarchNotes.base_rate(1350.0, 11173.0) == 550.0 and MarchNotes.base_rate(11000.0, 200.0) == 550.0, "a big reserve fills flags in about one visit (musterFillRatePerMin)")
 	check.call(MusterFill.attack_rate({"ratePerMin": 0, "awaitingOrders": {"at": 1}}, 2) == 90.0 and MusterFill.attack_rate({"ratePerMin": 30}, 2) == 30.0, "an attack resumes a paused flag, so its fill is quoted at its share")
 
 

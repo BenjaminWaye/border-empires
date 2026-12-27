@@ -487,7 +487,9 @@ to expansion and war.
    *attack* halves of the conflict loop, paid for with manpower and resource
    slots, so they compete with economic structures for the same budget.
 3. **Stage:** plant muster flags (cap = 10% of MP cap). Manpower gathers at
-   180/min base.
+   180/min base; from a 4,000 manpower reserve (cap or pool, the larger) it
+   rises so the whole reserve can be staged in about 20 minutes
+   (`musterFillRatePerMin`, 2026-12-27).
 4. **Strike:** the manpower an attack needs depends on the target
    (`requiredMusterForTarget`, `ATTACK_MANPOWER_LOSS_RANGE`). The flag must
    hold the maximum. The amount actually lost is random within the range,

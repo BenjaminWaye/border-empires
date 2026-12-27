@@ -16,6 +16,7 @@ const flagTile = (muster: Partial<NonNullable<Tile["muster"]>> = {}): Tile => ({
 const fillState = (flag: Tile, manpower = 5_000): BlockedFillState => ({
   me: "me",
   manpower,
+  manpowerCap: manpower,
   tiles: new Map([[`${flag.x},${flag.y}`, flag]]),
   musterTransitByCommand: new Map(),
   dockPairs: [],

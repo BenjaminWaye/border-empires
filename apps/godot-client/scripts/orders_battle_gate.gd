@@ -73,7 +73,7 @@ func explain(message: String) -> String:
 	if near.is_empty():
 		return MusterFill.blocked_text(needed, "")
 	var flag := int(near["flag"])
-	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0))))
+	return MusterFill.blocked_text(needed, MusterFill.blocked_note(session.tile(flag).get("muster", {}), available_at(flag), needed, orders.state.own_flags().size(), float(session.player.get("manpower", 0)), MarchNotes.base_rate(float(session.player.get("manpowerCap", 0)), float(session.player.get("manpower", 0)))))
 
 
 ## attackFloorForPlayer: a frontier tile costs FRONTIER_ATTACK_MUSTER_COST,
