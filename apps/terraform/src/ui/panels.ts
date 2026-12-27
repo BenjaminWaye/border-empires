@@ -1,12 +1,14 @@
 import { nextFlood } from "../rules/ground.js";
-import { projectOf, RULES, traitOf, type Project } from "../rules/content.js";
+import { projectOf, RULES, SABOTAGE, traitOf, type Project } from "../rules/content.js";
 import { likelyEnd } from "../rules/ai.js";
 import { breakthroughOf, breakthroughPoints } from "../rules/visions.js";
+import { stillToCome } from "../rules/threat.js";
+import { houseAt } from "../rules/reach.js";
 import { raceBars } from "./race.js";
 import { legacyRows } from "./visionPanels.js";
 import { basinRoom, check, costIn, costOf, incomeOf, roomAt, share, stepsPerNight, tradeOf } from "../rules/engine.js";
 import { firstPrize, type Award, awardsOf, awardPoints, milestonesOf, MILESTONES, dawnPlace, likelyPlace, pointsNow, standings } from "../rules/score.js";
-import { onWatch } from "../rules/rivalry.js";
+import { onWatch, strikeLoss } from "../rules/rivalry.js";
 import type { Action, Game, Meter } from "../rules/types.js";
 import { costChips, count, h, icon, sheet, type IconName } from "./dom.js";
 import { leaderOf, portrait } from "./faces.js";
@@ -83,7 +85,7 @@ export const projectsPanel = ({ game, order, close, open, pickHexFor, pickBasinF
     const blocked = poor ? `Needs ${costOf(house, action)[poor]} ${poor}` : !room ? "No free hex in reach" : project.pours && !game.basins.some((_, i) => basinRoom(game, i) > 0) ? (share(game, "oceans") >= 1 ? "The oceans are full" : "No basin takes more tonight") : !verdict.ok && !(project.kind === "building" && /hex/i.test(verdict.reason)) ? verdict.reason : undefined;
     const keep = check(game, 0, { type: "keep", project: id });
     const play = (): void => { if (project.kind === "building") pickHexFor(id); else if (project.pours) pickBasinFor(id); else order(targets instanceof HTMLSelectElement ? { ...action, target: Number(targets.selectedOptions[0]?.id.replace("aim-", "") ?? 1) } : action); };
-    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${other.name}, ${game.dawn[other.id]?.total ?? 0} points${other.guarded ? ", ON WATCH" : ""}`))) : undefined;
+    const targets = project.strike ? h("select", { label: "Aim it at" }, ...[...game.houses].filter((other) => other.id > 0 && other.alertUntil <= game.day).sort((a, b) => Number(onWatch(game, a)) - Number(onWatch(game, b)) || (game.dawn[b.id]?.total ?? 0) - (game.dawn[a.id]?.total ?? 0)).map((other) => h("option", { id: `aim-${other.id}` }, `${onWatch(game, other) ? "ON WATCH: " : ""}${other.name}, ${game.lastDay ? "" : `loses ${strikeLoss(game, other, project)}`}`))) : undefined;
     const alert = project.strike ? game.houses.filter((other) => other.id > 0 && other.alertUntil > game.day).map(({ name }) => name) : [];
     const now = pointsNow(game, house, project);
     const suits = !blocked && ((project.per !== undefined && now >= project.per.most * 0.6) || (house.charge === "projects" && house.today.projects < 2));
@@ -168,7 +170,7 @@ const dearer = (game: Game, target: number): string => ((game.houses[target]?.al
 const sabotageRow = (game: Game, target: number, order: (action: Action) => void): HTMLElement => {
   const me = game.houses[0];
   const verdict = check(game, 0, { type: "sabotage", target });
-  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${RULES.sabotage.takes} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
+  return h("button", { class: "act", disabled: !verdict.ok, onclick: () => order({ type: "sabotage", target }) }, h("h3", {}, "Sabotage them"), h("small", {}, verdict.ok ? `${watching(game, target) ? "They are on watch, so it would backfire. " : ""}They lose ${game.lastDay ? `${RULES.sabotage.points} points at once` : `${strikeLoss(game, houseAt(game, target), SABOTAGE)} coins tomorrow`}.${dearer(game, target)} Each time costs you ${RULES.sabotage.rise} more.` : verdict.reason), me && costChips(costIn(game, me, { type: "sabotage", target })));
 };
 
 /** A strike at a rival's best grown piece, wherever it stands. Raids are the one attack that works on the last day. */
@@ -195,6 +197,7 @@ const houseCard = (game: Game, id: number, order?: (action: Action) => void): HT
     h("p", {}, `Cards: ${[...cards, ...(goals > 0 ? [`daily goals (+${goals})`] : [])].join(", ") || "none yet"}.`),
     house.breakthroughs.length > 0 && h("p", {}, `Breakthroughs: ${house.breakthroughs.map((name) => `${breakthroughOf(name)?.name} (+${breakthroughPoints(game, house, [name])})`).join(", ")}.`),
     h("p", {}, `Prizes: ${prizes.join(", ") || "none yet"}.`),
+    id > 0 && game.lastDay && h("p", {}, h("strong", {}, `Could still gain about ${stillToCome(game, house).low} to ${stillToCome(game, house).high} today`), ", with its coins, awards and legacy."),
     id > 0 && onWatch(game, house) && h("p", { class: "tip" }, "On watch: the next strike at them fails, and a scheme backfires."),
     house.modules.length > 0 && h("p", {}, `Upgrades: ${house.modules.map((name) => projectOf(name).name).join(", ")}.`),
     ...(id > 0 && order ? [...raidRows(game, id, order), sabotageRow(game, id, order)] : []));
@@ -220,8 +223,8 @@ export const scoresPanel = ({ game, close, order, leave }: PanelDeps): HTMLEleme
   };
   const detail = h("div", {});
   return sheet("Standings", `You were ${ordinal(dawnPlace(game, 0))} this morning. ${game.day < 3 || game.lastDay ? "Rivals move tonight." : `Rivals move tonight, so expect to be about ${ordinal(likelyPlace(game, 0, stepsOrdered(game)))} tomorrow.`}`, close,
-    h("small", {}, "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
-    raceBars(game, { extra: stepsOrdered(game), open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
+    h("small", {}, game.lastDay ? "Beside each rival is about what it could still gain today, from its coins, awards and legacy." : "The small +N is what a House would get for its awards if the contest ended now. Awards are handed out at the end."),
+    raceBars(game, { extra: stepsOrdered(game), threats: game.lastDay, open: (id) => { detail.replaceChildren(houseCard(game, id, order)); detail.scrollIntoView({ block: "nearest" }); } }), detail,
     h("small", {}, `${stepsOrdered(game) > 0 ? `Your points count ${count(stepsOrdered(game), "planet step")} that score tonight. ` : ""}Tap a House to see what it has, or to strike at it.`),
     watchRow(game, order),
     h("h3", {}, `Milestones: ${RULES.milestonePoints} points for the first there, ${RULES.milestoneTie} each if several arrive on the same night, ${RULES.followerPoints} later`),

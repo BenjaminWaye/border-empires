@@ -1,5 +1,5 @@
 import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, settleFair, strikeTarget } from "./rivalry.js";
+import { alertPrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
@@ -150,7 +150,7 @@ const pay = (house: House, cost: Cost, sign: 1 | -1): void => {
 const stillUseful = (game: Game, house: House, project: Project): boolean => {
   const full = (meter: Meter): boolean => game.meters[meter] >= game.goals[meter];
   if (Object.entries(project.before ?? {}).some(([meter, limit]) => share(game, meter as Meter) > limit)) return false;
-  if (project.strike && game.day < RULES.schemesFrom) return false;
+  if (project.strike && game.day < schemeDay(game)) return false;
   if (project.pours && full("oceans")) return false;
   // The big scoring projects come once to each House, so the last days don't repeat themselves.
   if ((project.per || (project.points ?? 0) >= 3) && house.played.some(({ id }) => id === project.id)) return false;

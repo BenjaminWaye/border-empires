@@ -27,11 +27,14 @@ export const breakthroughGain = (game: Game, house: House, hex: number, change: 
   return gain;
 };
 
-/** What a legacy is likely to bring: less for every House that could outdo it, as any of them may pick it too. */
+/** The legacy a House would take if it looked only at its own. */
+const obviousLegacy = (game: Game, house: House): string | undefined => [...legaciesOf(game)].sort((a, b) => legacyFull(game, house, b) - legacyFull(game, house, a))[0]?.id;
+
+/** What a legacy is likely to bring: a rival with more of it halves it, and is far likelier to pick it when it is that rival's best. */
 export const legacyHope = (game: Game, house: House, legacy: Legacy): number => {
   const mine = legacyFull(game, house, legacy);
-  const stronger = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).length;
-  return mine * (0.5 + 0.5 * 0.62 ** stronger);
+  const alone = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).reduce((chance, other) => chance * (obviousLegacy(game, other) === legacy.id ? 0.35 : 0.8), 1);
+  return mine * (0.5 + 0.5 * alone);
 };
 
 export const chooseLegacy = (game: Game, house: House): void => {

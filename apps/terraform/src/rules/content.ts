@@ -67,13 +67,19 @@ export const RULES = {
   /** What a player is advised to bid before any auction has shown the going rate. */
   firstBid: 3,
   /** No schemes in the first days. */
-  schemesFrom: 4,
+  schemesFrom: { fair: 3, ruthless: 2 },
+  /** A strike takes at least what its card says, or this share of a day's coins if that is more, so it still hurts late on. */
+  strikeShare: 0.3,
+  /** Rivals leave each other alone until this day, except for a ruthless neighbour. */
+  brawlsFrom: 4,
+  /** A ruthless neighbour goes for the player once this few points could decide it. */
+  nemesisWithin: 14,
   /** The planet is habitable before every last basin is full. */
   sparePours: 9,
   /** A short contest needs less of everything. */
   shortGoals: { temperature: 16, oxygen: 17, oceans: 7 },
   /** What each rival gets on top when the player asks for ruthless rivals. */
-  ruthless: { coins: 10, daily: 5 },
+  ruthless: { coins: 10, daily: 7 },
   /** Share of the temperature goal at which each half of the polar ice melts. */
   meltAt: [0.35, 0.7],
   growForest: { coins: 14, points: 2, oxygen: 0.4 },
@@ -167,8 +173,8 @@ export const PROJECTS: readonly Project[] = [
   { id: "survey-prize", name: "Survey prize", kind: "event", coins: 13, points: 2, text: "Worth 2 points." },
   { id: "sky-mirror", name: "Sky mirror", kind: "event", coins: 12, warm: 1, gain: { heat: 3 }, text: "Raise warmth 1 step and gain 3 heat." },
 
-  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow. Gain 4 coins. Backfires if they are on watch." },
-  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 10 }, text: "A rival loses 16 coins tomorrow. Gain 10 coins. Backfires if they are on watch." },
+  { id: "embargo", name: "Trade embargo", kind: "event", coins: 6, strike: { coins: 14 }, gain: { coins: 4 }, text: "A rival loses 14 coins tomorrow, or a third of a day's income if that is more. Gain 4 coins. Backfires if they are on watch." },
+  { id: "crew-poaching", name: "Crew poaching", kind: "event", coins: 14, strike: { coins: 16 }, gain: { coins: 10 }, text: "A rival loses 16 coins tomorrow, or a third of a day's income if that is more. Gain 10 coins. Backfires if they are on watch." },
 
   { id: "night-watch", name: "Night watch", kind: "event", coins: 5, guard: true, text: "The next night rivals strike, all their strikes fail." },
 

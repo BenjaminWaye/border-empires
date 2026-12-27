@@ -154,3 +154,4 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .day{white-space:nowrap;margin-right:8px}
 
 .land{margin:0;display:grid;gap:6px;justify-items:start}.land img{width:100%;display:block;border-radius:10px;border:1px solid #ffffff2e}.land a{color:inherit;font-size:14px;padding:8px 0}
+.finishes.threats .finish{grid-template-columns:32px 66px minmax(0,1fr) 34px 62px}.finishes.threats .last{white-space:nowrap}

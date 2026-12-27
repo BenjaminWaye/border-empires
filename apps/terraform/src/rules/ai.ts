@@ -1,6 +1,8 @@
 import { projectOf, RULES, type Project } from "./content.js";
 import { act, basinRoom, check, coastBonus, oceansBeside, poursUntilFlood, reachOf, share, stepsPerNight, strikeTarget } from "./engine.js";
 import { breakthroughGain, chooseBreakthrough, chooseLegacy, legacyPull } from "./aiVisions.js";
+import { neighbourOf } from "./reach.js";
+import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import { runawayHouse } from "./rivalry.js";
@@ -50,6 +52,20 @@ const grudgeOf = (game: Game, house: House): number => {
   const first = runawayHouse(game);
   if (first === house || (game.kind.gentle && first?.id === 0)) return 1;
   return first ? 2.2 : game.kind.ruthless ? 1.5 : 1;
+};
+
+/** Whom a rival strikes at. Everyone turns on a runaway; on the last day, and always when ruthless, on whoever is likeliest to win. A ruthless neighbour goes for the player as soon as they are close. Gentle rivals leave the player be. */
+const markOf = (game: Game, house: House): House | undefined => {
+  const [first, player] = [runawayHouse(game), game.houses[0]];
+  const open = (other: House | undefined): House | undefined => (other && other.id !== house.id && other.alertUntil <= game.day ? other : undefined);
+  if (game.kind.gentle) return first?.id === 0 ? undefined : open(first);
+  if (first) return open(first);
+  if (!game.kind.ruthless && !game.lastDay) return undefined;
+  if (game.kind.ruthless && player && neighbourOf(game) === house && isPlayerClose(game) && open(player)) return player;
+  // Early on they build instead of brawling, and later only strikes at a House that could still win are worth the coins.
+  if (game.day < RULES.brawlsFrom) return undefined;
+  const [top] = game.houses.filter((other) => other !== house).sort((a, b) => threatOf(game, b) - threatOf(game, a));
+  return open(top);
 };
 
 const mindOf = (game: Game, house: House): Mind => {
@@ -227,9 +243,7 @@ export const optionsFor = (game: Game, house: House): Option[] => {
       if (basin !== undefined && pourValue(mind, basin, project.pours) > SPARED) offer({ type: "play", project: id, basin }, worth);
     } else offer({ type: "play", project: id }, worth);
   }
-  // Rivals gang up on a House that is running away with it; ruthless ones go after any leader. Gentle ones leave the player be.
-  const first = runawayHouse(game);
-  const mark = game.kind.gentle && first?.id === 0 ? undefined : first ? (first.id !== house.id && first.alertUntil <= game.day ? first : undefined) : game.kind.ruthless ? strikeTarget(game, house.id) : undefined;
+  const mark = markOf(game, house);
   const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
   if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown) offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
   if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);

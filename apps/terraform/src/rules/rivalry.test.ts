@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { playRivals } from "./ai.js";
-import { RULES } from "./content.js";
+import { RULES, SABOTAGE } from "./content.js";
 import { act, check, costOf, endDay, incomeOf, landRivals, poursUntilFlood } from "./engine.js";
-import { ON_ALERT } from "./rivalry.js";
+import { schemeDay, strikeLoss, ON_ALERT } from "./rivalry.js";
 import { neighbours } from "./hex.js";
 import { reachChanged, reachOf, rivalsReaching } from "./reach.js";
-import { awardsOf, gainIf, pointsIf, scoreOf } from "./score.js";
+import { stillToCome } from "./threat.js";
+import { awardsOf, firmOf, gainIf, pointsIf, scoreOf } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame } from "./worldgen.js";
 
@@ -17,7 +18,7 @@ describe("rivalry", () => {
     const game = start();
     const me = houseOf(game, 0);
     expect(check(game, 0, { type: "sabotage", target: 3 }).ok).toBe(false);
-    while (game.day < RULES.schemesFrom) endDay(game);
+    while (game.day < schemeDay(game)) endDay(game);
     me.resources.coins = 200;
     const first = costOf(me, { type: "sabotage", target: 3 }).coins ?? 0;
     act(game, 0, { type: "sabotage", target: 3 });
@@ -83,7 +84,7 @@ describe("rivalry", () => {
 
   it("raids a grown forest back to a plain one, unless its House is on watch", () => {
     const game = start();
-    while (game.day < RULES.schemesFrom) endDay(game);
+    while (game.day < schemeDay(game)) endDay(game);
     const me = houseOf(game, 0);
     const spots = game.hexes.flatMap((at, i) => (at.terrain === "land" && at.owner < 0 ? [i] : [])).slice(0, 2);
     spots.forEach((hex, i) => Object.assign(game.hexes[hex] ?? {}, { owner: i + 1, piece: { kind: "forest", grown: true } }));
@@ -153,7 +154,7 @@ describe("a defence that is always for sale", () => {
   it("stops strikes for one night, and costs more each time", () => {
     const game = newGame(5, undefined);
     landRivals(game);
-    game.day = RULES.schemesFrom;
+    game.day = schemeDay(game);
     for (const house of game.houses) Object.assign(house, { resources: { coins: 200, plants: 0, heat: 0 } });
     const [me, rival] = [game.houses[0], game.houses[1]];
     if (!me || !rival) throw new Error("no House");
@@ -257,5 +258,38 @@ describe("a night watch", () => {
     game.day += 1;
     act(game, 4, { type: "sabotage", target: 3 });
     expect(watching.struck.coins).toBe(RULES.sabotage.takes);
+  });
+
+  it("takes a share of what a rich House earns, so a strike still hurts late in a contest", () => {
+    // Playtest: "Sabotage costs a rival 12 coins when they earn 70 or more. I felt like a mosquito."
+    const game = newGame(5, undefined, { short: true });
+    landRivals(game);
+    const target = game.houses[3];
+    if (!target) throw new Error("no House");
+    expect(strikeLoss(game, target, SABOTAGE)).toBe(RULES.sabotage.takes);
+    target.production.coins = 80;
+    expect(strikeLoss(game, target, SABOTAGE)).toBe(Math.round(incomeOf(game, target).coins * RULES.strikeShare));
+    expect(strikeLoss(game, target, SABOTAGE)).toBeGreaterThan(RULES.sabotage.takes * 2);
+  });
+
+  it("opens earlier among ruthless rivals", () => {
+    const [fair, hard] = [newGame(5, undefined, { short: true }), newGame(5, undefined, { short: true, ruthless: true })];
+    expect(schemeDay(hard)).toBeLessThan(schemeDay(fair));
+  });
+
+  it("says on the last day what a rival could still gain, from what everyone can see", () => {
+    // Playtest: a rival on 96 finished on 137 and "nothing warned me".
+    let inside = 0;
+    let seen = 0;
+    for (const seed of [3, 9]) {
+      const game = newGame(seed, undefined, { short: true });
+      landRivals(game);
+      while (game.phase === "day" && !game.lastDay) { playRivals(game); endDay(game); }
+      const told = game.houses.map((house) => ({ now: firmOf(scoreOf(game, house)), ...stillToCome(game, house) }));
+      playRivals(game);
+      endDay(game);
+      for (const house of game.houses.slice(1)) { const entry = told[house.id]; if (!entry) continue; const gain = scoreOf(game, house).total - entry.now; seen += 1; if (gain >= entry.low - 3 && gain <= entry.high + 3) inside += 1; }
+    }
+    expect(inside / seen).toBeGreaterThan(0.7);
   });
 });

@@ -1,6 +1,12 @@
 import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
+import { incomeOf } from "./engine.js";
 import { houseAt } from "./reach.js";
 import type { Cost, Game, GameEvent, House } from "./types.js";
+
+/** The first day anyone may strike. */
+export const schemeDay = (game: Game): number => RULES.schemesFrom[game.kind.ruthless ? "ruthless" : "fair"];
+/** The coins a strike takes from this House tomorrow: what the card says, or a share of what it earns if that is more. */
+export const strikeLoss = (game: Game, target: House, project: Project): number => Math.max(project.strike?.coins ?? 0, Math.round(incomeOf(game, target).coins * RULES.strikeShare));
 
 /** A House that was just struck gets a few days in peace. */
 export const ON_ALERT = `Struck in the last ${RULES.alertDays} days, so it is on its guard`;
@@ -39,9 +45,10 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
   const hit = turned ? house : target;
   const points = game.lastDay ? RULES.sabotage.points : 0;
   if (points) hit.projectPoints -= points;
-  else hit.struck.coins += project.strike.coins;
+  const coins = points ? 0 : strikeLoss(game, hit, project);
+  hit.struck.coins += coins;
   hit.alertUntil = alertFrom(game, hit);
-  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : {}), ...(turned ? { turned } : {}) });
+  events.push({ type: "struck", house: house.id, target: target.id, project: project.id, ...(points ? { points } : { coins }), ...(turned ? { turned } : {}) });
 };
 
 /** Sabotage needs no project, but every time a House does it the next one costs more. */
@@ -51,7 +58,7 @@ export const guardCost = (house: House): Cost => ({ coins: RULES.guard.coins + R
 export const guardProblem = (game: Game, house: House): string | undefined => {
   if (onWatch(game, house)) return "You are already on watch";
   if (game.kind.gentle) return "Gentle rivals never strike";
-  return game.day < RULES.schemesFrom - 1 ? `Nobody strikes before day ${RULES.schemesFrom}` : undefined;
+  return game.day < schemeDay(game) - 1 ? `Nobody strikes before day ${schemeDay(game)}` : undefined;
 };
 export const postWatch = (house: House): void => { house.guarded = true; house.watches += 1; };
 
@@ -60,7 +67,7 @@ export const raidCost = (house: House): Cost => ({ coins: RULES.raid.coins + RUL
 export const raidProblem = (game: Game, house: House, hex: number): string | undefined => {
   const at = game.hexes[hex];
   if (!at || at.owner < 0 || at.owner === house.id || !at.piece?.grown) return "Only a rival's wild forest or arcology can be raided";
-  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  if (game.day < schemeDay(game)) return `No schemes before day ${schemeDay(game)}`;
   return offLimits(game, house.id, at.owner) ? ON_ALERT : undefined;
 };
 
@@ -78,7 +85,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
 };
 
 export const sabotageProblem = (game: Game, house: House, target: number): string | undefined => {
-  if (game.day < RULES.schemesFrom) return `No schemes before day ${RULES.schemesFrom}`;
+  if (game.day < schemeDay(game)) return `No schemes before day ${schemeDay(game)}`;
   const other = game.houses[target];
   if (!other || other.id === house.id) return "Choose a rival";
   return offLimits(game, house.id, target) ? ON_ALERT : undefined;

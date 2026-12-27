@@ -4,7 +4,7 @@ import { likelyEnd, playRivals } from "./ai.js";
 import { PROJECTS, projectOf, RULES } from "./content.js";
 import { distance } from "./hex.js";
 import { act, check, endDay, landRivals, reachOf, rivalsReaching } from "./engine.js";
-import { ON_ALERT } from "./rivalry.js";
+import { schemeDay, ON_ALERT } from "./rivalry.js";
 import { awardsOf, milestonesOf, pointsNow, scoreOf, standings } from "./score.js";
 import type { Game, House } from "./types.js";
 import { newGame, type Setup } from "./worldgen.js";
@@ -65,7 +65,7 @@ describe("faults found in playtests", () => {
 
   it("plays no schemes in the first days", () => {
     const game = start();
-    while (game.day < RULES.schemesFrom) {
+    while (game.day < schemeDay(game)) {
       for (const house of game.houses) for (const id of house.offer) expect(projectOf(id).strike).toBeUndefined();
       endDay(game);
     }

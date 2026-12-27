@@ -58,8 +58,9 @@ export const finale = ({ game, picture, record, losses, again, look, onReveal }:
   const box = h("section", { class: "sheet finale", label: "Final result" }, title, land, list, rest);
   const finish = (): void => {
     const runner = table[1];
+    const tied = runner?.house.id !== 0 && runner?.score.total === table[0]?.score.total;
     const joined = justOpened(readRecords().played);
-    title.textContent = place === 1 && runner?.score.total === me?.score.total ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} wins. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
+    title.textContent = place === 1 && runner?.score.total === me?.score.total ? `You share the win with ${runner?.house.name}` : place === 1 ? (runner && (me?.score.total ?? 0) - runner.score.total <= 3 ? "You win by a whisker" : "You win. The planet is yours") : `${winner?.name} ${tied ? "shares the win" : "wins"}. You ${table.filter((entry) => entry.score.total === me?.score.total).length > 1 ? "share" : "came"} ${ordinal(place)}`;
     if (place <= 3) title.prepend(h("span", { class: "medal", style: `--medal:${MEDALS[place - 1]}` }, String(place)));
     rest.setAttribute("style", "");
     hang();
