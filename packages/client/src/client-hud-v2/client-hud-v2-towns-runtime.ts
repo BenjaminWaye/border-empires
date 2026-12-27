@@ -7,6 +7,10 @@ import { openUnreadTownCapture } from "../client-town-capture/client-town-captur
 import { screen, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { forgetMyTowns, myTowns, openTownAt } from "./client-hud-v2-town-runtime.js";
 import { townsBannerHtml, townsBodyHtml } from "./client-hud-v2-towns.js";
+import { askTownTierUpgrade } from "../client-town-ring-garrison/client-town-plot-garrison.js";
+import { showTownTierUpgradeBlocked } from "../client-town-tier-upgrade-confirm/client-town-tier-upgrade-confirm.js";
+import { townsUpgradeFor, type TownsUpgrade } from "./client-hud-v2-towns-upgrade.js";
+import "./client-hud-v2-towns-upgrade.css";
 import { pickTownFocus, pickTownFocusForAll, selectTownFocus, selectedTownFocus } from "./client-hud-v2-town-focus-pick.js";
 import { townFocusLockedInMs, townTileAtFocus } from "../client-town-focus/client-town-focus-projection.js";
 import type { TownsFocusState, TownsFocusView } from "./client-hud-v2-towns-focus.js";
@@ -45,7 +49,7 @@ const focusView = (state: Pick<ClientState, "tiles" | "me">, rows: readonly Town
 const SORT_KEYS: ReadonlySet<string> = new Set<TownListSortKey>(["gold", "manpower", "population", "growth", "slots"]);
 
 /** What the table was last built from: rebuilt only when the town list, sort or screen changes, not every HUD tick. */
-let built: { towns: unknown; sort: TownListSort; body: HTMLElement | null; order: readonly string[]; rows: readonly TownListRow[] } | undefined;
+let built: { towns: unknown; sort: TownListSort; body: HTMLElement | null; order: readonly string[]; rows: readonly TownListRow[]; upgrades: ReadonlyMap<string, TownsUpgrade> } | undefined;
 
 /** `keepOrder`: redraw in the current row order, so a focus pick that changes a sorted figure can't move rows under the pointer. */
 export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; keepOrder?: boolean } = {}): void => {
@@ -58,7 +62,7 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const keepTable = !options.force && built !== undefined && built.body === body &&
     ((built.towns === towns && built.sort === sort) || document.querySelector(".v2l-table:hover") !== null);
   if (keepTable && built) {
-    writeHtml("v2s-head-right", townsBannerHtml(built.rows, biota));
+    writeHtml("v2s-head-right", townsBannerHtml(built.rows, biota, built.upgrades));
     return;
   }
   const previousOrder = options.keepOrder && built?.body === body ? built.order : undefined;
@@ -76,9 +80,14 @@ export const renderTownsScreen = (deps: HudV2Deps, options: { force?: boolean; k
   const sorted = sortTownListRows(derive(shown), sort).map((row) => rowByKey.get(`${row.x},${row.y}`) ?? row);
   const rank = new Map(previousOrder?.map((key, index) => [key, index]));
   const rows = previousOrder ? [...sorted].sort((a, b) => (rank.get(`${a.x},${a.y}`) ?? Infinity) - (rank.get(`${b.x},${b.y}`) ?? Infinity)) : sorted;
-  built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows };
-  writeHtml("v2s-head-right", townsBannerHtml(rows, biota));
-  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state) : undefined));
+  const upgrades = new Map<string, TownsUpgrade>();
+  for (const { x, y } of rows) {
+    const upgrade = townsUpgradeFor(deps.state, deps.state.tiles.get(`${x},${y}`));
+    if (upgrade) upgrades.set(`${x},${y}`, upgrade);
+  }
+  built = { towns, sort, body, order: rows.map((row) => `${row.x},${row.y}`), rows, upgrades };
+  writeHtml("v2s-head-right", townsBannerHtml(rows, biota, upgrades));
+  writeHtml("v2s-body", townsBodyHtml(rows, sort, focusView(deps.state, rows), rows.length === 0 ? emptyTownsStep(deps.state) : undefined, upgrades));
   // A row reading "…" is waiting on a coin figure only a tile-detail reply carries; without this it stayed
   // at 0.0 until you opened that town (playtest 2026-11-16). The request throttles and dedupes itself.
   for (const row of rows) {
@@ -136,6 +145,17 @@ export const townsClick = (deps: HudV2Deps, target: Element, closeList: () => vo
       toggleTownListSort(key as TownListSortKey);
       renderTownsScreen(deps, { force: true });
     }
+    return true;
+  }
+  const upgradeButton = target.closest<HTMLElement>("[data-v2-towns-upgrade]");
+  if (upgradeButton) {
+    const key = upgradeButton.dataset.v2TownsUpgrade ?? "";
+    const tile = deps.state.tiles.get(key);
+    // Read again at the press: coin or a FOOD slot may have come or gone since the list was built.
+    const upgrade = townsUpgradeFor(deps.state, tile);
+    if (tile && upgrade?.blocked) showTownTierUpgradeBlocked(deps.state, tile, upgrade.blocked);
+    else if (tile && upgrade) askTownTierUpgrade(tile, { state: deps.state, sendGameMessage: deps.sendGameMessage, now: Date.now });
+    renderTownsScreen(deps, { force: true, keepOrder: true });
     return true;
   }
   const row = target.closest<HTMLElement>("[data-v2-towns-open]");

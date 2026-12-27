@@ -93,6 +93,47 @@ describe("HUD v2 Towns screen", () => {
     expect(hasUnreadTownCapture("5,5")).toBe(false);
   });
 
+  // Owner, 2026-12-27: the list showed every town's population but not which town could be upgraded.
+  it("marks the towns that can upgrade, and asks with the price before upgrading from the list", () => {
+    const { deps, state } = setup();
+    const grown = (x: number, name: string): Tile => town(x, name, 1, { town: { ...town(x, name, 1).town!, populationTier: "CITY", population: 9_993_618 } });
+    state.tiles.set("20,5", grown(20, "Birch"));
+    state.tiles.set("30,5", { ...grown(30, "Cedar"), ownershipState: "FRONTIER" });
+    state.gold = 1_000;
+    state.resourceSlots.supply.FOOD = 1;
+    state.resourceSlots.demand.FOOD = 0;
+    const show = (): void => { forgetMyTowns(); closeScreen(deps, { toMap: true }); openScreen(deps, "towns"); };
+    const marks = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>("[data-v2-towns-upgrade]"));
+    show();
+    expect(marks().map((mark) => mark.dataset.v2TownsUpgrade)).toEqual(["20,5"]);
+    expect(marks()[0]!.textContent).toContain("Great City");
+    expect(marks()[0]!.textContent).not.toContain("coin");
+    expect(document.getElementById("v2s-head-right")?.textContent).toContain("1 can upgrade");
+    expect(document.querySelector('[data-v2-towns-open="20,5"]')?.textContent).toContain("9.99M/ 1M");
+
+    const send = vi.fn(() => true);
+    deps.sendGameMessage = send;
+    const sheet = (): HTMLElement | null => document.querySelector<HTMLElement>("[data-sheet]");
+    screenClick(deps, marks()[0]!);
+    expect(sheet()?.textContent).toContain("80 coin");
+    expect(sheet()?.textContent).toContain("Unruly");
+    expect(send).not.toHaveBeenCalled();
+    sheet()!.querySelector<HTMLElement>("[data-pact-go]")!.click();
+    expect(send).toHaveBeenCalledWith({ type: "UPGRADE_TOWN_TIER", x: 20, y: 5 });
+    expect(screen.id).toBe("towns");
+
+    state.resourceSlots.demand.FOOD = 1;
+    show();
+    expect(marks()[0]!.classList.contains("v2lu-blocked")).toBe(true);
+    expect(document.getElementById("v2s-head-right")?.textContent).not.toContain("can upgrade");
+
+    send.mockClear();
+    screenClick(deps, marks()[0]!);
+    expect(sheet()?.textContent).toContain("Not yet: Need a free FOOD slot");
+    sheet()!.querySelector<HTMLElement>("[data-pact-go]")!.click();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("still needs the second tap when the flagged town is pressed on the map", () => {
     const { deps } = setup();
     closeScreen(deps);

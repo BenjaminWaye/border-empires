@@ -92,6 +92,20 @@ export type TownTierUpgradeConfirmInput = {
   show?: (options: BreakPactSheetOptions) => boolean;
 };
 
+/** The same sheet for a town grown enough but short of coin or a FOOD slot: what is missing, then what it takes. Sends nothing. */
+export const showTownTierUpgradeBlocked = (state: ConfirmState, town: Tile, missing: string): boolean => {
+  const sheet = townTierUpgradeConfirmSheet(state, town);
+  if (!sheet) return false;
+  return upgradeSheet.show({
+    title: sheet.title,
+    subtitle: `Not yet: ${missing}.`,
+    consequences: sheet.consequences,
+    confirmLabel: "OK",
+    sheetId: "town-tier-upgrade-blocked",
+    onConfirm: () => undefined
+  });
+};
+
 /** Said instead of closing silently when the town is no longer the one the player asked about. */
 export const TOWN_CHANGED_TITLE = "Town changed";
 
