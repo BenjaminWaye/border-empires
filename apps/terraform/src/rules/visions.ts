@@ -19,11 +19,13 @@ export const breakthroughPoints = (game: Game, house: House, ids: readonly strin
   ids.reduce((sum, id) => { const entry = breakthroughOf(id); return sum + (entry ? entry.count(game, house) * entry.each : 0); }, 0);
 
 export const breakthroughDays = (game: Game): readonly number[] => RULES.breakthroughDays[game.kind.short ? "short" : "full"];
-/** The three a House may choose from now, or none. Every House is offered the same ones, and choosing can wait. */
+/** How many Houses hold a breakthrough. */
+export const takersOf = (game: Game, id: string): number => game.houses.filter((house) => house.breakthroughs.includes(id)).length;
+/** The three a House may choose from now, or none. Every House is offered the same ones, and each has room for only so many Houses. */
 export const breakthroughsFor = (game: Game, house: House): readonly string[] => {
   const turn = house.breakthroughs.length;
   const opens = breakthroughDays(game)[turn];
-  return opens === undefined || game.day < opens || game.lastDay ? [] : game.breakthroughs.slice(turn * 3, turn * 3 + 3);
+  return opens === undefined || game.day < opens || game.lastDay ? [] : game.breakthroughs.slice(turn * 3, turn * 3 + 3).filter((id) => takersOf(game, id) < RULES.breakthroughPlaces);
 };
 export const breakthroughProblem = (game: Game, house: House, id: string): string | undefined => (breakthroughsFor(game, house).includes(id) ? undefined : "Not open to you now");
 
@@ -54,7 +56,8 @@ export const LEGACIES: readonly Legacy[] = [
 export const legaciesOf = (game: Game): readonly Legacy[] => LEGACIES.filter(({ id }) => game.legacies.includes(id));
 /** What a legacy is worth in full, whoever else picks it. */
 export const legacyFull = (game: Game, house: House, legacy: Legacy): number => Math.min(RULES.legacyMost[game.kind.short ? "short" : "full"], Math.floor(legacy.count(game, house) / legacy.every) * legacy.each);
-/** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for half. A pledge is never halved: it only loses its bonus. */
+export const sharedLegacy = (points: number): number => Math.floor(points * RULES.sharedLegacy);
+/** Two Houses that leave the same legacy are compared: the greater is remembered in full, any lesser one for two thirds. A pledge is never cut: it only loses its bonus. */
 export const legacyPoints = (game: Game, house: House): number => {
   const legacy = LEGACIES.find(({ id }) => id === house.legacy);
   if (!legacy) return 0;
@@ -62,7 +65,7 @@ export const legacyPoints = (game: Game, house: House): number => {
   const beaten = game.houses.some((other) => other !== house && other.legacy === house.legacy && legacyFull(game, other, legacy) > mine);
   if (house.pledged) return mine + (beaten || mine === 0 ? 0 : RULES.pledgeBonus);
   // Gentle rivals never spoil what the player leaves behind.
-  return beaten && !(game.kind.gentle && house.id === 0) ? Math.floor(mine / 2) : mine;
+  return beaten && !(game.kind.gentle && house.id === 0) ? sharedLegacy(mine) : mine;
 };
 export const pledgeDay = (game: Game): number => RULES.pledgeFrom[game.kind.short ? "short" : "full"];
 export const legacyProblem = (game: Game, house: House, id: string): string | undefined => {

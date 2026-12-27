@@ -70,7 +70,7 @@ ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .houses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px}
 .houses button{text-align:left;display:grid;gap:2px;align-content:start}
 .houses button[aria-pressed=true]{border-color:var(--house);background:#4a2a20;box-shadow:inset 0 0 0 2px var(--house)}
-@media(max-width:560px){.act{padding:8px 12px}.purse{gap:12px}.houses{grid-template-columns:repeat(2,minmax(0,1fr))}.houses small{font-size:13px}.start{gap:12px}}
+@media(max-width:560px){.tools:has(>:nth-child(4)) .undo span{display:none}.tools{gap:6px}.tools button{padding-inline:9px}.act{padding:8px 12px}.purse{gap:12px}.houses{grid-template-columns:repeat(2,minmax(0,1fr))}.houses small{font-size:13px}.start{gap:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 .face{flex:none;display:block;width:var(--size);height:var(--size)}
@@ -157,7 +157,10 @@ button.store{background:none;border:0;padding:0;margin:-8px 0;text-decoration:un
 .land{margin:0;display:grid;gap:6px;justify-items:start}.land img{width:100%;display:block;border-radius:10px;border:1px solid #ffffff2e}.land a{color:inherit;font-size:14px;padding:8px 0}
 .finishes.threats .finish{grid-template-columns:32px 66px minmax(0,1fr) 34px 62px}.finishes.threats .last{white-space:nowrap}
 .art img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
-.hand .art:has(img){height:92px}
+.hand .art:has(img){height:92px;min-height:0;overflow:visible}
+.hand .art img{position:absolute;inset:0}
+.hand .project{grid-auto-rows:auto}.hand .project:has(img){grid-template-rows:92px 1fr auto auto}
+.great{border:1px solid var(--coin)}.scarce{color:var(--coin)}
 .flourish{position:fixed;left:50%;top:40%;width:210px;margin:-90px 0 0 -105px;padding:8px;background:var(--ground);border:2px solid #ffd65c;border-radius:16px;display:grid;gap:8px;text-align:center;font-size:18px;pointer-events:none;z-index:9;animation:flourish 1.5s cubic-bezier(.2,.9,.3,1) both}
 .flourish .art{height:124px}
 @keyframes flourish{0%{transform:translateY(140px) scale(.5) rotate(-6deg);opacity:0}18%{transform:scale(1.06) rotate(1deg);opacity:1}28%,68%{transform:none;opacity:1}100%{transform:translateY(-70px) scale(.8);opacity:0}}

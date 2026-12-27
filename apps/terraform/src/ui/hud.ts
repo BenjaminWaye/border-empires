@@ -1,4 +1,4 @@
-import { guardCost } from "../rules/rivalry.js";
+import { greatTonight, guardCost } from "../rules/rivalry.js";
 import { RULES } from "../rules/content.js";
 import { check, incomeOf, optionsLeft, share } from "../rules/engine.js";
 import { CHARGES, dawnPlace, scoreOf, milestonesOf } from "../rules/score.js";
@@ -40,7 +40,7 @@ export const topBar = (game: Game, open: (panel: Panel) => void, muted: boolean,
 };
 
 /** Takes back the last order. It sits with the other tools, where it covers none of the map. */
-export const undoButton = (steps: number, take: () => void): HTMLElement | undefined => (steps > 0 ? h("button", { class: "undo", label: `Undo your last order. ${steps} can be undone`, onclick: take }, icon("undo"), "Undo") : undefined);
+export const undoButton = (steps: number, take: () => void): HTMLElement | undefined => (steps > 0 ? h("button", { class: "undo", label: `Undo your last order. ${steps} can be undone`, onclick: take }, icon("undo"), h("span", {}, "Undo")) : undefined);
 
 /** The two big choices of a contest, on the main screen for as long as they are open. */
 export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLElement | undefined => {
@@ -49,6 +49,7 @@ export const choiceOffer = (game: Game, open: (panel: Panel) => void): HTMLEleme
   if (game.lastDay && !house.legacy) return h("button", { class: "main", onclick: () => open("legacy") }, "Choose your legacy");
   if (game.lastDay && !game.fair.bids[0] && house.resources.coins > 0) return h("button", { onclick: () => open("projects") }, "World fair");
   if (game.lastDay) return undefined;
+  if (breakthroughsFor(game, house).length === 0 && greatTonight(game) && !game.fair.bids[0]) return h("button", { onclick: () => open("projects") }, "Great work");
   return breakthroughsFor(game, house).length > 0 ? h("button", { class: "main", onclick: () => open("breakthrough") }, "Breakthrough") : undefined;
 };
 

@@ -1,4 +1,4 @@
-import { BASIN_NAMES, PROJECTS, RULES, TRAITS, traitOf } from "./content.js";
+import { BASIN_NAMES, GREATS, PROJECTS, RULES, TRAITS, traitOf } from "./content.js";
 import { distance, neighbours, within, yOf, type Grid } from "./hex.js";
 import { random, shuffle } from "./rng.js";
 import type { Basin, Bonus, Game, Hex, House } from "./types.js";
@@ -155,6 +155,7 @@ export const newGame = (seed: number, humanTrait: string | undefined, setup: Set
     seed,
     prizes: drawPrizes(seed),
     ...drawVisions(seed, humanTrait),
+    greats: shuffle({ rng: (seed ^ 0x3c6ef372) | 0 }, GREATS.map(({ id }) => id)),
     fair: { bids: {} },
     metersBefore: { temperature: 0, oxygen: 0, oceans: 0 }
   };

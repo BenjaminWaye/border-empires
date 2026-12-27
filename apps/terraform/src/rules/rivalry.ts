@@ -1,7 +1,7 @@
 import { shiftIncome } from "./ground.js";
-import { RULES, SABOTAGE, type Project } from "./content.js";
+import { projectOf, RULES, SABOTAGE, type Project } from "./content.js";
 import { incomeOf } from "./engine.js";
-import { houseAt } from "./reach.js";
+import { houseAt, reachChanged } from "./reach.js";
 import type { Cost, Game, GameEvent, House } from "./types.js";
 
 /** The first day anyone may strike. */
@@ -46,6 +46,7 @@ export const scheme = (game: Game, house: House, project: Project, chosen: numbe
   if (project.guard) Object.assign(house, { guarded: true, watchedOn: game.day });
   const target = chosen === undefined || chosen === house.id ? strikeTarget(game, house.id) : game.houses[chosen];
   if (!project.strike || !target) return;
+  if (house.id === 0) target.wronged = game.day;
   const turned = caught(game, target);
   const hit = turned ? house : target;
   const points = game.lastDay ? RULES.sabotage.points : 0;
@@ -84,6 +85,7 @@ export const raid = (game: Game, house: House, hex: number, events: GameEvent[])
   const kind = at?.piece?.kind;
   if (!at?.piece || (kind !== "forest" && kind !== "city")) return;
   const target = houseAt(game, at.owner);
+  if (house.id === 0) target.wronged = game.day;
   const turned = caught(game, target);
   if (!turned) at.piece = { ...at.piece, grown: false };
   target.alertUntil = alertFrom(game, target);
@@ -123,10 +125,39 @@ export const bidAtFair = (game: Game, house: House, bid: number): void => {
   game.fair.bids[house.id] = Math.floor(bid);
 };
 
+/** The great work up for bids tonight, if there is one. */
+export const greatTonight = (game: Game): string | undefined => {
+  const from = RULES.greatFrom[game.kind.short ? "short" : "full"];
+  return game.lastDay || game.day < from ? undefined : game.greats[game.day - from];
+};
+
+export const bidProblem = (game: Game, house: House, bid: number): string | undefined =>
+  !game.lastDay && !greatTonight(game) ? "Nothing is up for bids tonight" : bid < 1 || bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
+
+const byBid = (game: Game): { house: House; bid: number }[] => Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
+
+/** Tonight's great work goes to the biggest bid, and everyone else gets their coins back whole. */
+export const settleGreat = (game: Game, events: GameEvent[]): void => {
+  const great = greatTonight(game);
+  if (!great) return;
+  const [best, ...rest] = byBid(game);
+  const mine = rest.find(({ house }) => house.id === 0)?.bid ?? 0;
+  for (const { house, bid } of rest) house.resources.coins += bid;
+  game.fair.bids = {};
+  if (!best) return;
+  const project = projectOf(great);
+  best.house.modules.push(great);
+  best.house.projectPoints += project.points ?? 0;
+  best.house.played.push({ id: great, points: project.points ?? 0 });
+  for (const resource of ["coins", "plants", "heat"] as const) best.house.production[resource] += project.production?.[resource] ?? 0;
+  reachChanged(game);
+  events.push({ type: "great", project: great, house: best.house.id, bid: best.bid, mine });
+};
+
 /** On the last night the biggest bid takes the World fair's points. Ties go to the lower planet score. */
 export const settleFair = (game: Game, events: GameEvent[]): void => {
   if (!game.lastDay) return;
-  const [best, second] = Object.entries(game.fair.bids).map(([id, bid]) => ({ house: houseAt(game, Number(id)), bid })).sort((a, b) => b.bid - a.bid || a.house.rating - b.house.rating || a.house.id - b.house.id);
+  const [best, second] = byBid(game);
   if (!best) return;
   game.fair.winner = best.house.id;
   best.house.projectPoints += RULES.fairPoints;

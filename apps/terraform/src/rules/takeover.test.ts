@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RULES } from "./content.js";
 import { act, check, endDay } from "./engine.js";
 import { neighbours } from "./hex.js";
-import { reachChanged } from "./reach.js";
+import { reachChanged, reachOf } from "./reach.js";
 import type { Game, Piece } from "./types.js";
 import { landRivals } from "./engine.js";
 import { newGame } from "./worldgen.js";
@@ -31,6 +31,17 @@ describe("taking over what a rival has built", () => {
     const alone = setup({ kind: "forest" }, 1);
     expect(canTake(alone.game, alone.hex)).toBe(false);
     for (const piece of [{ kind: "city" }, { kind: "forest", grown: true }] as const) { const safe = setup(piece); expect(canTake(safe.game, safe.hex)).toBe(false); }
+  });
+  it("reaches whatever is half surrounded, even in the shadow of a rival's city", () => {
+    // Playtest: a forest wedged into the player's own could not be taken: "Too close to a rival's city or lander".
+    const { game, hex } = setup({ kind: "forest" });
+    const beside = neighbours(game.grid, hex).find((near) => game.hexes[near]?.owner !== 0) ?? 0;
+    Object.assign(game.hexes[beside] ?? {}, { owner: 3, piece: { kind: "city" } });
+    const me = game.houses[0];
+    if (me) Object.assign(me, { afc: game.houses[5]?.afc ?? 0 });
+    reachChanged(game);
+    expect(reachOf(game, 0).has(hex)).toBe(false);
+    expect(canTake(game, hex)).toBe(true);
   });
   it("moves the building and its income, and pays half the price to the House that loses it", () => {
     const { game, hex } = setup({ kind: "building", project: "ore-works" });

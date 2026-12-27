@@ -6,7 +6,7 @@ import { neighbourOf } from "./reach.js";
 import { isPlayerClose, threatOf } from "./threat.js";
 import { neighbours, within } from "./hex.js";
 import { random, shuffle } from "./rng.js";
-import { runawayHouse } from "./rivalry.js";
+import { greatTonight, runawayHouse } from "./rivalry.js";
 import { CHARGES, milestonesOf, scoreOf, pointsIf, pointsNow } from "./score.js";
 import type { Action, Game, GameEvent, Hex, House, Resource } from "./types.js";
 
@@ -55,11 +55,14 @@ const grudgeOf = (game: Game, house: House): number => {
   return first ? 2.2 : game.kind.ruthless ? 1.5 : 1;
 };
 
+const isWronged = (game: Game, house: House): boolean => house.wronged !== undefined && game.day - house.wronged <= RULES.grudgeDays;
 /** Whom a rival strikes at. Everyone turns on a runaway; on the last day, and always when ruthless, on whoever is likeliest to win. A ruthless neighbour goes for the player as soon as they are close. Gentle rivals leave the player be. */
 const markOf = (game: Game, house: House): House | undefined => {
   const [first, player] = [runawayHouse(game), game.houses[0]];
   const open = (other: House | undefined): House | undefined => (other && other.id !== house.id && other.alertUntil <= game.day ? other : undefined);
   if (game.kind.gentle) return first?.id === 0 ? undefined : open(first);
+  // A strike by the player is answered in kind.
+  if (player && isWronged(game, house) && open(player)) return player;
   if (first) return open(first);
   if (!game.kind.ruthless && !game.lastDay) return undefined;
   if (game.kind.ruthless && player && neighbourOf(game) === house && isPlayerClose(game) && open(player)) return player;
@@ -230,9 +233,10 @@ export const optionsFor = (game: Game, house: House): Option[] => {
     } else offer({ type: "play", project: id }, worth);
   }
   const mark = markOf(game, house);
-  const spite = Math.max(mind.taste.spite, game.kind.ruthless ? 1.1 : 0);
+  const avenging = mark?.id === 0 && isWronged(game, house);
+  const spite = Math.max(mind.taste.spite, avenging ? 2.4 : game.kind.ruthless ? 1.1 : 0);
   if (mark) game.hexes.forEach((at, hex) => { if (at.owner === mark.id && at.piece?.grown && at.piece.kind !== "building") offer({ type: "raid", hex }, mind.point * (at.piece.kind === "city" ? RULES.growCity.points : RULES.growForest.points) * spite * mind.grudge); });
-  if (mark && house.resources.coins > (game.kind.ruthless ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
+  if (mark && house.resources.coins > (game.kind.ruthless || avenging ? 30 : 60)) offer({ type: "sabotage", target: mark.id }, (game.lastDay ? RULES.sabotage.points * mind.point : 20) * spite * mind.grudge);
   // Whoever leads with something worth striking may pay for a quiet night.
   if (mind.leader === house.id && random(game) < 0.35) offer({ type: "guard" }, 3 * mind.point * Math.min(1, game.hexes.filter((at) => at.owner === house.id && at.piece?.grown).length));
   return options.sort((a, b) => b.value - a.value);
@@ -257,6 +261,12 @@ export const playDay = (game: Game, id: number): GameEvent[] => {
   if (!house) return [];
   const events: GameEvent[] = [];
   chooseBreakthrough(game, house);
+  // A great work is worth outbidding the others for, if the coins can be spared. The rest of the day is planned with what is left.
+  const great = greatTonight(game);
+  if (great && random(game) < 0.75) {
+    const bid = Math.floor(Math.min(house.resources.coins * 0.7, projectValue(mindOf(game, house), projectOf(great)) * (0.35 + random(game) * 0.45)));
+    if (bid > 0) act(game, id, { type: "fair", bid });
+  }
   // On the last day some coins are held back for the World fair, and whatever is left over joins them.
   if (game.lastDay) { const bid = Math.floor(house.resources.coins * (0.1 + random(game) * 0.3)); if (bid > 0) act(game, id, { type: "fair", bid }); }
   for (let turn = 0; turn < 30; turn += 1) {

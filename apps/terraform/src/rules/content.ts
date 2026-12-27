@@ -9,7 +9,7 @@ export const RULES = {
   /** Coins a House can keep overnight. Coins are the only limit on a day, so nobody can save up for one endless turn. */
   carry: 60,
   startRating: 20,
-  startCoins: 36,
+  startCoins: 46,
   offerSize: 4,
   keepCoins: 3,
   /** Swaps today's offered projects for new ones, once a day. */
@@ -40,13 +40,19 @@ export const RULES = {
   /** Water one basin can take in a night, so a hex that is 3 pours from flooding is safe tonight. */
   poursPerNight: 2,
   /** A standing order against one rival; each use makes the next cost more. */
-  sabotage: { coins: 8, rise: 6, takes: 12, /** Points it costs on the last day, when coins no longer matter. */ points: 2 },
+  sabotage: { coins: 8, rise: 6, takes: 12, /** Points it costs on the last day, when coins no longer matter. */ points: 3 },
   /** Undoes the growth of one rival wild forest or arcology. Its price rises together with sabotage. */
   raid: { coins: 12 },
   /** Takes down one of your own buildings. */
   clear: { coins: 4 },
   /** Rivals gang up on a House this far ahead of the next one. */
   runaway: 7,
+  /** From this day one great work a night goes to the biggest sealed bid. Only one House can ever hold each. */
+  greatFrom: { short: 4, full: 5 },
+  /** How many Houses may choose the same breakthrough. */
+  breakthroughPlaces: 3,
+  /** What a legacy is still worth when a rival with more of it left the same one. */
+  sharedLegacy: 2 / 3,
   /** What the biggest bid wins on the last night. */
   fairPoints: 7,
   fairSecond: 3,
@@ -61,8 +67,11 @@ export const RULES = {
   pledgeBonus: 5,
   /** From this day the planet takes a step by itself where nobody ordered one. */
   driftFrom: 3,
+  /** For this many days a House remembers a strike by the player, and pays it back when it can. */
+  grudgeDays: 3,
   /** The winning bid, as shares of what the richest rival holds that morning. */
   fairGuess: [0.25, 0.5],
+  greatGuess: [0.3, 0.6],
   /** Before this day shared ground goes to whoever builds first; from then on it goes to the highest sealed bid. */
   auctionsFrom: 4,
   /** Among gentle rivals, nobody else settles this close to the player's lander until this day. */
@@ -76,11 +85,11 @@ export const RULES = {
   /** Rivals leave each other alone until this day, except for a ruthless neighbour. */
   brawlsFrom: 4,
   /** A ruthless neighbour goes for the player once this few points could decide it. */
-  nemesisWithin: 14,
+  nemesisWithin: 20,
   /** The planet is habitable before every last basin is full. */
   sparePours: 9,
   /** A short contest needs less of everything. */
-  shortGoals: { temperature: 16, oxygen: 17, oceans: 7 },
+  shortGoals: { temperature: 15, oxygen: 15, oceans: 7 },
   /** Each kind of place a House's map turns into scores this, once. */
   placePoints: 2,
   /** Gentle rivals waste nothing on each other, so without this they would score more than fair ones. */
@@ -241,10 +250,22 @@ export const PROJECTS: readonly Project[] = [
   { id: "tide-works", name: "Tide works", kind: "module", model: "harborcraft", coins: 8, perks: { coastCoins: 1 }, production: { coins: 1 }, text: "Building by the ocean pays 1 more per ocean hex. 1 coin a day." }
 ];
 
+/** One of a kind. Never drawn as cards: each is won by sealed bid on one night, and works for its House from then on. */
+export const GREATS: readonly Project[] = [
+  { id: "sky-mirror", name: "Sky mirror", kind: "module", model: "crystal-lattices", coins: 0, points: 5, perks: { forestPays: 6 }, text: "5 points, and every forest you plant pays 6 coins." },
+  { id: "star-harbour", name: "Star harbour", kind: "module", model: "harborcraft", coins: 0, points: 5, production: { coins: 9 }, text: "5 points and 9 coins a day." },
+  { id: "world-loom", name: "World loom", kind: "module", model: "masonry", coins: 0, points: 5, perks: { buildCoins: -7 }, text: "5 points, and buildings and lander upgrades cost 7 fewer coins." },
+  { id: "far-lens", name: "Far lens", kind: "module", model: "radar", coins: 0, points: 6, perks: { reach: 2 }, text: "6 points, and your lander reaches 2 hexes further." },
+  { id: "seed-moon", name: "Seed moon", kind: "module", model: "terrain-engineering", coins: 0, points: 5, production: { plants: 5 }, text: "5 points and 5 plants a day." },
+  { id: "glass-capital", name: "Glass capital", kind: "module", model: "trade", coins: 0, points: 6, perks: { cityCoins: -10 }, text: "6 points, and your cities cost 10 fewer coins." },
+  { id: "song-tower", name: "Song tower", kind: "module", model: "aeronautics", coins: 0, points: 7, perks: { lifePays: 8 }, text: "7 points, and every life project you play pays 8 coins." }
+];
+export const isGreat = (id: string): boolean => GREATS.some((great) => great.id === id);
+
 /** Never drawn as a card: any House can order it, for a price that rises. */
 export const SABOTAGE: Project = { id: "sabotage", name: "Sabotage", kind: "event", coins: RULES.sabotage.coins, strike: { coins: RULES.sabotage.takes }, text: "A rival of your choice loses coins tomorrow." };
 
-const PROJECTS_BY_ID = new Map([...PROJECTS, SABOTAGE].map((project) => [project.id, project]));
+const PROJECTS_BY_ID = new Map([...PROJECTS, ...GREATS, SABOTAGE].map((project) => [project.id, project]));
 export const projectOf = (id: string): Project => {
   const project = PROJECTS_BY_ID.get(id);
   if (!project) throw new Error(`Unknown project ${id}`);

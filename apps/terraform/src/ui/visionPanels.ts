@@ -3,7 +3,7 @@ import { breakthroughGain, legacyHope } from "../rules/aiVisions.js";
 import { reachOf, roomAt } from "../rules/engine.js";
 import { milestonesOf } from "../rules/score.js";
 import type { Action, Game } from "../rules/types.js";
-import { breakthroughDays, breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, type Legacy } from "../rules/visions.js";
+import { breakthroughDays, breakthroughOf, breakthroughPoints, breakthroughsFor, legaciesOf, legacyFull, sharedLegacy, type Legacy } from "../rules/visions.js";
 import { leaderOf, neighbourSays, portrait } from "./faces.js";
 import { neighbours } from "../rules/hex.js";
 import { neighbourOf } from "../rules/reach.js";
@@ -65,17 +65,19 @@ const spotsText = (game: Game, id: string): string => {
 export const breakthroughPanel = (game: Game, order: (action: Action) => void, close: () => void): HTMLElement => {
   const me = game.houses[0];
   const open = me ? breakthroughsFor(game, me) : [];
+  const turn = 3 * (me?.breakthroughs.length ?? 0);
+  const gone = game.breakthroughs.slice(turn, turn + 3).filter((id) => !open.includes(id)).map((id) => breakthroughOf(id)?.name ?? "");
   const names = me?.breakthroughs.map((id) => breakthroughOf(id)?.name) ?? [];
-  return sheet("Choose a breakthrough", "Free, and yours for the rest of the contest. It changes where building pays.", close,
+  return sheet("Choose a breakthrough", "Free, and yours to the end. It changes where building pays.", close,
     h("div", { class: "list" }, ...open.map((id) => {
       const entry = breakthroughOf(id);
       if (!me || !entry) return "";
       const now = breakthroughPoints(game, me, [id]);
       const takers = game.houses.filter((house) => house.id > 0 && house.breakthroughs.includes(id)).length;
-      return h("button", { class: "act vision", onclick: () => order({ type: "adopt", breakthrough: id }) }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name), h("small", {}, entry.text), h("strong", {}, `${now ? `${count(now, "point")} at once. ` : ""}${couldReach(game, id) > now ? `Could reach about ${couldReach(game, id)}. ` : ""}`), h("small", {}, spotsText(game, id)), takers > 0 && h("small", {}, `${count(takers, "rival")} chose it.`)));
+      return twice(h("button", { class: "act vision" }, h("span", { class: "art life" }, icon(LOOKS[id] ?? "star")), h("span", {}, h("h3", {}, entry.name), h("small", {}, entry.text), h("strong", {}, `${now ? `${count(now, "point")} at once. ` : ""}${couldReach(game, id) > now ? `Could reach about ${couldReach(game, id)}. ` : ""}`), h("small", {}, spotsText(game, id)), h("small", { class: takers === RULES.breakthroughPlaces - 1 ? "scarce" : "" }, takers === 0 ? `Room for ${RULES.breakthroughPlaces} Houses.` : takers === RULES.breakthroughPlaces - 1 ? "Room for one more House." : `Room for ${RULES.breakthroughPlaces - takers} more Houses.`))), () => order({ type: "adopt", breakthrough: id }));
     })),
     names.length > 0 && h("small", {}, `You already have ${names.join(" and ")}.`),
-    h("small", {}, "Not sure? Close this and look at your map first. You can choose any day before the last."));
+    h("small", {}, `${gone.length ? `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} full: ${RULES.breakthroughPlaces} Houses have it. ` : ""}You can close this and look at your map first, but rivals choose tonight and each has room for only ${RULES.breakthroughPlaces} Houses.`));
 };
 
 /** The last day's gamble: the best-looking legacy is the one a stronger rival may want too. */
@@ -83,16 +85,16 @@ export const legacyPanel = (game: Game, order: (action: Action) => void, close: 
   const me = game.houses[0];
   const early = !game.lastDay;
   const held = me?.pledged ? legaciesOf(game).find(({ id }) => id === me.legacy) : undefined;
-  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}. ${me ? legacyFull(game, me, held) : 0} now, never halved, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
-  return sheet(early ? "Pledge your legacy early?" : "What will you be remembered for?", early ? `Everyone will hear of it and you can't change it, but a rival can never halve it.` : "Choose one. Rivals choose in secret tonight.", close,
+  if (held) return sheet(`You have pledged ${held.name.replace("The ", "the ")}`, `${held.text}. ${me ? legacyFull(game, me, held) : 0} now, never cut, and ${RULES.pledgeBonus} more at the end if no rival with more leaves the same one.`, close, h("p", {}, "A pledge can't be changed."));
+  return sheet(early ? "Pledge your legacy early?" : "What will you be remembered for?", early ? `Everyone will hear of it and you can't change it, but a rival can never cut it.` : "Choose one. Rivals choose in secret tonight.", close,
     betterLegacy(game) && h("p", { class: "tip" }, `${betterLegacy(game)?.name} looks better for you than your choice.`),
-    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : game.kind.gentle ? `Gentle rivals never halve yours. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get half. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.`),
+    h("p", {}, early ? `Your legacy is what your House is remembered for, and it pays at the end. Pledged now, you keep all its points, and get ${RULES.pledgeBonus} more if no rival with more of it picks the same.` : game.kind.gentle ? `Gentle rivals never cut yours. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.` : `Full points, unless a rival with more of it leaves the same legacy. Then you get two thirds. Up to ${RULES.legacyMost[game.kind.short ? "short" : "full"]}.`),
     h("div", { class: "list" }, ...legaciesOf(game).map((legacy) => {
       const mine = me ? legacyFull(game, me, legacy) : 0;
       const stronger = game.houses.filter((house) => house.id > 0 && legacyFull(game, house, legacy) > mine).sort((a, b) => legacyFull(game, b, legacy) - legacyFull(game, a, legacy)).map((house) => `${house.name.replace("House ", "")} ${legacyFull(game, house, legacy)}`);
       const chosen = me?.legacy === legacy.id;
       const choose = () => order({ type: "legacy", legacy: legacy.id });
-      const card = h("button", { class: "act legacy", pressed: chosen, ...(early ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, game.kind.gentle ? early ? "Kept in full." : "Paid in full." : stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${Math.floor(mine / 2)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
+      const card = h("button", { class: "act legacy", pressed: chosen, ...(early ? {} : { onclick: choose }) }, h("h3", {}, `${early ? "Pledge " : ""}${legacy.name}: ${count(mine, "point")}${early ? " now" : ""}`), h("small", {}, `${legacy.text}.`), mine > 0 && h("strong", { class: stronger.length ? "risk" : "sure" }, game.kind.gentle ? early ? "Kept in full." : "Paid in full." : stronger.length ? early ? `Kept in full, but ${stronger.slice(0, 2).join(" and ")}${stronger.length > 2 ? ` and ${stronger.length - 2} more` : ""} could take the bonus.` : `${sharedLegacy(mine)} if picked by a rival with more: ${stronger.slice(0, 3).join(", ")}${stronger.length > 3 ? ` and ${stronger.length - 3} more` : ""}.` : early ? "Nobody has more right now." : "Nobody has more, so this is certain unless one catches up tonight."), chosen && h("small", {}, "Your choice"));
       return early ? twice(card, choose) : card;
     })));
 };

@@ -12,8 +12,9 @@ play a project. It can also buy out rivals' empty claims, build levees, sabotage
 its own buildings. Pressing **End day** lets the rivals play, settles sealed bids on contested hexes,
 floods and warms the planet, and opens the next morning. When temperature, oxygen and
 oceans are all full the last day begins, and Houses bid their spare coins for the World fair
-and each secretly chooses the legacy it leaves: full points, or half if a rival with more of it chose the same. Twice before
-that every House picks one of three breakthroughs, which change how its map scores.
+and each secretly chooses the legacy it leaves: full points, or two thirds if a rival with more of it chose the same. Twice before
+that every House picks one of three breakthroughs, which change how its map scores. Only three Houses can hold each.
+From the middle of a contest one great work a night goes to the biggest sealed bid. Each is one of a kind, and losing bids come back.
 
 Each meter takes only so many steps a night. Every four forests or reefs seed a plant a day. Empty claims lapse after four nights, so land stays open.
 

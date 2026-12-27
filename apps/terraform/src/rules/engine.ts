@@ -1,5 +1,5 @@
-import { PROJECTS, projectOf, RULES, type Project } from "./content.js";
-import { onWatch, strikePrice, ON_ALERT, bidAtFair, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
+import { isGreat, PROJECTS, projectOf, RULES, type Project } from "./content.js";
+import { onWatch, strikePrice, ON_ALERT, bidAtFair, bidProblem, settleGreat, clearProblem, clearSite, raid, raidCost, raidProblem, sabotage, sabotageCost, sabotageProblem, guardCost, guardProblem, postWatch, restWatches, scheme, schemeDay, settleFair, strikeTarget } from "./rivalry.js";
 import { buyoutCost, buyoutPays, colonyCost, shiftIncome, coastBonus, nightsLeft, groundProblem, growProblem, percent, reefProblem, wallProblem } from "./ground.js";
 import { neighbours, yOf } from "./hex.js";
 import { contenders, houseAt, perk, reachChanged, reachOf, share } from "./reach.js";
@@ -34,7 +34,7 @@ const projectProblem = (game: Game, house: House, project: Project, action: Extr
   }
   if (project.strike && (action.target === undefined ? strikeTarget(game, house.id) === undefined : houseAt(game, action.target).alertUntil > game.day)) return ON_ALERT;
   if (game.lastDay && uselessNow(game, house, project)) return "Too late to help";
-  if (project.kind === "module" && house.modules.length >= RULES.moduleSockets) return "All six lander upgrades are fitted";
+  if (project.kind === "module" && house.modules.filter((id) => !isGreat(id)).length >= RULES.moduleSockets) return "All six lander upgrades are fitted";
   if (project.kind === "building") return groundProblem(game, house, action.hex ?? -1, "building");
   if (project.pours) {
     const basin = game.basins[action.basin ?? -1];
@@ -91,7 +91,7 @@ const problemWith = (game: Game, house: House, action: Action): string | undefin
     case "shift": return undefined;
     case "guard": return guardProblem(game, house);
     case "redraw": return house.today.redraws > 0 ? "Once a day" : house.offer.length === 0 ? "Nothing left to swap" : undefined;
-    case "fair": return !game.lastDay ? "The World fair opens on the last day" : action.bid < 1 || action.bid > house.resources.coins + (game.fair.bids[house.id] ?? 0) ? "Not enough coins" : undefined;
+    case "fair": return bidProblem(game, house, action.bid);
     case "adopt": return breakthroughProblem(game, house, action.breakthrough);
     case "legacy": return legacyProblem(game, house, action.legacy);
     case "sabotage": return sabotageProblem(game, house, action.target);
@@ -163,7 +163,7 @@ const stillUseful = (game: Game, house: House, project: Project): boolean => {
   // Gentle rivals never strike, so a watch would guard the player against nothing.
   if (project.guard && (house.guarded || game.lastDay || (game.kind.gentle && house.id === 0))) return false;
   if (project.kind !== "module") return true;
-  if (house.modules.length >= RULES.moduleSockets || house.modules.includes(project.id) || game.lastDay) return false;
+  if (house.modules.filter((id) => !isGreat(id)).length >= RULES.moduleSockets || house.modules.includes(project.id) || game.lastDay) return false;
   return !(project.perks?.pourCoins && full("oceans")) && !(project.perks?.warmHeat && full("temperature"));
 };
 
@@ -461,6 +461,7 @@ export const endDay = (game: Game): GameEvent[] => {
   changePlanet(game, events);
   awardMilestones(game, events);
   settleCharges(game, events);
+  settleGreat(game, events);
   settleFair(game, events);
   game.pending = { warm: [], green: [], pours: [], sealed: [] };
   // The night the planet comes alive is followed by one last day, so nobody is caught out by the end.

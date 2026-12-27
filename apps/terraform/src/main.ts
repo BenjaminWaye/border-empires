@@ -311,6 +311,7 @@ let report: HTMLElement | undefined;
 
 /** The planet as it was on the first day, then everything it has become. */
 let firstDay: string | undefined;
+let taken: Promise<void> = Promise.resolve();
 const comeAlive = (): void => {
   const mine = game.houses[0]?.afc ?? 0;
   const today = climate;
@@ -323,7 +324,7 @@ const comeAlive = (): void => {
   const now = performance.now();
   firstDay = undefined;
   // A slow phone may need longer to draw the dead planet, and it must not change before its picture is taken.
-  const taken = stage.picture(mine).then((image) => { if (mode === "alive" && message === "Day 1") firstDay = image; });
+  taken = stage.picture(mine).then((image) => { if (mode === "alive" && message === "Day 1") firstDay = image; });
   later(now + 2200, () => void taken.then(() => {
     if (mode !== "alive") return;
     shown = copyHexes();
@@ -338,6 +339,7 @@ const comeAlive = (): void => {
 };
 const wake = (): void => {
   if (mode !== "alive") return;
+  if (message === "Day 1" && !firstDay) { void taken.then(wake); return; }
   timers.forEach((id) => clearTimeout(id));
   timers = [];
   bornAt.clear();
@@ -411,6 +413,7 @@ function tapped(hex: number): void {
   if (mode === "garden") { if (garden?.paint(hex)) draw(); else drawUi(); return; }
   if (mode === "landing" || mode === "day") {
     const project = placing;
+    if (project && !allowedNow()?.has(hex)) { message = `The ${projectOf(project).name.toLowerCase()} can't stand there. Tap a marked hex`; draw(); return; }
     const again = selected === hex;
     selected = again ? -1 : hex;
     panel = undefined;

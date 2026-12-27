@@ -45,6 +45,7 @@ export const marksFor = ({ game, shown, day, spot, scouting, placing, allowed, l
   if (day && placing && builder) for (const hex of allowed()) { const change = { owner: 0, piece: { kind: "building", project: placing } } as const; const extra = breakthroughGain(game, builder, hex, change) + placesIf(game, builder, hex, change).length * RULES.placePoints + pointsNow(game, builder, projectOf(placing)); if (extra > 0) list.push({ hex, label: `+${extra}`, color: "#ffe07a", lift: 0.5 }); }
   if (day && !placing) shown.forEach((hex, i) => { if (hex.owner === 0 && check(game, 0, { type: "grow", hex: i }).ok) list.push({ hex: i, label: `▲ ${growthPoints(game, i)}`, color: "#a8e05f", lift: 0.9 }); });
   if (day && !placing) list.push(...ghosts(game));
+  if (day && !placing) shown.forEach((hex, i) => { if (hex.piece && hex.owner > 0 && check(game, 0, { type: "buyout", hex: i }).ok) list.push({ hex: i, label: "Take over", color: "#ffd65c", lift: 1.1 }); });
   if (day) shown.forEach((hex, i) => { if (hex.owner === 0 && nightsLeft(game, i) === 1) list.push({ hex: i, label: "Ends", color: "#ffb3a0", lift: 0.9 }); });
   shown.forEach((hex, i) => { if (hex.bonus && hex.terrain === "land" && hex.owner < 0) list.push({ hex: i, icon: hex.bonus.kind }); });
   for (const basin of game.basins) { const at = basin.hexes[0]; if (at !== undefined) list.push({ hex: at, label: basin.name, color: "#bfeeff", lift: 1 }); }

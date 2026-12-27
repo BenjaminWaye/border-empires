@@ -89,6 +89,8 @@ export type House = {
   guarded: boolean;
   /** The day the watch was posted. */
   watchedOn?: number;
+  /** The day the player last struck this House. */
+  wronged?: number;
   /** The day its watch last caught somebody. It holds for the rest of that day and night, however many strike. */
   caughtOn: number;
   /** Coins this House was sent this morning for being behind. */
@@ -149,6 +151,7 @@ export type GameEvent =
   | { readonly type: "charge"; readonly house: number; readonly charge: string }
   | { readonly type: "raided"; readonly house: number; readonly target: number; readonly hex: number; readonly kind: "forest" | "city"; /** The House on watch lost nothing. */ readonly turned: boolean }
   | { readonly type: "fair"; readonly house: number; readonly bid: number }
+  | { readonly type: "great"; readonly project: string; readonly house: number; readonly bid: number; /** What the player bid, if they lost. */ readonly mine: number }
   | { readonly type: "pledged"; readonly house: number; readonly legacy: string }
   | { readonly type: "lapsed"; readonly house: number; readonly hex: number }
   | { readonly type: "melted"; readonly hexes: readonly number[] }
@@ -165,8 +168,10 @@ export type Game = {
   readonly houses: House[];
   readonly meters: Record<Meter, number>;
   readonly goals: Record<Meter, number>;
-  /** Bids for the World fair, held on the last day. */
-  readonly fair: { readonly bids: Record<number, number>; winner?: number };
+  /** The great works of this planet, in the order their nights come. */
+  readonly greats: readonly string[];
+  /** Tonight's bids: for a great work, or on the last day for the World fair. */
+  readonly fair: { bids: Record<number, number>; winner?: number };
   /** Orders that change the planet when the day ends. */
   pending: { warm: number[]; green: number[]; pours: { house: number; basin: number }[]; sealed: SealedOrder[] };
   readonly milestones: Record<string, number[]>;

@@ -1,4 +1,4 @@
-import { bidAfter } from "../rules/ground.js";
+import { bidAfter, strongBid } from "../rules/ground.js";
 import { projectOf, RULES } from "../rules/content.js";
 import { basinRoom, check, coastBonus, costIn, fairBid, incomeOf, meltShare, nightsLeft, poursUntilFlood, reachOf, roomAt, contenders, share } from "../rules/engine.js";
 import { neighbours } from "../rules/hex.js";
@@ -135,6 +135,6 @@ export const hexSheet = ({ game, hex: index, bid, setBid, order, withdraw, close
   const placeFor = (project: string): string => placesIf(game, house, index, { owner: 0, piece: { kind: "building", project } }).map(({ name }) => ` ${RULES.placePoints} points for making a ${name}.`).join("");
   const buildings = [...house.hand, ...house.offer].map(projectOf).filter((project) => project.kind === "building" && (only === undefined || project.id === only)).map((project) => row(`Build ${project.name.toLowerCase()}`, `${project.text}${placeFor(project.id)}${bonusFor(project.id)}${coastNote}`, sealedFor({ type: "play", project: project.id, hex: index }), only === undefined));
   return sheet(titleOf(game, hex), facts.join(" ") || undefined, close,
-    rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} could want this hex too, so you bid for it. The biggest bid tonight gets it${bid === 0 ? ", and 0 rarely wins" : bid === fairBid(game) ? `. ${bid} is a good guess` : ""}.${game.wonBids.length ? ` Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}.` : ""} ${rivals.map((id) => `${game.houses[id]?.name.replace("House ", "")} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ")}.`, `Whatever you order here waits until tonight, so any gift or bonus arrives tomorrow. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps.`),
+    rivals.length > 0 && bidding(`${rivals.map((id) => game.houses[id]?.name).join(" and ")} could want this hex too, so you bid for it. The biggest bid tonight gets it${bid === 0 ? ", and 0 rarely wins" : game.day >= RULES.auctionsFrom ? `. ${fairBid(game)} wins about half of them, ${strongBid(game)} most` : ""}.${game.wonBids.length ? ` Recent winners bid ${game.wonBids.slice(0, 4).join(", ")}.` : ""} ${rivals.map((id) => `${game.houses[id]?.name.replace("House ", "")} has ${count(game.houses[id]?.resources.coins ?? 0, "coin")}`).join(", ")}.`, `Whatever you order here waits until tonight, so any gift or bonus arrives tomorrow. If nobody else orders here, you get it. Losers get their coins back, and ties go to the House with fewer planet steps.`),
     h("div", { class: "list" }, ...(only !== undefined ? buildings : far ? rows : [...rows, ...buildings])));
 };

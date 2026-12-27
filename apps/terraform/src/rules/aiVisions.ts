@@ -1,4 +1,5 @@
 // How the AI weighs breakthroughs and legacies. It sees only what a player can see.
+import { RULES } from "./content.js";
 import { act } from "./engine.js";
 import { random } from "./rng.js";
 import type { Game, GameEvent, Hex, House } from "./types.js";
@@ -30,12 +31,12 @@ export const breakthroughGain = (game: Game, house: House, hex: number, change: 
 /** The legacy a House would take if it looked only at its own. */
 const obviousLegacy = (game: Game, house: House): string | undefined => [...legaciesOf(game)].sort((a, b) => legacyFull(game, house, b) - legacyFull(game, house, a))[0]?.id;
 
-/** What a legacy is likely to bring: a rival with more of it halves it, and is far likelier to pick it when it is that rival's best. */
+/** What a legacy is likely to bring: a rival with more of it cuts it, and is far likelier to pick it when it is that rival's best. */
 export const legacyHope = (game: Game, house: House, legacy: Legacy): number => {
   const mine = legacyFull(game, house, legacy);
   if (game.kind.gentle && house.id === 0) return mine;
   const alone = game.houses.filter((other) => other !== house && legacyFull(game, other, legacy) > mine).reduce((chance, other) => chance * (other.pledged ? (other.legacy === legacy.id ? 0 : 1) : obviousLegacy(game, other) === legacy.id ? 0.35 : 0.8), 1);
-  return mine * (0.5 + 0.5 * alone);
+  return mine * (RULES.sharedLegacy + (1 - RULES.sharedLegacy) * alone);
 };
 
 /** A House well ahead for a legacy may pledge itself to it for the bonus. Later on, one that would be beaten pledges to keep its points whole. */

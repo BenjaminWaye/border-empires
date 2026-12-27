@@ -115,7 +115,7 @@ export const finale = ({ game, picture, record, losses, again, look, buildOn, on
       title.textContent = "And what each House leaves behind";
       for (const { house, score, legacy, bonus, how } of rows) {
         bonus.textContent = score.legacy ? `+${score.legacy}` : "";
-        how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: half" : ""}` : "";
+        how.textContent = legacy ? `${legacy.name}${score.legacy < legacyFull(game, house, legacy) ? ", but a rival's was greater: two thirds" : ""}` : "";
       }
       show(({ score }) => score.total);
       onReveal(false, false);

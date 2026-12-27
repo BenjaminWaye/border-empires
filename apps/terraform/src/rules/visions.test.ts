@@ -58,11 +58,11 @@ describe("legacies", () => {
     me.legacy = "archive";
     expect(legacyPoints(game, me)).toBe(6);
     rival.legacy = "archive";
-    expect(legacyPoints(game, me)).toBe(3);
+    expect(legacyPoints(game, me)).toBe(4);
     expect(legacyPoints(game, rival)).toBe(legacyFull(game, rival, archive));
     const total = scoreOf(game, me).total;
     game.phase = "over";
-    expect(scoreOf(game, me).total).toBe(total + 3);
+    expect(scoreOf(game, me).total).toBe(total + 4);
   });
 });
 

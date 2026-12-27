@@ -55,7 +55,8 @@ export const groundProblem = (game: Game, house: House, hex: number, placement: 
     if (at.owner < 0 || at.owner === house.id) return "No rival owns this hex";
     const held = takeoverProblem(game, house, hex);
     if (held) return held;
-    if (!reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
+    // What a House has half surrounded is always close enough to take over.
+    if (!at.piece && !reachOf(game, house.id).has(hex)) return outOfReach(game, house, hex);
     return game.pending.sealed.some((order) => order.house === house.id && order.hex === hex) ? "You already have an order here" : undefined;
   }
   if (at.owner >= 0 && at.owner !== house.id) return "Another House owns this hex";

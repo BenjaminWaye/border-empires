@@ -22,6 +22,7 @@ const headlineOf = (game: Game, event: GameEvent, events: readonly GameEvent[]):
       const points = [...(game.houses[event.house]?.played ?? [])].reverse().find((entry) => entry.id === event.project)?.points ?? 0;
       return event.house === 0 || points < 4 ? undefined : { text: `${nameOf(event.house)} plays ${projectOf(event.project).name.toLowerCase()} for ${points} points`, hex: landerOf(event.house), weight: 4 + points / 10 };
     }
+    case "great": return { text: `${event.house === 0 ? "You win" : `${nameOf(event.house)} wins`} the ${projectOf(event.project).name} with ${event.bid} coins`, hex: landerOf(event.house), weight: 9 };
     case "milestone": return event.house === 0 || event.late ? undefined : { text: `${nameOf(event.house)} ${event.shared ? "shares" : "takes"} a milestone for ${event.shared ? RULES.milestoneTie : RULES.milestonePoints} points`, hex: landerOf(event.house), weight: 7 };
     case "grown": return event.house === 0 || game.hexes[event.hex]?.piece?.kind !== "city" ? undefined : { text: `${nameOf(event.house)} raises an arcology`, hex: event.hex, weight: 4 };
     case "placed": return event.house === 0 || event.placement !== "city" ? undefined : { text: `${nameOf(event.house)} founds a city`, hex: event.hex, weight: 3 };
