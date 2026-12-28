@@ -125,6 +125,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The I'm done card counts the fights you won and their coin.",
       "Attacked shows you the fight instead of opening a menu over it.",
       "Closing a discovery tip leaves its place ringed for a while.",
+      "The guide's Expand To step marks land inside your reach.",
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]
