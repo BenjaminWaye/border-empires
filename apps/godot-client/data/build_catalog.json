@@ -592,7 +592,7 @@
    "tech": "workshops",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Occupies 1 Umbrite slot on this support tile. Refine (default): 30 coin/day upkeep for 18 umbrite/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.",
+   "detail": "Refine (default): supplies 1 Umbrite slot for 30 coin/day. Can be switched to Sell off later: uses 1 Umbrite slot and pays 8 coin/day.",
    "art": {
     "url": "/overlays/town-district/umbrite-works.svg",
     "crop": [
@@ -609,7 +609,7 @@
    "tech": "alchemy",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Occupies 1 Titanium slot on this support tile. Refine (default): 30 coin/day upkeep for 18 titanium/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.",
+   "detail": "Refine (default): supplies 1 Titanium slot for 30 coin/day. Can be switched to Sell off later: uses 1 Titanium slot and pays 8 coin/day.",
    "art": {
     "url": "/overlays/town-district/titanium-works.svg",
     "crop": [
@@ -626,7 +626,7 @@
    "tech": "crystal-lattices",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Occupies 1 Crystal slot on this support tile. Refine (default): 40 coin/day upkeep for 12 crystal/day. Can be flipped to Sell off later: 10 coin/day from the slot instead.",
+   "detail": "Refine (default): supplies 1 Crystal slot for 40 coin/day. Can be switched to Sell off later: uses 1 Crystal slot and pays 10 coin/day.",
    "art": {
     "url": "/overlays/town-district/aether-condenser.svg",
     "crop": [
@@ -2252,7 +2252,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 UMBRITE slot",
     "30 coin/day"
    ]
   },
@@ -2278,7 +2277,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 UMBRITE slot",
     "45 coin/day"
    ]
   },
@@ -2304,7 +2302,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 TITANIUM slot",
     "30 coin/day"
    ]
   },
@@ -2330,7 +2327,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 TITANIUM slot",
     "45 coin/day"
    ]
   },
@@ -2356,7 +2352,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 CRYSTAL slot",
     "40 coin/day"
    ]
   },
@@ -2382,7 +2377,6 @@
    "manpowerKey": null,
    "slots": [],
    "upkeep": [
-    "1 CRYSTAL slot",
     "60 coin/day"
    ]
   },

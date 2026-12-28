@@ -18,7 +18,7 @@ import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/cl
 import { createSeparatedOwnerColor } from "../client-owner-colors/client-owner-color-separation.js";
 import { handleScoutPlanTap, scoutPlanTapStarts } from "../client-scout-drone/client-scout-drone-plan.js";
 import { RELIC_WAKE_FALLBACK_COLOR } from "./relic-map-hints.js";
-import { RELIC_EXPLAINER, edgeTabPoint, pickEdgeTab, mapPointPickArmed, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
+import { RELIC_EXPLAINER, edgeTabPoint, pickEdgeTab, mapPointPickArmed, relicCardTop, relicPlatePassesTaps, relicSitePlateFor, tilesFromCamera, wrappedDelta, type RelicSitePlate, type ScreenInsets } from "./relic-site-plate-model.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { markRelicSiteReached, relicSiteReached } from "./relic-site-reached.js";
 import "./relic-site-plates.css";
@@ -138,7 +138,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
     const plateX = at.left - bounds.left + at.width / 2, plateTop = at.top - bounds.top, plateBottom = at.bottom - bounds.top;
     const w = card.offsetWidth || 220, h = card.offsetHeight || 120;
     const x = Math.min(bounds.width - w - 8, Math.max(8, plateX - w / 2));
-    const y = plateTop - h - 8 < 8 ? Math.min(bounds.height - h - 8, plateBottom + 8) : plateTop - h - 8;
+    const y = relicCardTop({ top: plateTop, bottom: plateBottom, edge }, h, bounds.height, EDGE_INSETS);
     card.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     card.hidden = false;
   };

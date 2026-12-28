@@ -9,6 +9,7 @@
 // never accounted for the Observatory's progressive cost.
 import {
   RELAY_BEACON_FREE_FOOD_SLOT_COUNT,
+  SYNTHESIZER_TYPE_SET,
   observatoryCrystalSlotCostForOwnedCount,
   structureSlotRequirements,
   type BuildableStructureType,
@@ -54,7 +55,9 @@ export const upkeepDescriptorFor = (type: SlotStructureType, ownedCountOfType?: 
   const bits: string[] = [];
   const relayBeaconWaived =
     type === "RELAY_BEACON" && ownedCountOfType !== undefined && ownedCountOfType < freeRelayBeaconCount;
-  if (!relayBeaconWaived) {
+  // Umbrite/Titanium Works and Aether Condensers supply the slot they list (§6.4): shown as upkeep, a Tech Tree fan
+  // couldn't tell whether a Condenser gives a crystal slot or eats one (fast playtest run 5).
+  if (!relayBeaconWaived && !SYNTHESIZER_TYPE_SET.has(type as BuildableStructureType)) {
     const requirements: StructureSlotRequirement[] =
       type === "OBSERVATORY"
         ? [{ resource: "CRYSTAL", count: observatoryCrystalSlotCostForOwnedCount(ownedCountOfType ?? 0) }]
