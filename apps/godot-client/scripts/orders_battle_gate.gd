@@ -24,6 +24,9 @@ const FLAG_REQUEST_TIMEOUT_MS := 5000.0
 const STALL_MS := 5.0 * 60.0 * 1000.0
 ## FRONTIER_ATTACK_MUSTER_COST.
 const FRONTIER_ATTACK_COST := 15
+## client-attack-requeue.ts.
+const MAX_REQUEUES := 3
+const REQUEUE_WINDOW_MS := 5.0 * 60.0 * 1000.0
 const ATTACK_COMMIT_TTL_MS := 10.0 * 60.0 * 1000.0
 
 var orders: Orders
@@ -43,6 +46,9 @@ var _announced := {}
 ## commandId -> target of the attacks sent, and the last refusal: {code, target}.
 var _sent := {}
 var _refused := {}
+## commandId -> launch tile of the attacks sent; target -> {count, at} of refusals put back in line.
+var _sent_from := {}
+var _requeues := {}
 var _clock := 0.0
 
 
@@ -57,9 +63,38 @@ func setup(hub: Orders) -> void:
 func _on_raw(type: String, body: Dictionary) -> void:
 	var id := String(body.get("commandId", ""))
 	if type == "ERROR":
-		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1))}
+		_refused = {"code": String(body.get("code", "")), "target": int(_sent.get(id, -1)), "requeued": _requeue(String(body.get("code", "")), id)}
 	if type in ["ERROR", "ACTION_ACCEPTED", "COMBAT_START"]:
 		_sent.erase(id)
+		_sent_from.erase(id)
+
+
+## requeueUnfundedAttack: a flag's own orders spent its manpower while the
+## company walked to the front, so the attack waits on the flag again. After
+## MAX_REQUEUES in a row the refusal is shown.
+func _requeue(code: String, id: String) -> bool:
+	if code != "INSUFFICIENT_MUSTER" or not _sent.has(id) or not _sent_from.has(id):
+		return false
+	var target := int(_sent[id])
+	var from := int(_sent_from[id])
+	if owned_near(from, target).is_empty():
+		return false
+	var now := session.now_ms()
+	for key: int in _requeues.keys():
+		if now - float(_requeues[key]["at"]) > REQUEUE_WINDOW_MS:
+			_requeues.erase(key)
+	var count := int(_requeues.get(target, {}).get("count", 0)) + 1
+	if count > MAX_REQUEUES:
+		_requeues.erase(target)
+		return false
+	_requeues[target] = {"count": count, "at": now}
+	_park(from, target, {})
+	return true
+
+
+## True when the last refusal put its attack back in line: nothing failed, so no card.
+func requeued_last() -> bool:
+	return bool(_refused.get("requeued", false))
 
 
 ## The server's refusal in the web's words (explainActionFailureFromServer):
@@ -323,7 +358,9 @@ func _fire(from: int, target: int) -> void:
 	var commit := commit_for(target)
 	if commit > 0:
 		extra["commitManpower"] = commit
-	_sent[session.advance("ATTACK", from, target, extra)] = target
+	var id: String = session.advance("ATTACK", from, target, extra)
+	_sent[id] = target
+	_sent_from[id] = from
 
 
 ## processPendingMusterAttacks.

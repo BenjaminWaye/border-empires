@@ -5,6 +5,7 @@ vi.hoisted(() => {
 });
 
 import type { SimulationEvent } from "@border-empires/sim-protocol";
+import { OWN_ORDER_HOLD_MS } from "../muster-own-order-hold/muster-own-order-hold.js";
 import { SimulationRuntime } from "../runtime/runtime.js";
 import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MS_PER_TILE } from "@border-empires/shared";
 
@@ -180,5 +181,24 @@ describe("muster ADVANCE parallel attacks", () => {
       randomSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  // Fast playtest run 4: the flag kept spending what the player's own attack was waiting for.
+  it("holds its own attacks after the player's direct attack was refused for want of its manpower", async () => {
+    const runtime = buildTwoFrontRuntime(20, "FRONTIER", { anchorTown: true });
+    const seen: SimulationEvent[] = [];
+    runtime.onEvent((event) => seen.push(event));
+    runtime.submitCommand({
+      commandId: "own-attack", sessionId: "session-1", playerId: "player-1", clientSeq: 1, issuedAt: 1_000, type: "ATTACK",
+      payloadJson: JSON.stringify({ fromX: 10, fromY: 10, toX: 10, toY: 11, commitManpower: 100 })
+    });
+    await Promise.resolve();
+    expect(seen).toContainEqual(expect.objectContaining({ eventType: "COMMAND_REJECTED", commandId: "own-attack", code: "INSUFFICIENT_MUSTER" }));
+    runtime.tickMuster(1_100);
+    await Promise.resolve();
+    expect(acceptedAttackCount(seen)).toBe(0);
+    runtime.tickMuster(1_000 + OWN_ORDER_HOLD_MS + 1);
+    await Promise.resolve();
+    expect(acceptedAttackCount(seen)).toBe(1);
   });
 });

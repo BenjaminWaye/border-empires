@@ -161,7 +161,10 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The guide's Insurgent camp is easier to tap, and says when its free flight waits for your drone.",
       "On phones the guide card moves off the tile it asks you to tap.",
       "The guide asks for a Relay Beacon before a Farm Plot when it would bring food into reach.",
-      "Extra and Double stay picked when you switch between This tile and All connected."
+      "Extra and Double stay picked when you switch between This tile and All connected.",
+      "Your own attack comes first: if a flag's orders spend its manpower on the way, the attack waits for the flag to refill instead of failing, and the flag holds its own attacks meanwhile.",
+      "Attack Region says when you don't hold enough manpower for the whole attack.",
+      "After losing your AFC, the suggested landing site spares your own buildings when it can."
     ]
   }
 ];

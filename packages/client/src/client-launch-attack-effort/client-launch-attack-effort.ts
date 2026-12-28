@@ -32,7 +32,7 @@ import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } 
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
-import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -242,11 +242,13 @@ const promptBulkEffort = (
   const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
     ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
     : { pending: 0 };
-  const spendFor = (preset: MusterCommitPreset): string =>
-    attackSpendLine(targets.map((tile) =>
+  const spendFor = (preset: MusterCommitPreset): string => {
+    const spends = targets.map((tile) =>
       eligible.includes(tile)
         ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
-        : plainSpendTarget(state, tile, focus?.deps)));
+        : plainSpendTarget(state, tile, focus?.deps));
+    return sheetNoteLines(attackSpendLine(spends), attackShortfallLine(state, spends));
+  };
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
@@ -396,8 +398,10 @@ const promptPlainAttackConfirm = (
     note: () => {
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
+      const spends = targets.map((tile) => plainSpendTarget(state, tile, deps));
       return sheetNoteLines(
-        attackSpendLine(targets.map((tile) => plainSpendTarget(state, tile, deps))),
+        attackSpendLine(spends),
+        targets.length > 1 ? attackShortfallLine(state, spends) : "",
         growthLine,
         launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
         first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",

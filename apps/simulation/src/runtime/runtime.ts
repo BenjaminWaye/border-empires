@@ -1314,7 +1314,7 @@ export class SimulationRuntime {
       tiles: this.state.tiles,
       locksByTile: this.state.locksByTile,
       locksByCommandId: this.locksByCommandId,
-      musterReservedByKey: this.musterReservedByKey,
+      musterReservedByKey: this.musterReservedByKey, musterTilesByOwner: this.ownerIndexes.musterTilesByOwner, musterAdvanceCooldowns: this.musterAdvanceCooldowns,
       rejectCommand: (command, code, message) => this.rejectCommand(command, code, message),
       applyManpowerRegen: (player) => this.applyManpowerRegen(player),
       emitEvent: (event) => this.emitEvent(event), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
