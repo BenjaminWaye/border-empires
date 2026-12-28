@@ -121,6 +121,10 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The rank note names the House you passed.",
       "Building several Farm Plots at once asks first.",
       "The attack sheet says when attacking a House ends the truce it is offering you.",
+      "A fight's result on the map says what it cost or won, and names a camp you took.",
+      "The I'm done card counts the fights you won and their coin.",
+      "Attacked shows you the fight instead of opening a menu over it.",
+      "Closing a discovery tip leaves its place ringed for a while.",
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]

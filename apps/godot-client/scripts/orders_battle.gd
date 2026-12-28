@@ -61,6 +61,24 @@ static func result_line(live: LiveSession, body: Dictionary) -> String:
 	return "Attack Beaten Back · Attack on %s's territory was beaten back.%s" % [who, lost]
 
 
+## combatResultMarkerLabel: what our fight came to, on its tile.
+static func result_label(live: LiveSession, body: Dictionary) -> String:
+	var defender := String(body.get("defenderOwnerId", ""))
+	if defender == "" or defender == live.self_id or String(body.get("attackType", "")) == "SETTLE":
+		return ""
+	var loss := roundi(-float(body.get("manpowerDelta", 0)))
+	if not bool(body.get("attackerWon", false)):
+		return "Beaten back" + (" · −%d MP" % loss if loss > 0 else "")
+	var before: Dictionary = live.tiles.get(live._spot(body), {})
+	var won := "Victory"
+	if before.get("afc") is Dictionary:
+		won = "AFC captured"
+	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED":
+		won = "Camp taken"
+	var coin := roundi(float(body.get("pillagedGold", 0)))
+	return won + (" · +%d coin" % coin if coin > 0 else "")
+
+
 func mark(index: int, label: String) -> void:
 	if index < 0:
 		return
@@ -92,6 +110,10 @@ func _on_raw(type: String, body: Dictionary) -> void:
 				mark(orders.state.index_of(body.get("target")), "Expanding")
 		"COMBAT_START":
 			mark(orders.state.index_of(body.get("target")), "Attack sent")
+		"COMBAT_RESULT":
+			var label := result_label(session, body)
+			if label != "":
+				mark(orders.state.index_of(body.get("target")), label)
 		"FRONTIER_RESULT":
 			mark(orders.state.index_of(body.get("target")), "+1 tile")
 		"HOUSE_FALLEN":

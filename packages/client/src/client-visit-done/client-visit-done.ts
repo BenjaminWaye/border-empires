@@ -114,9 +114,9 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 
-/** What came of this visit, from the activity since it began: "+12 tiles", "3 built". Empty when nothing did. */
-export const visitResults = (cards: readonly PersonalActivityCard[], since: number): string[] => {
-  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0;
+/** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
+export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string): string[] => {
+  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0, won = 0, coin = 0;
   for (const card of cards) {
     if (card.occurredAt < since) continue;
     if (card.kind === "TERRITORY_FLIP_GROUP") {
@@ -127,10 +127,19 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
     else if (card.kind === "TOWN_LOST") townsLost += 1;
     else if (card.kind === "TOWN_UPGRADED") grown += 1;
     else if (card.kind === "WAYSTATION_ACTIVATED") caches += 1;
+    else if (card.kind === "COMBAT" && card.attackerId === me && card.attackerWon) {
+      won += 1;
+      coin += card.pillagedGold;
+    } else if (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER") {
+      won += card.captures;
+      coin += card.pillagedGold;
+    }
   }
   return [
     ...(gained > 0 ? [`+${plural(gained, "tile")}`] : []),
     ...(lost > 0 ? [`−${plural(lost, "tile")}`] : []),
+    ...(won > 0 ? [`${plural(won, "fight")} won`] : []),
+    ...(Math.round(coin) > 0 ? [`+${count(Math.round(coin))} coin plundered`] : []),
     ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
     ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),
     ...(grown > 0 ? [`${plural(grown, "town")} upgraded`] : []),

@@ -75,6 +75,8 @@ describe("discovery tips as map pins", () => {
     (document.getElementById("discovery-tip-ack") as HTMLButtonElement).click();
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    // The place goes along, so the map can ring it once the pin is gone.
+    expect(onDismiss).toHaveBeenCalledWith({ x: 9, y: 2 });
     expect(card()).toBeNull();
     expect(queue).toEqual(["TOWN"]);
     expect(discoveryTipPins()).toEqual([{ id: "TOWN", x: 4, y: 6 }]);

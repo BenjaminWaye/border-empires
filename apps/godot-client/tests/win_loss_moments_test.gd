@@ -42,6 +42,11 @@ static func _afc_taken(check: Callable) -> void:
 	check.call(OrdersBattle.result_line(session, body) == "Victory · Automated Fabrication Complex (4, 5) was conquered from p2.", "a taken AFC is named")
 	body["target"] = {"x": 6, "y": 5}
 	check.call(OrdersBattle.result_line(session, body) == "Victory · (6, 5) was conquered from p2.", "other land is not")
+	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
+	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
+	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	body["attackerWon"] = false
+	check.call(OrdersBattle.result_label(session, body) == "Beaten back · −60 MP", "a lost fight says what it cost")
 	session.free()
 
 

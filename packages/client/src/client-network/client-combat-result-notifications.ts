@@ -4,6 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
@@ -13,8 +14,11 @@ import { recordMarchStrike } from "../client-march-summary/client-march-summary.
  */
 export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined, targetTileBefore?: Tile): string | undefined => {
   if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
-  if (!msg.attackerWon) return "Beaten back";
-  return targetTileBefore?.afc ? "AFC captured" : "Victory";
+  const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
+  if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
+  const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
+  const camp = isPlanetaryDefenseOwnerId(defenderOwnerId) && targetTileBefore?.ownershipState === "SETTLED";
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
 /**
@@ -27,9 +31,10 @@ export const markerReportedLossTarget = (
   msg: Record<string, unknown>,
   defenderOwnerId: string | undefined,
   alert: { tone: "success" | "warn" }
-): { x: number; y: number } | undefined => {
+): { x: number; y: number; label: string } | undefined => {
   const target = msg.target as { x: number; y: number } | undefined;
-  return alert.tone === "warn" && target && combatResultMarkerLabel(msg, defenderOwnerId) ? target : undefined;
+  const label = combatResultMarkerLabel(msg, defenderOwnerId);
+  return alert.tone === "warn" && target && label ? { x: target.x, y: target.y, label } : undefined;
 };
 
 /**
@@ -39,11 +44,12 @@ export const markerReportedLossTarget = (
 const reportCombatLossOnMap = (
   state: Partial<Pick<ClientState, "offCardAlert">>,
   target: { x: number; y: number },
+  label: string,
   alert: CombatReportAlert,
   flagAutoFire: boolean
 ): void => {
   if (!flagAutoFire) recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
-  showActionMarker(target.x, target.y, "Beaten back");
+  showActionMarker(target.x, target.y, label);
 };
 
 /** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
@@ -61,7 +67,7 @@ export const announcePredictedCombatOutcome = (
     text: alert.detail, type: "combat", severity: alert.tone === "success" ? "success" : fromMuster ? "info" : "warn",
     at: Date.now(), ...(lossTarget ? { feedOnly: true } : {})
   });
-  if (lossTarget) reportCombatLossOnMap(state, lossTarget, alert, fromMuster);
+  if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, alert, fromMuster);
   else if (!fromMuster) deps.showCaptureAlert(alert.title, alert.detail, alert.tone, alert.manpowerLoss);
 };
 
@@ -126,7 +132,7 @@ export const notifyCombatResult = (
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (lossTarget) reportCombatLossOnMap(state, lossTarget, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
+    if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
       if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);

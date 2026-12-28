@@ -10,7 +10,7 @@ const esc = (text: string): string =>
 
 /** Where a suggestion goes, for the HUD's own click handler, and which one it is, so it counts as looked at. */
 const goAttrs = (row: DoneSuggestion): string =>
-  (row.focus ? ` data-hud-v2-focus-x="${row.focus.x}" data-hud-v2-focus-y="${row.focus.y}"`
+  (row.focus ? ` data-hud-v2-focus-x="${row.focus.x}" data-hud-v2-focus-y="${row.focus.y}"${row.kind === "attack" ? " data-hud-v2-focus-attack" : ""}`
     : row.open ? ` data-hud-v2-open="${esc(row.open)}"` : "") + ` data-hud-v2-done-next="${esc(doneKey(row))}"`;
 
 /**

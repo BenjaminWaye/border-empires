@@ -101,7 +101,7 @@ const sheetHtml = (deps: HudV2Deps, rows: readonly DoneSuggestion[], nowMs: numb
     forecast = { at: nowMs, value: visitForecast(forecastInputForState(state, myTowns(deps, nowMs), nowMs)) };
   }
   const dash = state.activityDashboard;
-  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt()) : undefined;
+  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me) : undefined;
   return signOffHtml({ forecast: forecast.value, results, manpower: state.manpower });
 };
 
