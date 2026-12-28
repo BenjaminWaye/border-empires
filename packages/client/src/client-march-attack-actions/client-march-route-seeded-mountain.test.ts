@@ -11,7 +11,7 @@ vi.mock("@border-empires/shared", async (importOriginal) => ({
 
 import { createInitialState } from "../client-state/client-state.js";
 import { marchRouteSteps } from "../client-march-sheet-truth/client-march-sheet-truth.js";
-import { marchClaimTilesOnLine } from "./client-march-claim-cost.js";
+import { marchClaimTilesOnRoute } from "./client-march-claim-cost.js";
 
 const state = () => Object.assign(createInitialState(), { me: "me" });
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -30,7 +30,7 @@ describe("march route over unscouted seeded terrain", () => {
   });
 
   it("does not price unscouted sea on the line as a claim", () => {
-    const claims = marchClaimTilesOnLine(state(), { x: 20, y: 28 }, { x: 20, y: 33 }, keyFor);
-    expect(claims.map((p) => p.y)).toEqual([29, 32]);
+    const claims = marchClaimTilesOnRoute(state(), { x: 20, y: 28 }, { x: 20, y: 33 }, keyFor);
+    expect(claims.map((p) => p.y)).toEqual([29, 29, 29, 32, 32, 32]);
   });
 });

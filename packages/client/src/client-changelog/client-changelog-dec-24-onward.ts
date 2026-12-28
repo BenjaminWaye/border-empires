@@ -89,6 +89,16 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   {
+    createdAt: 1798439726707,
+    introducedIn: "2026.12.28",
+    title: "Relics, march costs and reach warnings fixed",
+    why: "Reaching a relic could freeze your next orders, and marches cost far more than quoted.",
+    changes: [
+      "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
+      "Expand To warns you when the tile beside your land is beyond your reach.",
+      "The march sheet counts the three-tile-wide strip a march claims, so its manpower cost is closer to what you pay."
+  },
+  {
     createdAt: 1798446597689,
     introducedIn: "2026.12.28",
     title: "Overnight losses, long detours and plainer envoys",
