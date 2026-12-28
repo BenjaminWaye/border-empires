@@ -9,6 +9,7 @@ static func run(check: Callable) -> void:
 	_rank(check)
 	_badge(check)
 	_next_manifest(check)
+	_bridge(check)
 	_later_tiers(check)
 
 
@@ -60,6 +61,12 @@ static func _standings(rank: int) -> Dictionary:
 
 
 static func _rank(check: Callable) -> void:
+	var board_rows: Array = []
+	for i in 14:
+		board_rows.append({"id": "p%d" % (i + 1), "rank": i + 1})
+	var ranks_of := func(at: int) -> Array: return HudScreenRanksAside.around_own(board_rows, board_rows[at]).map(func(row: Dictionary) -> int: return int(row["rank"]))
+	check.call(ranks_of.call(12) == [12, 13, 14], "rank: the Houses right above and below you are listed")
+	check.call(ranks_of.call(10) == [11, 12] and ranks_of.call(13) == [13, 14], "rank: nobody is listed twice, and last place has nobody below")
 	var notice := HudRankNotice.new()
 	for step: Array in [[36, 0], [35, 5000], [33, 10000]]:
 		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0]), "me", step[1])
@@ -104,6 +111,24 @@ static func _badge(check: Callable) -> void:
 	bubble.set_badge("")
 	check.call(not bubble._badge.visible, "or for no text")
 	bubble.free()
+
+
+static func _bridge(check: Callable) -> void:
+	var session := TownParityTest._session()
+	var world := TownParityTest._world()
+	# Sea at x 5..14; our garrisoned shore at x 4.
+	for y in world.height:
+		for x in range(5, 15):
+			world.terrain[y * world.width + x] = WorldData.TERRAIN_SEA
+	session.tiles.clear()
+	session.tiles[TownParityTest._at(4, 5)] = {"ownerId": session.self_id, "ownershipState": "FRONTIER"}
+	check.call(TileActionAbilities.bridge_coasts(session, world).is_empty(), "bridge: frontier land is no start for one")
+	session.tiles[TownParityTest._at(4, 5)]["ownershipState"] = "SETTLED"
+	var coasts := TileActionAbilities.bridge_coasts(session, world)
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(15, 5), coasts) == TownParityTest._at(4, 5), "bridge: ten sea tiles is reached")
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(16, 5), coasts) == -1, "bridge: eleven tiles, or land on the way, is not")
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(4, 6), coasts) == -1, "bridge: nothing to cross right beside your shore")
+	session.free()
 
 
 static func _next_manifest(check: Callable) -> void:

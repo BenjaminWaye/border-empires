@@ -1,4 +1,5 @@
 import { resourceCounterTerms, resourceOfferCardsHtml } from "./client-resource-offer-cards.js";
+import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { OFFER_NOTE_ROW_HTML, handleOfferNoteTap, offerNoteField, offerNoteRefusalText, syncOfferNoteChips, syncOfferNoteRow } from "./client-diplomacy-offer-note.js";
 import { activeResourceDealsHtml } from "./client-active-resource-deals.js";
 import { ownSupplyAgreementCount, ownSupplyLimitReason, supplyAgreementUsageHtml } from "./client-supply-agreement-limit.js";
@@ -223,6 +224,7 @@ export const closeDiplomacyTradeScreen = (): void => {
   if (giftPending) clearTimeout(giftPending.timer);
   document.removeEventListener("keydown", onKey);
   overlay.remove();
+  setOverMapCard("deal", false);
   if (previousFocus?.isConnected) previousFocus.focus();
 };
 
@@ -293,6 +295,7 @@ export const openDiplomacyTradeScreen = (
   ensureStyles();
   const overlay = document.createElement("div");
   overlay.className = "diplomacy-trade-overlay";
+  setOverMapCard("deal", true);
   const name = escapeHtml(targetName);
   const terms = input.terms ?? emptyDiplomacyTerms();
   // A truce is already running: a truce offer extends it, up to the cap on a truce's total length. A gift works either way.

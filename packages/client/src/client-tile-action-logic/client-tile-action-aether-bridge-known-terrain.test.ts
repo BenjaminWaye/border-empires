@@ -80,6 +80,8 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     // procedural fallback in baseDeps above) says "LAND" for every
     // coordinate, so only reading the real synced tile catches this.
     state.tiles.set(keyFor(6, 6), { x: 6, y: 6, terrain: "SEA" } as Tile);
+    // My garrisoned shore on the far side of the channel: where the bridge starts.
+    state.tiles.set(keyFor(7, 7), { x: 7, y: 7, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
 
     const actions = menuActionsForSingleTile(state, targetTile, baseDeps as never);
     const bridge = findAction(actions, "aether_bridge");
@@ -87,8 +89,9 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     expect(bridge?.disabled).not.toBe(true);
     expect(JSON.stringify(bridge)).toContain("crosses up to 10 sea tiles");
 
-    const { validTargets } = computeCrystalTargets(state, "aether_bridge", { ...baseDeps, selectedTile: () => undefined });
+    const { validTargets, originByTarget } = computeCrystalTargets(state, "aether_bridge", { ...baseDeps, selectedTile: () => undefined });
     expect(validTargets.has(keyFor(5, 5))).toBe(true);
+    expect(originByTarget.get(keyFor(5, 5))).toBe(keyFor(7, 7));
 
     // The same coast held by an enemy whose Aether Tower shields it: the server
     // rejects the landing, so it isn't offered (and it glows red on the map).
@@ -106,6 +109,22 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
       activeTruceWithPlayer: (playerId?: string | null) => (playerId === "enemy" ? truce : undefined)
     });
     expect(truced.validTargets.has(keyFor(5, 5))).toBe(true);
+  });
+
+  // Fast playtest run 3, pt-techtree: "Valid targets in view: 85", then "no garrisoned coastal tile can reach this target".
+  it("neither highlights nor offers a shore no garrisoned coast of yours can reach", () => {
+    const state = stateWithNavigation();
+    state.tiles.set(keyFor(0, 0), { x: 0, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", observatory: { ownerId: "me", status: "active" } } as Tile);
+    const target: Tile = { x: 12, y: 0, terrain: "LAND" } as Tile;
+    state.tiles.set(keyFor(12, 0), target);
+    for (let x = 2; x < 12; x += 1) state.tiles.set(keyFor(x, 0), { x, y: 0, terrain: "SEA" } as Tile);
+    // Only frontier on this side, and it is not garrisoned.
+    state.tiles.set(keyFor(1, 0), { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile);
+    const targets = (): Set<string> => computeCrystalTargets(state, "aether_bridge", { ...baseDeps, selectedTile: () => undefined }).validTargets;
+    expect(targets().size).toBe(0);
+    expect(findAction(menuActionsForSingleTile(state, target, baseDeps as never), "aether_bridge")).toMatchObject({ disabled: true, disabledReason: "No garrisoned coast of yours within 10 sea tiles, straight across" });
+    state.tiles.set(keyFor(1, 0), { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
+    expect([...targets()]).toEqual([keyFor(12, 0)]);
   });
 
   it("keeps casting disabled when no real neighbor tile is sea, even though it's otherwise a plausible target", () => {
@@ -148,6 +167,7 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
 
     const actions = menuActionsForSingleTile(state, targetTile, wrappedDeps as never);
     const bridge = findAction(actions, "aether_bridge");
-    expect(bridge?.disabled).not.toBe(true);
+    // It counts as coastal; what is missing is a garrisoned shore to start from.
+    expect(bridge).toMatchObject({ disabledReason: "No garrisoned coast of yours within 10 sea tiles, straight across" });
   });
 });

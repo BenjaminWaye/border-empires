@@ -300,6 +300,14 @@
 
 /* ---- Targeting card ---- */
 
+/* On a phone the card stood over the middle of the map, on the very tiles it asks for (fast playtest run 3). */
+body.hud-v2-compact #targeting-overlay {
+  top: auto;
+  bottom: calc(var(--v2c-bottom) + 8px);
+}
+body.hud-v2-compact .targeting-detail { font-size: 12px; }
+body.hud-v2-compact .targeting-kicker { display: none; }
+
 .targeting-card {
   border-color: var(--sp-brass-700);
   background: var(--sp-panel-bg);

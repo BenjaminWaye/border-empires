@@ -76,6 +76,22 @@ static func road_card(s: HudScreenRanks) -> Control:
 	return made[0]
 
 
+## Your row with the House right above and the one right below it.
+static func around_own(overall: Array, own: Dictionary) -> Array:
+	var at := -1
+	for i in overall.size():
+		if overall[i] is Dictionary and overall[i].get("id") == own.get("id"):
+			at = i
+	if at < 0:
+		return [own]
+	var out: Array = [own]
+	if at - 1 >= STANDINGS_CAP and overall[at - 1] is Dictionary:
+		out.push_front(overall[at - 1])
+	if at + 1 < overall.size() and overall[at + 1] is Dictionary:
+		out.append(overall[at + 1])
+	return out
+
+
 static func standings(s: HudScreenRanks, phone: bool) -> Control:
 	var made := card()
 	var column: VBoxContainer = made[1]
@@ -95,12 +111,12 @@ static func standings(s: HudScreenRanks, phone: bool) -> Control:
 				if row is Dictionary and String(row.get("id", "")) == s.session.self_id:
 					own = row
 		if not own.is_empty():
-			rows.append(own)
+			rows.append_array(around_own(s.overall(), own))
 	var best := 1.0
 	for row: Dictionary in rows:
 		best = maxf(best, float(row.get("score", 0)))
 	for i in rows.size():
-		if i == top and top > 0:
+		if i == top and top > 0 and int(rows[i].get("rank", 0)) > int(rows[top - 1].get("rank", 0)) + 1:
 			var gap := HudKit.label("⋯", HudKit.body_regular_font, 12, HudKit.MUTED)
 			gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			column.add_child(gap)

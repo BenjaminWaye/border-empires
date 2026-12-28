@@ -105,6 +105,10 @@ func _beside_sea(index: int) -> bool:
 	return false
 
 
+func _tower_reaches(index: int) -> bool:
+	return orders.state.towers.keys().any(func(tower: int) -> bool: return orders.state.march_distance(tower, index) <= TileActionsMore.TOWER_RANGE)
+
+
 ## Arms a crystal ability or a Great Project strike. `from` is the selected
 ## tile; strikes need it to be the matching project.
 func arm(id: String, from: int) -> void:
@@ -115,6 +119,7 @@ func arm(id: String, from: int) -> void:
 		if not (built is Dictionary) or String(built.get("type", "")) != STRIKE_SOURCES[id] or String(from_state.get("ownerId", "")) != session.self_id:
 			_toast("Select your %s first." % HudScreenBase.words(STRIKE_SOURCES[id]))
 			return
+	var coasts := TileActionAbilities.bridge_coasts(session, world) if id == "aether_bridge" else PackedInt32Array()
 	for index: int in session.tiles:
 		var state: Dictionary = session.tiles[index]
 		if world.terrain[index] != WorldData.TERRAIN_LAND or String(state.get("visibilityState", "VISIBLE")) == "FOGGED":
@@ -122,7 +127,7 @@ func arm(id: String, from: int) -> void:
 		var ok := false
 		match id:
 			"aether_bridge":
-				ok = _beside_sea(index)
+				ok = _beside_sea(index) and TileActionAbilities.bridge_origin(world, index, coasts) >= 0 and _tower_reaches(index)
 			"sovereign_siege_engine_strike":
 				ok = _hostile(state) and not state.has("dockId") and (String(state.get("ownershipState", "")) == "SETTLED" or state.has("town") or state.has("resource") or state.has("economicStructure") or state.has("fort") or state.has("observatory") or state.has("siegeBattery"))
 			"sky_dock_bombard", "imperial_exchange_levy":
@@ -135,7 +140,7 @@ func arm(id: String, from: int) -> void:
 		if ok:
 			valid[index] = true
 	if valid.is_empty():
-		_toast("%s has no valid targets in view." % TITLES[id])
+		_toast(TileActionAbilities.NO_BRIDGE_ORIGIN + "." if id == "aether_bridge" else "%s has no valid targets in view." % TITLES[id])
 		return
 	mode = "crystal"
 	ability = id
@@ -287,5 +292,5 @@ func _show() -> void:
 		return
 	_detail.custom_minimum_size.x = 280
 	_card.size.x = minf(340.0, view.x - 16.0)
-	_card.position = Vector2((view.x - _card.size.x) * 0.5, 176.0 if view.x < 640.0 else 96.0)
+	_card.position = Vector2((view.x - _card.size.x) * 0.5, view.y - _card.size.y - 84.0 if view.x < 640.0 else 96.0)
 	changed.emit()

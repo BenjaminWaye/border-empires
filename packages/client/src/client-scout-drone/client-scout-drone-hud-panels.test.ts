@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { screen } from "../client-hud-v2/client-hud-v2-context.js";
+import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { createHudV2Sheet } from "../client-hud-v2/client-hud-v2-sheet.js";
 import { renderScoutDroneHud } from "./client-scout-drone-hud.js";
 
@@ -37,6 +38,17 @@ describe("Explore pill never covers an open panel", () => {
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(false);
     screen.id = null;
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+  });
+
+  // Fast playtest run 3: the drone's report covered "This visit" on the goodbye card, its clock the Offer button.
+  it.each(["done", "deal"] as const)("hides under the %s card, and comes back when it closes", (card) => {
+    const state = baseState();
+    setOverMapCard(card, true);
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    setOverMapCard(card, false);
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(true);
   });

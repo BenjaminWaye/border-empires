@@ -62,6 +62,44 @@ static func create_mountain(session: LiveSession, state: Dictionary, tower: bool
 	return [row("make_mountain", NO_TOWER if not tower else ("Town, dock, or structure blocks terrain shaping" if site else ""))]
 
 
+const NO_BRIDGE_ORIGIN := "No garrisoned coast of yours within %d sea tiles, straight across" % TileActionCosts.AETHER_BRIDGE_MAX_SEA_TILES
+
+
+## Your garrisoned shores: where an Aether Bridge can start (client-aether-bridge-targets.ts).
+static func bridge_coasts(session: LiveSession, world: WorldData) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for index: int in session.tiles:
+		var state: Dictionary = session.tiles[index]
+		if String(state.get("ownerId", "")) == session.self_id and String(state.get("ownershipState", "")) == "SETTLED" and world.terrain[index] == WorldData.TERRAIN_LAND and _sea_beside(world, index):
+			out.append(index)
+	return out
+
+
+## The shore a bridge to `target` starts from, or -1: a straight line of sea,
+## 1 to 10 tiles (game-domain aether-bridge-path.ts, the server's own rule).
+static func bridge_origin(world: WorldData, target: int, coasts: PackedInt32Array) -> int:
+	var to := Vector2i(target % world.width, target / world.width)
+	var best := -1
+	var best_steps := TileActionCosts.AETHER_BRIDGE_MAX_SEA_TILES + 2
+	for coast in coasts:
+		var from := Vector2i(coast % world.width, coast / world.width)
+		var steps := maxi(absi(to.x - from.x), absi(to.y - from.y))
+		if steps >= best_steps:
+			continue
+		var clear := true
+		for i in range(1, steps):
+			# floor(x + 0.5) is JavaScript's Math.round, which the server uses.
+			var x := floori(from.x + float((to.x - from.x) * i) / steps + 0.5)
+			var y := floori(from.y + float((to.y - from.y) * i) / steps + 0.5)
+			if world.terrain[y * world.width + x] not in [WorldData.TERRAIN_SEA, WorldData.TERRAIN_COASTAL_SEA]:
+				clear = false
+				break
+		if clear:
+			best = coast
+			best_steps = steps
+	return best if best_steps > 1 else -1
+
+
 ## Aether Purge, EMP and Bridge (crystalCoreActions), on any land tile.
 static func core(session: LiveSession, world: WorldData, index: int, state: Dictionary, tower: bool, friendly: bool) -> Array:
 	var out: Array = []
@@ -76,7 +114,7 @@ static func core(session: LiveSession, world: WorldData, index: int, state: Dict
 		var reason := NO_TOWER if not tower else ("Cannot EMP your own tiles or those of a House bound to you" if friendly else ("Cannot EMP unclaimed land" if owner == "" else ("" if powered else "Target a powered structure or monument")))
 		out.append(row("aether_emp", reason))
 	if known(session, "aether_bridge"):
-		out.append(row("aether_bridge", NO_TOWER if not tower else ("" if _sea_beside(world, index) else "Target must be coastal land")))
+		out.append(row("aether_bridge", NO_TOWER if not tower else ("Target must be coastal land" if not _sea_beside(world, index) else ("" if bridge_origin(world, index, bridge_coasts(session, world)) >= 0 else NO_BRIDGE_ORIGIN))))
 	return out
 
 
