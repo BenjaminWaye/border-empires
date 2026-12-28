@@ -232,6 +232,7 @@ func _build(card: Dictionary) -> void:
 		var anchor: Dictionary = card.get("anchor", {}) if card.get("anchor") is Dictionary else {}
 		state.envoy.answer("LATER")
 		if session.world != null and anchor.has("x") and state.screens != null and state.screens.get("game") != null:
+			state.screens.get("game").host.hud.hide_tile()  # the open tile sheet covered the place this shows
 			state.screens.get("game").call("fly_to", session.world.index_of(int(anchor["x"]), int(anchor["y"]))))
 	map.add_theme_font_override("font", HudKit.body_font)
 	map.add_theme_font_size_override("font_size", 13)
@@ -250,12 +251,24 @@ func _accept(card: Dictionary, offer: Dictionary) -> void:
 	match String(offer["kind"]):
 		"truce", "fealty":
 			state.envoy_truce = id if offer["kind"] == "truce" else ""
-			state.session.send(String(offer["type"]), offer["send"])
+			state.session.send(String(offer["type"]), with_counter(offer, id))
 			state.envoy.answer("ACCEPTED")
 		_:
 			state.envoy.answer("ACCEPTED")
 			state.draft = {"treaty": "truce", "hours": 12} if offer["kind"] == "talks" else {"treaty": ""}
 			_open(id, "Deal")
+
+
+## envoyCounters (client-ai-envoy-proposal.ts): the House's own offer still waiting is replaced by these terms;
+## without it the server refuses with "a truce offer is already pending".
+func with_counter(offer: Dictionary, id: String) -> Dictionary:
+	var fields: Dictionary = offer["send"].duplicate(true)
+	var kind := "truce" if offer["kind"] == "truce" else "alliance"
+	var waiting: Variant = state.session.social.get("%sRequests" % kind, [])
+	for request: Variant in waiting if waiting is Array else []:
+		if request is Dictionary and String(request.get("fromPlayerId", "")) == id:
+			fields["counters"] = {"kind": kind, "requestId": String(request.get("id", ""))}
+	return fields
 
 
 func _open(id: String, screen: String) -> void:

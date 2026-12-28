@@ -175,6 +175,8 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Expand To no longer plans, and prices, a route straight across sea and mountains you explored in an earlier session.",
       "Expand To says how many tiles of a route are unexplored, as its price may change there.",
       "First contact cards ignore a tap that lands as they open, and show the House in the colour used everywhere else.",
+      "Accepting the truce on a First contact card works when that House already has another offer waiting: it replaces it.",
+      "Show on map on a First contact card puts away the open tile panel.",
       "The guide says what a Farm Plot costs while you can't pay for it yet.",
       "Expand To plans round unexplored sea and mountains, as marches do, so its price jumps far less. Where no land leads, it says so.",
       "Tapping a town's name plate opens the town, not the ground behind it.",

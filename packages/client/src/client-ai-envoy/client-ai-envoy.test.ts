@@ -198,7 +198,7 @@ describe("envoy card", () => {
   const written: string[] = [];
   const centred: Array<[number, number]> = [];
   const cardDeps = (gold = 100): AiEnvoyCardDeps => ({
-    state: { gold, playerColors: new Map([["ai-3", "#336699"]]), playerCosmetics: new Map() } as unknown as AiEnvoyCardDeps["state"],
+    state: { gold, playerColors: new Map([["ai-3", "#336699"]]), playerCosmetics: new Map(), incomingTruceRequests: [], incomingAllianceRequests: [] } as unknown as AiEnvoyCardDeps["state"],
     sendGameMessage: (payload) => { sent.push(payload); return true; },
     openDeal: (_envoy, kind) => { opened.push(kind); },
     writeTo: (house) => { written.push(house.targetPlayerId); },
@@ -236,6 +236,32 @@ describe("envoy card", () => {
       { type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "ACCEPTED" }
     ]);
     expect(card()).toBeNull();
+  });
+
+  // Regression (fast playtest run 5, pt-explorer): the House's shorter offer was still waiting, and Accept was refused.
+  it("replaces that House's waiting truce offer when its terms are accepted", () => {
+    const deps = cardDeps();
+    deps.state.incomingTruceRequests = [{ id: "t-other", fromPlayerId: "ai-9" }, { id: "t-1", fromPlayerId: "ai-3" }] as AiEnvoyCardDeps["state"]["incomingTruceRequests"];
+    setAiEnvoyCardDeps(deps);
+    receiveAiEnvoyMessage({ ...envoy() });
+    press("[data-ae-accept]");
+    expect(sent[0]).toMatchObject({ type: "TRUCE_REQUEST", counters: { kind: "truce", requestId: "t-1" } });
+  });
+
+  // Regression (fast playtest run 6, pt-explorer): the open tile sheet stayed over the place shown.
+  it("Show on map puts away an open tile sheet", () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<div id="tile-action-menu">Forest</div>';
+    const state = createInitialState();
+    state.selected = { x: 1, y: 1 };
+    state.tileActionMenu.visible = true;
+    installAiEnvoy({ state, sendGameMessage: () => true, renderHud: () => undefined });
+    receiveAiEnvoyMessage({ ...envoy() });
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-map]");
+    expect(state.tileActionMenu.visible).toBe(false);
+    expect(state.selected).toBeUndefined();
+    expect(document.getElementById("tile-action-menu")?.style.display).toBe("none");
   });
 
   // Regression (fast playtest run 5, pt-grandparent): the card opened under a finger and the tap offered a truce.

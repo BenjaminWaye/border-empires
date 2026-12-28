@@ -10,6 +10,7 @@ import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-d
 import { diplomacyTradeDepsFor, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { rewriteGatewaySupportsMessageType } from "../client-gateway-capabilities/client-gateway-capabilities.js";
 import { requestHouseThreadOpen } from "../client-house-threads/client-house-thread-runtime.js";
+import { hideTileActionMenu } from "../client-selected-actions/client-selected-actions.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { openDiplomacyForPlayer } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { queueAiEnvoyCard, setAiEnvoyCardDeps } from "./client-ai-envoy-card.js";
@@ -75,6 +76,13 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
       openDiplomacyForPlayer(gameState, house.targetPlayerId);
       renderHud();
     },
-    showOnMap: (x, y) => centerCameraOnDiscoveryTarget({ x, y })
+    showOnMap: (x, y) => {
+      // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
+      const sheet = document.getElementById("tile-action-menu");
+      if (sheet) hideTileActionMenu(gameState, sheet);
+      gameState.selected = undefined;
+      centerCameraOnDiscoveryTarget({ x, y });
+      renderHud();
+    }
   });
 };

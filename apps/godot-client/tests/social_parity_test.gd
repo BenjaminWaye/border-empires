@@ -57,6 +57,9 @@ static func _demand_words(check: Callable) -> void:
 	check.call(offer["kind"] == "fealty" and offer["label"] == "Support their claim" and offer["send"]["fealtyStanding"] == "SWEAR", "a demand asks for support of its claim")
 	var truce := card.proposal({"voice": "TRUCE", "houseName": "House Coppergate", "targetPlayerId": "ai-3", "prices": {"alliance": 40, "truce12": 14}})
 	check.call(truce["label"] == "Accept 12h truce" and truce["send"]["durationHours"] == 12, "a truce says how long it lasts (%s)" % truce["label"])
+	check.call(not card.with_counter(truce, "ai-3").has("counters"), "terms answer no offer when none is waiting")
+	social.session.social = {"truceRequests": [{"id": "t-9", "fromPlayerId": "ai-9"}, {"id": "t-1", "fromPlayerId": "ai-3"}]}
+	check.call(card.with_counter(truce, "ai-3").get("counters") == {"kind": "truce", "requestId": "t-1"}, "accepting an envoy's truce replaces that House's waiting offer")
 	for line: String in SocialState.data()["envoyLines"]["DEMAND"]:
 		check.call(line.contains("Support our claim") and line.contains("gift"), "every demand says what it wants: %s" % line)
 	card._opened_ms = Time.get_ticks_msec()

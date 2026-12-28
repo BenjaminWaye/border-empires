@@ -15,7 +15,7 @@ import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/c
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
-import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
+import { aiEnvoyProposal, envoyCounters, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
 export const AI_ENVOY_CARD_CLASS = "ai-envoy";
@@ -147,7 +147,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     if (!target.hasAttribute("data-ae-accept") || !proposal) return;
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
       const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending fealty offers.";
-      if (!cardDeps.sendGameMessage(proposal.payload, notSignedIn)) return;
+      if (!cardDeps.sendGameMessage({ ...proposal.payload, ...envoyCounters(cardDeps.state, proposal.kind, envoy.targetPlayerId) }, notSignedIn)) return;
       if (proposal.kind === "truce" && envoy.kind === "AI") noteEnvoyTruceAccepted(envoy.targetPlayerId);
     } else if (proposal.kind === "trade" || proposal.kind === "talks") {
       close("ACCEPTED");

@@ -3,7 +3,7 @@
 // the same TRUCE_REQUEST / ALLIANCE_REQUEST the deal screen would, so the AI
 // prices the deal again itself when it answers. A demand the AI wouldn't
 // accept as fealty right now falls back to a truce, if it would take one.
-import { emptyDiplomacyTerms, type AiEnvoyAiPayload, type DiplomacyTerms } from "@border-empires/shared";
+import { emptyDiplomacyTerms, type AiEnvoyAiPayload, type DiplomacyCounterRef, type DiplomacyTerms } from "@border-empires/shared";
 
 import { offerRequest } from "../client-diplomacy-trade/client-diplomacy-offer-request.js";
 
@@ -68,4 +68,20 @@ export const aiEnvoyProposal = (envoy: AiEnvoyAiPayload, playerGold: number): Ai
   }
   if (truce !== undefined) return priced("truce", envoy, truce, playerGold);
   return { kind: "none", reason: envoy.truceRefusal ?? `${envoy.houseName} takes no deal right now.` };
+};
+
+type PendingOffer = { id: string; fromPlayerId: string };
+
+/**
+ * The House's own offer already waiting for an answer, named so that taking the card's terms replaces it. Without it
+ * the server refused "Accept 12h truce" with "a truce offer is already pending" (fast playtest run 5, pt-explorer).
+ */
+export const envoyCounters = (
+  state: { incomingTruceRequests: readonly PendingOffer[]; incomingAllianceRequests: readonly PendingOffer[] },
+  kind: "truce" | "fealty",
+  houseId: string
+): { counters: DiplomacyCounterRef } | undefined => {
+  const offers = kind === "truce" ? state.incomingTruceRequests : state.incomingAllianceRequests;
+  const waiting = offers.find((offer) => offer.fromPlayerId === houseId);
+  return waiting ? { counters: { kind: kind === "truce" ? "truce" : "alliance", requestId: waiting.id } } : undefined;
 };
