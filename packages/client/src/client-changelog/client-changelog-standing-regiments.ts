@@ -90,6 +90,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The Attack screen counts the regiments a fort really takes, at least 10 for a Thunder Bastion",
     "Regiments cost 1 Coin a day each, except those standing in a fort",
     "Out of Coin, your regiments still defend but stop attacking",
+    "Set a flag and leave: it keeps the number of regiments you gave it, and trains a replacement when one falls",
+    "A flag short of regiments for its next target trains more by itself, up to the spending limit on its orders",
+    "Regiments worn below 70 on a flag walk home, refill and come back by themselves instead of being thrown at the next battle",
+    "A regiment that falls defending its town, AFC or fort refills there from your manpower",
+    "A regiment refilling at home no longer gets stuck just short of full strength",
     "On the staging server only, to try it out"
   ]
 };

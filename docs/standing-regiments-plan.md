@@ -61,6 +61,29 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   from the pool. The flag's menu has Call Regiment (the nearest waiting one),
   Call All, and Train Regiment (queued at the nearest town or AFC with room),
   in `client-regiments-flag-actions.ts`.
+- **Set and leave** (owner 2026-12-28: "This is a game where you set and leave
+  so make sure that works with regiments"; `regiments/regiment-flag-supply.ts`,
+  `regiment-flag-rest.ts`). Measured before: a flag left alone used up its
+  regiments within 10 minutes, then stood idle for hours beside a full pool, and
+  one given too few never started. Now a human's flag looks after itself:
+  - it stays at the number of regiments it was given (`keepRegiments`): a lost one
+    is replaced by training another at the nearest town or AFC with room, or, with
+    no room, by calling a waiting one where at least one more stays. Forts are
+    left alone. Send Home lowers the number;
+  - one worn below 70 walks home, refills and comes back. Until then it sits out
+    the flag's battles, and the flag starts no new fight while it is due to leave.
+    Resting regiments refill one at a time, the fullest first;
+  - a flag short for its next target trains more, one at a time, within the
+    spending limit on its orders. When the homes are full it skips that target
+    for one it can take (`supplyFull`);
+  - it stops when the pool is empty and goes on at the next refill. It asks for
+    nothing while awaiting orders or when the House is out of Coin.
+  - A regiment that falls defending its home stays there, empty, and refills
+    for what training one costs, so a fort isn't emptied while its player is away.
+
+  An attack that kills every regiment on the flag still loses the flag and its
+  orders. In 24 ten-minute runs against plain garrisoned land that took 2
+  flags of two regiments at Normal, 13 of 24 at Light. Open for the owner.
 - **No flag cap** (owner 2026-12-23: "there is no capacity to a flag when we
   have regiments"). While regiments are on, a human's flag holds whatever
   regiments bring it: screens show the amount alone, Grow Flag is gone, and a
@@ -112,7 +135,7 @@ Insurgent camps keep the single roll and their flat 60.
   behind the front add a quarter of their strength
   (`REGIMENT_BATTLE_RESERVE_SHARE`); the defender's wait their turn.
 - **Costs.** The attacker's flag pays only its casualties, and the survivors
-  stay on it. Defending regiments lose strength, and one at 0 is destroyed.
+  stay on it. Defending regiments lose strength; one at 0 is out until it refills at home.
   A worn regiment waiting at its town or AFC refills from the pool at the
   training rate, 10 manpower at a time (`regiment-refill.ts`; an AI House keeps
   its build manpower floor).

@@ -8,6 +8,7 @@ import type { DomainTileState } from "@border-empires/game-domain";
 import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
+import { fitForBattle, regimentDueRest } from "../regiments/regiment-flag-rest.js";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
@@ -61,6 +62,12 @@ const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, pl
   return regimentEffortRatio((commit * MUSTER_ATTACK_COST) / Math.max(1, input.requiredMusterForTarget(target, playerId)));
 };
 
+/** True while a human flag holds its next attack so a worn regiment can walk home to refill (regiment-flag-rest.ts). */
+export const flagRestsFirst = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): boolean => {
+  const player = input.players.get(playerId);
+  return player !== undefined && regimentSizingActive(input, playerId) && !input.regimentsUnpaid?.(playerId) && musterTile.muster !== undefined && regimentDueRest(musterTile.muster, player, input.tiles) !== undefined;
+};
+
 /** True for an AI House's flag while regiments are on. */
 const aiBattleSizingActive = (input: Pick<MusterTickInput, "regimentsOnly" | "players">, playerId: string): boolean =>
   input.regimentsOnly === true && input.players.get(playerId)?.isAi === true;
@@ -101,7 +108,7 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
     // Fewer regiments than needed: the full N x 100, which a flag of fewer regiments can never hold.
     requiredMusterForTarget: (target, attackerId) => {
       const need = regimentTileNeed(input, target, attackerId ?? playerId, ratio);
-      return commitFromFlag(need, musterTile.muster?.regiments) ?? need.manpower;
+      return commitFromFlag(need, fitForBattle(musterTile.muster?.regiments, playerId, input.tiles)) ?? need.manpower;
     }
   };
 };

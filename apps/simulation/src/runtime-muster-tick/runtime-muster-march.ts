@@ -9,7 +9,7 @@ import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
-import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, flagRestsFirst, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
@@ -132,6 +132,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   // Not a new search, so carry the previous search's reason forward instead
   // of clearing it back to the generic cooldown text for the rest of the
   // cooldown window — see the matching comment in maybeAdvanceFire.
+  if (flagRestsFirst(input, musterTile, playerId)) return false; // a worn regiment leaves for home first
   const cooldownUntil = input.advanceCooldowns.get(originKey) ?? 0;
   if (input.nowMs < cooldownUntil) {
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {

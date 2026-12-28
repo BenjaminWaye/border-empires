@@ -67,6 +67,12 @@ export type MusterState = {
   // Regiments on: the regiments that marched to this flag, each with its own strength (regiments/flag-regiments.ts).
   // Their strength is part of `amount`; an attack's losses come off the ones it sent, and Disband walks them home.
   regiments?: import("./regiments/flag-regiments.js").FlagRegiment[] | undefined;
+  // Regiments on, a human's flag: how many regiments it was given. It replaces lost ones and rests worn ones to stay
+  // at that number while its player is away (apps/simulation/src/regiments/regiment-flag-supply.ts).
+  keepRegiments?: number | undefined;
+  // Regiments on, a human's flag: it needs more regiments than the House's homes can give it, so it skips that target
+  // (unfundableTarget) for one it can take, until a home has room again.
+  supplyFull?: boolean | undefined;
   // HOLD, set when a MARCH ended because its target can never be reached (no land route from this flag: open sea
   // or mountains, or a route longer than the march cap): where it was marching and when it stopped. Cleared by the
   // next SET_MUSTER. The client explains the stop and won't offer the same march from this flag again. A human

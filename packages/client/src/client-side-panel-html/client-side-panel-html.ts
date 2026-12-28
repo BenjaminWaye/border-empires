@@ -83,6 +83,8 @@ export const musterStatusText = (
   // orders grows itself to fit, so only its spending limit (or the manpower
   // cap) holds it back; any other flag can be grown with Grow Flag.
   if (!skipped) return status;
+  // Regiments on: a flag has no cap; its homes hold too few for that tile (sim regiment-flag-supply.ts).
+  if (flagsFillFromRegimentsOnly() && flag.spendCap === undefined) return `${status} Skipping (${skipped.x}, ${skipped.y}): your towns and AFCs hold too few regiments for it.`;
   const why = musterHeldByOrders(flag) ? "more than this flag may hold for its orders" : "more than this flag can hold — use Grow Flag";
   return `${status} Skipping (${skipped.x}, ${skipped.y}): needs ${Math.ceil(skipped.required)} manpower, ${why}.`;
 };

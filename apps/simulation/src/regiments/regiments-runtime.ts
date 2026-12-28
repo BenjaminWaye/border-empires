@@ -43,6 +43,7 @@ import { refillRegimentAtHome } from "./regiment-refill.js";
 import { nearestHomeWithRoom, rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
 import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
+import { createFlagSupply } from "./regiment-flag-supply.js";
 
 export type RegimentsRuntimeDeps = {
   readonly enabled: boolean;
@@ -172,6 +173,15 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     return lost;
   };
 
+  const supplyFlags = createFlagSupply({
+    tiles: deps.tiles, flagTileKeys: deps.flagTileKeys, territoryTileKeys: deps.territoryTileKeys, flagRegiments, flagAttacking: deps.flagAttacking, applyManpowerRegen: deps.applyManpowerRegen, unpaid: isUnpaid,
+    writeFlag: (playerId, key, tile) => {
+      const commandId = `regiment-supply:${key}:${deps.now()}`;
+      deps.replaceTileState(key, tile, commandId);
+      deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [deps.tileDeltaFromState(tile)] });
+    }
+  });
+
   const actorFor = (command: CommandEnvelope): DomainPlayer | undefined => {
     if (!deps.enabled) {
       reject(command, "REGIMENTS_DISABLED", "Regiments are not enabled on this server");
@@ -260,9 +270,12 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (!regiment && flagRegimentAt(deps.tiles(), actor.id, payload)) return sendHomeFromFlag(command, actor, payload);
     if (!regiment) return reject(command, "REGIMENT_INVALID", "That regiment no longer exists");
     if (regiment.status !== "STATIONED") return reject(command, "REGIMENT_INVALID", regiment.status === "TRAINING" ? "That regiment is still training" : "That regiment is already marching");
+    if (regiment.size < 1) return reject(command, "REGIMENT_INVALID", "That regiment is still refilling");
     const flag = deps.tiles().get(simulationTileKey(payload.x, payload.y));
     if (flag?.muster?.ownerId !== actor.id) return reject(command, "REGIMENT_INVALID", "Send a regiment to one of your muster flags");
     const now = deps.now();
+    delete regiment.forFlagX;
+    delete regiment.forFlagY;
     regiment.status = "MARCHING";
     regiment.targetX = payload.x;
     regiment.targetY = payload.y;
@@ -277,7 +290,10 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     if (deps.flagAttacking(key)) return reject(command, "MUSTER_IN_FIGHT", "This flag's attack is still being fought; send it home once it resolves");
     const tile = deps.tiles().get(key);
     if (!tile?.muster) return reject(command, "REGIMENT_INVALID", "That regiment is no longer on this flag");
-    const updated: DomainTileState = { ...tile, muster: { ...tile.muster, ...takeRegimentOffFlag(actor, tile.muster, payload.regimentId, payload.x, payload.y, deps.now()), updatedAt: deps.now() } };
+    const left = takeRegimentOffFlag(actor, tile.muster, payload.regimentId, payload.x, payload.y, deps.now());
+    // Its player wants fewer here, so the flag doesn't replace it (regiment-flag-supply.ts).
+    const keepRegiments = Math.max(0, (tile.muster.keepRegiments ?? tile.muster.regiments?.length ?? 1) - 1);
+    const updated: DomainTileState = { ...tile, muster: { ...tile.muster, ...left, keepRegiments, updatedAt: deps.now() } };
     deps.replaceTileState(key, updated, command.commandId);
     deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: command.commandId, playerId: actor.id, tileDeltas: [deps.tileDeltaFromState(updated)] });
     push(actor, command.commandId);
@@ -362,7 +378,15 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         changed = true;
       }
       if (regiment.status === "STATIONED" && regiment.size < REGIMENT_SIZE && regiment.refilledAt !== undefined) deps.applyManpowerRegen(player);
-      if (refillRegimentAtHome(player, regiment, nowMs, player.isAi ? aiBuildManpowerFloor() : 0) > 0) refilled = changed = true;
+      // The ones resting from flags refill one at a time, the fullest first: sharing a short pool, none got fit for hours.
+      const turn = regiment.forFlagX === undefined || !regiments.some((other) => other !== regiment && other.status === "STATIONED" && other.forFlagX !== undefined && (other.size > regiment.size || (other.size === regiment.size && other.id < regiment.id)));
+      if (!turn) regiment.refilledAt = nowMs;
+      else if (refillRegimentAtHome(player, regiment, nowMs, player.isAi ? aiBuildManpowerFloor() : 0) > 0) refilled = changed = true;
+      // Refilled: back to the flag it came from, or that called it (regiment-flag-supply.ts).
+      if (regiment.status === "STATIONED" && regiment.size >= REGIMENT_SIZE && regiment.forFlagX !== undefined) {
+        marchToOrderedFlag(player, regiment, nowMs);
+        changed = true;
+      }
       kept.push(regiment);
     }
     // The pool paid for a refill: the House's manpower changed too.
@@ -381,7 +405,10 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     tick: (nowMs) => {
       if (!deps.enabled) return;
       for (const [playerId, player] of deps.players()) {
-        const changed = tickPlayer(player, nowMs);
+        const moved = tickPlayer(player, nowMs);
+        const supplied = supplyFlags(player, nowMs);
+        if (supplied.paid) deps.emitPlayerStateUpdate({ commandId: `regiment-supply:${playerId}:${nowMs}`, playerId });
+        const changed = moved || supplied.regiments;
         if (!deps.isPlayerSubscribed(playerId)) continue;
         if (changed || isUnpaid(player) !== toldUnpaid.has(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
       }
@@ -395,8 +422,14 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         for (const regiment of defender.regiments) {
           const loss = battle.regimentLosses[regiment.id] ?? 0;
           if (loss > 0) regiment.size = Math.round((regiment.size - loss) * 10) / 10;
-          if (regiment.size < 1) regimentsLost += 1;
-          else kept.push(regiment);
+          if (regiment.size >= 1) {
+            kept.push(regiment);
+            continue;
+          }
+          regimentsLost += 1;
+          // A player's regiment that fell guarding its home fills up again there, for what training one costs, so a
+          // fort isn't emptied while they are away (owner 2026-12-28). AI Houses train theirs (their own planner).
+          if (defender.isAi === false && regiment.status === "STATIONED") kept.push({ ...regiment, size: 0 });
         }
         if (kept.length > 0) defender.regiments = kept;
         else delete defender.regiments;

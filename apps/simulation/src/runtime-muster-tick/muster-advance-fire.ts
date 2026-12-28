@@ -6,7 +6,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing, flagRestsFirst } from "./muster-regiment-sizing.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import { flagPoorOdds } from "./muster-battle-odds.js";
@@ -89,6 +89,9 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
     return;
   }
 
+  // A worn regiment leaves for home before the flag starts another fight.
+  if (flagRestsFirst(input, musterTile, playerId)) return;
+
   // Respect per-flag cooldown. Not a new search, so carry the previous
   // search's reason (noTargetInRange/insufficientManpower) forward instead
   // of clearing it back to the generic "Planning next move" text for the
@@ -135,7 +138,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // (above its musterFlagCap) is skipped, and reported in `unfundable`.
   const flagCap = musterFlagCapFor(manpowerCap, musterTile.muster?.capLevel, player ?? {}, input.regimentsOnly === true);
   // The most the flag may stage: its cap, or the spending limit set with its orders.
-  const stageLimit = musterStageLimit(flagCap, musterTile.muster?.spendCap);
+  // With its House's homes full (supplyFull, regiment-flag-supply.ts), what it holds is all it will get.
+  const stageLimit = musterTile.muster?.supplyFull ? availableMuster : musterStageLimit(flagCap, musterTile.muster?.spendCap);
   const picked = nearest
     ? pickAdvanceTarget(nearest, nearestAffordable, availableMuster, stageLimit)
     : { best: undefined, unfundable: undefined };

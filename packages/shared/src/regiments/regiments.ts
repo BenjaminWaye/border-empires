@@ -52,8 +52,9 @@ export type RegimentState = {
   /** TRAINING: when it is ready. */
   readyAt?: number;
   /**
-   * TRAINING: the flag it was ordered for (Train Regiment on a flag); once trained it marches there by itself,
-   * or waits at home if that flag is gone (owner 2026-12-26).
+   * The flag it is meant for: TRAINING, ordered from it (Train Regiment on a flag); or worn and refilling at home
+   * before it goes back (owner 2026-12-28). At full strength it marches there by itself, or waits at home if that
+   * flag is gone (owner 2026-12-26).
    */
   forFlagX?: number;
   forFlagY?: number;

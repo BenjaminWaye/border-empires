@@ -62,6 +62,8 @@ describe("flag lines with regiments on", () => {
     state.tiles.set("5,5", big);
     expect(musterFactsFor(big, state)[0]).toMatchObject({ label: "Flag", value: "No regiments", tone: "warn" });
     expect(buildMusterActions(big, state).map((action) => action.id)).not.toContain("muster_expand_cap");
+    expect(musterFlagStatus(big, state, 20)).toContain("Skipping (6, 5): your towns and AFCs hold too few regiments for it.");
+    expect(musterFlagStatus(big, state, 20)).not.toContain("Grow Flag");
     // No capacity ring on the map (2D and 3D share this badge): there is nothing to fill toward.
     expect(musterBadgeForFlag(state, "5,5", big, undefined)).toBeUndefined();
     resetClientRegiments();

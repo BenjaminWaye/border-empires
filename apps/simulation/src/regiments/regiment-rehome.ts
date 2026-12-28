@@ -23,14 +23,14 @@ const parseKey = (key: string): { x: number; y: number } | undefined => {
 };
 
 /**
- * The House's nearest home with a free place, from (x, y): towns only by default, or any town, AFC or fort.
+ * The House's nearest home with a free place, from (x, y): towns only by default, a town or AFC ("base"), or any town, AFC or fort.
  * Undefined when none has room. Ties go to the lower row, then the lower column.
  */
-export const nearestHomeWithRoom = (input: Omit<RegimentRehomeInput, "now">, x: number, y: number, kinds: "town" | "any" = "town"): { x: number; y: number } | undefined => {
+export const nearestHomeWithRoom = (input: Omit<RegimentRehomeInput, "now">, x: number, y: number, kinds: "town" | "base" | "any" = "town"): { x: number; y: number } | undefined => {
   let best: { x: number; y: number; distance: number } | undefined;
   for (const key of input.tileKeys) {
     const home = regimentHomeAt(input.tiles.get(key), input.playerId);
-    if (!home || !home.active || (kinds === "town" && home.kind !== "town")) continue;
+    if (!home || !home.active || (kinds === "town" && home.kind !== "town") || (kinds === "base" && home.kind === "fort")) continue;
     const at = parseKey(key);
     if (!at) continue;
     if (homedRegimentCount(input.regiments, input.onFlags, at.x, at.y) >= home.capacity) continue;

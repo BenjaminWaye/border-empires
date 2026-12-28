@@ -21,6 +21,17 @@ describe("a worn regiment at home", () => {
     expect(regiment.refilledAt).toBeUndefined();
   });
 
+  it("reaches full strength from an uneven size", () => {
+    // 74.3 went 84.3, 94.3, then 99.9 for good, and never counted as whole.
+    const player = house(1_000);
+    const regiment = worn(74.3);
+    for (let at = 0; at <= REGIMENT_TRAIN_MS; at += 1_000) refillRegimentAtHome(player, regiment, at);
+    expect(regiment.size).toBe(100);
+    const hair = worn(99.9);
+    for (let at = 0; at <= REGIMENT_TRAIN_MS; at += 1_000) refillRegimentAtHome(player, hair, at);
+    expect(hair.size).toBe(100);
+  });
+
   it("waits for a whole step, and never takes the pool below zero", () => {
     const player = house(5);
     const regiment = worn(50);

@@ -27,9 +27,9 @@ type FlagRegimentState = Pick<ClientState, "me" | "tiles" | "manpower">;
 const minutes = (ms: number): string => regimentTimeLeft(ms);
 const marchMs = (regiment: RegimentState, flag: Tile): number => regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y);
 
-/** Your waiting regiments, nearest to `flag` first. */
+/** Your waiting regiments, nearest to `flag` first; not the ones refilling before they go back to their flag. */
 export const waitingRegimentsFor = (flag: Tile): RegimentState[] =>
-  (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status === "STATIONED").sort((a, b) => marchMs(a, flag) - marchMs(b, flag));
+  (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status === "STATIONED" && regiment.size >= 1 && regiment.forFlagX === undefined).sort((a, b) => marchMs(a, flag) - marchMs(b, flag));
 
 const countdown = regimentTimeLeft;
 
@@ -50,16 +50,22 @@ export const trainingFor = (flag: { x: number; y: number }): RegimentState[] =>
     .filter((regiment) => regiment.status === "TRAINING" && regiment.forFlagX === flag.x && regiment.forFlagY === flag.y)
     .sort((a, b) => (a.readyAt ?? 0) - (b.readyAt ?? 0));
 
+/** Your regiments `flag` sent home to refill: they come back by themselves (sim regiment-flag-supply.ts). */
+export const refillingFor = (flag: { x: number; y: number }): RegimentState[] =>
+  (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status !== "TRAINING" && regiment.forFlagX === flag.x && regiment.forFlagY === flag.y);
+
 export const regimentsOnTheWayNote = (flag: { x: number; y: number }, now = Date.now() + serverClock.offsetMs()): string => {
   const onWay = onTheWayTo(flag);
   const first = onWay[0];
   const training = trainingFor(flag);
   const next = training[0];
   const trainingNote = next ? `${training.length === 1 ? "1 regiment" : `${training.length} regiments`} training for this flag, first ready in ${countdown((next.readyAt ?? now) - now)}.` : "";
-  if (!first) return trainingNote;
+  const away = refillingFor(flag).length;
+  const refillingNote = away > 0 ? `${away === 1 ? "1 regiment" : `${away} regiments`} refilling at home.` : "";
+  if (!first) return [trainingNote, refillingNote].filter(Boolean).join(" ");
   const eta = countdown((first.arrivesAt ?? now) - now);
   const marching = onWay.length === 1 ? `1 regiment on the way, arrives in ${eta}.` : `${onWay.length} regiments on the way, first in ${eta}.`;
-  return [marching, trainingNote].filter(Boolean).join(" ");
+  return [marching, trainingNote, refillingNote].filter(Boolean).join(" ");
 };
 
 /** When each of your training regiments is ready (queued orders count too). */

@@ -3,7 +3,7 @@
 // is hurt. In the Flag menu, regiments marching to the flag or training for it follow as dashed tiles with their
 // countdown. The Flags list and the Manpower panel use the small version: one bar per regiment.
 import { REGIMENT_SIZE, type FlagRegiment } from "@border-empires/shared";
-import { onTheWayTo, trainingFor } from "./client-regiments-flag-actions.js";
+import { onTheWayTo, refillingFor, trainingFor } from "./client-regiments-flag-actions.js";
 import { regimentTimeLeft } from "./client-regiments-time.js";
 import "./client-regiments-roster.css";
 
@@ -41,12 +41,17 @@ const comingTileHtml = (word: "Marching" | "Training", leftMs: number): string =
   return `<span class="regiment-tile regiment-tile-coming" role="listitem" title="${word === "Marching" ? `Marching here, arrives in ${left}` : `Training for this flag, ready in ${left}`}">${PENNANT}<span class="regiment-tile-word">${word}</span><span class="regiment-tile-note">${left}</span></span>`;
 };
 
+/** A regiment the flag sent home to refill. */
+const refillingTileHtml = (regiment: Sized): string =>
+  `<span class="regiment-tile regiment-tile-coming" role="listitem" title="Refilling at home, then comes back">${PENNANT}${regimentBarHtml(regiment)}<span class="regiment-tile-word">Refilling</span></span>`;
+
 /** The Flag menu's roster: the regiments standing here, then the ones coming. "" when there are none. `now` is server time. */
 export const flagRosterHtml = (flag: { x: number; y: number; regiments?: readonly FlagRegiment[] | undefined }, now: number): string => {
   const tiles = [
     ...(flag.regiments ?? []).map(tileHtml),
     ...onTheWayTo(flag).map((regiment) => comingTileHtml("Marching", (regiment.arrivesAt ?? now) - now)),
-    ...trainingFor(flag).map((regiment) => comingTileHtml("Training", (regiment.readyAt ?? now) - now))
+    ...trainingFor(flag).map((regiment) => comingTileHtml("Training", (regiment.readyAt ?? now) - now)),
+    ...refillingFor(flag).map(refillingTileHtml)
   ];
   if (tiles.length === 0) return "";
   const more = tiles.length > MAX_TILES ? `<span class="regiment-more">+${tiles.length - MAX_TILES}</span>` : "";

@@ -242,7 +242,7 @@ describe("regiments runtime", () => {
     expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", code: "REGIMENT_INVALID" });
   });
 
-  it("a battle costs the defending regiments their losses, removes a broken one and reports it", () => {
+  it("a battle costs the defending regiments their losses, refills a fallen one at home and reports it", () => {
     const t = setup();
     t.player.regiments = [
       { id: "r1", homeX: 10, homeY: 10, size: 100, status: "STATIONED" },
@@ -252,7 +252,10 @@ describe("regiments runtime", () => {
       attackerId: "p2", defenderId: "p1", x: 11, y: 10, at: 5, attackerWon: true,
       battle: { attackerWon: true, winChance: 0.6, rounds: 4, attackerStart: 400, attackerLoss: 120, defenderStart: 236, militia: 36, regimentLosses: { r1: 40, r2: 100 }, regimentIds: ["r1", "r2"], militiaLoss: 36 }
     });
-    expect(t.player.regiments).toEqual([{ id: "r1", homeX: 10, homeY: 10, size: 60, status: "STATIONED" }]);
+    // Owner 2026-12-28 ("set and leave"): the fallen one stays, empty, and refills from the pool at the training rate.
+    expect(t.player.regiments).toEqual([{ id: "r1", homeX: 10, homeY: 10, size: 60, status: "STATIONED" }, { id: "r2", homeX: 10, homeY: 10, size: 0, status: "STATIONED" }]);
+    t.runtime.handleSendCommand(t.command("SEND_REGIMENT", { regimentId: "r2", x: 15, y: 12 }));
+    expect(t.lastEvent()).toMatchObject({ eventType: "COMMAND_REJECTED", message: "That regiment is still refilling" });
     const payload = t.pushes.at(-1) as { battles?: Array<Record<string, unknown>> };
     expect(payload.battles?.[0]).toMatchObject({ side: "DEFENDER", won: false, x: 11, y: 10, defenderLoss: 176, regimentsLost: 1, attackerLoss: 120, rounds: 4 });
   });

@@ -21,7 +21,8 @@ export const refillRegimentAtHome = (player: DomainPlayer, regiment: RegimentSta
     regiment.refilledAt = nowMs;
     return 0;
   }
-  const missing = REGIMENT_SIZE - regiment.size;
+  // Rounded: 100 - 99.9 is a hair under 0.1, which paid nothing and left it at 99.9 for good.
+  const missing = Math.round((REGIMENT_SIZE - regiment.size) * 10) / 10;
   const earned = ((nowMs - regiment.refilledAt) * REGIMENT_SIZE) / REGIMENT_TRAIN_MS;
   // Wait for a whole step, unless what's left is smaller.
   if (earned < Math.min(REGIMENT_REFILL_STEP, missing)) return 0;

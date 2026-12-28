@@ -1,6 +1,8 @@
 // Owner 2026-12-27: "It says 100 - 100 - 100 that is not a very [good] way to display the strength of each regiment".
 import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { afterEach, describe, expect, it } from "vitest";
+import { flagHasNoRegiments } from "./client-regiments-empty-flag.js";
+import { regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
 import { flagRosterHtml, regimentBarsHtml, regimentHealthTone } from "./client-regiments-roster.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
@@ -29,6 +31,15 @@ describe("a flag's regiment roster", () => {
     expect(html.match(/regiment-tile-coming/g)).toHaveLength(2);
     expect(html).toContain("arrives in 7s");
     expect(html).toContain("ready in 50s");
+  });
+
+  it("shows a regiment the flag sent home to refill as coming back, and the flag as manned", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: NOW, regiments: [
+      { ...regiment("r", 30), status: "STATIONED", forFlagX: 5, forFlagY: 5 }
+    ] }, NOW);
+    expect(flagRosterHtml({ x: 5, y: 5 }, NOW)).toContain("Refilling");
+    expect(regimentsOnTheWayNote({ x: 5, y: 5 }, NOW)).toBe("1 regiment refilling at home.");
+    expect(flagHasNoRegiments({ x: 5, y: 5, amount: 0 })).toBe(false);
   });
 
   it("colours the bar by how much is left, caps a long list, and is empty without regiments", () => {
