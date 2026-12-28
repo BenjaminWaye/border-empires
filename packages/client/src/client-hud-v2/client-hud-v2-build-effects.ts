@@ -1,4 +1,4 @@
-// What each building gives, as short icon chips ("+8 coin/day", "+1 biota") instead of a paragraph, so the build
+// What each building gives, as short icon chips ("+4 coin/day", "+1 biota") instead of a paragraph, so the build
 // list can be scanned for food, coin, manpower or war (owner, 2026-12-27). The full text stays one tap away: the
 // picked row still shows it. Figures match the text (client-tile-action-detail-text.ts), from
 // the same constants where it uses them.

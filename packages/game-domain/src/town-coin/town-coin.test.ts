@@ -18,7 +18,7 @@ describe("town coin", () => {
     const manufactoryMultiplier = manufactoryGoldProductionMultiplier(5, true); // 2.75
     const bonus = townCoinBonusMultiplier({ tierMultiplier: 2.1, outerRatio: 1, connectedTownBonus: 1.2, manufactoryMultiplier, firstThreeTownMultiplier: 1.5 });
     expect(bonus).toBeCloseTo(1 + 1.1 + 1.2 + 1.75 + 0.5);
-    expect(perDay(plainTownCoinPerMinute(1, 1) * bonus + townFlatCoinPerMinute(5))).toBeCloseTo(95.5);
+    expect(perDay(plainTownCoinPerMinute(1, 1) * bonus + townFlatCoinPerMinute(5))).toBeCloseTo(75.5);
   });
 
   // Owner rule 2026-11-24: growing into a City never lowers a town's coin, however little of the new ring is held.

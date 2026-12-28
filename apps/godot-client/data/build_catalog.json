@@ -456,7 +456,7 @@
    "tech": "trade",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +10% base town coin, and +40 instant coin on completion (stacks with other Manufactories).",
+   "detail": "Build on this support tile for \u0001TOWN\u0001. Grants +4 coin/day, +10% base town coin, and +40 instant coin on completion (stacks with other Manufactories).",
    "art": {
     "url": "/overlays/town-district/manufactory.svg",
     "crop": [
@@ -1408,7 +1408,7 @@
    "DREAD_TOWER": "Upgrade this Dread Tower to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots."
   },
   "build_siege_camp_beacon": "Turn this Relay Beacon into a siege structure — pick a tier. Siege Batteries attack at 1.6x, up to 2x for a Dread Tower.",
-  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +8 coin/day, +35% base town coin, and +40 instant coin on completion (stacks with other Manufactories)."
+  "build_manufactory_clearing": "Build on this support tile for \u0001TOWN\u0001. Grants +4 coin/day, +35% base town coin, and +40 instant coin on completion (stacks with other Manufactories)."
  },
  "structures": {
   "PALISADE": {

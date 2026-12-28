@@ -122,7 +122,7 @@ player may pour everything into one city. Prices are manpower.
 | Building | Price | Yield |
 |---|---:|---|
 | Ancillary Factory (stacks, no per-town limit) | 600 | 300 manpower/day; +144 with a Neural Works in the network |
-| Manufactory (stacks) | 600 | +8 Coin/day, +10% town Coin, +40 Coin once |
+| Manufactory (stacks) | 600 | +4 Coin/day, +10% base town Coin, +40 Coin once |
 | Ancillary Depot (stacks) | 600 | +600 cap, +10% of the town's base cap |
 | Census Hall | 600 | see below |
 | Neural Works / Reserve Lattice | 600 | unchanged: factories +144/day each / Depot share 10% → 35% |
@@ -288,7 +288,7 @@ slot until removal completes.
 
 - Manufactories are repeatable town-industry buildings, replacing Mintworks.
   Each occupies 1 FOOD slot and yields +40 Coin on
-  completion, +8 Coin/day, and an additive +10% town income per copy
+  completion, +4 Coin/day, and an additive +10% town income per copy
   (+35% with an active local or connected Clearing House). The Industrial
   Tooling Module occupies one AFC module slot; constructing Manufactories
   requires it installed on an active owned AFC. Existing trade unlocks receive

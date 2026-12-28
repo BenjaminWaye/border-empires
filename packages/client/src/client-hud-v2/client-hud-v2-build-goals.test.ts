@@ -143,7 +143,7 @@ describe("town screen: what to build for each goal", () => {
 describe("build list: what each building gives", () => {
   it("shows chips instead of the paragraph until the row is picked", () => {
     const { build } = regions({ category: "town_support" });
-    expect(build).toContain("+8 coin/day");
+    expect(build).toContain("+4 coin/day");
     expect(build).toContain("+10% town coin");
     expect(build).not.toContain("Long text about");
     const picked = regions({ category: "town_support", buildSelection: "build_manufactory" }).build;
