@@ -119,6 +119,9 @@ export type WaypointPlannerDeps = {
   // Terrain of ground the player has explored but the caller holds no tile for (a reload keeps which tiles were seen,
   // not their data); undefined for unexplored ground. Without it that ground counts as unexplored, i.e. as open land.
   rememberedTerrainAt?: (x: number, y: number) => string | undefined;
+  // Unexplored ground a route may not be planned over (seeded sea and mountains), as marches already do: the price then
+  // holds instead of jumping when the line meets a coast. Never asked about the target itself, so it gives nothing away.
+  unexploredBlockedAt?: (x: number, y: number) => boolean;
   // Search node budget; defaults to 200,000. Background scans (the empty Towns screen's next step) pass far less.
   maxExpanded?: number;
 };

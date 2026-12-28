@@ -48,10 +48,17 @@ describe("terrain remembered from an earlier session", () => {
   });
 
   it("still routes over unexplored ground and says how much of the way is unexplored", () => {
-    const plan = planWaypoint({ x: 16, y: 10 }, { state: stateWith(new Set([keyFor(10, 10), keyFor(11, 10)])) as never, keyFor });
+    const plan = planWaypoint({ x: 12, y: 16 }, { state: stateWith(new Set([keyFor(10, 10), keyFor(11, 11)])) as never, keyFor });
     expect(plan.reachable).toBe(true);
     expect(plan.unexploredCount).toBe(5);
-    expect(formatWaypointSummary(plan)).toContain("5 unexplored, price may change");
+    expect(formatWaypointSummary(plan)).toMatch(/^6 expand \(5 unexplored\) — about /);
+  });
+
+  // Regression (fast playtest run 6): 500 manpower quoted straight over an unexplored strait, 985 once the line met it.
+  it("does not plan a line over unexplored sea, and never gives away what the target is", () => {
+    const state = stateWith(new Set([keyFor(10, 10)])) as never;
+    expect(planWaypoint({ x: 16, y: 10 }, { state, keyFor }).steps.some((step) => step.target.x === 13)).toBe(false);
+    expect(planWaypoint({ x: 13, y: 10 }, { state, keyFor }).reachable).toBe(true);
   });
 
   it("frames charted ground on the Map screen, and again once more is explored", () => {

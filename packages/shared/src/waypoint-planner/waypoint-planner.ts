@@ -229,9 +229,14 @@ export const planWaypoint = (
   // destination — reaching a distant target means crossing other
   // undiscovered tiles too, which get the same optimistic treatment (a known
   // tile, e.g. a confirmed mountain/sea/enemy, still classifies for real).
+  const unheldGroundBlocks = (x: number, y: number): boolean => {
+    const remembered = rememberedTerrainAt(x, y);
+    if (remembered !== undefined) return remembered !== "LAND";
+    return !(x === goalX && y === goalY) && (deps.unexploredBlockedAt?.(x, y) ?? false);
+  };
   const classifyForSearch = (tile: WaypointPlannerTile | undefined, x: number, y: number): ClassifiedTile =>
     !tile
-      ? (rememberedTerrainAt(x, y) ?? "LAND") !== "LAND"
+      ? unheldGroundBlocks(x, y)
         ? { kind: "IMPASSABLE" }
         : { kind: "NEUTRAL", durationMs: expandDurationMsAt(x, y) }
       : classifyTile(tile, x, y, me, attackDurationMs, alliedPlayerIds, truceTargetIds, expandDurationMsAt, now);

@@ -3,7 +3,7 @@
 // durable queue drain -- see packages/shared/src/waypoint-planner/waypoint-planner.ts
 // for the algorithm). Only the ClientState-specific pieces stay here.
 import { planWaypoint as planWaypointShared, type WaypointPlan, type WaypointPlannerDeps } from "@border-empires/shared";
-import { rememberedTerrainAt, type RememberedTerrainState } from "../client-remembered-terrain/client-remembered-terrain.js";
+import { rememberedTerrainAt, unexploredGroundBlocks, type RememberedTerrainState } from "../client-remembered-terrain/client-remembered-terrain.js";
 
 export type { WaypointPlan, WaypointPlannerDeps };
 
@@ -15,7 +15,17 @@ export type { WaypointPlan, WaypointPlannerDeps };
 export const planWaypoint = (
   target: { x: number; y: number },
   deps: WaypointPlannerDeps & { state: Partial<RememberedTerrainState> }
-): WaypointPlan => planWaypointShared(target, { rememberedTerrainAt: (x, y) => rememberedTerrainAt(deps.state, x, y), ...deps });
+): WaypointPlan => {
+  const planned = (seaOnly: boolean): WaypointPlan =>
+    planWaypointShared(target, {
+      rememberedTerrainAt: (x, y) => rememberedTerrainAt(deps.state, x, y),
+      unexploredBlockedAt: (x, y) => unexploredGroundBlocks(x, y, seaOnly),
+      ...deps
+    });
+  const plan = planned(false);
+  // A mountain can have been cleared since the season began, so ground behind one still gets its route.
+  return plan.blockReason === "NO_PATH" && !plan.searchCapped ? planned(true) : plan;
+};
 
 /** Rule reminder appended when the dead end is water. Worldgen links every island's docks into one network (server-worldgen-dock-links.ts), so this holds on every map; it never points at a dock. */
 export const WATER_DEAD_END_DOCK_HINT = "Every island has a dock with a sea lane to another island.";

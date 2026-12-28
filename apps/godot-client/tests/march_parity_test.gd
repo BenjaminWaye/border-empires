@@ -34,6 +34,8 @@ static func _session() -> FakeSession:
 	world.terrain.resize(W * H)
 	world.terrain.fill(WorldData.TERRAIN_LAND)
 	world.hills.resize(W * H)
+	world.shade.resize(W * H)
+	world.biome.resize(W * H)
 	session.world = world
 	session.self_id = "me"
 	session.player = {"id": "me", "manpower": 1000.0, "manpowerCap": 1000.0, "musterFlagLimit": 2}
@@ -283,6 +285,19 @@ static func _strait(session: LiveSession) -> void:
 		session.world.terrain[_at(60, y)] = WorldData.TERRAIN_COASTAL_SEA
 
 
+## Expand To plans round unexplored sea, as marches do (client-remembered-terrain.test.ts).
+static func _expand_route(check: Callable, hub: Orders, session: LiveSession, from: int) -> void:
+	var docks: Variant = session.init
+	session.init = {}
+	var beyond := _at(33, 14)
+	check.call(not bool(hub.state.route.plan(beyond)["reachable"]) and hub.state.route.last_block == "NO_PATH", "Expand To finds no way across unseen sea")
+	var guess := hub.state.route.plan(_at(30, 14))
+	check.call(bool(guess["reachable"]), "an unseen sea tile itself is not given away")
+	var near := hub.state.route.plan(_at(28, 14))
+	check.call(bool(near["reachable"]) and hub.state.route.last_block == "" and int(near.get("unexploredCount", 0)) > 0, "a route over unseen land counts it")
+	session.init = docks
+
+
 static func _route(check: Callable) -> void:
 	var session := _session()
 	_own(session, 25, 10)
@@ -310,6 +325,7 @@ static func _route(check: Callable) -> void:
 	check.call(OrdersMarchRoute.steps_to(session, session.world, [], from, to) == 9, "a dock pair crosses in one step")
 	var no_tile := func(_x: int, _y: int) -> Dictionary: return {}
 	var sea := func(x: int, _y: int) -> bool: return x == 30
+	_expand_route(check, hub, session, from)
 	check.call(MarchNotes.claim_tiles(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H), no_tile, sea) == [Vector2i(29, 9), Vector2i(29, 10), Vector2i(29, 11), Vector2i(31, 9), Vector2i(31, 10), Vector2i(31, 11)], "a march claims three abreast, and unseen sea on the way is not a claim")
 	_drop(hub)
 

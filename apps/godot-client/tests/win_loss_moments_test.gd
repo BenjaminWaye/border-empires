@@ -107,9 +107,11 @@ static func _rank(check: Callable) -> void:
 	check.call(notice.text(120000) == "", "rank: a drop is quiet")
 	notice.take("GLOBAL_STATUS_UPDATE", _standings(33), "me", 121000)
 	check.call(notice.text(140000) == "", "rank: two Houses trading places stay quiet")
-	notice.take("INIT", {}, "me", 150000)
-	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 151000)
-	check.call(notice.text(170000) == "", "rank: a reconnect starts over")
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(35), "me", 141000)
+	check.call(notice.text(200000) == "" and notice.text(201000) == "#33 → #35", "rank: a rank we announced is corrected once it is lost")
+	notice.take("INIT", {}, "me", 202000)
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 203000)
+	check.call(notice.text(220000) == "", "rank: a reconnect starts over")
 
 
 	var board := func(order: Array) -> Dictionary:
@@ -117,10 +119,10 @@ static func _rank(check: Callable) -> void:
 		for i in order.size():
 			rows.append({"id": order[i], "name": "House " + String(order[i]), "rank": i + 1})
 		return {"leaderboard": {"overall": rows}}
-	notice.take("INIT", {}, "me", 200000)
-	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 201000)
-	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 202000)
-	check.call(notice.text(214000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
+	notice.take("INIT", {}, "me", 230000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 231000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 232000)
+	check.call(notice.text(244000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
 
 
 static func _badge(check: Callable) -> void:
