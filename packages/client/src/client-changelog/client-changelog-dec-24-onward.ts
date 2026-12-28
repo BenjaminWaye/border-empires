@@ -199,6 +199,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "On phones the Under attack banner shows all its counts, and nothing covers the card while you aim an ability.",
       "The Build bar says the price beside its button, and See the whole world waits longer for your tap.",
       "Opening a waystation shows pictures of what you got. Press one for its name, and to wear a look you found.",
+      "The lost AFC card says at once when no landing site is clear.",
       "First contact cards wait until your own attacks have landed.",
       "A House with no room for another supply agreement offers a truce instead of a trade.",
       "The Chronicle keeps a resource clue after you commission its Manifest, until you find a deposit.",

@@ -78,6 +78,22 @@ describe("AFC recovery popup", () => {
     expect(document.body.textContent).toContain("Landing site lost");
   });
 
+  // Fast playtest run 7, pt-predator: the gold button was a dead end, twice.
+  it("says there is nowhere to land before the button is pressed, and frees it once there is", () => {
+    const f = fixture();
+    const known = new Map(f.state.tiles);
+    f.state.tiles.clear();
+    f.state.tilesRevision += 1;
+    f.update({ globalLosses: 1, requiredSince: 1000 });
+    expect(document.querySelector<HTMLButtonElement>("[data-afc-choose]")?.disabled).toBe(true);
+    expect(document.querySelector("[data-afc-no-site]")?.textContent).toContain("No clear landing site");
+    for (const [key, tile] of known) f.state.tiles.set(key, tile);
+    f.state.tilesRevision += 1;
+    f.render();
+    expect(document.querySelector<HTMLButtonElement>("[data-afc-choose]")?.disabled).toBe(false);
+    expect(document.querySelector("[data-afc-no-site]")).toBeNull();
+  });
+
   it("uses the shared V2 action buttons when the V2 HUD is active", () => {
     document.body.classList.add("hud-v2");
     const f = fixture(); f.update({ globalLosses: 1, requiredSince: 1000 });

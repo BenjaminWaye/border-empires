@@ -31,6 +31,18 @@ export interface AfcRecoveryUiDeps {
   placementLabelEl: HTMLDivElement;
 }
 
+const NO_SITE_TEXT = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy.";
+
+/** Whether any site can take the landing; looked up again only when the known land changed. */
+const siteCache = new WeakMap<ClientState["tiles"], { revision: number; found: boolean }>();
+const recoverySiteKnown = (state: ClientState): boolean => {
+  const cached = siteCache.get(state.tiles);
+  if (cached?.revision === state.tilesRevision) return cached.found;
+  const found = pickAfcRecoverySite(state) !== undefined;
+  siteCache.set(state.tiles, { revision: state.tilesRevision, found });
+  return found;
+};
+
 export const recoveryPopupKey = (state: Pick<ClientState, "afcRecovery">): string =>
   `${state.afcRecovery?.requiredSince}:${state.afcRecovery?.cancellation ?? ""}`;
 
@@ -65,7 +77,9 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
   const hudV2 = document.body.classList.contains("hud-v2");
   const buttonClass = hudV2 ? "v2s-btn" : "panel-btn";
   const loss = lossLine(state);
-  const renderKey = `${loss ?? ""}:${hudV2}:${recoveryPopupKey(state)}:${pending?.commandId ?? ""}:${state.afcRecoveryPopupOpen}:${cost}:${Math.floor(state.gold)}`;
+  // The gold button took a tap and only then said there was nowhere to land (fast playtest run 7, pt-predator).
+  const siteKnown = !state.afcRecoveryPopupOpen || pending !== undefined || recoverySiteKnown(state);
+  const renderKey = `${siteKnown}:${loss ?? ""}:${hudV2}:${recoveryPopupKey(state)}:${pending?.commandId ?? ""}:${state.afcRecoveryPopupOpen}:${cost}:${Math.floor(state.gold)}`;
   const unchanged = root.dataset.renderKey === renderKey;
   root.dataset.renderKey = renderKey;
   if (!pending) stopCountdown();
@@ -98,11 +112,12 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
           <div><span>Replacement cost</span><strong>${cost} coin</strong></div>
           <div><span>Delivery time</span><strong>60 seconds</strong></div>
         </div>
+        ${siteKnown ? "" : `<p data-afc-no-site class="afc-recovery-cancellation">${NO_SITE_TEXT}</p>`}
         ${affordable ? "" : `<p class="afc-recovery-cancellation">Requires ${cost} coin. Earn income from surviving holdings, continue fighting, or withdraw and redeploy.</p>`}
       </div>
       <footer class="afc-recovery-footer">
         <div class="afc-recovery-actions">
-          <button data-afc-choose class="${buttonClass}${hudV2 ? " v2s-btn-primary" : ""}" type="button" ${affordable ? "" : "disabled"}>Choose landing site</button>
+          <button data-afc-choose class="${buttonClass}${hudV2 ? " v2s-btn-primary" : ""}" type="button" ${affordable && siteKnown ? "" : "disabled"}>Choose landing site</button>
           <button data-afc-fight class="${buttonClass}" type="button">Continue fighting</button>
           <button data-afc-withdraw class="${buttonClass}${hudV2 ? " v2s-btn-ghost" : ""}" type="button">Withdraw and redeploy</button>
         </div>
@@ -147,7 +162,7 @@ export function renderAfcRecovery(deps: AfcRecoveryUiDeps): void {
     const picked = pickAfcRecoverySite(state);
     const site = picked?.tile;
     if (!site) {
-      if (cancellation) cancellation.textContent = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy.";
+      if (cancellation) cancellation.textContent = NO_SITE_TEXT;
       return;
     }
     dismiss();
