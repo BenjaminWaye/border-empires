@@ -169,6 +169,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "New players' attack odds and truce prices count the technologies and AFC upgrades they buy in their first session. Until they reconnected, the numbers left them out.",
       "The guide sees that your troops are marching to the Insurgent camp, instead of asking for the march again.",
       "A relic's card no longer opens under the top bar on phones.",
+      "The Ends outside your reach question says Relay Beacons extend your reach, and the guide no longer asks you to expand past it.",
       "An envoy's truce says how long it lasts before you accept it.",
       "The Explore button comes back as soon as you close a tile's sheet, instead of a few seconds later.",
       "The Economy screen says when you haven't explored any deposit of a resource yet, instead of offering to find one.",

@@ -60,7 +60,7 @@ export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
   {
     id: GROW_EXPAND_STEP_ID,
     chapter: "grow",
-    title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land a few tiles out, then Expand To"),
+    title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land inside your reach, then Expand To"),
     why: "Expand To claims every tile on the way. Take 2 tiles or more.",
     // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained).
     isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2,

@@ -37,7 +37,7 @@ const STEPS := [
 	["contest-attack", "contest", "Tap a marked enemy tile, then Launch Attack", "Your flag's manpower pays for the attack. Win and the tile is yours.", "battle"],
 	["camp-win", "contest", "Attack the marked camp again", "Take the camp tile and the rest of its land goes neutral.", "battle"],
 	["turn-finish", "turn", "That's the basics.", "Manpower refills every 4 hours.", "battle"],
-	["grow-expand", "grow", "Tap land a few tiles out, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
+	["grow-expand", "grow", "Tap land inside your reach, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
 	["grow-garrison", "grow", "Garrison the land around your town", "Garrisoned land around a town feeds it. Fed towns grow.", "grow"],
 	["grow-farm", "grow", "Garrison land by your town for a Farm Plot", "A Farm Plot adds food. It costs manpower, no coin.", "grow"],
 	["grow-watch", "grow", "Tap your town to see it grow toward City", "Fed towns grow while you're away. Cities earn more.", "grow"],

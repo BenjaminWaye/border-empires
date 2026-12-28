@@ -18,7 +18,8 @@ export const waypointEndsOutsideReach = (
 export const OUTSIDE_REACH_CONFIRM: Omit<BreakPactSheetOptions, "onConfirm"> = {
   title: "Ends outside your reach",
   subtitle: "Can't garrison it.",
-  consequences: ["Lost if its supply route is cut."],
+  // Four of five players hit this and had to guess what extends it (fast playtest run 5).
+  consequences: ["Lost if its supply route is cut.", "Relay Beacons extend your reach."],
   confirmLabel: "Expand anyway"
 };
 
