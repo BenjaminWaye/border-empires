@@ -36,6 +36,10 @@ const flowFor = (reach: string[]) => {
     terrainAt: () => "LAND",
     tileVisibilityStateAt: () => "visible",
     pickOriginForTarget: () => state.tiles.get("20,20"),
+    prettyToken: (value: string) => value,
+    terrainLabel: () => "Land",
+    tileHistoryLines: () => [],
+    viewportSize: () => ({ width: 375, height: 667 }),
     isAdjacent: () => true
   };
   const deps = new Proxy(real, { get: (target, key: string) => (key in target ? target[key] : (target[key] = vi.fn())) });
@@ -52,6 +56,14 @@ describe("Expand To on a tile beside your land", () => {
     f.flow.handleTileAction("settle_land");
     expect(document.body.textContent).toContain("Ends outside your reach");
     expect(orders(f)).toBe(0);
+  });
+
+  it.each([["beyond reach asks first", ["20,20"], true, 0], ["inside reach claims at once", ["20,20", "20,21"], false, 1]] as const)("a second tap %s", (_name, reach, asks, sent) => {
+    const f = flowFor([...reach]);
+    f.flow.handleTileSelection(20, 21, 0, 0);
+    f.flow.handleTileSelection(20, 21, 0, 0);
+    expect(document.body.textContent?.includes("Ends outside your reach")).toBe(asks);
+    expect(orders(f)).toBe(sent);
   });
 
   it("is sent straight away inside reach", () => {

@@ -1401,6 +1401,8 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
         renderHud();
         return;
       }
+      const target = state.tiles.get(keyFor(x, y));
+      if (target && !canClaimWithoutAsking(state, target, keyFor)) return void handleWaypointAction({ state, selected: target, actionId: "expand_here", keyFor, pushFeed, renderHud, hideTileActionMenu, showCaptureAlert, processActionQueue, sendGameMessage });
       const blockReason = enqueueAdjacentExpandWaypoint(state, x, y, keyFor, sendGameMessage, processActionQueue); if (blockReason) showVisibleActionWarning({ pushFeed, showCaptureAlert }, "Frontier claim blocked", waypointBlockReasonMessage(blockReason));
       requestAttackPreviewForHover();
       renderHud();

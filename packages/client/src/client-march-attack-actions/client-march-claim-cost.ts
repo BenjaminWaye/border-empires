@@ -30,6 +30,7 @@ export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles">, origin
   const dx = delta(origin.x, target.x, WORLD_WIDTH);
   const dy = delta(origin.y, target.y, WORLD_HEIGHT);
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
+  const alongX = Math.abs(dx) >= Math.abs(dy);
   const claims: Point[] = [];
   const seen = new Set<string>();
   const seeded = worldSeedWasSet();
@@ -51,9 +52,8 @@ export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles">, origin
   for (let i = 1; i < steps; i += 1) {
     const lineX = Math.round((dx * i) / steps);
     const lineY = Math.round((dy * i) / steps);
-    for (let sideY = -MARCH_CLAIM_BAND_RADIUS; sideY <= MARCH_CLAIM_BAND_RADIUS; sideY += 1) {
-      for (let sideX = -MARCH_CLAIM_BAND_RADIUS; sideX <= MARCH_CLAIM_BAND_RADIUS; sideX += 1) consider(lineX + sideX, lineY + sideY);
-    }
+    // Across the way it mostly heads: real marches take about three tiles a step in every direction, diagonals too.
+    for (let side = -MARCH_CLAIM_BAND_RADIUS; side <= MARCH_CLAIM_BAND_RADIUS; side += 1) consider(alongX ? lineX : lineX + side, alongX ? lineY + side : lineY);
   }
   return claims;
 };

@@ -161,22 +161,22 @@ static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile
 	var claims: Array = []
 	for i in range(1, steps):
 		var line := Vector2i(int(floor(float(way.x * i) / steps + 0.5)), int(floor(float(way.y * i) / steps + 0.5)))
-		for side_y in range(-1, 2):
-			for side_x in range(-1, 2):
-				var offset := line + Vector2i(side_x, side_y)
-				var ahead := way - offset
-				# Nothing level with or behind the flag, nor level with or past the target.
-				if maxi(absi(ahead.x), absi(ahead.y)) >= steps or maxi(absi(offset.x), absi(offset.y)) >= steps or seen.has(offset):
-					continue
-				seen[offset] = true
-				var x := posmod(origin.x + offset.x, size.x)
-				var y := posmod(origin.y + offset.y, size.y)
-				var tile: Dictionary = tile_at_xy.call(x, y)
-				if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
-					continue
-				if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
-					continue
-				claims.append(Vector2i(x, y))
+		# Across the way it mostly heads: real marches take about three tiles a step in every direction, diagonals too.
+		for side in range(-1, 2):
+			var offset := line + (Vector2i(0, side) if absi(way.x) >= absi(way.y) else Vector2i(side, 0))
+			var ahead := way - offset
+			# Nothing level with or behind the flag, nor level with or past the target.
+			if maxi(absi(ahead.x), absi(ahead.y)) >= steps or maxi(absi(offset.x), absi(offset.y)) >= steps or seen.has(offset):
+				continue
+			seen[offset] = true
+			var x := posmod(origin.x + offset.x, size.x)
+			var y := posmod(origin.y + offset.y, size.y)
+			var tile: Dictionary = tile_at_xy.call(x, y)
+			if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
+				continue
+			if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
+				continue
+			claims.append(Vector2i(x, y))
 	return claims
 
 

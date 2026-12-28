@@ -330,6 +330,7 @@ static func _truth(check: Callable) -> void:
 	var session := _session()
 	_block(session)
 	var shape := HudPanelIntegrityShape.new(session)
+	check.call(MarchNotes.claim_tiles(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64), func(_x: int, _y: int) -> Dictionary: return {}).size() <= 30, "a diagonal march is three abreast too, not five")
 	check.call(MarchTruth.open_sides_delta(shape, [Vector2i(14, 10)]) == 2, "one tile on the block's side opens three and closes one")
 	# 28 tiles, 40 open sides against an ideal 22: 0.55 / 0.64 = 85.9%.
 	var line := MarchTruth.integrity_line(session.player, shape, _tail())
