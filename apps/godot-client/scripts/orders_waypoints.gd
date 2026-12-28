@@ -9,6 +9,9 @@ const WAYPOINT_RETRIES := 4
 const STALL_MS := 12000.0
 ## PARKED_TURN_MS (client-waypoint-halt.ts).
 const PARKED_TURN_MS := 10000.0
+## WAYPOINT_PRICE_SLACK_MANPOWER / _SHARE (client-waypoint-price-pause.ts).
+const PRICE_SLACK := 100.0
+const PRICE_SLACK_SHARE := 0.25
 const WAYPOINT_BLOCKED := {
 	"NO_PATH": "No way there yet · the others go first",
 	"TARGET_ALLIED": "Waiting · that land is bound to you by fealty",
@@ -86,6 +89,8 @@ func _wp_key(entry: Variant) -> String:
 func _wp_status(flags: Dictionary, place: int) -> Array:
 	if bool(flags.get("paused_mp", false)):
 		return ["Paused · needs manpower", true]
+	if bool(flags.get("paused_price", false)):
+		return ["Waiting · approve the new route", true]
 	if bool(flags.get("paused_attack", false)):
 		return ["Waiting · approve the next attack", true]
 	if flags.has("blocked"):
@@ -138,6 +143,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 		if not flags.has("blocked"):
 			session._note("Expansion to %s is waiting: no way there yet.%s" % [state.at(target), " The others go first." if count > 1 else ""], "info", target)
 		flags["blocked"] = String(plan.get("blockReason", "NO_PATH"))
+		flags["paused_price"] = false  # no route left to approve
 		if count > 1:
 			flags.erase("last")
 			flags["retries"] = 0
@@ -149,6 +155,9 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 		return PackedInt32Array()
 	var step: Dictionary = steps[0]
 	var hop := int(step["target"])
+	if not (int(flags.get("last", -1)) == hop and int(flags.get("retries", 0)) < WAYPOINT_RETRIES) and _price_jumped(entry, flags, plan):
+		_let_others_pass(key, flags, count, now)
+		return _steps_of(plan)
 	# Attacks on the way need the player's yes, given when Expand To was
 	# confirmed. The one just sent keeps its yes while its flag fills.
 	var owner := String(session.tile(hop).get("ownerId", ""))
@@ -161,13 +170,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 		session._note("Waypoint waiting at %s: it needs another attack on %s. Approve or cancel it on its tile." % [state.at(hop), whose if whose != "" else "another empire"], "combat", hop)
 	flags["paused_attack"] = parked
 	if parked:
-		# Only the head re-checks its route, so when all wait they take turns.
-		if not flags.has("parked_at"):
-			flags["parked_at"] = now
-		if count > 1 and (_others_can_go(key) or now - float(flags["parked_at"]) >= PARKED_TURN_MS):
-			flags.erase("parked_at")
-			flags.erase("last")
-			_rotate(key)
+		_let_others_pass(key, flags, count, now)
 		return _steps_of(plan)
 	var needed := maxi(int(step["manpowerCost"]), route.expand_cost(hop, int(step["origin"])))
 	flags["paused_mp"] = step["action"] == "EXPAND" and float(session.player.get("manpower", 0)) < needed
@@ -212,6 +215,37 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	return _steps_of(plan)
 
 
+## Only the head re-checks its route, so when all wait they take turns (letOthersPassParkedWaypoint).
+func _let_others_pass(key: String, flags: Dictionary, count: int, now: float) -> void:
+	if not flags.has("parked_at"):
+		flags["parked_at"] = now
+	if count > 1 and (_others_can_go(key) or now - float(flags["parked_at"]) >= PARKED_TURN_MS):
+		flags.erase("parked_at")
+		flags.erase("last")
+		_rotate(key)
+
+
+## The fresh route costs clearly more than what is left of the price agreed
+## (pauseWaypointForHigherPrice, client-waypoint-price-pause.ts): it waits for a new yes.
+func _price_jumped(entry: Dictionary, flags: Dictionary, plan: Dictionary) -> bool:
+	if bool(entry.get("trackBarbarian", false)):
+		return false
+	var needed := int(plan["totalManpower"])
+	var quoted := int(flags.get("quoted", needed))
+	if needed > quoted + maxf(PRICE_SLACK, quoted * PRICE_SLACK_SHARE):
+		if not bool(flags.get("paused_price", false)):
+			session._note("Expansion to %s is waiting: the way there now costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), needed, quoted], "info", state.index_of(entry))
+		flags["paused_price"] = true
+		flags["paused_mp"] = false  # a full pool would not move it: it waits for a yes
+		return true
+	flags["paused_price"] = false
+	# Before the first PLAYER_UPDATE every tile looks base-priced: no reason to lower what was agreed.
+	var anchors: Variant = session.player.get("expandPriceAnchors")
+	if anchors is Array and not anchors.is_empty():
+		flags["quoted"] = mini(quoted, needed)
+	return false
+
+
 func _send_leg(step: Dictionary) -> void:
 	var origin := int(step["origin"])
 	var hop := int(step["target"])
@@ -240,12 +274,17 @@ func needs_approval(index: int) -> bool:
 	return bool(_wp.get(_wp_key(entry_on(index)), {}).get("paused_attack", false))
 
 
+## Whether it waits for a yes to a dearer route.
+func needs_route_approval(index: int) -> bool:
+	return bool(_wp.get(_wp_key(entry_on(index)), {}).get("paused_price", false))
+
+
 ## Another waypoint that isn't itself waiting for an approval or a way there.
 ## `sending`: nor one whose own attack is still under way.
 func _others_can_go(key: String, sending := false) -> bool:
 	for entry: Variant in state.waypoints():
 		var other: Dictionary = _wp.get(_wp_key(entry), {})
-		if _wp_key(entry) != key and not bool(other.get("paused_attack", false)) and not other.has("blocked") and not (sending and other.has("attacking")):
+		if _wp_key(entry) != key and not bool(other.get("paused_attack", false)) and not bool(other.get("paused_price", false)) and not other.has("blocked") and not (sending and other.has("attacking")):
 			return true
 	return false
 
@@ -267,6 +306,11 @@ func _sync(entry: Dictionary) -> void:
 		flags["planned_at"] = float(entry.get("plannedAt", 0))
 		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")), cursor)
 		flags["paused_attack"] = false
+		flags["paused_price"] = false
+		if not replayed:  # the price agreed travels with the order; one without starts at the first route seen
+			flags.erase("quoted")
+			if float(entry.get("quotedManpower", 0)) > 0:
+				flags["quoted"] = int(entry["quotedManpower"])
 		flags["retries"] = 0
 		for stale: String in (["last", "sent", "parked_at"] if replayed else ["last", "attacking", "sent", "parked_at"]):
 			flags.erase(stale)
@@ -295,8 +339,10 @@ func _resend(entry: Dictionary, flags: Dictionary, hop := -1) -> void:
 	var chasing := bool(entry.get("trackBarbarian", false))
 	var plan: Dictionary = flags.get("plan", {})
 	var left := plan.duplicate()
-	left["steps"] = OrdersAttackApproval.covered_steps(plan.get("steps", []).filter(func(step: Dictionary) -> bool: return int(step["target"]) != hop), flags["approval"], chasing)
+	left["steps"] = [] if bool(flags.get("paused_price", false)) else OrdersAttackApproval.covered_steps(plan.get("steps", []).filter(func(step: Dictionary) -> bool: return int(step["target"]) != hop), flags["approval"], chasing)
 	var fields := route.enqueue_fields(state.index_of(entry), left, entry)
+	if flags.has("quoted"):
+		fields["quotedManpower"] = int(flags["quoted"])
 	flags["planned_at"] = float(fields["plannedAt"])
 	flags["cursor"] = 0
 	session.send("WAYPOINT_ENQUEUE", fields)

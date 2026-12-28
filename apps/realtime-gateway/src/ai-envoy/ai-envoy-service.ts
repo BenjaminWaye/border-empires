@@ -199,14 +199,14 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
   };
 
   const ANSWER_OUTCOME = { ACCEPTED: "accepted", REFUSED: "refused", LATER: "later" } as const;
-  const answer = async (playerId: string, targetPlayerId: string, choice: keyof typeof ANSWER_OUTCOME): Promise<void> => {
+  const answer = async (playerId: string, targetPlayerId: string, choice: keyof typeof ANSWER_OUTCOME, demanded = true): Promise<void> => {
     // Counted only for a card this player was actually sent this Sector Contest.
     const seasonId = await deps.currentSeasonId().catch(() => undefined);
     const profile = await deps.profiles.get(playerId).catch(() => undefined);
     if (!seasonId || !aiEnvoyAlreadyShown(profile, seasonId, targetPlayerId)) return counters.increment("answer_unknown");
     counters.increment(ANSWER_OUTCOME[choice]);
     // Refusing a demand costs a step of the AI's attitude; refusing a truce or trade offer is free.
-    const demand = deps.isAutoRespondingAi(targetPlayerId) && AI_ENVOY_VOICE_BY_TEMPERAMENT[aiTemperamentForId(targetPlayerId).kind] === "DEMAND";
+    const demand = demanded && deps.isAutoRespondingAi(targetPlayerId) && AI_ENVOY_VOICE_BY_TEMPERAMENT[aiTemperamentForId(targetPlayerId).kind] === "DEMAND";
     if (choice === "REFUSED" && demand && deps.recordDemandRefused(targetPlayerId, playerId)) counters.increment("demand_refusal_penalty");
   };
 
@@ -221,7 +221,7 @@ export const createAiEnvoyService = (deps: AiEnvoyServiceDeps): AiEnvoyService =
         return true;
       }
       if (message.type === "AI_ENVOY_ANSWER") {
-        await answer(playerId, message.targetPlayerId, message.answer);
+        await answer(playerId, message.targetPlayerId, message.answer, message.demanded);
         return true;
       }
       return false;

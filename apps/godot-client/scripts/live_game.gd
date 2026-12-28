@@ -56,6 +56,9 @@ func setup(main: Node) -> void:
 	host.hud.set_storm(host.fog.texture)
 	host.hud.action_pressed.connect(_on_action)
 	host.hud.destination_pressed.connect(open_screen)
+	host.hud.briefing_ready.connect(func() -> void:
+		if screens == null or not bool(screens.call("is_open")):  # never over a screen the player opened
+			open_screen("Chronicle"))
 	host.hud._tile.owner_pressed.connect(func(id: String) -> void:  # a rival's name (Insurgents too): their profile
 		HudScreenPlayer.show(screens as HudScreens, id))
 	if ClassDB.class_exists("HudScreens") or ResourceLoader.exists("res://scripts/hud_screens.gd"):

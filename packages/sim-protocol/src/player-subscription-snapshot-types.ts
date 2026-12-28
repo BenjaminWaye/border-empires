@@ -115,6 +115,7 @@ export type PlayerSubscriptionSnapshot = {
       cursor?: number;
       stalled?: boolean;
       commitManpower?: number;
+      quotedManpower?: number;
     }>;
     techIds: string[];
     domainIds: string[];

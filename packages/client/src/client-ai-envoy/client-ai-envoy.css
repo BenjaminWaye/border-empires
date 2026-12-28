@@ -28,6 +28,7 @@
 .ae-traits li { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(230, 178, 106, 0.4); font-size: 11.5px; font-weight: 700; color: #ffd68f; }
 .ae-speech { margin: 0; padding: 10px 12px; border-left: 3px solid #c98a2c; border-radius: 4px; background: rgba(255, 214, 148, 0.06); font-size: 14px; line-height: 1.45; font-style: italic; }
 .ae-note { margin: 0; font-size: 12.5px; line-height: 1.35; color: #f2b38a; }
+.ae-terms { margin: 0; font-size: 12.5px; line-height: 1.35; color: rgba(240, 224, 199, 0.86); }
 .ae-actions { display: grid; gap: 8px; }
 .ae-actions button {
   display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 10px 14px;

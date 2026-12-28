@@ -146,7 +146,7 @@ func queued() -> int:
 func held() -> bool:
 	if _pressing or Time.get_ticks_msec() - _pressed_at < QUIET_MS:
 		return true
-	if hud._screen != "":
+	if hud._screen != "" or HudChronicleBadge.briefing_due():
 		return true
 	if game.screens != null and game.screens.has_method("is_open") and game.screens.call("is_open"):
 		return true

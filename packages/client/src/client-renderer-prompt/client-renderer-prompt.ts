@@ -31,6 +31,10 @@ export const shouldShowRendererPrompt = (input: RendererPromptVisibilityInput): 
   !input.changelogOpen &&
   !input.activityDashboardOpen;
 
+/** The login's report (the Chronicle) is on screen or just about to open: no notice goes over it. */
+export const briefingInTheWay = (dashboard: { open: boolean; chronicleOpen?: boolean; loading: boolean }): boolean =>
+  dashboard.open || dashboard.chronicleOpen === true || dashboard.loading;
+
 export type TwoDimensionalNoticeVisibilityInput = {
   prefers2D: boolean;
   connectionInitialized: boolean;

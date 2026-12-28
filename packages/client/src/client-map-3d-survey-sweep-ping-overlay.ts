@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BoxGeometry,
   DynamicDrawUsage,
   Group,
@@ -12,6 +11,7 @@ import {
   Scene,
   Vector3
 } from "three";
+import { surveySweepPingStrength } from "./client-survey-sweep-pings/client-survey-sweep-pings.js";
 import type { SurveySweepPingKind } from "./client-types.js";
 
 const MAX_PINGS = 256;
@@ -33,21 +33,20 @@ export type SurveySweepPingOverlay = {
   readonly dispose: () => void;
 };
 
-const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
-
 export const createSurveySweepPingOverlay = (scene: Scene): SurveySweepPingOverlay => {
   const group = new Group();
   group.name = "survey-sweep-ping-overlay";
   scene.add(group);
 
-  const resourceGeometry = new OctahedronGeometry(0.11, 0);
-  const townGeometry = new BoxGeometry(0.2, 0.14, 0.06);
-  const ringGeometry = new RingGeometry(0.18, 0.22, 28);
+  const resourceGeometry = new OctahedronGeometry(0.3, 0);
+  const townGeometry = new BoxGeometry(0.5, 0.4, 0.5);
+  const ringGeometry = new RingGeometry(0.42, 0.52, 32);
 
-  const resourceMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#8ff1ff", transparent: true, opacity: 0.86, blending: AdditiveBlending, depthWrite: false });
-  const townMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f2c86a", transparent: true, opacity: 0.88, blending: AdditiveBlending, depthWrite: false });
-  const resourceRingMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#5edff4", transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false });
-  const townRingMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f2c86a", transparent: true, opacity: 0.32, blending: AdditiveBlending, depthWrite: false });
+  // Drawn over everything: most findings lie under the clouds of unexplored land, which hid them.
+  const resourceMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#8ff1ff", transparent: true, opacity: 0.92, depthWrite: false, depthTest: false });
+  const townMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f2c86a", transparent: true, opacity: 0.92, depthWrite: false, depthTest: false });
+  const resourceRingMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#5edff4", transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
+  const townRingMaterial = new MeshBasicMaterial({ toneMapped: false, color: "#f2c86a", transparent: true, opacity: 0.7, depthWrite: false, depthTest: false });
 
   const resourceMesh = new InstancedMesh(resourceGeometry, resourceMaterial, MAX_PINGS);
   const townMesh = new InstancedMesh(townGeometry, townMaterial, MAX_PINGS);
@@ -58,6 +57,7 @@ export const createSurveySweepPingOverlay = (scene: Scene): SurveySweepPingOverl
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.count = 0;
     mesh.frustumCulled = false;
+    mesh.renderOrder = 28;
     group.add(mesh);
   }
 
@@ -81,8 +81,7 @@ export const createSurveySweepPingOverlay = (scene: Scene): SurveySweepPingOverl
     const count = kind === "resource" ? resourceCount : townCount;
     if (count >= MAX_PINGS) return;
 
-    const lifeT = clamp01((nowMs - createdAt) / Math.max(1, expiresAt - createdAt));
-    const fade = Math.sin(lifeT * Math.PI);
+    const fade = surveySweepPingStrength(nowMs, createdAt, expiresAt);
     const pulse = 0.86 + Math.sin(nowMs / 180 + sceneX * 0.7 + sceneZ * 0.3) * 0.1;
     const hoverY = surfaceY + HOVER_BASE_Y + Math.sin(nowMs / 420 + sceneX) * 0.045;
     dummy.position.set(sceneX, hoverY, sceneZ);

@@ -15,10 +15,11 @@ const BLOCKED: Partial<Record<WaypointBlockReason, string>> = {
 
 /** The row's sub line, and whether the row is held up rather than claiming. */
 export const waypointQueueStatus = (
-  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "pausedForAttack" | "blockedReason" | "stalledKey">,
+  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "pausedForAttack" | "pausedForPrice" | "blockedReason" | "stalledKey">,
   index: number
 ): { status: string; waiting: boolean } => {
   if (waypoint.pausedForManpower) return { status: "Paused · needs manpower", waiting: true };
+  if (waypoint.pausedForPrice) return { status: "Waiting · approve the new route", waiting: true };
   if (waypoint.pausedForAttack) return { status: "Waiting · approve the next attack", waiting: true };
   if (waypoint.blockedReason) return { status: BLOCKED[waypoint.blockedReason] ?? "No way there yet", waiting: true };
   if (waypoint.stalledKey) return { status: "Stuck · the next claim keeps failing", waiting: true };

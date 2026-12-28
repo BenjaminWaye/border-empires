@@ -203,6 +203,8 @@ func enqueue_fields(index: int, route := {}, queued := {}) -> Dictionary:
 	# Always sent, even none: without steps the server would take a guess at the
 	# target itself, attack included.
 	fields["steps"] = wire_steps(route).slice(0, 256)
+	if bool(route.get("reachable", false)) and int(route.get("totalManpower", 0)) > 0:
+		fields["quotedManpower"] = int(route["totalManpower"])
 	return fields
 
 

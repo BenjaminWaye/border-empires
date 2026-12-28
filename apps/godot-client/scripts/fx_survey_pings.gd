@@ -1,15 +1,18 @@
 class_name FxSurveyPings
 extends FxEffect
-## The 12 s survey-sweep pings over found resources and towns, the web's
+## The minute-long survey-sweep pings over found resources and towns, the web's
 ## client-map-3d-survey-sweep-ping-overlay: a spinning cyan crystal (resource)
-## or a gold block (town) hovering half a tile up, pulsing and fading in and
-## out over its life, over a flat ring on the ground. Four MultiMeshes (up to
+## or a gold block (town) hovering half a tile up, pulsing, over a flat ring on
+## the ground, drawn over the clouds of unexplored land. Four MultiMeshes (up to
 ## MAX_PINGS each); lives only while a ping is showing. Pings arrive in
 ## SURVEY_SWEEP_RESULT.pings ({x, y, kind: "resource" | "town"}).
 
 const MAX_PINGS := 256
 const HOVER_BASE_Y := 0.46
-const LIFE_MS := 12000.0
+## SURVEY_SWEEP_PING_MS and its fades (client-survey-sweep-pings.ts).
+const LIFE_MS := 60000.0
+const FADE_IN_MS := 400.0
+const FADE_OUT_MS := 4000.0
 
 ## [x, y, kind, created_ms, expires_ms, surface_y]
 var pings: Array = []
@@ -23,10 +26,10 @@ func add(x: int, y: int, kind: String, surface_y: float, now_ms: float) -> void:
 
 func begin() -> void:
 	var specs := {
-		"resource": [FxKitMeshes.octahedron(0.11), "#8ff1ff", 0.86],
-		"town": [FxKitMeshes.box(0.2, 0.14, 0.06), "#f2c86a", 0.88],
-		"resource_ring": [FxKitMeshes.ring(0.18, 0.22, 28), "#5edff4", 0.34],
-		"town_ring": [FxKitMeshes.ring(0.18, 0.22, 28), "#f2c86a", 0.32],
+		"resource": [FxKitMeshes.octahedron(0.3), "#8ff1ff", 0.92],
+		"town": [FxKitMeshes.box(0.5, 0.4, 0.5), "#f2c86a", 0.92],
+		"resource_ring": [FxKitMeshes.ring(0.42, 0.52, 32), "#5edff4", 0.7],
+		"town_ring": [FxKitMeshes.ring(0.42, 0.52, 32), "#f2c86a", 0.7],
 	}
 	for key: String in specs:
 		var spec: Array = specs[key]
@@ -38,9 +41,15 @@ func begin() -> void:
 		mm.instance_count = MAX_PINGS
 		mm.visible_instance_count = 0
 		node.multimesh = mm
-		node.material_override = FxKit.material(FxKit.ADD, FxKit.NONE, false, false)
 		var c := Color(spec[1])
-		node.set_instance_shader_parameter("fx_color", Color(c.r, c.g, c.b, spec[2]))
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.no_depth_test = true
+		mat.render_priority = 28
+		mat.albedo_color = Color(c.r, c.g, c.b, spec[2])
+		node.material_override = mat
 		node.custom_aabb = AABB(Vector3(-1e5, -100, -1e5), Vector3(2e5, 200, 2e5))
 		root.add_child(node)
 		_meshes[key] = node
@@ -61,8 +70,7 @@ func update(_age: float, now: float) -> bool:
 			continue
 		var at := WorldWrap.near(Vector3(ping[0] + 0.5, 0.0, ping[1] + 0.5))
 		var surface: float = ping[5]
-		var life_t := FxKit.clamp01((now - ping[3]) / maxf(1.0, ping[4] - ping[3]))
-		var fade := sin(life_t * PI)
+		var fade := strength(now, ping[3], ping[4])
 		var pulse := 0.86 + sin(now / 180.0 + at.x * 0.7 + at.z * 0.3) * 0.1
 		var hover := surface + HOVER_BASE_Y + sin(now / 420.0 + at.x) * 0.045
 		var spin_x := now / 520.0 if kind == "resource" else 0.08
@@ -76,6 +84,24 @@ func update(_age: float, now: float) -> bool:
 		(_meshes[kind] as MultiMeshInstance3D).multimesh.visible_instance_count = counts[kind]
 		(_meshes[kind + "_ring"] as MultiMeshInstance3D).multimesh.visible_instance_count = counts[kind]
 	return not pings.is_empty()
+
+
+## surveySweepPingStrength: full strength but for a quick start and the last seconds.
+static func strength(now: float, created: float, expires: float) -> float:
+	return clampf(minf((now - created) / FADE_IN_MS, (expires - now) / FADE_OUT_MS), 0.0, 1.0)
+
+
+## surveySweepLabel: what the sweep found, or that there was nothing.
+static func label(list: Array) -> String:
+	var counts := {"town": 0, "resource": 0}
+	for ping: Variant in list:
+		if ping is Dictionary and counts.has(String(ping.get("kind", ""))):
+			counts[String(ping["kind"])] += 1
+	var parts := PackedStringArray()
+	for kind: String in counts:
+		if counts[kind] > 0:
+			parts.append("%d %s%s" % [counts[kind], kind, "" if counts[kind] == 1 else "s"])
+	return "Nothing new found" if parts.is_empty() else " · ".join(parts)
 
 
 func finish() -> void:

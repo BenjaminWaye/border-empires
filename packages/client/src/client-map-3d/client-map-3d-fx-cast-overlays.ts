@@ -6,7 +6,6 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import { toroidDelta } from "../client-map-3d-pointer-pick.js";
-import { filterAndLogSurveySweepPings } from "../survey-sweep-debug-log/survey-sweep-debug-log.js";
 import { createAetherPurgeFxLayer } from "../client-map-3d-aether-purge-fx/client-map-3d-aether-purge-fx.js";
 import { createSurveySweepFxLayer } from "../client-map-3d-survey-sweep-fx/client-map-3d-survey-sweep-fx.js";
 import { createSurveySweepPingOverlay } from "../client-map-3d-survey-sweep-ping-overlay.js";
@@ -152,11 +151,7 @@ export const createFxCastOverlaySyncs = (deps: FxCastOverlayDeps): FxCastOverlay
   const syncSurveySweepPings = (): void => {
     const wallNowMs = Date.now();
     layers.surveySweepPingOverlay.beginFrame();
-    // camX/camY here are only for the debug log line — pass the live camera, not the rebuild anchor.
-    state.surveySweepPings = filterAndLogSurveySweepPings(state.surveySweepPings, wallNowMs, state.camX, state.camY, (x, y) => {
-      const { sceneX, sceneZ } = originSceneXZ(x, y);
-      return { sceneX, sceneZ, surfaceY: aetherBridgeTileSurfaceY(x, y) + MARKER_RISE_ABOVE_HEIGHTFIELD };
-    });
+    state.surveySweepPings = state.surveySweepPings.filter((ping) => ping.expiresAt > wallNowMs);
     for (const ping of state.surveySweepPings) {
       const { sceneX, sceneZ } = originSceneXZ(ping.x, ping.y);
       layers.surveySweepPingOverlay.addPing(
