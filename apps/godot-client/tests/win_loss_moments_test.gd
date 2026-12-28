@@ -65,6 +65,17 @@ static func _rank(check: Callable) -> void:
 	check.call(notice.text(170000) == "", "rank: a reconnect starts over")
 
 
+	var board := func(order: Array) -> Dictionary:
+		var rows: Array = []
+		for i in order.size():
+			rows.append({"id": order[i], "name": "House " + String(order[i]), "rank": i + 1})
+		return {"leaderboard": {"overall": rows}}
+	notice.take("INIT", {}, "me", 200000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 201000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 202000)
+	check.call(notice.text(214000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
+
+
 static func _badge(check: Callable) -> void:
 	var bubble := HudBubble.new()
 	bubble.setup_crest()
@@ -74,6 +85,7 @@ static func _badge(check: Callable) -> void:
 	bubble._process(0.0)
 	var top := bubble._badge.position.y + bubble._overlay.position.y
 	check.call(top + bubble._badge.size.y <= 0.0, "on a phone it sits above the button, clear of its neighbours")
+	check.call(bubble._badge.position.x + bubble._badge.size.x <= 0.0, "and left of its button, clear of the manpower orb")
 	bubble.set_badge("3")
 	bubble._process(0.0)
 	check.call(is_equal_approx(bubble._badge.position.y + bubble._overlay.position.y, -3.0), "a count stays on the corner")

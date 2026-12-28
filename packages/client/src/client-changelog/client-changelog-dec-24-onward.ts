@@ -98,5 +98,17 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Expand To warns you when the tile beside your land is beyond your reach.",
       "The march sheet counts the three-tile-wide strip a march claims, so its manpower cost is closer to what you pay."
     ]
+  },
+  {
+    createdAt: 1798453013121,
+    introducedIn: "2026.12.28",
+    title: "What a march was worth",
+    why: "A won fight should show what it did for your standing, and nothing big should happen on a stray tap.",
+    changes: [
+      "A finished march says how much score its land adds once garrisoned.",
+      "The rank note names the House you passed.",
+      "Building several Farm Plots at once asks first.",
+      "First-contact cards no longer arrive one straight after another."
+    ]
   }
 ];

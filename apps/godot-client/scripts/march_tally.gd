@@ -77,6 +77,11 @@ static func _plural(count: int, one: String) -> String:
 	return "%d %s%s" % [count, one, "" if count == 1 else "s"]
 
 
+## worthText: one point a tile in the standings, but only once garrisoned.
+func _worth() -> String:
+	return "+%d score once garrisoned" % won
+
+
 func _parts() -> PackedStringArray:
 	var parts := PackedStringArray(["+" + _plural(won, "tile")])
 	if towns > 0:
@@ -86,6 +91,8 @@ func _parts() -> PackedStringArray:
 	if lost > 0:
 		parts.append(_plural(lost, "tile") + " lost")
 	parts.append("−%d manpower" % roundi(spent))
+	if won > 0:
+		parts.append(_worth())
 	return parts
 
 
@@ -112,7 +119,7 @@ func summary(flag: Vector2i, aim: Vector2i, end: String) -> Dictionary:
 	var totals := ""
 	if saw_strikes():
 		totals = " · ".join(_parts())
-		label = "March: +%s, −%d MP" % [_plural(won, "tile"), roundi(spent)]
+		label = "March: +%s, −%d MP%s" % [_plural(won, "tile"), roundi(spent), " · " + _worth() if won > 0 else ""]
 	return {
 		"title": title, "detail": " ".join([lead, totals].filter(func(part: String) -> bool: return part != "")),
 		"label": label, "bad": end in ["stopped", "flag_lost"] or lost > 0,

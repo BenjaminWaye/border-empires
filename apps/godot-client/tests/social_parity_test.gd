@@ -45,6 +45,11 @@ static func _seen_first(check: Callable) -> void:
 	check.call(envoy._next_house() == "", "at most three cards a session from Houses that saw us first")
 	envoy.seen_owners["ai-5"] = 7
 	check.call(envoy._next_house() == "ai-5", "a House we see ourselves is still asked about")
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-1", "the first envoy is up")
+	envoy.answer("LATER")
+	check.call(envoy.current().is_empty() and envoy.cards.size() == 2, "after one envoy the next waits")
+	envoy._quiet_until = Time.get_ticks_msec()
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
 	envoy.free()
 	social.session.free()
 	if social is Node:
