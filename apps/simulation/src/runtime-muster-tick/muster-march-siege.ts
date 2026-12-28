@@ -1,6 +1,8 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import { chebyshevDistanceToroidal, coordsInChebyshevRadius } from "../territory-automation/territory-automation.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
+import { flagCommitForTarget, isCommitOddsEligibleTarget, marchCommitAfterStep, marchStepCommit } from "@border-empires/shared";
+import type { MusterTickInput } from "./runtime-muster-tick.js";
 
 /**
  * How much longer than the straightest flag -> target route a MARCH may walk
@@ -54,3 +56,45 @@ export const countSiegeAttackVectors = (
 /** True for the eight tiles around the target (not the target itself). */
 export const touchesSiegeTarget = (tile: Pick<DomainTileState, "x" | "y">, target: Pick<DomainTileState, "x" | "y">): boolean =>
   chebyshevDistanceToroidal(tile.x, tile.y, target.x, target.y) === 1;
+
+/**
+ * Whether a tile next to the target is worth taking as one more front. The first front is always worth it; the
+ * second only when it costs no fight and the pool can pay the claim: a march short of manpower spent on it what it
+ * was sent to the target with, or stood before a claim it could not pay.
+ */
+export const widensSiegeFoothold = (input: MusterTickInput, playerId: string, tile: DomainTileState, siegeVectors: number): boolean => {
+  if (siegeVectors === 0) return true;
+  return tile.ownerId ? !isCommitOddsEligibleTarget(tile, input.nowMs) : input.canPayExpand?.(playerId, tile.x, tile.y) ?? true;
+};
+
+type FlagMarch = { target: { x: number; y: number }; to: DomainTileState; commit: number | undefined };
+
+/** What the march's attack on `to` commits: all of it at the target, a capped share on the way (march-budget.ts). */
+export const marchAttackCommit = (input: MusterTickInput, playerId: string, { target, to, commit }: FlagMarch): number | undefined =>
+  to.x === target.x && to.y === target.y
+    ? flagCommitForTarget(to, commit, input.nowMs)
+    : marchStepCommit(to, commit, input.requiredMusterForTarget(to, playerId), input.nowMs);
+
+/** After an accepted fight on the way: the flag keeps for its target what the pool can't put back (marchCommitAfterStep). */
+export const chargeMarchStep = (input: MusterTickInput, originKey: string, playerId: string, march: FlagMarch, held: number, spent: number | undefined): void => {
+  const { target, to, commit } = march;
+  const tile = input.tiles.get(originKey);
+  if (!commit || !tile?.muster || (to.x === target.x && to.y === target.y)) return;
+  const targetTile = input.tiles.get(`${target.x},${target.y}`);
+  const left = marchCommitAfterStep({
+    commit,
+    spent: spent ?? input.requiredMusterForTarget(to, playerId),
+    held,
+    pool: input.players.get(playerId)?.manpower ?? 0,
+    targetFloor: targetTile ? input.requiredMusterForTarget(targetTile, playerId) : 0
+  });
+  if (left >= commit) return;
+  const charged: DomainTileState = { ...tile, muster: { ...tile.muster, commitManpower: left } };
+  input.replaceTileState(originKey, charged);
+  input.emitEvent({
+    eventType: "TILE_DELTA_BATCH",
+    commandId: `muster-march-charged:${playerId}:${originKey}:${input.nowMs}`,
+    playerId,
+    tileDeltas: [input.tileDeltaFromState(charged)]
+  });
+};

@@ -1222,7 +1222,7 @@ export class SimulationRuntime {
       nextTerritoryAutomationCommandId: (label: string, playerId: string, tileKey: string, at: number) => this.nextTerritoryAutomationCommandId(label, playerId, tileKey, at),
       handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => this.handleFrontierCommand(command, actionType),
       isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") => this.isStructureDormant(playerId, tileKey, field),
-      isInReach: (playerId: string, x: number, y: number) => this.isPlayerTileInReach(playerId, x, y)
+      isInReach: (playerId: string, x: number, y: number) => this.isPlayerTileInReach(playerId, x, y), expandPriceAnchorsForPlayer: (playerId: string) => this.expandPriceAnchorsForPlayer(playerId)
     });
   }
 

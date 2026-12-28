@@ -68,6 +68,18 @@ static func run(check: Callable) -> void:
 	# A fort raises the floor (300): the same 300 commit reads as the plain base odds.
 	check.call(near.call(plain.chance(TARGET, 300.0, 300.0, NOW), 0.371747), "commit equal to the floor leaves the odds")
 	_notes(check)
+	_budget(check)
+
+
+## Web client-march-budget.test.ts: a 1,000 march gives the garrison in front 250 and the town 750.
+static func _budget(check: Callable) -> void:
+	var tile_of := func(_index: int) -> Dictionary: return _enemy()
+	var floor_of := func(_index: int) -> int: return 60
+	var short := MarchBudget.plan([TARGET - 1], TARGET, 1000.0, 1000.0, 0.0, tile_of, floor_of, NOW)
+	check.call(short["left"] == 750.0 and absf(float(short["ratios"][TARGET - 1]) - 250.0 / 60.0) < 0.001, "a fight on the way takes a quarter of the march")
+	check.call(MarchBudget.line(short, true) == "On the way: 1 fight, ~250 manpower. ~750 left for the target.", "the sheet says what the way takes")
+	check.call(MarchBudget.plan([TARGET - 1], TARGET, 1000.0, 1000.0, 400.0, tile_of, floor_of, NOW)["left"] == 1000.0, "a pool that refills the flag keeps the whole strike")
+	check.call(MarchBudget.line(MarchBudget.plan([], TARGET, 500.0, 0.0, 0.0, tile_of, floor_of, NOW), true) == "", "nothing in the way says nothing")
 
 
 static func _notes(check: Callable) -> void:
