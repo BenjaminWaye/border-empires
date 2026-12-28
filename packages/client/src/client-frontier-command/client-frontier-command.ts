@@ -85,3 +85,16 @@ export const currentExpandCovers = (
   if (!state.actionInFlight || current?.actionType !== "EXPAND") return false;
   return state.actionTargetKey === targetKey || keyFor(current.x, current.y) === targetKey;
 };
+
+/** Whether the attack in the dispatch slot was on `targetKey` and its fight is over by `nowMs`, so a tile update can settle it. */
+export const currentAttackResolvedAt = (
+  state: Pick<ClientState, "actionInFlight" | "actionCurrent" | "combatStartAck" | "capture">,
+  targetKey: string,
+  keyFor: (x: number, y: number) => string,
+  nowMs: number
+): boolean => {
+  const current = state.actionCurrent;
+  if (!state.actionInFlight || current?.actionType !== "ATTACK" || keyFor(current.x, current.y) !== targetKey || !state.combatStartAck) return false;
+  if (!state.capture || keyFor(state.capture.target.x, state.capture.target.y) !== targetKey) return false;
+  return nowMs >= state.capture.resolvesAt;
+};
