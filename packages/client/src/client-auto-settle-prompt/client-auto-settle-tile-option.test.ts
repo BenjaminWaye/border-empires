@@ -59,10 +59,10 @@ describe("auto-settle checkbox", () => {
     expect(autoSettleOptionForTile(state, tile({ resource: "FARM" }))).toBeUndefined();
     state.autoSettle = loadedAutoSettleState({ answered: true, ...only("FARM", "TITANIUM") });
     expect(autoSettleOptionForTile(state, tile({ resource: "FARM" }))).toMatchObject({ category: "FARM", checked: true });
-    expect(autoSettleOptionForTile(state, tile({ resource: "TITANIUM" }))).toMatchObject({ category: "TITANIUM", checked: true, label: "Garrison titanium tiles automatically from now on" });
+    expect(autoSettleOptionForTile(state, tile({ resource: "TITANIUM" }))).toMatchObject({ category: "TITANIUM", checked: true, label: "Garrison titanium tiles automatically from now on (20 manpower each)" });
     expect(autoSettleOptionForTile(state, tile({ resource: "GEMS" }))).toMatchObject({ category: "GEMS", checked: false });
     expect(autoSettleOptionForTile(state, tile({ resource: "PRECURSOR_SALVAGE" }))).toMatchObject({
-      category: "PRECURSOR_SALVAGE", checked: false, label: "Garrison precursor salvage tiles automatically from now on"
+      category: "PRECURSOR_SALVAGE", checked: false, label: "Garrison precursor salvage tiles automatically from now on (20 manpower each)"
     });
     expect(autoSettleOptionForTile(state, tile({ dockId: "d" }))).toMatchObject({ category: "towns", checked: false });
   });
@@ -119,7 +119,7 @@ describe("auto-settle question (category off, never asked)", () => {
     state.autoSettle = loadedAutoSettleState({ answered: false, ...only() });
     installAutoSettleTileOptionBinding(state, () => true);
     render(state, tile({ resource: "FARM" }));
-    expect(document.querySelector("[data-tile-auto-settle-ask=FARM]")?.textContent).toContain("Garrison farm tiles automatically from now on?");
+    expect(document.querySelector("[data-tile-auto-settle-ask=FARM]")?.textContent).toContain("Garrison farm tiles automatically from now on (20 manpower each)?");
     expect(document.querySelector("[data-tile-auto-settle]")).toBeNull();
   });
 

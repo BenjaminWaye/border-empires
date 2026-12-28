@@ -312,7 +312,7 @@ func fort_tiers() -> Array:
 			if reason == "":
 				reason = _afford(men, int(tier.get("gold", 0)), frontier)
 		var men_text := "free (Fortification Patterns)" if free else "%d manpower" % men
-		var cost := "%s • %s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, st.upkeep_suffix(variant)]
+		var cost := "%s • %s%s%s" % [men_text, st.time_label(st.build_ms(variant, float(tier.get("buildMs", 0)))), garrison, "" if free and st.slot_needs(variant, current).is_empty() else st.upkeep_suffix(variant)]
 		out.append({"variant": variant, "structure": "PALISADE" if variant == "PALISADE" else "FORT", "tier": "" if variant == "PALISADE" else variant, "label": String(tier.get("label", variant)), "stat": String(tier.get("stat", "")), "cost": cost, "disabled": reason != "", "reason": reason, "tech_id": link})
 	return out
 

@@ -7,6 +7,7 @@
 // (town, battle) hook in through a listener; neutral land next to yours
 // expands on the click, with no bar.
 
+import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
@@ -164,9 +165,11 @@ const paintBar = (): void => {
   const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS);
   // A wonder's tile only knows its terrain ("Sand"); name the wonder instead.
   const wonder = wonderName(tile);
+  // So does open ground in the desert or tundra a kept charge names; a town, dock or resource there keeps its own name.
+  const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
-  const html = actionBarHtml(wonder && tile ? { ...view, title: `${wonder} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
+  const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;

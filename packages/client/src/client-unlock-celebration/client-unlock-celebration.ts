@@ -5,7 +5,7 @@
 // or a waystation card, and several unlocks show one after another.
 //
 // Tap anywhere, Nice or Escape closes it; it also closes itself after
-// CELEBRATION_AUTO_DISMISS_MS. Once closed the element is removed from the page,
+// CELEBRATION_AUTO_DISMISS_MS (longer for a charge) with the page in view. Once closed the element is removed from the page,
 // so it can never sit over the map and swallow taps.
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { prefersReducedMotion } from "../client-charge-reward/client-charge-reward-fx.js";
@@ -23,6 +23,8 @@ export type UnlockCelebration = {
 };
 
 export const CELEBRATION_AUTO_DISMISS_MS = 6_000;
+/** A charge is a season's goal; its card closed unseen after 6 s (fast playtest run 6, pt-explorer). */
+export const CHARGE_CELEBRATION_AUTO_DISMISS_MS = 15_000;
 export const UNLOCK_CELEBRATION_CLASS = "unlock-celebration";
 
 const RAYS = 12;
@@ -93,6 +95,7 @@ const mountCelebration = (celebration: UnlockCelebration, done: () => void): HTM
   const dismiss = (): void => {
     if (timer !== undefined) clearTimeout(timer);
     window.removeEventListener("keydown", onKeyDown, true);
+    document.removeEventListener("visibilitychange", restartTimer);
     if (!overlay.isConnected) return;
     overlay.remove();
     done();
@@ -103,7 +106,13 @@ const mountCelebration = (celebration: UnlockCelebration, done: () => void): HTM
     dismiss();
   });
   window.addEventListener("keydown", onKeyDown, true);
-  timer = setTimeout(dismiss, CELEBRATION_AUTO_DISMISS_MS);
+  // Time with the page hidden (a locked phone, another tab) doesn't count: start over when it is back.
+  const restartTimer = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = document.visibilityState === "hidden" ? undefined : setTimeout(dismiss, celebration.kind === "charge" ? CHARGE_CELEBRATION_AUTO_DISMISS_MS : CELEBRATION_AUTO_DISMISS_MS);
+  };
+  document.addEventListener("visibilitychange", restartTimer);
+  restartTimer();
 
   document.body.appendChild(overlay);
   overlay.querySelector<HTMLButtonElement>("[data-uc-close]")?.focus({ preventScroll: true });

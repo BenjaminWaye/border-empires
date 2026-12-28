@@ -54,6 +54,33 @@ export function hasFreeResourceSlots(
   return false;
 }
 
+/**
+ * The slots this build still has to find, after what the player's research and AFC upgrades waive. The dev queue
+ * reads it too: its own copy knew no waivers, so an AFC's free Fort was refused with "no free TITANIUM slot" when
+ * it was queued (fast playtest run 6, pt-techtree).
+ */
+export function unwaivedSlotRequirements(
+  context: SlotGateContext,
+  playerId: string,
+  structureType: BuildableStructureType,
+  slotStructureType: SlotStructureType,
+  target: DomainTileState,
+  tileField: SlotTileField
+): ReturnType<typeof structureSlotRequirements> {
+  if (SYNTHESIZER_STRUCTURE_TYPES.includes(structureType)) return [];
+  const player = context.players.get(playerId);
+  if (structureType === "RELAY_BEACON" && player && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") < relayBeaconFreeFoodSlotCountForPlayer(player)) return [];
+  const waivers = player ? slotWaiversForPlayer(player) : undefined;
+  const fortCount = context.ownedStructureCountForPlayer(playerId, "FORT");
+  const towerCount = context.ownedStructureCountForPlayer(playerId, "OBSERVATORY");
+  return (structureType === "OBSERVATORY"
+    ? [{ resource: "CRYSTAL" as const, count: observatoryCrystalSlotCostForOwnedCount(towerCount) }]
+    : structureSlotRequirements(slotStructureType)).filter(req => !(
+      (tileField === "fort" && req.resource === "TITANIUM" && hasFortWaiver(context, target, playerId, waivers?.fortTitaniumSlotWaiverCount ?? 0, fortCount)) ||
+      (tileField === "observatory" && req.resource === "CRYSTAL" && !target.observatory && towerCount < (waivers?.observatoryCrystalSlotWaiverCount ?? 0))
+    ));
+}
+
 // Same check as hasFreeResourceSlots, without rejecting: undefined when the
 // slots fit, else the player-facing shortfall message. Lets a fresh siege
 // build probe each tier (siegeTierForFreshBuild) before committing to one.
@@ -65,18 +92,7 @@ export function missingResourceSlotMessage(
   target: DomainTileState,
   tileField: SlotTileField
 ): string | undefined {
-  if (SYNTHESIZER_STRUCTURE_TYPES.includes(structureType)) return undefined;
-  const player = context.players.get(playerId);
-  if (structureType === "RELAY_BEACON" && player && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") < relayBeaconFreeFoodSlotCountForPlayer(player)) return undefined;
-  const waivers = player ? slotWaiversForPlayer(player) : undefined;
-  const fortCount = context.ownedStructureCountForPlayer(playerId, "FORT");
-  const towerCount = context.ownedStructureCountForPlayer(playerId, "OBSERVATORY");
-  const requirements = (structureType === "OBSERVATORY"
-    ? [{ resource: "CRYSTAL" as const, count: observatoryCrystalSlotCostForOwnedCount(towerCount) }]
-    : structureSlotRequirements(slotStructureType)).filter(req => !(
-      (tileField === "fort" && req.resource === "TITANIUM" && hasFortWaiver(context, target, playerId, waivers?.fortTitaniumSlotWaiverCount ?? 0, fortCount)) ||
-      (tileField === "observatory" && req.resource === "CRYSTAL" && !target.observatory && towerCount < (waivers?.observatoryCrystalSlotWaiverCount ?? 0))
-    ));
+  const requirements = unwaivedSlotRequirements(context, playerId, structureType, slotStructureType, target, tileField);
   if (requirements.length === 0) return undefined;
   const supply = context.resourceSlotSupplyForPlayer(playerId);
   const demand = context.resourceSlotDemandForPlayer(playerId);

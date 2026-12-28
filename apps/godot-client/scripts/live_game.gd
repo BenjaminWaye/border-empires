@@ -293,7 +293,7 @@ func select(index: int) -> void:
 		title = "AFC"
 	elif state.has("dockId"):
 		title = "Dock"
-	title = TileTitle.title_label(world, state, index)
+	title = TileTitle.place_or_label(session, world, state, index)
 	var standing := actions.structure_on(state)
 	if not standing.is_empty():
 		var status := String(standing[2].get("status", ""))

@@ -82,6 +82,7 @@ func _ready() -> void:
 	hud.add_child(pins)
 	hud.move_child(pins, toasts.get_index() + 1)  # map-tip-pin-layer: over the toasts' map layer
 	session.raw.connect(_on_raw)
+	session.tiles_changed.connect(unlocks.tiles_changed)
 	var args: Dictionary = game.host.get("_args")
 	if args.has("cards-test"):
 		FullscreenCardsTest.run(self, String(args["cards-test"]))
@@ -220,6 +221,7 @@ func _mount(key: String, card: FullscreenCard) -> void:
 
 
 func _process(_delta: float) -> void:
+	unlocks.look()
 	if _retry_at > 0 and Time.get_ticks_msec() >= _retry_at:
 		_retry_at = 0
 		_flush()

@@ -31,7 +31,7 @@ import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structur
 import { afcModuleInstalled, hasBuildTech } from "../client-afc-module-access/client-afc-module-access.js";
 import type { StructureTierOption, Tile } from "../client-types.js";
 import { FORT_MODULE_TECH_ID, fortModuleWaived, freeFortAvailable, hasFortTech } from "./client-tile-action-fort-siege-variants.js";
-import { missingResourceSlotReason } from "./client-resource-slot-gate.js";
+import { additionalResourceSlotRequirements, missingResourceSlotReason } from "./client-resource-slot-gate.js";
 
 const SIEGE_MODULE_TECH_ID = "leatherworking";
 
@@ -112,7 +112,7 @@ export const fortTierOptionsForTile = (state: OptionState, tile: Tile): Structur
         variant,
         label: FORT_VARIANT_LABELS[variant],
         stat: fortTierStat(variant),
-        cost: costLine([free ? "free (Fortification Patterns)" : `${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, variant)), garrison], upkeepSuffixFor(variant))
+        cost: costLine([free ? "free (Fortification Patterns)" : `${manpower} manpower`, buildTimeLabel(fortBuildMsForState(state, variant)), garrison], free && additionalResourceSlotRequirements(state, variant, current, tile).length === 0 ? "" : upkeepSuffixFor(variant))
       },
       blocked
     ));

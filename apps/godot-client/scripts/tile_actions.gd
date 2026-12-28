@@ -144,7 +144,7 @@ func header(index: int) -> Dictionary:
 	var owner := String(state.get("ownerId", ""))
 	var name := territory.empire_name(territory.empire_for(owner)) if owner != "" else ""
 	var kind := TileTitle.help_kind(world, state, index, session.self_id)
-	return {"title": TileTitle.title_label(world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
+	return {"title": TileTitle.place_or_label(session, world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
 
 
 func _list(index: int) -> Array:

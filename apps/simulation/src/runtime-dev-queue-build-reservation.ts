@@ -7,7 +7,7 @@
 // validated build handler (runtime-structure-command-handlers.ts) always
 // does the final, authoritative charge. See runtime-dev-queue-command-
 // handlers.ts for where these hooks are called.
-import { relayBeaconFreeFoodSlotCountForPlayer } from "./tech-domain-bridge/slot-waivers.js";
+import { unwaivedSlotRequirements } from "./runtime-structure-slot-gate.js";
 import { settleManpowerCostFor } from "./runtime-settlement-rules.js";
 import {
   resolveFortBuildTier,
@@ -20,7 +20,6 @@ import {
   structurePlacementMetadata,
   structureBuildManpowerCostScaled,
   structureSlotRequirements,
-  SYNTHESIZER_STRUCTURE_TYPES,
   type BuildableStructureType,
   type StructureSpec,
   type SlotResource,
@@ -167,9 +166,7 @@ function estimateDevQueueBuildReservation(
   if (actor.manpower < manpowerCost) {
     return { ok: false, code: "INSUFFICIENT_MANPOWER", message: `need ${manpowerCost.toFixed(0)} manpower for ${structureLabel(structureType)}` };
   }
-  const skipSlotGate = SYNTHESIZER_STRUCTURE_TYPES.includes(structureType as BuildableStructureType) ||
-    (structureType === "RELAY_BEACON" && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") < relayBeaconFreeFoodSlotCountForPlayer(actor));
-  const slotRequirements = skipSlotGate ? [] : structureSlotRequirements(slotStructureType);
+  const slotRequirements = unwaivedSlotRequirements(context, playerId, structureType as BuildableStructureType, slotStructureType, target, spec.tileField);
   const shortfall = firstSlotShortfall(context, playerId, target, spec.tileField, extraSlotDemand, slotRequirements);
   if (shortfall) {
     const { req, free } = shortfall;
