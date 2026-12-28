@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { AI_ENVOY_LINE_MAX, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { AI_ENVOY_CARD_CLASS, AI_ENVOY_GAP_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import {
@@ -66,7 +66,7 @@ describe("envoy proposal", () => {
 
   it("a demand asks for sworn fealty at the AI's alliance price", () => {
     const proposal = aiEnvoyProposal(envoy({ voice: "DEMAND" }), 100);
-    expect(proposal).toMatchObject({ kind: "fealty", label: "Swear fealty", cost: "40 coin" });
+    expect(proposal).toMatchObject({ kind: "fealty", label: "Support their claim", cost: "40 coin" });
     expect(proposal.kind === "fealty" && proposal.payload).toMatchObject({ type: "ALLIANCE_REQUEST", fealtyStanding: "SWEAR", terms: { give: { gold: 40 } } });
   });
 
@@ -235,6 +235,21 @@ describe("envoy card", () => {
     expect(card()).toBeNull();
   });
 
+  it("a demand says in plain words what supporting the claim means", () => {
+    setAiEnvoyCardDeps(cardDeps());
+    receiveAiEnvoyMessage({ ...envoy({ voice: "DEMAND" }) });
+    expect(card()?.querySelector(".ae-speech")?.textContent).toContain(aiEnvoyLine("DEMAND", "ai-3"));
+    expect(card()?.querySelector("[data-ae-terms]")?.textContent).toBe(AI_ENVOY_FEALTY_NOTE);
+    expect(card()?.querySelector("[data-ae-accept]")?.textContent).toBe("Support their claim40 coin");
+  });
+
+  it("a demanding House that would only take a truce speaks of a truce", () => {
+    setAiEnvoyCardDeps(cardDeps());
+    receiveAiEnvoyMessage({ ...envoy({ voice: "DEMAND", allianceRefusal: "Not yet." }) });
+    expect(card()?.querySelector(".ae-speech")?.textContent).toContain(aiEnvoyLine("TRUCE", "ai-3"));
+    expect(card()?.querySelector("[data-ae-terms]")).toBeNull();
+  });
+
   it("waits behind the notice gate", () => {
     let held = true;
     setFullscreenCardHold(() => held);
@@ -279,6 +294,16 @@ describe("envoy card", () => {
     expect(centred).toEqual([[40, 12]]);
     expect(card()).toBeNull();
   });
+
+  it.each([["a truce", { allianceRefusal: "Not yet." }, true], ["no deal", { allianceRefusal: "Not yet.", truceRefusal: "No peace." }, false]])(
+    "a demanding House that offers %s demands nothing, and refusing it is free", (_name, refusals, speaks) => {
+      setAiEnvoyCardDeps(cardDeps());
+      receiveAiEnvoyMessage({ ...envoy({ voice: "DEMAND", ...refusals }) });
+      expect(card()?.textContent).not.toContain("Support our claim");
+      expect(Boolean(card()?.querySelector(".ae-speech"))).toBe(speaks);
+      press("[data-ae-refuse]");
+      expect(sent).toEqual([{ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "REFUSED", demanded: false }]);
+    });
 
   it("a Merchant's Open trade opens the deal screen", () => {
     setAiEnvoyCardDeps(cardDeps());

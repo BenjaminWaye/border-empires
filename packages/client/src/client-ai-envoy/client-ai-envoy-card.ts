@@ -12,7 +12,7 @@ import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPaylo
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
@@ -70,13 +70,18 @@ export const houseCardHtml = (envoy: AiEnvoyHousePayload, view: CardView): strin
     ${mapButtonHtml(envoy)}
   </div>`;
 
+/** A demanding House with no demand to make: it falls back to a truce, or takes no deal. Refusing that costs nothing. */
+const asksNothing = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal): boolean =>
+  envoy.voice === "DEMAND" && (proposal.kind === "truce" || proposal.kind === "none");
+
 export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyProposal, view: CardView): string => {
   const note = noteFor(proposal);
   const traits = [envoy.temperament, envoy.attitude].filter((trait): trait is string => Boolean(trait));
   return `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
     ${headHtml(envoy, view, `${envoy.noble.name} · ${envoy.noble.title}`)}
     <ul class="ae-traits" aria-label="Temperament">${traits.map((trait) => `<li>${esc(trait)}</li>`).join("")}</ul>
-    <blockquote class="ae-speech">“${esc(aiEnvoyLine(envoy.voice, envoy.targetPlayerId))}”</blockquote>
+    ${asksNothing(envoy, proposal) && proposal.kind === "none" ? "" : `<blockquote class="ae-speech">“${esc(aiEnvoyLine(proposal.kind === "truce" ? "TRUCE" : envoy.voice, envoy.targetPlayerId))}”</blockquote>`}
+    ${proposal.kind === "fealty" ? `<p class="ae-terms" data-ae-terms>${esc(AI_ENVOY_FEALTY_NOTE)}</p>` : ""}
     ${note ? `<p class="ae-note" data-ae-note>${esc(note)}</p>` : ""}
     <div class="ae-actions">
       ${acceptButtonHtml(proposal)}
@@ -107,7 +112,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     window.removeEventListener("keydown", onKeyDown, true);
     if (!overlay.isConnected) return;
     overlay.remove();
-    cardDeps.sendGameMessage({ type: "AI_ENVOY_ANSWER", targetPlayerId: envoy.targetPlayerId, answer });
+    cardDeps.sendGameMessage({ type: "AI_ENVOY_ANSWER", targetPlayerId: envoy.targetPlayerId, answer, ...(envoy.kind === "AI" && proposal && asksNothing(envoy, proposal) ? { demanded: false } : {}) });
     done();
   };
   for (const type of SWALLOWED_EVENTS) overlay.addEventListener(type, (event) => event.stopPropagation(), { passive: true });

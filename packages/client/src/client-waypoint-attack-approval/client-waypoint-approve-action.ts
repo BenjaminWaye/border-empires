@@ -1,4 +1,5 @@
-// "Approve attack" on a waypoint parked for an attack nobody approved (client-waypoint-manpower-pause.ts). The feed
+// "Approve attack" on a waypoint parked for an attack nobody approved (client-waypoint-manpower-pause.ts), and "Approve new
+// route" on one parked for its price (client-waypoint-price-pause.ts). The feed
 // told the player to approve, and the tile offered only Cancel (fix check 2026-12-24, pt-explorer).
 import type { ClientState } from "../client-state/client-state.js";
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
@@ -30,6 +31,8 @@ export const approveWaypointAttack = (
     if (!waypoint) return;
     if (attackApproval) waypoint.attackApproval = attackApproval;
     waypoint.pausedForAttack = false;
+    waypoint.pausedForPrice = false;
+    waypoint.quotedManpower = plan.totalManpower;
     waypoint.plan = plan;
     delete waypoint.sentAttackKey;
     delete waypoint.queuedAttackKey;

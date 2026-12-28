@@ -81,7 +81,7 @@ func _fire(at: Vector2i) -> void:
 			var pings := []
 			for d: Vector2i in [Vector2i(2, 1), Vector2i(-3, 2), Vector2i(1, -3), Vector2i(-2, -2), Vector2i(4, 0)]:
 				pings.append({"x": at.x + d.x, "y": at.y + d.y, "kind": "town" if d.x == 4 else "resource"})
-			casts._on_raw("SURVEY_SWEEP_RESULT", {"type": "SURVEY_SWEEP_RESULT", "pings": pings})
+			casts._on_raw("SURVEY_SWEEP_RESULT", {"type": "SURVEY_SWEEP_RESULT", "center": {"x": at.x, "y": at.y}, "pings": pings})
 		"siphon":
 			session.sent.emit("SIPHON_TILE", {"x": at.x, "y": at.y})
 		"retort":

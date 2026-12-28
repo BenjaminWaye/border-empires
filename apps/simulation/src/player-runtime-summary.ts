@@ -101,6 +101,8 @@ export type ServerWaypointQueueEntry = {
   stalled?: boolean;
   /** (Former) Expand To & Attack effort, on waypoints queued before its removal, for the final ATTACK leg -- see runtime-waypoint-drain.ts commitManpowerForStep. */
   commitManpower?: number;
+  /** Manpower the player agreed the route may cost, for the client that plans it next (client-waypoint-price-pause.ts). */
+  quotedManpower?: number;
 };
 
 /**
@@ -293,7 +295,7 @@ export const createPlayerRuntimeSummaryFromRecovered = (
  *  point (exportState, exportVisibleStateForPlayer(Async), the live
  *  PLAYER_UPDATE stream) so a field added to ServerWaypointQueueEntry's wire
  *  projection only has to be added once. See docs/waypoint-client-planning-plan.md §2. */
-export type WaypointQueueWireEntry = { x: number; y: number; trackBarbarian?: boolean; queuedAt: number; planId?: string; plannedAt?: number; steps?: WaypointWireStep[]; cursor?: number; stalled?: boolean; commitManpower?: number };
+export type WaypointQueueWireEntry = { x: number; y: number; trackBarbarian?: boolean; queuedAt: number; planId?: string; plannedAt?: number; steps?: WaypointWireStep[]; cursor?: number; stalled?: boolean; commitManpower?: number; quotedManpower?: number };
 
 export const waypointQueueWireEntries = (queue: readonly ServerWaypointQueueEntry[]): WaypointQueueWireEntry[] =>
   queue.map((entry) => ({
@@ -305,7 +307,8 @@ export const waypointQueueWireEntries = (queue: readonly ServerWaypointQueueEntr
     ...(entry.plannedAt !== undefined ? { plannedAt: entry.plannedAt } : {}),
     ...(entry.steps ? { steps: entry.steps, cursor: entry.cursor ?? 0 } : {}),
     ...(entry.stalled ? { stalled: true } : {}),
-    ...(entry.commitManpower != null ? { commitManpower: entry.commitManpower } : {})
+    ...(entry.commitManpower != null ? { commitManpower: entry.commitManpower } : {}),
+    ...(entry.quotedManpower !== undefined ? { quotedManpower: entry.quotedManpower } : {})
   }));
 
 export const cloneStrategicProduction = (

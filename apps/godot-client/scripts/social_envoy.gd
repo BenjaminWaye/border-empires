@@ -139,10 +139,14 @@ func current() -> Dictionary:
 
 
 ## Closes the card on show with the player's answer and brings up the next.
-func answer(reply: String) -> void:
+## `demanded`: false when a demanding House asked for nothing, so refusing is free (asksNothing).
+func answer(reply: String, demanded := true) -> void:
 	if cards.is_empty():
 		return
 	var card: Dictionary = cards.pop_front()
 	_quiet_until = Time.get_ticks_msec() + GAP_MS
-	state.session.send("AI_ENVOY_ANSWER", {"targetPlayerId": String(card.get("targetPlayerId", "")), "answer": reply})
+	var fields := {"targetPlayerId": String(card.get("targetPlayerId", "")), "answer": reply}
+	if not demanded:
+		fields["demanded"] = false
+	state.session.send("AI_ENVOY_ANSWER", fields)
 	state.touched()

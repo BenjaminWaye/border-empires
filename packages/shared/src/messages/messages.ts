@@ -401,7 +401,9 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
       .optional(),
     // (Former) Expand To & Attack effort (docs/replenishment-update-plan.md D6) for
     // the plan's final ATTACK leg -- same meaning as ATTACK.commitManpower.
-    commitManpower: z.number().positive().optional()
+    commitManpower: z.number().positive().optional(),
+    // Manpower the player agreed the rest of the route may cost; handed back so every device asks before a dearer one.
+    quotedManpower: z.number().positive().optional()
   }),
   z.object({ type: z.literal("WAYPOINT_CANCEL"), x: z.number().int(), y: z.number().int() }),
   z.object({ type: z.literal("WAYPOINT_CANCEL_ALL") }),

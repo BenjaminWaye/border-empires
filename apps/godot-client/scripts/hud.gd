@@ -18,6 +18,8 @@ signal action_pressed(id: String)
 ## One of the screen bubbles (Manifest, Towns...), the crest ("Profile"), a
 ## rival ("Deal"), or a chip / the orb once their panels exist.
 signal destination_pressed(name: String)
+## Something happened while the player was away: the Chronicle opens itself, once a session.
+signal briefing_ready
 
 ## Bubble key, caption, icon (client-hud-v2-nav.ts).
 const BUBBLES := [["manifest", "Manifest", "manifest.svg"], ["towns", "Towns", "towns.svg"], ["afc", "AFC", "afc.svg"], ["diplomacy", "Diplomacy", "alliance.svg"], ["ranks", "Ranks", "leaderboard.svg"], ["chronicle", "Chronicle", "activity.svg"]]
@@ -379,6 +381,8 @@ func set_empire(name: String, color: Color, tiles: int, towns: int, _rank: int, 
 
 func _badges(session: LiveSession) -> void:
 	var counts := HudRight.badges(session, _figures)
+	if _figures.chronicle.take_open():
+		briefing_ready.emit()
 	for item in _bubbles:
 		item.set_badge(str(counts.get(item.key, 0)), item.key in ["chronicle", "ranks"])
 

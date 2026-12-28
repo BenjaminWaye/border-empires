@@ -97,7 +97,7 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
     expansions: {
       total: state.waypoint.length,
       paused: state.waypoint.filter((waypoint) => Boolean(waypoint.pausedForManpower)).length,
-      held: state.waypoint.filter((waypoint) => !waypoint.pausedForManpower && Boolean(waypoint.pausedForAttack || waypoint.blockedReason || waypoint.stalledKey)).length
+      held: state.waypoint.filter((waypoint) => !waypoint.pausedForManpower && Boolean(waypoint.pausedForAttack || waypoint.pausedForPrice || waypoint.blockedReason || waypoint.stalledKey)).length
     },
     manpower: {
       current: state.manpower,

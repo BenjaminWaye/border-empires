@@ -54,7 +54,10 @@ const attackEnRoute = (state: ClientState, waypoint: ClientWaypoint): boolean =>
   return isWaypointStepStillPending(state, key) || hasOwnAttackEnRoute(state, x!, y!);
 };
 
-const waiting = (waypoint: ClientWaypoint): boolean => waypoint.pausedForAttack === true || waypoint.blockedReason !== undefined;
+/** Parked until the player says yes to an attack or a dearer route. */
+const needsApproval = (waypoint: ClientWaypoint): boolean => waypoint.pausedForAttack === true || waypoint.pausedForPrice === true;
+
+const waiting = (waypoint: ClientWaypoint): boolean => needsApproval(waypoint) || waypoint.blockedReason !== undefined;
 
 /**
  * True while the head waypoint's own attack is still under way: filling its flag, marching or fighting. Flags take
@@ -88,7 +91,7 @@ const PARKED_TURN_MS = 10_000;
 
 /** Parked for an approval: only the head runs, so the ones behind it go first. */
 export const letOthersPassParkedWaypoint = (state: ClientState, waypoint: ClientWaypoint, deps: WaypointHaltDeps, now = Date.now()): void => {
-  if (!waypoint.pausedForAttack || state.waypoint.length < 2) return;
+  if (!needsApproval(waypoint) || state.waypoint.length < 2) return;
   waypoint.parkedAt ??= now;
   if (now - waypoint.parkedAt < PARKED_TURN_MS && !state.waypoint.some((other) => !waiting(other))) return;
   delete waypoint.parkedAt;
