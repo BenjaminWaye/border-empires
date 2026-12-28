@@ -8,6 +8,8 @@ static func run(check: Callable) -> void:
 	_afc_taken(check)
 	_rank(check)
 	_badge(check)
+	_next_manifest(check)
+	_later_tiers(check)
 
 
 static func _battle(session: LiveSession) -> OrdersBattle:
@@ -102,3 +104,28 @@ static func _badge(check: Callable) -> void:
 	bubble.set_badge("")
 	check.call(not bubble._badge.visible, "or for no text")
 	bubble.free()
+
+
+static func _next_manifest(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.tech_catalog = [{"id": "geo", "requirements": {"gold": 100}}, {"id": "later", "prereqIds": ["geo"], "requirements": {"gold": 5}}]
+	session.tech_choices = ["geo"]
+	session.player.merge({"gold": 94.0, "incomePerMinute": 0.2, "upkeepPerMinute": {"gold": 0.1}}, true)
+	check.call(is_equal_approx(HudScreenChronicleAhead.manifest_affordable_in(session), 3600000.0), "the coin for the next open Manifest has a time")
+	var ahead := HudScreenChronicleAhead.forecast(session, [], null)
+	check.call(ahead["reason"] == "you can afford your next Manifest" or float(ahead["return_in"]) < 3600000.0, "and is worth coming back for")
+	check.call(ahead["items"].any(func(item: Dictionary) -> bool: return item["text"] == "Coin for your next Manifest in about 1h"), "and it is listed")
+	session.player["gold"] = 100.0
+	check.call(HudScreenChronicleAhead.manifest_affordable_in(session) < 0.0, "nothing once it is affordable")
+	session.free()
+
+
+static func _later_tiers(check: Callable) -> void:
+	var screen := HudScreenAfc.new()
+	screen._later_open = {2: true}
+	var list: Control = screen._later([{"id": "a", "name": "Near", "tier": 2}, {"id": "b", "name": "Far", "tier": 3}], [2, 3])
+	check.call(list.get_child_count() == 3, "a heading and one row per tier ahead")
+	check.call(list.get_child(1).get_child_count() == 3 and list.get_child(2).get_child_count() == 1, "an open tier lists its choices, a closed one does not")
+	list.free()
+	if screen is Object and not (screen is RefCounted):
+		screen.free()

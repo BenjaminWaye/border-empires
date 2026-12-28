@@ -3,7 +3,7 @@
 // screen's growth estimate, the victory hold clock). It promises nothing it can't see: queued work that has
 // not started gets a count, not a time. Pure; client-visit-forecast-state.ts reads ClientState into the input.
 
-export type ForecastKind = "flags" | "attacks" | "builds" | "paused" | "queue" | "planned" | "expansions" | "manpower_batch" | "manpower_full" | "town_ready" | "hold_own" | "hold_rival" | "truce_end";
+export type ForecastKind = "flags" | "attacks" | "builds" | "paused" | "queue" | "planned" | "expansions" | "manpower_batch" | "manpower_full" | "town_ready" | "manifest" | "hold_own" | "hold_rival" | "truce_end";
 
 export type ForecastItem = {
   kind: ForecastKind;
@@ -40,6 +40,8 @@ export type ForecastInput = {
   };
   /** Own towns still growing toward a tier they can't buy yet, with the town screen's own time estimate. */
   towns: ReadonlyArray<{ name: string; x: number; y: number; nextTier: string; readyInMs: number }>;
+  /** Time until the coin for the next Manifest is there; undefined when it already is, or coin isn't coming in. */
+  manifestInMs?: number | undefined;
   /** Victory holds that are running. */
   holds: ReadonlyArray<{ pathName: string; holderName: string; mine: boolean; remainingMs: number }>;
   truces: ReadonlyArray<{ name: string; endsInMs: number }>;
@@ -74,6 +76,7 @@ const RETURN_REASON: Partial<Record<ForecastKind, string>> = {
   builds: "your slots are free again",
   manpower_full: "manpower is full",
   town_ready: "a town can be upgraded",
+  manifest: "you can afford your next Manifest",
   hold_own: "your hold is about to complete",
   hold_rival: "a rival's hold is about to complete",
   truce_end: "a truce ends"
@@ -152,7 +155,9 @@ export const visitForecast = (input: ForecastInput): VisitForecast => {
     ? { kind: "hold_own", text: `Your ${hold.pathName} hold wins the Sector Contest in ${formatAhead(hold.remainingMs)} if it stands`, inMs: hold.remainingMs, open: "ranks" }
     : { kind: "hold_rival", text: `${hold.holderName}'s ${hold.pathName} hold wins the Sector Contest in ${formatAhead(hold.remainingMs)} unless it is broken`, inMs: hold.remainingMs, open: "ranks" });
   const truces = input.truces.map((truce): ForecastItem => ({ kind: "truce_end", text: `Truce with ${truce.name} ends in ${formatAhead(truce.endsInMs)}`, inMs: truce.endsInMs, open: "diplomacy" }));
-  const items = [...workItems(input), ...manpowerItems(input.manpower), ...towns, ...holds, ...truces]
+  const manifest: ForecastItem[] = input.manifestInMs === undefined ? []
+    : [{ kind: "manifest", text: `Coin for your next Manifest in about ${formatAhead(input.manifestInMs)}`, inMs: input.manifestInMs, open: "manifest" }];
+  const items = [...workItems(input), ...manpowerItems(input.manpower), ...manifest, ...towns, ...holds, ...truces]
     .map((item, index) => ({ item, index }))
     .sort((a, b) => (a.item.inMs ?? Infinity) - (b.item.inMs ?? Infinity) || a.index - b.index)
     .map(({ item }) => item);

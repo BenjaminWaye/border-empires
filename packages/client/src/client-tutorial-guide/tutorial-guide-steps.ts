@@ -35,8 +35,7 @@ export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-co
 
 export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
-/** The Manifest the guide recommends first: Industrial Tooling Module, which unlocks the Manufactory (tech id "trade"). */
-export const RECOMMENDED_FIRST_MANIFEST_ID = "trade";
+export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
 /** The AFC upgrade the guide recommends first: Founding Concession (first three towns +50% Coin, 2 fewer FOOD slots each). */
 export const RECOMMENDED_FIRST_AFC_UPGRADE_ID = "afc-exchequer-1";

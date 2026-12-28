@@ -9,9 +9,10 @@ const AGENDA_CAP := 5
 const TOWN_CAP := 3
 const FLAG_CAP := 3
 const MIN_RETURN_MS := 15.0 * 60000.0
+const MANIFEST_MAX_MS := 3.0 * 86400000.0
 const RETURN_REASON := {
 	"builds": "your slots are free again", "manpower_full": "manpower is full", "town_ready": "a town can be upgraded",
-	"hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
+	"manifest": "you can afford your next Manifest", "hold_own": "your hold is about to complete", "hold_rival": "a rival's hold is about to complete", "truce_end": "a truce ends",
 }
 const BUILD_KEYS := ["fort", "observatory", "siegeBattery", "economicStructure"]
 
@@ -154,6 +155,23 @@ static func _at(session: LiveSession, index: int) -> String:
 	return "(%d, %d)" % [index % session.world.width, index / session.world.width]
 
 
+## manifestAffordableInMs: time until the coin for the next open Manifest is
+## there; -1 when it already is, none is open, or it is over three days off.
+static func manifest_affordable_in(session: LiveSession) -> float:
+	if session.current_research != null:
+		return -1.0
+	var cost := INF
+	for tech: Variant in session.tech_catalog:
+		if tech is Dictionary and HudScreenManifestData.state_of(tech, _list(session.player.get("techIds")), session.tech_choices) == "available":
+			cost = minf(cost, float(HudScreenBase.as_dict(tech.get("requirements")).get("gold", 0)))
+	var short := cost - floorf(float(session.player.get("gold", 0)))
+	var net := float(session.player.get("incomePerMinute", 0)) - float(HudScreenBase.as_dict(session.player.get("upkeepPerMinute")).get("gold", 0))
+	if is_inf(cost) or short <= 0.0 or net <= 0.0:
+		return -1.0
+	var wait := ceilf(short / net) * 60000.0
+	return wait if wait <= MANIFEST_MAX_MS else -1.0
+
+
 ## {items: [{kind, text, in (ms, -1 none), focus | open}], return_in, reason}.
 static func forecast(session: LiveSession, rows: Array, game: LiveGame) -> Dictionary:
 	var player := session.player
@@ -237,6 +255,9 @@ static func forecast(session: LiveSession, rows: Array, game: LiveGame) -> Dicti
 			items.append({"kind": "manpower_batch", "text": "Next manpower batch +%s in %s" % [_count(minf(batch, room)), format_ahead(until_batch)], "in": until_batch})
 		if full_in >= 0.0:
 			items.append({"kind": "manpower_full", "text": "Manpower full in %s" % format_ahead(full_in), "in": full_in})
+	var manifest_in := manifest_affordable_in(session)
+	if manifest_in > 0.0:
+		items.append({"kind": "manifest", "text": "Coin for your next Manifest in about %s" % format_ahead(manifest_in), "in": manifest_in, "open": "Manifest"})
 	var ready: Array = []
 	for row: Dictionary in rows:
 		var town: Dictionary = row["town"]

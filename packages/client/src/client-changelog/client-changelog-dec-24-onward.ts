@@ -127,6 +127,10 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Closing a discovery tip leaves its place ringed for a while.",
       "The guide's Expand To step marks land inside your reach.",
       "An expansion that has to wait says who holds the place, if someone does.",
+      "On the 2D map, a planned drone flight shows its route and numbered stops.",
+      "The Manifest opens on the guide's pick.",
+      "The AFC lists its later upgrades, so you can plan ahead.",
+      "The I'm done card says when you can afford your next Manifest.",
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]
