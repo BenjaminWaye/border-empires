@@ -394,6 +394,11 @@ export const planWaypoint = (
   pathStates.reverse();
   pathIndices.reverse();
   if (pathIndices.length < 2) return blockedPlan("NO_PATH");
+  // A relic's or AFC's nine tiles are one site: the claim on the first of them takes the centre too, at the centre's
+  // price (landmark-super-tile.ts), so the walk ends there instead of quoting a second claim.
+  const claimsSite = isExpandOnlyChain && Boolean(goalTile?.naturalWonder || goalTile?.afc);
+  const inSite = (idx: number): boolean => { const at = coordFromIndex(idx); return chebyshevToroid(at.x, at.y, goalX, goalY) <= 1; };
+  while (claimsSite && pathIndices.length > 2 && inSite(pathIndices[pathIndices.length - 2]!)) pathIndices.pop();
 
   const steps: WaypointStep[] = [];
   let totalGold = 0;
@@ -422,7 +427,9 @@ export const planWaypoint = (
     // priced from where it lands (base), same as the sim.
     const expandCost = isViaDock
       ? EXPAND_MANPOWER_COST
-      : expandManpowerCostForClaim(next, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1, prev);
+      : claimsSite && inSite(nextIdx)
+        ? expandManpowerCostForClaim({ x: goalX, y: goalY }, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1)
+        : expandManpowerCostForClaim(next, state.expandPriceAnchors ?? [], state.expandDistanceCostMult ?? 1, prev);
     const manpowerCost = action === "ATTACK" ? requiredMusterForTarget(nextTile, state.domainIds) : expandCost;
     const manpowerMin = manpowerCost;
     const throughFog = Boolean(nextTile?.fogged);

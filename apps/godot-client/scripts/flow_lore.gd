@@ -7,17 +7,19 @@ extends RefCounted
 const SABLE := "Duke Alvra Sable, The Sable Recollections"
 const QUOTES := [
 	["To hold nothing is to owe everything.", "The Writ of Sectors"],
-	["Unclaimed ground is a debt the galaxy owes itself.", "The Writ of Sectors"],
-	["Because whatever's still hungry out here already ate it.", "A frontier town elder, to Alvra Sable"],
-	["I did not understand, that day, that a Duke's debts are never called paid. Only refinanced.", SABLE],
-	["The Bleed does not hate you.", SABLE],
-	["The Court noticed before I did. That is, I have come to believe, always true.", SABLE],
-	["I was running a shipping concern that had grown teeth.", SABLE],
-	["Calling it a game and understanding what it actually was were two different things.", SABLE],
-	["Crystal is aether that has gone quiet. Refining it puts it back to work.", "Frontier saying"],
-	["The frontier doesn't care who you are. It cares what you're doing.", "Frontier saying"],
-	["The Court forgot us for generations. Now it sends Houses.", "Frontier saying"],
-	["The Wardens burned away the Bleed. Then they could not tell it from their makers.", "Court histories"],
+	["Everything you hold starts, from the moment you hold it, to attract attention you did not ask for.", SABLE],
+	["A Duke's debts are never called paid. Only refinanced.", SABLE],
+	["I did not seek a coalition. My accountant built one for me.", SABLE],
+	["Other Dukes stopped congratulating me and started asking careful questions about my intentions.", SABLE],
+	["The Bleed does not hate you. It does not know you exist until you make it know.", SABLE],
+	["The Court forgot us for generations. Now it wants us back.", "A town elder beyond the Core"],
+	["We burn fuel. Aether-work is what drew the Wardens.", "A mechanic beyond the Core"],
+	["The Houses came to win a world. We were already living on it.", "A farmer beyond the Core"],
+	["They call it opening a Sector. We called it home.", "A harbour master beyond the Core"],
+	["We were ordered to disband. We refused.", "A soldier in an Insurgent camp"],
+	["Crystal is aether asleep in the rock. Refining wakes it.", "House refinery manual"],
+	["The World Engine let ships cross the stars in seconds. We lost it fighting over who should control it.", "Court histories"],
+	["The Wardens were built to hunt the Bleed. Then they turned on everything built with aether.", "Court histories"],
 ]
 
 static var _picked := -1

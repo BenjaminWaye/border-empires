@@ -8,6 +8,8 @@ import { renderTownFedRefreshPrometheusLines } from "../town-fed-heal/town-fed-r
 import { renderStrandedFrontierPrometheusLines } from "../stranded-frontier/stranded-frontier-metrics.js";
 import { renderAiEnvoyRevealPrometheusLines } from "../ai-envoy-reveal/ai-envoy-reveal.js";
 import { renderScoutSurveyBountyPrometheusLines } from "../scout-drone/scout-drone-survey-bounty.js";
+import { renderAiScoutFlightPrometheusLines } from "../scout-drone/ai-scout-flights.js";
+import { renderHouseSightingPrometheusLines } from "../scout-drone/house-sightings.js";
 import { renderScoutTownRefillPrometheusLines } from "../scout-drone/scout-drone-town-refill.js";
 import { renderScoutDockedRefundPrometheusLines } from "../scout-drone/scout-drone-docked-refund.js";
 import {
@@ -382,6 +384,7 @@ export const renderPrometheus = (sample: SimulationMetricsSnapshot): string => {
   lines.push(...renderTownFedRefreshPrometheusLines());
   lines.push(...renderAiEnvoyRevealPrometheusLines());
   lines.push(...renderScoutTownRefillPrometheusLines(), ...renderScoutSurveyBountyPrometheusLines());
+  lines.push(...renderAiScoutFlightPrometheusLines(), ...renderHouseSightingPrometheusLines());
   lines.push(...renderAwayLandPrometheusLines());
   lines.push(...renderScoutDockedRefundPrometheusLines());
   return lines.join("\n");

@@ -1,7 +1,8 @@
-import { MANPOWER_REFILL_WINDOW_MS, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MANPOWER_REFILL_WINDOW_MS, REGIMENTS_UNPAID_TEXT, REGIMENT_SIZE, regimentWaitText, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { formatHoursMinutes, msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
 import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-panel-info/client-manpower-panel-info.js";
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
+import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
@@ -41,8 +42,6 @@ export type ManpowerPanelMusterFlag = {
   routeBlockedBy?: { x: number; y: number; ownerId: string } | undefined;
   /** Regiments on: the tile the flag saves regiments for, and roughly how many (MusterState.regimentWait). */
   regimentWait?: RegimentWait | undefined;
-  /** Regiments on: every battle in reach is below even odds, so it waits; the nearest one (MusterState.oddsTooLow). */
-  oddsTooLow?: { x: number; y: number } | undefined;
   /** Regiments on: the regiments standing on the flag, each with its strength (MusterState.regiments). */
   regiments?: FlagRegiment[] | undefined;
   /** HOLD after a march that could never arrive (MusterState.marchStopped). */
@@ -73,7 +72,7 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "oddsTooLow" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
   >,
   nowMs: number = Date.now()
 ): string => {
@@ -125,13 +124,13 @@ const musterBaseStatusText = (
       ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
       : `Fighting nearby${countSuffix}.`;
   }
-  if (flag.oddsTooLow) return `Odds too low at (${flag.oddsTooLow.x}, ${flag.oddsTooLow.y}). Raise the effort, or attack it yourself.`;
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
   if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
     if (flag.blockedByFight) return `Waiting for the fight at (${flag.blockedByFight.x}, ${flag.blockedByFight.y}) — ${remainingS}s.`;
+    if (flag.insufficientManpower && regimentsAreUnpaid()) return REGIMENTS_UNPAID_TEXT;
     if (flag.insufficientManpower && flag.regimentWait) return regimentWaitText(flag.regimentWait, flag.regiments?.length ?? Math.floor(flag.amount / REGIMENT_SIZE));
     if (flag.insufficientManpower && flagsFillFromRegimentsOnly()) return "Too few regiments for the nearest target — call or train more.";
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;

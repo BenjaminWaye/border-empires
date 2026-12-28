@@ -2,7 +2,7 @@
 // Playtest 2026-11-28 (phone): on the right edge the guide's "?" (and card) sat on the
 // Victory Race card, because the mirrored spot started at the same height as the left one.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUIDE_SIDE_END_CLASS, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
+import { GUIDE_SIDE_END_CLASS, GUIDE_SLIM_CLASS, guideCardCovers, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
 
 const rect = (left: number, top: number, right: number, bottom: number): DOMRect =>
   ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top }) as DOMRect;
@@ -20,6 +20,32 @@ describe("end side drops below the right-hand column (Victory Race)", () => {
     const column = { left: 280, top: 60, right: 370, bottom: 140 };
     expect(guideCardOnEndSide(card, false, 375, [target, column])).toBe(false);
     expect(guideCardOnEndSide(card, false, 375, [target, column], 48)).toBe(true);
+  });
+
+  // Fast playtest 2026-12-27: the card hid the drone marker, the grain and the town it pointed at.
+  it("tells when the full card covers something on the side it goes to", () => {
+    const card = { left: 10, top: 100, right: 280, bottom: 300 };
+    const middle = { left: 160, top: 180, right: 216, bottom: 236 };
+    expect(guideCardCovers(card, false, false, 375, [middle])).toBe(true);
+    expect(guideCardCovers(card, false, true, 375, [middle])).toBe(true);
+    expect(guideCardCovers(card, false, false, 375, [{ left: 300, top: 180, right: 356, bottom: 236 }])).toBe(false);
+  });
+
+  it("shrinks the card on a phone while its target is under it on both sides, and grows it back", () => {
+    document.body.className = "hud-v2-compact";
+    document.body.innerHTML = `<div id="tutorial-guide-root"><section class="tg-card"></section></div>`;
+    const root = document.getElementById("tutorial-guide-root")!;
+    vi.stubGlobal("innerWidth", 375);
+    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect(10, 100, 280, 300));
+    const sync = (y: number, nowMs: number): void => syncGuideCardPlacement([{ x: 0, y }], (_x, ty) => ({ x: 188, y: ty }), nowMs);
+    resetGuidePlacementForTests();
+    sync(200, 1_000);
+    expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(true);
+    sync(450, 2_000);
+    expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(false);
+    spy.mockRestore();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = "";
   });
 
   describe("live, on the phone layout", () => {

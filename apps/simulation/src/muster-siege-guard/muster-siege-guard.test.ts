@@ -101,6 +101,22 @@ describe("muster flag under siege", () => {
     expect(flagAt(runtime)).toBeFalsy();
   });
 
+  // Regression (fast playtest 2026-12-27): the flag held 189, and the refusal said "needs 60 manpower mustered".
+  it("says the flag is under siege when it alone could have paid for an attack from another tile", async () => {
+    const attack = { ...command("attack", "ATTACK", { fromX: 10, fromY: 9, toX: 11, toY: 9 }), type: "ATTACK" as const };
+    const runtime = buildRuntime([siegeLock]);
+    const seen = collectEvents(runtime);
+    runtime.submitCommand(attack);
+    await Promise.resolve();
+    expect(rejection(seen, "attack")).toEqual({ code: "MUSTER_UNDER_SIEGE", message: MUSTER_UNDER_SIEGE_MESSAGE });
+
+    const short = buildRuntime([siegeLock]);
+    const seenShort = collectEvents(short);
+    short.submitCommand({ ...attack, payloadJson: JSON.stringify({ fromX: 10, fromY: 9, toX: 11, toY: 9, commitManpower: 5_000 }) });
+    await Promise.resolve();
+    expect(rejection(seenShort, "attack")?.code).toBe("INSUFFICIENT_MUSTER");
+  });
+
   it("says the launch tile is under attack when attacking from the besieged flag", async () => {
     vi.useFakeTimers();
     const runtime = buildRuntime([siegeLock]);
@@ -117,7 +133,7 @@ describe("muster flag under siege", () => {
     // (10,9) is free and borders (11,9), but its only funding flag (10,10) is pinned.
     runtime.submitCommand({ ...command("attack", "ATTACK", { fromX: 10, fromY: 9, toX: 11, toY: 9 }), type: "ATTACK" });
     await vi.advanceTimersByTimeAsync(0);
-    expect(rejection(seen, "attack")?.code).toBe("INSUFFICIENT_MUSTER");
+    expect(rejection(seen, "attack")?.code).toBe("MUSTER_UNDER_SIEGE");
   });
 
   it("funds that same attack once the flag is not besieged", async () => {

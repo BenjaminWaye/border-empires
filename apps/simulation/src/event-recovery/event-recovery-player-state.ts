@@ -49,6 +49,7 @@ export type RecoveredPlayerState = {
   scoutChargeSpends?: number[];
   scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
   chartedHouseIds?: string[];
+  seenByHouseIds?: string[];
   scoutFlightSpends?: number[];
   lastActiveAt?: number;
   awayLand?: import("@border-empires/game-domain").AwayLand;
@@ -112,6 +113,7 @@ export const cloneRecoveredPlayerState = (player: RecoveredPlayerState): Recover
   ...(player.scoutChargeSpends ? { scoutChargeSpends: [...player.scoutChargeSpends] } : {}),
   ...(player.scoutLastReport ? { scoutLastReport: player.scoutLastReport } : {}),
   ...(player.chartedHouseIds?.length ? { chartedHouseIds: [...player.chartedHouseIds] } : {}),
+  ...(player.seenByHouseIds?.length ? { seenByHouseIds: [...player.seenByHouseIds] } : {}),
   ...(player.scoutFlightSpends?.length ? { scoutFlightSpends: [...player.scoutFlightSpends] } : {}),
   ...(typeof player.lastActiveAt === "number" ? { lastActiveAt: player.lastActiveAt } : {}),
   ...(player.awayLand ? { awayLand: cloneAwayLand(player.awayLand) } : {})

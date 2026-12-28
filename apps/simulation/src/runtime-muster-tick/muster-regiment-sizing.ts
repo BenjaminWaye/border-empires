@@ -53,7 +53,7 @@ export const commitFromFlag = (need: RegimentTileNeed, flagRegiments: readonly F
  * The flag's effort as a ratio. An ADVANCE flag saves it against the generic MUSTER_ATTACK_COST floor; a MARCH
  * saves it against its target's own cost (a fort's is higher), so it is measured against that instead.
  */
-export const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): number => {
+const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): number => {
   const muster = musterTile.muster;
   const commit = muster?.commitManpower;
   const target = muster?.mode === "MARCH" && muster.targetX !== undefined && muster.targetY !== undefined ? input.tiles.get(simulationTileKey(muster.targetX, muster.targetY)) : undefined;
@@ -87,10 +87,14 @@ export const aiBattleTooStrong = (input: MusterTickInput, playerId: string, targ
   return true;
 };
 
+/** More than any flag holds, so a flag whose House can't pay its regiments waits at every target. */
+const UNPAID_COST = 1_000_000_000;
+
 /** The tick input a flag scans with: unchanged, or (regiments on) each tile costs what the battle for it takes. */
 export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): MusterTickInput => {
   if (aiBattleSizingActive(input, playerId)) return { ...input, requiredMusterForTarget: (target, attackerId) => aiBattleCost(input, target, attackerId ?? playerId) };
   if (!regimentSizingActive(input, playerId)) return input;
+  if (input.regimentsUnpaid?.(playerId)) return { ...input, requiredMusterForTarget: () => UNPAID_COST };
   const ratio = flagEffortRatio(input, musterTile, playerId);
   return {
     ...input,

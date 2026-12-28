@@ -17,6 +17,8 @@ export type RuntimeUpkeepAccrualContext = {
   lastActiveAtMsByPlayer: ReadonlyMap<string, number>;
   playerSummaries: ReadonlyMap<string, PlayerRuntimeSummary>;
   cachedUpkeepAccrual: (player: RuntimePlayer) => UpkeepAccrualSnapshot;
+  /** Coin the House's regiments cost (regiment-coin-upkeep-runtime.ts), on top of the tiles' upkeep. */
+  regimentCoinPerMinute?: ((player: RuntimePlayer) => number) | undefined;
   cachedEconomySnapshot: (player: RuntimePlayer) => PlayerUpdateEconomySnapshot;
   summaryForPlayer: (playerId: string) => PlayerRuntimeSummary;
   onUpkeepNettedWhileIncomePaused?: ((playerId: string) => void) | undefined;
@@ -95,7 +97,7 @@ export const applyEconomyAccrual = (ctx: RuntimeUpkeepAccrualContext, player: Ru
     }
     const elapsedMinutes = elapsedMs / 60_000;
     const need: UpkeepNeed = {
-      gold: Math.max(0, upkeep.gold) * elapsedMinutes,
+      gold: (Math.max(0, upkeep.gold) + (ctx.regimentCoinPerMinute?.(player) ?? 0)) * elapsedMinutes,
       FOOD: Math.max(0, upkeep.food) * elapsedMinutes,
       TITANIUM: Math.max(0, upkeep.titanium) * elapsedMinutes,
       CRYSTAL: Math.max(0, upkeep.crystal) * elapsedMinutes,

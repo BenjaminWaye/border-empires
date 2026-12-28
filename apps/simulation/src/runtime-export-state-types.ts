@@ -63,6 +63,7 @@ export type RuntimeExportState = {
     incomePerMinute?: number;
     afcEnvoyIncomePerMinute?: number;
     integrityIncomePerMinute?: number;
+    regimentsPaidFor?: number;
     strategicProductionPerMinute?: Record<StrategicResourceKey, number>;
     activeDevelopmentProcessCount?: number;
     lifetimeGarrisons?: number;
@@ -74,6 +75,7 @@ export type RuntimeExportState = {
     scoutChargeSpends?: number[];
     scoutLastReport?: import("@border-empires/shared").ScoutHeldReport;
     chartedHouseIds?: string[];
+    seenByHouseIds?: string[];
     scoutFlightSpends?: number[];
     lastActiveAt?: number;
     awayLand?: import("@border-empires/game-domain").AwayLand;

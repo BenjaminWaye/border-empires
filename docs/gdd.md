@@ -114,6 +114,10 @@ Three principles sit beside the pillars:
   the owner accepted that. Refusing a Warlike or Vengeful AI's demand lowers
   its attitude one step ([`game-mechanics.md`](game-mechanics.md) §8,
   "First-contact cards and AI envoys").
+  *Decided 2026-12-27 (owner):* a House that sees a player's land first also
+  sends its first-contact card. It says who they are and what they want, never
+  where they are, and it comes from every House alike. For this, AI Houses fly
+  scout drones by the same rules as players.
   *Decided 2026-12-14 (owner):* AI Houses play in turns, like humans. A turn
   starts at the House's own manpower refill (every 4 hours) and ends when it
   has nothing left to do (its planner finds no action for 2 minutes), or

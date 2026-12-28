@@ -1,4 +1,5 @@
-import { MUSTER_UNDER_SIEGE_MESSAGE } from "@border-empires/shared";
+import { MUSTER_UNDER_SIEGE_MESSAGE, wrappedChebyshevDistance } from "@border-empires/shared";
+import type { DomainTileState } from "@border-empires/game-domain";
 import type { CommandEnvelope } from "@border-empires/sim-protocol";
 import type { CombatLockTileReader } from "../combat-lock-index/combat-lock-index.js";
 import type { LockRecord } from "../runtime-types.js";
@@ -36,4 +37,32 @@ export const rejectIfMusterBesieged = (
   if (!besiegingLockAt(locksByTile, tileKey, command.playerId)) return false;
   rejectCommand(command, "MUSTER_UNDER_SIEGE", MUSTER_UNDER_SIEGE_MESSAGE);
   return true;
+};
+
+/** How far a flag funds an attack from its launch tile (resolveMusterSource). */
+export const MUSTER_FUNDING_RANGE = 10;
+
+type Refusal = { code: string; message: string };
+
+/**
+ * Why an attack no flag could pay for was refused. When a flag in range holds
+ * enough but is besieged, that is the reason: "needs 60 manpower mustered" sent
+ * a player with a full flag looking for manpower (fast playtest 2026-12-27).
+ * Any other refusal comes back as it was.
+ */
+export const attackFundingRefusal = (
+  refusal: Refusal,
+  context: { tiles: ReadonlyMap<string, DomainTileState>; locksByTile: CombatLockTileReader; musterReservedByKey: ReadonlyMap<string, number> },
+  attack: { playerId: string; from: { x: number; y: number }; needed: number }
+): Refusal => {
+  if (refusal.code !== "INSUFFICIENT_MUSTER") return refusal;
+  for (const lock of context.locksByTile.values()) {
+    if (lock.playerId === attack.playerId) continue;
+    const muster = context.tiles.get(lock.targetKey)?.muster;
+    if (muster?.ownerId !== attack.playerId) continue;
+    if (muster.amount - (context.musterReservedByKey.get(lock.targetKey) ?? 0) < attack.needed) continue;
+    if (wrappedChebyshevDistance(lock.targetX, lock.targetY, attack.from.x, attack.from.y) > MUSTER_FUNDING_RANGE) continue;
+    return { code: "MUSTER_UNDER_SIEGE", message: MUSTER_UNDER_SIEGE_MESSAGE };
+  }
+  return refusal;
 };

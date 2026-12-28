@@ -2,14 +2,18 @@ import { landmarkSuperTileAt, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/
 import type { Tile } from "../client-types.js";
 
 /**
- * A tap on one of the support tiles around the viewer's own AFC opens the AFC
- * itself (its details and modules) rather than the bare plains tile under the
- * arm. Returns the AFC centre tile, or undefined when (x, y) is not a footprint
- * member of an AFC the viewer owns. Enemy/neutral footprints keep their own
- * tile so frontier claims and attacks still target the tapped tile, and so
- * does an arm tile carrying a muster flag (its own panel and WATCH_MUSTER).
+ * A tap on one of the support tiles around a landmark opens the landmark
+ * itself rather than the bare ground under its model:
+ * - the viewer's own AFC (its details and modules);
+ * - a relic nobody else holds. Its ruin covers all nine tiles, and a tap on it
+ *   opened "Snow Hills" with no word of the relic (fast playtest 2026-12-27).
+ *   Claiming any of the nine claims the relic anyway (superTileActionTarget).
+ * Returns the centre tile, or undefined when (x, y) is no such support tile.
+ * Other Houses' footprints and neutral AFCs keep their own tile so attacks and
+ * claims still target the tapped tile, and so does a tile carrying a muster
+ * flag (its own panel and WATCH_MUSTER).
  */
-export const ownAfcFootprintTapTarget = (
+export const landmarkFootprintTapTarget = (
   tiles: { get(key: string): Tile | undefined },
   me: string | undefined,
   x: number,
@@ -17,11 +21,11 @@ export const ownAfcFootprintTapTarget = (
 ): Tile | undefined => {
   if (!me) return undefined;
   if (tiles.get(`${x},${y}`)?.muster) return undefined;
-  const superTile = landmarkSuperTileAt(tiles, x, y);
-  const centre = superTile?.centre;
-  if (!centre?.afc || centre.fogged) return undefined;
+  const centre = landmarkSuperTileAt(tiles, x, y)?.centre;
+  if (!centre || centre.fogged) return undefined;
   if (centre.x === x && centre.y === y) return undefined;
-  return centre.ownerId === me ? centre : undefined;
+  if (centre.ownerId === me) return centre;
+  return centre.naturalWonder && !centre.ownerId ? centre : undefined;
 };
 
 /** Signed shortest offset from `from` to `to` on a wrapping axis of `size`. */
@@ -44,7 +48,7 @@ export const afcArmSocketForTile = (centre: Pick<Tile, "x" | "y">, x: number, y:
   return (socket + 8) % 8;
 };
 
-/** Menu options for a tap that `ownAfcFootprintTapTarget` routed from (x, y) to the AFC at `target`. */
+/** Menu options for a tap that `landmarkFootprintTapTarget` routed from (x, y) to the AFC at `target`. */
 export const afcArmTapMenuOptions = (target: Pick<Tile, "x" | "y" | "afc">, x: number, y: number): { afcArmSocket: number } | undefined => {
   if (!target.afc) return undefined;
   const afcArmSocket = afcArmSocketForTile(target, x, y);

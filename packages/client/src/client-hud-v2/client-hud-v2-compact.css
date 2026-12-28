@@ -196,6 +196,12 @@ body.hud-v2-compact #tutorial-guide-root { top: calc(var(--v2c-top) + 44px); bot
 body.hud-v2-compact #tutorial-guide-root.tg-side-end { margin-top: var(--tg-end-drop, 0px); }
 /* Over a screen or panel the Victory Race column is covered: no drop, so the card's buttons stay on screen in landscape. */
 body.hud-v2-compact #tutorial-guide-root.tg-raised.tg-side-end { margin-top: 0; }
+/* Neither side is clear (tutorial-guide-placement.ts): title and buttons only. */
+body.hud-v2-compact #tutorial-guide-root.tg-slim :is(.tg-chapter, .tg-why, .tg-lookfor, .tg-later, .tg-progress-row, .tg-skip-guide) { display: none; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-card { position: relative; width: min(220px, calc(100vw - 32px)); padding: 8px 10px; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-head { position: absolute; top: 2px; right: 4px; margin: 0; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-title { padding-right: 24px; }
+body.hud-v2-compact #tutorial-guide-root.tg-slim .tg-actions { margin-top: 6px; }
 body.hud-v2-compact.hud-v2-screen-open #tutorial-guide-root { display: none; }
 body.hud-v2-compact:has(#hud.desktop-side-panel-open) #tutorial-guide-root,
 body.hud-v2-compact:has(.hud-v2-sheet) #tutorial-guide-root { display: none; }

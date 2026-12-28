@@ -345,7 +345,8 @@ import { handleSyncAllianceCommand as handleSyncAllianceCommandImpl } from "../r
 import { type RuntimeMapCommandContext } from "../runtime-map-command-handlers.js";
 import { buildMapCommandDispatchHandlers } from "./runtime-map-command-dispatch-handlers.js";
 import { createPlannerCandidateWiring } from "./runtime-planner-candidate-wiring.js";
-import { createScoutDroneRuntime, scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js";
+import { scoutDroneCommandDispatchHandlers } from "../scout-drone/scout-drone-runtime.js";
+import { createHouseScoutDrones } from "../scout-drone/house-scout-drones.js";
 import { buildMapCommandContext } from "./runtime-map-command-context.js";
 import {
   handleChooseDomainCommand as handleChooseDomainCommandImpl,
@@ -652,7 +653,7 @@ export class SimulationRuntime {
   // a tile the next time a rival anchor contests it.
   private reachBorder: Map<string, string> = new Map();
   private readonly regiments = createRegimentsRuntime({
-    enabled: regimentsEnabled(), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
+    enabled: regimentsEnabled(), economy: (player) => this.cachedEconomySnapshot(player), players: () => this.state.players, tiles: () => this.state.tiles, now: () => this.now(),
     applyManpowerRegen: (player) => this.applyManpowerRegen(player), playerManpowerCap: (player) => this.playerManpowerCap(player),
     replaceTileState: (tileKey, tile, commandId) => this.replaceTileState(tileKey, tile, commandId), tileDeltaFromState: (tile) => this.tileDeltaFromState(tile),
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command),
@@ -664,7 +665,7 @@ export class SimulationRuntime {
     isPlayerSubscribed: (playerId) => this.isPlayerSubscribed?.(playerId) ?? false, emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload)
   });
   // Explore scout drones (scout-drone/scout-drone-runtime.ts): in memory only, a restart docks any drone in the air.
-  private readonly scoutDrones = createScoutDroneRuntime({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
+  private readonly scoutDrones = createHouseScoutDrones({ now: () => this.now(), worldWidth: WORLD_WIDTH, worldHeight: WORLD_HEIGHT, tiles: () => this.state.tiles, players: () => this.state.players,
     afcTileKeys: (playerId) => this.summaryForPlayer(playerId).ownedAfcTileKeys, reachOwnerAt: (x, y) => reachBorderOwnerAtImpl(this.reachBorder, x, y), isVisible: (playerId, x, y) => this.state.visibilityCoverage.isVisible(playerId, `${x},${y}`), visibilityCoverage: () => this.state.visibilityCoverage, visionTransitionCallbacks: () => this.visionTransitions.callbacks,
     emitEvent: (event) => this.emitEvent(event), emitPlayerMessage: (command, payload) => this.emitPlayerMessage(command, payload), recordPersonalImpact: (event) => this.activityLogs.recordPersonalImpact(event), isPlayerSubscribed: (id) => this.isPlayerSubscribed?.(id) ?? true, isExplored: (pid, x, y) => this.fog.exploredTiles.isExplored(pid, x, y), emitPlayerStateUpdate: (command) => this.emitPlayerStateUpdate(command), liveCampKeys: () => this.planetaryDefenseCamps.liveCampIds(), isLanding: (pid) => this.pendingRespawnNoticeByPlayerId.has(pid) });
   // Change-driven REACH_UPDATE push bookkeeping — see runtime-reach-update.ts.
@@ -1210,7 +1211,7 @@ export class SimulationRuntime {
 
   private musterTickContext(): MusterTickContext {
     return buildMusterTickContext({
-      state: this.state,
+      state: this.state, regimentsUnpaid: this.regiments.unpaid,
       fog: this.fog,
       activeSiegeBatteriesByOwner: this.ownerIndexes.activeSiegeBatteriesByOwner,
       activeRelayBeaconsByOwner: this.ownerIndexes.activeRelayBeaconsByOwner,
@@ -1614,7 +1615,7 @@ export class SimulationRuntime {
    */
   private cachedEconomySnapshot(player: RuntimePlayer): PlayerUpdateEconomySnapshot {
     this.resourceSupply?.ledger.advanceTo(this.now());
-    return cachedEconomySnapshotImpl(this.economyCacheContext(), player);
+    return this.regiments.coin.withUpkeep(cachedEconomySnapshotImpl(this.economyCacheContext(), player), player);
   }
 
   /**
@@ -1644,7 +1645,7 @@ export class SimulationRuntime {
       lastEconomyAccrualAtByPlayer: this.lastEconomyAccrualAtByPlayer,
       lastActiveAtMsByPlayer: this.lastActiveAtMsByPlayer,
       playerSummaries: this.playerSummaries,
-      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player),
+      cachedUpkeepAccrual: (player) => this.cachedUpkeepAccrual(player), regimentCoinPerMinute: (player) => this.regiments.coin.coinPerMinute(player),
       cachedEconomySnapshot: (player) => this.cachedEconomySnapshot(player),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       onUpkeepNettedWhileIncomePaused: this.onUpkeepNettedWhileIncomePaused,
@@ -1681,6 +1682,7 @@ export class SimulationRuntime {
     if (!sameOwner) {
       if (previous?.ownerId) this.markPlannerPlayerTopologyTileChanged(previous.ownerId, tileKey);
       if (tile.ownerId) this.markPlannerPlayerTopologyTileChanged(tile.ownerId, tileKey);
+      if (tile.ownerId) this.scoutDrones.onTileOwned(tile.ownerId, tileKey);
     }
     // A FRONTIER tile holds no standing vision (see visibility-coverage-cache.ts's
     // tileOwnershipChanged), so the footprint must also be recomputed on a

@@ -66,7 +66,6 @@ const musterLabel = (tile: Tile, state: Pick<ClientState, "me" | "tiles">): stri
     insufficientManpower: muster.insufficientManpower,
     unfundableTarget: muster.unfundableTarget,
     regimentWait: muster.regimentWait,
-    oddsTooLow: muster.oddsTooLow,
     focus: muster.focus,
     spendCap: muster.spendCap,
     marchStopped: muster.marchStopped,

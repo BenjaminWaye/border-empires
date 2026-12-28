@@ -9,7 +9,7 @@ import { scanAdvanceCandidates } from "./muster-advance-scan.js";
 import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
-import { flagPoorOdds, waitForBetterOdds } from "./muster-battle-odds.js";
+import { flagPoorOdds } from "./muster-battle-odds.js";
 import {
   completeAdvanceClearing,
   isHumanFlagOwner,
@@ -102,8 +102,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       noTargetInRange: musterTile.muster?.noTargetInRange,
       insufficientManpower: musterTile.muster?.insufficientManpower,
       unfundableTarget: musterTile.muster?.unfundableTarget,
-      regimentWait: musterTile.muster?.regimentWait,
-      oddsTooLow: musterTile.muster?.oddsTooLow
+      regimentWait: musterTile.muster?.regimentWait
     });
     return;
   }
@@ -123,13 +122,13 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // Standing orders (MusterState.focus) narrow and rank the targets; none is plain ADVANCE.
   const order = orderTargetingFor(input, musterTile, playerId);
   // Regiments on: each tile costs whole regiments (muster-regiment-sizing.ts).
-  // An AI House's flag passes over rival tiles it would most likely lose to; a human flag passes over a battle
-  // between regiments below 50% odds, 35% on Light (muster-battle-odds.ts).
+  // An AI House's flag passes over rival tiles it would most likely lose to; a human flag never does
+  // (muster-battle-odds.ts).
   const player = input.players.get(playerId);
   const manpowerCap = player ? input.playerManpowerCap(player) : Number.MAX_SAFE_INTEGER;
-  const poorOdds = flagPoorOdds(input, musterTile, playerId, manpowerCap);
+  const poorOdds = flagPoorOdds(input, playerId, manpowerCap);
   const scan = scanAdvanceCandidates(withRegimentSizing(input, musterTile, playerId), musterTile, playerId, availableMuster, order, poorOdds);
-  const { nearest, nearestAffordable, engagedResolvesAt, passedOver } = scan;
+  const { nearest, nearestAffordable, engagedResolvesAt } = scan;
 
   // The flag commits to its nearest target and saves up for it rather than
   // spending on a cheaper, farther one; only a target the flag can't hold
@@ -162,11 +161,6 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
     // -- see the in-flight branch above for why.
     input.advanceCooldowns.set(originKey, engagedResolvesAt);
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightLocks.length > 0, inFlightCount: inFlightLocks.length, nextActionAt: engagedResolvesAt });
-    return;
-  }
-  // Only battles below the odds it needs in reach: wait, rather than walk off toward other enemies or call the order done.
-  if (!best && !waiting && passedOver && isHumanFlagOwner(input, playerId)) {
-    waitForBetterOdds(input, musterTile, originKey, playerId, { x: passedOver.enemy.x, y: passedOver.enemy.y }, inFlightLocks.length);
     return;
   }
   if (!best) {

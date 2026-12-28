@@ -8,7 +8,6 @@ import {
   buildFrontierCombatPreview,
   isUndefendedFrontierTile,
   regimentBattleWinChance,
-  REGIMENT_ODDS_SAMPLES,
   targetOutpostMult,
   type FrontierCombatModifiers,
   type OutpostPosition,
@@ -32,14 +31,12 @@ export type AttackOddsFor = (attack: { from: DomainTileState; enemy: DomainTileS
  * out once and reused for every tile the search weighs.
  */
 export const createAttackOdds = (ctx: AttackCombatContext, attackerId: string, siegeBatteryKeys: Iterable<string>): AttackOddsFor => {
-  // A human's flag weighs a battle at the odds its player is shown.
-  const samples = ctx.players.get(attackerId)?.isAi === false ? REGIMENT_ODDS_SAMPLES : AI_BATTLE_ODDS_SAMPLES;
   // The dice are fixed, so equal battles read the same: a front guarded by one town is sampled once per search.
   const chanceByBattle = new Map<string, number>();
   const battleWinChance = (battle: RegimentBattleInput): number => {
     const key = `${battle.attackerStrength}|${battle.edge}|${battle.frontage}|${battle.defenders.map((unit) => unit.strength).join(",")}`;
     let chance = chanceByBattle.get(key);
-    if (chance === undefined) chanceByBattle.set(key, (chance = regimentBattleWinChance(battle, samples)));
+    if (chance === undefined) chanceByBattle.set(key, (chance = regimentBattleWinChance(battle, AI_BATTLE_ODDS_SAMPLES)));
     return chance;
   };
   const sidesByDefender = new Map<string, FrontierCombatModifiers>();

@@ -35,7 +35,7 @@ export const scanAdvanceCandidates = (
   order?: OrderTargeting,
   /** True for a target not worth attacking at these odds: passed over. */
   isPoorOdds?: (attack: { from: DomainTileState; enemy: DomainTileState; manpower: number; flagKey: string }) => boolean
-): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined; passedOver: AdvanceCandidate | undefined } => {
+): { nearest: AdvanceCandidate | undefined; nearestAffordable: AdvanceCandidate | undefined; engagedResolvesAt: number | undefined } => {
   const originKey = simulationTileKey(musterTile.x, musterTile.y);
   const getTile = (x: number, y: number): DomainTileState | undefined =>
     input.tiles.get(simulationTileKey(x, y));
@@ -68,8 +68,6 @@ export const scanAdvanceCandidates = (
   // "no enemy nearby" and wander off expanding toward it. Holds the soonest
   // such fight's resolvesAt.
   let engagedResolvesAt: number | undefined;
-  // The nearest tile passed over for its odds (isPoorOdds).
-  let passedOver: AdvanceCandidate | undefined;
 
   while (head < queue.length) {
     const current = queue[head++]!;
@@ -146,7 +144,6 @@ export const scanAdvanceCandidates = (
         if (!nearer && !nearerAffordable) continue;
         // Weighed last, so only a tile that would otherwise be chosen costs an odds check.
         if (isPoorOdds?.({ from: current, enemy: neighbor, manpower: candidate.required, flagKey: originKey })) {
-          if (isBetterCandidate(candidate, passedOver, order)) passedOver = candidate;
           continue;
         }
         if (nearer) nearest = candidate;
@@ -155,5 +152,5 @@ export const scanAdvanceCandidates = (
     }
   }
 
-  return { nearest, nearestAffordable, engagedResolvesAt, passedOver };
+  return { nearest, nearestAffordable, engagedResolvesAt };
 };

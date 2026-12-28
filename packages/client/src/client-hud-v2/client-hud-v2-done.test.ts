@@ -73,7 +73,7 @@ describe("the orb's action button", () => {
 
   it("offers the next thing and goes there, then says I'm done without lighting up", () => {
     const hud = install(underAttack);
-    expect(face().textContent).toBe("Defend(4, 4)");
+    expect(face().textContent).toBe("Attacked(4, 4)");
     face().click();
     expect(openSingleTileActionMenu).toHaveBeenCalledWith(expect.objectContaining({ x: 4, y: 4 }), expect.any(Number), expect.any(Number));
     later();
@@ -84,7 +84,7 @@ describe("the orb's action button", () => {
     hud.state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
     hud.state.incomingAttacksByTile.set("5,5", { attackerName: "Mira", resolvesAt: Date.now() + 60_000 });
     later();
-    expect(face().textContent).toContain("Defend");
+    expect(face().textContent).toContain("Attacked");
   });
 
   it("lists what is left when the player says they are done, and lets them leave anyway", () => {

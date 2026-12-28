@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ClientMessageSchema } from "@border-empires/shared";
 import { PHASE4_COMMAND_SURFACE_TYPES, RECONNECT_COMMAND_TYPES } from "../../../../packages/sim-protocol/src/command-coverage-sets/command-coverage-sets.js";
 
 import { supportedClientMessageTypes } from "./supported-client-messages.js";
@@ -19,6 +20,16 @@ describe("supported client messages", () => {
 
   it("advertises the per-House message thread messages", () => {
     for (const type of ["HOUSE_THREAD_OPEN", "HOUSE_THREAD_SEND", "HOUSE_THREAD_READ", "HOUSE_THREADS_SYNC"]) expect(supportedClientMessageTypes).toContain(type);
+  });
+
+  // Regression (fast playtest 2026-12-27): AI_ENVOY_SEED was missing here. The clients send only what is advertised
+  // and ask for no envoy until the seed is answered, so no House's first-contact card ever reached anyone.
+  it("advertises every message the schema accepts, except those that never go through this list", () => {
+    // AUTH comes before the list is known; BUILD_STRUCTURE goes out as its older per-kind build messages; CITY_OVERCLOCK has no button.
+    const neverChecked = ["AUTH", "BUILD_STRUCTURE", "CITY_OVERCLOCK"];
+    const accepted = ClientMessageSchema.options.map((option) => option.shape.type.value as string);
+    expect(accepted).toContain("AI_ENVOY_SEED");
+    expect(accepted.filter((type) => !(supportedClientMessageTypes as readonly string[]).includes(type)).sort()).toEqual(neverChecked);
   });
 
   it("advertises season rollover from the season-end overlay", () => {

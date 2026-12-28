@@ -250,7 +250,9 @@ first meet on a Sector, the head of a House can send an **envoy**: a
 proud, plain message that either demands fealty and a payment for taking
 it, offers a truce while both grow, or offers trade, for Houses that mean to
 win the world with Coin rather than conquest. An envoy shows its House's
-border where the two met. Refusing one is no act of war, though a House that
+border where the two met; one sent by a House whose drones found the other
+first says who sent it and what they want, not where they hold ground
+(added 2026-12-27). Refusing one is no act of war, though a House that
 made a demand remembers the refusal for a while.
 
 ### Grievances and Renown
@@ -593,7 +595,7 @@ Do not infer gameplay rules from these while doing unrelated work.
 | Relic reactivation risk | Repair costs, activation encounters and breakdowns are ideas, not mechanics. |
 | Umbrite in forests | Since 2026-11-23 the 3D map draws every Umbrite deposit as violet Umbrite inside wood: a mineralized elder tree, a bed of split roots, or a fallen log. Why Umbrite grows through wood, and what it is doing in deserts and tundra, is still undecided. |
 | Envoys (2026-11-29) | Canon in §8 (Fealty). In play every House met sends a first-contact card, but only AI-led Houses speak through an envoy; a player-led House's card invites the player to write instead. Whether player-led Houses get envoys of their own is open. |
-| Standing regiments (proposal, staging test 2026-12-22) | Being tried on staging only ([plan](../standing-regiments-plan.md)): towns and AFCs hold trained formations of Ancillaries ready, send them to a muster flag, and with a town's militia fight battles for the land nearby. Not canon. Proposed reading: a regiment is a formation held ready on a town's command channel, fed by its FOOD, and never paid in Coin. |
+| Standing regiments (proposal, staging test 2026-12-22) | Being tried on staging only ([plan](../standing-regiments-plan.md)): towns and AFCs hold trained formations of Ancillaries ready, send them to a muster flag, and with a town's militia fight battles for the land nearby. Not canon. Proposed reading: a regiment is a formation held ready on a town's command channel, fed by its FOOD. Its Ancillaries are never paid; Coin buys the offworld weapons it carries (owner 2026-12-27), and a fort's own stores arm the regiments standing in it. |
 | Town focus and the sale of labour | Canon since 2026-11-25 as contracted labour (§11, "Manpower and materials"; [town focus plan](../town-focus-plan.md)). Undecided: whether Houses also sell people outright, and whether creditors lend against population generally or only through a Commerce focus. |
 | Private campaigns | Decided 2026-11-30: a campaign its backers keep private earns no Planet, Outpost or Stipend, and its winner is not recognised as holding a Sector of the Imperium (§2). Built 2026-12-04: only an open campaign's crowning is credited to the galaxy. Still undecided: whether its world is shown anywhere in the galaxy afterwards. See [`sector-map-plan.md`](../sector-map-plan.md) §8. |
 

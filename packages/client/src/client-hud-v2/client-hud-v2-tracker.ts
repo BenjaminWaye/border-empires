@@ -11,6 +11,7 @@ import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
+import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
@@ -98,6 +99,10 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     // to retake it is simply on watch (it never finishes), not stalled.
     if ((flag.mode === "HOLD" && flag.focus !== "BORDER") || flag.inFlight) continue;
     if (flag.focus === "BORDER" && flag.noTargetInRange && flag.unfundableTarget === undefined) continue;
+    if (flag.insufficientManpower && regimentsAreUnpaid()) {
+      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Out of Coin for regiments", ...at });
+      continue;
+    }
     const required = flag.unfundableTarget?.required;
     if (required !== undefined) {
       // Below the manpower cap: a flag on standing orders grows itself (2026-12-08), so only the spending
@@ -110,8 +115,6 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     } else if (flag.insufficientManpower && flag.regimentWait) {
       // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them.
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · Call Regiment`, ...at });
-    } else if (flag.oddsTooLow) {
-      needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting: odds too low`, sub: "Under 50% · raise its effort in Orders", ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });
     } else if (flag.noTargetInRange) {

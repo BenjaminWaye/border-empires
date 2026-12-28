@@ -5,7 +5,8 @@ usage: next_day.py [--steps N]     default: every step of the day
 
 The day goes in refill windows of 4 hours, the last one short. Before each jump, and after the last, every AI
 House must have ended its turn: a jump mid-turn runs out its two hour turn limit and costs it that refill. If
-they don't finish in time nothing jumps, and the exit code is 1.
+they don't finish in time nothing jumps, and the exit code is 1; one or two still at war are left behind after 8
+minutes, by name.
 """
 import argparse, os, re, sys, time, urllib.request
 from pathlib import Path
@@ -14,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[3]
 HOUR_MS = 3_600_000
 # 22 h, not 24: a player away for over 24 h stops earning coin, and the sessions and AI turns take real time too.
 STEPS_H = (4, 4, 4, 4, 4, 2)
+# One long war can keep a House busy for hours. Going on without it costs that House the rest of its turn.
+STRAGGLERS, STRAGGLER_MIN = 2, 8
 TURN_ENDED = re.compile(r"playerId: '(ai-\d+)',\s+reason: '\w+',\s+turnMs: \d+,\s+commandCount: \d+,\s+sleepUntilMs: (\d+)")
 
 
@@ -37,6 +40,9 @@ def main():
     def wait_for_turns(left):
         started = time.time()
         while still := awake(log.read_text(errors="replace"), houses, time.time() * 1000 + offset()):
+            if len(still) <= STRAGGLERS and time.time() - started > STRAGGLER_MIN * 60:
+                print(f"  going on without {', '.join(still)}: still playing after {STRAGGLER_MIN} min", flush=True)
+                return
             if time.time() - started > args.wait_min * 60:
                 sys.exit(f"Stopped: {len(still)} AI Houses are still playing ({', '.join(still)}). Finish the day later with --steps {left}")
             time.sleep(3)

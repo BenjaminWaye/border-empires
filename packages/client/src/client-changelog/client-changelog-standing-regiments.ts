@@ -86,8 +86,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Siege engines break fort walls and nothing else: a Dread Tower takes ×2 down to ×1.2",
     "Battles are fought until a side breaks, so twice the army always has a chance, even at a full Thunder Bastion",
     "Regiments left on a flag keep its tile when an attack from it is beaten back; you lose the tile only when the last one falls",
-    "A flag on standing orders won't start a battle below 50% odds, or 35% on Light: it takes the next target, or waits and says \"Odds too low\". Your own attacks and marches still go ahead",
+    "Flags on standing orders attack at any odds, so choose the effort with care",
     "The Attack screen counts the regiments a fort really takes, at least 10 for a Thunder Bastion",
+    "Regiments cost 1 Coin a day each, except those standing in a fort",
+    "Out of Coin, your regiments still defend but stop attacking",
     "On the staging server only, to try it out"
   ]
 };

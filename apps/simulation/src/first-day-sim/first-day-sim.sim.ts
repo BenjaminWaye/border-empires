@@ -77,6 +77,7 @@ it("first-day sim", async () => {
   });
   const probe = runtime as unknown as Probe;
   const aiIds = [...probe.state.players.values()].filter((p) => p.isAi).map((p) => p.id);
+  for (const id of aiIds) runtime.ensurePlayerHasAfc(id); // their opening AFC, as start-up repair lands it
   const humanIds = Array.from({ length: HUMANS }, (_, i) => `sim-human-${i + 1}`);
   for (const id of humanIds) {
     runtime.ensurePlayerHasSpawnTerritory(id);

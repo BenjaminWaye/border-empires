@@ -5,4 +5,6 @@ export type PlayerVisitState = {
   /** A human's last command or subscribe (Unix ms): the 24h passive-income inactivity window counts from it, across restarts (runtime-passive-income.ts). */
   lastActiveAt?: number;
   awayLand?: AwayLand;
+  /** Houses that have seen this player's land; each may owe a first-contact card (apps/simulation scout-drone/house-sightings.ts). */
+  seenByHouseIds?: string[];
 };

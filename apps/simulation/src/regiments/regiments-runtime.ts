@@ -36,6 +36,7 @@ import {
 } from "@border-empires/shared";
 import { fittedCapLevelField } from "../runtime-muster-cap-upgrade-command.js";
 import type { SimulationTileWireDelta } from "../runtime-types.js";
+import { createRegimentCoinUpkeep, type EconomyRates, type RegimentCoinUpkeep } from "./regiment-coin-upkeep-runtime.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { RegimentBattleResult } from "./regiment-battle-attack.js";
 import { refillRegimentAtHome } from "./regiment-refill.js";
@@ -64,9 +65,15 @@ export type RegimentsRuntimeDeps = {
   readonly flagTileKeys: (playerId: string) => string[];
   /** The House's tiles (summaryForPlayer.territoryTileKeys): searched for a home with room (regiment-rehome.ts). */
   readonly territoryTileKeys: (playerId: string) => Iterable<string>;
+  /** The House's Coin rates, regiments' upkeep included: whether it can pay them. Absent, it always can. */
+  readonly economy?: (player: DomainPlayer) => EconomyRates;
 };
 
 export type RegimentsRuntime = {
+  /** The Coin the House's regiments cost (regiment-coin-upkeep-runtime.ts). */
+  readonly coin: RegimentCoinUpkeep;
+  /** True while the House can't pay its regiments: they defend but don't attack. */
+  readonly unpaid: (player: DomainPlayer) => boolean;
   readonly handleTrainCommand: (command: CommandEnvelope) => void;
   readonly handleSendCommand: (command: CommandEnvelope) => void;
   readonly tick: (nowMs: number) => void;
@@ -111,6 +118,9 @@ const parseSendPayload = (payloadJson: string): SendPayload | undefined => {
 const homeAt = (tiles: ReadonlyMap<string, DomainTileState>, playerId: string, x: number, y: number) => regimentHomeAt(tiles.get(simulationTileKey(x, y)), playerId);
 
 export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRuntime => {
+  const coin = createRegimentCoinUpkeep(deps);
+  const { economy } = deps;
+  const isUnpaid = (player: DomainPlayer): boolean => economy !== undefined && coin.unpaid(player, () => economy(player));
   const reject = (command: CommandEnvelope, code: string, message: string): void =>
     deps.emitEvent({ eventType: "COMMAND_REJECTED", commandId: command.commandId, playerId: command.playerId, code, message });
   const resolve = (command: CommandEnvelope): void => deps.emitEvent({ eventType: "COMMAND_RESOLVED", commandId: command.commandId, playerId: command.playerId });
@@ -118,10 +128,15 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
   // Each House's latest battle reports, newest first. Memory only (not snapshotted): a report is news, and a
   // restart only loses the last few. Bounded by REGIMENT_BATTLE_REPORTS_KEPT per House.
   const battlesByPlayer = new Map<string, RegimentBattleReport[]>();
+  // Players last told their regiments are unpaid; memory only, the live-subscribe push says it again after a restart.
+  const toldUnpaid = new Set<string>();
   const push = (player: DomainPlayer, commandId: string): void => {
     if (!deps.enabled || player.isAi) return;
     const battles = battlesByPlayer.get(player.id);
-    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []), ...(battles?.length ? { battles: structuredClone(battles) } : {}) };
+    const unpaid = isUnpaid(player);
+    if (unpaid) toldUnpaid.add(player.id);
+    else toldUnpaid.delete(player.id);
+    const payload: RegimentsPayload = { type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: deps.now(), regiments: structuredClone(player.regiments ?? []), ...(unpaid ? { unpaid: true as const } : {}), ...(battles?.length ? { battles: structuredClone(battles) } : {}) };
     deps.emitPlayerMessage({ commandId, playerId: player.id }, payload);
   };
 
@@ -359,12 +374,16 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
   };
 
   return {
+    coin,
+    unpaid: isUnpaid,
     handleTrainCommand,
     handleSendCommand,
     tick: (nowMs) => {
       if (!deps.enabled) return;
       for (const [playerId, player] of deps.players()) {
-        if (tickPlayer(player, nowMs) && deps.isPlayerSubscribed(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
+        const changed = tickPlayer(player, nowMs);
+        if (!deps.isPlayerSubscribed(playerId)) continue;
+        if (changed || isUnpaid(player) !== toldUnpaid.has(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
       }
     },
     applyBattle: ({ attackerId, defenderId, x, y, at, battle, attackerWon }) => {
@@ -398,6 +417,6 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       const player = deps.players().get(playerId);
       if (player) push(player, `regiments:${playerId}`);
     },
-    sizeManualAttack: (ctx, command, actionType) => regimentSizedManualAttack({ ...ctx, enabled: deps.enabled }, command, actionType)
+    sizeManualAttack: (ctx, command, actionType) => regimentSizedManualAttack({ ...ctx, enabled: deps.enabled, unpaid: isUnpaid }, command, actionType)
   };
 };
