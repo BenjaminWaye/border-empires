@@ -91,11 +91,10 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   {
     createdAt: 1798439726707,
     introducedIn: "2026.12.28",
-    title: "Relics, Survey Sweep and march costs fixed",
-    why: "Reaching a relic could freeze your next orders, Survey Sweep found nothing, and marches cost far more than quoted.",
+    title: "Relics, march costs and reach warnings fixed",
+    why: "Reaching a relic could freeze your next orders, and marches cost far more than quoted.",
     changes: [
       "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
-      "Survey Sweep shows the resources and towns it finds.",
       "Expand To warns you when the tile beside your land is beyond your reach.",
       "The march sheet counts every tile the march claims, three abreast, so its manpower cost is close to what you pay."
     ]
