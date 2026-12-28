@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
-import { discoveryTipPins, resetDiscoveryTipPinsForTests } from "../client-discovery-tips/client-discovery-tip-overlay.js";
+import { discoveryTipPins, openDiscoveryTipPin, resetDiscoveryTipPinsForTests } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { enqueueDiscoveryTip } from "../client-discovery-tips/client-discovery-tips.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
+import { scoutFindingRingTiles } from "../client-scout-drone/client-scout-finding-highlight.js";
 import {
+  CLOSED_TIP_RING_MS,
   announceDiscoveryTipForState,
   refreshOnboardingChecklistHighlight,
   renderDiscoveryTipOverlayForState,
@@ -98,5 +100,24 @@ describe("onboarding corner UI waits for the tutorial and the AFC join drop", ()
     state.changelog.open = false;
     tickOnboardingUiGateForFrame(state, renderHud);
     expect(checklist()).toBeNull();
+  });
+
+  // Fast playtest run 3, pt-predator: the pin on an Insurgent camp left nothing on the map once its card was closed.
+  it.each([
+    ["alone", undefined],
+    ["beside a drone's finds", { x: 1, y: 2 }]
+  ])("rings a tip's place after its card is closed, %s", (_when, found) => {
+    const state = joiningPlayerState();
+    if (found) state.scoutFindingHighlight = { tiles: [found], until: Date.now() + 5_000 };
+    state.changelog.open = false;
+    state.afcJoinDrop.phase = "done";
+    enqueueDiscoveryTip(state.discoveryTipQueue, "BARBARIAN", state.authEmail, { x: 7, y: 8 });
+    tickOnboardingUiGateForFrame(state, vi.fn());
+    renderDiscoveryTipOverlayForState(state, vi.fn());
+    openDiscoveryTipPin("BARBARIAN");
+    expect(scoutFindingRingTiles(state, Date.now())).toEqual(found ? [found] : []);
+    document.querySelector<HTMLButtonElement>("#discovery-tip-ack")!.click();
+    expect(scoutFindingRingTiles(state, Date.now() + CLOSED_TIP_RING_MS - 1_000)).toEqual([...(found ? [found] : []), { x: 7, y: 8 }]);
+    expect(scoutFindingRingTiles(state, Date.now() + CLOSED_TIP_RING_MS + 1_000)).toEqual([]);
   });
 });

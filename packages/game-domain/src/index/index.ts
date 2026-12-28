@@ -24,6 +24,7 @@ export * from "../town-names.js";
 export * from "../victory-pressure-utils.js";
 export * from "../economic-hegemony-share/economic-hegemony-share.js";
 export * from "../victory-resource-tally.js";
+export * from "../aether-bridge-path/aether-bridge-path.js";
 export * from "../leaderboard-score/leaderboard-score.js";
 
 import type { PlayerVisitState } from "../away-land-types.js";

@@ -30,6 +30,19 @@ describe("rank notice", () => {
     expect(f.shown(at + RANK_NOTICE_MS + 60_000)).toBeUndefined();
   });
 
+  it("names the best-placed House it passed", () => {
+    const f = fixture();
+    const board = (order: string[], at: number) => {
+      const overall = order.map((id, i) => ({ id, name: id === "me" ? "Me" : `House ${id}`, rank: i + 1 }));
+      applyGlobalStatusUpdate(f.state, { type: "GLOBAL_STATUS_UPDATE", leaderboard: { overall, selfOverall: overall.find((entry) => entry.id === "me"), byTiles: [], byIncome: [], byTechs: [] } }, at);
+    };
+    board(["Tinmarch", "Umberly", "Gearwick", "me"], 0);
+    board(["Tinmarch", "me", "Umberly", "Gearwick"], 1_000);
+    expect(f.shown(1_000 + RANK_GAIN_SETTLE_MS)).toBe("#4 → #2 · past Umberly");
+    board(["me", "Umberly", "Gearwick", "Tinmarch"], 60_000);
+    expect(f.shown(60_000 + RANK_GAIN_SETTLE_MS)).toBe("#2 → #1 · past Tinmarch");
+  });
+
   it("gives one notice for a run of captures", () => {
     const f = fixture();
     [36, 35, 34, 33].forEach((rank, i) => { f.push(rank, i * 5_000); expect(f.shown(i * 5_000)).toBeUndefined(); });

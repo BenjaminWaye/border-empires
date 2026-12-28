@@ -239,7 +239,8 @@ func run(index: int, id: String) -> bool:
 			select.place.cancel()
 			select.many.begin(index)
 		"abandon":
-			select.confirm.abandon(index)
+			if not select.hud._tile.just_moved():
+				select.confirm.abandon(index)
 		"remove":
 			return select.confirm.remove(index)
 		"expand_to":

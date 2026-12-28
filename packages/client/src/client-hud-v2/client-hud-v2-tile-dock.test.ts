@@ -222,4 +222,30 @@ describe("docked tile panel", () => {
     expect(bar().querySelector(".hud-v2-flag-menu")).toBeNull();
     vi.doUnmock("../client-afc-upgrade-ready/client-afc-upgrade-ready.js");
   });
+
+  // Fast playtest run 3, pt-oldphone: the automatic garrison finished under a tap on Garrison, and Abandon had moved there.
+  it("ignores a tap on Abandon right after the buttons changed", async () => {
+    vi.resetModules();
+    const { dockTileActionMenuForHudV2, MOVED_BUTTON_GRACE_MS } = await import("./client-hud-v2-tile-dock.js");
+    document.body.innerHTML = `<div id="tile-action-menu"></div><section id="hud-v2-tile" hidden></section><aside id="hud-v2-build" hidden></aside>`;
+    const state = createInitialState();
+    state.tileActionMenu.mode = "single";
+    state.tileActionMenu.currentTileKey = "6,11";
+    const handleTileAction = vi.fn();
+    const deps: TileDockDeps = { tileActionMenuEl: document.getElementById("tile-action-menu") as HTMLElement, handleTileAction, hideTileActionMenu: () => undefined, renderHud: () => undefined };
+    const withActions = (ids: string[]): TileMenuView => ({ ...view("Lothbloom (6, 11)"), actions: ids.map((id) => ({ id, label: id })) }) as unknown as TileMenuView;
+    const abandon = (): void => document.querySelector<HTMLButtonElement>('#hud-v2-tile [data-hud-v2-action="abandon_territory"]')!.click();
+    let now = 10_000;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    dockTileActionMenuForHudV2(state, withActions(["settle_land", "abandon_territory"]), deps, () => undefined);
+    now += 5_000;
+    dockTileActionMenuForHudV2(state, withActions(["abandon_territory"]), deps, () => undefined);
+    now += 200;
+    abandon();
+    expect(handleTileAction).not.toHaveBeenCalled();
+    now += MOVED_BUTTON_GRACE_MS;
+    abandon();
+    expect(handleTileAction).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+  });
 });

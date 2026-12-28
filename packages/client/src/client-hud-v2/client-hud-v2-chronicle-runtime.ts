@@ -5,12 +5,13 @@
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
-import { createChronicleSession } from "./client-hud-v2-chronicle-session.js";
+import { createChronicleSession, VISIT_AWAY_AFTER_MS } from "./client-hud-v2-chronicle-session.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
@@ -38,8 +39,10 @@ import type { Tile } from "../client-types.js";
 /** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
 const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
 
-/** When this visit began (see chronicleSession). */
-export const visitStartedAt = (): number => chronicleSession.startedAt();
+const visitSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document, awayAfterMs: VISIT_AWAY_AFTER_MS });
+
+/** When this visit began, for the goodbye card: a few minutes away don't start a new one. */
+export const visitStartedAt = (): number => visitSession.startedAt();
 
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;
@@ -88,7 +91,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       error: dash.error,
       rivalFilter: screen.chronicleRival,
       selectedId: screen.chronicleSelectedId,
-      nameOf: (id) => state.playerNames.get(id),
+      nameOf: activityPlayerNameLookup(state),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,

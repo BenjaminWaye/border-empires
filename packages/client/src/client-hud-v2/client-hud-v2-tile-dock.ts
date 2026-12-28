@@ -182,7 +182,11 @@ const paintBar = (): void => {
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
     const menuAnchor = bar.dataset.tileKey === key ? flagMenuAnchor(bar) : undefined;
-    if (!syncTileProgress(bar, dock.lastHtml, html)) bar.innerHTML = html;
+    if (!syncTileProgress(bar, dock.lastHtml, html)) {
+      const before = barActionIds(bar);
+      bar.innerHTML = html;
+      if (before !== barActionIds(bar)) barButtonsMovedAt = performance.now();
+    }
     restoreFlagMenuAnchor(bar, menuAnchor);
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
@@ -245,6 +249,12 @@ const fortRegimentsHtml = (key: string): string => {
   return dock && tile && regimentHomeAt(tile, dock.state.me)?.kind === "fort" ? townRegimentsCardHtml(dock.state, tile) : "";
 };
 
+/** A tap this soon after the bar's buttons changed was aimed at what stood there before. */
+export const MOVED_BUTTON_GRACE_MS = 800;
+let barButtonsMovedAt = -Infinity;
+const barActionIds = (bar: HTMLElement): string =>
+  Array.from(bar.querySelectorAll<HTMLElement>("[data-hud-v2-action]"), (button) => button.dataset.hudV2Action).join(",");
+
 const onBarClick = (event: MouseEvent): void => {
   if (!dock) return;
   const target = event.target instanceof Element ? event.target : null;
@@ -281,6 +291,8 @@ const onBarClick = (event: MouseEvent): void => {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
     // Build ▸ Military ▸ Regiment: a message, not a tile action (client-regiments-build-action.ts).
     if (deps.sendGameMessage && regimentBuildPlace(deps.sendGameMessage, id, action.dataset.targetKey)) return;
+    // The automatic garrison finished under a tap on Garrison, and Abandon had moved there (fast playtest run 3, pt-oldphone).
+    if (id === "abandon_territory" && performance.now() - barButtonsMovedAt < MOVED_BUTTON_GRACE_MS) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
     dock.panel = panelAfterBarAction(dock.panel, id);
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);

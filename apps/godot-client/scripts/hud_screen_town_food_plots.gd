@@ -51,7 +51,7 @@ static func fix(session: LiveSession, short: int) -> Dictionary:
 	var count := mini(short - pending(BuildCatalogState.new(session)), int(found.get("count", 0)))
 	if count <= 0:
 		return {}
-	return {"label": "Build %s · %d MP" % [_plural(count, "Farm Plot"), count * int(found["cost"])], "kind": "plots", "index": found["town"], "count": count, "run": run.bind(session, found["town"], count)}
+	return {"label": "Build %s · %d MP" % [_plural(count, "Farm Plot"), count * int(found["cost"])], "kind": "plots", "index": found["town"], "count": count, "run": ask.bind(session, found["town"], count, count * int(found["cost"]))}
 
 
 ## The unfolded FOOD list's Farm Plots step (foodShortageSteps): {title, sub, index, run}; without
@@ -69,7 +69,7 @@ static func step(session: LiveSession, hyperfeed: bool, short: int) -> Dictionar
 	if count <= 0:
 		return {"title": "Farm Plots (%s free)" % free, "sub": "Need %d MP · %s" % [found["cost"], each], "index": -1}
 	var name := String(session.tile(found["town"]).get("town", {}).get("name", ""))
-	return {"title": "Build %s (%s free)" % [_plural(count, "Farm Plot"), free], "sub": "%d MP · %s%s" % [count * int(found["cost"]), each, " · %s" % name if name != "" else ""], "index": found["town"], "run": run.bind(session, found["town"], count)}
+	return {"title": "Build %s (%s free)" % [_plural(count, "Farm Plot"), free], "sub": "%d MP · %s%s" % [count * int(found["cost"]), each, " · %s" % name if name != "" else ""], "index": found["town"], "run": ask.bind(session, found["town"], count, count * int(found["cost"]))}
 
 
 static func _plural(n: int, word: String) -> String:
@@ -89,6 +89,15 @@ static func open_plots(state: BuildCatalogState, town: int) -> Array:
 		if plot["state"] == "open" and String(state.tile(plot["index"]).get("resource", "")) == "" and not busy.has(plot["index"]):
 			out.append(plot["index"])
 	return out
+
+
+## Several plots at once ask first (queueFarmPlotsAndReport): a stray tap on a town's banner spent 1,200 manpower.
+static func ask(session: LiveSession, town: int, count: int, manpower: int) -> void:
+	if count <= 1 or FlowGame.current == null or FlowGame.current.confirm == null:
+		run(session, town, count)
+		return
+	var name := String(session.tile(town).get("town", {}).get("name", ""))
+	FlowGame.current.confirm.ask("Build %s? %s manpower%s" % [_plural(count, "Farm Plot"), HudScreenBase.num(manpower), " · %s" % name if name != "" else ""], run.bind(session, town, count))
 
 
 ## queueFarmPlots: up to `count` Farm Plots on the town's open plots, then the map there.

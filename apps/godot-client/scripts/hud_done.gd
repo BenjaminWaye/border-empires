@@ -185,6 +185,9 @@ func _go(item: Dictionary) -> void:
 	var at := int(item["focus"])
 	var width := game.session.world.width
 	game.fly_to(at)
+	if String(item.get("kind", "")) == "attack":  # nothing can be ordered there, and its menu covered the fight
+		game.orders.battle.mark(at, "Under attack")
+		return
 	game.host._select_tile(Vector2i(at % width, at / width))
 
 
@@ -238,7 +241,7 @@ func _body() -> Control:
 	if back >= 0.0:
 		column.add_child(_line("When %s" % forecast["reason"], HudKit.TEXT))
 	if _timeline is Dictionary:
-		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.visit_started())
+		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
 		if not done.is_empty():
 			column.add_child(_title("This visit"))
 			column.add_child(_line(" · ".join(done), HudKit.TEXT))

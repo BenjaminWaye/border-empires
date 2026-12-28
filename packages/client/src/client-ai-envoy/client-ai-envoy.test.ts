@@ -7,7 +7,7 @@ import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
-import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { AI_ENVOY_CARD_CLASS, AI_ENVOY_GAP_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import {
   AI_ENVOY_REPLY_TIMEOUT_MS,
   noteInitialMapLoaded,
@@ -212,6 +212,7 @@ describe("envoy card", () => {
     centred.length = 0;
   });
   afterEach(() => {
+    vi.useRealTimers();
     resetAiEnvoyCardsForTests();
     resetAiEnvoyContactForTests();
     resetFullscreenCardQueueForTests();
@@ -271,12 +272,19 @@ describe("envoy card", () => {
   });
 
   it("Refuse, Decide later and Show on map close it and report the answer; Show on map moves the camera", () => {
+    vi.useFakeTimers();
     setAiEnvoyCardDeps(cardDeps());
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-1" }) });
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-2" }) });
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-4" }) });
     press("[data-ae-refuse]");
+    // Two in a row stood between the player and their map (fast playtest run 2): the next one waits.
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS - 1);
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(1);
     press("[data-ae-later]");
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS);
     press("[data-ae-map]");
     expect(sent).toEqual([
       { type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-1", answer: "REFUSED" },

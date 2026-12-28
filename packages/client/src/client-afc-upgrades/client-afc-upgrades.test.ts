@@ -24,6 +24,24 @@ describe("single-level AFC upgrade management", () => {
     expect(panel.querySelector(".afc-scout-charges")?.textContent).toBe("Scout drone · 8/8");
   });
 
+  // Fast playtest run 3, pt-techtree: a permanent pick made without seeing what the later tiers offer.
+  it("lists the tiers still ahead to read, with nothing there to install", () => {
+    const { state, panel, install } = setup();
+    state.domainCatalog.push({ ...state.domainCatalog[0]!, id: "third", name: "Oracle Array", tier: 2 });
+    renderAfcUpgradePanels(state, panel, install);
+    const later = panel.querySelector<HTMLDetailsElement>('[data-afc-upgrade-later="2"]')!;
+    expect(later.textContent).toContain("Oracle Array");
+    expect(later.querySelector("button")).toBeNull();
+    expect(panel.querySelector('[data-afc-upgrade-later="1"]')).toBeNull();
+    // Left open, it stays open when the page is redrawn.
+    later.open = true;
+    state.gold = 0;
+    state.domainIds = ["first"];
+    state.domainChoices = [];
+    renderAfcUpgradePanels(state, panel, install);
+    expect(panel.querySelector<HTMLDetailsElement>('[data-afc-upgrade-later="2"]')!.open).toBe(true);
+  });
+
   it("ticks the refill clock without rebuilding the page", () => {
     vi.useFakeTimers();
     vi.setSystemTime(10_000);

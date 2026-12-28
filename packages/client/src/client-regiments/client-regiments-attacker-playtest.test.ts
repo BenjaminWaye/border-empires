@@ -18,6 +18,7 @@ import { stageMusterConsequences } from "../client-muster-stage-confirm/client-m
 import { musterStatusText } from "../client-side-panel-html/client-side-panel-html.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile, TileCombatBreakdown } from "../client-types.js";
+import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
 import { announceRegimentBattles, recentBattleMarkerLabel } from "./client-regiments-battle-alerts.js";
 import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
 import { createEmptyFlagAnnouncer } from "./client-regiments-empty-flag.js";
@@ -171,6 +172,18 @@ describe("what the player is told", () => {
     resetActionMarkers();
     announceRegimentBattles(state, [battle()], 2_000);
     expect(pendingActionMarkers()).toEqual([]);
+  });
+
+  it("keeps the coin won when the fight's own result arrives after the battle's", () => {
+    const { state } = setup();
+    announceRegimentBattles(state, [battle({ id: "b4" })], 2_000);
+    notifyCombatResult(
+      state,
+      { attackType: "ATTACK", attackerWon: true, defenderOwnerId: "enemy", pillagedGold: 35, target: { x: 2, y: 0 } },
+      { targetTileBefore: undefined, originTileBefore: undefined }, undefined,
+      { keyFor, combatResolutionAlert: () => ({ title: "Victory", detail: "", tone: "success" }), wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: vi.fn(), showCaptureAlert: vi.fn() }
+    );
+    expect(pendingActionMarkers().map((m) => m.label)).toContain("Victory · lost 78 of 400 · +35 coin");
   });
 
   it("doesn't mark an old battle resent after a reload", () => {

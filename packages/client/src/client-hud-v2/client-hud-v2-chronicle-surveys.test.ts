@@ -2,6 +2,7 @@
 import type { PersonalActivityTimeline } from "@border-empires/game-domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
+import { PLANETARY_DEFENSE_DISPLAY_NAME } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
@@ -110,5 +111,16 @@ describe("Chronicle Yours tab wiring", () => {
     expect(drawer.textContent).not.toContain("Signs of Titanium nearby");
     expect(chronicleTabClick(deps, drawer.querySelector("[data-v2-chronicle-survey]")!)).toBe(true);
     expect(state.camX).toBe(31);
+  });
+
+  // Fast playtest run 2, pt-warlord: "beat barbarian-1", where every other screen says Insurgents.
+  it("names Planetary Defense instead of showing its id", () => {
+    const state = createInitialState();
+    state.activityDashboard.timeline = { ...timeline, rivals: ["barbarian-1", "ai-1"].map((playerId) => ({ playerId, tilesTaken: 1, tilesLost: 0, attacksRepelled: 0, attacksFailed: 0 })) };
+    const deps = { state, ownerColor: () => "#888", sendGameMessage: () => true, renderHud: vi.fn() } as unknown as HudV2Deps;
+    document.body.innerHTML = `<aside id="v2c-drawer"></aside>`;
+    screen.chronicleTab = "yours";
+    renderChronicle(deps);
+    expect(document.getElementById("v2c-drawer")!.textContent).toContain(PLANETARY_DEFENSE_DISPLAY_NAME);
   });
 });

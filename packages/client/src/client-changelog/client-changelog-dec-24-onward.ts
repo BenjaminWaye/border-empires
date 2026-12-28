@@ -110,5 +110,35 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Other Houses' first messages are livelier and say what they want. Swear fealty is now Support their claim, with a line on what it means.",
       "Survey Sweep marks what it found for a minute, on the 2D map too, and says so when it finds nothing."
     ]
+  },
+  {
+    createdAt: 1798453013121,
+    introducedIn: "2026.12.28",
+    title: "What a march was worth",
+    why: "A won fight should show what it did for your standing, and nothing big should happen on a stray tap.",
+    changes: [
+      "A finished march says how much score its land adds once garrisoned.",
+      "The rank note names the House you passed.",
+      "Building several Farm Plots at once asks first.",
+      "The attack sheet says when attacking a House ends the truce it is offering you.",
+      "A fight's result on the map says what it cost or won, and names a camp you took.",
+      "The I'm done card counts the fights you won and their coin.",
+      "Attacked shows you the fight instead of opening a menu over it.",
+      "Closing a discovery tip leaves its place ringed for a while.",
+      "The guide's Expand To step marks land inside your reach.",
+      "An expansion that has to wait says who holds the place, if someone does.",
+      "On the 2D map, a planned drone flight shows its route and numbered stops.",
+      "The Manifest opens on the guide's pick.",
+      "The AFC lists its later upgrades, so you can plan ahead.",
+      "The I'm done card says when you can afford your next Manifest.",
+      "A claimed Waystation nobody has opened shows on the big button and under Ahead.",
+      "Aether Bridge highlights only shores it can reach, and says why when it can't. Its card no longer covers the map on phones.",
+      "Ranks lists the Houses right above and below you, wherever you stand.",
+      "The drone's report no longer covers the goodbye card or a deal you are making.",
+      "The goodbye card remembers the whole visit, even if you look away for a few minutes.",
+      "Abandon is harder to hit by accident: its confirm is no longer gold, and a tap just as the buttons move is ignored.",
+      "The Chronicle calls Insurgents by their name.",
+      "First-contact cards no longer arrive one straight after another."
+    ]
   }
 ];

@@ -2,6 +2,9 @@
 // another screen already uses, so the forecast never disagrees with the orb, the tracker or the town screen.
 
 import { DEV_QUEUE_SERVER_CAP, MANPOWER_REFILL_WINDOW_MS } from "@border-empires/shared";
+import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
+import { manifestNodeState } from "../client-hud-v2/client-hud-v2-manifest.js";
+import { msUntilCoin } from "../client-hud-v2/client-hud-v2-next-step.js";
 import { deriveDevelopmentPanelData } from "../client-development-panel/client-development-html.js";
 import { freshNextBatchAmount, msUntilManpowerFull, nextBatchGain, nextManpowerRefillForPlayer } from "../client-manpower-gauge/client-manpower-refill.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -13,7 +16,23 @@ type ForecastState = Pick<
   ClientState,
   | "me" | "tiles" | "settleProgressByTile" | "developmentQueue" | "activeDevelopmentProcessCount" | "developmentProcessLimit" | "waypoint"
   | "manpower" | "manpowerCap" | "manpowerRegenPerMinute" | "nextManpowerBatchAmount" | "nextManpowerBatchAmountAt" | "seasonVictory" | "activeTruces"
-> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks">>;
+> & Partial<Pick<ClientState, "capture" | "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId" | "pendingMusterAttacks" | "gold" | "techCatalog" | "techIds" | "techChoices" | "pendingTechUnlockId" | "incomePerMinute" | "upkeepPerMinute" | "economyBreakdown">>;
+
+/** Further off than this, today's income says too little to promise a time. */
+const MANIFEST_FORECAST_MAX_MS = 3 * 86_400_000;
+
+/** Time until the player can pay for the next Manifest, one that is open to them (fast playtest run 3: "the thing I'd come back for"). */
+export const manifestAffordableInMs = (state: ForecastState): number | undefined => {
+  const { gold, techCatalog, incomePerMinute, upkeepPerMinute } = state;
+  if (gold === undefined || !techCatalog || incomePerMinute === undefined || !upkeepPerMinute || state.pendingTechUnlockId) return undefined;
+  const owned = new Set(state.techIds);
+  const choices = new Set(state.techChoices);
+  const costs = techCatalog.filter((tech) => manifestNodeState(tech, owned, choices) === "available").map((tech) => tech.requirements.gold);
+  if (costs.length === 0) return undefined;
+  const net = empireCoinIncome({ incomePerMinute, upkeepPerMinute, economyBreakdown: state.economyBreakdown }).netPerMinute;
+  const inMs = msUntilCoin(gold, Math.min(...costs), net);
+  return inMs !== undefined && inMs > 0 && inMs <= MANIFEST_FORECAST_MAX_MS ? inMs : undefined;
+};
 
 /** The player's marching or advancing flags (a HOLD flag only waits). */
 export const activeFlagsForForecast = (tiles: Iterable<Tile>, me: string): NonNullable<ForecastInput["flags"]> => {
@@ -107,6 +126,7 @@ export const forecastInputForState = (state: ForecastState, towns: Iterable<Tile
       nextBatchGain: batch === undefined ? undefined : nextBatchGain(state.manpower, state.manpowerCap, batch)
     },
     towns: townRows,
+    manifestInMs: manifestAffordableInMs(state),
     holds: state.seasonVictory
       .filter((objective) => objective.conditionMet && typeof objective.holdRemainingSeconds === "number" && objective.holdRemainingSeconds > 0)
       .map((objective) => ({ pathName: objective.name, holderName: objective.leaderName || "A rival", mine: objective.leaderPlayerId === state.me, remainingMs: (objective.holdRemainingSeconds ?? 0) * 1000 })),

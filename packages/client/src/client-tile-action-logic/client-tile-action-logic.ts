@@ -1,4 +1,5 @@
 import { tileActionAvailability } from "./client-tile-action-availability.js";
+import { aetherBridgeAction } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
 import { revealEmpireAction } from "./client-reveal-empire-action.js";
 import { regionAttackAction } from "./client-tile-action-region-attack.js";
 import { ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE, ANCILLARY_DEPOT_MANPOWER_CAP_BONUS, OUT_OF_REACH_LABEL, frontierBuildBlockedByReach, RELAY_BEACON_FREE_FOOD_SLOT_COUNT, relayBeaconFreeFoodSlotCountFor, manpowerPerBatch, ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE, NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY, INCUBATION_ENGINE_INSTANT_POPULATION_BURST } from "@border-empires/shared";
@@ -19,7 +20,7 @@ import {
   type ResourceType,
   type RetortTargetResource,
 } from "@border-empires/shared";
-import { AETHER_BRIDGE_MAX_SEA_TILES, manufactoryGoldProductionMultiplier, playerHasAbilityTech } from "@border-empires/game-domain";
+import { manufactoryGoldProductionMultiplier, playerHasAbilityTech } from "@border-empires/game-domain";
 import { townGrowthAndPlotActions } from "./client-tile-action-town-growth.js";
 import { diplomacyActionForOwner } from "../client-tile-action-diplomacy/client-tile-action-diplomacy.js";
 import { allyLaunchAttackAction, breakTruceAction, gateAttackRowsOnTruce } from "../client-pact-attack-gate/client-pact-attack-gate.js";
@@ -46,7 +47,7 @@ import type {
   Tile,
   TileActionDef
 } from "../client-types.js";
-import { buildShowsOnTile, hasAdjacentSeaEightWay, knownTerrainAt, ownedActiveObservatoryWithinRange, ownedActiveOrBuildingObservatoryCount, type ProtectingAetherTower } from "../client-tile-action-support/client-tile-action-support.js";
+import { buildShowsOnTile, knownTerrainAt, ownedActiveObservatoryWithinRange, ownedActiveOrBuildingObservatoryCount, type ProtectingAetherTower } from "../client-tile-action-support/client-tile-action-support.js";
 import { upkeepSuffixFor } from "../client-structure-upkeep-text/client-structure-upkeep-text.js";
 import { ownTowerReadyInMs, ownTowerShotReadyInMs } from "../client-observatory-cooldown/client-observatory-cooldown.js";
 import { buildMusterActions } from "../client-muster-tile-actions.js";
@@ -385,23 +386,13 @@ const menuActionsForSingleTileInner = (state: ClientState, tile: Tile, deps: Til
 
     // Aether Bridge
     if (hasAetherBridgeCapability(state)) {
-      const bridgeCooldown = Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_bridge"));
-      const hasSeaNeighbor = hasAdjacentSeaEightWay(tile.x, tile.y, knownTerrainAt(state, deps.keyFor, deps.wrapX, deps.wrapY, deps.terrainAt));
-      const reason =
-        !obsInRange
-          ? "Need active Aether Tower in range"
-          : tile.terrain !== "LAND" || !hasSeaNeighbor
-            ? "Target must be coastal land"
-            : tile.ownerId && tile.ownerId !== state.me && observatoryProtection
-              ? "Landing blocked by enemy Aether Tower"
-              : bridgeCooldown > 0
-                ? `Tower out of shots · next in ${deps.formatCooldownShort(bridgeCooldown)}`
-                : "";
-      out.push({
-        id: "aether_bridge",
-        label: "Aether Bridge",
-        ...tileActionAvailability(reason === "", reason, `Free • crosses up to ${AETHER_BRIDGE_MAX_SEA_TILES} sea tiles • 1 tower shot`)
-      });
+      out.push(aetherBridgeAction(state, tile, {
+        towerInRange: obsInRange,
+        cooldownMs: Math.max(obsCooldownMs, deps.abilityCooldownRemainingMs("aether_bridge")),
+        shielded: Boolean(tile.ownerId && tile.ownerId !== state.me && observatoryProtection),
+        knownTerrain: knownTerrainAt(state, deps.keyFor, deps.wrapX, deps.wrapY, deps.terrainAt),
+        formatCooldownShort: deps.formatCooldownShort
+      }));
     }
 
     return out;

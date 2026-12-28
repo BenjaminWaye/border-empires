@@ -49,8 +49,8 @@ describe("this visit's results", () => {
   ] as unknown as PersonalActivityCard[];
 
   it("counts only what happened since the visit began", () => {
-    expect(visitResults(cards, 100)).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
-    expect(visitResults(cards, 1_000)).toEqual([]);
+    expect(visitResults(cards, 100, "me")).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
+    expect(visitResults(cards, 1_000, "me")).toEqual([]);
   });
 });
 
@@ -61,6 +61,7 @@ describe("the round button's words", () => {
     expect(words({ kind: "garrison", title: "Garrison 6 plots by Bromhall", sub: "120 manpower" })).toBe("Garrison|6 by Bromhall");
     expect(words({ kind: "garrison", title: "Garrison a plot by Bromhall", sub: "20 manpower" })).toBe("Garrison|by Bromhall");
     expect(words({ kind: "build", title: "Build at Bromhall", sub: "Open build plot" })).toBe("Build|at Bromhall");
+    expect(words({ kind: "waystation", title: "A Waystation is unopened", sub: "", focus: { x: 4, y: 5 } })).toBe("Activate|Waystation");
     expect(words({ kind: "town_ungarrisoned", title: "Bromhall is not garrisoned", sub: "" })).toBe("Garrison|Bromhall");
     expect(words({ kind: "town_upgrade", title: "Bromhall can become a City", sub: "" })).toBe("Upgrade|Bromhall");
     expect(words({ kind: "manifest", title: "A Manifest can be commissioned", sub: "10 Coin · you have 10" })).toBe("Manifest|10 Coin");
@@ -78,5 +79,17 @@ describe("what the round button has already offered", () => {
   it("is offered again once something started, or after it went away", () => {
     expect(stillSeen(seen, [garrison(5)], true)).toEqual([]);
     expect(stillSeen(seen, [], false)).toEqual([]);
+  });
+
+  // Fast playtest run 3, pt-warlord: took a camp for 35 coin, and the card said only "+9 tiles, 1 built".
+  it("counts the fights this player won and their plunder", () => {
+    const fights = [
+      { kind: "COMBAT", occurredAt: 200, attackerId: "me", attackerWon: true, pillagedGold: 35 },
+      { kind: "COMBAT", occurredAt: 201, attackerId: "me", attackerWon: false, pillagedGold: 0 },
+      { kind: "COMBAT", occurredAt: 202, attackerId: "ai-1", attackerWon: true, pillagedGold: 9 },
+      { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", captures: 2, pillagedGold: 0 },
+      { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", captures: 4, pillagedGold: 7 }
+    ] as unknown as PersonalActivityCard[];
+    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "+35 coin plundered"]);
   });
 });

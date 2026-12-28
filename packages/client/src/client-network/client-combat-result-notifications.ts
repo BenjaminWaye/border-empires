@@ -5,7 +5,13 @@ import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
+import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
+
+const coinWonSuffix = (msg: Record<string, unknown>): string => {
+  const coin = msg.attackerWon && typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
+  return coin > 0 ? ` · +${coin} coin` : "";
+};
 
 /**
  * The map marker a fight's result raises on its tile: a win was recorded off the alert card, so after the
@@ -14,8 +20,10 @@ import { recordMarchStrike } from "../client-march-summary/client-march-summary.
  */
 export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOwnerId: string | undefined, targetTileBefore?: Tile): string | undefined => {
   if (msg.attackType === "SETTLE" || !defenderOwnerId) return undefined;
-  if (!msg.attackerWon) return "Beaten back";
-  return targetTileBefore?.afc ? "AFC captured" : "Victory";
+  const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
+  if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
+  const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : "Victory"}${coinWonSuffix(msg)}`;
 };
 
 /**
@@ -28,9 +36,10 @@ export const markerReportedLossTarget = (
   msg: Record<string, unknown>,
   defenderOwnerId: string | undefined,
   alert: { tone: "success" | "warn" }
-): { x: number; y: number } | undefined => {
+): { x: number; y: number; label: string } | undefined => {
   const target = msg.target as { x: number; y: number } | undefined;
-  return alert.tone === "warn" && target && combatResultMarkerLabel(msg, defenderOwnerId) ? target : undefined;
+  const label = combatResultMarkerLabel(msg, defenderOwnerId);
+  return alert.tone === "warn" && target && label ? { x: target.x, y: target.y, label } : undefined;
 };
 
 /**
@@ -40,11 +49,12 @@ export const markerReportedLossTarget = (
 const reportCombatLossOnMap = (
   state: Partial<Pick<ClientState, "offCardAlert">>,
   target: { x: number; y: number },
+  label: string,
   alert: CombatReportAlert,
   flagAutoFire: boolean
 ): void => {
   if (!flagAutoFire) recordOffCardAlert(state, alert.title, alert.detail, "warn", alert.manpowerLoss, target);
-  showActionMarker(target.x, target.y, recentBattleMarkerLabel(target.x, target.y) ?? "Beaten back");
+  showActionMarker(target.x, target.y, recentBattleMarkerLabel(target.x, target.y) ?? label);
 };
 
 /** A predicted fight's result as it is finalized (client-action-flow.ts): the feed, then its marker or card. */
@@ -62,7 +72,7 @@ export const announcePredictedCombatOutcome = (
     text: alert.detail, type: "combat", severity: alert.tone === "success" ? "success" : fromMuster ? "info" : "warn",
     at: Date.now(), ...(lossTarget ? { feedOnly: true } : {})
   });
-  if (lossTarget) reportCombatLossOnMap(state, lossTarget, alert, fromMuster);
+  if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, alert, fromMuster);
   else if (!fromMuster) deps.showCaptureAlert(alert.title, alert.detail, alert.tone, alert.manpowerLoss);
 };
 
@@ -127,10 +137,14 @@ export const notifyCombatResult = (
       ...(typeof resultAlert.focusX === "number" && typeof resultAlert.focusY === "number"
         ? { focusX: resultAlert.focusX, focusY: resultAlert.focusY, actionLabel: resultAlert.actionLabel ?? "Center" } : {})
     });
-    if (lossTarget) reportCombatLossOnMap(state, lossTarget, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
+    if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-      if (target && markerLabel) showActionMarker(target.x, target.y, recentBattleMarkerLabel(target.x, target.y) ?? markerLabel);
+      if (target && markerLabel) {
+        // A regiment battle's marker says what it lost; the coin won is only in this result.
+        const battleLabel = recentBattleMarkerLabel(target.x, target.y);
+        showActionMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel);
+      }
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).

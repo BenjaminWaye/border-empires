@@ -4,6 +4,9 @@ extends HudScreenBase
 ## of lanes by tier, the state legend, and a fixed detail panel for the picked
 ## Manifest with its Commission button.
 
+## RECOMMENDED_FIRST_MANIFEST_ID: the guide's pick opens first.
+const FIRST_PICK := "trade"
+
 var _selected := ""
 var _closed: Array = []
 var _pending := ""
@@ -143,10 +146,11 @@ func _shown(techs: Array) -> Dictionary:
 	for tech: Dictionary in techs:
 		if String(tech.get("id", "")) == _selected:
 			return tech
-	for tech: Dictionary in techs:
-		if HudScreenManifestData.state_of(tech, _owned(), session.tech_choices) == "available":
+	var open: Array = techs.filter(func(tech: Dictionary) -> bool: return HudScreenManifestData.state_of(tech, _owned(), session.tech_choices) == "available")
+	for tech: Dictionary in open:
+		if String(tech.get("id", "")) == FIRST_PICK:
 			return tech
-	return {}
+	return open[0] if not open.is_empty() else {}
 
 
 func _commission(id: String) -> void:

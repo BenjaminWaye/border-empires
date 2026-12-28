@@ -57,6 +57,21 @@ describe("a queued expansion the planner can't reach", () => {
     expect(state.waypoint).toHaveLength(1);
     expect(pushFeed).toHaveBeenCalledTimes(1);
     expect(trackerWaypoints(state.waypoint)[0]).toMatchObject({ waiting: true });
+    expect(pushFeed.mock.calls[0]?.[0]).toBe("Expansion to (6, 5) is waiting: no way there yet.");
+  });
+
+  // Fast playtest run 3, pt-oldphone: Insurgents took the town mid-march and the notice read as a broken route.
+  it("names who holds the place", () => {
+    const notice = (ownerId: string): unknown => {
+      const state = stateWith([{ x: 6, y: 5 }]);
+      state.playerNames.set("ai-1", "Umberly");
+      state.tiles.set(keyFor(6, 5), { ...land(6, 5, ownerId), town: { name: "Lothbloom" } } as unknown as Tile);
+      const pushFeed = vi.fn();
+      topUpFromWaypoint(state, keyFor, pushFeed);
+      return pushFeed.mock.calls[0]?.[0];
+    };
+    expect(notice("barbarian-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it, no way there yet.");
+    expect(notice("ai-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Umberly holds it, no way there yet.");
   });
 });
 
