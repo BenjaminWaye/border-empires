@@ -129,8 +129,13 @@ func _on_raw(type: String, body: Dictionary) -> void:
 			state.touched()
 
 
+## Quiet time after one envoy before the next (AI_ENVOY_GAP_MS).
+const GAP_MS := 120000
+var _quiet_until := 0
+
+
 func current() -> Dictionary:
-	return cards[0] if not cards.is_empty() else {}
+	return cards[0] if not cards.is_empty() and Time.get_ticks_msec() >= _quiet_until else {}
 
 
 ## Closes the card on show with the player's answer and brings up the next.
@@ -139,6 +144,7 @@ func answer(reply: String, demanded := true) -> void:
 	if cards.is_empty():
 		return
 	var card: Dictionary = cards.pop_front()
+	_quiet_until = Time.get_ticks_msec() + GAP_MS
 	var fields := {"targetPlayerId": String(card.get("targetPlayerId", "")), "answer": reply}
 	if not demanded:
 		fields["demanded"] = false

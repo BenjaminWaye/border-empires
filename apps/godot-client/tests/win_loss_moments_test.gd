@@ -8,6 +8,9 @@ static func run(check: Callable) -> void:
 	_afc_taken(check)
 	_rank(check)
 	_badge(check)
+	_next_manifest(check)
+	_bridge(check)
+	_later_tiers(check)
 
 
 static func _battle(session: LiveSession) -> OrdersBattle:
@@ -42,6 +45,27 @@ static func _afc_taken(check: Callable) -> void:
 	check.call(OrdersBattle.result_line(session, body) == "Victory · Automated Fabrication Complex (4, 5) was conquered from p2.", "a taken AFC is named")
 	body["target"] = {"x": 6, "y": 5}
 	check.call(OrdersBattle.result_line(session, body) == "Victory · (6, 5) was conquered from p2.", "other land is not")
+	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
+	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
+	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	session.tiles[TownParityTest._at(6, 5)]["dockId"] = "d1"
+	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a dock Insurgents held is no camp")
+	session.tiles[TownParityTest._at(6, 5)].erase("dockId")
+	body["attackerWon"] = false
+	check.call(OrdersBattle.result_label(session, body) == "Beaten back · −60 MP", "a lost fight says what it cost")
+	var battle := OrdersBattle.new()
+	battle.session = session
+	battle.mark(65, "Attack sent")
+	battle.resolved(65, {"attackerWon": false})
+	check.call(battle._markers.map(func(m: Dictionary) -> String: return m["label"]) == [""], "a finished fight's ring replaces Attack sent")
+	battle.mark(65, "Beaten back · −60 MP")
+	battle.resolved(65, {"attackerWon": false})
+	check.call(battle._markers.map(func(m: Dictionary) -> String: return m["label"]) == ["Beaten back · −60 MP"], "the tile update after a fight keeps what it came to")
+	battle.free()
+	session.tiles[TownParityTest._at(6, 5)]["town"] = {"name": "Lothbloom"}
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)") == "Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it, no way there yet.", "a held-up expansion names who holds the place")
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(7, 7), "(7, 7)") == "Expansion to (7, 7) is waiting: no way there yet.", "with nobody there it says no way there yet")
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)", "TARGET_TRUCED").ends_with("Insurgents hold it."), "the holder alone when the way is open")
 	session.free()
 
 
@@ -50,6 +74,12 @@ static func _standings(rank: int) -> Dictionary:
 
 
 static func _rank(check: Callable) -> void:
+	var board_rows: Array = []
+	for i in 14:
+		board_rows.append({"id": "p%d" % (i + 1), "rank": i + 1})
+	var ranks_of := func(at: int) -> Array: return HudScreenRanksAside.around_own(board_rows, board_rows[at]).map(func(row: Dictionary) -> int: return int(row["rank"]))
+	check.call(ranks_of.call(12) == [12, 13, 14], "rank: the Houses right above and below you are listed")
+	check.call(ranks_of.call(10) == [11, 12] and ranks_of.call(13) == [13, 14], "rank: nobody is listed twice, and last place has nobody below")
 	var notice := HudRankNotice.new()
 	for step: Array in [[36, 0], [35, 5000], [33, 10000]]:
 		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0]), "me", step[1])
@@ -65,6 +95,17 @@ static func _rank(check: Callable) -> void:
 	check.call(notice.text(170000) == "", "rank: a reconnect starts over")
 
 
+	var board := func(order: Array) -> Dictionary:
+		var rows: Array = []
+		for i in order.size():
+			rows.append({"id": order[i], "name": "House " + String(order[i]), "rank": i + 1})
+		return {"leaderboard": {"overall": rows}}
+	notice.take("INIT", {}, "me", 200000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 201000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 202000)
+	check.call(notice.text(214000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
+
+
 static func _badge(check: Callable) -> void:
 	var bubble := HudBubble.new()
 	bubble.setup_crest()
@@ -74,6 +115,7 @@ static func _badge(check: Callable) -> void:
 	bubble._process(0.0)
 	var top := bubble._badge.position.y + bubble._overlay.position.y
 	check.call(top + bubble._badge.size.y <= 0.0, "on a phone it sits above the button, clear of its neighbours")
+	check.call(bubble._badge.position.x + bubble._badge.size.x <= 0.0, "and left of its button, clear of the manpower orb")
 	bubble.set_badge("3")
 	bubble._process(0.0)
 	check.call(is_equal_approx(bubble._badge.position.y + bubble._overlay.position.y, -3.0), "a count stays on the corner")
@@ -82,3 +124,66 @@ static func _badge(check: Callable) -> void:
 	bubble.set_badge("")
 	check.call(not bubble._badge.visible, "or for no text")
 	bubble.free()
+
+
+static func _bridge(check: Callable) -> void:
+	var session := TownParityTest._session()
+	var world := TownParityTest._world()
+	# Sea at x 5..14; our garrisoned shore at x 4.
+	for y in world.height:
+		for x in range(5, 15):
+			world.terrain[y * world.width + x] = WorldData.TERRAIN_SEA
+	session.tiles.clear()
+	session.tiles[TownParityTest._at(4, 5)] = {"ownerId": session.self_id, "ownershipState": "FRONTIER"}
+	check.call(TileActionAbilities.bridge_coasts(session, world).is_empty(), "bridge: frontier land is no start for one")
+	session.tiles[TownParityTest._at(4, 5)]["ownershipState"] = "SETTLED"
+	var coasts := TileActionAbilities.bridge_coasts(session, world)
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(15, 5), coasts) == TownParityTest._at(4, 5), "bridge: ten sea tiles is reached")
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(16, 5), coasts) == -1, "bridge: eleven tiles, or land on the way, is not")
+	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(4, 6), coasts) == -1, "bridge: nothing to cross right beside your shore")
+	# How far a tower reaches: 20, plus what was researched, or 50 from the Concordance Resonator.
+	var towers := {1: true, 2: true, 3: true}
+	session.tiles[1] = {"observatory": {"status": "active"}}
+	session.tiles[2] = {"observatory": {"status": "active"}, "naturalWonder": {"type": "WATCHTOWER_ENGINE", "relicVersion": 1}}
+	session.tiles[3] = {"observatory": {"status": "active", "suppressedUntil": session.now_ms() + 60000.0}}
+	session.domain_catalog = [{"id": "oracle", "effects": {"observatoryRangeBonus": 15}}]
+	check.call(AmbientRangeRings.cast_ranges(session, towers) == {1: 20, 2: 50}, "tower reach: the base, the relic, none while suppressed")
+	session.player["domainIds"] = ["oracle"]
+	check.call(AmbientRangeRings.cast_ranges(session, towers)[1] == 35, "tower reach: an AFC upgrade adds to it")
+	# An enemy tower's shield refuses a landing, unless a truce runs.
+	var shield := AmbientAetherShield.new()
+	shield.session = session
+	shield.world = world
+	var shore := TownParityTest._at(15, 5)
+	session.tiles[shore] = {"ownerId": "foe", "ownershipState": "SETTLED"}
+	shield.server_towers = [{"x": 16, "y": 5, "ownerId": "foe"}]
+	check.call(shield.refuses_landing().has(shore), "bridge: an enemy tower's shield refuses a landing")
+	session.social["activeTruces"] = [{"otherPlayerId": "foe", "endsAt": session.now_ms() + 60000.0}]
+	check.call(not shield.refuses_landing().has(shore), "bridge: not under a truce")
+	shield.free()
+	session.free()
+
+
+static func _next_manifest(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.tech_catalog = [{"id": "geo", "requirements": {"gold": 100}}, {"id": "later", "prereqIds": ["geo"], "requirements": {"gold": 5}}]
+	session.tech_choices = ["geo"]
+	session.player.merge({"gold": 94.0, "incomePerMinute": 0.2, "upkeepPerMinute": {"gold": 0.1}}, true)
+	check.call(is_equal_approx(HudScreenChronicleAhead.manifest_affordable_in(session), 3600000.0), "the coin for the next open Manifest has a time")
+	var ahead := HudScreenChronicleAhead.forecast(session, [], null)
+	check.call(ahead["reason"] == "you can afford your next Manifest" or float(ahead["return_in"]) < 3600000.0, "and is worth coming back for")
+	check.call(ahead["items"].any(func(item: Dictionary) -> bool: return item["text"] == "Coin for your next Manifest in about 1h"), "and it is listed")
+	session.player["gold"] = 100.0
+	check.call(HudScreenChronicleAhead.manifest_affordable_in(session) < 0.0, "nothing once it is affordable")
+	session.free()
+
+
+static func _later_tiers(check: Callable) -> void:
+	var screen := HudScreenAfc.new()
+	screen._later_open = {2: true}
+	var list: Control = screen._later([{"id": "a", "name": "Near", "tier": 2}, {"id": "b", "name": "Far", "tier": 3}], [2, 3])
+	check.call(list.get_child_count() == 3, "a heading and one row per tier ahead")
+	check.call(list.get_child(1).get_child_count() == 3 and list.get_child(2).get_child_count() == 1, "an open tier lists its choices, a closed one does not")
+	list.free()
+	if screen is Object and not (screen is RefCounted):
+		screen.free()

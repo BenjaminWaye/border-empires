@@ -80,6 +80,11 @@ static func _seen_first(check: Callable) -> void:
 	check.call(envoy._next_house() == "", "at most three cards a session from Houses that saw us first")
 	envoy.seen_owners["ai-5"] = 7
 	check.call(envoy._next_house() == "ai-5", "a House we see ourselves is still asked about")
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-1", "the first envoy is up")
+	envoy.answer("LATER")
+	check.call(envoy.current().is_empty() and envoy.cards.size() == 2, "after one envoy the next waits")
+	envoy._quiet_until = Time.get_ticks_msec()
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
 	envoy.free()
 	social.session.free()
 	if social is Node:
@@ -124,6 +129,15 @@ static func _second_liege(check: Callable) -> void:
 static func _truce_offers(check: Callable) -> void:
 	var offer := {"id": "t1", "fromPlayerId": "bo", "toPlayerId": "me", "createdAt": NOW, "expiresAt": NOW + 24 * HOUR, "durationHours": 12}
 	var later := NOW + 8 * HOUR + 10 * 60000.0
+	var fighting := LiveSession.new()
+	fighting.tiles[3] = {"terrain": "LAND", "ownerId": "ai-1"}
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]).ends_with("offers a truce. Attacking ends the offer."), "the attack sheet names the truce offer it would end")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-2"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "not another House's offer")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1", "expiresAt": fighting.now_ms() - 1.0}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "nor one that ran out")
+	fighting.free()
 	check.call(SocialTruceOffers.left(offer, later) == "3h 50m", "a 12h offer has 3h 50m left after 8h 10m")
 	check.call(SocialTruceOffers.accept_label(offer, later) == "Accept 3h 50m truce", "Accept says the truce we'd get, unrounded")
 	check.call(SocialOfferDock.countdown_for({"kind": "truce", "request": offer, "left": SocialTruceOffers.remaining_ms(offer, later)}, later) == "3h 50m", "the dock counts a new truce the same way")
@@ -158,6 +172,7 @@ static func _lapsed(check: Callable) -> void:
 	HudScreenChronicleLapsed.beat(60000.0, false)
 	HudScreenChronicleLapsed.beat(95000.0, true)
 	check.call(HudScreenChronicleLapsed.visit_started() == 95000.0, "a minute minimised or stopped starts a new visit")
+	check.call(HudScreenChronicleLapsed.sitting_started() == 1000.0, "the goodbye card still counts the same sitting")
 	HudScreenChronicleLapsed.reset_for_tests()
 	# A device an hour fast must not date the visit before INIT brings the server's clock.
 	var early := LiveSession.new()

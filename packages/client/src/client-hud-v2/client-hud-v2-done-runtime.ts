@@ -11,6 +11,7 @@ import { visitForecast, type VisitForecast } from "../client-visit-forecast/clie
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
 import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { setOverMapCard } from "./client-hud-v2-over-map.js";
 import { openScreen } from "./client-hud-v2-screens.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
@@ -27,6 +28,10 @@ const BUILD_CHECK_MAX_AGE_MS = 30_000;
 type Sheet = "closed" | "todo" | "off";
 
 let sheet: Sheet = "closed";
+const setSheet = (next: Sheet): void => {
+  sheet = next;
+  setOverMapCard("done", next !== "closed"); // the drone report covered "This visit" (fast playtest run 3)
+};
 /** "I'm done anyway" was pressed: stay on the sign-off while things are still to do. */
 let anyway = false;
 let suggestions: { at: number; rows: DoneSuggestion[] } | undefined;
@@ -43,7 +48,7 @@ const written = new Map<string, string>();
 export const doneSheetOpen = (): boolean => sheet !== "closed";
 
 export const closeDoneSheet = (): void => {
-  sheet = "closed";
+  setSheet("closed");
   anyway = false;
 };
 
@@ -101,13 +106,13 @@ const sheetHtml = (deps: HudV2Deps, rows: readonly DoneSuggestion[], nowMs: numb
     forecast = { at: nowMs, value: visitForecast(forecastInputForState(state, myTowns(deps, nowMs), nowMs)) };
   }
   const dash = state.activityDashboard;
-  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt()) : undefined;
+  const results = !dash.loading && dash.timeline ? visitResults(dash.timeline.cards, visitStartedAt(), state.me) : undefined;
   return signOffHtml({ forecast: forecast.value, results, manpower: state.manpower });
 };
 
 /** This visit's results come from the activity timeline: ask for a fresh one without it opening the Chronicle. */
 const signOff = (deps: HudV2Deps): void => {
-  sheet = "off";
+  setSheet("off");
   forecast = undefined;
   // Unread activity opens the Chronicle on the first timeline of a login. That moment has passed.
   deps.state.activityDashboard.autoOpenedThisSession = true;
@@ -141,7 +146,7 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
   const rows = waiting ? [] : currentSuggestions(deps, needs, nowMs);
   if (!waiting) {
     if (sheet === "todo" && rows.length === 0) signOff(deps);
-    else if (sheet === "off" && !anyway && rows.length > 0) sheet = "todo";
+    else if (sheet === "off" && !anyway && rows.length > 0) setSheet("todo");
     forgetSeen(rows, state.activeDevelopmentProcessCount);
   }
   const open = sheet !== "closed";
@@ -171,7 +176,7 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     if (deps.state.activePanel) deps.setActivePanel(null);
     deps.renderHud();
     suggestions = builds = undefined;
-    sheet = "todo";
+    setSheet("todo");
   } else if (action === "anyway") {
     anyway = true;
     signOff(deps);

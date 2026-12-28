@@ -64,7 +64,7 @@ func press() -> void:
 	go.call()
 
 
-func show_card(title: String, subtitle: String, consequences: Array, confirm_label: String, on_confirm: Callable, on_cancel := Callable()) -> void:
+func show_card(title: String, subtitle: String, consequences: Array, confirm_label: String, on_confirm: Callable, on_cancel := Callable(), danger := false) -> void:
 	K.clear(_body)
 	# The web closes the tile menu behind the card.
 	select.hud.hide_tile()
@@ -78,7 +78,7 @@ func show_card(title: String, subtitle: String, consequences: Array, confirm_lab
 	list.add_child(K.bullets(consequences))
 	list.add_child(K.gap(14))
 	_body.add_child(list)
-	_body.add_child(K.actions(cancel, confirm_label, press))
+	_body.add_child(K.actions(cancel, confirm_label, press, danger))
 	_card.visible = true
 	_place.call_deferred()
 	# Wrapped lines only know their height once the width is set.
@@ -114,7 +114,7 @@ func abandon(index: int) -> void:
 		"This can't be undone.",
 	])
 	show_card("Abandon %s?" % (name if name != "" else "this town") if has_town else "Abandon this tile?", "Gives up %s." % select.at(index), lines, "Abandon", func() -> void:
-		session.tile_command("UNCAPTURE_TILE", index))
+		session.tile_command("UNCAPTURE_TILE", index), Callable(), true)
 
 
 ## The structure REMOVE_STRUCTURE acts on, as [kind, label, removal ms]

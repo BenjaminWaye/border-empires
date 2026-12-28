@@ -17,6 +17,7 @@ import { deriveDevelopmentPanelData } from "../client-development-panel/client-d
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import { buildManpowerPanelMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
 import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { escapeOpensSettings } from "./client-hud-v2-escape.js";
 import { hudV2GameOnScreen } from "./client-hud-v2-ready.js";
@@ -222,7 +223,11 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
     const x = Number(focus.dataset.hudV2FocusX);
     const y = Number(focus.dataset.hudV2FocusY);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusTileAndOpenMenu(deps, x, y);
+      // No order can be given on a tile under attack, and its menu covered the fight: show the place only.
+      if ("hudV2FocusAttack" in focus.dataset) {
+        focusCamera(deps, x, y);
+        showActionMarker(x, y, "Under attack");
+      } else focusTileAndOpenMenu(deps, x, y);
       deps.renderHud();
     }
   }

@@ -68,7 +68,7 @@ const injectStyles = (): void => {
 }
 .${BADGE_CLASS} {
   position: absolute; top: -9px; right: -6px; z-index: 2; pointer-events: none;
-  padding: 1px 6px; border-radius: 999px; background: #7ee08a; color: #0d1a0f;
+  padding: 1px 6px; border-radius: 999px; background: #7ee08a; color: #0d1a0f !important;
   font-size: 10px; font-weight: 800; line-height: 15px; letter-spacing: 0.02em; white-space: nowrap;
 }
 @keyframes tutorial-guide-manifest-pick-pulse { 0%, 100% { outline-color: rgba(126, 224, 138, 0.95); } 50% { outline-color: rgba(126, 224, 138, 0.4); } }

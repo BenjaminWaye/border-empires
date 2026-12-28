@@ -53,8 +53,8 @@ describe("a march's result", () => {
     expect(deps.showCaptureAlert).not.toHaveBeenCalled();
     resetActionMarkers();
     handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", awaitingOrders: { at: 99, x: 7, y: 5 } }), batchDeps(state));
-    expect(labels()).toEqual(["March: +2 tiles, −600 MP@7,5"]);
-    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (7, 5). +2 tiles · −600 manpower", severity: "success" });
+    expect(labels()).toEqual(["March: +2 tiles, −600 MP · +2 score once garrisoned@7,5"]);
+    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (7, 5). +2 tiles · −600 manpower · +2 score once garrisoned", severity: "success" });
     expect(state.feed[0]?.feedOnly).toBeUndefined();
     // Good news stays off the card (owner, 2026-11-27).
     expect(state.captureAlert).toBeUndefined();
@@ -66,7 +66,7 @@ describe("a march's result", () => {
     state.tiles.set("4,5", flagTile({ ...marching, marchStopped: { x: 1, y: 1, at: 5 } }));
     notifyCombatResult(state, strike(1, 5), noContext, "4,5", notifyDeps());
     handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", marchStopped: { x: 7, y: 5, at: 99 } }), batchDeps(state));
-    expect(state.captureAlert).toMatchObject({ title: "March stopped short", detail: "Couldn't reach (7, 5). +1 tile · −300 manpower", tone: "warn" });
+    expect(state.captureAlert).toMatchObject({ title: "March stopped short", detail: "Couldn't reach (7, 5). +1 tile · −300 manpower · +1 score once garrisoned", tone: "warn" });
   });
 
   it("ignores stale end stamps an earlier march left on the flag, and gives no numbers it never saw", () => {
@@ -102,7 +102,7 @@ describe("a march's result", () => {
     notifyCombatResult(state, strike(1, 5, { changes: [{ x: 5, y: 5, ownerId: "enemy" }] }), noContext, "4,5", notifyDeps());
     notifyCombatResult(state, strike(2, 6, { changes: undefined }), noContext, "4,5", notifyDeps());
     handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", awaitingOrders: { at: 99, x: 7, y: 5 } }), batchDeps(state));
-    expect(state.feed[0]).toMatchObject({ text: "Took (7, 5). +1 tile · −600 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (7, 5). +1 tile · −600 manpower · +1 score once garrisoned" });
   });
 
   it("says nothing for a march cancelled before it struck", () => {
@@ -147,6 +147,6 @@ describe("a march's result", () => {
       { targetX: 7, targetY: 5, won: 3, lost: 1, manpowerSpent: 613.4, towns: 1, afcs: 1, flagLost: false, strikeIds: new Set(["a"]) },
       "reached"
     );
-    expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower", tone: "warn" });
+    expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +2 score once garrisoned", tone: "warn" });
   });
 });

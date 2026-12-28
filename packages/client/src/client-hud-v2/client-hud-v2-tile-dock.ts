@@ -165,7 +165,11 @@ const paintBar = (): void => {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
     const helpOpen = bar.dataset.tileKey === key && Boolean(bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.open);
-    if (!syncTileProgress(bar, dock.lastHtml, html)) bar.innerHTML = html;
+    if (!syncTileProgress(bar, dock.lastHtml, html)) {
+      const before = barActionIds(bar);
+      bar.innerHTML = html;
+      if (before !== barActionIds(bar)) barButtonsMovedAt = performance.now();
+    }
     bar.dataset.tileKey = key;
     if (helpOpen) bar.querySelector<HTMLDetailsElement>(OWNERSHIP_HELP)?.setAttribute("open", "");
     dock.lastHtml = html;
@@ -215,6 +219,12 @@ const buildSideHtml = (view: TileMenuView, key: string, focusLabel: string): str
   }) + `<div class="hud-v2-build-place">${buildPlaceHtml(place)}</div>`;
 };
 
+/** A tap this soon after the bar's buttons changed was aimed at what stood there before. */
+export const MOVED_BUTTON_GRACE_MS = 800;
+let barButtonsMovedAt = -Infinity;
+const barActionIds = (bar: HTMLElement): string =>
+  Array.from(bar.querySelectorAll<HTMLElement>("[data-hud-v2-action]"), (button) => button.dataset.hudV2Action).join(",");
+
 const onBarClick = (event: MouseEvent): void => {
   if (!dock) return;
   const target = event.target instanceof Element ? event.target : null;
@@ -249,6 +259,8 @@ const onBarClick = (event: MouseEvent): void => {
   const action = target.closest<HTMLButtonElement>("[data-hud-v2-action]");
   if (action && !action.disabled) {
     const id = action.dataset.hudV2Action as TileActionDef["id"];
+    // The automatic garrison finished under a tap on Garrison, and Abandon had moved there (fast playtest run 3, pt-oldphone).
+    if (id === "abandon_territory" && performance.now() - barButtonsMovedAt < MOVED_BUTTON_GRACE_MS) return;
     if (dock.lastView) listener?.onBarAction(id, dock.lastView, state.tileActionMenu.currentTileKey);
     dock.panel = undefined;
     deps.handleTileAction(id, action.dataset.targetKey, action.dataset.originKey);

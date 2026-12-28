@@ -35,6 +35,10 @@ const esc = (text: string): string =>
 const pending: AiEnvoyPayload[] = [];
 let deps: AiEnvoyCardDeps | undefined;
 
+/** Quiet time after one envoy before the next: two in a row stood between the player and their own map (fast playtest run 2). */
+export const AI_ENVOY_GAP_MS = 120_000;
+let gapTimer: ReturnType<typeof setTimeout> | undefined;
+
 const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
   if (proposal.kind === "none") return "";
   const blocked = "blocked" in proposal && proposal.blocked !== undefined;
@@ -146,16 +150,19 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
 };
 
 const requestSlot = (): void => {
-  if (pending.length === 0 || !deps) return;
+  if (pending.length === 0 || !deps || gapTimer !== undefined) return;
   const cardDeps = deps;
   enqueueFullscreenCard({
     key: "ai-envoy",
     show: (close) => {
-      const next = pending.shift();
+      const next = gapTimer === undefined ? pending.shift() : undefined;
       if (!next) return undefined;
       return mountCard(next, cardDeps, () => {
+        gapTimer = setTimeout(() => {
+          gapTimer = undefined;
+          requestSlot();
+        }, AI_ENVOY_GAP_MS);
         close();
-        requestSlot();
       });
     }
   });
@@ -180,5 +187,7 @@ export const pendingAiEnvoyCardCount = (): number => pending.length;
 /** Test-only. */
 export const resetAiEnvoyCardsForTests = (): void => {
   pending.length = 0;
+  if (gapTimer !== undefined) clearTimeout(gapTimer);
+  gapTimer = undefined;
   deps = undefined;
 };

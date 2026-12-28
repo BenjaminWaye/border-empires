@@ -39,7 +39,7 @@ export const DONE_SUGGESTION_CAP = 3;
 const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
 
 /** The agenda's rows that are an action the player can take now. The rest say "wait" or repeat the manpower figure. */
-const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
+const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["waystation", "town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
 
 /** Most plots first, as many as the pool pays for. */
 const garrisonSuggestion = (input: DoneInput): DoneSuggestion | undefined => {
@@ -79,7 +79,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
 };
 
 /** Two or three words for the round button: a verb, and what or where. */
-export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc"; word: string; sub: string };
+export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation"; word: string; sub: string };
 
 /** "Bromhall is not garrisoned" → "Bromhall"; "3 towns can grow" → "3 towns". */
 const subject = (title: string): string => /^(.+?) (?:is|are|can) /.exec(title)?.[1] ?? "";
@@ -95,6 +95,7 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
     case "build": return { icon: "build", word: "Build", sub: row.title.replace(/^Build /, "") };
     case "manifest": return { icon: "manifest", word: "Manifest", sub: row.sub.split(" · ")[0] ?? "" };
     case "afc_upgrade": return { icon: "afc", word: "AFC", sub: "Upgrade ready" };
+    case "waystation": return { icon: "waystation", word: "Activate", sub: "Waystation" };
     case "town_upgrade": return { icon: "upgrade", word: "Upgrade", sub: subject(row.title) };
     default: return { icon: "garrison", word: "Garrison", sub: subject(row.title) };
   }
@@ -114,9 +115,9 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 
-/** What came of this visit, from the activity since it began: "+12 tiles", "3 built". Empty when nothing did. */
-export const visitResults = (cards: readonly PersonalActivityCard[], since: number): string[] => {
-  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0;
+/** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
+export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string): string[] => {
+  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0, won = 0, coin = 0;
   for (const card of cards) {
     if (card.occurredAt < since) continue;
     if (card.kind === "TERRITORY_FLIP_GROUP") {
@@ -127,10 +128,19 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
     else if (card.kind === "TOWN_LOST") townsLost += 1;
     else if (card.kind === "TOWN_UPGRADED") grown += 1;
     else if (card.kind === "WAYSTATION_ACTIVATED") caches += 1;
+    else if (card.kind === "COMBAT" && card.attackerId === me && card.attackerWon) {
+      won += 1;
+      coin += card.pillagedGold;
+    } else if (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER") {
+      won += card.captures;
+      coin += card.pillagedGold;
+    }
   }
   return [
     ...(gained > 0 ? [`+${plural(gained, "tile")}`] : []),
     ...(lost > 0 ? [`−${plural(lost, "tile")}`] : []),
+    ...(won > 0 ? [`${plural(won, "attack")} won`] : []),
+    ...(Math.round(coin) > 0 ? [`+${count(Math.round(coin))} coin plundered`] : []),
     ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
     ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),
     ...(grown > 0 ? [`${plural(grown, "town")} upgraded`] : []),

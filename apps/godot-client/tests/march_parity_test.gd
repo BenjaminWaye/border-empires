@@ -173,8 +173,8 @@ static func _march_results(check: Callable) -> void:
 		desk.session.raw.emit("COMBAT_RESULT", body)
 	check.call(desk.cards.is_empty() and desk.marks.is_empty(), "a march's strikes announce nothing by themselves")
 	desk.delta({flag: {"muster": _ended({"awaitingOrders": {"at": 99, "x": 7, "y": 5}})}})
-	check.call(desk.log_line() == "March complete · Took (7, 5). +2 tiles · −600 manpower", "a won march logs its totals, a resent strike once: %s" % desk.log_line())
-	check.call(desk.marks == [[_at(7, 5), "March: +2 tiles, −600 MP"]] and desk.cards.is_empty(), "a won march marks its target and takes no card")
+	check.call(desk.log_line() == "March complete · Took (7, 5). +2 tiles · −600 manpower · +2 score once garrisoned", "a won march logs its totals, a resent strike once: %s" % desk.log_line())
+	check.call(desk.marks == [[_at(7, 5), "March: +2 tiles, −600 MP · +2 score once garrisoned"]] and desk.cards.is_empty(), "a won march marks its target and takes no card")
 	desk.delta({flag: {"muster": _ended({"awaitingOrders": {"at": 99, "x": 7, "y": 5}})}})
 	check.call(desk.session.chronicle.size() == 1, "an ended march is announced once")
 	desk.done()
@@ -182,7 +182,7 @@ static func _march_results(check: Callable) -> void:
 	desk = _desk(_marching(7, 5, {"marchStopped": {"x": 1, "y": 1, "at": 5}}))
 	desk.session.raw.emit("COMBAT_RESULT", _strike(1, 5))
 	desk.delta({flag: {"muster": _ended({"marchStopped": {"x": 7, "y": 5, "at": 99}})}})
-	check.call(desk.cards == [["March stopped short", "Couldn't reach (7, 5). +1 tile · −300 manpower", "warn"]], "a march that stopped short takes the warn card")
+	check.call(desk.cards == [["March stopped short", "Couldn't reach (7, 5). +1 tile · −300 manpower · +1 score once garrisoned", "warn"]], "a march that stopped short takes the warn card")
 	desk.done()
 
 	desk = _desk(_marching(7, 5, {"marchStopped": {"x": 1, "y": 1, "at": 5}}))
@@ -223,7 +223,7 @@ static func _march_results(check: Callable) -> void:
 	tally.add(_strike(2, 6, {"changes": null, "manpowerDelta": -13.4}), "me", Vector2i(4, 5), {})
 	tally.add(_strike(3, 6, {"attackerWon": false, "changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me", Vector2i(4, 5), {})
 	var said := tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")
-	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
+	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +1 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
 	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me") == 0, "a won strike whose changes hand us nothing counts no tile")
 
 
@@ -239,7 +239,7 @@ static func _strike_matching(check: Callable) -> void:
 	session.raw.emit("COMBAT_RESULT", _strike(2, 6))
 	session.raw.emit("COMBAT_RESULT", _strike(3, 5, {"commandId": "territory-auto:muster-advance:me:3"}))
 	desk.delta({_at(4, 5): {"muster": _ended({"marchStopped": {"at": 99}})}, _at(4, 9): {"muster": _ended({"marchStopped": {"at": 99}}, 9)}})
-	check.call(desk.log_line(0) == "March stopped short · Couldn't reach (7, 9). +1 tile · −20 manpower", "a strike counts for the flag its start named")
+	check.call(desk.log_line(0) == "March stopped short · Couldn't reach (7, 9). +1 tile · −20 manpower · +1 score once garrisoned", "a strike counts for the flag its start named")
 	check.call(desk.log_line(1) == "March stopped short · Couldn't reach (7, 5).", "a strike no flag can be sure of, and an Advance strike, are dropped")
 	check.call(desk.cards == [["March stopped short (+1 more)", "Couldn't reach (7, 5).", "warn"]], "several bad marches share one card")
 	desk.done()

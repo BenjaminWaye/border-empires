@@ -8,6 +8,7 @@ extends HudScreenBase
 const TRICKLE := ["TITANIUM", "UMBRITE", "CRYSTAL"]
 
 var _open_id := ""
+var _later_open := {}
 var _pending := ""
 var _pick: HudScreenAfcPick
 ## Kept across redraws, like the web's rememberAfcFormInputs.
@@ -171,6 +172,10 @@ func build(body: VBoxContainer) -> void:
 		page.add_child(current)
 	if not options.is_empty():
 		page.add_child(_options(options, phone))
+	var later: Array = tiers.keys().filter(func(ahead: int) -> bool: return tier > 0 and (ahead > tier or (ahead == tier and options.is_empty())))
+	later.sort()
+	if not later.is_empty():
+		page.add_child(_later(catalog, later))
 	var at := _scroll_at
 	var scroll := _scroll
 	(func() -> void:
@@ -241,6 +246,30 @@ func _history(chosen: Array, complete: bool) -> Control:
 		item.add_child(row)
 		list.add_child(item)
 	column.add_child(list)
+	return column
+
+
+## .afc-upgrade-later: the tiers still ahead, to read and plan by. Nothing here
+## can be installed.
+func _later(catalog: Array, tiers: Array) -> Control:
+	var column := HudKit.column(8)
+	column.add_child(HudKit.label("Later upgrades", HudKit.body_regular_font, 12, HudScreenAfcKit.SOFT))
+	for tier: int in tiers:
+		var choices: Array = catalog.filter(func(upgrade: Dictionary) -> bool: return int(upgrade.get("tier", 0)) == tier)
+		var shown: bool = _later_open.get(tier, false)
+		var stack := HudKit.column(4)
+		var head := HudScreenTownKit.label_button("%s  Upgrade %s · %d choices" % ["▾" if shown else "▸", _roman(tier), choices.size()], HudKit.body_font, 14, HudScreenAfcKit.BRASS_100, Color.TRANSPARENT, HudScreenAfcKit.BRASS_700, HudScreenAfcKit.BRASS_300)
+		head.custom_minimum_size.y = 44
+		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.pressed.connect(func() -> void:
+			_later_open[tier] = not shown
+			host.refresh())
+		stack.add_child(head)
+		if shown:
+			for upgrade: Dictionary in choices:
+				stack.add_child(HudScreenAfcKit.text(String(upgrade.get("name", "")), 13, HudScreenAfcKit.PARCHMENT, HudScreenAfcKit.bold_font))
+				stack.add_child(HudScreenAfcKit.text(HudScreenAfcText.benefit(upgrade), 12, HudScreenAfcKit.SOFT))
+		column.add_child(stack)
 	return column
 
 

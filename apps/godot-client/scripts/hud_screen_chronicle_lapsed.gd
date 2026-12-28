@@ -10,8 +10,11 @@ const MAX_LINES := 5
 const REPLACED_MS := 5000.0
 ## Minimised, or the app stopped (a phone in a pocket), this long is away.
 const AWAY_AFTER_MS := 60000.0
+## "This visit" on the goodbye card survives a break this long.
+const VISIT_AWAY_AFTER_MS := 1800000.0
 
 static var _started := 0.0
+static var _sitting := 0.0
 static var _present := 0.0
 
 
@@ -21,6 +24,8 @@ static func beat(now: float, visible := true) -> void:
 		return
 	if _started == 0.0 or now - _present >= AWAY_AFTER_MS:
 		_started = now
+	if _sitting == 0.0 or now - _present >= VISIT_AWAY_AFTER_MS:
+		_sitting = now
 	_present = now
 
 
@@ -29,7 +34,13 @@ static func visit_started() -> float:
 	return _started
 
 
+## When this visit began, for the goodbye card: a few minutes away don't start a new one.
+static func sitting_started() -> float:
+	return _sitting
+
+
 static func reset_for_tests() -> void:
+	_sitting = 0.0
 	_started = 0.0
 	_present = 0.0
 

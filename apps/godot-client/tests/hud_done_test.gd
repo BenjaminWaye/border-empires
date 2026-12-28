@@ -91,8 +91,15 @@ static func _results(check: Callable) -> void:
 		{"kind": "TOWN_CAPTURED", "occurredAt": 230},
 		{"kind": "BUILDING_COMPLETED", "occurredAt": 50},
 	]
-	check.call(HudDoneData.results(cards, 100.0) == ["+12 tiles", "−1 tile", "1 town taken", "1 built"], "I'm done: what came of this visit")
-	check.call(HudDoneData.results(cards, 1000.0).is_empty(), "I'm done: nothing from before the visit")
+	check.call(HudDoneData.results(cards, 100.0, "me") == ["+12 tiles", "−1 tile", "1 town taken", "1 built"], "I'm done: what came of this visit")
+	check.call(HudDoneData.results(cards, 1000.0, "me").is_empty(), "I'm done: nothing from before the visit")
+	var fights := [
+		{"kind": "COMBAT", "occurredAt": 200, "attackerId": "me", "attackerWon": true, "pillagedGold": 35},
+		{"kind": "COMBAT", "occurredAt": 202, "attackerId": "ai-1", "attackerWon": true, "pillagedGold": 9},
+		{"kind": "COMBAT_GROUP", "occurredAt": 203, "role": "ATTACKER", "captures": 2, "pillagedGold": 0},
+		{"kind": "COMBAT_GROUP", "occurredAt": 204, "role": "DEFENDER", "captures": 4, "pillagedGold": 7},
+	]
+	check.call(HudDoneData.results(fights, 100.0, "me") == ["3 attacks won", "+35 coin plundered"], "I'm done: the fights won and their plunder")
 
 
 ## The ring and plate open Manpower; everything inside is the action button's.
@@ -121,6 +128,7 @@ static func _face(check: Callable) -> void:
 	check.call(said.call({"kind": "garrison", "title": "Garrison 6 plots by Bromhall", "sub": ""}) == "Garrison|6 by Bromhall", "orb button: garrison plots")
 	check.call(said.call({"kind": "garrison", "title": "Garrison a plot by Bromhall", "sub": ""}) == "Garrison|by Bromhall", "orb button: garrison one plot")
 	check.call(said.call({"kind": "build", "title": "Build at Bromhall", "sub": ""}) == "Build|at Bromhall", "orb button: build")
+	check.call(said.call({"kind": "waystation", "title": "A Waystation is unopened", "sub": "", "focus": 403}) == "Activate|Waystation", "orb button: an unopened waystation")
 	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
 	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
 	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc"]:

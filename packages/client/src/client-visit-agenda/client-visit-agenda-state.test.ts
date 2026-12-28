@@ -68,4 +68,10 @@ describe("agenda input from client state", () => {
     expect(agendaInputForState(state({ techCatalog: [tech()], gold: 100 }), [], 1, () => false).manifestCost).toBeUndefined();
     expect(agendaInputForState(state({ techCatalog: [tech()], pendingTechUnlockId: "t1" }), [], 1, () => false).manifestCost).toBeUndefined();
   });
+
+  it("lists unopened Waystations on your own land only", () => {
+    const site = (x: number, extra: Partial<Tile>): [string, Tile] => [`${x},1`, { x, y: 1, terrain: "LAND", waystation: { activated: false }, ...extra } as unknown as Tile];
+    const tiles = new Map([site(1, { ownerId: "me" }), site(2, { ownerId: "rival" }), site(3, {}), site(4, { ownerId: "me", waystation: { activated: true } as never })]);
+    expect(agendaInputForState(state({ tiles }), [], 1, () => false).waystations).toEqual([{ x: 1, y: 1 }]);
+  });
 });

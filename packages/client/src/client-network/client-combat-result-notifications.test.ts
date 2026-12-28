@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
-import { announcePredictedCombatOutcome, notifyCombatResult } from "./client-combat-result-notifications.js";
+import type { Tile } from "../client-types.js";
+import { announcePredictedCombatOutcome, combatResultMarkerLabel, notifyCombatResult } from "./client-combat-result-notifications.js";
 
 const deps = (title: string, tone: "success" | "warn") => ({
   keyFor: (x: number, y: number) => `${x},${y}`,
@@ -97,5 +98,15 @@ describe("a fight's result on the map", () => {
     expect(state.offCardAlert).toBe(watched);
     expect(d.showCaptureAlert).not.toHaveBeenCalled();
     expect(pendingActionMarkers().map(({ label }) => label)).toEqual(["Beaten back"]);
+  });
+
+  // Fast playtest run 3, pt-predator and pt-warlord: a lost strike and a taken camp both passed without saying what they came to.
+  it("says what a fight cost or won, and names a taken camp", () => {
+    const camp = { x: 1, y: 1, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as Tile;
+    const label = (msg: Record<string, unknown>, before?: Tile) => combatResultMarkerLabel({ attackType: "ATTACK", ...msg }, "barbarian-1", before);
+    expect(label({ attackerWon: false, manpowerDelta: -305 })).toBe("Beaten back · −305 MP");
+    expect(label({ attackerWon: true, pillagedGold: 35 }, camp)).toBe("Camp taken · +35 coin");
+    expect(label({ attackerWon: true, pillagedGold: 35 }, { ...camp, dockId: "d1" } as Tile)).toBe("Victory · +35 coin");
+    expect(label({ attackerWon: true }, { ...camp, ownershipState: "FRONTIER" })).toBe("Victory");
   });
 });

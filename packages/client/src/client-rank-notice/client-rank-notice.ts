@@ -1,4 +1,4 @@
-// "#36 → #33" on the Ranks bubble after the player's rank improves during a visit. One notice per run of
+// "#36 → #33 · past Umberly" on the Ranks bubble after the player's rank improves during a visit. One notice per run of
 // captures: a new rank has to hold before it counts. The first rank seen after an INIT (sign-in or
 // reconnect) is only the starting point, so loading the game never shows one.
 import type { ClientState } from "../client-state/client-state.js";
@@ -10,13 +10,26 @@ export const RANK_DROP_SETTLE_MS = 60_000;
 export const RANK_NOTICE_MS = 10_000;
 
 type RankState = Pick<ClientState, "me" | "leaderboard">;
-type RankTrack = { settled: number; latest: number; latestSince: number; notice?: { text: string; until: number } };
+/** `ahead`: the Houses above ours at the settled rank. `passed`: the best-placed of them that is below us now. */
+type RankTrack = { settled: number; latest: number; latestSince: number; ahead: ReadonlySet<string>; aheadNow: ReadonlySet<string>; passed?: string | undefined; notice?: { text: string; until: number } };
 
 const tracks = new WeakMap<object, RankTrack>();
 
 const ownRank = (state: RankState): number | undefined => {
   const { overall, selfOverall } = state.leaderboard;
   return (selfOverall?.id === state.me ? selfOverall : overall.find((entry) => entry.id === state.me))?.rank;
+};
+
+const PASSED_NAME_MAX = 16;
+
+const housesAhead = (state: RankState, rank: number): Set<string> =>
+  new Set(state.leaderboard.overall.filter((entry) => entry.id !== state.me && entry.rank < rank).map((entry) => entry.id));
+
+/** The best-placed House that was above us at the settled rank and is below us now, short enough for the note. */
+const passedHouse = (state: RankState, ahead: ReadonlySet<string>, rank: number): string | undefined => {
+  const best = state.leaderboard.overall.filter((entry) => ahead.has(entry.id) && entry.rank > rank).sort((a, b) => a.rank - b.rank)[0];
+  const name = best?.name.replace(/^House /, "");
+  return name && name.length > PASSED_NAME_MAX ? `${name.slice(0, PASSED_NAME_MAX - 1)}…` : name;
 };
 
 /** Forgets the visit's rank: at INIT and at a new season. */
@@ -27,8 +40,11 @@ export const observeOwnRank = (state: RankState, nowMs: number): void => {
   const rank = ownRank(state);
   if (typeof rank !== "number" || !Number.isFinite(rank) || rank < 1) return;
   const track = tracks.get(state);
-  if (!track) tracks.set(state, { settled: rank, latest: rank, latestSince: nowMs });
-  else if (rank !== track.latest) Object.assign(track, { latest: rank, latestSince: nowMs });
+  const aheadNow = housesAhead(state, rank);
+  if (!track) return void tracks.set(state, { settled: rank, latest: rank, latestSince: nowMs, ahead: aheadNow, aheadNow });
+  track.aheadNow = aheadNow;
+  track.passed = passedHouse(state, track.ahead, rank);
+  if (rank !== track.latest) Object.assign(track, { latest: rank, latestSince: nowMs });
 };
 
 /** The notice to show now, if any. Settles a rank that has held long enough. */
@@ -37,10 +53,10 @@ export const rankNoticeText = (state: object, nowMs: number): string | undefined
   if (!track) return undefined;
   const held = nowMs - track.latestSince;
   if (track.latest < track.settled && held >= RANK_GAIN_SETTLE_MS) {
-    track.notice = { text: `#${track.settled} → #${track.latest}`, until: nowMs + RANK_NOTICE_MS };
-    track.settled = track.latest;
+    track.notice = { text: `#${track.settled} → #${track.latest}${track.passed ? ` · past ${track.passed}` : ""}`, until: nowMs + RANK_NOTICE_MS };
+    Object.assign(track, { settled: track.latest, ahead: track.aheadNow });
   } else if (track.latest > track.settled && held >= RANK_DROP_SETTLE_MS) {
-    track.settled = track.latest;
+    Object.assign(track, { settled: track.latest, ahead: track.aheadNow });
   }
   return track.notice && nowMs < track.notice.until ? track.notice.text : undefined;
 };

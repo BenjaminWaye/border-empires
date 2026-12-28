@@ -80,7 +80,8 @@ func card_up() -> bool:
 ## panel, sheet, full-screen card or blocking overlay over the map.
 func _covered() -> bool:
 	var hud := select.hud
-	if hud._screen != "" or FullscreenCards.showing():
+	var goodbye := hud.get_node_or_null("HudDone") as HudDone
+	if hud._screen != "" or FullscreenCards.showing() or (goodbye != null and goodbye.showing != ""):
 		return true
 	for child in hud.get_children():
 		if child is HudScreens and (child as Control).visible:

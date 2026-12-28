@@ -29,6 +29,7 @@ export const confirmAbandonTerritory = (input: {
     subtitle: `Gives up (${tile.x}, ${tile.y}).`,
     consequences: abandonTerritoryConsequences(tile),
     confirmLabel: "Abandon",
+    danger: true,
     onConfirm: input.send
   });
 };

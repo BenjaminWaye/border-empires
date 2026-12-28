@@ -46,6 +46,13 @@
 .afc-upgrade-current { display: grid; gap: 4px; padding-top: 4px; }
 .afc-upgrade-current h3 { margin: 0; color: var(--sp-brass-100); font-size: 16px; }
 .afc-upgrade-current p { color: var(--sp-parchment-muted); }
+.afc-upgrade-later { display: grid; gap: 8px; }
+.afc-upgrade-later h3 { margin: 0; color: var(--sp-parchment-muted); font-size: 12px; font-weight: normal; }
+.afc-upgrade-later details { border: 1px solid var(--sp-brass-700); border-radius: 5px; }
+.afc-upgrade-later summary { display: flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--sp-brass-100); font-size: 14px; cursor: pointer; }
+.afc-upgrade-later ul { display: grid; gap: 10px; margin: 0; padding: 4px 12px 12px; list-style: none; overflow-wrap: anywhere; }
+.afc-upgrade-later strong { color: var(--sp-parchment-100); font-size: 13px; }
+.afc-upgrade-later p { margin: 0; color: var(--sp-parchment-muted); font-size: 12px; }
 .afc-upgrade-options { display: grid; gap: 8px; min-width: 0; }
 .afc-upgrade-option { min-width: 0; border: 1px solid var(--sp-brass-700); border-radius: 5px; overflow-wrap: anywhere; }
 .afc-upgrade-option.is-expanded { border-color: var(--sp-brass-300); }

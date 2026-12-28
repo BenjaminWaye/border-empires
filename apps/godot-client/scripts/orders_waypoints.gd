@@ -141,7 +141,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 			_cancel_waypoint(entry, key)
 			return PackedInt32Array()
 		if not flags.has("blocked"):
-			session._note("Expansion to %s is waiting: no way there yet.%s" % [state.at(target), " The others go first." if count > 1 else ""], "info", target)
+			session._note(waiting_reason(session, target, state.at(target), String(plan.get("blockReason", "NO_PATH"))) + (" The others go first." if count > 1 else ""), "info", target)
 		flags["blocked"] = String(plan.get("blockReason", "NO_PATH"))
 		flags["paused_price"] = false  # no route left to approve
 		if count > 1:
@@ -167,7 +167,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 	var parked := not just_sent and not OrdersAttackApproval.covers(flags["approval"], String(step["action"]), owner, chasing)
 	if parked and not bool(flags.get("paused_attack", false)):
 		var whose := "Insurgents" if owner.begins_with("barbarian-") else session.name_of(owner)
-		session._note("Waypoint waiting at %s: it needs another attack on %s. Approve or cancel it on its tile." % [state.at(hop), whose if whose != "" else "another empire"], "combat", hop)
+		session._note("Waypoint waiting at %s: it needs another attack on %s. Approve or cancel it on its tile." % [(_town_name(session.tile(hop)) + " " + state.at(hop)).strip_edges(), whose if whose != "" else "another empire"], "combat", hop)
 	flags["paused_attack"] = parked
 	if parked:
 		_let_others_pass(key, flags, count, now)
@@ -397,3 +397,20 @@ func _steps_of(plan: Variant) -> PackedInt32Array:
 ## `_me` is unused; kept for callers written against the earlier land walk.
 func route_to(target: int) -> PackedInt32Array:
 	return _steps_of(route.plan(target))
+
+
+static func _town_name(tile: Dictionary) -> String:
+	var town: Variant = tile.get("town")
+	return String(town.get("name", "")) if town is Dictionary else ""
+
+
+## waitingReason: names who holds the target, when known (Insurgents took a
+## town mid-march, and "no way there" read as a broken route).
+static func waiting_reason(live: LiveSession, target: int, spot: String, block := "NO_PATH") -> String:
+	var tile: Dictionary = live.tiles.get(target, {})
+	var holder := String(tile.get("ownerId", ""))
+	if holder == "" or holder == live.self_id:
+		return "Expansion to %s is waiting: no way there yet." % spot
+	var place := _town_name(tile)
+	var insurgents := holder.begins_with("barbarian-")
+	return "Expansion to %s is waiting: %s it%s." % [(place + " " + spot).strip_edges(), "Insurgents hold" if insurgents else live.name_of(holder) + " holds", ", no way there yet" if block == "NO_PATH" else ""]

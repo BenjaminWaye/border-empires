@@ -23,6 +23,9 @@ describe("Grow your town: guide input", () => {
   it("points Expand To at neutral land three tiles out over known neutral land, not next to the border", () => {
     const tiles = mapOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([{ x: 3, y: 0 }]);
+    // Beyond reach it could be claimed but never garrisoned (fast playtest run 3, pt-grandparent).
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(2, 0)]))).toEqual([]);
+    expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(3, 0)]))).toEqual([{ x: 3, y: 0 }]);
     // Sea on the way: no straight claim line, no target.
     tiles.set(tileKey(2, 0), tile({ x: 2, y: 0, terrain: "SEA" }));
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 })).toEqual([]);

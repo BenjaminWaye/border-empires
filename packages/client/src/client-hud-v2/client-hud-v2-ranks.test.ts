@@ -178,15 +178,24 @@ describe("your own standing below the top ten", () => {
   it("shows your row with its rank under the list even without selfOverall", () => {
     const html = ranksBodyHtml({ me: "me", objectives: [], overall, selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
     const shown = rows(html);
-    expect(shown).toHaveLength(11);
-    expect(shown[10]).toContain("v2r-stand-you");
-    expect(shown[10]).toContain('class="v2r-rank">13</span>');
+    // With the House right above and right below.
+    expect(shown).toHaveLength(13);
+    expect(shown[10]).toContain('class="v2r-rank">12</span>');
+    expect(shown[11]).toContain("v2r-stand-you");
+    expect(shown[11]).toContain('class="v2r-rank">13</span>');
+    expect(shown[12]).toContain('class="v2r-rank">14</span>');
     expect(html).toContain("v2r-stand-gap");
   });
 
   it("ignores a selfOverall that is someone else's entry", () => {
     const html = ranksBodyHtml({ me: "me", objectives: [], overall, selfOverall: entry("p2", 2), nameOf: (id) => id, colorOf: () => undefined });
-    expect(rows(html)[10]).toContain('class="v2r-rank">13</span>');
+    expect(rows(html)[11]).toContain('class="v2r-rank">13</span>');
+  });
+
+  it("lists nobody twice, and no gap, right under the top ten", () => {
+    const html = ranksBodyHtml({ me: "p11", objectives: [], overall, selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
+    expect(rows(html)).toHaveLength(12);
+    expect(html).not.toContain("v2r-stand-gap");
   });
 
   it("adds nothing when you are already in the top ten", () => {

@@ -72,9 +72,10 @@ const byDistanceFrom = (home: Point | undefined) => (a: Point, b: Point): number
 
 /**
  * Neutral land a straight line of GUIDE_GROW_EXPAND_DISTANCE known neutral land tiles out from the player's
- * land, touching none of it: Expand To there walks the border out and claims every tile on the way.
+ * land, touching none of it: Expand To there walks the border out and claims every tile on the way. Inside `reach`:
+ * the guide marked a forest the order then warned "can't garrison it" about (fast playtest run 3, pt-grandparent).
  */
-export const guideGrowExpandTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined): Point[] => {
+export const guideGrowExpandTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach?: ReadonlySet<string>): Point[] => {
   const found = new Map<string, Point>();
   for (const tile of tiles.values()) {
     if (tile.ownerId !== me || tile.terrain !== "LAND") continue;
@@ -83,6 +84,7 @@ export const guideGrowExpandTargets = (tiles: ReadonlyMap<string, Tile>, me: str
       for (let step = 1; step < GUIDE_GROW_EXPAND_DISTANCE && clear; step += 1) clear = isNeutralLand(at(tiles, tile.x + dx * step, tile.y + dy * step));
       const target = at(tiles, tile.x + dx * GUIDE_GROW_EXPAND_DISTANCE, tile.y + dy * GUIDE_GROW_EXPAND_DISTANCE);
       if (!clear || !isNeutralLand(target) || target.fogged || touchesOwn(tiles, target, me)) continue;
+      if (reach && !reach.has(tileKey(target.x, target.y))) continue;
       found.set(tileKey(target.x, target.y), { x: target.x, y: target.y });
     }
   }
@@ -135,15 +137,16 @@ export const ownLandCount = (tiles: ReadonlyMap<string, Tile>, me: string): numb
 };
 
 // Both scans walk every tile, so they are cached per tiles revision and chunk load.
-let expandCache: { revision: number; chunks: number; me: string; value: Point[]; land: number } | undefined;
+let expandCache: { revision: number; chunks: number; me: string; reach: ReadonlySet<string> | undefined; value: Point[]; land: number } | undefined;
 
-const expandScanOf = (state: GuideGrowState): { value: Point[]; land: number } => {
-  if (!expandCache || expandCache.revision !== state.tilesRevision || expandCache.chunks !== state.chunkFullCount || expandCache.me !== state.me) {
+const expandScanOf = (state: GuideGrowState, reach?: ReadonlySet<string>): { value: Point[]; land: number } => {
+  if (!expandCache || expandCache.revision !== state.tilesRevision || expandCache.chunks !== state.chunkFullCount || expandCache.me !== state.me || expandCache.reach !== reach) {
     expandCache = {
       revision: state.tilesRevision,
       chunks: state.chunkFullCount,
       me: state.me,
-      value: guideGrowExpandTargets(state.tiles, state.me, state.homeTile),
+      reach,
+      value: guideGrowExpandTargets(state.tiles, state.me, state.homeTile, reach),
       land: ownLandCount(state.tiles, state.me)
     };
   }
@@ -165,7 +168,7 @@ export const guideGrowLandShown = (state: GuideGrowState, shown: boolean): void 
 
 /**
  * `towns`: the player's garrisoned Towns and bigger, nearest home first. `townScreenOpen`: a HUD v2 town or
- * Towns screen is up. `reach`: the player's reach border; unset (tests), garrison targets aren't reach-checked.
+ * Towns screen is up. `reach`: the player's reach border; unset (tests), targets aren't reach-checked.
  */
 export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, townScreenOpen: boolean, reach?: ReadonlySet<string>): GuideGrow => {
   const first = towns[0];
@@ -174,9 +177,9 @@ export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, 
   const selectedTown = selected ? towns.some((t) => t.x === selected.x && t.y === selected.y) : false;
   return {
     ...(first ? { town: first } : {}),
-    expandTargets: expandScanOf(state).value,
+    expandTargets: expandScanOf(state, reach).value,
     expandQueued: state.waypoint.some((entry) => entry.plan.expandCount >= 2),
-    landGained: landBaseline?.me === state.me ? Math.max(0, expandScanOf(state).land - landBaseline.land) : 0,
+    landGained: landBaseline?.me === state.me ? Math.max(0, expandScanOf(state, reach).land - landBaseline.land) : 0,
     ...(town ? scanRing(state, town, reach) : NO_RING),
     townViewed: selectedTown || (townScreenOpen && towns.length > 0)
   };

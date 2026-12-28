@@ -42,6 +42,20 @@ describe("forecast input from client state", () => {
     seasonVictory: [], activeTruces: [], ...extra
   } as unknown as Parameters<typeof forecastInputForState>[0]);
 
+  // Fast playtest run 3, pt-techtree: 6 coin short of the next Manifest, and the goodbye card only spoke of manpower.
+  it("says when the coin for the next open Manifest is there", () => {
+    const tech = (id: string, gold: number, extra = {}) => ({ id, name: id, tier: 1, requirements: { gold, resources: {}, canResearch: false }, ...extra });
+    const coin = { gold: 94, techCatalog: [tech("geo", 100), tech("later", 5, { prereqIds: ["geo"] })], techIds: [], techChoices: ["geo"], incomePerMinute: 0.2, upkeepPerMinute: { gold: 0.1 } };
+    const read = (extra = {}) => forecastInputForState(state({ ...coin, ...extra }), [], NOW).manifestInMs;
+    expect(read()).toBe(60 * 60_000);
+    expect(read({ gold: 100 })).toBeUndefined();
+    expect(read({ incomePerMinute: 0.1 })).toBeUndefined();
+    expect(read({ techCatalog: [tech("later", 100, { prereqIds: ["geo"] })], techChoices: [] })).toBeUndefined();
+    const forecast = visitForecast(forecastInputForState(state(coin), [], NOW));
+    expect(forecast.items.map((item) => item.text)).toContain("Coin for your next Manifest in about 1h");
+    expect(forecast.returnIn).toEqual({ inMs: 60 * 60_000, reason: "you can afford your next Manifest" });
+  });
+
   it("reads manpower, expansions, running holds and live truces", () => {
     const input = forecastInputForState(state({
       waypoint: [{ target: { x: 1, y: 1 }, pausedForManpower: true }, { target: { x: 2, y: 2 } }],

@@ -13,6 +13,7 @@ import { createScoutGhostHoverGate } from "./client-scout-drone-plan-ghost.js";
 import { scoutPlanRangeEdge, scoutRangeEdge, scoutRangeOrigins } from "./client-scout-drone-range.js";
 import { reportedPlaces, scoutReportChipPlaces } from "./client-scout-drone-find-places.js";
 import { isCaptureCardGhostTap, resetCaptureCardGhostTapForTests } from "../client-capture-effects/client-capture-ghost-tap.js";
+import { drawScoutPlan2D, scoutPlanRoute2D } from "../client-map-render-2d-scout-plan/client-map-render-2d-scout-plan.js";
 import { drawScoutRange2D } from "../client-map-render-2d-scout-range/client-map-render-2d-scout-range.js";
 
 const planningState = (stops: Array<{ x: number; y: number }>) => {
@@ -78,6 +79,28 @@ describe("the range limit is drawn while planning", () => {
     const drawn = drawScoutRange2D(ctx, state, (x, y) => ({ sx: x * 20, sy: y * 20 }), 20, 0);
     expect(drawn).toBe(scoutPlanRangeEdge(state, 0).length);
     expect(drawn).toBeGreaterThan(0);
+  });
+});
+
+describe("the planned route on the 2D map", () => {
+  // Fast playtest run 3, pt-oldphone: "no mark appeared where I tapped", so the route was planned blind.
+  it("draws a line through the stops and numbers each one", () => {
+    const state = planningState([{ x: 50, y: 55 }, { x: 54, y: 55 }]);
+    const fillText = vi.fn();
+    const ctx = {
+      canvas: { width: 4000, height: 4000 }, save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), arc: vi.fn(), fill: vi.fn(), stroke: vi.fn(), setLineDash: vi.fn(), fillText
+    } as unknown as CanvasRenderingContext2D;
+    expect(drawScoutPlan2D(ctx, state, (x, y) => ({ sx: x * 20, sy: y * 20 }), 20, 0)).toBe(2);
+    expect(fillText.mock.calls.map(([text, x]) => [text, x])).toEqual([["1", 1000], ["2", 1080]]);
+    const route = scoutPlanRoute2D(state, 0);
+    expect(route.outbound[0]).toEqual({ x: 50, y: 50 });
+    expect(route.outbound.at(-1)).toMatchObject({ x: 54, y: 55 });
+    expect(route.home.length).toBeGreaterThan(0);
+    // Taking the last stop off, or closing the plan, takes it off the map.
+    state.scoutDronePicking.stops.pop();
+    expect(scoutPlanRoute2D(state, 0).stops).toHaveLength(1);
+    state.scoutDronePicking.active = false;
+    expect(scoutPlanRoute2D(state, 0).stops).toEqual([]);
   });
 });
 

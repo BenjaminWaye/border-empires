@@ -6,6 +6,8 @@
 
 /** Hidden, or the page stopped (a sleeping laptop, a frozen tab), for this long counts as away. */
 export const CHRONICLE_AWAY_AFTER_MS = 60_000;
+/** "This visit" on the goodbye card survives a break this long: a phone put down mid-battle is still the same sitting. */
+export const VISIT_AWAY_AFTER_MS = 30 * 60_000;
 const HEARTBEAT_MS = 15_000;
 
 type PresenceDocument = Pick<Document, "visibilityState" | "addEventListener">;
@@ -15,6 +17,7 @@ export type ChronicleSession = { startedAt: () => number };
 export const createChronicleSession = (deps: {
   document?: PresenceDocument | undefined;
   now?: () => number;
+  awayAfterMs?: number;
   every?: (task: () => void, ms: number) => unknown;
 } = {}): ChronicleSession => {
   const now = deps.now ?? Date.now;
@@ -25,7 +28,7 @@ export const createChronicleSession = (deps: {
   const beat = (): void => {
     if (doc && doc.visibilityState !== "visible") return;
     const at = now();
-    if (at - presentAt >= CHRONICLE_AWAY_AFTER_MS) startedAt = at;
+    if (at - presentAt >= (deps.awayAfterMs ?? CHRONICLE_AWAY_AFTER_MS)) startedAt = at;
     presentAt = at;
   };
   if (doc) {

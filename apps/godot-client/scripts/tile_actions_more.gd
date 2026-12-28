@@ -64,8 +64,9 @@ func _waypoint(index: int) -> bool:
 
 
 func _tower_in_range(index: int) -> bool:
-	for tower: int in orders.state.towers:
-		if orders.state.march_distance(tower, index) <= TOWER_RANGE:
+	var ranges := AmbientRangeRings.cast_ranges(session, orders.state.towers)
+	for tower: int in ranges:
+		if orders.state.march_distance(tower, index) <= int(ranges[tower]):
 			return true
 	return false
 

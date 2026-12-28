@@ -14,6 +14,7 @@ import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestGoldCost, NATURAL_WONDER_LABELS } from "@border-empires/shared";
 import { revealWhere, structureBuildWhere } from "./client-hud-v2-manifest-where.js";
+import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { MANUFACTORY_POINTER_LABEL, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
 
@@ -300,7 +301,9 @@ const manifestCoinShortHtml = (input: ManifestInput, cost: number): string => {
 };
 
 export const manifestDetailHtml = (input: ManifestInput): string => {
-  const tech = input.techs.find((t) => t.id === input.selectedId) ?? input.techs.find((t) => manifestNodeState(t, input.owned, input.choices) === "available");
+  const open = input.techs.filter((t) => manifestNodeState(t, input.owned, input.choices) === "available");
+  // The guide's pick first: with 10 coin, its big Commission button stood on another Manifest (fast playtest run 3, pt-oldphone).
+  const tech = input.techs.find((t) => t.id === input.selectedId) ?? open.find((t) => t.id === RECOMMENDED_FIRST_MANIFEST_ID) ?? open[0];
   if (!tech) return "";
   const state = manifestNodeState(tech, input.owned, input.choices);
   const lane = LANES.find(([b]) => b === tech.branch)?.[1] ?? "Other";
