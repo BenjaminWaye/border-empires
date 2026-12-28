@@ -256,7 +256,11 @@ func _close_march(index: int) -> Dictionary:
 func _report(index: int, before: Dictionary, tally: MarchTally, end: String) -> Dictionary:
 	if end == "ended" and (tally == null or not tally.saw_strikes()):
 		return {}
-	var said := (tally if tally != null else MarchTally.new()).summary(_point(index), before["aim"], end)
+	var sums: MarchTally = tally if tally != null else MarchTally.new()
+	var garrison := sums.garrisonable(func(spot: Vector2i) -> bool:
+		var state := session.tile(session.world.index_of(spot.x, spot.y))
+		return not TileActionCosts.ignores_reach(state) and TileActionCosts.rival_reach_reason(session, state) != "")
+	var said := sums.summary(_point(index), before["aim"], end, garrison)
 	var focus: Vector2i = said["focus"]
 	var at := session.world.index_of(focus.x, focus.y)
 	_log("%s · %s" % [said["title"], said["detail"]], at)

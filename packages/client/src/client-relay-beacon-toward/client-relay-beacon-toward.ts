@@ -6,6 +6,7 @@
 // Playtest Run 5: a player sent to grain outside his reach found no beacon he could build toward it.
 
 import { chebyshevWithWrap, landmarkConstructionBlocker, settleIgnoresReach } from "@border-empires/shared";
+import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { resolveMyReachCached } from "../client-reach-authoritative/client-reach-authoritative.js";
@@ -44,13 +45,14 @@ export const relayBeaconStartTile = (state: ClientState, toward?: At): At | unde
 /**
  * The action on a land tile outside reach that a beacon could bring in: neutral land (live or fogged), or
  * your own frontier there that Garrison refuses. Undefined anywhere else, including towns and docks, which
- * may be garrisoned out of reach.
+ * may be garrisoned out of reach, and land a rival's reach holds: no beacon takes that from them.
  */
 export const relayBeaconTowardAction = (state: ClientState, tile: Tile): TileActionDef | undefined => {
   if (tile.terrain !== "LAND") return undefined;
   const ownFrontier = tile.ownerId === state.me && tile.ownershipState === "FRONTIER";
   if (tile.ownerId && !ownFrontier) return undefined;
   if (settleIgnoresReach(tile) || resolveMyReachCached(state).has(`${tile.x},${tile.y}`)) return undefined;
+  if (rivalReachOverMyTile({ ...tile, ownerId: state.me }, state.me)) return undefined;
   const site = relayBeaconStartTile(state, tile);
   const slotsFree = hasFreeResourceSlotsForRelayBeacon(state);
   return {

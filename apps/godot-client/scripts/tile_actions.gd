@@ -351,7 +351,7 @@ func _garrison(index: int, state: Dictionary, frontier: bool) -> Array:
 	var toward := {}
 	if not TileActionCosts.in_reach(session, world, index) and not TileActionCosts.ignores_reach(state):
 		toward = _toward(index)
-		reason = TileActionCosts.OUT_OF_REACH if not toward.is_empty() else "%s · Relay Beacon extends reach" % TileActionCosts.OUT_OF_REACH
+		reason = TileActionCosts.garrison_reach_reason(session, state, not toward.is_empty())
 	var row := _row("settle", "Garrison", "%d coin, %d manpower • %s" % [TileActionCosts.SETTLE_COST, cost, TileActionCosts.settle_time_label(session, world, index)], "act", reason)
 	if state.has("town") or state.has("townName") or state.has("dockId") or state.has("resource") or state.has("naturalWonder") or _neighbor_has(index, "town"):
 		row["recommended"] = true

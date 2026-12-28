@@ -13,6 +13,7 @@ import { settleDurationMsForState } from "../client-queue-logic/client-queue-log
 import { authoritativeIsInReach } from "../client-reach-authoritative/client-reach-authoritative.js";
 import { relayBeaconTowardAction } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { assignedTownForSupportTile } from "../client-support-structures/client-support-structures.js";
+import { rivalReachGarrisonReason } from "../client-reach-incursion/client-reach-incursion.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { queuedDevelopmentActionExists } from "../client-development-queue/client-development-queue.js";
@@ -50,7 +51,7 @@ export const settleActionsForFrontierTile = (
   // Garrison refused here: offer the beacon that would bring this tile into reach (Playtest Run 5). With no
   // beacon row to point at, the reason itself names the way out.
   const toward = frontierOutOfReach ? relayBeaconTowardAction(state, tile) : undefined;
-  const outOfReachReason = toward ? OUT_OF_REACH_LABEL : `${OUT_OF_REACH_LABEL} · Relay Beacon extends reach`;
+  const outOfReachReason = rivalReachGarrisonReason(tile, state.me, state.playerNames) ?? (toward ? OUT_OF_REACH_LABEL : `${OUT_OF_REACH_LABEL} · Relay Beacon extends reach`);
   // The sim refuses SETTLE on a tile an enemy is attacking ("tile is under attack", runtime.ts), so the row
   // says so instead of failing on tap (2026-11-28 playtest: Garrison was offered, then "Action failed").
   const nowMs = Date.now();

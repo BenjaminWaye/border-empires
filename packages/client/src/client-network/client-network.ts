@@ -9,7 +9,7 @@ import { notifyCombatResult } from "./client-combat-result-notifications.js";
 import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
 import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
-import { resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { ownFightHoldsTile, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
@@ -2035,7 +2035,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         errorCode === "BARRIER" ||
         errorCode === "ORIGIN_CUT_OFF"
       ) {
-        showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
+        if (!ownFightHoldsTile(state, errorCode, failedTargetKey)) showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "NOT_OWNER") {
         showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "DOCK_COOLDOWN" || errorCode === "INSUFFICIENT_MANPOWER") {

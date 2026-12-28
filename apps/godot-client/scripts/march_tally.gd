@@ -10,6 +10,8 @@ const AFC_REPLACEMENT := "Your last AFC was captured. A new one costs %d coin: t
 
 var target := NOWHERE
 var won := 0
+## The tiles won, to tell at the end which can be garrisoned.
+var won_spots: Array[Vector2i] = []
 var lost := 0
 var spent := 0.0
 var towns := 0
@@ -36,12 +38,15 @@ func saw_strikes() -> bool:
 
 
 ## tilesWon: the tiles the result hands us, the launch tile aside; one when it has no changes list.
-static func tiles_won(body: Dictionary, me: String) -> int:
+static func tiles_won(body: Dictionary, me: String) -> Array[Vector2i]:
 	if not (body.get("changes") is Array):
-		return 1
+		return [point(body.get("target"))]
 	var origin := point(body.get("origin"))
-	return body["changes"].filter(func(change: Variant) -> bool:
-		return change is Dictionary and point(change) != NOWHERE and point(change) != origin and String(change.get("ownerId", "")) == me).size()
+	var out: Array[Vector2i] = []
+	for change: Variant in body["changes"]:
+		if change is Dictionary and point(change) != NOWHERE and point(change) != origin and String(change.get("ownerId", "")) == me:
+			out.append(point(change))
+	return out
 
 
 ## combatResultLostOrigin.
@@ -59,7 +64,9 @@ func add(body: Dictionary, me: String, flag: Vector2i, before: Dictionary) -> vo
 		return
 	_strikes[id] = true
 	if bool(body.get("attackerWon", false)):
-		won += tiles_won(body, me)
+		var took := tiles_won(body, me)
+		won += took.size()
+		won_spots.append_array(took)
 		if before.get("town") is Dictionary and String(before.get("ownerId", "")) != me:
 			towns += 1
 		var afc: Variant = before.get("afc")
@@ -78,11 +85,20 @@ static func _plural(count: int, one: String) -> String:
 
 
 ## worthText: one point a tile in the standings, but only once garrisoned.
-func _worth() -> String:
-	return "+%d score once garrisoned" % won
+func _worth(tiles: int) -> String:
+	return "+%d score once garrisoned" % tiles
 
 
-func _parts() -> PackedStringArray:
+## garrisonableWon: the tiles won that no rival's reach still holds. `held` says whether one does.
+func garrisonable(held: Callable) -> int:
+	var blocked := {}
+	for spot: Vector2i in won_spots:
+		if spot != NOWHERE and held.call(spot):
+			blocked[spot] = true
+	return maxi(0, won - blocked.size())
+
+
+func _parts(worth: int) -> PackedStringArray:
 	var parts := PackedStringArray(["+" + _plural(won, "tile")])
 	if towns > 0:
 		parts.append(_plural(towns, "town") + " taken")
@@ -91,14 +107,15 @@ func _parts() -> PackedStringArray:
 	if lost > 0:
 		parts.append(_plural(lost, "tile") + " lost")
 	parts.append("−%d manpower" % roundi(spent))
-	if won > 0:
-		parts.append(_worth())
+	if worth > 0:
+		parts.append(_worth(worth))
 	return parts
 
 
 ## marchSummaryFor: {title, detail, label, bad, focus}. `end` is "reached",
 ## "stopped", "flag_lost" or "ended"; without strikes seen there are no numbers.
-func summary(flag: Vector2i, aim: Vector2i, end: String) -> Dictionary:
+func summary(flag: Vector2i, aim: Vector2i, end: String, garrison := -1) -> Dictionary:
+	var worth := won if garrison < 0 else garrison
 	var spot := "(%d, %d)" % [aim.x, aim.y] if aim != NOWHERE else "its target"
 	var title := "March ended"
 	var lead := ""
@@ -118,8 +135,8 @@ func summary(flag: Vector2i, aim: Vector2i, end: String) -> Dictionary:
 			label = "Flag lost"
 	var totals := ""
 	if saw_strikes():
-		totals = " · ".join(_parts())
-		label = "March: +%s, −%d MP%s" % [_plural(won, "tile"), roundi(spent), " · " + _worth() if won > 0 else ""]
+		totals = " · ".join(_parts(worth))
+		label = "March: +%s, −%d MP%s" % [_plural(won, "tile"), roundi(spent), " · " + _worth(worth) if worth > 0 else ""]
 	return {
 		"title": title, "detail": " ".join([lead, totals].filter(func(part: String) -> bool: return part != "")),
 		"label": label, "bad": end in ["stopped", "flag_lost"] or lost > 0,

@@ -171,6 +171,20 @@ func distance(a: int, b: int) -> int:
 	return orders.state.march_distance(a, b)
 
 
+## The nearer flag pays, but one saving for its own march only when no other can (flagPaysBefore).
+func _pays_before(flag: int, gap: int, best: Dictionary) -> bool:
+	if best.is_empty():
+		return true
+	var saves := _saves(flag)
+	return gap < int(best["dist"]) if saves == _saves(int(best["flag"])) else not saves
+
+
+## flagSavesForStrike: marching with manpower set aside for its target.
+func _saves(flag: int) -> bool:
+	var muster: Variant = session.tile(flag).get("muster")
+	return muster is Dictionary and String(muster.get("mode", "")) == "MARCH" and float(muster.get("commitManpower", 0)) > 0.0
+
+
 ## findClosestMuster: the own flag nearest the target that already holds the
 ## requirement, any distance.
 func closest_funded(target: int, required: int) -> Dictionary:
@@ -179,7 +193,7 @@ func closest_funded(target: int, required: int) -> Dictionary:
 		if available_at(flag) < required:
 			continue
 		var gap := distance(flag, target)
-		if best.is_empty() or gap < int(best["dist"]):
+		if _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 
@@ -191,7 +205,7 @@ func funded_near(from: int, required: int) -> Dictionary:
 		if available_at(flag) < required:
 			continue
 		var gap := distance(flag, from)
-		if gap <= FUNDING_RADIUS and (best.is_empty() or gap < int(best["dist"])):
+		if gap <= FUNDING_RADIUS and _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 
@@ -204,7 +218,7 @@ func owned_near(from: int, target: int) -> Dictionary:
 		if distance(flag, target) > 1 and distance(flag, from) > FUNDING_RADIUS:
 			continue
 		var gap := distance(flag, target)
-		if best.is_empty() or gap < int(best["dist"]):
+		if _pays_before(flag, gap, best):
 			best = {"flag": flag, "dist": gap}
 	return best
 

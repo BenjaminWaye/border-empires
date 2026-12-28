@@ -28,6 +28,14 @@ export const musterFocusFitsMode = (mode: "HOLD" | "ADVANCE" | "MARCH", focus: M
 export const musterStageLimit = (flagCap: number, spendCap: number | undefined): number =>
   spendCap !== undefined && spendCap > 0 ? Math.min(flagCap, spendCap) : flagCap;
 
+/**
+ * A flag marching with manpower set aside for its target. Other attacks take from it only when no other flag in range
+ * can pay: a region attack beside the march drained it, so a 595 strike "filling in ~4m" stood at 85 four minutes
+ * later (fast playtest run 5, pt-predator).
+ */
+export const flagSavesForStrike = (muster: { mode?: string | undefined; commitManpower?: number | undefined } | undefined): boolean =>
+  muster?.mode === "MARCH" && (muster.commitManpower ?? 0) > 0;
+
 type SupplyTile = { ownerId?: string | undefined; ownershipState?: string | undefined; terrain?: string | undefined };
 
 const RING: ReadonlyArray<readonly [number, number]> = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
