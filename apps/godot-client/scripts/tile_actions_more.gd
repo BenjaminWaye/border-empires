@@ -155,7 +155,10 @@ func _muster_rows(index: int, state: Dictionary) -> Array:
 	if not (muster is Dictionary):
 		# Hidden until this season's first enemy contact (client-muster-unlock/).
 		if gate.unlocked():
-			out.append(_row("muster_hold", "Stage Muster", "", "muster"))
+			# Said here, not after the confirm card (client-muster-tile-actions.ts flagsFullReason).
+			var used := orders.state.own_flags().size()
+			var limit := orders.state.flag_limit()
+			out.append(_row("muster_hold", "Stage Muster", "", "muster", "Muster flags full (%d/%d)" % [used, limit] if used >= limit else ""))
 		return out
 	var staged := int(floor(float(muster.get("amount", 0))))
 	var cap := orders.state.flag_cap(int(muster.get("capLevel", 0)))

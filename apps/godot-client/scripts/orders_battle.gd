@@ -75,6 +75,8 @@ static func result_label(live: LiveSession, body: Dictionary) -> String:
 		won = "AFC captured"
 	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED":
 		won = "Camp taken"
+	elif before.get("economicStructure") is Dictionary and before["economicStructure"].get("type") == "RELAY_BEACON" and before["economicStructure"].get("status") != "under_construction":
+		won = "Relay Beacon destroyed"
 	var coin := roundi(float(body.get("pillagedGold", 0)))
 	return won + (" · +%d coin" % coin if coin > 0 else "")
 

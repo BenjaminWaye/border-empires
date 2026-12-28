@@ -135,6 +135,7 @@ export const promptAttackEffortForTarget = (
     onConfirm: (commitManpower: number | undefined) => void;
     placement?: LaunchFlagPlacement | undefined;
     targetScope?: EffortSheetScope | undefined;
+    preset?: MusterCommitPreset | undefined;
   },
   deps: PreviewDeps
 ): boolean => {
@@ -151,6 +152,7 @@ export const promptAttackEffortForTarget = (
     // stopped at Double (45%) while the flag sheet's slider reached 88%.
     mode: "slider",
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
+    preset: options.preset,
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
@@ -227,7 +229,8 @@ const promptBulkEffort = (
   onConfirm: (preset: MusterCommitPreset) => void,
   focus?: { tile: Tile | undefined; deps: PreviewDeps; targets: Tile[] },
   placement?: LaunchFlagPlacement,
-  targetScope?: EffortSheetScope
+  targetScope?: EffortSheetScope,
+  initialPreset?: MusterCommitPreset
 ): boolean => {
   const focusTile = focus?.tile && eligible.includes(focus.tile) ? focus.tile : undefined;
   const targets = focus?.targets ?? eligible;
@@ -260,6 +263,7 @@ const promptBulkEffort = (
     floor: minFloor,
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
+    preset: initialPreset,
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",
@@ -305,7 +309,8 @@ const launchWithEffort = (
   state: ClientState,
   request: { targetKeys: string[]; scope: AttackLaunchScope; selected: Tile | undefined },
   enemyKeys: string[],
-  deps: AttackLaunchDeps
+  deps: AttackLaunchDeps,
+  preset?: MusterCommitPreset
 ): void => {
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
@@ -338,6 +343,7 @@ const launchWithEffort = (
         confirmLabel: "Attack",
         placement,
         targetScope,
+        preset,
         onConfirm: (commitManpower) => {
           recordCommit(state, tile, commitManpower ?? attackEffortFloorForTarget(tile, state));
           launch();
@@ -353,7 +359,7 @@ const launchWithEffort = (
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
     launch();
-  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope);
+  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope, preset);
   if (!shown) launch();
 };
 
@@ -437,12 +443,12 @@ const scopeSwitch = (
   return {
     choices,
     selected: request.scope === "region" ? 1 : 0,
-    onSelect: (index) => {
+    onSelect: (index, preset) => {
       const choice = choices[index];
       if (!choice) return;
       // The other choice may attack at once with no sheet (nothing to choose): this one must not stay open.
       hideEffortConfirmSheet();
-      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps);
+      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps, preset);
     }
   };
 };

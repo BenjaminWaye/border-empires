@@ -140,5 +140,18 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]
+  },
+  {
+    createdAt: 1798461224000,
+    introducedIn: "2026.12.28",
+    title: "Aether shots, beacons and flag limits",
+    why: "You had to count your Aether Tower's shots yourself, and a full set of flags was only mentioned after you confirmed.",
+    changes: [
+      "The Aether list shows how many tower shots you have left there.",
+      "The Aether Tower says it is what casts your Aether abilities.",
+      "Bringing down a Relay Beacon says so on the map.",
+      "Stage Muster says when all your flags are in use, before you confirm.",
+      "Extra and Double stay picked when you switch between This tile and All connected."
+    ]
   }
 ];

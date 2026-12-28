@@ -31,7 +31,9 @@ describe("buildDetailTextForAction — build_observatory", () => {
     expect(text).toContain("protects your own tiles within");
     expect(text).toContain("never covers unclaimed land or other players' tiles");
     expect(text).toMatch(/within \d+ tiles/);
-    expect(text).toContain("3 shots per 24h");
+    // The count depends on upgrades (Resonance Governor doubles it), so the text names none.
+    expect(text).not.toMatch(/\d shots/);
+    expect(text).toContain("Casts the Aether abilities");
     expect(text).toContain("out of shots");
   });
 });

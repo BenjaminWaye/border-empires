@@ -18,7 +18,9 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
   const camp = isPlanetaryDefenseOwnerId(defenderOwnerId) && targetTileBefore?.ownershipState === "SETTLED";
-  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
+  // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
+  const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
 /**

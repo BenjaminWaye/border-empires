@@ -10,6 +10,8 @@ export type AetherListInput = {
   abilities: readonly TileActionDef[];
   /** Shown top-right: the tile the abilities target. */
   focusLabel: string;
+  /** Tower shots left for casts here (ownTowerShotsLeftText). */
+  shots?: string | undefined;
 };
 
 const esc = (text: string): string =>
@@ -29,5 +31,5 @@ const rowHtml = (a: TileActionDef): string => {
 };
 
 export const aetherListHtml = (input: AetherListInput): string =>
-  `<div class="v2t-build-head"><span class="v2t-build-title hud-v2-aether-title">Aether</span><span class="v2t-focus v2t-focus-on">${esc(input.focusLabel)}</span>${buildPanelCloseHtml("aether")}</div>
+  `<div class="v2t-build-head"><span class="v2t-build-title hud-v2-aether-title">Aether</span><span class="v2t-focus v2t-focus-on">${esc(input.focusLabel)}</span>${input.shots ? `<span class="v2t-focus">${esc(input.shots)}</span>` : ""}${buildPanelCloseHtml("aether")}</div>
     <div class="v2t-build-list" data-v2-scroll="aether-list" aria-label="Aether abilities">${input.abilities.map(rowHtml).join("")}</div>`;

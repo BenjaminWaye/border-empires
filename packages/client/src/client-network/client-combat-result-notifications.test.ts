@@ -34,6 +34,15 @@ describe("a fight's result on the map", () => {
     expect(pendingActionMarkers().map(({ label }) => label)).toEqual(["AFC captured"]);
   });
 
+  // Fast playtest run 3, pt-warlord: bringing down a rival's Relay Beacon said "Victory" like any field.
+  it("names a destroyed Relay Beacon", () => {
+    const won = { attackType: "ATTACK", attackerWon: true, pillagedGold: 2 };
+    const beacon = (status: string): Tile => ({ x: 4, y: 5, terrain: "LAND", ownerId: "elin", economicStructure: { ownerId: "elin", type: "RELAY_BEACON", status } }) as Tile;
+    expect(combatResultMarkerLabel(won, "elin", beacon("active"))).toBe("Relay Beacon destroyed · +2 coin");
+    expect(combatResultMarkerLabel(won, "elin", beacon("under_construction"))).toBe("Victory · +2 coin");
+    expect(combatResultMarkerLabel({ ...won, attackerWon: false }, "elin", beacon("active"))).toBe("Beaten back");
+  });
+
   it("leaves claims of empty land and garrisons to their own confirmations", () => {
     const state = createInitialState();
     notifyCombatResult(state, { attackType: "EXPAND", attackerWon: true, target: { x: 4, y: 5 } }, noContext, undefined, deps("Territory Claimed", "success"));

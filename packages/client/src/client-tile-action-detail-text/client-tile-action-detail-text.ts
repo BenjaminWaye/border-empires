@@ -46,7 +46,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   }
   if (actionId === "build_palisade") return "Build a lighter fortification on this border or dock tile. Weaker than a full fort, but coin-only.";
   if (actionId === "build_observatory")
-    return `Extends local vision by ${OBSERVATORY_VISION_BONUS} and protects your own tiles within ${OBSERVATORY_PROTECTION_RADIUS} tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its 3 shots per 24h. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.`;
+    return `Casts the Aether abilities you have unlocked, and shields you from others'. Extends local vision by ${OBSERVATORY_VISION_BONUS} and protects your own tiles within ${OBSERVATORY_PROTECTION_RADIUS} tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its shots, which comes back 24h later. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.`;
   if (actionId === "build_siege_camp") {
     if (tile.siegeBattery) {
       return `Upgrade this ${SIEGE_VARIANT_LABELS[tile.siegeBattery.variant ?? "SIEGE_BATTERY"]} to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.`;

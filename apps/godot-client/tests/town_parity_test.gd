@@ -313,6 +313,12 @@ static func _queue_order(check: Callable) -> void:
 	var session := _session()
 	session.player["resourceSlots"] = {"supply": {"CRYSTAL": 20}, "demand": {}}
 	session.tiles[_at(20, 20)] = _mine({"observatory": {"ownerId": ME, "status": "active"}})
+	session.observatory_tiles[_at(20, 20)] = true
+	check.call(AetherShots.left_text(session, _at(22, 20)) == "3 of 3 shots", "the Aether list counts the tower's shots")
+	session.tiles[_at(20, 20)]["observatory"]["shotsUsedAt"] = [session.now_ms() - 1000.0]
+	session.player["domainIds"] = ["afc-oracle-2"]
+	check.call(AetherShots.left_text(session, _at(22, 20)) == "5 of 6 shots", "a doubling upgrade and a spent shot count")
+	session.player["domainIds"] = []
 	session.player["devQueue"] = [_build(21, 20, "OBSERVATORY"), _build(22, 20, "OBSERVATORY")]
 	check.call(BuildCatalogSlots.pending(BuildCatalogState.new(session))["used"] == {"CRYSTAL": 5}, "queued Aether Towers cost 2 then 3")
 	session.tiles[_at(21, 20)] = _mine({"fort": {"ownerId": ME, "status": "active", "variant": "FORT"}})

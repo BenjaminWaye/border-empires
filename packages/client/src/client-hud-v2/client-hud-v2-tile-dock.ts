@@ -19,6 +19,7 @@ import { openTechDetailFromTileMenu } from "../client-tile-action-support/client
 import { actionBarHtml, barBuildings, mainBarAction, selectBarButtons, type BarPanel } from "./client-hud-v2-action-bar.js";
 import { ownerStanceTagHtml } from "./client-hud-v2-stance-tag.js";
 import { aetherListHtml } from "./client-hud-v2-aether-list.js";
+import { ownTowerShotsLeftText } from "../client-observatory-cooldown/client-observatory-cooldown.js";
 import { buildListHtml, buildPlaceHtml } from "./client-hud-v2-build-list.js";
 import { autoImproveOptionForTile } from "./client-resource-improvement-action.js";
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
@@ -140,6 +141,11 @@ const hideBar = (): void => {
   }
 };
 
+const shotsLeftAt = (state: ClientState, tileKey: string): string | undefined => {
+  const tile = state.tiles.get(tileKey);
+  return tile ? ownTowerShotsLeftText(state, tile, Date.now()) : undefined;
+};
+
 /** Writes the bar (and the sidebar while Build, Aether or a tile view is open) for the current view. */
 const paintBar = (): void => {
   const bar = barEl();
@@ -186,7 +192,7 @@ const paintBar = (): void => {
   const [x, y] = key.split(",");
   const focusLabel = `(${x}, ${y})`;
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
-  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel })
+  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel, shots: shotsLeftAt(dock.state, key) })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
     : tileViewPanelHtml(sidePanel, view, focusLabel);
   if (sideHtml !== dock.lastSideHtml) {

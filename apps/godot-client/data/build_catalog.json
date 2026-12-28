@@ -354,7 +354,7 @@
    "tech": "crystal-lattices",
    "category": "military",
    "sortRank": 3,
-   "detail": "Extends local vision by 10 and protects your own tiles within 20 tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its 3 shots per 24h. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.",
+   "detail": "Casts the Aether abilities you have unlocked, and shields you from others'. Extends local vision by 10 and protects your own tiles within 20 tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its shots, which comes back 24h later. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.",
    "art": {
     "url": "/overlays/observatory-overlay.svg",
     "crop": [

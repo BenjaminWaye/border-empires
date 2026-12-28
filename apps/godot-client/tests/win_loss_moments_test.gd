@@ -48,6 +48,11 @@ static func _afc_taken(check: Callable) -> void:
 	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
 	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	var camp: Dictionary = session.tiles[TownParityTest._at(6, 5)]
+	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "p2", "economicStructure": {"type": "RELAY_BEACON", "status": "active"}}
+	body.merge({"defenderOwnerId": "p2", "pillagedGold": 0.0}, true)
+	check.call(OrdersBattle.result_label(session, body) == "Relay Beacon destroyed", "a destroyed Relay Beacon is named")
+	session.tiles[TownParityTest._at(6, 5)] = camp
 	body["attackerWon"] = false
 	check.call(OrdersBattle.result_label(session, body) == "Beaten back · −60 MP", "a lost fight says what it cost")
 	session.tiles[TownParityTest._at(6, 5)]["town"] = {"name": "Lothbloom"}
