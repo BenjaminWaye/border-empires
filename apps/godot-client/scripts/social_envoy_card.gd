@@ -17,6 +17,9 @@ var state: SocialState
 var _card := PanelContainer.new()
 var _box := HudKit.column(10)
 var _shown := ""
+## A tap in the card's first moment was meant for what it covered (AI_ENVOY_SETTLE_MS).
+const SETTLE_MS := 700
+var _opened_ms := -SETTLE_MS
 
 
 func setup(social: SocialState) -> void:
@@ -54,9 +57,14 @@ func _process(_delta: float) -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	if visible:
+		_opened_ms = Time.get_ticks_msec()
 		_build(card)
 		_place.call_deferred()
 		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT | CONNECT_DEFERRED)  # again once the wrapped lines have their width
+
+
+func settled() -> bool:
+	return Time.get_ticks_msec() - _opened_ms >= SETTLE_MS
 
 
 func _place() -> void:
@@ -112,7 +120,9 @@ func _action(label: String, cost: String, primary: bool, on_press: Callable, dis
 		cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cost_label)
 	button.add_child(row)
-	button.pressed.connect(on_press)
+	button.pressed.connect(func() -> void:
+		if settled():
+			on_press.call())
 	return button
 
 

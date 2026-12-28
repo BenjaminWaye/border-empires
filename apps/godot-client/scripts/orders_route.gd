@@ -166,6 +166,8 @@ func plan(target: int) -> Dictionary:
 		if action == "ATTACK":
 			step["ownerId"] = String(session.tile(next).get("ownerId", ""))
 		steps.append(step)
+		if _known(next).is_empty():
+			out["unexploredCount"] = int(out.get("unexploredCount", 0)) + 1
 		out["totalManpower"] = int(out["totalManpower"]) + manpower
 		out["totalDurationMs"] = float(out["totalDurationMs"]) + float(kind[1])
 		if action == "ATTACK":

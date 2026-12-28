@@ -59,6 +59,11 @@ static func _demand_words(check: Callable) -> void:
 	check.call(truce["label"] == "Accept 12h truce" and truce["send"]["durationHours"] == 12, "a truce says how long it lasts (%s)" % truce["label"])
 	for line: String in SocialState.data()["envoyLines"]["DEMAND"]:
 		check.call(line.contains("Support our claim") and line.contains("gift"), "every demand says what it wants: %s" % line)
+	card._opened_ms = Time.get_ticks_msec()
+	check.call(not card.settled(), "a tap as the envoy card opens answers nothing")
+	card._opened_ms -= SocialEnvoyCard.SETTLE_MS
+	check.call(card.settled(), "the envoy card answers taps after its first moment")
+	check.call(SocialGuide.farm_plot_why(300, 126.7, "why") == "Needs 300 manpower. You have 126." and SocialGuide.farm_plot_why(300, 300.0, "why") == "why", "the guide names a Farm Plot's price only while it can't be paid")
 	card.free()
 	social.session.free()
 	social.free()

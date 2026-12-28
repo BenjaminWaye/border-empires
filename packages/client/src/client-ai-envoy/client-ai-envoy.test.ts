@@ -7,7 +7,9 @@ import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
-import { AI_ENVOY_CARD_CLASS, AI_ENVOY_GAP_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
+import { AI_ENVOY_CARD_CLASS, AI_ENVOY_GAP_MS, AI_ENVOY_SETTLE_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import {
   AI_ENVOY_REPLY_TIMEOUT_MS,
   noteInitialMapLoaded,
@@ -200,7 +202,8 @@ describe("envoy card", () => {
     sendGameMessage: (payload) => { sent.push(payload); return true; },
     openDeal: (_envoy, kind) => { opened.push(kind); },
     writeTo: (house) => { written.push(house.targetPlayerId); },
-    showOnMap: (x, y) => { centred.push([x, y]); }
+    showOnMap: (x, y) => { centred.push([x, y]); },
+    settleMs: 0
   });
   const card = (): HTMLElement | null => document.querySelector(`.${AI_ENVOY_CARD_CLASS}`);
   const press = (selector: string): void => card()?.querySelector<HTMLButtonElement>(selector)?.click();
@@ -233,6 +236,33 @@ describe("envoy card", () => {
       { type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "ACCEPTED" }
     ]);
     expect(card()).toBeNull();
+  });
+
+  // Regression (fast playtest run 5, pt-grandparent): the card opened under a finger and the tap offered a truce.
+  it("ignores a tap that lands as the card opens", () => {
+    vi.useFakeTimers();
+    const { settleMs: _settleMs, ...real } = cardDeps();
+    setAiEnvoyCardDeps(real);
+    receiveAiEnvoyMessage({ ...envoy() });
+    press("[data-ae-accept]");
+    expect(sent).toEqual([]);
+    expect(card()).not.toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-accept]");
+    expect(sent).toHaveLength(2);
+  });
+
+  // Regression (fast playtest run 5, pt-oldphone): a rival close to your own colour was yellow here, red elsewhere.
+  it("shows the House in the colour the map and Diplomacy use", () => {
+    const deps = cardDeps();
+    const state = { ...deps.state, me: "me", playerColors: new Map([["me", "#ffd54a"], ["ai-3", "#ffd24f"]]) };
+    setAiEnvoyCardDeps({ ...deps, state });
+    receiveAiEnvoyMessage({ ...envoy() });
+    const elsewhere = createIdentityOwnerColor(state)("ai-3");
+    expect(elsewhere).not.toBe("#ffd24f");
+    const expected = document.createElement("span");
+    expected.innerHTML = emblemFaceHtml(emblemInitial("House Coppergate"), crestFor(state, "ai-3"), elsewhere);
+    expect(card()?.querySelector(".ae-crest")?.innerHTML).toBe(expected.innerHTML);
   });
 
   it("a demand says in plain words what supporting the claim means", () => {
@@ -327,10 +357,12 @@ describe("envoy card", () => {
   });
 
   it("Write to them opens that House's deal in Diplomacy on its Messages tab", () => {
+    vi.useFakeTimers();
     const renderHud = vi.fn();
     const state = createInitialState();
     installAiEnvoy({ state, sendGameMessage: () => true, renderHud });
     receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "Nauticus", title: "Head of House Nauticus", anchor: { x: 3, y: 4 } });
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
     press("[data-ae-write]");
     expect(state.requestedDiplomacyTargetId).toBe("h-2");
     expect(renderHud).toHaveBeenCalled();

@@ -137,7 +137,9 @@ func _route_summary(index: int) -> String:
 	if manpower > 0:
 		costs.append("%d manpower (%d per tile)" % [manpower, prices.keys()[0]] if steps.size() > 1 and prices.size() == 1 else "%d manpower" % manpower)
 	costs.append("~%ds" % maxi(1, int(round(float(plan.get("totalDurationMs", 0.0)) / 1000.0))))
-	return "%s — %s" % [" + ".join(parts), ", ".join(costs)]
+	# A route over unexplored ground assumes land there; the price moves when it turns out to be sea.
+	var unexplored := int(plan.get("unexploredCount", 0))
+	return "%s — %s%s" % [" + ".join(parts), ", ".join(costs), " · %d unexplored, price may change" % unexplored if unexplored > 0 else ""]
 
 
 ## A map tap on a tile. True when it was the confirming second tap.

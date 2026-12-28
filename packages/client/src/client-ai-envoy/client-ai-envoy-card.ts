@@ -12,6 +12,7 @@ import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPaylo
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
@@ -20,13 +21,15 @@ import "./client-ai-envoy.css";
 export const AI_ENVOY_CARD_CLASS = "ai-envoy";
 
 export type AiEnvoyCardDeps = {
-  state: Pick<ClientState, "gold" | "playerColors" | "playerCosmetics">;
+  state: Pick<ClientState, "gold" | "me" | "playerColors" | "playerCosmetics">;
   sendGameMessage: (payload: unknown, message?: string) => boolean;
   /** Opens the deal screen with this House ("trade" for a Merchant's offer, "truce" for open talks). */
   openDeal: (envoy: AiEnvoyPayload, kind: "trade" | "truce") => void;
   /** "Write to them" on a human House's card. */
   writeTo: (envoy: AiEnvoyHousePayload) => void;
   showOnMap: (x: number, y: number) => void;
+  /** Test override of AI_ENVOY_SETTLE_MS. */
+  settleMs?: number;
 };
 
 const esc = (text: string): string =>
@@ -38,6 +41,11 @@ let deps: AiEnvoyCardDeps | undefined;
 
 /** Quiet time after one envoy before the next: two in a row stood between the player and their own map (fast playtest run 2). */
 export const AI_ENVOY_GAP_MS = 120_000;
+/**
+ * The card opens over whatever the player was about to tap. A tap in its first moment was meant for what was there
+ * before, and answered an envoy nobody had read: a truce offered, coin gone (fast playtest run 5, pt-grandparent).
+ */
+export const AI_ENVOY_SETTLE_MS = 700;
 let gapTimer: ReturnType<typeof setTimeout> | undefined;
 
 const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
@@ -98,7 +106,9 @@ const SWALLOWED_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "t
 
 const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () => void): HTMLElement => {
   const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
-  const color = cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828";
+  // The colour every other screen shows this House in, not the raw one (run 5: yellow here, red in Diplomacy).
+  const color = createIdentityOwnerColor(cardDeps.state)(envoy.targetPlayerId);
+  const opensAt = Date.now() + (cardDeps.settleMs ?? AI_ENVOY_SETTLE_MS);
   const view = { color, crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId), color) };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
@@ -119,6 +129,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
   for (const type of SWALLOWED_EVENTS) overlay.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
   overlay.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (Date.now() < opensAt) return;
     const target = event.target instanceof Element ? event.target.closest("button") : null;
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-ae-refuse")) return close("REFUSED");

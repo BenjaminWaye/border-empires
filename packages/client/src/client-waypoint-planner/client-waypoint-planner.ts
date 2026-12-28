@@ -2,11 +2,20 @@
 // there so apps/simulation can run the exact same routing server-side for
 // durable queue drain -- see packages/shared/src/waypoint-planner/waypoint-planner.ts
 // for the algorithm). Only the ClientState-specific pieces stay here.
-export {
-  planWaypoint,
-  type WaypointPlan,
-  type WaypointPlannerDeps
-} from "@border-empires/shared";
+import { planWaypoint as planWaypointShared, type WaypointPlan, type WaypointPlannerDeps } from "@border-empires/shared";
+import { rememberedTerrainAt, type RememberedTerrainState } from "../client-remembered-terrain/client-remembered-terrain.js";
+
+export type { WaypointPlan, WaypointPlannerDeps };
+
+/**
+ * The shared planner, told what the player has already explored. After a reload state.tiles no longer holds
+ * yesterday's sea and mountains, so routes ran straight across them at a price that jumped on the way (fast playtest
+ * run 5, pt-explorer).
+ */
+export const planWaypoint = (
+  target: { x: number; y: number },
+  deps: WaypointPlannerDeps & { state: Partial<RememberedTerrainState> }
+): WaypointPlan => planWaypointShared(target, { rememberedTerrainAt: (x, y) => rememberedTerrainAt(deps.state, x, y), ...deps });
 
 /** Rule reminder appended when the dead end is water. Worldgen links every island's docks into one network (server-worldgen-dock-links.ts), so this holds on every map; it never points at a dock. */
 export const WATER_DEAD_END_DOCK_HINT = "Every island has a dock with a sea lane to another island.";

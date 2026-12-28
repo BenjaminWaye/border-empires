@@ -14,7 +14,9 @@ export const formatWaypointSummary = (plan: WaypointPlan): string => {
   const each = plan.steps.length > 1 && new Set(plan.steps.map((step) => step.manpowerCost)).size === 1 ? plan.steps[0]?.manpowerCost : undefined;
   if (plan.totalManpower > 0) costParts.push(each ? `${plan.totalManpower} manpower (${each} per tile)` : `${plan.totalManpower} manpower`);
   costParts.push(`~${seconds}s`);
-  return `${summaryParts.join(" + ")} — ${costParts.join(", ")}`;
+  // A route over unexplored ground assumes land there; the price moves when it turns out to be sea.
+  const unexplored = plan.unexploredCount ? ` · ${plan.unexploredCount} unexplored, price may change` : "";
+  return `${summaryParts.join(" + ")} — ${costParts.join(", ")}${unexplored}`;
 };
 
 const prependWaypointAction = (view: TileMenuView, action: TileActionDef): void => {

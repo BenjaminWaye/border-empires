@@ -13,7 +13,8 @@
 // no Farm Plot. The site is now only a plot that passes farmPlotSiteValid (tutorial-guide-food-marks.ts), the
 // shared check every food-step mark goes through: in reach, garrisoned, empty, in a garrisoned town's ring.
 
-import { tileKey } from "@border-empires/shared";
+import { structureBuildManpowerCost, tileKey } from "@border-empires/shared";
+import { structureManpowerCostForState } from "../client-structure-manpower-cost/client-structure-manpower-cost.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { townBuildPlots } from "../client-hud-v2/client-hud-v2-town-plots.js";
@@ -26,6 +27,15 @@ export type GuideFarmPlot = {
   underway: boolean;
   /** A Farm Plot (or its Hydrogarden upgrade) stands finished in one of those towns' plots. */
   built?: boolean;
+  /** Manpower a Farm Plot costs the player now. */
+  cost?: number;
+};
+
+/** The step's second line, or the price when the player can't pay it yet: the ask stayed up all session with 126 of 300 manpower (fast playtest run 5, pt-grandparent). */
+export const farmPlotWhy = (input: { manpower?: { current: number }; farmPlot?: () => GuideFarmPlot }, affordable: string): string => {
+  const plot = input.farmPlot?.();
+  if (!plot?.site || plot.cost === undefined || !input.manpower || input.manpower.current >= plot.cost) return affordable;
+  return `Needs ${plot.cost} manpower. You have ${Math.floor(input.manpower.current)}.`;
 };
 
 export type GuideFarmPlotState = Pick<ClientState, "tiles" | "me" | "developmentQueue">;
@@ -65,3 +75,6 @@ export const guideFarmPlot = (state: GuideFarmPlotState, towns: ReadonlyArray<{ 
   }
   return { ...(site ? { site } : {}), underway, built };
 };
+
+export const farmPlotManpowerCost = (state: Parameters<typeof structureManpowerCostForState>[0]): number =>
+  structureManpowerCostForState(state, "FARM_PLOT", structureBuildManpowerCost("FARM_PLOT"));

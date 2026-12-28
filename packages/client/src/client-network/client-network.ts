@@ -2021,8 +2021,8 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         showCaptureAlertSafely(OUT_OF_REACH_LABEL, actionFailureExplanation, "warn");
       } else if (errorCode === "EXPAND_TARGET_OWNED" && failedTargetKey) {
         showCaptureAlertSafely(
-          "Frontier sync mismatch",
-          "Server says that tile is already owned. Download the debug log from this popup and refresh nearby tiles to resync.",
+          "Tile already taken",
+          "Someone already holds that tile.",
           "warn"
         );
       } else if (

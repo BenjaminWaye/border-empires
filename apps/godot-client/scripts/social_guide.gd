@@ -240,6 +240,8 @@ func view() -> Dictionary:
 		elif not (state.session.social.get("outgoingTruceRequests", []) as Array).is_empty():
 			title = "Truce offered: waiting for their answer"
 			why = "They answer in a moment."
+	if String(next[0]) == "grow-farm":
+		why = farm_plot_why(BuildCatalogState.new(state.session).manpower_cost("FARM_PLOT"), float(state.session.player.get("manpower", 0.0)), why)
 	var scan := _scan(String(next[0]))
 	if String(next[0]) == "camp-win" and String(scan["attack"]) != "":
 		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
@@ -248,6 +250,11 @@ func view() -> Dictionary:
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,
 		"why": "" if waiting else why, "done": count, "total": steps.size(), "choice": String(next[0]) == CHOICE_ID, "finish": String(next[0]) in FINISH_IDS,
 		"marks": [] if waiting else scan["marks"], "look_for": String(next[0]) in SocialGuideMarks.FOOD_STEPS}
+
+
+## farmPlotWhy (tutorial-guide-farm-plot.ts): the price while the player can't pay it yet.
+static func farm_plot_why(cost: int, have: float, affordable: String) -> String:
+	return affordable if have >= cost else "Needs %d manpower. You have %d." % [cost, int(have)]
 
 
 ## The step's marked tiles and food count, rescanned at most every three seconds.

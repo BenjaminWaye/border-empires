@@ -1,3 +1,4 @@
+import { rememberedTerrainAt } from "../client-remembered-terrain/client-remembered-terrain.js";
 import { relicRemainingUses } from "@border-empires/shared";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { drawAetherBridgeLane, hexWithAlpha } from "../client-map-render/client-map-render.js";
@@ -63,6 +64,7 @@ export const drawMiniMap = (options: {
     // a captured waystation's minimap dot kept showing its pre-capture bright
     // color until some unrelated tile was added or removed.
     tilesRevision: number;
+    discoveredTiles?: Set<string>;
     relicMapHints?: ReadonlyMap<string, import("@border-empires/shared").RelicMapHint>;
     dockPairs: DockPair[];
   };
@@ -142,6 +144,7 @@ export const drawMiniMap = (options: {
 
     const box = computeMiniMapViewBox({
       tiles: options.state.tiles,
+      discovered: options.state.discoveredTiles,
       fogDisabled: effectiveFogDisabled(options.state),
       canvasW: w,
       canvasH: h
@@ -171,6 +174,7 @@ export const drawMiniMap = (options: {
         overlayColor: options.effectiveOverlayColor,
         tileVisibilityStateAt: options.tileVisibilityStateAt,
         withAlpha: hexWithAlpha,
+        rememberedTerrainAt: (x, y) => rememberedTerrainAt(options.state, x, y),
         lensTileColor: (tile) => resourceLensTileColor(options.state, tile),
         ...(options.alliedOwnerIds ? { alliedOwnerIds: options.alliedOwnerIds } : {})
       });
