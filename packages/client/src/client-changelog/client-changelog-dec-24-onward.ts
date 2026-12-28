@@ -97,6 +97,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
       "Expand To warns you when the tile beside your land is beyond your reach.",
       "The march sheet counts the three-tile-wide strip a march claims, so its manpower cost is closer to what you pay."
+    ]
   },
   {
     createdAt: 1798446597689,
