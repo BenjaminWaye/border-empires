@@ -76,6 +76,13 @@ export const pieceThumbHtml = (cosmeticId: string, color: string): string => {
   return src ? `<span class="shop-thumb"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" /></span>` : "";
 };
 
+/** A look's picture filling a round frame: the Waystation reward card. */
+export const cosmeticPictureHtml = (cosmeticId: string, color: string): string => {
+  if (isCrestCosmeticId(cosmeticId)) return `<span class="wsr-crest">${insigniaSvg(color, cosmeticId)}</span>`;
+  const src = COSMETIC_STILLS[cosmeticId];
+  return src ? `<span class="wsr-still"><img src="${esc(src)}" alt="" decoding="async" /></span>` : "";
+};
+
 /** Every still the shop can show, for the test that each exists in public/. */
 export const allShopStills = (): string[] => [
   ...new Set([...Object.values(COSMETIC_STILLS), ...Object.values(PITCHES).flatMap((pitch) => [pitch.hero.src, ...pitch.features.flatMap((f) => (f.picture ? [f.picture.src] : []))])])

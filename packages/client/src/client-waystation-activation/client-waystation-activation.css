@@ -1,0 +1,69 @@
+/* The Waystation reward card (client-waystation-reward-html.ts): pictures on a dimmed map, words only once pressed. */
+#waystation-activation-overlay {
+  position: fixed; inset: 0; display: none; place-items: center; z-index: 32; overflow: hidden auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+#waystation-activation-backdrop {
+  position: fixed; inset: 0; backdrop-filter: blur(4px);
+  background: radial-gradient(circle at 50% 46%, rgba(26, 58, 66, 0.72), rgba(8, 6, 3, 0.86) 62%);
+}
+#waystation-activation-modal { position: relative; width: min(440px, 100%); }
+#waystation-activation-close {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); right: calc(env(safe-area-inset-right, 0px) + 14px);
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 224, 180, 0.4); background: rgba(20, 13, 6, 0.7); color: #fbf3e6; font-size: 15px; font-weight: 800;
+}
+#waystation-activation-close:hover { background: rgba(44, 30, 14, 0.9); }
+.wsr-rewards { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); justify-items: center; align-items: start; gap: 12px 8px; }
+.wsr-rewards:has(.wsr-reward + .wsr-reward) { grid-template-columns: 1fr 1fr; }
+.wsr-reward { display: contents; }
+.wsr-medal {
+  position: relative; grid-row: 1; display: grid; place-items: center; width: 168px; height: 168px; padding: 0; cursor: pointer;
+  border: 0; border-radius: 999px; background: none; color: inherit; -webkit-tap-highlight-color: transparent;
+  --wsr-edge: #f3c66d; --wsr-glow: 243, 198, 109; --wsr-core: #6b4318; --wsr-deep: #1f1206;
+  animation: wsrIn 0.6s cubic-bezier(0.16, 1.4, 0.3, 1) both;
+}
+.wsr-keep .wsr-medal { --wsr-edge: #7edcf2; --wsr-glow: 110, 214, 240; --wsr-core: #1d5363; --wsr-deep: #071a20; animation-delay: 0.18s; }
+.wsr-rewards:has(.wsr-reward + .wsr-reward) .wsr-medal { width: 140px; height: 140px; }
+.wsr-rays {
+  position: absolute; inset: -34px; border-radius: 999px; pointer-events: none;
+  background: repeating-conic-gradient(rgba(var(--wsr-glow), 0.34) 0 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 42%, transparent 70%); mask: radial-gradient(circle, #000 42%, transparent 70%);
+  animation: wsrTurn 40s linear infinite;
+}
+.wsr-face {
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 999px; overflow: hidden;
+  border: 3px solid var(--wsr-edge); background: radial-gradient(circle at 50% 36%, var(--wsr-core), var(--wsr-deep) 78%);
+  box-shadow: 0 0 46px rgba(var(--wsr-glow), 0.42), inset 0 0 0 5px rgba(0, 0, 0, 0.34), inset 0 0 0 6px rgba(var(--wsr-glow), 0.34);
+}
+.wsr-medal:hover .wsr-face, .is-open .wsr-face { box-shadow: 0 0 62px rgba(var(--wsr-glow), 0.7), inset 0 0 0 5px rgba(0, 0, 0, 0.34), inset 0 0 0 6px rgba(var(--wsr-glow), 0.6); }
+.wsr-medal:focus-visible { outline: 3px solid var(--wsr-edge); outline-offset: 5px; }
+.wsr-face > img { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.wsr-face > .wsr-art { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.wsr-face > .wsr-crest { display: block; width: 68%; height: 68%; --insignia-weight: 2.4; }
+.wsr-crest svg { display: block; width: 100%; height: 100%; }
+.wsr-face > .wsr-still { width: 100%; height: 100%; }
+.wsr-still img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wsr-more {
+  position: absolute; right: 8%; bottom: 8%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px;
+  border: 1.5px solid var(--wsr-edge); background: #120c06; color: var(--wsr-edge); font: italic 700 15px/1 Georgia, serif;
+}
+.wsr-amount { grid-row: 2; font-size: 34px; font-weight: 800; line-height: 1.1; color: #ffe2a4; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); animation: wsrIn 0.5s ease-out 0.15s both; }
+/* Hung below the pictures, so opening it moves neither from under the player's finger. */
+.wsr-about {
+  position: absolute; top: calc(100% + 14px); left: 50%; translate: -50% 0; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; width: min(320px, 100%); padding: 12px 16px; border-radius: 14px; text-align: center;
+  border: 1px solid rgba(243, 198, 109, 0.4); background: rgba(16, 11, 6, 0.94); color: rgba(240, 224, 200, 0.86); font-size: 14px; line-height: 1.4;
+}
+.wsr-about[hidden] { display: none; }
+.wsr-keep .wsr-about { border-color: rgba(126, 220, 242, 0.5); }
+.wsr-about strong { font-size: 17px; color: #fbf3e6; }
+.wsr-action {
+  min-width: 132px; min-height: 44px; margin-top: 8px; padding: 0 18px; border-radius: 12px; border: 1px solid #f3c66d; cursor: pointer;
+  background: linear-gradient(180deg, #f0c060, #c98a2c); color: #2a1806; font-size: 14px; font-weight: 800;
+}
+.wsr-action:hover { background: linear-gradient(180deg, #f6cd76, #d6983a); }
+@keyframes wsrIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+@keyframes wsrTurn { to { transform: rotate(360deg); } }
+@media (max-height: 520px) { #waystation-activation-overlay { place-items: start center; } }
+@media (max-width: 340px) { .wsr-rewards:has(.wsr-reward + .wsr-reward) .wsr-medal { width: 118px; height: 118px; } }
+@media (prefers-reduced-motion: reduce) { .wsr-medal, .wsr-rays, .wsr-amount { animation: none; } }

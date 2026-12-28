@@ -1,3 +1,6 @@
+import { structureArtIconHtml } from "../client-build-menu-icons/client-build-menu-icons.js";
+import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
+import type { TechInfo } from "../client-types.js";
 import { parseGatewayStructureJson } from "../client-gateway-sync/client-gateway-sync-town-summary.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
 import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
@@ -18,6 +21,18 @@ export const WAYSTATION_LIVE_POPUP_MAX_AGE_MS = 5 * 60_000;
  */
 export const isFreshWaystationActivation = (activatedAt: number | undefined, serverNow: number): boolean =>
   typeof activatedAt === "number" && serverNow - activatedAt <= WAYSTATION_LIVE_POPUP_MAX_AGE_MS;
+
+export type WaystationTech = { id: string; name: string } & Partial<Pick<TechInfo, "effects">>;
+
+/** The art of the first building a tech unlocks. */
+const techArt = (tech: WaystationTech | undefined): string | undefined => {
+  if (!tech?.effects) return undefined;
+  for (const type of relatedStructureTypesForTech({ effects: tech.effects })) {
+    const art = structureArtIconHtml(type, "wsr-art");
+    if (art) return art;
+  }
+  return undefined;
+};
 
 export type WaystationActivationUpdate = { x: number; y: number; waystationJson?: string };
 
@@ -51,7 +66,7 @@ export const buildWaystationActivationInfo = (
   x: number,
   y: number,
   me: string,
-  techCatalog: ReadonlyArray<{ id: string; name: string }>,
+  techCatalog: ReadonlyArray<WaystationTech>,
   onJumpToLocation: () => void,
   onViewTech?: (techId: string) => void
 ): WaystationActivationInfo | undefined => {
@@ -61,7 +76,9 @@ export const buildWaystationActivationInfo = (
     typeof waystation.revealedAtX === "number" &&
     typeof waystation.revealedAtY === "number" &&
     (waystation.revealedAtX !== x || waystation.revealedAtY !== y);
-  const grantedTechName = waystation.grantedTechId ? techCatalog.find((t) => t.id === waystation.grantedTechId)?.name : undefined;
+  const grantedTech = waystation.grantedTechId ? techCatalog.find((t) => t.id === waystation.grantedTechId) : undefined;
+  const grantedTechName = grantedTech?.name;
+  const grantedTechArt = techArt(grantedTech);
   return {
     x,
     y,
@@ -70,6 +87,7 @@ export const buildWaystationActivationInfo = (
     ...(typeof waystation.revealedAtX === "number" ? { revealedAtX: waystation.revealedAtX } : {}),
     ...(typeof waystation.revealedAtY === "number" ? { revealedAtY: waystation.revealedAtY } : {}),
     ...(grantedTechName ? { grantedTechName, grantedTechId: waystation.grantedTechId } : {}),
+    ...(grantedTechArt ? { grantedTechArt } : {}),
     ...(waystation.grantedResource ? { grantedResource: waystation.grantedResource } : {}),
     ...(waystation.grantedTownName ? { grantedTownName: waystation.grantedTownName } : {}),
     ...(typeof waystation.grantedTownX === "number" ? { grantedTownX: waystation.grantedTownX } : {}),
@@ -97,9 +115,9 @@ export const emitWaystationActivationIfActivated = (
   input: {
     tileUpdates: WaystationActivationUpdate[];
     me: string;
-    techCatalog: ReadonlyArray<{ id: string; name: string }>;
+    techCatalog: ReadonlyArray<WaystationTech>;
     onJumpToLocation: (x: number, y: number) => void;
-    /** Opens the tech detail panel for a tech id, wiring the TECH reward's clickable "Unlocked: <name>" line. Omit to render that line as plain text. */
+    /** Opens the tech detail panel for a tech id, wiring the TECH reward's Open button. Omit to leave it out. */
     onViewTech?: (techId: string) => void;
   },
   deps: {
