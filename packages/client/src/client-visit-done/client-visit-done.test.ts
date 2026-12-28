@@ -90,6 +90,6 @@ describe("what the round button has already offered", () => {
       { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", captures: 2, pillagedGold: 0 },
       { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", captures: 4, pillagedGold: 7 }
     ] as unknown as PersonalActivityCard[];
-    expect(visitResults(fights, 100, "me")).toEqual(["3 fights won", "+35 coin plundered"]);
+    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "+35 coin plundered"]);
   });
 });

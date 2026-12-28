@@ -58,8 +58,8 @@ export type MarchSummary = {
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
-/** What taken land does for the standings: one point a tile, but only once garrisoned (leaderboard-score.ts). */
-const worthText = (won: number): string => `+${won} score once garrisoned`;
+/** What taken land does for the standings: one point a tile, but only once garrisoned (leaderboard-score.ts). Land lost on the way counts against it. */
+const worthText = (net: number): string => `+${net} score once garrisoned`;
 
 /** Totals of a tally that saw strikes; undefined when it saw none (a reload or a missed connection). */
 const tallyParts = (tally: MarchTally | undefined): string[] | undefined => {
@@ -69,7 +69,7 @@ const tallyParts = (tally: MarchTally | undefined): string[] | undefined => {
   if (tally.afcs) parts.push(`${plural(tally.afcs, "AFC")} taken`);
   if (tally.lost > 0) parts.push(`${plural(tally.lost, "tile")} lost`);
   parts.push(`−${Math.round(tally.manpowerSpent)} manpower`);
-  if (tally.won > 0) parts.push(worthText(tally.won));
+  if (tally.won > tally.lost) parts.push(worthText(tally.won - tally.lost));
   return parts;
 };
 
@@ -87,7 +87,7 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   return {
     title,
     detail: [lead, totals].filter(Boolean).join(" "),
-    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP${tally?.won ? ` · ${worthText(tally.won)}` : ""}` : plainLabel,
+    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP${tally && tally.won > tally.lost ? ` · ${worthText(tally.won - tally.lost)}` : ""}` : plainLabel,
     tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus

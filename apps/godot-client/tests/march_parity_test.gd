@@ -223,7 +223,7 @@ static func _march_results(check: Callable) -> void:
 	tally.add(_strike(2, 6, {"changes": null, "manpowerDelta": -13.4}), "me", Vector2i(4, 5), {})
 	tally.add(_strike(3, 6, {"attackerWon": false, "changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me", Vector2i(4, 5), {})
 	var said := tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")
-	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +2 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
+	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +1 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
 	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me") == 0, "a won strike whose changes hand us nothing counts no tile")
 
 

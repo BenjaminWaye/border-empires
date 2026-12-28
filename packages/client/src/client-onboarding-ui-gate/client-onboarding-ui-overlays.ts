@@ -1,3 +1,4 @@
+import { scoutFindingRingTiles } from "../client-scout-drone/client-scout-finding-highlight.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { DiscoveryTipId, DiscoveryTipTarget } from "../client-discovery-tips/client-discovery-tips.js";
 import { announceDiscoveryTip, renderDiscoveryTipOverlay } from "../client-discovery-tips/client-discovery-tip-overlay.js";
@@ -44,7 +45,12 @@ const holdDiscoveryTipsForGuide = (state: DiscoveryTipUiState): ((id: DiscoveryT
 /** How long a closed tip's place stays ringed. Its pin is gone, and a camp found that way took minutes to find again (fast playtest run 3, pt-predator). */
 export const CLOSED_TIP_RING_MS = 30_000;
 const ringClosedTip = (state: DiscoveryTipUiState, renderHud: () => void) => (target?: DiscoveryTipTarget): void => {
-  if (target) state.scoutFindingHighlight = { tiles: [{ x: target.x, y: target.y }], until: Date.now() + CLOSED_TIP_RING_MS };
+  if (target) {
+    // Rings already up (a drone's finds, a Chronicle entry's places) stay, for as long as they had.
+    const now = Date.now();
+    const until = Math.max(now + CLOSED_TIP_RING_MS, state.scoutFindingHighlight?.until ?? 0);
+    state.scoutFindingHighlight = { tiles: [...scoutFindingRingTiles(state, now), { x: target.x, y: target.y }], until };
+  }
   renderHud();
 };
 

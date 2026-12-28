@@ -135,6 +135,8 @@ static func _truce_offers(check: Callable) -> void:
 	check.call(SocialTruceOffers.attack_ends(fighting, [3]).ends_with("offers a truce. Attacking ends the offer."), "the attack sheet names the truce offer it would end")
 	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-2"}]}
 	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "not another House's offer")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1", "expiresAt": fighting.now_ms() - 1.0}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "nor one that ran out")
 	fighting.free()
 	check.call(SocialTruceOffers.left(offer, later) == "3h 50m", "a 12h offer has 3h 50m left after 8h 10m")
 	check.call(SocialTruceOffers.accept_label(offer, later) == "Accept 3h 50m truce", "Accept says the truce we'd get, unrounded")

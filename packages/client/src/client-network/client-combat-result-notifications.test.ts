@@ -106,6 +106,7 @@ describe("a fight's result on the map", () => {
     const label = (msg: Record<string, unknown>, before?: Tile) => combatResultMarkerLabel({ attackType: "ATTACK", ...msg }, "barbarian-1", before);
     expect(label({ attackerWon: false, manpowerDelta: -305 })).toBe("Beaten back · −305 MP");
     expect(label({ attackerWon: true, pillagedGold: 35 }, camp)).toBe("Camp taken · +35 coin");
+    expect(label({ attackerWon: true, pillagedGold: 35 }, { ...camp, dockId: "d1" } as Tile)).toBe("Victory · +35 coin");
     expect(label({ attackerWon: true }, { ...camp, ownershipState: "FRONTIER" })).toBe("Victory");
   });
 });

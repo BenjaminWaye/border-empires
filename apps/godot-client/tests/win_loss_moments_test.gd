@@ -48,11 +48,24 @@ static func _afc_taken(check: Callable) -> void:
 	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
 	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	session.tiles[TownParityTest._at(6, 5)]["dockId"] = "d1"
+	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a dock Insurgents held is no camp")
+	session.tiles[TownParityTest._at(6, 5)].erase("dockId")
 	body["attackerWon"] = false
 	check.call(OrdersBattle.result_label(session, body) == "Beaten back · −60 MP", "a lost fight says what it cost")
+	var battle := OrdersBattle.new()
+	battle.session = session
+	battle.mark(65, "Attack sent")
+	battle.resolved(65, {"attackerWon": false})
+	check.call(battle._markers.map(func(m: Dictionary) -> String: return m["label"]) == [""], "a finished fight's ring replaces Attack sent")
+	battle.mark(65, "Beaten back · −60 MP")
+	battle.resolved(65, {"attackerWon": false})
+	check.call(battle._markers.map(func(m: Dictionary) -> String: return m["label"]) == ["Beaten back · −60 MP"], "the tile update after a fight keeps what it came to")
+	battle.free()
 	session.tiles[TownParityTest._at(6, 5)]["town"] = {"name": "Lothbloom"}
-	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)") == "Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it.", "a held-up expansion names who holds the place")
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)") == "Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it, no way there yet.", "a held-up expansion names who holds the place")
 	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(7, 7), "(7, 7)") == "Expansion to (7, 7) is waiting: no way there yet.", "with nobody there it says no way there yet")
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)", "TARGET_TRUCED").ends_with("Insurgents hold it."), "the holder alone when the way is open")
 	session.free()
 
 
@@ -128,6 +141,26 @@ static func _bridge(check: Callable) -> void:
 	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(15, 5), coasts) == TownParityTest._at(4, 5), "bridge: ten sea tiles is reached")
 	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(16, 5), coasts) == -1, "bridge: eleven tiles, or land on the way, is not")
 	check.call(TileActionAbilities.bridge_origin(world, TownParityTest._at(4, 6), coasts) == -1, "bridge: nothing to cross right beside your shore")
+	# How far a tower reaches: 20, plus what was researched, or 50 from the Concordance Resonator.
+	var towers := {1: true, 2: true, 3: true}
+	session.tiles[1] = {"observatory": {"status": "active"}}
+	session.tiles[2] = {"observatory": {"status": "active"}, "naturalWonder": {"type": "WATCHTOWER_ENGINE", "relicVersion": 1}}
+	session.tiles[3] = {"observatory": {"status": "active", "suppressedUntil": session.now_ms() + 60000.0}}
+	session.domain_catalog = [{"id": "oracle", "effects": {"observatoryRangeBonus": 15}}]
+	check.call(AmbientRangeRings.cast_ranges(session, towers) == {1: 20, 2: 50}, "tower reach: the base, the relic, none while suppressed")
+	session.player["domainIds"] = ["oracle"]
+	check.call(AmbientRangeRings.cast_ranges(session, towers)[1] == 35, "tower reach: an AFC upgrade adds to it")
+	# An enemy tower's shield refuses a landing, unless a truce runs.
+	var shield := AmbientAetherShield.new()
+	shield.session = session
+	shield.world = world
+	var shore := TownParityTest._at(15, 5)
+	session.tiles[shore] = {"ownerId": "foe", "ownershipState": "SETTLED"}
+	shield.server_towers = [{"x": 16, "y": 5, "ownerId": "foe"}]
+	check.call(shield.refuses_landing().has(shore), "bridge: an enemy tower's shield refuses a landing")
+	session.social["activeTruces"] = [{"otherPlayerId": "foe", "endsAt": session.now_ms() + 60000.0}]
+	check.call(not shield.refuses_landing().has(shore), "bridge: not under a truce")
+	shield.free()
 	session.free()
 
 

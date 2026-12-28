@@ -66,6 +66,12 @@ describe("Launch Attack confirm", () => {
     expect(launch("ai-ash", state)).toBe("Starts war with House Ashhaven");
   });
 
+  it("says both when the House offering a truce isn't at war with you", () => {
+    const state = makeState();
+    state.incomingTruceRequests = [{ id: "t1", fromPlayerId: "ai-ash", toPlayerId: "me", createdAt: Date.now(), expiresAt: Date.now() + 60_000, durationHours: 12 } as ClientState["incomingTruceRequests"][number]];
+    expect(launch("ai-ash", state)).toBe("House Ashhaven offers a truce. Attacking ends the offer. Starts war with House Ashhaven");
+  });
+
   it("doesn't when you are already at war", () => {
     expect(launch("ai-war")).not.toContain("Starts war");
   });

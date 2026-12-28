@@ -62,7 +62,8 @@ static func create_mountain(session: LiveSession, state: Dictionary, tower: bool
 	return [row("make_mountain", NO_TOWER if not tower else ("Town, dock, or structure blocks terrain shaping" if site else ""))]
 
 
-const NO_BRIDGE_ORIGIN := "No garrisoned coast of yours within %d sea tiles, straight across" % TileActionCosts.AETHER_BRIDGE_MAX_SEA_TILES
+const NO_BRIDGE_ORIGIN := "No garrisoned coast of yours 1 to %d sea tiles away, straight across" % TileActionCosts.AETHER_BRIDGE_MAX_SEA_TILES
+const NO_BRIDGE_SHORE := "No shore to bridge to. It must be in Aether Tower range and 1 to %d sea tiles from your garrisoned coast, straight across." % TileActionCosts.AETHER_BRIDGE_MAX_SEA_TILES
 
 
 ## Your garrisoned shores: where an Aether Bridge can start (client-aether-bridge-targets.ts).

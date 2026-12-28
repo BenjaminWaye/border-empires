@@ -70,8 +70,8 @@ describe("a queued expansion the planner can't reach", () => {
       topUpFromWaypoint(state, keyFor, pushFeed);
       return pushFeed.mock.calls[0]?.[0];
     };
-    expect(notice("barbarian-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it.");
-    expect(notice("ai-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Umberly holds it.");
+    expect(notice("barbarian-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it, no way there yet.");
+    expect(notice("ai-1")).toBe("Expansion to Lothbloom (6, 5) is waiting: Umberly holds it, no way there yet.");
   });
 });
 

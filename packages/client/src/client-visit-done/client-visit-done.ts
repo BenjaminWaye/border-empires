@@ -139,7 +139,7 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
   return [
     ...(gained > 0 ? [`+${plural(gained, "tile")}`] : []),
     ...(lost > 0 ? [`−${plural(lost, "tile")}`] : []),
-    ...(won > 0 ? [`${plural(won, "fight")} won`] : []),
+    ...(won > 0 ? [`${plural(won, "attack")} won`] : []),
     ...(Math.round(coin) > 0 ? [`+${count(Math.round(coin))} coin plundered`] : []),
     ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
     ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),

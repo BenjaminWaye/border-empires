@@ -8,14 +8,14 @@ import { persistWaypointQueueForPlayer, waypointCancelWirePayload } from "../cli
 type WaypointPushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
 
 /** Names who holds the target, when known: Insurgents took a town mid-march and "no way there" read as a broken route (fast playtest run 3, pt-oldphone). */
-const waitingReason = (state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "playerNames">>, target: { x: number; y: number }): string => {
+const waitingReason = (state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "playerNames">>, target: { x: number; y: number }, block: WaypointPlan["blockReason"]): string => {
   const spot = `(${target.x}, ${target.y})`;
   const tile = state.tiles.get(keyForTile(target.x, target.y));
   const holder = tile?.ownerId && tile.ownerId !== state.me ? tile.ownerId : undefined;
   if (!holder) return `Expansion to ${spot} is waiting: no way there yet.`;
   const name = isPlanetaryDefenseOwnerId(holder) ? PLANETARY_DEFENSE_DISPLAY_NAME : state.playerNames?.get(holder) ?? "Another House";
   const place = tile?.town?.name;
-  return `Expansion to ${place ? `${place} ${spot}` : spot} is waiting: ${name} ${isPlanetaryDefenseOwnerId(holder) ? "hold" : "holds"} it.`;
+  return `Expansion to ${place ? `${place} ${spot}` : spot} is waiting: ${name} ${isPlanetaryDefenseOwnerId(holder) ? "hold" : "holds"} it${block === undefined || block === "NO_PATH" ? ", no way there yet" : ""}.`;
 };
 
 /**
@@ -48,7 +48,7 @@ export const parkUnreachableWaypoint = (
     return false;
   }
   if (waypoint.blockedReason === undefined) {
-    pushFeed(`${waitingReason(state, target)}${state.waypoint.length > 1 ? " The others go first." : ""}`, "info", "warn");
+    pushFeed(`${waitingReason(state, target, plan.blockReason)}${state.waypoint.length > 1 ? " The others go first." : ""}`, "info", "warn");
   }
   waypoint.blockedReason = plan.blockReason ?? "NO_PATH";
   waypoint.pausedForPrice = false; // no route left to approve

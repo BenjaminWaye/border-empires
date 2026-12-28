@@ -109,9 +109,9 @@ const fightPoints = (targets: readonly Tile[], deps: PreviewDeps): Array<{ x: nu
     return origin ? [origin, t] : [t];
   });
 
-/** The sheet's only subtitle: the truce offer the attack would end, else "Starts war with House X" (client-attack-war-warning.ts). */
+/** The sheet's only subtitle: the truce offer the attack would end, then "Starts war with House X" (client-attack-war-warning.ts). */
 const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefined>): { subtitle?: string } => {
-  const warning = attackEndsTruceOffer(state, ownerIds, Date.now()) || attackWarWarning(state, ownerIds, Date.now());
+  const warning = [attackEndsTruceOffer(state, ownerIds, Date.now()), attackWarWarning(state, ownerIds, Date.now())].filter(Boolean).join(" ");
   return warning ? { subtitle: warning } : {};
 };
 

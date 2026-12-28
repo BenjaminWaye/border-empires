@@ -7,8 +7,8 @@ import {
   validAetherWallDirectionsForTile,
   type TileActionLogicDeps,
 } from "./client-tile-action-logic.js";
-import { bridgeOriginFinder, NO_BRIDGE_ORIGIN } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
-import { hasAdjacentSeaEightWay, knownTerrainAt, ownedActiveObservatoryWithinRange } from "../client-tile-action-support/client-tile-action-support.js";
+import { bridgeOriginFinder, NO_BRIDGE_SHORE } from "../client-aether-bridge-targets/client-aether-bridge-targets.js";
+import { hasAdjacentSeaEightWay, knownTerrainAt, ownedTowerReach } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CrystalTargetingAbility, Tile } from "../client-types.js";
 import { pacedSocketSend } from "../client-command-pacer/client-command-pacer.js";
@@ -75,16 +75,18 @@ export const computeCrystalTargets = (
   const selectedKey = selected ? deps.keyFor(selected.x, selected.y) : "";
   const knownTerrain = knownTerrainAt(state, deps.keyFor, deps.wrapX, deps.wrapY, deps.terrainAt);
   const bridgeOrigin = ability === "aether_bridge" ? bridgeOriginFinder(state, knownTerrain) : undefined;
+  const towerReaches = ability === "aether_bridge" ? ownedTowerReach(state) : undefined;
   for (const tile of state.tiles.values()) {
     // Unexplored tiles never reach state.tiles. A fogged tile keeps its last-known state, which is
     // enough to aim the Worldbreaker Shot (the shooter then gets a look at it); every other ability needs live sight.
     if (tile.terrain !== "LAND" || (tile.fogged && ability !== "sovereign_siege_engine_strike")) continue;
     if (ability === "aether_bridge") {
       if (!hasAdjacentSeaEightWay(tile.x, tile.y, knownTerrain)) continue;
+      if (!towerReaches?.(tile)) continue;
       // Landing on a hostile owner's shielded coast is rejected server-side (runtime-ability-command-handlers.ts).
       if (aetherBridgeLandingShielded(tile, deps)) continue;
       const origin = bridgeOrigin?.(tile);
-      if (!origin || !ownedActiveObservatoryWithinRange(state, tile)) continue;
+      if (!origin) continue;
       const targetKey = deps.keyFor(tile.x, tile.y);
       validTargets.add(targetKey);
       originByTarget.set(targetKey, deps.keyFor(origin.x, origin.y));
@@ -259,7 +261,7 @@ export const beginCrystalTargeting = (
 
   const { validTargets, originByTarget } = computeCrystalTargets(state, ability, deps);
   if (validTargets.size === 0) {
-    deps.pushFeed(ability === "aether_bridge" ? `${NO_BRIDGE_ORIGIN}.` : `${crystalTargetingTitle(ability)} has no valid targets in view.`, "combat", "warn");
+    deps.pushFeed(ability === "aether_bridge" ? NO_BRIDGE_SHORE : `${crystalTargetingTitle(ability)} has no valid targets in view.`, "combat", "warn");
     return;
   }
   state.crystalTargeting.active = true;
