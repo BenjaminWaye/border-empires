@@ -148,9 +148,21 @@ func _observed(id: String) -> bool:
 			return screen == "Chronicle"
 		"contest-muster":
 			return _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") != null)
+		"camp-odds", "contest-attack":
+			return attack_ordered() != ""
 		"grow-farm":
 			return _owns(["FARM_PLOT"])
 	return false
+
+
+## The attack the player ordered: "fight" under way, "march" on its way there, or "" (guideAttackLaunched and
+## camp.marching, client-tutorial-guide).
+func attack_ordered() -> String:
+	for action: Dictionary in state.session.actions.values():
+		if String(action.get("type", "ATTACK")) == "ATTACK":
+			return "fight"
+	var marching := _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") is Dictionary and String(tile["muster"].get("mode", "")) == "MARCH")
+	return "march" if marching else ""
 
 
 ## Whether we hold a tile that `test` accepts (a scan: only for a pending step).
@@ -229,6 +241,8 @@ func view() -> Dictionary:
 			title = "Truce offered: waiting for their answer"
 			why = "They answer in a moment."
 	var scan := _scan(String(next[0]))
+	if String(next[0]) == "camp-win" and String(scan["attack"]) != "":
+		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
 	title += String(scan["food"])
 	var waiting := String(next[1]) == "diplomacy" and state.met.is_empty()
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,
@@ -240,7 +254,8 @@ func view() -> Dictionary:
 func _scan(id: String) -> Dictionary:
 	var now := Time.get_ticks_msec()
 	if String(_scanned.get("id", "")) != id or now - int(_scanned.get("at", 0)) > 3000:
-		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id)}
+		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id),
+			"attack": attack_ordered() if id == "camp-win" else ""}
 	return _scanned
 
 

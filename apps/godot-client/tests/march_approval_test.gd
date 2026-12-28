@@ -12,6 +12,7 @@ static func run(check: Callable) -> void:
 		{"action": "ATTACK", "target": {"x": 11, "y": 10}},
 		{"action": "ATTACK", "target": {"x": 12, "y": 10}},
 	]
+	_guide_march(check)
 	var approval := OrdersAttackApproval.from_steps(steps, "me", owner_at)
 	check.call(approval == {"remaining": 1, "owners": ["foe"]}, "an attack already won is not approved again")
 	check.call(OrdersAttackApproval.covers(approval, "ATTACK", "foe", false), "the approved attack goes")
@@ -176,3 +177,22 @@ static func _drive(check: Callable) -> void:
 	state.free()
 	live.client.free()
 	live.free()
+
+
+## The guide's attack step ticks off by itself once a flag marches or an attack is under way; it asked for the march
+## again while the troops were on their way (fast playtest run 5, pt-oldphone).
+static func _guide_march(check: Callable) -> void:
+	var state := SocialState.new()
+	state.session = LiveSession.new()
+	state.session.self_id = "me"
+	var guide := SocialGuide.new()
+	guide.state = state
+	state.session.tiles = {1: {"ownerId": "me", "muster": {"mode": "HOLD"}}, 2: {"ownerId": "foe", "muster": {"mode": "MARCH"}}}
+	check.call(not guide._observed("contest-attack"), "a waiting flag or a rival's march is no attack of ours")
+	state.session.tiles[1]["muster"]["mode"] = "MARCH"
+	check.call(guide._observed("contest-attack") and guide.attack_ordered() == "march", "a march of ours ticks the guide's attack step")
+	state.session.actions = {"a": {"target": 5, "type": "ATTACK"}}
+	check.call(guide.attack_ordered() == "fight", "a fight under way is told apart from a march")
+	guide.free()
+	state.session.free()
+	state.free()
