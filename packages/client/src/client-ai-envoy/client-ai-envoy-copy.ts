@@ -22,7 +22,7 @@ export const AI_ENVOY_LINES: Record<AiEnvoyVoice, readonly string[]> = {
   TRUCE: [
     "We could fight today, but neither of us has finished unpacking. A truce for now. We can quarrel properly later.",
     "A war this early only helps whoever is watching. Shall we agree a truce and disappoint them?",
-    "You dislike us. We dislike you. Let us do it peacefully for twelve hours.",
+    "We could spend tonight fighting, or we could both sleep. Truce for twelve hours?",
     "Our generals want a war. Our accountants want a truce. Today we listen to the accountants."
   ],
   // Merchant Houses: trade, and Coin as the road to winning.

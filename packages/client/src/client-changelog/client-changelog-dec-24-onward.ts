@@ -87,5 +87,17 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
       "The Wardens quote now matches the lore: they turned on everything built with aether."
     ]
+  },
+  {
+    createdAt: 1798446597689,
+    introducedIn: "2026.12.28",
+    title: "Overnight losses, long detours and plainer envoys",
+    why: "You could lose a town overnight and never be told, and an expansion could turn into a far longer march without asking.",
+    changes: [
+      "The Chronicle opens at login with what happened while you were away, losses included, before any other card.",
+      "Expand To waits for your approval when the way there turns out to cost much more than agreed.",
+      "Other Houses' first messages are livelier and say what they want. Swear fealty is now Support their claim, with a line on what it means.",
+      "Survey Sweep marks what it found for a minute, on the 2D map too, and says so when it finds nothing."
+    ]
   }
 ];

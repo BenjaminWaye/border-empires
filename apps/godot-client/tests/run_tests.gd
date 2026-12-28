@@ -23,6 +23,7 @@ func _initialize() -> void:
 	MarchParityTest.run(_check)
 	MarchRowsTest.run(_check)
 	MarchApprovalTest.run(_check)
+	SurveySweepTest.run(_check)
 	MarchLateResultTest.run(_check)
 	GoalsInAheadTest.run(_check)
 	FlagMenuTest.run(_check)

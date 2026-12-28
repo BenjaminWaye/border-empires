@@ -128,6 +128,10 @@ func _both(layer: FxEffect, recipe: Callable, at: Vector3) -> void:
 func _on_raw(type: String, body: Dictionary) -> void:
 	if type == "SURVEY_SWEEP_RESULT" and body.get("pings") is Array:
 		_add_pings(body["pings"])
+		var found := FxSurveyPings.label(body["pings"])
+		var center: Variant = body.get("center")
+		if center is Dictionary and center.has("x") and center.has("y"):
+			game.orders.battle.mark(_index(center["x"], center["y"]), found)
 	elif type == "SOVEREIGN_SIEGE_ENGINE_STRIKE_ANNOUNCEMENT":
 		var strike := String(body.get("strikeId", ""))
 		if strike == "" or _seen_strikes.has(strike):
@@ -188,7 +192,7 @@ static func strike_plays(body: Dictionary) -> Array:
 
 
 func _add_pings(list: Array) -> void:
-	var now := float(Time.get_ticks_msec())
+	var now := FxKit.now_ms()
 	if _pings == null or _pings.root == null:
 		_pings = FxSurveyPings.new()
 		kit.play(_pings, Vector3.ZERO)
