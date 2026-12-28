@@ -1,5 +1,6 @@
 import type { WaypointStep } from "@border-empires/shared";
 import { attackedOwnerName, waypointStepApproved } from "../client-waypoint-attack-approval/client-waypoint-attack-approval.js";
+import { pauseWaypointForHigherPrice } from "./client-waypoint-price-pause.js";
 import { MAX_CONSECUTIVE_WAYPOINT_RETRIES } from "./client-waypoint-halt.js";
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 
@@ -40,13 +41,14 @@ export const waypointStepTarget = (
  * caller should enqueue nothing and return).
  */
 export const pauseWaypointForManpowerIfNeeded = (
-  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attackApproval" | "pausedForAttack" | "trackBarbarian">,
+  waypoint: Pick<ClientWaypoint, "pausedForManpower" | "attackApproval" | "pausedForAttack" | "trackBarbarian" | "target" | "plan" | "quotedManpower" | "pausedForPrice">,
   firstStep: Pick<WaypointStep, "action" | "manpowerMin" | "target">,
   manpower: number,
   pushFeed: PushFeed,
   expandManpowerCost = 0,
   target: WaypointStepTarget = {}
 ): boolean => {
+  if (!target.alreadySent && pauseWaypointForHigherPrice(waypoint, pushFeed)) return true;
   if (pauseWaypointForUnapprovedAttack(waypoint, firstStep, pushFeed, target)) return true;
   const needed = Math.max(firstStep.manpowerMin, expandManpowerCost);
   const short = firstStep.action === "EXPAND" && manpower < needed;

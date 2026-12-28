@@ -53,11 +53,13 @@ export const injectWaypointActions = (view: TileMenuView, tile: Tile, state: Pic
   // rows may since have been prepended above an injected Cancel Waypoint.
   const alreadyInjected = view.actions.some((action) => action.id === "cancel_waypoint" || action.id === "clear_waypoint_and_expand_here");
   // The head, or one waiting for an approval: it lets the others go first, and still has to offer the answer.
-  const activeWaypoint = state.waypoint.find((entry, index) => (index === 0 || entry.pausedForAttack) && entry.target.x === tile.x && entry.target.y === tile.y);
+  const activeWaypoint = state.waypoint.find((entry, index) => (index === 0 || entry.pausedForAttack || entry.pausedForPrice) && entry.target.x === tile.x && entry.target.y === tile.y);
   if (!alreadyInjected && activeWaypoint) {
     prependWaypointAction(view, { id: "cancel_waypoint", label: "Cancel Waypoint", detail: formatWaypointSummary(activeWaypoint.plan) });
     // Parked on an attack nobody approved: the way to say yes sits above Cancel, or Cancel was the only answer offered.
-    if (activeWaypoint.pausedForAttack) {
+    if (activeWaypoint.pausedForPrice) {
+      prependWaypointAction(view, { id: "approve_waypoint_route", label: "Approve new route", detail: formatWaypointSummary(activeWaypoint.plan) });
+    } else if (activeWaypoint.pausedForAttack) {
       prependWaypointAction(view, { id: "approve_waypoint_attack", label: "Approve attack", detail: formatWaypointSummary(activeWaypoint.plan) });
     }
   }

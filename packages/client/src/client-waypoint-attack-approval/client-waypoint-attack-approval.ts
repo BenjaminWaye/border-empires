@@ -62,10 +62,11 @@ export const approvalCovers = (shown: WaypointAttackApproval | undefined, needed
  * The attack already sent, or won, is left out: once that land is ours, the next step's launch tile is ours and the server goes on from there.
  */
 export const approvedWireSteps = (
-  waypoint: ApprovedWaypoint & { plan: Pick<WaypointPlan, "steps" | "reachable"> },
+  waypoint: ApprovedWaypoint & { plan: Pick<WaypointPlan, "steps" | "reachable">; pausedForPrice?: boolean },
   state: Pick<ClientState, "tiles" | "me">
 ): WaypointWireStep[] => {
-  if (!waypoint.plan.reachable) return [];
+  // A route the player has not agreed to pay for is not walked while they are away either.
+  if (!waypoint.plan.reachable || waypoint.pausedForPrice) return [];
   const budget: ApprovedWaypoint = { ...waypoint };
   const steps: WaypointWireStep[] = [];
   for (const [index, wire] of wireStepsForPlan(waypoint.plan.steps).entries()) {

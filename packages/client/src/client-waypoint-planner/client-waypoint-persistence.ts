@@ -36,6 +36,8 @@ type PersistedWaypointEntry = {
   commitManpower?: number;
   /** Attacks the player approved on the route (Expand To's "Attack on the way?"). */
   attackApproval?: WaypointAttackApproval;
+  /** Manpower agreed for the rest of the route. */
+  quotedManpower?: number;
 };
 
 const readSessionStorage = (key: string): string | null => {
@@ -131,7 +133,8 @@ const parsePersistedWaypointEntry = (value: unknown): PersistedWaypointEntry | u
     target: { x, y },
     ...(typeof value.trackBarbarian === "boolean" ? { trackBarbarian: value.trackBarbarian } : {}),
     ...(isPositiveNumber(value.commitManpower) ? { commitManpower: value.commitManpower } : {}),
-    ...(attackApproval ? { attackApproval } : {})
+    ...(attackApproval ? { attackApproval } : {}),
+    ...(isPositiveNumber(value.quotedManpower) ? { quotedManpower: value.quotedManpower } : {})
   };
 };
 
@@ -235,7 +238,8 @@ export const persistWaypointQueueForPlayer = (playerId: string, queue: readonly 
       target: w.target,
       ...(w.trackBarbarian ? { trackBarbarian: true } : {}),
       ...(w.commitManpower != null ? { commitManpower: w.commitManpower } : {}),
-      ...(w.attackApproval ? { attackApproval: w.attackApproval } : {})
+      ...(w.attackApproval ? { attackApproval: w.attackApproval } : {}),
+      ...(w.quotedManpower !== undefined ? { quotedManpower: w.quotedManpower } : {})
     };
   });
   writeSessionStorage(WAYPOINT_QUEUE_SESSION_KEY, JSON.stringify({ playerId, queue: entries }));
@@ -297,6 +301,7 @@ export const restorePersistedWaypointQueueForPlayer = (
   }
 
   const sessionApprovals = new Map(sessionEntries.map((entry) => [sessionKeyFor(entry.target.x, entry.target.y), entry.attackApproval]));
+  const sessionQuotes = new Map(sessionEntries.map((entry) => [sessionKeyFor(entry.target.x, entry.target.y), entry.quotedManpower]));
   const serverTargetKeys = new Set((serverWaypointQueue ?? []).map((entry) => sessionKeyFor(entry.x, entry.y)));
   type OrderedEntry = PersistedWaypointEntry & { serverEntry?: ServerWaypointQueueWireEntry };
   const orderedEntries: OrderedEntry[] = [
@@ -325,6 +330,9 @@ export const restorePersistedWaypointQueueForPlayer = (
     // This tab's own record of what was approved, less what the server fought meanwhile; on another device, the server's.
     const saved = sessionApprovals.get(sessionKeyFor(entry.target.x, entry.target.y));
     const attackApproval = serverEntry ? approvalAfterServerReplay(saved, serverEntry, { tiles: deps.state.tiles, me: playerId }) : saved;
+    // The lower of what was agreed and what the server's remaining steps cost: it may have walked part of the way.
+    const quotes = [sessionQuotes.get(sessionKeyFor(entry.target.x, entry.target.y)), resumedPlan?.totalManpower || undefined].filter((quote) => quote !== undefined);
+    const quotedManpower = quotes.length > 0 ? Math.min(...quotes) : undefined;
     restored.push({
       target: entry.target,
       plan: resumedPlan ?? planWaypoint(entry.target, { state: deps.state, keyFor: deps.keyFor, isInReach }),
@@ -332,7 +340,8 @@ export const restorePersistedWaypointQueueForPlayer = (
       ...(serverEntry?.planId ? { planId: serverEntry.planId } : {}),
       ...(serverEntry?.plannedAt !== undefined ? { plannedAt: serverEntry.plannedAt } : {}),
       ...(entry.commitManpower != null ? { commitManpower: entry.commitManpower } : {}),
-      ...(attackApproval ? { attackApproval } : {})
+      ...(attackApproval ? { attackApproval } : {}),
+      ...(quotedManpower !== undefined ? { quotedManpower } : {})
     });
     if (restored.length >= WAYPOINT_QUEUE_CLIENT_CAP) break;
   }
