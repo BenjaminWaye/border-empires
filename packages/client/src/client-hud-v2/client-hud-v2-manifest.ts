@@ -312,7 +312,8 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const slotNeeds = state === "owned" ? [] : input.slotNeedsFor?.(tech) ?? [];
   const chips = unlocks.map((u) => {
     const inner = `<span class="v2m-ico v2m-ico-${u.kind}">${u.icon}</span>${esc(u.label)}`;
-    if (u.kind === "resource") return `<button type="button" class="v2m-chip v2m-chip-info" data-v2-manifest-lens="resources" title="Open the Resources lens">${inner}</button>`;
+    // Only once it marks anything: before that the tap left the tree for a map that showed nothing new (fast playtest run 6, pt-techtree).
+    if (u.kind === "resource" && state === "owned") return `<button type="button" class="v2m-chip v2m-chip-info" data-v2-manifest-lens="resources" title="Open the Resources lens">${inner}</button>`;
     const need = u.kind === "structure" ? slotNeeds.find((n) => n.structure === u.infoKey) : undefined;
     return u.infoKey
       ? `<button type="button" class="v2m-chip v2m-chip-info${need ? " v2m-chip-unmet" : ""}" data-v2-info-${u.kind}="${esc(u.infoKey)}" title="${esc(need ? need.text : `About ${u.label}`)}">${inner}</button>`

@@ -32,6 +32,14 @@ describe("Manifest detail says where its unlocks are used", () => {
     expect(structureBuildWhere("SIEGE_BATTERY")).toBe("Siege Battery: build on a tile you hold");
   });
 
+  // Regression (fast playtest run 6, pt-techtree): the chip of a Manifest not yet bought threw the player out to the map.
+  it("keeps you in the tree when the Reveal isn't yours yet", () => {
+    const t = tech("titanium-forge", { revealResource: "titanium" });
+    const html = manifestDetailHtml({ techs: [t], owned: new Set(), selectedId: t.id, closedLanes: new Set(), gold: 0, choices: new Set(), afcTier: 0 });
+    expect(html).toContain("Reveal Titanium: marks deposits");
+    expect(html).not.toContain("data-v2-manifest-lens");
+  });
+
   it("explains Reveal and opens the Resources lens from its chip", () => {
     const html = detail(tech("titanium-forge", { revealResource: "titanium" }));
     expect(html).toContain("Reveal Titanium: marks deposits on tiles in sight, in the Resources lens");

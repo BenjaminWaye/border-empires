@@ -184,6 +184,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "If you drop back after the game announced a better rank, it says that too.",
       "A dark-coloured House's relic marker and card can be read.",
       "The guide's Expand To step marks a tile more often, so Show me is there.",
+      "Tapping Reveal on a Manifest you don't have yet no longer leaves the tree.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",
