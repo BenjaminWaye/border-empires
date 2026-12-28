@@ -12,6 +12,7 @@ METRICS_PORT=50072
 GATEWAY_PORT=3121
 CLIENT_PORT=5193
 export PLAYTEST_CLOCK_FILE="${ROOT_DIR}/.local-data/fast-playtest-clock"
+export PLAYTEST_WORLD_FILE="${ROOT_DIR}/.local-data/fast-playtest-world" # names the world, so browsers drop the last one's storage
 
 PERSONA_PORTS="5194 5195 5196 5197 5198 5199" # brief.py gives each persona one
 LOG="${ROOT_DIR}/.local-data/fast-playtest.log"
@@ -36,6 +37,7 @@ for _ in $(seq 1 40); do [[ -z "$(listeners)" ]] && break; sleep 1; done
 if [[ " $* " == *" --fresh "* ]]; then
   echo "Fresh world: removing ${DB}"
   rm -f "${PLAYTEST_CLOCK_FILE}" "${DB}" "${DB}-shm" "${DB}-wal"
+  date +%s > "${PLAYTEST_WORLD_FILE}"
 fi
 exec > >(tee "${LOG}") 2>&1 # next_day.py reads the AI Houses' turns from it
 

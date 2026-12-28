@@ -23,6 +23,8 @@ import { persistWaypointQueueForPlayer, waypointCancelWirePayload } from "../cli
 import { cancelWaypointsBlockedByOutOfReach } from "../client-waypoint-out-of-reach/client-waypoint-out-of-reach.js";
 import { releaseDevelopmentRefusedOutOfReach } from "../client-out-of-reach-rejection/client-out-of-reach-rejection.js";
 import {
+  currentAttackResolvedAt,
+  currentExpandCovers,
   bindQueuedFrontierCommandIdentity,
   matchesCurrentFrontierCommand
 } from "../client-frontier-command/client-frontier-command.js";
@@ -377,18 +379,9 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
 
   const { clearLateFrontierAck, rebindLateFrontierAck, matchesCurrentOrLateFrontierAck } = createLateFrontierAckHandlers({ state, keyFor });
 
-  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => {
-    if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
-    return state.actionCurrent.actionType === "EXPAND";
-  };
+  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => currentExpandCovers(state, targetKey, keyFor);
 
-  const currentActionCanResolveFromPostCombatTileSync = (targetKey: string): boolean => {
-    if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
-    if (!state.combatStartAck) return false;
-    if (state.actionCurrent.actionType !== "ATTACK") return false;
-    if (!state.capture || keyFor(state.capture.target.x, state.capture.target.y) !== targetKey) return false;
-    return Date.now() >= state.capture.resolvesAt;
-  };
+  const currentActionCanResolveFromPostCombatTileSync = (targetKey: string): boolean => currentAttackResolvedAt(state, targetKey, keyFor, Date.now());
 
   const applyAcceptedExpandOptimisticState = (target: { x: number; y: number }): void => {
     if (typeof applyOptimisticTileState !== "function") return;

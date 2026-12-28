@@ -21,7 +21,7 @@ import { getCurrentFps, hasSustainedLowFps, recordFrame as recordFpsFrame } from
 import { paintFpsAndZoomReadouts } from "./client-fps-monitor/client-fps-readouts.js";
 import { tickJoinExperienceForFrame } from "./client-onboarding-ui-gate/client-join-experience-frame.js";
 import { recordDrawFrame, recordFramePhaseSample } from "./client-performance-metrics/client-performance-metrics.js";
-import { RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, shouldShowRendererPrompt } from "./client-renderer-prompt/client-renderer-prompt.js";
+import { briefingInTheWay, RENDERER_PROMPT_FPS_THRESHOLD, RENDERER_PROMPT_LOW_FPS_MS, shouldShowRendererPrompt } from "./client-renderer-prompt/client-renderer-prompt.js";
 import { effectiveFogDisabled } from "./client-map-reveal/client-map-reveal.js";
 import { drawTileFortificationOverlays2D } from "./client-fortification-overlays/client-fortification-overlay-2d-draw.js";
 import { renderBuildingPlacementPreview2D } from "./client-placement-preview-2d/client-placement-preview-2d.js";
@@ -221,7 +221,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
           authSessionReady: state.authSessionReady,
           profileSetupRequired: state.profileSetupRequired,
           changelogOpen: state.changelog.open,
-          activityDashboardOpen: state.activityDashboard.open
+          activityDashboardOpen: briefingInTheWay(state.activityDashboard)
         })
       ) {
         lowFpsRendererHudPinged = true;

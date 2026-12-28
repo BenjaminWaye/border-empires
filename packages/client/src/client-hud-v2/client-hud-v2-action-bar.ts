@@ -82,6 +82,9 @@ const MAX_SECONDARY = 2;
  */
 export const isGarrison = (a: TileActionDef): boolean => a.id === "settle_land" && a.label.startsWith("Garrison");
 
+/** The yes a parked Expand To waits for. */
+const isWaypointApproval = (id: string | undefined): boolean => id === "approve_waypoint_attack" || id === "approve_waypoint_route";
+
 const relayBeacon = (view: BarView): TileActionDef | undefined =>
   [...view.actions, ...view.buildings].find((a) => RELAY_BEACON_IDS.includes(a.id) && !a.disabled);
 
@@ -103,7 +106,7 @@ const primaryAction = (view: BarView): TileActionDef | undefined => {
   if (monumentAbility) return monumentAbility;
   // The active waypoint's target (incl. a plain Expand click, which queues one): Cancel is gold
   // unless an attack/march above applies, ahead of the fallback suggestions below.
-  return view.actions.find((a) => a.id === "approve_waypoint_attack")
+  return view.actions.find((a) => isWaypointApproval(a.id))
     ?? view.actions.find((a) => a.id === "cancel_waypoint")
     ?? view.actions.find((a) => isGarrison(a) && a.recommended && !a.disabled)
     ?? availableResourceImprovement(view)
@@ -192,7 +195,7 @@ export const selectBarButtons = (view: BarView): BarButton[] => {
     secondary += 1;
   }
   // Next to a parked march's Approve attack: the other answer.
-  const cancelParked = (primary ?? displaced)?.id === "approve_waypoint_attack" ? view.actions.find((a) => a.id === "cancel_waypoint") : undefined;
+  const cancelParked = isWaypointApproval((primary ?? displaced)?.id) ? view.actions.find((a) => a.id === "cancel_waypoint") : undefined;
   if (cancelParked) {
     buttons.push({ kind: "action", action: cancelParked, primary: false });
     secondary += 1;

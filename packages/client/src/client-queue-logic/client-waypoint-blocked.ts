@@ -39,6 +39,7 @@ export const parkUnreachableWaypoint = (
     pushFeed(`Expansion to (${target.x}, ${target.y}) is waiting: no way there yet.${state.waypoint.length > 1 ? " The others go first." : ""}`, "info", "warn");
   }
   waypoint.blockedReason = plan.blockReason ?? "NO_PATH";
+  waypoint.pausedForPrice = false; // no route left to approve
   if (state.waypoint[0] === waypoint && state.waypoint.length > 1) {
     delete waypoint.lastEnqueuedKey;
     waypoint.consecutiveRetries = 0;

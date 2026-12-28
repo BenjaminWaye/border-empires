@@ -152,22 +152,31 @@ static func claim_line(prices: Array, no_claim_price: float) -> String:
 	return " · about %d %s to claim on the way: ~%d more manpower (%s)" % [prices.size(), "tile" if prices.size() == 1 else "tiles", total, each_text]
 
 
-## marchClaimTilesOnLine (JS Math.round: halves go up): unowned land strictly between flag and target on the straight line.
-## Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there: the march walks round it.
+## marchClaimTilesOnRoute (JS Math.round: halves go up): unowned land between flag and target, on the straight line and one tile
+## either side of it, as the march claims it. Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there.
 static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile_at_xy: Callable, sea_at := Callable()) -> Array:
-	var dx := _delta(origin.x, target.x, size.x)
-	var dy := _delta(origin.y, target.y, size.y)
-	var steps := maxi(absi(dx), absi(dy))
+	var way := Vector2i(_delta(origin.x, target.x, size.x), _delta(origin.y, target.y, size.y))
+	var steps := maxi(absi(way.x), absi(way.y))
+	var seen := {}
 	var claims: Array = []
 	for i in range(1, steps):
-		var x := posmod(origin.x + int(floor(float(dx * i) / steps + 0.5)), size.x)
-		var y := posmod(origin.y + int(floor(float(dy * i) / steps + 0.5)), size.y)
-		var tile: Dictionary = tile_at_xy.call(x, y)
-		if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
-			continue
-		if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
-			continue
-		claims.append(Vector2i(x, y))
+		var line := Vector2i(int(floor(float(way.x * i) / steps + 0.5)), int(floor(float(way.y * i) / steps + 0.5)))
+		# Across the way it mostly heads: real marches take about three tiles a step in every direction, diagonals too.
+		for side in range(-1, 2):
+			var offset := line + (Vector2i(0, side) if absi(way.x) >= absi(way.y) else Vector2i(side, 0))
+			var ahead := way - offset
+			# Nothing level with or behind the flag, nor level with or past the target.
+			if maxi(absi(ahead.x), absi(ahead.y)) >= steps or maxi(absi(offset.x), absi(offset.y)) >= steps or seen.has(offset):
+				continue
+			seen[offset] = true
+			var x := posmod(origin.x + offset.x, size.x)
+			var y := posmod(origin.y + offset.y, size.y)
+			var tile: Dictionary = tile_at_xy.call(x, y)
+			if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
+				continue
+			if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
+				continue
+			claims.append(Vector2i(x, y))
 	return claims
 
 

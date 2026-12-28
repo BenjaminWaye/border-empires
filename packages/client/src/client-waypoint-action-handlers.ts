@@ -111,6 +111,7 @@ const setWaypointForSelected = (
     target: { x: selected.x, y: selected.y },
     plan,
     trackBarbarian,
+    quotedManpower: plan.totalManpower,
     ...newPlanStamp(state.me),
     ...(attackApproval ? { attackApproval } : {})
   };
@@ -129,6 +130,10 @@ const setWaypointForSelected = (
   renderHud();
   return true;
 };
+
+/** Expand To may take an adjacent tile at once only inside reach: beyond it, setWaypointForSelected asks first. */
+export const canClaimWithoutAsking = (state: ClientState, target: { x: number; y: number }, keyFor: (x: number, y: number) => string): boolean =>
+  authoritativeIsInReach(state, keyFor)(target.x, target.y);
 
 // Clears the whole waypoint queue and returns a feed-message prefix
 // describing what was cleared (empty string if the queue was already
@@ -175,7 +180,7 @@ export const handleWaypointAction = (deps: WaypointHandlerDeps): boolean => {
     return true;
   }
 
-  if (actionId === "approve_waypoint_attack" && selected) {
+  if ((actionId === "approve_waypoint_attack" || actionId === "approve_waypoint_route") && selected) {
     hideTileActionMenu();
     approveWaypointAttack(selected, { state, keyFor, pushFeed, processActionQueue, renderHud, ...(sendGameMessage ? { sendGameMessage } : {}) });
     renderHud();

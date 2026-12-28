@@ -34,6 +34,7 @@ static func run(check: Callable) -> void:
 	check.call(MarchNotes.sheet_note("me", {}, 0.0, -1.0, 0.0, "", 1.0, "", "", true).contains(risk) and not MarchNotes.sheet_note("me", {}, 0.0, -1.0, 0.0, "", 1.0, "").contains(risk), "rival land on the way to an empty target is a risk too")
 
 	_drive(check)
+	_price(check)
 
 	var depot := {"ownerId": "me", "economicStructure": {"type": "ANCILLARY_DEPOT", "ownerId": "me"}}
 	var forted := depot.duplicate(true)
@@ -65,6 +66,51 @@ class Live extends LiveSession:
 
 static func _land(owner := "") -> Dictionary:
 	return {"terrain": "LAND"} if owner == "" else {"terrain": "LAND", "ownerId": owner, "ownershipState": "SETTLED"}
+
+
+## client-waypoint-price-pause.test.ts: the short way turns out to be sea, and the long way costs far more.
+static func _price(check: Callable) -> void:
+	var world := WorldData.new()
+	world.width = 48
+	world.height = 48
+	for layer: PackedByteArray in [world.terrain, world.biome, world.region, world.shade, world.hills, world.resource]:
+		layer.resize(48 * 48)
+	var live := Live.new()
+	live.world = world
+	live.self_id = "me"
+	live.player = {"manpower": 10000.0}
+	for index in 48 * 48:
+		live.tiles[index] = {"terrain": "SEA"}
+	for x in range(20, 27):
+		live.tiles[20 * 48 + x] = _land()
+		live.tiles[39 * 48 + x] = _land()
+	for y in range(21, 39):
+		live.tiles[y * 48 + 20] = _land()
+		live.tiles[y * 48 + 26] = _land()
+	live.tiles[20 * 48 + 20] = _land("me")
+	var target := 20 * 48 + 26
+	var state := OrdersState.new()
+	state.setup(live, world)
+	var claims := func() -> int: return live.out.filter(func(sent: Array) -> bool: return sent[0] == "EXPAND").size()
+	var order: Dictionary = state.route.enqueue_fields(target, state.route.plan(target))
+	live.player["waypointQueue"] = [order]
+	state.expansions.drive(0.0)
+	check.call(claims.call() == 1 and not state.expansions.needs_route_approval(target), "Expand To walks the route it was approved for")
+	live.tiles[20 * 48 + 21] = _land("me")
+	live.tiles[20 * 48 + 23] = {"terrain": "SEA"}
+	for i in 3:
+		state.expansions.drive(100000.0 * (i + 1))
+	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target), "a far dearer route waits for a new yes")
+	var restarted := OrdersState.new()
+	restarted.setup(live, world)
+	restarted.expansions.drive(450000.0)
+	check.call(claims.call() == 1 and restarted.expansions.needs_route_approval(target), "after a restart it still waits: the price agreed is on the order")
+	restarted.free()
+	live.player["waypointQueue"] = [state.route.enqueue_fields(target, state.route.plan(target), order)]
+	state.expansions.drive(500000.0)
+	check.call(claims.call() == 2 and not state.expansions.needs_route_approval(target), "approved, it goes the long way")
+	state.free()
+	live.free()
 
 
 ## A one-tile corridor in the sea: ours at 1, a rival at 2, the empty target at 4.

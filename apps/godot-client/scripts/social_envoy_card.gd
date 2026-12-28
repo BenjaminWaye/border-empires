@@ -8,6 +8,8 @@ extends Control
 
 const CREAM := Color("fbf3e6")
 const AMBER := Color("ffd68f")
+## AI_ENVOY_FEALTY_NOTE.
+const FEALTY_NOTE := "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it."
 
 var state: SocialState
 var _card := PanelContainer.new()
@@ -40,6 +42,9 @@ func _process(_delta: float) -> void:
 	var card := state.envoy.current()
 	var id := String(card.get("targetPlayerId", ""))
 	if id == _shown:
+		return
+	# What was lost overnight comes before any demand (the web's notice gate): wait for the report, and while a screen is open.
+	if id != "" and (HudChronicleBadge.briefing_due() or (state.screens != null and bool(state.screens.call("is_open")))):
 		return
 	_shown = id
 	visible = id != ""
@@ -141,7 +146,7 @@ func proposal(card: Dictionary) -> Dictionary:
 	else:
 		fields["durationHours"] = 12
 	var gold := int(floor(float(state.session.player.get("gold", 0))))
-	var out := {"kind": pick, "label": "Swear fealty" if pick == "fealty" else "Accept truce", "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
+	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept truce", "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
 		"cost": "Free" if price == 0 else ("They pay %s coin" % HudScreenBase.num(-price) if price < 0 else "%s coin" % HudScreenBase.num(price))}
 	if price > gold:
 		out["blocked"] = "Needs %s coin · you have %s coin" % [HudScreenBase.num(price), HudScreenBase.num(gold)]
@@ -181,15 +186,20 @@ func _build(card: Dictionary) -> void:
 				chip.add_child(HudKit.label(String(trait_name), HudKit.body_font, 11, AMBER))
 				traits.add_child(chip)
 		_box.add_child(traits)
+		offer = proposal(card)
 		var speech := PanelContainer.new()
 		var speech_style := HudKit.box(Color(1, 0.84, 0.58, 0.06), Color("c98a2c"), 10, 4)
 		speech_style.set_border_width_all(0)
 		speech_style.border_width_left = 3
 		speech_style.content_margin_left = 12
 		speech.add_theme_stylebox_override("panel", speech_style)
-		speech.add_child(_text("“%s”" % line_for(String(card.get("voice", "TRUCE")), id), 14, CREAM))
-		_box.add_child(speech)
-		offer = proposal(card)
+		speech.add_child(_text("“%s”" % line_for("TRUCE" if offer["kind"] == "truce" else String(card.get("voice", "TRUCE")), id), 14, CREAM))
+		if asks_nothing(card, offer) and offer["kind"] == "none":
+			speech.queue_free()
+		else:
+			_box.add_child(speech)
+		if offer["kind"] == "fealty":
+			_box.add_child(_text(FEALTY_NOTE, 12, Color(0.94, 0.88, 0.78, 0.86)))
 		var note := String(offer.get("reason", offer.get("blocked", "")))
 		if note != "":
 			_box.add_child(_text(note, 12, Color("f2b38a")))
@@ -197,7 +207,7 @@ func _build(card: Dictionary) -> void:
 	if ai:
 		if String(offer.get("kind", "none")) != "none":
 			actions.add_child(_action(String(offer["label"]), String(offer["cost"]), true, _accept.bind(card, offer), offer.has("blocked")))
-		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED")))
+		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED", not asks_nothing(card, offer))))
 	else:
 		actions.add_child(_action("Write to them", "", true, func() -> void:
 			state.envoy.answer("ACCEPTED")
@@ -216,6 +226,11 @@ func _build(card: Dictionary) -> void:
 	map.add_theme_color_override("font_color", AMBER)
 	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(map)
+
+
+## asksNothing (client-ai-envoy-card.ts): a demanding House that falls back to a truce, or takes no deal.
+static func asks_nothing(card: Dictionary, offer: Dictionary) -> bool:
+	return String(card.get("voice", "")) == "DEMAND" and String(offer.get("kind", "none")) in ["truce", "none"]
 
 
 func _accept(card: Dictionary, offer: Dictionary) -> void:

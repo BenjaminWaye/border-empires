@@ -171,16 +171,18 @@ describe("AI envoy service", () => {
   });
 
   it("refusing a Warlike or Vengeful demand lowers that AI's attitude once; refusing a truce or trade offer is free", async () => {
-    const { request, answer, counters, refusals } = setup();
+    const { service, request, answer, counters, refusals } = setup();
     for (const id of ["ai-3", "ai-1", "ai-2", "human-2"]) await request(id); // Warlike, Measured, Merchant, human
     await answer("ai-1", "REFUSED");
     await answer("ai-2", "REFUSED");
     await answer("human-2", "REFUSED");
+    // Warlike too, but its card only offered a truce.
+    await service.handle({ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "REFUSED", demanded: false }, "human-1", socket);
     expect(refusals).toEqual([]);
     await answer("ai-3", "REFUSED");
     await answer("ai-3", "REFUSED");
     expect(refusals).toEqual(["ai-3:human-1"]);
-    expect(counters.snapshot()).toMatchObject({ refused: 5, demand_refusal_penalty: 1 });
+    expect(counters.snapshot()).toMatchObject({ refused: 6, demand_refusal_penalty: 1 });
   });
 
   it("leaves other messages alone", async () => {
