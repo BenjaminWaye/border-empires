@@ -295,7 +295,7 @@ export const openDiplomacyTradeScreen = (
   ensureStyles();
   const overlay = document.createElement("div");
   overlay.className = "diplomacy-trade-overlay";
-  setOverMapCard("deal", true);
+  setOverMapCard("deal", overlay);
   const name = escapeHtml(targetName);
   const terms = input.terms ?? emptyDiplomacyTerms();
   // A truce is already running: a truce offer extends it, up to the cap on a truce's total length. A gift works either way.
