@@ -24,6 +24,8 @@ export type EconomyRowsInput = {
   coin: CoinIncomeBreakdown;
   slots: Record<SlotResource, { supply: number; demand: number; sources: EconomyBucket[]; occupants: EconomyBucket[] }>;
   isRevealed: (resource: SlotResource) => boolean;
+  /** Whether the player has explored a deposit of it; left out counts as yes. */
+  knowsDeposit?: ((resource: SlotResource) => boolean) | undefined;
   /** Food coverage 0-1 from the last tick; below 1 some towns go unfed. */
   foodCoverage: number;
   resourceIconHtml: (resource: string) => string;
@@ -84,8 +86,12 @@ const slotStatus = (supply: number, demand: number): { text: string; tone: strin
  * playtester three sessions unable to find titanium (2026-11-14), and for Food it read as false next to a dozen farm
  * tiles still ungarrisoned on the frontier (2026-11-18): only garrisoned grain and fish sites give slots.
  */
-const noSourcesHtml = (resource: SlotResource): string =>
-  `Garrison a ${resource === "FOOD" ? "grain or fish site" : `${NAMES[resource].toLowerCase()} deposit`} <button type="button" class="v2e-lens" data-economy-lens="${resource}">Find on map</button>`;
+const noSourcesHtml = (resource: SlotResource, known: boolean): string => {
+  const how = `Garrison a ${resource === "FOOD" ? "grain or fish site" : `${NAMES[resource].toLowerCase()} deposit`}`;
+  // The button closed the screen onto a map with nothing marked when no deposit was known (fast playtest run 4).
+  if (!known) return `${how} · none explored yet`;
+  return `${how} <button type="button" class="v2e-lens" data-economy-lens="${resource}">Find on map</button>`;
+};
 
 const slotRowHtml = (input: EconomyRowsInput, resource: SlotResource): string => {
   const focus = input.focus === resource ? " v2e-focus" : "";
@@ -98,7 +104,7 @@ const slotRowHtml = (input: EconomyRowsInput, resource: SlotResource): string =>
     : "";
   return `<section class="v2e-row${demand > supply ? " v2e-short" : ""}${focus}" data-v2e-row="${resource}">
     ${head(`${demand} / ${supply} used`, status.text, status.tone)}
-    ${listHtml("From", sources.map((b) => item(named(b), slotSupplyAmountLabel(b.amountPerMinute))), noSourcesHtml(resource))}
+    ${listHtml("From", sources.map((b) => item(named(b), slotSupplyAmountLabel(b.amountPerMinute))), sources.length > 0 ? "" : noSourcesHtml(resource, input.knowsDeposit?.(resource) ?? true))}
     ${listHtml("Used by", occupants.map((b) => item(`${named(b)}${b.dormantCount ? ` · ${b.dormantCount} ${b.label === "Town support" ? "unfed" : "dormant"}` : ""}`, b.amountPerMinute < 0 ? `−${-b.amountPerMinute}` : String(b.amountPerMinute), Boolean(b.dormantCount))), "Nothing yet")}
     ${fed}
   </section>`;
@@ -138,6 +144,7 @@ export const economyRowsFromPanelArgs = (args: EconomyPanelArgs, helpers: Econom
     coin: helpers.coinIncome(args),
     slots,
     isRevealed: (r) => !args.isRevealed || args.isRevealed(r),
+    knowsDeposit: args.knowsDeposit,
     foodCoverage: args.upkeepLastTick.foodCoverage ?? 1,
     resourceIconHtml: args.resourceIconHtml
   });
