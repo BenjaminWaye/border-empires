@@ -1461,63 +1461,78 @@
  "abilityInfo": {
   "reveal_empire": {
    "name": "Reveal Empire",
-   "art": "abilities/reveal-empire.svg"
+   "art": "abilities/reveal-empire.svg",
+   "gain": "Reveal Empire: Shows every tile one hostile empire owns, live, until you cancel it."
   },
   "reveal_empire_stats": {
    "name": "Reveal Empire Stats",
-   "art": "abilities/reveal-empire-stats.svg"
+   "art": "abilities/reveal-empire-stats.svg",
+   "gain": "Reveal Empire Stats: Extracts a one-time intelligence snapshot of a hostile empire's economy, stockpiles, manpower, and territory totals."
   },
   "aether_wall": {
    "name": "Aether Wall",
-   "art": "abilities/aether-wall.svg"
+   "art": "abilities/aether-wall.svg",
+   "gain": "Aether Wall: Projects a temporary crystal wall along up to 3 border edges."
   },
   "survey_sweep": {
    "name": "Survey Sweep",
-   "art": "abilities/survey-sweep.svg"
+   "art": "abilities/survey-sweep.svg",
+   "gain": "Survey Sweep: Pulses one of your active Aether Towers to mark hidden resource sites and towns without revealing tile details."
   },
   "aether_lance": {
    "name": "Aether Purge",
-   "art": "abilities/aether-purge.svg"
+   "art": "abilities/aether-purge.svg",
+   "gain": "Aether Purge: Purge enemy control from a tile, turning it neutral."
   },
   "retort_recasting": {
    "name": "Retort Transmutation",
-   "art": "abilities/retort-transmutation.svg"
+   "art": "abilities/retort-transmutation.svg",
+   "gain": "Retort Transmutation: Rewrites one exposed resource vein into a different industrial class, turning food, umbrite, titanium, or crystal ground into whatever your empire needs next."
   },
   "siphon": {
    "name": "Siphon",
-   "art": "abilities/siphon.svg"
+   "art": "abilities/siphon.svg",
+   "gain": "Siphon: Locks one of your Aether Towers into siphon mode on an enemy town or resource tile and its enemy town/resource neighbours."
   },
   "aether_emp": {
    "name": "Aether EMP",
-   "art": "abilities/aether-emp.svg"
+   "art": "abilities/aether-emp.svg",
+   "gain": "Aether EMP: Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby, and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them."
   },
   "city_overclock": {
    "name": "City Overclock",
-   "art": "abilities/city-overclock.svg"
+   "art": "abilities/city-overclock.svg",
+   "gain": "City Overclock: Drives one of your major cities into a short industrial frenzy, boosting its linked urban network for 15 minutes."
   },
   "aether_bridge": {
    "name": "Aether Bridge",
-   "art": "abilities/aether-bridge.svg"
+   "art": "abilities/aether-bridge.svg",
+   "gain": "Aether Bridge: Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to 10 sea tiles."
   },
   "stormfront": {
    "name": "Stormfront",
-   "art": "abilities/stormfront.svg"
+   "art": "abilities/stormfront.svg",
+   "gain": "Stormfront: Drops an aether storm over a region, blinding vision and shutting down hostile bombardment and Aether Tower pressure inside it."
   },
   "aegis_lock": {
    "name": "Aegis Lock",
-   "art": "abilities/aegis-lock.svg"
+   "art": "abilities/aegis-lock.svg",
+   "gain": "Aegis Lock: Hardens the Aegis Dome into a temporary untouchable core."
   },
   "astral_dock_launch": {
    "name": "Launch Satellite",
-   "art": "abilities/launch-satellite.svg"
+   "art": "abilities/launch-satellite.svg",
+   "gain": "Launch Satellite: Launches an aether satellite into orbit from a powered Astral Dock."
   },
   "create_mountain": {
    "name": "Create Mountain",
-   "art": "abilities/create-mountain.svg"
+   "art": "abilities/create-mountain.svg",
+   "gain": "Create Mountain: Raises impassable mountain terrain to block routes and reshape the frontline."
   },
   "remove_mountain": {
    "name": "Remove Mountain",
-   "art": "abilities/remove-mountain.svg"
+   "art": "abilities/remove-mountain.svg",
+   "gain": "Remove Mountain: Clears a mountain to reopen a pass near your territory."
   }
  },
  "manufactoryPointerLabel": "Manufactory +10 each",

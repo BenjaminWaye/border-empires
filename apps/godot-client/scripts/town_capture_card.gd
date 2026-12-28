@@ -212,6 +212,9 @@ func _garrison_note(garrison: Dictionary) -> Control:
 		stack.add_theme_constant_override("separation", 2)
 		stack.add_child(text("Not garrisoned", 11, Color("f0b04f"), 800, 0.12, true))
 		stack.add_child(wrapped("Auto-garrison picks it up once you can afford it." if bool(garrison.get("auto", false)) else "No coin or manpower until you garrison it.", 12.5, Color(1.0, 228 / 255.0, 190 / 255.0, 0.86), 400, 1.4))
+		var food := watch.food_text(int(info["index"]))
+		if food != "":
+			stack.add_child(wrapped(food, 12.5, Color(1.0, 228 / 255.0, 190 / 255.0, 0.86), 400, 1.4))
 		box.add_child(stack)
 		return box
 	if status == "on_its_way":

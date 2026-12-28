@@ -51,6 +51,14 @@ describe("town capture card garrison prompt", () => {
     expect(el("town-capture-overlay")).toBeNull();
   });
 
+  // Regression (fast playtest run 7, pt-grandparent): the card never said the town would need food.
+  it("says how much food the town takes, and how much is missing", () => {
+    const { state } = install(tile());
+    Object.assign(state, { resourceSlots: { supply: { FOOD: 5 }, demand: { FOOD: 4 } } });
+    showTownCaptureOverlay(info());
+    expect(el("town-capture-garrison-warning")?.textContent).toMatch(/Takes (\d) food slots, \d short: it idles until you garrison more food\./);
+  });
+
   // Playtest 2026-11-25: Garrison now / Jump to Town were one-off rounded buttons in the system sans.
   it("draws Garrison now and Jump to Town with the shared HUD button classes", () => {
     install(tile());

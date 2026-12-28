@@ -159,7 +159,7 @@ static func unlocks(tech: Dictionary) -> Array:
 				continue
 			seen[ability] = true
 			var row: Dictionary = data["abilityInfo"].get(ability, {})
-			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null})
+			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null, "gain": row.get("gain")})
 	var revealed: Variant = effects.get("revealResource")
 	if revealed is String and data["resources"].has(revealed.to_upper()):
 		var resource: String = revealed.to_upper()

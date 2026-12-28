@@ -68,7 +68,7 @@ try {
           slots: slots.SYNTHESIZER_STRUCTURE_TYPES.includes(type) ? [] : slots.structureSlotRequirements(type)
         };
       }
-      for (const ability of cast) abilityRows[ability] = { name: abilityInfo.crystalAbilityNameForKey(ability), art: abilityIcons.abilityIconUrl(ability) };
+      for (const ability of cast) abilityRows[ability] = { name: abilityInfo.crystalAbilityNameForKey(ability), art: abilityIcons.abilityIconUrl(ability), gain: where.abilityGainLine(ability) };
     }
     return { effects, abilities, effectLabels, structures, resources, abilityInfo: abilityRows, manufactoryPointerLabel: pointer.MANUFACTORY_POINTER_LABEL };
   }, { keys: effectKeys, labelKeys, slotsPath });

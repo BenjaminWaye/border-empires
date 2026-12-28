@@ -4,7 +4,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { TechInfo } from "../client-types.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { manifestDetailHtml } from "./client-hud-v2-manifest.js";
-import { structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
+import { abilityGainLine, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { screenClick } from "./client-hud-v2-screens.js";
 
 const tech = (id: string, effects: Record<string, unknown>): TechInfo => ({
@@ -68,5 +68,11 @@ describe("what an unlocked building gives", () => {
     expect(structureGainLine("CULTIVATION_ESTATE")).toBe("Cultivation Estate: Supplies 2 biota slots.");
     expect(structureGainLine("OBSERVATORY")).toMatch(/^Aether Tower: local vision/);
     expect(structureGainLine("NOT_A_BUILDING")).toBeUndefined();
+  });
+
+  // Regression (fast playtest run 7, pt-techtree): the tier II Aether cards only named their abilities.
+  it("says what an ability does", () => {
+    expect(abilityGainLine("survey_sweep")).toMatch(/^Survey Sweep: Pulses one of your active Aether Towers to mark hidden resource sites/);
+    expect(abilityGainLine("reveal_empire")).toMatch(/^Reveal Empire: Shows every tile one hostile empire owns/);
   });
 });

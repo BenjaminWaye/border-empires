@@ -41,6 +41,13 @@ describe("Grow your town: guide input", () => {
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(1, 0), tileKey(2, 0)]))).toEqual([{ x: 2, y: 0 }]);
   });
 
+  // Regression (fast playtest run 7, pt-grandparent): all land in reach was claimed, so nothing was marked and the step stuck.
+  it("points beyond reach once no land inside it is free, and says so", () => {
+    const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], expandBeyondReach: true });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], expandBeyondReach: false });
+  });
+
   it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {
     const state = stateOf(townWithRing((x) => (x === 6 ? { ownerId: ME, ownershipState: "FRONTIER" } : {})));
     const grow = guideGrowOf(state, [{ x: 5, y: 5 }], false);

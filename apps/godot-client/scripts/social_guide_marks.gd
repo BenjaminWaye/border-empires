@@ -52,14 +52,24 @@ static func tiles(session: LiveSession, step_id: String) -> Array:
 
 ## guideGrowExpandTargets (tutorial-guide-grow-input.ts): neutral land inside reach three tiles straight out from
 ## our land over known neutral land, or two when nothing is that far out.
+## With none inside reach, land beyond it, which can be claimed but not garrisoned.
 static func expand_targets(session: LiveSession) -> Array:
+	var inside := _expand_targets(session, true)
+	return inside if not inside.is_empty() else _expand_targets(session, false)
+
+
+static func expand_beyond_reach(session: LiveSession, marks: Array) -> bool:
+	return not marks.is_empty() and not TileActionCosts.in_reach(session, session.world, int(marks[0]))
+
+
+static func _expand_targets(session: LiveSession, inside: bool) -> Array:
 	for distance: int in [3, 2]:
 		var found := {}
 		for index: int in session.tiles:
 			if String(session.tiles[index].get("ownerId", "")) != session.self_id:
 				continue
 			for step: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-				var target := _straight_out(session, index, step, distance)
+				var target := _straight_out(session, index, step, distance, inside)
 				if target >= 0:
 					found[target] = true
 		if not found.is_empty():
@@ -67,14 +77,14 @@ static func expand_targets(session: LiveSession) -> Array:
 	return []
 
 
-static func _straight_out(session: LiveSession, from: int, step: Vector2i, distance: int) -> int:
+static func _straight_out(session: LiveSession, from: int, step: Vector2i, distance: int, inside: bool) -> int:
 	var world := session.world
 	var at := -1
 	for n in range(1, distance + 1):
 		at = _wrapped(world, from % world.width + step.x * n, from / world.width + step.y * n)
 		if not _neutral_land(session, at):
 			return -1
-	if bool(session.tiles.get(at, {}).get("fogged", false)) or not TileActionCosts.in_reach(session, world, at):
+	if bool(session.tiles.get(at, {}).get("fogged", false)) or (inside and not TileActionCosts.in_reach(session, world, at)):
 		return -1
 	for dx in range(-1, 2):
 		for dy in range(-1, 2):

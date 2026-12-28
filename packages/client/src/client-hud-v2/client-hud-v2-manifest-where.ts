@@ -4,6 +4,7 @@
 // town (2026-11-14 playtest). And "Reveal Titanium" showed nothing, because it
 // only marks deposits on tiles in sight.
 import { structurePlacementMetadata, type StructurePlacementMetadata, type StructurePlacementType } from "@border-empires/shared";
+import { crystalAbilityInfoForKey, type CrystalAbilityInfoKey } from "../client-crystal-ability-info/client-crystal-ability-info.js";
 import { resourceLabel, structureInfoForKey, STRUCTURE_DISPLAY_NAMES } from "../client-map-display.js";
 
 const resourceNames = (resources: readonly string[]): string =>
@@ -41,6 +42,12 @@ export const structureGainLine = (type: string): string | undefined => {
   const sentences = info.detail.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
   const sentence = sentences.find((text) => /\d/.test(text)) ?? sentences[0];
   return sentence === undefined ? undefined : sentence.startsWith(`${name}:`) ? sentence : `${name}: ${sentence}`;
+};
+
+/** "Survey Sweep: Pulses one of…": the card named abilities without saying what they do (fast playtest run 7, pt-techtree). */
+export const abilityGainLine = (key: CrystalAbilityInfoKey): string => {
+  const info = crystalAbilityInfoForKey(key, { formatCooldownShort: String });
+  return `${info.title}: ${info.detail.trim().split(/(?<=[.!?])\s+/)[0]}`;
 };
 
 /** The reveal line: what Reveal does and where to look. */
