@@ -14,7 +14,7 @@ waiting is skipped. It never touches staging.
    refuses to start if something else uses its ports.
 2. `scripts/playtest/fast/brief.py <run> <day> <persona> [--final]` prints a persona's prompt. Give each to its
    own subagent. Each persona has its own port (5194 to 5199), so its browser storage is its own and several can
-   play at once. Sound is off.
+   play at once. Sound is off. A `--fresh` world empties that storage on the first load.
 3. `scripts/playtest/fast/next_day.py` moves the world to the next day. If it stops early it says how to finish. After 8 minutes it goes on without one or two AI Houses still at war, and names them: they lose the rest of that turn.
 4. `scripts/playtest/fast/world.py` shows how the Houses stand and what the AI Houses ordered.
 

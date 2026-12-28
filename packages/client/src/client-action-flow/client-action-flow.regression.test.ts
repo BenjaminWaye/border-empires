@@ -144,7 +144,7 @@ describe("client action flow regressions", () => {
     // explicitly, so only a click on the dock's landing ground (handled by
     // pickDockOriginForTarget, unaffected by this flag) instant-expands.
     expect(source).toContain("const frontierOrigin = pickOriginForTarget(to.x, to.y, false);");
-    expect(source).toContain("const adjacentOrigin = pickOriginForTarget(selected.x, selected.y, false);");
+    expect(source).toContain("const adjacentOrigin = canClaimWithoutAsking(state, selected, keyFor) && pickOriginForTarget(selected.x, selected.y, false);");
   });
 
   it("opens the Explore menu for every unexplored tile, even one touching owned territory -- never a direct claim", () => {
@@ -228,7 +228,7 @@ describe("client action flow regressions", () => {
     // fall through to queueSpecificTargets, which requires an adjacent
     // origin and would just fail.
     expect(source).toContain(
-      "const adjacentOrigin = pickOriginForTarget(selected.x, selected.y, false);"
+      "const adjacentOrigin = canClaimWithoutAsking(state, selected, keyFor) && pickOriginForTarget(selected.x, selected.y, false);"
     );
     const settleLandStart = source.indexOf('if (actionId === "settle_land") {');
     const settleLandBranch = source.slice(settleLandStart, source.indexOf('if (actionId === "launch_attack") {', settleLandStart));
