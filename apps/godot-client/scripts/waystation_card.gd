@@ -97,7 +97,17 @@ static func find_texture(find: Dictionary) -> Texture2D:
 		var color: Color = find.get("color", Color("38b000"))
 		return svg_texture(String(entry["light" if color.srgb_to_linear().get_luminance() > 0.55 else "dark"]).replace("FIELD", "#" + color.to_html(false)), 4.0)
 	var path := "res://icons/looks/%s.webp" % id
-	return load(path) if ResourceLoader.exists(path) else null
+	if not ResourceLoader.exists(path):
+		return null
+	var still: Texture2D = load(path)
+	if String(entry.get("slot", "")) != "musterFlag":
+		return still
+	# A standard is tall: its banner fills the disc, the pole and base are left out.
+	var banner := AtlasTexture.new()
+	var side := still.get_height() * 0.52
+	banner.atlas = still
+	banner.region = Rect2((still.get_width() - side) * 0.5, still.get_height() * 0.01, side, side)
+	return banner
 
 
 func _build() -> void:
@@ -140,7 +150,7 @@ func add_find(find: Dictionary) -> void:
 	info["find"] = find
 	var found := find_reward(find)
 	if not found.is_empty():
-		_add(found, find_texture(find), String(finds()[String(find["cosmeticId"])]["slot"]) not in ["crest", "musterFlag"])
+		_add(found, find_texture(find), String(finds()[String(find["cosmeticId"])]["slot"]) != "crest")
 
 
 func _add(what: Dictionary, texture: Texture2D, fills: bool) -> void:
