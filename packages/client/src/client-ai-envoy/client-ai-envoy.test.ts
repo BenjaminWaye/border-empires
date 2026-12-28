@@ -9,7 +9,7 @@ import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } 
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
-import { AI_ENVOY_CARD_CLASS, AI_ENVOY_GAP_MS, AI_ENVOY_SETTLE_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { AI_ENVOY_CARD_CLASS, AI_ENVOY_FIGHT_HOLD_MS, AI_ENVOY_FIGHT_RECHECK_MS, AI_ENVOY_GAP_MS, AI_ENVOY_SETTLE_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import {
   AI_ENVOY_REPLY_TIMEOUT_MS,
   noteInitialMapLoaded,
@@ -325,6 +325,26 @@ describe("envoy card", () => {
     expect(card()?.querySelector("[data-ae-note]")?.textContent).toBe("Needs 14 coin · you have 3 coin");
     press("[data-ae-accept]");
     expect(sent).toEqual([]);
+  });
+
+  // Fast playtest run 7, pt-warlord: the assault he had waited for was won under a fourth House's card.
+  it("waits for the player's own fight, but never longer than its limit", () => {
+    vi.useFakeTimers();
+    let fighting = true;
+    setAiEnvoyCardDeps({ ...cardDeps(), fighting: () => fighting });
+    receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-1" }) });
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).toBeNull();
+    fighting = false;
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).not.toBeNull();
+    press("[data-ae-later]");
+    fighting = true;
+    receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-2" }) });
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS + AI_ENVOY_FIGHT_HOLD_MS - AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS * 2);
+    expect(card()).not.toBeNull();
   });
 
   it("Refuse, Decide later and Show on map close it and report the answer; Show on map moves the camera", () => {

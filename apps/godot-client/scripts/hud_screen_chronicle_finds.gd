@@ -28,8 +28,8 @@ const HALO := Color("0c140e")
 
 # ---- survey clues ----
 
-## The open clues, one per resource (the newest in the log), none for a
-## resource whose Manifest is researched.
+## The open clues, one per resource (the newest in the log). A researched one stays, marked, until a deposit
+## of its resource is known: the Manifest only shows deposits in sight (chronicleReports).
 static func surveys(session: LiveSession) -> Array:
 	var techs: Array = HudScreenBase.as_array(session.player.get("techIds"))
 	var by_resource := {}
@@ -38,7 +38,7 @@ static func surveys(session: LiveSession) -> Array:
 		if not (entry is Dictionary) or String(entry.get("type", "")) != "OCCUPATION_SURVEY":
 			continue
 		var resource := String(entry.get("surveyResource", ""))
-		if not TECH_BY_RESOURCE.has(resource) or techs.has(TECH_BY_RESOURCE[resource]) or String(entry.get("surveySignature", "")) == "":
+		if not TECH_BY_RESOURCE.has(resource) or String(entry.get("surveySignature", "")) == "":
 			continue
 		if not (HudScreenTownsData.number(entry.get("surveyX")) and HudScreenTownsData.number(entry.get("surveyY"))):
 			continue
@@ -47,7 +47,23 @@ static func surveys(session: LiveSession) -> Array:
 		if not by_resource.has(resource):
 			order.append(resource)
 		by_resource[resource] = entry
-	return order.map(func(resource: String) -> Dictionary: return by_resource[resource])
+	var out: Array = []
+	for resource: String in order:
+		var researched := techs.has(TECH_BY_RESOURCE[resource])
+		if not researched or not _deposit_known(session, resource):
+			out.append((by_resource[resource] as Dictionary).merged({"researched": researched}))
+	return out
+
+
+static func _deposit_known(session: LiveSession, resource: String) -> bool:
+	for index: int in session.tiles:
+		if String(session.tiles[index].get("resource", "")) == resource and session.explored.has(index):
+			return true
+	return false
+
+
+static func survey_note(report: Dictionary) -> String:
+	return "Its Manifest is commissioned: a deposit shows once you see its land. None seen yet." if report.get("researched", false) else "Research its Manifest to reveal deposits."
 
 
 static func survey_title(report: Dictionary) -> String:
@@ -79,7 +95,7 @@ static func survey_rows(s: HudScreenChronicle, list: VBoxContainer, phone: bool)
 		column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var title := survey_title(report)
 		column.add_child(s.text(title, HudKit.body_regular_font, 14, HudKit.TEXT))
-		column.add_child(s.text("%s Research its Manifest to reveal deposits." % String(report.get("text", "")), HudKit.mono_font, 10, Color("8f8268")))
+		column.add_child(s.text("%s %s" % [String(report.get("text", "")), survey_note(report)], HudKit.mono_font, 10, Color("8f8268")))
 		line.add_child(column)
 		var at := Vector2i(int(report["surveyX"]), int(report["surveyY"]))
 		var press := s.stop("survey", String(report.get("id", "")), title, func() -> void: s.show_tiles([at], title, "", false))

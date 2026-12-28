@@ -108,6 +108,9 @@ func _next_house() -> String:
 
 func _on_raw(type: String, body: Dictionary) -> void:
 	match type:
+		"COMBAT_START":
+			if MarchTally.is_strike(body.get("commandId")):
+				_fight_until = maxf(_fight_until, float(body.get("resolvesAt", 0)))
 		"HOUSES_SAW_YOU":
 			_note_seen_by(body.get("houseIds"))
 		"AI_ENVOY_SEED_DONE":
@@ -134,8 +137,32 @@ const GAP_MS := 120000
 var _quiet_until := 0
 
 
+## A card over a fight hid how it ended: it waits for the player's own strikes, this long at most (AI_ENVOY_FIGHT_HOLD_MS).
+const FIGHT_HOLD_MS := 180000
+var _fight_until := 0.0
+var _holding := false
+var _held_since := 0
+var _on_show := ""
+
+
 func current() -> Dictionary:
-	return cards[0] if not cards.is_empty() and Time.get_ticks_msec() >= _quiet_until else {}
+	if cards.is_empty() or Time.get_ticks_msec() < _quiet_until:
+		return {}
+	var id := String(cards[0].get("targetPlayerId", ""))
+	if _on_show != id and _held_by_fight():
+		return {}
+	_on_show = id
+	_holding = false
+	return cards[0]
+
+
+func _held_by_fight() -> bool:
+	if state.session.now_ms() >= _fight_until:
+		return false
+	if not _holding:
+		_holding = true
+		_held_since = Time.get_ticks_msec()
+	return Time.get_ticks_msec() - _held_since < FIGHT_HOLD_MS
 
 
 ## Closes the card on show with the player's answer and brings up the next.
@@ -145,6 +172,7 @@ func answer(reply: String, demanded := true) -> void:
 		return
 	var card: Dictionary = cards.pop_front()
 	_quiet_until = Time.get_ticks_msec() + GAP_MS
+	_on_show = ""
 	var fields := {"targetPlayerId": String(card.get("targetPlayerId", "")), "answer": reply}
 	if not demanded:
 		fields["demanded"] = false

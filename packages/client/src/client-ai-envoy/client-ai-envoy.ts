@@ -76,6 +76,10 @@ export const installAiEnvoy = ({ state: gameState, sendGameMessage, renderHud }:
       openDiplomacyForPlayer(gameState, house.targetPlayerId);
       renderHud();
     },
+    fighting: () => {
+      const now = Date.now();
+      return [...gameState.outgoingMusterAttacksByTile.values()].some((strike) => !strike.isExpand && strike.resolvesAt > now);
+    },
     showOnMap: (x, y) => {
       // An open tile sheet covered the very place this shows (fast playtest run 6, pt-explorer).
       const sheet = document.getElementById("tile-action-menu");

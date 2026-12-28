@@ -59,7 +59,7 @@ export const hudEconomyPanelHtml = (state: ClientState, deps: HudEconomyPanelDep
   });
 };
 
-const nearestKnownDeposit = (state: ClientState, resource: string | undefined): Tile | undefined => {
+export const nearestKnownDeposit = (state: ClientState, resource: string | undefined): Tile | undefined => {
   let best: Tile | undefined;
   let bestDistance = Infinity;
   for (const [key, tile] of state.tiles) {

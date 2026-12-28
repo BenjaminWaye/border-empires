@@ -148,6 +148,19 @@ static func _seen_first(check: Callable) -> void:
 	check.call(envoy.current().is_empty() and envoy.cards.size() == 2, "after one envoy the next waits")
 	envoy._quiet_until = Time.get_ticks_msec()
 	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
+	envoy.answer("LATER")
+	envoy._quiet_until = Time.get_ticks_msec()
+	envoy._on_raw("COMBAT_START", {"commandId": MarchTally.STRIKE_PREFIX + "1", "resolvesAt": social.session.now_ms() + 60000.0})
+	check.call(envoy.current().is_empty(), "an envoy waits while our own strike is under way")
+	envoy._held_since -= SocialEnvoy.FIGHT_HOLD_MS
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-3", "but not for ever")
+	var log := {"type": "OCCUPATION_SURVEY", "surveyResource": "GEMS", "surveySignature": "REFRACTIVE_GROUND", "surveyX": 3, "surveyY": 4, "bearing": "west", "distanceBand": "NEAR", "confidence": "LOW"}
+	social.session.player = {"techIds": ["crystal-lattices"], "eventLog": [log]}
+	var clues := HudScreenChronicleFinds.surveys(social.session)
+	check.call(clues.size() == 1 and HudScreenChronicleFinds.survey_note(clues[0]).contains("None seen yet"), "a researched clue stays while no deposit is known")
+	social.session.tiles[5] = {"resource": "GEMS"}
+	social.session.explored[5] = true
+	check.call(HudScreenChronicleFinds.surveys(social.session).is_empty(), "and goes once one is")
 	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
 	social.envoy_truce = "ai-2"
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce with House Bray accepted.", "an envoy's truce we took says accepted")

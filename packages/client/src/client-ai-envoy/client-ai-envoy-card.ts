@@ -28,6 +28,8 @@ export type AiEnvoyCardDeps = {
   /** "Write to them" on a human House's card. */
   writeTo: (envoy: AiEnvoyHousePayload) => void;
   showOnMap: (x: number, y: number) => void;
+  /** The player's own attacks are under way: the card waits for them (AI_ENVOY_FIGHT_HOLD_MS at most). */
+  fighting?: () => boolean;
   /** Test override of AI_ENVOY_SETTLE_MS. */
   settleMs?: number;
 };
@@ -47,6 +49,30 @@ export const AI_ENVOY_GAP_MS = 120_000;
  */
 export const AI_ENVOY_SETTLE_MS = 700;
 let gapTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * A card over a fight hid how it ended: the winning strike landed under a fourth House's envoy (fast playtest run 7,
+ * pt-warlord). It waits for the fight, but not for ever: a long march would keep every House away.
+ */
+export const AI_ENVOY_FIGHT_HOLD_MS = 180_000;
+export const AI_ENVOY_FIGHT_RECHECK_MS = 5_000;
+let fightTimer: ReturnType<typeof setTimeout> | undefined;
+let heldSince: number | undefined;
+
+/** True while a fight holds the next card back; it is asked for again by itself. */
+const heldByFight = (cardDeps: AiEnvoyCardDeps): boolean => {
+  if (fightTimer !== undefined) return true;
+  const now = Date.now();
+  if (!cardDeps.fighting?.() || (heldSince !== undefined && now - heldSince >= AI_ENVOY_FIGHT_HOLD_MS)) {
+    heldSince = undefined;
+    return false;
+  }
+  heldSince ??= now;
+  fightTimer = setTimeout(() => {
+    fightTimer = undefined;
+    requestSlot();
+  }, AI_ENVOY_FIGHT_RECHECK_MS);
+  return true;
+};
 
 const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
   if (proposal.kind === "none") return "";
@@ -165,6 +191,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
 const requestSlot = (): void => {
   if (pending.length === 0 || !deps || gapTimer !== undefined) return;
   const cardDeps = deps;
+  if (heldByFight(cardDeps)) return;
   enqueueFullscreenCard({
     key: "ai-envoy",
     show: (close) => {
@@ -202,5 +229,8 @@ export const resetAiEnvoyCardsForTests = (): void => {
   pending.length = 0;
   if (gapTimer !== undefined) clearTimeout(gapTimer);
   gapTimer = undefined;
+  if (fightTimer !== undefined) clearTimeout(fightTimer);
+  fightTimer = undefined;
+  heldSince = undefined;
   deps = undefined;
 };

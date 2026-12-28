@@ -84,13 +84,15 @@ export const aiEnvoyPayload = (input: {
   const temperament = aiTemperamentForId(input.targetPlayerId);
   const ai = input.stance.found && input.stance.ai ? input.stance : undefined;
   const pricing = ai?.pricing;
+  const voice = AI_ENVOY_VOICE_BY_TEMPERAMENT[temperament.kind];
   return {
     type: "AI_ENVOY",
     kind: "AI",
     targetPlayerId: input.targetPlayerId,
     houseName: input.houseName,
     noble: aiEnvoyNoble(input.targetPlayerId, input.houseName),
-    voice: AI_ENVOY_VOICE_BY_TEMPERAMENT[temperament.kind],
+    // A Merchant with no supply agreement to spare offers a truce: "Open trade" led to a deal nobody could send (fast playtest run 7).
+    voice: voice === "TRADE" && ai?.supplyAgreementsFull ? "TRUCE" : voice,
     temperament: temperament.label,
     ...(ai?.attitude ? { attitude: titleCase(ai.attitude.level) } : {}),
     ...(input.anchor ? { anchor: input.anchor } : {}),
