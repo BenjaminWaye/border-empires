@@ -267,6 +267,10 @@ func _place_bar(row: Dictionary) -> Control:
 			pick.pressed.connect(func() -> void: _send("build:" + variant))
 			line.add_child(pick)
 	else:
+		if String(row.get("cost", "")) != "":
+			var cost := K.mono(String(row["cost"]), 12, HudKit.TAN)
+			cost.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(cost)
 		var press := _primary("Place")
 		var structure := String(row.get("structure", ""))
 		press.pressed.connect(func() -> void: _send("build:" + structure if structure != "" else String(row["id"])))

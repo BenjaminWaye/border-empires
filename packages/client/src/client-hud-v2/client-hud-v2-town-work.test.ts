@@ -72,6 +72,12 @@ describe("town screen work cards", () => {
     expect(build).toContain("Build on (6, 5)");
     expect(regions(view({ buildings: [act("build_hydrogarden")] })).build).not.toContain("v2t-place");
   });
+
+  // Regression (fast playtest run 7, pt-techtree): the row with the price had scrolled away behind this bar.
+  it("says the price beside the button", () => {
+    const { build } = regions(view({ buildings: [act("build_hydrogarden", { label: "Hydrogarden", cost: "120 manpower" })] }), "build_hydrogarden");
+    expect(build).toContain('<span class="v2t-place-cost">120 manpower</span>');
+  });
 });
 
 describe("town work review fixes", () => {

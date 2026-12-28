@@ -197,6 +197,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Town Captured card says how much food the town takes.",
       "The guide marks land beyond your reach once none inside it is free.",
       "On phones the Under attack banner shows all its counts, and nothing covers the card while you aim an ability.",
+      "The Build bar says the price beside its button, and See the whole world waits longer for your tap.",
       "Aiming an Aether Wall keeps the tile you picked while your claims go on.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",

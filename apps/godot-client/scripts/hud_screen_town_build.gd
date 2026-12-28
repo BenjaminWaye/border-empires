@@ -201,7 +201,14 @@ func _place(row: Dictionary) -> Control:
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(name)
+	# .v2t-place-cost: the row with the price may have scrolled away behind this bar.
+	var named := HudKit.column(2)
+	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	named.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	named.add_child(name)
+	if String(row.get("cost", "")) != "":
+		named.add_child(K.mono(String(row["cost"]), 12, HudKit.TAN))
+	line.add_child(named)
 	var words := "Place another" if screen.placed_before else "Place"
 	if screen.focus != index:
 		words = "Build on (%d, %d)" % [screen.focus % session.world.width, screen.focus / session.world.width]
