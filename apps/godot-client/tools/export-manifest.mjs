@@ -63,6 +63,7 @@ try {
           monumentPart: display.MONUMENT_COMPONENT_KEYS.has(type),
           art: url ?? null,
           crop: url ? crops.BUILD_MENU_ART_CROP[url] ?? null : null,
+          gain: where.structureGainLine(type) ?? null,
           where: where.structureBuildWhere(type) ?? null,
           slots: slots.SYNTHESIZER_STRUCTURE_TYPES.includes(type) ? [] : slots.structureSlotRequirements(type)
         };

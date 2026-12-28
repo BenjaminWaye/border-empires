@@ -4,7 +4,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { TechInfo } from "../client-types.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { manifestDetailHtml } from "./client-hud-v2-manifest.js";
-import { structureBuildWhere } from "./client-hud-v2-manifest-where.js";
+import { structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { screenClick } from "./client-hud-v2-screens.js";
 
 const tech = (id: string, effects: Record<string, unknown>): TechInfo => ({
@@ -46,5 +46,17 @@ describe("Manifest detail says where its unlocks are used", () => {
     expect(state.showResourceOverlay).toBe(true);
     expect(state.showDiplomacyOverlay).toBe(false);
     expect(screen.id).toBeNull();
+  });
+});
+
+// Regression (fast playtest run 6, three testers): the card named buildings without saying what they do.
+describe("what an unlocked building gives", () => {
+  it("gives its own figures", () => {
+    expect(structureGainLine("MANUFACTORY")).toMatch(/^Manufactory: Instant coin \+40 .*Coin \+8\/day/);
+    expect(structureGainLine("ANCILLARY_DEPOT")).toBe("Ancillary Depot: Manpower cap +600");
+  });
+  it("falls back to what the building is for when its figures only say how far it works", () => {
+    expect(structureGainLine("SKY_DOCK")).toMatch(/bombardment/);
+    expect(structureGainLine("NOT_A_BUILDING")).toBeUndefined();
   });
 });

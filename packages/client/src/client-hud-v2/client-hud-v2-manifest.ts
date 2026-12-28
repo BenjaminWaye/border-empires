@@ -13,7 +13,7 @@ import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-te
 import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
 import { manifestGoldCost, NATURAL_WONDER_LABELS } from "@border-empires/shared";
-import { revealWhere, structureBuildWhere } from "./client-hud-v2-manifest-where.js";
+import { revealWhere, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
 import { MANUFACTORY_POINTER_LABEL, manufactoryPointerAttrs } from "./client-hud-v2-manufactory-pointer.js";
@@ -321,6 +321,9 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const where = unlocks.flatMap((u) => (u.kind === "structure" && u.infoKey ? [structureBuildWhere(u.infoKey)] : u.kind === "resource" && u.revealResource ? [revealWhere(u.revealResource)] : []))
     .filter((line): line is string => Boolean(line))
     .map((line) => `<span class="v2m-where">${esc(line)}</span>`).join("");
+  const gains = unlocks.map((u) => (u.kind === "structure" && u.infoKey ? structureGainLine(u.infoKey) : undefined))
+    .filter((line): line is string => Boolean(line))
+    .map((line) => `<span class="v2m-gain">${esc(line)}</span>`).join("");
   const needs = slotNeeds.map((n) => `<span class="v2m-req v2m-req-missing v2m-slot-need">${esc(n.text)}</span>`).join("");
   const byId = new Map(input.techs.map((t) => [t.id, t]));
   const prereqs = tech.prereqIds ?? [];
@@ -347,7 +350,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const priced = state === "available" && !input.pendingId;
   // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
   return `<div class="v2m-detail-name"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
-    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
+    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
 

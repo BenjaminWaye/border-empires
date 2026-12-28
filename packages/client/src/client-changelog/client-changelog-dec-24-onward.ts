@@ -182,6 +182,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Tapping a town's name plate opens the town, not the ground behind it.",
       "A town's name plate fades while it lies over a tile the guide is pointing at.",
       "If you drop back after the game announced a better rank, it says that too.",
+      "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",
       "When the way to an Expand To target turns out longer, the notice says how many tiles it is now, and Approve new route shows its price.",
       "The Ends outside your reach question says Relay Beacons extend your reach, and the guide no longer asks you to expand past it.",

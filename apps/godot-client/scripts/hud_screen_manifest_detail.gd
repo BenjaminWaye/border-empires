@@ -81,6 +81,9 @@ static func panel(session: LiveSession, techs: Array, tech: Dictionary, owned: A
 		if slot_needs.has(unlock["key"]):
 			mid.add_child(line(slot_needs[unlock["key"]], HudKit.mono_font, HudKit.AMBER))
 	for unlock: Dictionary in unlocks:
+		if unlock.get("gain") is String and unlock["gain"] != "":
+			mid.add_child(line(unlock["gain"], HudKit.body_regular_font, HudKit.TEXT))
+	for unlock: Dictionary in unlocks:
 		if unlock.get("where") is String and unlock["where"] != "":
 			mid.add_child(line(unlock["where"], HudKit.body_regular_font, HudKit.TAN))
 	var parents := data.prereqs(tech)
