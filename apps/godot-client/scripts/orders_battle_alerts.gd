@@ -247,7 +247,11 @@ func _sync_banner() -> void:
 	_banner_text.text = text
 	var wanted := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var width := minf(ceilf(wanted) + 34.0, view.x - 24.0)
-	var height := 36.0
+	# A phone's pill takes a second line rather than cut the counts off.
+	var two_lines := ceilf(wanted) + 34.0 > view.x - 24.0
+	var height := 54.0 if two_lines else 36.0
+	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if two_lines else TextServer.AUTOWRAP_OFF
+	_banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var top := orders.hud.safe_top() + 72.0
 	var left := roundf((view.x - width) * 0.5)
 	_banner_back.position = Vector2(left - BANNER_PAD, top - BANNER_PAD)
