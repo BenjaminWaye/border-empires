@@ -11,6 +11,16 @@ import { manufactoryPointerClick } from "./client-hud-v2-manufactory-pointer.js"
 import { closeScreen } from "./client-hud-v2-screens.js";
 import { openTownAt } from "./client-hud-v2-town-runtime.js";
 
+/**
+ * The alert card floats over an open screen, and its Center moved the map underneath unseen (fast playtest run 3,
+ * pt-predator, on Ranks). Centring closes the screen; an alert that opens a panel instead keeps its own way.
+ */
+export const installAlertCenterToMap = (deps: HudV2Deps, button: HTMLElement | null = document.getElementById("capture-goto")): void => {
+  button?.addEventListener("click", () => {
+    if (button.dataset.feedFocusX !== undefined && screen.id) closeScreen(deps, { toMap: true });
+  }, { capture: true }); // before the centring handler, which may clear the button's tile
+};
+
 /** Handles a pointer tap; true when `target` was one. */
 export const hudPointerClick = (deps: HudV2Deps, target: Element): boolean => {
   const toMap = (): void => {
