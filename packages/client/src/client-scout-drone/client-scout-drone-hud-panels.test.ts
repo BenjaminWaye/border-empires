@@ -67,6 +67,22 @@ describe("Explore pill never covers an open panel", () => {
     closeDiplomacyTradeScreen();
   });
 
+  // Fast playtest run 4 (pt-explorer): closing a tile's sheet redraws nothing, so the pill stayed away until something else did.
+  it("comes back by itself after a tile's sheet closes", () => {
+    const empty = baseState();
+    empty.tiles.clear();
+    renderScoutDroneHud(empty, deps()); // nothing to show: stops the timer an earlier test left running
+    vi.useFakeTimers();
+    const state = baseState();
+    state.tileActionMenu.visible = true;
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    state.tileActionMenu.visible = false;
+    vi.advanceTimersByTime(1_100);
+    expect(pillShown()).toBe(true);
+    vi.useRealTimers();
+  });
+
   it("hides while Space View replaces the map, and comes back on return (player report 2026-12-11)", () => {
     const state = baseState();
     state.activeScreen = "space";

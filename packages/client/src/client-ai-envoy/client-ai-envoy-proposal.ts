@@ -24,6 +24,9 @@ export const termsForPrice = (price: number): DiplomacyTerms => {
   return terms;
 };
 
+/** The truce an envoy offers. On the button: a once-an-evening player took one that ran out overnight (fast playtest run 4). */
+const ENVOY_TRUCE_HOURS = 12;
+
 const priced = (
   kind: "truce" | "fealty",
   envoy: Pick<AiEnvoyAiPayload, "targetPlayerId" | "houseName">,
@@ -34,7 +37,7 @@ const priced = (
     kind: kind === "truce" ? "truce" : "alliance",
     targetName: envoy.houseName,
     targetPlayerId: envoy.targetPlayerId,
-    durationHours: 12,
+    durationHours: ENVOY_TRUCE_HOURS,
     terms: termsForPrice(price),
     counters: undefined,
     resourceCounters: undefined,
@@ -45,7 +48,7 @@ const priced = (
   const short = price > 0 && Math.floor(playerGold) < price;
   return {
     kind,
-    label: kind === "truce" ? "Accept truce" : "Support their claim",
+    label: kind === "truce" ? `Accept ${ENVOY_TRUCE_HOURS}h truce` : "Support their claim",
     cost,
     price,
     payload,

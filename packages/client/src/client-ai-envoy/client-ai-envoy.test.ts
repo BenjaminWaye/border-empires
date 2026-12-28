@@ -54,7 +54,7 @@ describe("envoy copy", () => {
 describe("envoy proposal", () => {
   it("offers a truce at the quoted price, through the existing truce request", () => {
     const proposal = aiEnvoyProposal(envoy(), 100);
-    expect(proposal).toMatchObject({ kind: "truce", label: "Accept truce", cost: "14 coin", price: 14 });
+    expect(proposal).toMatchObject({ kind: "truce", label: "Accept 12h truce", cost: "14 coin", price: 14 });
     expect(proposal.kind === "truce" && proposal.payload).toEqual({
       type: "TRUCE_REQUEST", targetPlayerName: "House Coppergate", targetPlayerId: "ai-3", durationHours: 12, terms: termsForPrice(14)
     });

@@ -8,6 +8,8 @@ extends Control
 
 const CREAM := Color("fbf3e6")
 const AMBER := Color("ffd68f")
+## ENVOY_TRUCE_HOURS.
+const TRUCE_HOURS := 12
 ## AI_ENVOY_FEALTY_NOTE.
 const FEALTY_NOTE := "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it."
 
@@ -144,9 +146,9 @@ func proposal(card: Dictionary) -> Dictionary:
 	if pick == "fealty":
 		fields["fealtyStanding"] = "SWEAR"
 	else:
-		fields["durationHours"] = 12
+		fields["durationHours"] = TRUCE_HOURS
 	var gold := int(floor(float(state.session.player.get("gold", 0))))
-	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept truce", "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
+	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept %dh truce" % TRUCE_HOURS, "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
 		"cost": "Free" if price == 0 else ("They pay %s coin" % HudScreenBase.num(-price) if price < 0 else "%s coin" % HudScreenBase.num(price))}
 	if price > gold:
 		out["blocked"] = "Needs %s coin · you have %s coin" % [HudScreenBase.num(price), HudScreenBase.num(gold)]

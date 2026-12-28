@@ -164,6 +164,8 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Extra and Double stay picked when you switch between This tile and All connected.",
       "Your own attack comes first: if a flag's orders spend its manpower on the way, the attack waits for the flag to refill instead of failing, and the flag holds its own attacks meanwhile.",
       "Attack Region says when you don't hold enough manpower for the whole attack.",
+      "An envoy's truce says how long it lasts before you accept it.",
+      "The Explore button comes back as soon as you close a tile's sheet, instead of a few seconds later.",
       "The Economy screen says when you haven't explored any deposit of a resource yet, instead of offering to find one.",
       "After losing your AFC, the suggested landing site spares your own buildings when it can."
     ]
