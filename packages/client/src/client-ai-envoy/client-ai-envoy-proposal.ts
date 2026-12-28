@@ -45,7 +45,7 @@ const priced = (
   const short = price > 0 && Math.floor(playerGold) < price;
   return {
     kind,
-    label: kind === "truce" ? "Accept truce" : "Swear fealty",
+    label: kind === "truce" ? "Accept truce" : "Support their claim",
     cost,
     price,
     payload,

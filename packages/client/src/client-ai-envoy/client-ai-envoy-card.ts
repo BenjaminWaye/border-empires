@@ -12,7 +12,7 @@ import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPaylo
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
@@ -72,7 +72,8 @@ export const aiEnvoyCardHtml = (envoy: AiEnvoyAiPayload, proposal: AiEnvoyPropos
   return `<div class="ae-card" role="dialog" aria-modal="true" aria-labelledby="ae-house">
     ${headHtml(envoy, view, `${envoy.noble.name} · ${envoy.noble.title}`)}
     <ul class="ae-traits" aria-label="Temperament">${traits.map((trait) => `<li>${esc(trait)}</li>`).join("")}</ul>
-    <blockquote class="ae-speech">“${esc(aiEnvoyLine(envoy.voice, envoy.targetPlayerId))}”</blockquote>
+    <blockquote class="ae-speech">“${esc(aiEnvoyLine(proposal.kind === "truce" ? "TRUCE" : envoy.voice, envoy.targetPlayerId))}”</blockquote>
+    ${proposal.kind === "fealty" ? `<p class="ae-terms" data-ae-terms>${esc(AI_ENVOY_FEALTY_NOTE)}</p>` : ""}
     ${note ? `<p class="ae-note" data-ae-note>${esc(note)}</p>` : ""}
     <div class="ae-actions">
       ${acceptButtonHtml(proposal)}

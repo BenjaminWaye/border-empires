@@ -24,6 +24,7 @@ import { createIdentityOwnerColor } from "../client-owner-colors/client-identity
 import { installTownCaptureGarrison } from "../client-town-capture/client-town-capture-garrison.js";
 import { installRelicCaptureGarrison } from "../client-relic-dialog/relic-capture-garrison.js";
 import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
+import { createBriefingPendingCheck } from "../client-map-unobstructed/client-popup-gate.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
 import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
@@ -38,7 +39,9 @@ type PostBootstrapDeps = {
 export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, setActivePanel, actionFlow, wrapX, wrapY, requestViewRefresh }: PostBootstrapDeps): void => {
   installDiscoveryTipCenterBinding({ state, wrapX, wrapY, requestViewRefresh, renderHud });
   // Town Captured and the other full-screen cards wait while a sheet or modal is open or the player is mid-tap.
-  installNoticeGate(() => isAfcModuleLandingPlaying(state.afcModuleLandings));
+  // The return briefing comes first: "Swear fealty" used to greet a player whose town had fallen overnight (2026-12-28).
+  const briefing = createBriefingPendingCheck();
+  installNoticeGate(() => isAfcModuleLandingPlaying(state.afcModuleLandings) || state.activityDashboard.open || briefing.isPending(state.activityDashboard));
   installDebugSeasonEndOverlay(state, renderHud);
   installHudV2({ state, renderHud, requestViewRefresh, wrapX, wrapY, setActivePanel, sendGameMessage, actionFlow, ownerColor: createIdentityOwnerColor(state) }); // the HUD, desktop and phone layouts; crests keep identity colours under the Diplomacy lens
   // Incoming truce/alliance offers, answered in place -- held while the map loads and while the return

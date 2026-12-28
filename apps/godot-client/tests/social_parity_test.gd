@@ -25,6 +25,41 @@ static func run(check: Callable) -> void:
 	_letters(check)
 	_gift_oath(check)
 	_seen_first(check)
+	_report_opens(check)
+	_demand_words(check)
+
+
+## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
+static func _report_opens(check: Callable) -> void:
+	for quieted: String in ["season-1", ""]:
+		var session := LiveSession.new()
+		session.init = {"config": {"season": {"seasonId": "season-1"}}, "player": {"dashboardQuietedSeasonId": quieted}, "activitySeen": {"lastActivitySeenAt": 500}}
+		var badge := HudChronicleBadge.new()
+		badge.start(session)
+		check.call(HudChronicleBadge.briefing_due(), "the report is due until the server answers")
+		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": [{"occurredAt": 900}, {"occurredAt": 400}]}})
+		check.call(not HudChronicleBadge.briefing_due(), "an answered report holds nothing back")
+		check.call(badge.opens == (quieted != "") and badge.unread() == 1, "unread news opens the Chronicle, except on a season's first login (%s)" % quieted)
+		badge.opens = false
+		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": [{"occurredAt": 950}]}})
+		check.call(not badge.opens, "the Chronicle opens itself once a session")
+		session.free()
+
+
+## client-ai-envoy.test.ts: the demand names what it wants, and the button matches.
+static func _demand_words(check: Callable) -> void:
+	var social := SocialState.new()
+	social.session = LiveSession.new()
+	social.session.player = {"gold": 100}
+	var card := SocialEnvoyCard.new()
+	card.state = social
+	var offer := card.proposal({"voice": "DEMAND", "houseName": "House Coppergate", "targetPlayerId": "ai-3", "prices": {"alliance": 40, "truce12": 14}})
+	check.call(offer["kind"] == "fealty" and offer["label"] == "Support their claim" and offer["send"]["fealtyStanding"] == "SWEAR", "a demand asks for support of its claim")
+	for line: String in SocialState.data()["envoyLines"]["DEMAND"]:
+		check.call(line.contains("Support our claim") and line.contains("gift"), "every demand says what it wants: %s" % line)
+	card.free()
+	social.session.free()
+	social.free()
 
 
 ## A House that sees us first (client-ai-envoy.test.ts): asked about once, with no tile.

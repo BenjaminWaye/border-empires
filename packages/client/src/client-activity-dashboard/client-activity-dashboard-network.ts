@@ -1,7 +1,8 @@
 import type { PersonalActivityTimeline, WorldPulse } from "@border-empires/game-domain";
-import { isFirstTimeVisitor, shouldShowClientChangelog } from "../client-changelog/client-changelog.js";
+import { isFirstTimeVisitor, latestClientChangelogTimestamp, markClientChangelogSeen, shouldShowClientChangelog } from "../client-changelog/client-changelog.js";
 import { changelogAutoOpenPending, recordChangelogAutoOpened } from "../client-changelog/client-changelog-auto-open.js";
 import type { ClientState } from "../client-state/client-state.js";
+import { storageSet } from "../client-state/client-storage.js";
 import { sendHintStateUpdate } from "../client-discovery-tips/client-hint-server-sync.js";
 
 type ActivityDashboardState = Pick<ClientState, "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
@@ -111,8 +112,14 @@ export const applyPersonalActivityTimelineMessage = (msg: Record<string, unknown
     state.activityDashboard.quietedSeasonId = seasonId;
     sendHintStateUpdate({ dashboardQuietedSeasonId: seasonId });
   }
-  // Brand-new players never get the dashboard stacked on their first load.
-  if (isFirstTimeVisitor(state) || firstLoginOfSeason) {
+  // A browser with no release-notes watermark starts at the current release: the backlog is not news to it. Nothing
+  // else sets one short of opening the Updates tab, and a missing one used to pass for a brand-new player on every
+  // login, so the Chronicle never opened on overnight losses (fast playtest run 2, 2026-12-28).
+  const unmarkedBrowser = isFirstTimeVisitor(state);
+  if (unmarkedBrowser && state.authSessionReady) markClientChangelogSeen(state, latestClientChangelogTimestamp(), storageSet);
+  // Brand-new players never get the dashboard stacked on their first load. The server's record of the season's first
+  // login says who is new; the browser's own only decides when the season is unknown.
+  if (firstLoginOfSeason || (unmarkedBrowser && !seasonId)) {
     deps.renderHud();
     return;
   }

@@ -41,7 +41,8 @@ export const renderRendererPromptOverlay = (deps: RendererPromptOverlayDeps): vo
       authSessionReady: state.authSessionReady,
       profileSetupRequired: state.profileSetupRequired,
       changelogOpen: state.changelog.open,
-      activityDashboardOpen: state.activityDashboard.open
+      // Not over the login's report, nor just before it opens.
+      activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen || state.activityDashboard.loading
     })
   ) {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => switchRenderer("3d") });

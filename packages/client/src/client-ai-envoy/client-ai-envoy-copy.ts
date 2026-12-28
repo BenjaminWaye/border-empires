@@ -1,7 +1,8 @@
 // What an AI House's envoy says on first contact (shared ai-envoy.ts). The
 // owner's framing (2026-11-29): nobles fighting for one world, where
 // dominance is the only way unless you go for economic victory. So the tone
-// is proud, transactional or threatening, never a friendly helper. Lore:
+// is proud, transactional or threatening, never a friendly helper, and since
+// 2026-12-28 (owner) funny about it, in words that say plainly what is asked. Lore:
 // docs/lore/galactic-lore.md §2 (Houses, the Sector Contest) and §8 (fealty:
 // the oath binds no tribute, but a House may ask a price before it accepts one).
 import { aiEnvoyHash, type AiEnvoyVoice } from "@border-empires/shared";
@@ -10,26 +11,26 @@ import { aiEnvoyHash, type AiEnvoyVoice } from "@border-empires/shared";
 export const AI_ENVOY_LINE_MAX = 140;
 
 export const AI_ENVOY_LINES: Record<AiEnvoyVoice, readonly string[]> = {
-  // Warlike and Vengeful Houses: a demand. Fealty and a price, or war.
+  // Warlike and Vengeful Houses: support for their claim (an oath of fealty) and a gift, or else.
   DEMAND: [
-    "Only one House leaves this world with a dukedom. Swear fealty, pay our price, and keep your foothold.",
-    "We did not cross the dark to share a Sector. Kneel and pay tribute, or we take what you hold.",
-    "The Court rewards dominance, not neighbours. Swear to us and pay, or watch your borders burn.",
-    "Your banners are close enough to count. Swear fealty and pay, and you live. Refuse, and we come for your towns."
+    "Support our claim to this planet and send us a gift, and we shall leave your pitiful domain be. For now.",
+    "What a charming little domain. Support our claim, send a gift, and it may still be yours tomorrow.",
+    "This planet is ours. You are merely standing on it. Support our claim, bring a gift, and you may go on standing.",
+    "We counted your soldiers. It did not take long. Support our claim, send a gift, and we shall look elsewhere. For now."
   ],
-  // Measured and Conciliatory Houses: a truce while both sides grow.
+  // Measured and Conciliatory Houses: a 12h truce while both sides grow. The House may be the one paying, so no line asks for coin.
   TRUCE: [
-    "Every House here wants the dukedom, ours too. Not yet. A truce while we both grow, and we settle it later.",
-    "War this early only feeds the strongest. Buy us a truce, and we both come to the fight stronger.",
-    "We will not bleed for a border this young. A truce, for a price, and we each build in peace for now.",
-    "The Court watches who wastes their strength early. Let us not be the fools. A truce, while we both grow."
+    "We could fight today, but neither of us has finished unpacking. A truce for now. We can quarrel properly later.",
+    "A war this early only helps whoever is watching. Shall we agree a truce and disappoint them?",
+    "You dislike us. We dislike you. Let us do it peacefully for twelve hours.",
+    "Our generals want a war. Our accountants want a truce. Today we listen to the accountants."
   ],
   // Merchant Houses: trade, and Coin as the road to winning.
   TRADE: [
-    "Conquest is one road to the dukedom. Ours is Coin. Trade with us and grow rich while the others bleed.",
-    "Let the warlords fight over mud. Coin buys this world in the end. Trade with us and share the profit.",
-    "A rich House needs no army to win. Trade us your surplus, and we will see whom the Court names Duke.",
-    "We came to buy this world, not burn it. Our markets for your goods, and both our coffers fill."
+    "The others came to conquer this planet. We came to buy it. Trade with us, and we both get rich.",
+    "War is terribly expensive. Sell us what you have too much of, and buy what you lack.",
+    "You have goods. We have Coin. This need not be complicated. Let us trade.",
+    "Let the others fight over mud. Trade with us, and we can both pay someone else to clean it up."
   ]
 };
 
@@ -38,3 +39,6 @@ export const aiEnvoyLine = (voice: AiEnvoyVoice, targetPlayerId: string): string
   const pool = AI_ENVOY_LINES[voice];
   return pool[aiEnvoyHash(targetPlayerId) % pool.length]!;
 };
+
+/** What supporting a claim means, under the speech (playtest 2026-12-28: "nothing says what fealty means"). */
+export const AI_ENVOY_FEALTY_NOTE = "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it.";
