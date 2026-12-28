@@ -4,7 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
-import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
+import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
@@ -17,7 +17,7 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
-  const camp = isPlanetaryDefenseOwnerId(defenderOwnerId) && targetTileBefore?.ownershipState === "SETTLED";
+  const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
   // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
   const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
   return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;

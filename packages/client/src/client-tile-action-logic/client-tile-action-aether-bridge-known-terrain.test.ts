@@ -122,7 +122,7 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     state.tiles.set(keyFor(1, 0), { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "FRONTIER" } as Tile);
     const targets = (): Set<string> => computeCrystalTargets(state, "aether_bridge", { ...baseDeps, selectedTile: () => undefined }).validTargets;
     expect(targets().size).toBe(0);
-    expect(findAction(menuActionsForSingleTile(state, target, baseDeps as never), "aether_bridge")).toMatchObject({ disabled: true, disabledReason: "No garrisoned coast of yours within 10 sea tiles, straight across" });
+    expect(findAction(menuActionsForSingleTile(state, target, baseDeps as never), "aether_bridge")).toMatchObject({ disabled: true, disabledReason: "No garrisoned coast of yours 1 to 10 sea tiles away, straight across" });
     state.tiles.set(keyFor(1, 0), { x: 1, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
     expect([...targets()]).toEqual([keyFor(12, 0)]);
   });
@@ -168,6 +168,6 @@ describe("Aether Bridge coastal check uses real synced tile terrain", () => {
     const actions = menuActionsForSingleTile(state, targetTile, wrappedDeps as never);
     const bridge = findAction(actions, "aether_bridge");
     // It counts as coastal; what is missing is a garrisoned shore to start from.
-    expect(bridge).toMatchObject({ disabledReason: "No garrisoned coast of yours within 10 sea tiles, straight across" });
+    expect(bridge).toMatchObject({ disabledReason: "No garrisoned coast of yours 1 to 10 sea tiles away, straight across" });
   });
 });

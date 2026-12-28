@@ -65,7 +65,7 @@ const worthText = (tiles: number): string => `+${tiles} score once garrisoned`;
 
 /**
  * How many of the tiles won can be garrisoned: those a rival's reach still holds can't, and promising their score
- * sent a player round every tile he had won (fast playtest run 5, pt-warlord).
+ * sent a player round every tile he had won (fast playtest run 5, pt-warlord). Land lost on the way counts against it.
  */
 export const garrisonableWon = (state: TallyState, tally: MarchTally | undefined): number => {
   if (!tally) return 0;
@@ -73,7 +73,7 @@ export const garrisonableWon = (state: TallyState, tally: MarchTally | undefined
     const tile = state.tiles.get(key);
     return tile !== undefined && !settleIgnoresReach(tile) && rivalReachOverMyTile(tile, state.me) !== undefined;
   });
-  return Math.max(0, tally.won - held.length);
+  return Math.max(0, tally.won - held.length - tally.lost);
 };
 
 /** Totals of a tally that saw strikes; undefined when it saw none (a reload or a missed connection). */
@@ -89,7 +89,7 @@ const tallyParts = (tally: MarchTally | undefined, garrisonable: number): string
 };
 
 /** The text for a finished march. Pure, for tests and copy review. */
-export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, garrisonable = tally?.won ?? 0): MarchSummary => {
+export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, garrisonable = Math.max(0, (tally?.won ?? 0) - (tally?.lost ?? 0))): MarchSummary => {
   const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : "its target";
   const parts = tallyParts(tally, garrisonable);
   const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;

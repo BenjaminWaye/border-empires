@@ -64,6 +64,10 @@ static func result_line(live: LiveSession, body: Dictionary) -> String:
 	return "Attack Beaten Back · Attack on %s's territory was beaten back.%s" % [who, lost]
 
 
+## Marker words for something still going: the ring of the finished fight replaces them.
+const UNDER_WAY := ["", "Attack sent", "Expanding"]
+
+
 ## combatResultMarkerLabel: what our fight came to, on its tile.
 static func result_label(live: LiveSession, body: Dictionary) -> String:
 	var defender := String(body.get("defenderOwnerId", ""))
@@ -76,7 +80,7 @@ static func result_label(live: LiveSession, body: Dictionary) -> String:
 	var won := "Victory"
 	if before.get("afc") is Dictionary:
 		won = "AFC captured"
-	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED":
+	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED" and not (before.has("town") or before.has("townType") or before.has("dockId")):
 		won = "Camp taken"
 	elif before.get("economicStructure") is Dictionary and before["economicStructure"].get("type") == "RELAY_BEACON" and before["economicStructure"].get("status") != "under_construction":
 		won = "Relay Beacon destroyed"
@@ -87,8 +91,8 @@ static func result_label(live: LiveSession, body: Dictionary) -> String:
 func mark(index: int, label: String) -> void:
 	if index < 0:
 		return
-	# The bare ring of the same fight may come after the word that its House fell.
-	if label == "" and _markers.any(func(marker: Dictionary) -> bool: return int(marker["index"]) == index and String(marker["label"]).ends_with(FALLEN)):
+	# The bare ring of the same fight comes after the word on what it came to: that word stays.
+	if label == "" and _markers.any(func(marker: Dictionary) -> bool: return int(marker["index"]) == index and String(marker["label"]) not in UNDER_WAY):
 		return
 	for marker: Dictionary in _markers.duplicate():
 		if int(marker["index"]) == index:

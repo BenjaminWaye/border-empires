@@ -147,7 +147,7 @@ describe("a march's result", () => {
       { targetX: 7, targetY: 5, won: 3, lost: 1, manpowerSpent: 613.4, towns: 1, afcs: 1, flagLost: false, strikeIds: new Set(["a"]) },
       "reached"
     );
-    expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +3 score once garrisoned", tone: "warn" });
+    expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +2 score once garrisoned", tone: "warn" });
   });
 
   // Fast playtest run 5 (pt-warlord): "+12 score once garrisoned" over land inside a rival's reach, which can't be.

@@ -59,7 +59,7 @@ func _process(_delta: float) -> void:
 
 
 ## ownObservatoryRange: the base plus every researched tech's and domain's bonus.
-func observatory_range() -> int:
+static func observatory_range(session: LiveSession) -> int:
 	var bonus := 0.0
 	for pair: Array in [[session.player.get("techIds", []), session.tech_catalog], [session.player.get("domainIds", []), session.domain_catalog]]:
 		for entry: Variant in pair[1]:
@@ -68,6 +68,24 @@ func observatory_range() -> int:
 				if effects is Dictionary:
 					bonus += float(effects.get("observatoryRangeBonus", 0))
 	return OBSERVATORY_RANGE + int(bonus)
+
+
+## ownedActiveObservatoryWithinRange: our working towers (OrdersState.towers) -> how far each casts.
+static func cast_ranges(session: LiveSession, towers: Dictionary) -> Dictionary:
+	var out := {}
+	var ordinary := observatory_range(session)
+	for index: int in towers:
+		var state := session.tile(index)
+		var tower: Variant = state.get("observatory")
+		if bool(state.get("fogged", false)) or (tower is Dictionary and float(tower.get("suppressedUntil", 0)) > session.now_ms()):
+			continue
+		out[index] = RELIC_CAST_RADIUS if _is_resonator(state) else ordinary
+	return out
+
+
+static func _is_resonator(state: Dictionary) -> bool:
+	var wonder: Variant = state.get("naturalWonder")
+	return wonder is Dictionary and int(wonder.get("relicVersion", 0)) == 1 and String(wonder.get("type", "")) == "WATCHTOWER_ENGINE"
 
 
 ## reachAnchorKindForTile.
@@ -94,9 +112,7 @@ func _rebuild() -> void:
 	var mine := String(state.get("ownerId", "")) == session.self_id
 	var tower: Variant = state.get("observatory")
 	if mine and tower is Dictionary and String(tower.get("status", "")) == "active":
-		var wonder: Variant = state.get("naturalWonder")
-		var relic := wonder is Dictionary and int(wonder.get("relicVersion", 0)) == 1 and String(wonder.get("type", "")) == "WATCHTOWER_ENGINE"
-		_square("observatory", x, y, RELIC_CAST_RADIUS if relic else observatory_range())
+		_square("observatory", x, y, RELIC_CAST_RADIUS if _is_resonator(state) else observatory_range(session))
 	var works: Variant = state.get("economicStructure")
 	if mine and works is Dictionary and String(works.get("status", "")) == "active":
 		match String(works.get("type", "")):

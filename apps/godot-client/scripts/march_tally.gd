@@ -89,13 +89,13 @@ func _worth(tiles: int) -> String:
 	return "+%d score once garrisoned" % tiles
 
 
-## garrisonableWon: the tiles won that no rival's reach still holds. `held` says whether one does.
+## garrisonableWon: the tiles won that no rival's reach still holds, less the land lost on the way. `held` says whether one does.
 func garrisonable(held: Callable) -> int:
 	var blocked := {}
 	for spot: Vector2i in won_spots:
 		if spot != NOWHERE and held.call(spot):
 			blocked[spot] = true
-	return maxi(0, won - blocked.size())
+	return maxi(0, won - blocked.size() - lost)
 
 
 func _parts(worth: int) -> PackedStringArray:
@@ -115,7 +115,7 @@ func _parts(worth: int) -> PackedStringArray:
 ## marchSummaryFor: {title, detail, label, bad, focus}. `end` is "reached",
 ## "stopped", "flag_lost" or "ended"; without strikes seen there are no numbers.
 func summary(flag: Vector2i, aim: Vector2i, end: String, garrison := -1) -> Dictionary:
-	var worth := won if garrison < 0 else garrison
+	var worth := maxi(0, won - lost) if garrison < 0 else garrison
 	var spot := "(%d, %d)" % [aim.x, aim.y] if aim != NOWHERE else "its target"
 	var title := "March ended"
 	var lead := ""

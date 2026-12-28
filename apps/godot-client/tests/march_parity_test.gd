@@ -225,9 +225,9 @@ static func _march_results(check: Callable) -> void:
 	tally.add(_strike(2, 6, {"changes": null, "manpowerDelta": -13.4}), "me", Vector2i(4, 5), {})
 	tally.add(_strike(3, 6, {"attackerWon": false, "changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me", Vector2i(4, 5), {})
 	var said := tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")
-	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +2 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
+	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +1 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
 	var open := tally.garrisonable(func(spot: Vector2i) -> bool: return spot == tally.won_spots[0])
-	check.call(open == 1 and String(tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached", open)["detail"]).contains("+1 score once garrisoned"), "land a rival's reach still holds promises no score")
+	check.call(open == 0 and tally.garrisonable(func(_spot: Vector2i) -> bool: return false) == 1, "land a rival's reach still holds, or lost on the way, promises no score")
 	check.call(not String(tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached", 0)["detail"]).contains("score"), "with none to garrison no score is promised")
 	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me").is_empty(), "a won strike whose changes hand us nothing counts no tile")
 

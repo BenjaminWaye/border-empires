@@ -154,7 +154,7 @@ static func results(cards: Array, since: float, me: String) -> Array:
 		else:
 			tally[kind] = int(tally.get(kind, 0)) + 1
 	var out: Array = []
-	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "fight"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
+	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
 		if int(tally.get(entry[0], 0)) > 0:
 			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
 	if roundi(coin) > 0:

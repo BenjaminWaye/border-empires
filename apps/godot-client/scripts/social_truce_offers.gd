@@ -35,7 +35,7 @@ static func accept_label(request: Dictionary, now: float, verb := "Accept") -> S
 static func attack_ends(session: LiveSession, targets: Array) -> String:
 	var offers: Variant = session.social.get("truceRequests")
 	for request: Variant in offers if offers is Array else []:
-		if not request is Dictionary:
+		if not request is Dictionary or float(request.get("expiresAt", INF)) <= session.now_ms():
 			continue
 		var from := String(request.get("fromPlayerId", ""))
 		if targets.any(func(at: int) -> bool: return String(session.tile(at).get("ownerId", "")) == from):

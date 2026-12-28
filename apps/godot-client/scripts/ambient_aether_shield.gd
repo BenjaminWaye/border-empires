@@ -40,6 +40,7 @@ func setup(live: LiveGame) -> void:
 	session = live.session
 	world = live.world
 	name = "AmbientAetherShield"
+	live.orders.targeting.shield = self
 	var glow_mat := AmbientKit.material(Color.WHITE, GLOW_OPACITY, true, false, 2)
 	glow_mat.vertex_color_use_as_albedo = true
 	glow_mat.vertex_color_is_srgb = true
@@ -143,6 +144,20 @@ func shielded(by_owner: Dictionary) -> Dictionary:
 					if state is Dictionary and String(state.get("ownerId", "")) == owner:
 						out[index] = [owner, tower[1]]
 	return out
+
+
+## Tiles where an enemy tower turns an Aether Bridge away (aetherBridgeLandingShielded): a truce lets it land.
+func refuses_landing() -> Dictionary:
+	var now := session.now_ms()
+	var truced := {}
+	for truce: Variant in session.social.get("activeTruces", []):
+		if truce is Dictionary and float(truce.get("endsAt", 0)) > now:
+			truced[String(truce.get("otherPlayerId", ""))] = true
+	var tiles := shielded(field())
+	for index: int in tiles.keys():
+		if tiles[index][1] or truced.has(tiles[index][0]):
+			tiles.erase(index)
+	return tiles
 
 
 func _rebuild() -> void:
