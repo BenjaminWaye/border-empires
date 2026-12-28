@@ -96,9 +96,26 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
     out of regiments at some point 18 and 27, 48 and 36; tiles taken 11.4 and
     9.9, 1.7 and 2.7. 12 four-hour runs from three: gone 1 and 1, 6 and 4; out
     of regiments 5 and 1, 8 and 7; tiles 19.8 and 21.1, 3.9 and 6.2.
-  - A healing flag is about as hard to wear down as one whose regiments walk
-    home: twelve regiments attacking at even odds took a held flag of two in 12
-    of 16 runs either way with 90 seconds between raids, one of four in 10 of 16.
+  - Why two-regiment Normal flags run out more often (400 seeds: 153 before, 206
+    after; gone 66 both times; tiles 11.7 and 10.5): not luck, and not healing
+    itself. As a regiment came back from home, the flag still carried its last
+    search's "waits for 2" note, so `asksForMore` trained a third nobody asked
+    for. With healing fewer leave, so fewer thirds: 21% of battles have one
+    standing by, 33% before. With the third taken out of both, a battle wipes the
+    flag 5.9% and 6.0% of the time. Started with three, healing is safer: ran out
+    76 before, 10 after. At the full home rate, from two: 206 to 228 (more
+    battles), tiles 13.8. Left as is; open for the owner.
+  - Wearing one down (60 seeds each, a fresh army each raid, 30 s, 2 and 10
+    minutes apart): every flag fell. At Light a flag of two lasts 2.3 to 3.0
+    raids healing and 2.4 to 2.9 walking home; at Normal 1.2 either way. The
+    raider pays 480 to 830 at Light, 250 to 440 at Normal; the holder loses 200 to
+    320 with two regiments, 400 to 630 with four. Cutting its reach changes that
+    by under a tenth of the raids at Normal, up to 0.4 of a raid at Light.
+  - **Aether Purge** (`runtime-aether-lance-command-handler.ts`) destroys the
+    flag, its orders and every regiment on it, however many, for one tower shot.
+    Ones marching to it or training for it end up waiting at home; one refilling
+    at home finishes there. Nothing is paid for the dead ones afterwards
+    (`regiment-flag-purge.runtime.test.ts`).
 - **No flag cap** (owner 2026-12-23: "there is no capacity to a flag when we
   have regiments"). While regiments are on, a human's flag holds whatever
   regiments bring it: screens show the amount alone, Grow Flag is gone, and a
