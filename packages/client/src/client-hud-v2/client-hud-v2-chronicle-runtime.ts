@@ -5,6 +5,7 @@
 import { crestFor } from "../client-house-crest/client-house-crest.js";
 import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
 import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientChangelogEntries } from "../client-changelog/client-changelog.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
@@ -88,7 +89,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       error: dash.error,
       rivalFilter: screen.chronicleRival,
       selectedId: screen.chronicleSelectedId,
-      nameOf: (id) => state.playerNames.get(id),
+      nameOf: activityPlayerNameLookup(state),
       colorOf: (id) => deps.ownerColor(id),
       crestOf: (id) => crestFor(state, id),
       techName: (id) => state.techCatalog.find((t) => t.id === id)?.name,

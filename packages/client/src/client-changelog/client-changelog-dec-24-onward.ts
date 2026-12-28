@@ -121,6 +121,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The rank note names the House you passed.",
       "Building several Farm Plots at once asks first.",
       "The attack sheet says when attacking a House ends the truce it is offering you.",
+      "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]
   }
