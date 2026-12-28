@@ -191,6 +191,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Automatic garrisons say what each one costs, and Set every town waits longer for the second press.",
       "Finding the desert or tundra your House Charge names is announced, and its tiles carry the name.",
       "The Resources lens shows every deposit you have found, not only the ones in sight.",
+      "A march's result stays on screen longer and no longer runs off the edge of a phone.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",

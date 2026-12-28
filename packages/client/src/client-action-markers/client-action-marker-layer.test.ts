@@ -4,7 +4,7 @@ import { setTrue3DRendererActive } from "../client-renderer-mode.js";
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { setDiscoveryTipCenterHandler } from "../client-discovery-tips/client-discovery-tip-overlay.js";
 import { resetNoticeGateForTests } from "../client-notice-gate/client-notice-gate.js";
-import { EDGE_ARROW_INSET_PX, createActionMarkerLayer, edgeArrowPlacement } from "./client-action-marker-layer.js";
+import { EDGE_ARROW_INSET_PX, createActionMarkerLayer, edgeArrowPlacement, labelShift } from "./client-action-marker-layer.js";
 import { ACTION_MARKER_MS, resetActionMarkers, showActionMarker } from "./client-action-markers.js";
 
 const mountCanvas = (): HTMLCanvasElement => {
@@ -51,6 +51,14 @@ describe("action marker layer", () => {
       expect(marker?.style.top).toBe("55px");
       expect(visible(".action-marker-arrow")).toHaveLength(0);
     }
+  });
+
+  // Regression (fast playtest run 7, pt-warlord): "+17 score once gar…" ran off the right edge of the phone.
+  it("moves a label near the edge back inside the map", () => {
+    expect(labelShift(200, 100, 400)).toBe(0);
+    expect(labelShift(380, 200, 400)).toBe(-86);
+    expect(labelShift(10, 200, 400)).toBe(96);
+    expect(labelShift(10, 500, 400)).toBe(190);
   });
 
   it("shows an edge arrow toward an off-screen tile, and a tap pans the camera there", () => {
