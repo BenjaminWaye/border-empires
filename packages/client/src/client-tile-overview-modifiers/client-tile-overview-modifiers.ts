@@ -175,7 +175,7 @@ export const tileOverviewModifiersForTile = (tile: Tile, options: { omitTownCoin
     // town-support-coin.ts) — real and worth naming, not cosmetic.
     if (withCoinLines && tile.town.populationTier !== "SETTLEMENT") {
       for (const line of townSupportCoinLines(tile.town)) {
-        modifiers.push({ reason: line.label, effect: `${percentLabel(line.effectPct)} coin production`, tone: "negative" });
+        modifiers.push({ reason: line.label, effect: `${percentLabel(line.effectPct)} base coin production`, tone: "negative" });
       }
     }
     for (const growth of tile.town.growthModifiers ?? []) {

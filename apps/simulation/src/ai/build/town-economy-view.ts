@@ -30,7 +30,7 @@ export const TOWN_ECONOMY_VIEW_MAX_TOWNS = 64;
 
 export type TownEconomyEntry = {
   townKey: string;
-  /** Tier × terrain coin multiplier, in units of a plain TOWN's base coin. */
+  /** Terrain coin multiplier, in units of a plain TOWN's base coin: what every percentage bonus is measured on (town-coin.ts). */
   baseGoldWeight: number;
   /** Terrain-adjusted base manpower cap (the Ancillary Depot formula's input). */
   baseManpowerCap: number;
@@ -114,8 +114,8 @@ export const buildTownEconomyView = (
 ): TownEconomyEntry[] => {
   // Rank and cap first (cheap per-town arithmetic), then ring-scan only the
   // kept towns, so the scan cost is bounded by the cap, not the empire.
-  // Richest first: stacking value is multiplicative with base coin.
-  const ranked: Array<{ townKey: string; townTile: DomainTileState; baseGoldWeight: number }> = [];
+  // Richest plain coin first (every percentage is measured on it), then the bigger town.
+  const ranked: Array<{ townKey: string; townTile: DomainTileState; baseGoldWeight: number; tierMultiplier: number }> = [];
   for (const townKey of townKeys) {
     const townTile = tiles.get(townKey);
     const town = townTile?.town;
@@ -123,9 +123,9 @@ export const buildTownEconomyView = (
     if (!town.populationTier || town.populationTier === "SETTLEMENT") continue;
     const profile = resolvedTownTerrainProfileId(town.terrainProfile, townTile.landBiome);
     const coastal = resolvedTownCoastal(town.terrainProfile, townTile.landBiome, town.coastal);
-    ranked.push({ townKey, townTile, baseGoldWeight: townPopulationMultiplier(town.populationTier) * townTerrainModifiers(profile, coastal).goldMultiplier });
+    ranked.push({ townKey, townTile, baseGoldWeight: townTerrainModifiers(profile, coastal).goldMultiplier, tierMultiplier: townPopulationMultiplier(town.populationTier) });
   }
-  ranked.sort((left, right) => right.baseGoldWeight - left.baseGoldWeight || left.townKey.localeCompare(right.townKey));
+  ranked.sort((left, right) => right.baseGoldWeight - left.baseGoldWeight || right.tierMultiplier - left.tierMultiplier || left.townKey.localeCompare(right.townKey));
   return ranked.slice(0, TOWN_ECONOMY_VIEW_MAX_TOWNS).map(({ townKey, townTile, baseGoldWeight }) => {
     const town = townTile.town!;
     const profile = resolvedTownTerrainProfileId(town.terrainProfile, townTile.landBiome);

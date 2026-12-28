@@ -64,7 +64,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
     // (stacks additively with any other Manufactory already supporting the
     // town), not the town's total post-build multiplier.
     const perManufactoryPercent = Math.round((manufactoryGoldProductionMultiplier(1, Boolean(supportedTown?.town?.clearingHouseActive)) - 1) * 100);
-    return `Build on this support tile for ${supportedTownLabel}. Grants +${Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * 1_440)} coin/day, +${perManufactoryPercent}% town coin production, and +${MANUFACTORY_INSTANT_GOLD_BONUS} instant coin on completion (stacks with other Manufactories).`;
+    return `Build on this support tile for ${supportedTownLabel}. Grants +${Math.round(MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * 1_440)} coin/day, +${perManufactoryPercent}% base town coin, and +${MANUFACTORY_INSTANT_GOLD_BONUS} instant coin on completion (stacks with other Manufactories).`;
   }
   if (actionId === "build_incubation_engine") {
     // Incubation Engine (Incubation Engine) grants an instant one-time population

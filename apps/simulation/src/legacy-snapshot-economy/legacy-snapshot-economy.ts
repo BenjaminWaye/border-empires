@@ -23,11 +23,12 @@ import {
   TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY,
   MANUFACTORY_FOOD_UPKEEP,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townCoinBonusMultiplier,
   PASSIVE_INCOME_MULT,
   RESONANCE_GRID_GOLD_UPKEEP,
   SETTLEMENT_BASE_GOLD_PER_MIN,
   STRUCTURE_OUTPUT_MULT,
-  TOWN_BASE_GOLD_PER_MIN,
   townFoodUpkeepPerMinute as sharedTownFoodUpkeepPerMinute,
   townPopulationMultiplier as sharedTownPopulationMultiplier,
   UPKEEP_MINUTES_PER_DAY,
@@ -38,7 +39,7 @@ import {
   type DomainStrategicResourceKey,
   type TownDefinition
 } from "@border-empires/game-domain";
-import { OBSERVATORY_UPKEEP_PER_MIN, isRefineryBoosterType, isRefineryType, structureDisplayName, terrainAt } from "@border-empires/shared";
+import { OBSERVATORY_UPKEEP_PER_MIN, isRefineryBoosterType, isRefineryType, structureDisplayName, terrainAt, TOWN_ADMINISTRATION_LABEL, townAdministrationCoinPerMinute } from "@border-empires/shared";
 
 type EconomyResourceKey = "GOLD" | "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE";
 
@@ -502,16 +503,12 @@ export const buildLegacySnapshotPlayerEconomies = (args: {
       // itself is, via the local support-ring scan.
       const clearingHouseActive = supportedStructureAtTown(town.tileKey, playerId, "CLEARING_HOUSE", ownershipByTile, ownershipStateByTile, structuresByTile, args.world);
       const manufactoryMult = manufactoryGoldProductionMultiplier(manufactoryCount, clearingHouseActive);
-      const currentTownIncome =
-        TOWN_BASE_GOLD_PER_MIN *
-        supportRatio *
-        townPopulationMultiplier(town) *
-        (1 + town.connectedTownBonus) *
-        manufactoryMult *
-        (player.mods?.income ?? 1) *
-        PASSIVE_INCOME_MULT;
+      const plainTownIncome = plainTownCoinPerMinute(1, supportRatio) * (player.mods?.income ?? 1) * PASSIVE_INCOME_MULT;
+      const currentTownIncome = plainTownIncome * townCoinBonusMultiplier({
+        tierMultiplier: townPopulationMultiplier(town), outerRatio: 1, connectedTownBonus: town.connectedTownBonus, manufactoryMultiplier: manufactoryMult
+      });
       townIncome += currentTownIncome;
-      if (hasManufactory) addBucket(sourceBuckets.GOLD, "Manufactory bonus", currentTownIncome - currentTownIncome / manufactoryMult, { count: 1 });
+      if (hasManufactory) addBucket(sourceBuckets.GOLD, "Manufactory bonus", plainTownIncome * (manufactoryMult - 1), { count: 1 });
     }
 
     for (const dock of ownedDocks) {
@@ -564,6 +561,9 @@ export const buildLegacySnapshotPlayerEconomies = (args: {
       });
     }
 
+    const administration = townAdministrationCoinPerMinute(ownedTowns.length);
+    upkeep.gold += administration;
+    if (administration > 0) addBucket(sinkBuckets.GOLD, TOWN_ADMINISTRATION_LABEL, administration, { count: ownedTowns.length });
     upkeepPerMinuteByPlayer.set(playerId, upkeep);
     goldIncomePerMinuteByPlayer.set(playerId, goldIncome);
   }

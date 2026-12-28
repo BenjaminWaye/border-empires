@@ -1,5 +1,6 @@
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
+import { COIN_INCOME_LIMITS_ENTRY } from "./client-changelog-coin-income-limits.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
@@ -87,5 +88,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
       "The Wardens quote now matches the lore: they turned on everything built with aether."
     ]
-  }
+  },
+  COIN_INCOME_LIMITS_ENTRY
 ];

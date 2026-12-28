@@ -426,7 +426,7 @@ small one-time Influence payout.
 | Resource | Sources | Sinks | Role |
 |---|---|---|---|
 | **Manpower (MP)** | Cap and regen come from the starting capital (720 cap, 0.4/min average paid in four-hour refills) plus each owned town by tier. Cap and regen scale separately, so there's no fixed time to fill the pool. Regen weight per settlement drops (×1 for the first 5, ×0.5 up to 15, ×0.2 after). Ancillary Depot and neural-works bonuses | Expand 10+ (scales with frontier held), Garrison 20, Relay Beacon 50 for the first five / 100 later, structures 80–960, attacks 10–960 depending on target (via muster) | **The pacing gate.** Everything physical costs MP |
-| **Gold** | **Towns**: about 10/day base per fed town, ×1 / 1.25 / 1.75 / 2.1 at Town / City / Great City / Monumental City (`townPopulationMultiplier`), times the road-network bonus and Mintworks. Paused while a town is unfed. **Docks**: a base amount per dock plus a bonus per connected dock (`DOCK_INCOME_PER_MIN`, Harbor Exchange adds more). Also Banks and barbarian clears (+5). Stops after 12h inactive | Tech (rising cost), domains, town upgrades, rush-buy, synthesizer upkeep, a few abilities | Support currency: progression and acceleration |
+| **Gold** | **Towns**: about 10/day base per fed town, ×1 / 1.25 / 1.75 / 2.1 at Town / City / Great City / Monumental City (`townPopulationMultiplier`), plus the road-network bonus and Manufactories, all added together. Paused while a town is unfed. **Docks**: a base amount per dock plus a bonus per connected dock (`DOCK_INCOME_PER_MIN`, Harbor Exchange adds more). Also Banks and barbarian clears (+5). Stops after 12h inactive | Tech (rising cost), domains, town upgrades, rush-buy, synthesizer upkeep, town administration, a few abilities | Support currency: progression and acceleration |
 | **FOOD / TITANIUM / CRYSTAL / UMBRITE** | *Slots* from owned resource tiles (FARM 1, FISH 2, …), boosted by structures and domains | Each structure or town tier permanently *occupies* a slot. If a slot is lost, the structure goes **dormant** instead of being destroyed | Slots, not stockpiles. Land quality limits development |
 
 **Why manpower is the gate:** gold was rescaled so it could no longer outrun
@@ -466,6 +466,9 @@ to expansion and war.
   friction between expanding and optimising.
 - **Diminishing MP regen per settlement** and the empire-wide storage cap
   (income × 12h).
+- **Coin limits** (2026-12-28). A town's coin bonuses add up instead of
+  multiplying, and past 5 towns each new town raises the coin upkeep of all of
+  them (`town-administration.ts`).
 - **Slot dormancy.** Building past your land's slot supply does nothing.
 - **Exposure-based defense.** Wide, stringy borders are weak, and FRONTIER
   tiles have zero defense.
