@@ -48,6 +48,8 @@ const setup = (options: { enabled?: boolean; manpower?: number; tier?: Populatio
     isPlayerSubscribed: () => true,
     afterFlagReinforced: (playerId) => void reinforced.push(playerId),
     flagAttacking: () => false,
+    isInReach: () => false,
+    defendingRegiments: () => new Set(),
     flagTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.muster?.ownerId === playerId ? [key] : [])),
     territoryTileKeys: (playerId) => [...tiles.entries()].flatMap(([key, tile]) => (tile.ownerId === playerId ? [key] : []))
   };

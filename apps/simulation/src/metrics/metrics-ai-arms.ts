@@ -2,6 +2,7 @@
 // appended to /metrics (same pattern as muster-fill-pause.ts). Monotonic. The
 // flag-side counters live with their check in ai-attack-odds-runtime.ts.
 import { renderAiAttackOddsPrometheusLines } from "../ai-attack-odds/ai-attack-odds-runtime.js";
+import { renderFlagHealPrometheusLines } from "../regiments/regiment-flag-heal.js";
 import { renderFlagSupplyPrometheusLines } from "../regiments/regiment-flag-supply.js";
 import { renderLaunchTileHeldPrometheusLines } from "../regiments/regiment-holds-launch-tile.js";
 import { renderPoorOddsMemoryPrometheusLines } from "../ai-attack-odds/poor-odds-memory.js";
@@ -27,6 +28,7 @@ export const renderAiArmsPrometheusLines = (): string[] => [
   ...renderAiAttackOddsPrometheusLines(),
   ...renderLaunchTileHeldPrometheusLines(),
   ...renderFlagSupplyPrometheusLines(),
+  ...renderFlagHealPrometheusLines(),
   ...renderPoorOddsMemoryPrometheusLines(),
   ...renderAiRegimentsPrometheusLines()
 ];

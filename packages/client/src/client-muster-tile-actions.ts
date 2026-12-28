@@ -19,7 +19,7 @@ import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-mu
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
 import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
 import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
-import { regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
+import { healingNote, regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
 import { REGIMENT_FLAG_ACTION_IDS, dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments/client-regiments-flag-actions.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { musterDisbandCostText, musterDisbandDetailText, musterDisbandRefund } from "./client-muster-disband-refund/client-muster-disband-refund.js";
@@ -36,7 +36,7 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   return { staged, cap };
 };
 
-type FlagStatusState = Pick<ClientState, "me" | "tiles">;
+type FlagStatusState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "serverReach" | "manpower">>;
 
 /**
  * What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination.
@@ -72,7 +72,8 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
   if (muster.ownerId !== state.me || !flagsFillFromRegimentsOnly()) return status;
   const onTheWay = regimentsOnTheWayNote(tile);
   const note = onTheWay ? (rosterShown ? "" : onTheWay) : emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount });
-  return regimentFlagStatus(status, muster.regiments, note);
+  const healing = healingNote(muster, state.serverReach?.has(`${tile.x},${tile.y}`) === true, state.manpower);
+  return regimentFlagStatus(status, muster.regiments, [healing, note].filter(Boolean).join(" "));
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";

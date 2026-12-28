@@ -52,8 +52,9 @@ describe("a flag left alone", () => {
     expect(w.house().manpower).toBe(900);
   });
 
-  it("sends a worn regiment home to refill, and gets it back whole", () => {
+  it("outside reach sends a worn regiment home to refill, and gets it back whole", () => {
     const w = leaveHouse({ flag: { mode: "HOLD", regiments: [...onFlag(1), { id: "worn", homeX: HOME.x, homeY: HOME.y, size: 20 }] } });
+    vi.spyOn(w.runtime, "isPlayerTileInReach").mockReturnValue(false);
     w.pass(3);
     expect(sizes(w)).toEqual([100]);
     w.pass(120);

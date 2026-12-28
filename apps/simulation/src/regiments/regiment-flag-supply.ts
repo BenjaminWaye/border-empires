@@ -5,7 +5,8 @@
 // A flag remembers how many regiments it was given (MusterState.keepRegiments) and stays at that number:
 //  - a lost regiment is replaced: one trains for the flag at the nearest town or AFC with room, paid from the pool;
 //    with no room anywhere, a waiting regiment is called from a town or AFC that keeps at least one at home;
-//  - a worn regiment walks home, refills there and comes back by itself (regiment-flag-rest.ts);
+//  - outside the House's reach a worn regiment walks home, refills there and comes back by itself; inside it heals on
+//    the flag (regiment-flag-rest.ts, regiment-flag-heal.ts);
 //  - a flag waiting for more regiments than it has (MusterState.regimentWait) asks for one more at a time, up to the
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
 // Forts are never emptied or used as a base for it. A flag awaiting orders, or whose House can't pay its regiments,
@@ -29,6 +30,7 @@ export type FlagSupplyDeps = {
   readonly flagTileKeys: (playerId: string) => string[];
   readonly territoryTileKeys: (playerId: string) => Iterable<string>;
   readonly flagRegiments: (playerId: string) => FlagRegiment[];
+  readonly isInReach: (playerId: string, x: number, y: number) => boolean;
   readonly flagAttacking: (tileKey: string) => boolean;
   readonly applyManpowerRegen: (player: DomainPlayer) => void;
   readonly unpaid: (player: DomainPlayer) => boolean;
@@ -120,7 +122,13 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const keep = muster.keepRegiments ?? 0;
       if (keep === 0) continue;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
-      const worn = muster.regiments?.some((r) => needsRest(r, player.id, deps.tiles())) === true;
+      const ground = { playerId: player.id, tiles: deps.tiles(), inReach: deps.isInReach(player.id, x, y) };
+      const worn = muster.regiments?.some((r) => needsRest(r, ground)) === true;
+      if (worn && muster.regiments?.some((r) => !r.resting && needsRest(r, ground))) {
+        muster = { ...muster, regiments: muster.regiments.map((r) => (needsRest(r, ground) ? { ...r, resting: true as const } : r)) };
+        tile = { ...tile, muster };
+        deps.writeFlag(player.id, key, tile);
+      }
       const short = held + bound < keep || (bound === 0 && !worn && !deps.flagAttacking(key) && asksForMore(muster, held));
       if (!short && !worn) continue;
       if (deps.unpaid(player)) {
@@ -129,7 +137,7 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       }
       deps.applyManpowerRegen(player);
       // The last one stays until another is back, so the flag isn't left empty.
-      const resting = worn && (held > 1 || bound === 0) ? regimentDueRest(muster, player, deps.tiles()) : undefined;
+      const resting = worn && !ground.inReach && (held > 1 || bound === 0) ? regimentDueRest(muster, player.manpower, ground) : undefined;
       if (resting && rest(player, key, tile, muster, resting, nowMs)) done.regiments = true;
       if (resting || !short) continue;
       if (player.manpower < REGIMENT_SIZE) {

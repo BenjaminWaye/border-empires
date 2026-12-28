@@ -20,6 +20,8 @@ export const REGIMENTS_MESSAGE_TYPE = "REGIMENTS";
 export const REGIMENT_SIZE = 100;
 /** Staging-test value (owner 2026-12-23: 1 minute, to try it quickly); the plan doc starts at 45 minutes. */
 export const REGIMENT_TRAIN_MS = 60_000;
+/** How fast a worn regiment heals on a flag inside its House's reach, as a share of the rate at home. A first guess, to tune. */
+export const REGIMENT_FLAG_REFILL_SHARE = 0.5;
 /**
  * Marching time per tile (Chebyshev distance) from the home town to the flag: the same as a flag's own march
  * (owner 2026-12-23: "make the regiments walk the same speed as when attacking / marching"; it was 60 s).

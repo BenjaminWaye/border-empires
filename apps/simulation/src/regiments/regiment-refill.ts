@@ -8,12 +8,22 @@ import { REGIMENT_SIZE, REGIMENT_TRAIN_MS, type RegimentState } from "@border-em
 /** Manpower a refill pays at a time. */
 export const REGIMENT_REFILL_STEP = 10;
 
-/**
- * Refills `regiment` for the time since it last did; returns the manpower paid (0 when nothing changed). A regiment
- * starts its clock the first tick it waits worn at home; one at full strength drops it. The pool keeps `reserve`.
- */
+/** Refills a regiment waiting at home; returns the manpower paid. See refillRegiment. */
 export const refillRegimentAtHome = (player: DomainPlayer, regiment: RegimentState, nowMs: number, reserve = 0): number => {
-  if (regiment.status !== "STATIONED" || regiment.size >= REGIMENT_SIZE) {
+  if (regiment.status !== "STATIONED") {
+    if (regiment.refilledAt !== undefined) delete regiment.refilledAt;
+    return 0;
+  }
+  return refillRegiment(player, regiment, nowMs, reserve);
+};
+
+/**
+ * Refills `regiment` for the time since it last did, a whole one taking `fullMs`; returns the manpower paid (0 when
+ * nothing changed). It starts its clock the first tick it is worn; one at full strength drops it. The pool keeps
+ * `reserve`.
+ */
+export const refillRegiment = (player: DomainPlayer, regiment: { size: number; refilledAt?: number | undefined }, nowMs: number, reserve = 0, fullMs: number = REGIMENT_TRAIN_MS): number => {
+  if (regiment.size >= REGIMENT_SIZE) {
     if (regiment.refilledAt !== undefined) delete regiment.refilledAt;
     return 0;
   }
@@ -23,7 +33,7 @@ export const refillRegimentAtHome = (player: DomainPlayer, regiment: RegimentSta
   }
   // Rounded: 100 - 99.9 is a hair under 0.1, which paid nothing and left it at 99.9 for good.
   const missing = Math.round((REGIMENT_SIZE - regiment.size) * 10) / 10;
-  const earned = ((nowMs - regiment.refilledAt) * REGIMENT_SIZE) / REGIMENT_TRAIN_MS;
+  const earned = ((nowMs - regiment.refilledAt) * REGIMENT_SIZE) / fullMs;
   // Wait for a whole step, unless what's left is smaller.
   if (earned < Math.min(REGIMENT_REFILL_STEP, missing)) return 0;
   // `reserve`: manpower the pool keeps (an AI House's build floor, so refills never starve its building).

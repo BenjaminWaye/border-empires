@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flagHasNoRegiments } from "./client-regiments-empty-flag.js";
 import { regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
 import { flagRosterHtml, regimentBarsHtml, regimentHealthTone } from "./client-regiments-roster.js";
+import { healingNote } from "./client-regiments-flag-text.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
 const regiment = (id: string, size: number) => ({ id, homeX: 1, homeY: 1, size });
@@ -40,6 +41,15 @@ describe("a flag's regiment roster", () => {
     expect(flagRosterHtml({ x: 5, y: 5 }, NOW)).toContain("Refilling");
     expect(regimentsOnTheWayNote({ x: 5, y: 5 }, NOW)).toBe("1 regiment refilling at home.");
     expect(flagHasNoRegiments({ x: 5, y: 5, amount: 0 })).toBe(false);
+  });
+
+  it("says which regiments heal on the flag, only inside reach and outside a fight", () => {
+    const regiments = [regiment("a", 100), regiment("b", 64)];
+    expect(healingNote({ regiments }, true, 500)).toBe("1 regiment healing here.");
+    expect(healingNote({ regiments }, true, 3)).toBe("1 regiment waiting for manpower to heal.");
+    expect(healingNote({ regiments }, false, 500)).toBe("");
+    expect(healingNote({ regiments, inFlight: true }, true, 500)).toBe("");
+    expect(healingNote({ regiments: [regiment("a", 100)] }, true, 500)).toBe("");
   });
 
   it("colours the bar by how much is left, caps a long list, and is empty without regiments", () => {

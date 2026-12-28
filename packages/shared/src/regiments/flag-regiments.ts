@@ -11,6 +11,8 @@ export type FlagRegiment = {
   homeX: number;
   homeY: number;
   size: number;
+  /** Worn out and recovering: it sits out the flag's battles until it is whole (sim regiment-flag-rest.ts). */
+  resting?: true;
 };
 
 const round = (value: number): number => Math.round(value * 10) / 10;

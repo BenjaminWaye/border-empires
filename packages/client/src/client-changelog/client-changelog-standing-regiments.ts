@@ -92,7 +92,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Out of Coin, your regiments still defend but stop attacking",
     "Set a flag and leave: it keeps the number of regiments you gave it, and trains a replacement when one falls",
     "A flag short of regiments for its next target trains more by itself, up to the spending limit on its orders",
-    "Regiments worn below 70 on a flag walk home, refill and come back by themselves instead of being thrown at the next battle",
+    "Worn regiments heal on a flag inside your reach, from your manpower and at half the speed of home, but not during a battle",
+    "Outside your reach, a regiment worn below 70 walks home, refills and comes back by itself",
+    "A flag on orders waits for regiments worn below 70 to be whole again before it attacks",
+    "A flag on orders always keeps one regiment back, so one lost battle no longer costs you the flag and its orders",
     "A regiment that falls defending its town, AFC or fort refills there from your manpower",
     "A regiment refilling at home no longer gets stuck just short of full strength",
     "On the staging server only, to try it out"

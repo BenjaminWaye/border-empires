@@ -70,9 +70,10 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
     is replaced by training another at the nearest town or AFC with room, or, with
     no room, by calling a waiting one where at least one more stays. Forts are
     left alone. Send Home lowers the number;
-  - one worn below 70 walks home, refills and comes back. Until then it sits out
-    the flag's battles, and the flag starts no new fight while it is due to leave.
-    Resting regiments refill one at a time, the fullest first;
+  - one worn below 70 rests until it is whole: it sits out the flag's battles,
+    and the flag starts no new fight while the pool can pay for it. Inside the
+    House's reach it heals on the flag; outside it walks home, refills and comes
+    back, one at a time, the fullest first;
   - a flag short for its next target trains more, one at a time, within the
     spending limit on its orders. When the homes are full it skips that target
     for one it can take (`supplyFull`);
@@ -81,9 +82,23 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   - A regiment that falls defending its home stays there, empty, and refills
     for what training one costs, so a fort isn't emptied while its player is away.
 
-  An attack that kills every regiment on the flag still loses the flag and its
-  orders. In 24 ten-minute runs against plain garrisoned land that took 2
-  flags of two regiments at Normal, 13 of 24 at Light. Open for the owner.
+- **Healing on the flag, and one kept back** (owner 2026-12-28: "maybe regiments
+  should recover on a flag as long as the flag is inside reach?", then yes to
+  both; `regiments/regiment-flag-heal.ts`, `muster-regiment-sizing.ts`).
+  - Worn regiments heal on a flag inside the House's own reach, at the price of
+    home and half its rate (`REGIMENT_FLAG_REFILL_SHARE`, a first guess). Nothing
+    heals while the flag attacks, for a regiment defending in a battle, outside
+    reach, or with the pool dry (an AI House keeps its build floor).
+  - A flag on orders never sends its last regiment (`FLAG_REGIMENTS_KEPT_BACK`),
+    so plain garrisoned land takes two at Light and three at Normal. Its wait,
+    supply and target choice count that one. The player's own attacks don't.
+  - Measured, before and after both rules: 24 ten-minute runs from two
+    regiments, flags lost 5 to 0 at Normal and 21 to 0 at Light, tiles taken
+    11.6 to 10.6 and 1.8 to 3.5; 8 four-hour runs from three, flags lost 1 to 0
+    and 3 to 0, tiles 19 to 24 and 5 to 7.
+  - A healing flag is about as hard to wear down as one whose regiments walk
+    home: twelve regiments attacking at even odds took a held flag of two in 12
+    of 16 runs either way with 90 seconds between raids, one of four in 10 of 16.
 - **No flag cap** (owner 2026-12-23: "there is no capacity to a flag when we
   have regiments"). While regiments are on, a human's flag holds whatever
   regiments bring it: screens show the amount alone, Grow Flag is gone, and a

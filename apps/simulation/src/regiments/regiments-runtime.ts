@@ -43,6 +43,7 @@ import { refillRegimentAtHome } from "./regiment-refill.js";
 import { nearestHomeWithRoom, rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
 import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
+import { createFlagHeal } from "./regiment-flag-heal.js";
 import { createFlagSupply } from "./regiment-flag-supply.js";
 
 export type RegimentsRuntimeDeps = {
@@ -60,7 +61,11 @@ export type RegimentsRuntimeDeps = {
   readonly isPlayerSubscribed: (playerId: string) => boolean;
   /** Re-stamps the player's flags after a regiment's manpower joined one (musterTicker.tickMusterForPlayer). */
   readonly afterFlagReinforced: (playerId: string) => void;
-  /** True while an attack launched from this flag tile is still being fought. */
+  /** True inside the House's own reach. */
+  readonly isInReach: (playerId: string, x: number, y: number) => boolean;
+  /** The House's regiments defending in battles still being fought. */
+  readonly defendingRegiments: (playerId: string) => ReadonlySet<string>;
+  /** True while an attack this flag launched or paid for is still being fought. */
   readonly flagAttacking: (tileKey: string) => boolean;
   /** The tiles of the House's muster flags (ownerIndexes.musterTilesByOwner). */
   readonly flagTileKeys: (playerId: string) => string[];
@@ -173,14 +178,16 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
     return lost;
   };
 
-  const supplyFlags = createFlagSupply({
-    tiles: deps.tiles, flagTileKeys: deps.flagTileKeys, territoryTileKeys: deps.territoryTileKeys, flagRegiments, flagAttacking: deps.flagAttacking, applyManpowerRegen: deps.applyManpowerRegen, unpaid: isUnpaid,
-    writeFlag: (playerId, key, tile) => {
+  const flagDeps = {
+    tiles: deps.tiles, flagTileKeys: deps.flagTileKeys, isInReach: deps.isInReach, flagAttacking: deps.flagAttacking, applyManpowerRegen: deps.applyManpowerRegen,
+    writeFlag: (playerId: string, key: string, tile: DomainTileState) => {
       const commandId = `regiment-supply:${key}:${deps.now()}`;
       deps.replaceTileState(key, tile, commandId);
       deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId, playerId, tileDeltas: [deps.tileDeltaFromState(tile)] });
     }
-  });
+  };
+  const supplyFlags = createFlagSupply({ ...flagDeps, territoryTileKeys: deps.territoryTileKeys, flagRegiments, unpaid: isUnpaid });
+  const healFlags = createFlagHeal({ ...flagDeps, defendingRegiments: deps.defendingRegiments });
 
   const actorFor = (command: CommandEnvelope): DomainPlayer | undefined => {
     if (!deps.enabled) {
@@ -407,7 +414,8 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
       for (const [playerId, player] of deps.players()) {
         const moved = tickPlayer(player, nowMs);
         const supplied = supplyFlags(player, nowMs);
-        if (supplied.paid) deps.emitPlayerStateUpdate({ commandId: `regiment-supply:${playerId}:${nowMs}`, playerId });
+        const healed = healFlags(player, nowMs, player.isAi ? aiBuildManpowerFloor() : 0);
+        if (supplied.paid || healed) deps.emitPlayerStateUpdate({ commandId: `regiment-supply:${playerId}:${nowMs}`, playerId });
         const changed = moved || supplied.regiments;
         if (!deps.isPlayerSubscribed(playerId)) continue;
         if (changed || isUnpaid(player) !== toldUnpaid.has(playerId)) push(player, `regiments:${playerId}:${nowMs}`);
