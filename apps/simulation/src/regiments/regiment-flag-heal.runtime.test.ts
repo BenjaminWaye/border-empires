@@ -107,7 +107,8 @@ describe("a flag on orders keeps one regiment back", () => {
   });
 
   it("doesn't spend its last regiment on frontier land either", () => {
-    const w = leaveHouse({ manpower: 0, flag: { regiments: [worn(40)] }, rival: () => ({ ownershipState: "FRONTIER" }) });
+    // Two frontier attacks at 15 each would leave exactly nothing.
+    const w = leaveHouse({ manpower: 0, flag: { regiments: [worn(30)] }, rival: () => ({ ownershipState: "FRONTIER" }) });
     vi.spyOn(w.runtime as unknown as { applyManpowerRegen: () => void }, "applyManpowerRegen").mockReturnValue(undefined);
     w.pass(300);
     expect(w.attacks()).toBeGreaterThan(0);
