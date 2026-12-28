@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { closeDiplomacyTradeScreen, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { screen } from "../client-hud-v2/client-hud-v2-context.js";
 import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { createHudV2Sheet } from "../client-hud-v2/client-hud-v2-sheet.js";
@@ -51,6 +52,19 @@ describe("Explore pill never covers an open panel", () => {
     setOverMapCard(card, false);
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(true);
+  });
+
+  // Fast playtest run 4 (pt-explorer): after one look at a House in Diplomacy, no Explore pill and no drone report
+  // for the rest of the session. Leaving the screen takes the deal's element away without closing the deal.
+  it("comes back when Diplomacy takes its deal screen off the page", () => {
+    const state = baseState();
+    openDiplomacyTradeScreen({ targetName: "Elin", targetPlayerId: "ai-2", kind: "truce", durationHours: 12 }, { send: vi.fn(() => true), ownHoldings: () => ({ gold: 100 }) });
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    document.querySelector(".diplomacy-trade-overlay")!.remove();
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+    closeDiplomacyTradeScreen();
   });
 
   it("hides while Space View replaces the map, and comes back on return (player report 2026-12-11)", () => {
