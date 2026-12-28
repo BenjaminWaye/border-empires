@@ -287,6 +287,16 @@ describe("envoy card", () => {
     expect(card()).toBeNull();
   });
 
+  it.each([["a truce", { allianceRefusal: "Not yet." }, true], ["no deal", { allianceRefusal: "Not yet.", truceRefusal: "No peace." }, false]])(
+    "a demanding House that offers %s demands nothing, and refusing it is free", (_name, refusals, speaks) => {
+      setAiEnvoyCardDeps(cardDeps());
+      receiveAiEnvoyMessage({ ...envoy({ voice: "DEMAND", ...refusals }) });
+      expect(card()?.textContent).not.toContain("Support our claim");
+      expect(Boolean(card()?.querySelector(".ae-speech"))).toBe(speaks);
+      press("[data-ae-refuse]");
+      expect(sent).toEqual([{ type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "REFUSED", demanded: false }]);
+    });
+
   it("a Merchant's Open trade opens the deal screen", () => {
     setAiEnvoyCardDeps(cardDeps());
     receiveAiEnvoyMessage({ ...envoy({ voice: "TRADE" }) });

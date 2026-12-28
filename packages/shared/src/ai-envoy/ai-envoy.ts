@@ -46,7 +46,9 @@ export const AiEnvoyRequestMessageSchema = z.object({
 export const AiEnvoyAnswerMessageSchema = z.object({
   type: z.literal("AI_ENVOY_ANSWER"),
   targetPlayerId: z.string().min(1).max(64),
-  answer: z.enum(AI_ENVOY_ANSWERS)
+  answer: z.enum(AI_ENVOY_ANSWERS),
+  // False when a demanding House's card asked for nothing (it offered a truce, or no deal at all): refusing is free.
+  demanded: z.boolean().optional()
 });
 /** The Houses already in sight on the first map load: recorded as met, with no card, for a player with no record yet. */
 export const AiEnvoySeedMessageSchema = z.object({

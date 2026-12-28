@@ -381,8 +381,7 @@ func set_empire(name: String, color: Color, tiles: int, towns: int, _rank: int, 
 
 func _badges(session: LiveSession) -> void:
 	var counts := HudRight.badges(session, _figures)
-	if _figures.chronicle.opens:
-		_figures.chronicle.opens = false
+	if _figures.chronicle.take_open():
 		briefing_ready.emit()
 	for item in _bubbles:
 		item.set_badge(str(counts.get(item.key, 0)), item.key in ["chronicle", "ranks"])

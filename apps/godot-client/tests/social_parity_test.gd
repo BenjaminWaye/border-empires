@@ -38,9 +38,9 @@ static func _report_opens(check: Callable) -> void:
 		badge.start(session)
 		check.call(HudChronicleBadge.briefing_due(), "the report is due until the server answers")
 		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": [{"occurredAt": 900}, {"occurredAt": 400}]}})
-		check.call(not HudChronicleBadge.briefing_due(), "an answered report holds nothing back")
+		check.call(HudChronicleBadge.briefing_due() == (quieted != ""), "cards wait until the Chronicle has opened, and not when it stays shut")
 		check.call(badge.opens == (quieted != "") and badge.unread() == 1, "unread news opens the Chronicle, except on a season's first login (%s)" % quieted)
-		badge.opens = false
+		check.call(badge.take_open() == (quieted != "") and not HudChronicleBadge.briefing_due(), "once open it holds nothing back itself")
 		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": [{"occurredAt": 950}]}})
 		check.call(not badge.opens, "the Chronicle opens itself once a session")
 		session.free()

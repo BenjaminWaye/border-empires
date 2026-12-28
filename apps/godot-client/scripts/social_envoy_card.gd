@@ -194,7 +194,10 @@ func _build(card: Dictionary) -> void:
 		speech_style.content_margin_left = 12
 		speech.add_theme_stylebox_override("panel", speech_style)
 		speech.add_child(_text("“%s”" % line_for("TRUCE" if offer["kind"] == "truce" else String(card.get("voice", "TRUCE")), id), 14, CREAM))
-		_box.add_child(speech)
+		if asks_nothing(card, offer) and offer["kind"] == "none":
+			speech.queue_free()
+		else:
+			_box.add_child(speech)
 		if offer["kind"] == "fealty":
 			_box.add_child(_text(FEALTY_NOTE, 12, Color(0.94, 0.88, 0.78, 0.86)))
 		var note := String(offer.get("reason", offer.get("blocked", "")))
@@ -204,7 +207,7 @@ func _build(card: Dictionary) -> void:
 	if ai:
 		if String(offer.get("kind", "none")) != "none":
 			actions.add_child(_action(String(offer["label"]), String(offer["cost"]), true, _accept.bind(card, offer), offer.has("blocked")))
-		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED")))
+		actions.add_child(_action("Refuse", "", false, func() -> void: state.envoy.answer("REFUSED", not asks_nothing(card, offer))))
 	else:
 		actions.add_child(_action("Write to them", "", true, func() -> void:
 			state.envoy.answer("ACCEPTED")
@@ -223,6 +226,11 @@ func _build(card: Dictionary) -> void:
 	map.add_theme_color_override("font_color", AMBER)
 	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(map)
+
+
+## asksNothing (client-ai-envoy-card.ts): a demanding House that falls back to a truce, or takes no deal.
+static func asks_nothing(card: Dictionary, offer: Dictionary) -> bool:
+	return String(card.get("voice", "")) == "DEMAND" and String(offer.get("kind", "none")) in ["truce", "none"]
 
 
 func _accept(card: Dictionary, offer: Dictionary) -> void:

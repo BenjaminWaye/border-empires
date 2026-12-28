@@ -17,7 +17,7 @@ const BRIEFING_GRACE_MS := 10000
 static var _due_until := 0
 
 
-## The login's report is still on its way.
+## The login's report is still on its way, or about to open.
 static func briefing_due() -> bool:
 	return Time.get_ticks_msec() < _due_until
 
@@ -45,10 +45,20 @@ func _on_raw(type: String, body: Dictionary) -> void:
 		var first := _timeline == null
 		_timeline = body["timeline"]
 		if first:
-			_due_until = 0
 			opens = not _first_login and unread() > 0
+			if not opens:
+				_due_until = 0
 	elif type == "ACTIVITY_SEEN_ACKNOWLEDGED" and (body.get("lastActivitySeenAt") is float or body.get("lastActivitySeenAt") is int):
 		_seen_at = float(body["lastActivitySeenAt"])
+
+
+## Whether to open the Chronicle now; true once, and whatever waited for it may go on once that screen is closed.
+func take_open() -> bool:
+	if not opens:
+		return false
+	opens = false
+	_due_until = 0
+	return true
 
 
 ## activityDashboardUnreadCount.

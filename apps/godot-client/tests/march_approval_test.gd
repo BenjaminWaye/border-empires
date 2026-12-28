@@ -101,6 +101,11 @@ static func _price(check: Callable) -> void:
 	for i in 3:
 		state.expansions.drive(100000.0 * (i + 1))
 	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target), "a far dearer route waits for a new yes")
+	var restarted := OrdersState.new()
+	restarted.setup(live, world)
+	restarted.expansions.drive(450000.0)
+	check.call(claims.call() == 1 and restarted.expansions.needs_route_approval(target), "after a restart it still waits: the price agreed is on the order")
+	restarted.free()
 	live.player["waypointQueue"] = [state.route.enqueue_fields(target, state.route.plan(target), order)]
 	state.expansions.drive(500000.0)
 	check.call(claims.call() == 2 and not state.expansions.needs_route_approval(target), "approved, it goes the long way")

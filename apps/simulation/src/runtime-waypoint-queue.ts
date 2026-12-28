@@ -15,6 +15,7 @@ export type WaypointEnqueuePayload = {
   plannedAt?: number;
   steps?: WaypointWireStep[];
   commitManpower?: number;
+  quotedManpower?: number;
 };
 export type WaypointTargetPayload = { x: number; y: number };
 
@@ -63,6 +64,9 @@ export const parseWaypointEnqueuePayload = (payloadJson: string): WaypointEnqueu
       ...(steps ? { steps } : {}),
       ...(typeof parsed.commitManpower === "number" && Number.isFinite(parsed.commitManpower) && parsed.commitManpower > 0
         ? { commitManpower: parsed.commitManpower }
+        : {}),
+      ...(typeof parsed.quotedManpower === "number" && Number.isFinite(parsed.quotedManpower) && parsed.quotedManpower > 0
+        ? { quotedManpower: parsed.quotedManpower }
         : {})
     };
   } catch {
@@ -107,6 +111,7 @@ export const waypointQueueEnqueue = (
       ...(entry.plannedAt !== undefined ? { plannedAt: entry.plannedAt } : {}),
       ...(entry.steps ? { steps: entry.steps, cursor: 0 } : {}),
       ...(entry.commitManpower !== undefined ? { commitManpower: entry.commitManpower } : {}),
+      ...((entry.quotedManpower ?? existing.quotedManpower) !== undefined ? { quotedManpower: entry.quotedManpower ?? existing.quotedManpower } : {}),
       stalled: false
     };
     const nextQueue = [...queue];
@@ -121,7 +126,8 @@ export const waypointQueueEnqueue = (
     ...(entry.planId ? { planId: entry.planId } : {}),
     ...(entry.plannedAt !== undefined ? { plannedAt: entry.plannedAt } : {}),
     ...(entry.steps ? { steps: entry.steps, cursor: 0 } : {}),
-    ...(entry.commitManpower !== undefined ? { commitManpower: entry.commitManpower } : {})
+    ...(entry.commitManpower !== undefined ? { commitManpower: entry.commitManpower } : {}),
+    ...(entry.quotedManpower !== undefined ? { quotedManpower: entry.quotedManpower } : {})
   };
   return { queue: [...queue, next], accepted: true };
 };

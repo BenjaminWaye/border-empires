@@ -17,9 +17,10 @@ export const waypointPriceJumped = (quoted: number, needed: number): boolean =>
 /**
  * Parks the waypoint, telling the player once, while its fresh plan costs clearly more than agreed; it resumes when the
  * route is cheap again or the player approves. The agreed price falls as the route shortens, so small detours can't add up.
- * A chase follows its target and has no fixed price.
+ * A chase follows its target and has no fixed price. `pricesKnown`: false until the first PLAYER_UPDATE after a load, when
+ * every tile still looks base-priced; such a plan is no reason to lower what was agreed.
  */
-export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: PushFeed): boolean => {
+export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: PushFeed, pricesKnown = true): boolean => {
   const needed = waypoint.plan.totalManpower;
   if (waypoint.trackBarbarian || !waypoint.plan.reachable) return false;
   const quoted = waypoint.quotedManpower;
@@ -32,6 +33,6 @@ export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: 
     return true;
   }
   waypoint.pausedForPrice = false;
-  waypoint.quotedManpower = quoted === undefined ? needed : Math.min(quoted, needed);
+  if (pricesKnown) waypoint.quotedManpower = quoted === undefined ? needed : Math.min(quoted, needed);
   return false;
 };

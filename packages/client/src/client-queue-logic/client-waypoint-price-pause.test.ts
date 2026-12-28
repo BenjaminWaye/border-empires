@@ -5,8 +5,9 @@ import { createInitialState, type ClientState } from "../client-state/client-sta
 import type { Tile, TileMenuView } from "../client-types.js";
 import { approveWaypointAttack } from "../client-waypoint-attack-approval/client-waypoint-approve-action.js";
 import { injectWaypointActions } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
-import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, waypointEnqueueFor } from "../client-waypoint-planner/client-waypoint-persistence.js";
+import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, waypointEnqueueFor, type ServerWaypointQueueWireEntry } from "../client-waypoint-planner/client-waypoint-persistence.js";
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
+import { waypointQueueStatus } from "../client-hud-v2/client-hud-v2-waypoint-status.js";
 import { topUpFromWaypoint } from "./client-queue-logic.js";
 import { waypointPriceJumped } from "./client-waypoint-price-pause.js";
 
@@ -85,6 +86,51 @@ describe("Expand To keeps to the price agreed", () => {
     tick(state);
     expect(state.actionQueue).toEqual([]);
     expect(state.waypoint[0]!.pausedForPrice).toBe(true);
+  });
+
+  /** What the server hands back at login: the order as it was last sent, on a device with no record of its own. */
+  const fromServer = (state: ClientState, over: object = {}) => {
+    sessionStorage.removeItem("border-empires-waypoint-queue-v1");
+    const { type: _type, ...sent } = waypointEnqueueFor(state.waypoint[0]!, state);
+    return restorePersistedWaypointQueueForPlayer("me", { state, keyFor }, [{ ...sent, queuedAt: 1, ...over } as unknown as ServerWaypointQueueWireEntry]);
+  };
+
+  it.each([["the server still has steps", {}], ["the server stopped at the sea", { stalled: true }]])("still asks on another device or after closing the app: %s", (_name, over) => {
+    const state = world();
+    state.waypoint = fromServer(state, over);
+    flood(state);
+    tick(state);
+    expect(state.actionQueue).toEqual([]);
+    expect(state.waypoint[0]!.pausedForPrice).toBe(true);
+  });
+
+  it("does not take the base prices shown before the first PLAYER_UPDATE for the price agreed", () => {
+    const state = world();
+    const anchors = [{ x: 120, y: 20 }]; // a long way off, so every tile is dear
+    state.expandPriceAnchors = anchors;
+    state.waypoint[0]!.quotedManpower = planWaypoint(TARGET, { state, keyFor, isInReach: () => true }).totalManpower;
+    expect(state.waypoint[0]!.quotedManpower).toBeGreaterThan(1_000);
+    state.expandPriceAnchors = [];
+    state.waypoint = fromServer(state);
+    tick(state);
+    state.actionQueue = [];
+    delete state.waypoint[0]!.lastEnqueuedKey;
+    state.expandPriceAnchors = anchors;
+    const feed = tick(state);
+    expect(state.waypoint[0]!.pausedForPrice).toBe(false);
+    expect(feed).not.toHaveBeenCalledWith(expect.stringContaining("now costs"), "info", "warn");
+  });
+
+  it("says it waits for a yes, not for manpower, and has nothing to approve once there is no way at all", () => {
+    const state = world();
+    state.waypoint[0]!.pausedForManpower = true;
+    flood(state);
+    tick(state);
+    expect(waypointQueueStatus(state.waypoint[0]!, 0).status).toBe("Waiting · approve the new route");
+    state.tiles.set(keyFor(23, 39), { x: 23, y: 39, terrain: "SEA" } as Tile);
+    tick(state);
+    expect(state.waypoint[0]!.pausedForPrice).toBe(false);
+    expect(state.waypoint[0]!.blockedReason).toBeDefined();
   });
 
   it("lets a small detour through", () => {

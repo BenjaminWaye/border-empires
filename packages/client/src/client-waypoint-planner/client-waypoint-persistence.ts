@@ -149,6 +149,7 @@ export type ServerWaypointQueueWireEntry = {
   cursor?: number;
   stalled?: boolean;
   commitManpower?: number;
+  quotedManpower?: number;
 };
 
 // Wire payloads for the server-durable waypoint-queue tail (see
@@ -204,6 +205,7 @@ export const waypointEnqueueFor = (waypoint: ClientWaypoint, state: Pick<ClientS
       steps,
       ...(waypoint.commitManpower != null ? { commitManpower: waypoint.commitManpower } : {})
     }),
+    ...(waypoint.quotedManpower ? { quotedManpower: waypoint.quotedManpower } : {}),
     steps
   };
 };
@@ -330,9 +332,9 @@ export const restorePersistedWaypointQueueForPlayer = (
     // This tab's own record of what was approved, less what the server fought meanwhile; on another device, the server's.
     const saved = sessionApprovals.get(sessionKeyFor(entry.target.x, entry.target.y));
     const attackApproval = serverEntry ? approvalAfterServerReplay(saved, serverEntry, { tiles: deps.state.tiles, me: playerId }) : saved;
-    // The lower of what was agreed and what the server's remaining steps cost: it may have walked part of the way.
-    const quotes = [sessionQuotes.get(sessionKeyFor(entry.target.x, entry.target.y)), resumedPlan?.totalManpower || undefined].filter((quote) => quote !== undefined);
-    const quotedManpower = quotes.length > 0 ? Math.min(...quotes) : undefined;
+    // The server's copy wins: another device may have agreed to a new price. Never worked out here, as the prices of land
+    // far out only come with the first PLAYER_UPDATE.
+    const quotedManpower = isPositiveNumber(serverEntry?.quotedManpower) ? serverEntry.quotedManpower : sessionQuotes.get(sessionKeyFor(entry.target.x, entry.target.y));
     restored.push({
       target: entry.target,
       plan: resumedPlan ?? planWaypoint(entry.target, { state: deps.state, keyFor: deps.keyFor, isInReach }),

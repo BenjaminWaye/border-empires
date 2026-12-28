@@ -11,6 +11,7 @@ import { isTrue3DRendererActive, prefers2DRendererMode } from "../client-rendere
 import { switchRenderer } from "../client-renderer-switch/client-renderer-switch.js";
 import type { ClientState, storageSet } from "../client-state/client-state.js";
 import {
+  briefingInTheWay,
   RENDERER_PROMPT_FPS_THRESHOLD,
   RENDERER_PROMPT_LOW_FPS_MS,
   shouldShowRendererPrompt,
@@ -41,8 +42,7 @@ export const renderRendererPromptOverlay = (deps: RendererPromptOverlayDeps): vo
       authSessionReady: state.authSessionReady,
       profileSetupRequired: state.profileSetupRequired,
       changelogOpen: state.changelog.open,
-      // Not over the login's report, nor just before it opens.
-      activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen || state.activityDashboard.loading
+      activityDashboardOpen: briefingInTheWay(state.activityDashboard)
     })
   ) {
     showTwoDimensionalModeNotice({ onSwitchTo3D: () => switchRenderer("3d") });
@@ -57,7 +57,7 @@ export const renderRendererPromptOverlay = (deps: RendererPromptOverlayDeps): vo
     authSessionReady: state.authSessionReady,
     profileSetupRequired: state.profileSetupRequired,
     changelogOpen: state.changelog.open,
-    activityDashboardOpen: state.activityDashboard.open
+    activityDashboardOpen: briefingInTheWay(state.activityDashboard)
   });
   rendererPromptShown = canShowRendererPrompt;
   if (canShowRendererPrompt) liftRendererPromptOverlay(overlayEl);

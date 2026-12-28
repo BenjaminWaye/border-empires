@@ -143,6 +143,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 		if not flags.has("blocked"):
 			session._note("Expansion to %s is waiting: no way there yet.%s" % [state.at(target), " The others go first." if count > 1 else ""], "info", target)
 		flags["blocked"] = String(plan.get("blockReason", "NO_PATH"))
+		flags["paused_price"] = false  # no route left to approve
 		if count > 1:
 			flags.erase("last")
 			flags["retries"] = 0
@@ -235,9 +236,13 @@ func _price_jumped(entry: Dictionary, flags: Dictionary, plan: Dictionary) -> bo
 		if not bool(flags.get("paused_price", false)):
 			session._note("Expansion to %s is waiting: the way there now costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), needed, quoted], "info", state.index_of(entry))
 		flags["paused_price"] = true
+		flags["paused_mp"] = false  # a full pool would not move it: it waits for a yes
 		return true
 	flags["paused_price"] = false
-	flags["quoted"] = mini(quoted, needed)
+	# Before the first PLAYER_UPDATE every tile looks base-priced: no reason to lower what was agreed.
+	var anchors: Variant = session.player.get("expandPriceAnchors")
+	if anchors is Array and not anchors.is_empty():
+		flags["quoted"] = mini(quoted, needed)
 	return false
 
 
@@ -302,11 +307,10 @@ func _sync(entry: Dictionary) -> void:
 		flags["approval"] = OrdersAttackApproval.from_steps(entry.get("steps"), session.self_id, func(point: Dictionary) -> String: return String(session.tile(state.index_of(point)).get("ownerId", "")), cursor)
 		flags["paused_attack"] = false
 		flags["paused_price"] = false
-		if not replayed:  # queued just now, or approved again: agreed at today's price
-			var agreed := route.plan(state.index_of(entry)) if state.index_of(entry) >= 0 else {}
+		if not replayed:  # the price agreed travels with the order; one without starts at the first route seen
 			flags.erase("quoted")
-			if bool(agreed.get("reachable", false)):
-				flags["quoted"] = int(agreed["totalManpower"])
+			if float(entry.get("quotedManpower", 0)) > 0:
+				flags["quoted"] = int(entry["quotedManpower"])
 		flags["retries"] = 0
 		for stale: String in (["last", "sent", "parked_at"] if replayed else ["last", "attacking", "sent", "parked_at"]):
 			flags.erase(stale)
@@ -337,6 +341,8 @@ func _resend(entry: Dictionary, flags: Dictionary, hop := -1) -> void:
 	var left := plan.duplicate()
 	left["steps"] = [] if bool(flags.get("paused_price", false)) else OrdersAttackApproval.covered_steps(plan.get("steps", []).filter(func(step: Dictionary) -> bool: return int(step["target"]) != hop), flags["approval"], chasing)
 	var fields := route.enqueue_fields(state.index_of(entry), left, entry)
+	if flags.has("quoted"):
+		fields["quotedManpower"] = int(flags["quoted"])
 	flags["planned_at"] = float(fields["plannedAt"])
 	flags["cursor"] = 0
 	session.send("WAYPOINT_ENQUEUE", fields)
