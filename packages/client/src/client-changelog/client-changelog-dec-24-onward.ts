@@ -131,6 +131,8 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Manifest opens on the guide's pick.",
       "The AFC lists its later upgrades, so you can plan ahead.",
       "The I'm done card says when you can afford your next Manifest.",
+      "The goodbye card remembers the whole visit, even if you look away for a few minutes.",
+      "Abandon is harder to hit by accident: its confirm is no longer gold, and a tap just as the buttons move is ignored.",
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]

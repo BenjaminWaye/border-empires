@@ -11,7 +11,7 @@ import { latestClientChangelogTimestamp, markClientChangelogSeen, unseenClientCh
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import { CHRONICLE_DRAWER_SELECTOR, focusCamera, screen, screenCentre, writeHtml, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHeadHtml, chronicleHtml } from "./client-hud-v2-chronicle.js";
-import { createChronicleSession } from "./client-hud-v2-chronicle-session.js";
+import { createChronicleSession, VISIT_AWAY_AFTER_MS } from "./client-hud-v2-chronicle-session.js";
 import { chronicleProgressForState } from "./client-hud-v2-chronicle-progress.js";
 import { chronicleTabForDashboardView, chronicleTabsHtml, worldTabHtml, type ChronicleTab } from "./client-hud-v2-chronicle-tabs.js";
 import { toggledUpdate, updateKey, updatesTabHtml } from "./client-hud-v2-chronicle-updates.js";
@@ -39,8 +39,10 @@ import type { Tile } from "../client-types.js";
 /** When the player last came to the game: Chronicle losses after it happened while they were playing, not away. */
 const chronicleSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document });
 
-/** When this visit began (see chronicleSession). */
-export const visitStartedAt = (): number => chronicleSession.startedAt();
+const visitSession = createChronicleSession({ document: typeof document === "undefined" ? undefined : document, awayAfterMs: VISIT_AWAY_AFTER_MS });
+
+/** When this visit began, for the goodbye card: a few minutes away don't start a new one. */
+export const visitStartedAt = (): number => visitSession.startedAt();
 
 const CHRONICLE_BADGE_SEEN_KEY = "border-empires-chronicle-badge-seen-v1";
 let badgeSeenAt: number | undefined;

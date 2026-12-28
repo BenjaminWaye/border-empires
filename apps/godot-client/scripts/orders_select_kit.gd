@@ -103,13 +103,20 @@ static func go_button(text: String) -> Button:
 	return node
 
 
+## .break-pact-danger: gives something away for good, so it isn't gold.
+static func danger_button(text: String) -> Button:
+	var node := _button(text, Color.TRANSPARENT, Color("b5523f"), Color("f0a898"), Color.TRANSPARENT, Color("b5523f"), Color("f0a898"))
+	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return node
+
+
 ## .effort-confirm-actions: Cancel, then the gold button taking the rest.
-static func actions(on_cancel: Callable, go_text: String, on_go: Callable) -> HBoxContainer:
+static func actions(on_cancel: Callable, go_text: String, on_go: Callable, danger := false) -> HBoxContainer:
 	var row := HudKit.row(8)
 	var cancel := cancel_button()
 	cancel.pressed.connect(on_cancel)
 	row.add_child(cancel)
-	var go := go_button(go_text)
+	var go := danger_button(go_text) if danger else go_button(go_text)
 	go.pressed.connect(on_go)
 	row.add_child(go)
 	return row

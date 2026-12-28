@@ -170,6 +170,7 @@ static func _lapsed(check: Callable) -> void:
 	HudScreenChronicleLapsed.beat(60000.0, false)
 	HudScreenChronicleLapsed.beat(95000.0, true)
 	check.call(HudScreenChronicleLapsed.visit_started() == 95000.0, "a minute minimised or stopped starts a new visit")
+	check.call(HudScreenChronicleLapsed.sitting_started() == 1000.0, "the goodbye card still counts the same sitting")
 	HudScreenChronicleLapsed.reset_for_tests()
 	# A device an hour fast must not date the visit before INIT brings the server's clock.
 	var early := LiveSession.new()

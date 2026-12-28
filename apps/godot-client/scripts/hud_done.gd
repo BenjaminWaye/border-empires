@@ -241,7 +241,7 @@ func _body() -> Control:
 	if back >= 0.0:
 		column.add_child(_line("When %s" % forecast["reason"], HudKit.TEXT))
 	if _timeline is Dictionary:
-		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.visit_started(), game.session.self_id)
+		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
 		if not done.is_empty():
 			column.add_child(_title("This visit"))
 			column.add_child(_line(" · ".join(done), HudKit.TEXT))

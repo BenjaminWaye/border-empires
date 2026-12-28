@@ -15,6 +15,7 @@ describe("Abandon Territory", () => {
     dispatchSimpleTileCommand("abandon_territory", town, send, (options) => { sheet = options; return true; });
     expect(send).not.toHaveBeenCalled();
     expect(sheet?.title).toBe("Abandon Arccrown Battery?");
+    expect(sheet?.danger).toBe(true);
     sheet?.onConfirm();
     expect(send).toHaveBeenCalledWith({ type: "UNCAPTURE_TILE", x: 3, y: 4 });
   });

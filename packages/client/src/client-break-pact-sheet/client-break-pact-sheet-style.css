@@ -32,6 +32,13 @@
   margin-top: 6px;
 }
 
+.effort-confirm-card .effort-confirm-go.break-pact-danger,
+.effort-confirm-card .effort-confirm-go.break-pact-danger:hover {
+  background: transparent;
+  border-color: #b5523f;
+  color: #f0a898;
+}
+
 @media (max-width: 480px) {
   .break-pact-overlay {
     left: 12px;
