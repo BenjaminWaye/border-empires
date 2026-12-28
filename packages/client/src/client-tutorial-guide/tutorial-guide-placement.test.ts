@@ -2,7 +2,7 @@
 // Playtest 2026-11-28 (phone): on the right edge the guide's "?" (and card) sat on the
 // Victory Race card, because the mirrored spot started at the same height as the left one.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GUIDE_SIDE_END_CLASS, GUIDE_SLIM_CLASS, guideCardCovers, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
+import { GUIDE_SIDE_END_CLASS, GUIDE_SLIM_CLASS, guideCardCovers, guideCardDodge, guideCardOnEndSide, guideEndSideDrop, raisedGuideCardOnEndSide, resetGuidePlacementForTests, syncGuideCardPlacement } from "./tutorial-guide-placement.js";
 
 const rect = (left: number, top: number, right: number, bottom: number): DOMRect =>
   ({ left, top, right, bottom, x: left, y: top, width: right - left, height: bottom - top }) as DOMRect;
@@ -31,6 +31,17 @@ describe("end side drops below the right-hand column (Victory Race)", () => {
     expect(guideCardCovers(card, false, false, 375, [{ left: 300, top: 180, right: 356, bottom: 236 }])).toBe(false);
   });
 
+  // Regression (fast playtest run 4, pt-oldphone and pt-grandparent): even slim, the card sat on the tile to tap.
+  it("drops the card below the targets it still covers, unless the foot of the screen is in the way", () => {
+    const card = { left: 10, top: 100, right: 230, bottom: 180 };
+    const at = (y: number) => ({ left: 100, top: y, right: 156, bottom: y + 56 });
+    expect(guideCardDodge(card, [at(300)], 667)).toBe(0);
+    expect(guideCardDodge(card, [at(120)], 667)).toBe(84);
+    expect(guideCardDodge(card, [at(120), at(200)], 667)).toBe(164);
+    expect(guideCardDodge(card, [at(120), at(200), at(400)], 667)).toBe(164);
+    expect(guideCardDodge(card, [at(120), at(200), at(300)], 560)).toBe(0);
+  });
+
   it("shrinks the card on a phone while its target is under it on both sides, and grows it back", () => {
     document.body.className = "hud-v2-compact";
     document.body.innerHTML = `<div id="tutorial-guide-root"><section class="tg-card"></section></div>`;
@@ -41,8 +52,10 @@ describe("end side drops below the right-hand column (Victory Race)", () => {
     resetGuidePlacementForTests();
     sync(200, 1_000);
     expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(true);
+    expect(root.style.getPropertyValue("translate")).toBe("0 136px");
     sync(450, 2_000);
     expect(root.classList.contains(GUIDE_SLIM_CLASS)).toBe(false);
+    expect(root.style.getPropertyValue("translate")).toBe("");
     spy.mockRestore();
     vi.unstubAllGlobals();
     document.body.innerHTML = "";

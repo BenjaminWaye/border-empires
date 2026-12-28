@@ -367,6 +367,8 @@ export const applyReachAutoClaim = <
      * not before, the plain FRONTIER claim delta.
      */
     onTileClaimed?: (tileKey: string, ownerId: string, claimCommandId: string) => void;
+    /** Runs once with everything claimed, for the player's activity timeline. */
+    onLandClaimed?: (claimedTileKeys: readonly string[], ownerId: string, claimCommandId: string) => void;
   }
 ): string[] => {
   const claimCommandId = `reach-auto-claim:${causeCommandId}`;
@@ -390,6 +392,7 @@ export const applyReachAutoClaim = <
   }
   if (tileDeltas.length === 0) return claimedTileKeys;
   deps.emitEvent({ eventType: "TILE_DELTA_BATCH", commandId: claimCommandId, playerId: ownerId, tileDeltas });
+  deps.onLandClaimed?.(claimedTileKeys, ownerId, claimCommandId);
   for (const tileKey of claimedTileKeys) deps.onTileClaimed?.(tileKey, ownerId, claimCommandId);
   return claimedTileKeys;
 };

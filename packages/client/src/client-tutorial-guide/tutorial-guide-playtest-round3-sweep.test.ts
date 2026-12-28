@@ -201,4 +201,16 @@ describe("first sight: the card is open while a scout drone is out, for a new pl
     const root = document.getElementById("tutorial-guide-root")!;
     expect(getComputedStyle(root.querySelector(".tg-card")!).display).not.toBe("none");
   });
+
+  // Regression (fast playtest run 4, pt-grandparent): 300 manpower for a Farm Plot, then grain at 20 a tile.
+  it("asks for the beacon before a Farm Plot when known food is just out of reach, then comes back to the food", () => {
+    const site = { x: 3, y: 3 };
+    const overrides: Partial<GuideInput> = { beaconSite: () => site, farmPlot: () => ({ site: { x: 51, y: 50 }, underway: false }), footholdTargets: { town: empty, food: { ...empty, outOfReach: 3 } } };
+    const done = doneBefore("foothold-take-food");
+    expect(stepAt(stepInput(overrides), done).step.id).toBe("reach-beacon");
+    const food = { ...empty, garrison: [{ x: 52, y: 50 }] };
+    expect(stepAt(stepInput({ ...overrides, ownsRelayBeacon: true, footholdTargets: { town: empty, food } }), done).step.id).toBe("foothold-take-food");
+    // No food known: the plot is still the answer.
+    expect(stepAt(stepInput({ ...overrides, footholdTargets: { town: empty, food: empty } }), done).title).toMatch(/Farm Plot/);
+  });
 });

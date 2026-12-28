@@ -110,11 +110,17 @@ export const syncScreenBodyClasses = (): void => {
   if (FRAME_SCREENS.has(screen.id)) body.classList.add("hud-v2-screen-frame");
 };
 
+/** Long enough to drop the second tap of a double tap, short enough that a deliberate tap never meets it. */
+export const SCREEN_OPENED_GRACE_MS = 800;
+let screenOpenedAt = Number.NEGATIVE_INFINITY;
+export const screenJustOpened = (nowMs = performance.now()): boolean => nowMs - screenOpenedAt < SCREEN_OPENED_GRACE_MS;
+
 export const SCREEN_HOST_ID = "hud-v2-screen";
 
 /** Opens `id` with its skeleton markup (no-op when it's already open). */
 export const setScreen = (id: HudV2ScreenId, skeletonHtml: string): void => {
   if (screen.id === id) return;
+  screenOpenedAt = performance.now();
   const host = document.getElementById(SCREEN_HOST_ID);
   if (!host) return;
   clearTownPlotPlacement(); // a town plot pick belongs to the town screen this replaces

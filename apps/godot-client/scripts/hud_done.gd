@@ -240,6 +240,9 @@ func _body() -> Control:
 	column.add_child(_head("See you in %s" % HudScreenChronicleAhead.format_ahead(back) if back >= 0.0 else "See you soon"))
 	if back >= 0.0:
 		column.add_child(_line("When %s" % forecast["reason"], HudKit.TEXT))
+	var left := int(game.session.player.get("manpower", 0))
+	if left > 0:
+		column.add_child(_line("%s manpower unspent" % HudScreenBase.num(left), HudKit.TEXT))
 	if _timeline is Dictionary:
 		var done := HudDoneData.results(HudScreenBase.as_array(_timeline.get("cards")), HudScreenChronicleLapsed.sitting_started(), game.session.self_id)
 		if not done.is_empty():
@@ -256,9 +259,6 @@ func _body() -> Control:
 			more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			more.pressed.connect(_open_ahead)
 			column.add_child(K.pad(more, [0, 14, 0, 14]))
-	var left := int(game.session.player.get("manpower", 0))
-	if left > 0:
-		column.add_child(_line("%s manpower unspent" % HudScreenBase.num(left), HudKit.TAN, 0))
 	return column
 
 

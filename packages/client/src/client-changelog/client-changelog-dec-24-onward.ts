@@ -153,6 +153,14 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Stage Muster says when all your flags are in use, before you confirm.",
       "Center on an alert closes the screen over the map, so you see the place.",
       "Accepting an envoy's truce says it was accepted, not that you offered one.",
+      "A double tap that opens the Manifest no longer commissions by accident.",
+      "Colonial Charter says what its Incubation Engine does and that it takes a build plot.",
+      "The Under attack banner also counts the tiles you take from your attackers.",
+      "Land and towns a Relay Beacon brings in count in the Chronicle and on the I'm done card.",
+      "The I'm done card shows unspent manpower at the top.",
+      "The guide's Insurgent camp is easier to tap, and says when its free flight waits for your drone.",
+      "On phones the guide card moves off the tile it asks you to tap.",
+      "The guide asks for a Relay Beacon before a Farm Plot when it would bring food into reach.",
       "Extra and Double stay picked when you switch between This tile and All connected."
     ]
   }

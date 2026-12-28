@@ -5,6 +5,7 @@ extends RefCounted
 
 static func run(check: Callable) -> void:
 	_house_fallen(check)
+	_taken_in_banner(check)
 	_afc_taken(check)
 	_rank(check)
 	_badge(check)
@@ -17,6 +18,30 @@ static func _battle(session: LiveSession) -> OrdersBattle:
 	var battle := OrdersBattle.new()
 	battle.session = session
 	return battle
+
+
+## client-battle-warnings.test.ts: a won fight read "4 tiles lost".
+static func _taken_in_banner(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.self_id = "me"
+	var alerts := OrdersBattleAlerts.new()
+	alerts.session = session
+	var mine := TownParityTest._at(4, 5)
+	var theirs := TownParityTest._at(5, 5)
+	var other := TownParityTest._at(6, 5)
+	var set_owner := func(index: int, id: String) -> void:
+		session.tiles[index] = {"ownerId": id}
+		alerts._on_tiles(PackedInt32Array([index]))
+	set_owner.call(mine, "me")
+	set_owner.call(theirs, "p2")
+	set_owner.call(other, "p3")
+	set_owner.call(mine, "p2")
+	check.call(alerts.warning_text().ends_with("1 tile lost"), "the banner counts a lost tile")
+	set_owner.call(theirs, "me")
+	set_owner.call(other, "me")
+	check.call(alerts.warning_text().ends_with("1 taken · 1 lost"), "the banner counts what we take from the attacker, and only from it")
+	alerts.strike.free()
+	alerts.free()
 
 
 static func _house_fallen(check: Callable) -> void:
