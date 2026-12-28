@@ -28,6 +28,7 @@ static func run(check: Callable) -> void:
 	_report_opens(check)
 	_demand_words(check)
 	_plates_aside(check)
+	_expand_marks(check)
 
 
 ## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
@@ -52,6 +53,29 @@ static func _plates_aside(check: Callable) -> void:
 	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
 	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
 	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+
+
+## tutorial-guide-grow-input.test.ts: three tiles out, or two when nothing three tiles out will do.
+static func _expand_marks(check: Callable) -> void:
+	var session := LiveSession.new()
+	session.world = WorldData.new()
+	session.world.width = 20
+	session.world.height = 20
+	session.world.terrain.resize(400)
+	session.world.terrain.fill(WorldData.TERRAIN_SEA)
+	session.self_id = "me"
+	var home := 5 * 20 + 5
+	session.tiles[home] = {"ownerId": "me"}
+	for n in range(1, 4):
+		session.world.terrain[home + n] = WorldData.TERRAIN_LAND
+		session.explored[home + n] = true
+		session.reach["%d,5" % (5 + n)] = true
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 3], "the guide marks land three tiles out")
+	session.reach.erase("8,5")
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 2], "with none in reach that far, two tiles out")
+	session.reach.erase("7,5")
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [], "never land beyond reach")
+	session.free()
 
 
 static func _demand_words(check: Callable) -> void:

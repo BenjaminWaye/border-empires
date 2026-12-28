@@ -245,6 +245,8 @@ func view() -> Dictionary:
 	var scan := _scan(String(next[0]))
 	if String(next[0]) == "camp-win" and String(scan["attack"]) != "":
 		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
+	if String(next[0]) == "grow-expand" and not (scan["marks"] as Array).is_empty():
+		title = "Tap the marked tile, then Expand To"
 	title += String(scan["food"])
 	var waiting := String(next[1]) == "diplomacy" and state.met.is_empty()
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,

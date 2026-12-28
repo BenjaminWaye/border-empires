@@ -17,6 +17,8 @@ type Point = { x: number; y: number };
 
 /** How far past the border the Expand To target sits, so one order claims several tiles. */
 export const GUIDE_GROW_EXPAND_DISTANCE = 3;
+/** The distance tried when nothing is that far out: the fewest tiles that tick the step. */
+const GUIDE_GROW_EXPAND_FALLBACK = 2;
 const MAX_TARGETS = 3;
 
 export type GuideGrow = {
@@ -74,15 +76,22 @@ const byDistanceFrom = (home: Point | undefined) => (a: Point, b: Point): number
  * Neutral land a straight line of GUIDE_GROW_EXPAND_DISTANCE known neutral land tiles out from the player's
  * land, touching none of it: Expand To there walks the border out and claims every tile on the way. Inside `reach`:
  * the guide marked a forest the order then warned "can't garrison it" about (fast playtest run 3, pt-grandparent).
+ * With none that far, one tile nearer, which still ticks the step: with nothing marked there was no "Show me" either
+ * (fast playtest run 6, pt-grandparent).
  */
 export const guideGrowExpandTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach?: ReadonlySet<string>): Point[] => {
+  const usual = expandTargetsAt(tiles, me, home, reach, GUIDE_GROW_EXPAND_DISTANCE);
+  return usual.length > 0 ? usual : expandTargetsAt(tiles, me, home, reach, GUIDE_GROW_EXPAND_FALLBACK);
+};
+
+const expandTargetsAt = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach: ReadonlySet<string> | undefined, distance: number): Point[] => {
   const found = new Map<string, Point>();
   for (const tile of tiles.values()) {
     if (tile.ownerId !== me || tile.terrain !== "LAND") continue;
     for (const [dx, dy] of STRAIGHT) {
       let clear = true;
-      for (let step = 1; step < GUIDE_GROW_EXPAND_DISTANCE && clear; step += 1) clear = isNeutralLand(at(tiles, tile.x + dx * step, tile.y + dy * step));
-      const target = at(tiles, tile.x + dx * GUIDE_GROW_EXPAND_DISTANCE, tile.y + dy * GUIDE_GROW_EXPAND_DISTANCE);
+      for (let step = 1; step < distance && clear; step += 1) clear = isNeutralLand(at(tiles, tile.x + dx * step, tile.y + dy * step));
+      const target = at(tiles, tile.x + dx * distance, tile.y + dy * distance);
       if (!clear || !isNeutralLand(target) || target.fogged || touchesOwn(tiles, target, me)) continue;
       if (reach && !reach.has(tileKey(target.x, target.y))) continue;
       found.set(tileKey(target.x, target.y), { x: target.x, y: target.y });
