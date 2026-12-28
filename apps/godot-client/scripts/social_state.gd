@@ -31,6 +31,8 @@ var guide: SocialGuide
 ## The House the Deal and Messages screens are about, and a deal to start from.
 var focus_id := ""
 var draft := {}
+## The House whose envoy truce was just accepted (client-ai-envoy-accepted.ts), until the server confirms it.
+var envoy_truce := ""
 ## House id -> {entries, canMessage, blockedReason, blockedByMe}.
 var threads := {}
 var unread := {}

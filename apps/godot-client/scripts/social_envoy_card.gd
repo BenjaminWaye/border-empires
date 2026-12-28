@@ -237,6 +237,7 @@ func _accept(card: Dictionary, offer: Dictionary) -> void:
 	var id := String(card.get("targetPlayerId", ""))
 	match String(offer["kind"]):
 		"truce", "fealty":
+			state.envoy_truce = id if offer["kind"] == "truce" else ""
 			state.session.send(String(offer["type"]), offer["send"])
 			state.envoy.answer("ACCEPTED")
 		_:

@@ -152,6 +152,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Bringing down a Relay Beacon says so on the map.",
       "Stage Muster says when all your flags are in use, before you confirm.",
       "Center on an alert closes the screen over the map, so you see the place.",
+      "Accepting an envoy's truce says it was accepted, not that you offered one.",
       "Extra and Double stay picked when you switch between This tile and All connected."
     ]
   }

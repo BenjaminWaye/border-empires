@@ -85,6 +85,10 @@ static func _seen_first(check: Callable) -> void:
 	check.call(envoy.current().is_empty() and envoy.cards.size() == 2, "after one envoy the next waits")
 	envoy._quiet_until = Time.get_ticks_msec()
 	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
+	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
+	social.envoy_truce = "ai-2"
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce with House Bray accepted.", "an envoy's truce we took says accepted")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "a truce of our own says offered")
 	envoy.free()
 	social.session.free()
 	if social is Node:

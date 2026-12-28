@@ -37,6 +37,9 @@ static func text_for(state: SocialState, type: String, body: Dictionary) -> Stri
 	var request: Dictionary = body.get("request", {}) if body.get("request") is Dictionary else {}
 	match type:
 		"TRUCE_REQUESTED":
+			if state.envoy_truce != "" and state.envoy_truce == String(request.get("toPlayerId", "")):
+				state.envoy_truce = ""
+				return "Truce with %s accepted." % String(body.get("targetName", "Empire"))
 			return "Truce offered to %s." % String(body.get("targetName", "Empire"))
 		"TRUCE_REQUEST_INCOMING":
 			var from := _name(state, request.get("fromPlayerId"), body.get("fromName"))
