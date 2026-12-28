@@ -42,7 +42,10 @@ const TARGET_CLEARANCE_PX = 28;
 const SYNC_INTERVAL_MS = 200;
 /** Notifications the card must not sit on. */
 // The scout drone's dock, pill and report: the card used to fold for them, and vanished on Go (first-15 r4).
-const NOTIFICATION_SELECTORS = [".salvage-toast-layer > *", ".refinery-toast-layer > *", "#discovery-tip-overlay", ".hud-v2-tracker", ".hud-v2-right", "#scout-drone-dock", "#scout-drone-pill", "#scout-report-card"];
+const NOTIFICATION_SELECTORS = [".salvage-toast-layer > *", ".refinery-toast-layer > *", "#discovery-tip-overlay", ".hud-v2-tracker", ".hud-v2-right", "#scout-drone-dock", "#scout-drone-pill", "#scout-report-card",
+  // Each of these lay under the card in fast playtest run 6 (four testers): a Waystation's Activate, the upgrade bubble,
+  // how a march ended, a relic's marker and card, the House Charges note, the way to the World view.
+  ".waystation-toast-layer > *", ".afc-upgrade-ready-layer > *", ".action-marker-label", ".relic-plate-layer > *", ".relic-card", "#house-charges-bubble .hcb-speech", "#world-map-hint"];
 
 const overlaps = (a: GuideRect, b: GuideRect): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 

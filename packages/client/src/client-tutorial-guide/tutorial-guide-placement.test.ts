@@ -228,3 +228,23 @@ describe("over a screen, the card keeps off the outlined control its step points
     expect(raisedGuideCardOnEndSide(rightCard, true, 1200, [])).toBe(false);
   });
 });
+
+// Regression (fast playtest run 6, four testers): the card lay over a Waystation's Activate, a march's result and more.
+describe("map cards the guide keeps off", () => {
+  afterEach(() => document.body.replaceChildren());
+  it.each([
+    ["a Waystation's Activate", '<div class="waystation-toast-layer"><div data-hit></div></div>'],
+    ["the AFC upgrade bubble", '<div class="afc-upgrade-ready-layer"><button data-hit></button></div>'],
+    ["a march's result", '<div class="action-marker"><span class="action-marker-label" data-hit></span></div>'],
+    ["a relic's marker", '<div class="relic-plate-layer"><button data-hit></button></div>'],
+    ["the House Charges note", '<div id="house-charges-bubble"><div class="hcb-speech" data-hit></div></div>']
+  ])("%s", (_name, html) => {
+    resetGuidePlacementForTests();
+    document.body.innerHTML = `<div id="tutorial-guide-root"><div class="tg-card"></div></div>${html}`;
+    const box = (left: number, top: number, right: number, bottom: number): DOMRect => new DOMRect(left, top, right - left, bottom - top);
+    document.querySelector<HTMLElement>(".tg-card")!.getBoundingClientRect = () => box(16, 60, 286, 220);
+    document.querySelector<HTMLElement>("[data-hit]")!.getBoundingClientRect = () => box(40, 100, 200, 160);
+    syncGuideCardPlacement([], undefined, 1_000);
+    expect(document.getElementById("tutorial-guide-root")?.classList.contains(GUIDE_SIDE_END_CLASS)).toBe(true);
+  });
+});
