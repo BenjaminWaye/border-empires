@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerHintStateSender } from "../client-discovery-tips/client-hint-server-sync.js";
+import { latestClientChangelogTimestamp } from "../client-changelog/client-changelog.js";
 import { CLIENT_CHANGELOG_AUTO_OPENED_KEY } from "../client-changelog/client-changelog-auto-open.js";
 
 // In-memory localStorage stand-in: these tests run in node, where the real one is absent.
@@ -239,9 +240,24 @@ describe("applyPersonalActivityTimelineMessage", () => {
     expect(state.activityDashboard.autoOpenedThisSession).toBe(true);
   });
 
+  it("opens on overnight losses in a browser that never opened the Updates tab, and starts its release notes at the current release", () => {
+    // Fast playtest run 2 (2026-12-28): the missing watermark passed for a first visit on every login, so a player who
+    // lost his only town overnight saw no report.
+    const state = makeState();
+    state.changelog.seenAt = 0;
+    state.authSessionReady = true;
+    state.activitySeen.lastActivitySeenAt = 500;
+    const timeline = timelineWith({ cards: [{ kind: "COMBAT", occurredAt: 900 }] });
+    applyPersonalActivityTimelineMessage({ timeline }, state, { sendGameMessage: vi.fn(), renderHud: vi.fn() });
+    expect(state.activityDashboard.open).toBe(true);
+    expect(state.activityDashboard.activeView).toBe("YOURS");
+    expect(state.changelog.seenAt).toBe(latestClientChangelogTimestamp());
+  });
+
   it("never auto-opens for a first-time visitor (activity or release notes)", () => {
     const state = makeState();
     state.changelog.seenAt = 0;
+    state.activityDashboard.quietedSeasonId = "";
     const timeline = timelineWith({ cards: [{ kind: "COMBAT", occurredAt: 900 }] });
     const renderHud = vi.fn();
     applyPersonalActivityTimelineMessage({ timeline }, state, { sendGameMessage: vi.fn(), renderHud });

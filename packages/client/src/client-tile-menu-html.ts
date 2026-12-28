@@ -160,7 +160,7 @@ const actionIcon = (id: TileActionDef["id"]): string => {
   if (id.startsWith("redeploy_afc_module:")) return "⇣";
   const refinery = refineryActionIcon(id);
   if (refinery) return refinery;
-  if (id === "expand_here") return "⚐";
+  if (id === "expand_here" || id === "approve_waypoint_route") return "⚐";
   if (id === "explore_scout" || id === "afc_scout_drone") return "⌖";
   if (id === "recall_scout") return "↩";
   if (id === "dock_cross_sea") return "⇢";

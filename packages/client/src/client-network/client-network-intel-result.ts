@@ -1,5 +1,6 @@
 import { isRevealEmpireStatsView, surveySweepPingsFromPayload } from "./client-network-codec.js";
-import { logSurveySweepReceived } from "../survey-sweep-debug-log/survey-sweep-debug-log.js";
+import { SURVEY_SWEEP_PING_MS, surveySweepLabel } from "../client-survey-sweep-pings/client-survey-sweep-pings.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { revealEmpireStatsFeedText } from "../client-empire-intel/client-empire-intel.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { pushFeedEntry } from "../client-alerts/client-alerts.js";
@@ -23,8 +24,10 @@ export function handleIntelResult(msg: Record<string, unknown>, state: ClientSta
     if (msg.type === "SURVEY_SWEEP_RESULT") {
       const nowMs = Date.now();
       const pings = surveySweepPingsFromPayload(msg.pings);
-      state.surveySweepPings.push(...pings.map((ping) => ({ ...ping, createdAt: nowMs, expiresAt: nowMs + 12_000 })));
-      logSurveySweepReceived(msg.pings, pings, state.surveySweepPings.length);
+      state.surveySweepPings = state.surveySweepPings.filter((ping) => ping.expiresAt > nowMs);
+      state.surveySweepPings.push(...pings.map((ping) => ({ ...ping, createdAt: nowMs, expiresAt: nowMs + SURVEY_SWEEP_PING_MS })));
+      const center = msg.center as { x?: unknown; y?: unknown } | undefined;
+      if (typeof center?.x === "number" && typeof center.y === "number") showActionMarker(center.x, center.y, surveySweepLabel(pings), nowMs);
       pushFeedEntry(state, surveySweepFeedEntry(pings, nowMs));
       renderHud();
       return true;

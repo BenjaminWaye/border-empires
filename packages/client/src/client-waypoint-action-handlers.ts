@@ -111,6 +111,7 @@ const setWaypointForSelected = (
     target: { x: selected.x, y: selected.y },
     plan,
     trackBarbarian,
+    quotedManpower: plan.totalManpower,
     ...newPlanStamp(state.me),
     ...(attackApproval ? { attackApproval } : {})
   };
@@ -179,7 +180,7 @@ export const handleWaypointAction = (deps: WaypointHandlerDeps): boolean => {
     return true;
   }
 
-  if (actionId === "approve_waypoint_attack" && selected) {
+  if ((actionId === "approve_waypoint_attack" || actionId === "approve_waypoint_route") && selected) {
     hideTileActionMenu();
     approveWaypointAttack(selected, { state, keyFor, pushFeed, processActionQueue, renderHud, ...(sendGameMessage ? { sendGameMessage } : {}) });
     renderHud();

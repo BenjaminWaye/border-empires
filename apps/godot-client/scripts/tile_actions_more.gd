@@ -115,7 +115,9 @@ func amend(index: int, rows: Array) -> Array:
 		if place > 0:
 			out.append(_row("queue_front", "Jump to front of queue", "", "muster"))
 	if _waypoint(index):
-		if orders.state.expansions.needs_approval(index):
+		if orders.state.expansions.needs_route_approval(index):
+			out.append(_row("waypoint_approve", "Approve new route", "", "muster"))
+		elif orders.state.expansions.needs_approval(index):
 			out.append(_row("waypoint_approve", "Approve attack", "", "attack"))
 		out.append(_row("waypoint_cancel", "Cancel waypoint", "", "muster"))
 	# The target of a march offers to call it off (appendMarchCancelAction).
