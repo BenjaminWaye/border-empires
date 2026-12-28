@@ -182,6 +182,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Tapping a town's name plate opens the town, not the ground behind it.",
       "A town's name plate fades while it lies over a tile the guide is pointing at.",
       "If you drop back after the game announced a better rank, it says that too.",
+      "A dark-coloured House's relic marker and card can be read.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",

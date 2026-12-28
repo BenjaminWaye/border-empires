@@ -15,6 +15,7 @@ import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { PHOTO_MODE_BODY_CLASS } from "../client-photo-mode/client-photo-mode.js";
 import { playerDisplayNameForOwnerFromState } from "../client-owner-name/client-owner-name.js";
 import { fallbackOwnerColor, resolveOwnerColor } from "../client-owner-colors/client-owner-colors.js";
+import { ownerColorOnDark } from "../client-owner-colors/client-owner-color-on-dark.js";
 import { createSeparatedOwnerColor } from "../client-owner-colors/client-owner-color-separation.js";
 import { handleScoutPlanTap, scoutPlanTapStarts } from "../client-scout-drone/client-scout-drone-plan.js";
 import { RELIC_WAKE_FALLBACK_COLOR } from "./relic-map-hints.js";
@@ -132,7 +133,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
     }
     // The edge tab has no text, so its card says how far off screen the site is (from the view's centre).
     setText(card, ".relic-card-where", `(${plate.x}, ${plate.y})${edge ? ` · ${tilesFromCamera(state.camX, state.camY, plate.x, plate.y)} tiles from view` : ""}`);
-    card.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : RELIC_WAKE_FALLBACK_COLOR);
+    card.style.setProperty("--relic-owner", plate.ownerId ? ownerColorOnDark(ownerColor(plate.ownerId)) : RELIC_WAKE_FALLBACK_COLOR);
     // Centred above the plate (below it near the top), kept on screen.
     const at = anchor.getBoundingClientRect();
     const plateX = at.left - bounds.left + at.width / 2, plateTop = at.top - bounds.top, plateBottom = at.bottom - bounds.top;
@@ -203,7 +204,7 @@ export function createRelicSitePlates(canvas: HTMLCanvasElement, state: ClientSt
         if (el.className !== className) el.className = className;
         const label = `${plate.title}, ${plate.detail}, at ${plate.x}, ${plate.y}`;
         if (el.getAttribute("aria-label") !== label) el.setAttribute("aria-label", label);
-        el.style.setProperty("--relic-owner", plate.ownerId ? ownerColor(plate.ownerId) : "#d3e7be");
+        el.style.setProperty("--relic-owner", plate.ownerId ? ownerColorOnDark(ownerColor(plate.ownerId)) : "#d3e7be");
         if (edge) el.style.setProperty("--relic-arrow-angle", `${edge.angle}rad`);
         const transform = edge ? `translate3d(${left}px, ${top}px, 0) translate(${edge.x < bounds.width / 2 ? "0" : "-100%"}, -50%)` : `translate3d(${left}px, ${top}px, 0) translate(-50%, -100%)`;
         if (el.style.transform !== transform) el.style.transform = transform;
