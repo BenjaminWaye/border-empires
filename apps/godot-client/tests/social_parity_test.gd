@@ -129,6 +129,13 @@ static func _second_liege(check: Callable) -> void:
 static func _truce_offers(check: Callable) -> void:
 	var offer := {"id": "t1", "fromPlayerId": "bo", "toPlayerId": "me", "createdAt": NOW, "expiresAt": NOW + 24 * HOUR, "durationHours": 12}
 	var later := NOW + 8 * HOUR + 10 * 60000.0
+	var fighting := LiveSession.new()
+	fighting.tiles[3] = {"terrain": "LAND", "ownerId": "ai-1"}
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]).ends_with("offers a truce. Attacking ends the offer."), "the attack sheet names the truce offer it would end")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-2"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "not another House's offer")
+	fighting.free()
 	check.call(SocialTruceOffers.left(offer, later) == "3h 50m", "a 12h offer has 3h 50m left after 8h 10m")
 	check.call(SocialTruceOffers.accept_label(offer, later) == "Accept 3h 50m truce", "Accept says the truce we'd get, unrounded")
 	check.call(SocialOfferDock.countdown_for({"kind": "truce", "request": offer, "left": SocialTruceOffers.remaining_ms(offer, later)}, later) == "3h 50m", "the dock counts a new truce the same way")

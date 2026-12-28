@@ -37,8 +37,7 @@ describe("attackWarWarning", () => {
 describe("Launch Attack confirm", () => {
   afterEach(() => hideEffortConfirmSheet());
 
-  const launch = (ownerId: string): string => {
-    const state = makeState();
+  const launch = (ownerId: string, state = makeState()): string => {
     state.tiles.set("0,0", { x: 0, y: 0, terrain: "LAND", ownerId: "me" } as Tile);
     state.tiles.set("1,0", { x: 1, y: 0, terrain: "LAND", ownerId, ownershipState: "SETTLED" } as Tile);
     const deps: AttackLaunchDeps = {
@@ -58,6 +57,13 @@ describe("Launch Attack confirm", () => {
 
   it("warns when the attack starts a war", () => {
     expect(launch("ai-ash")).toBe("Starts war with House Ashhaven");
+  });
+
+  it("says when the attack ends a truce offer, at war or not", () => {
+    const state = makeState();
+    state.incomingTruceRequests = [{ id: "t1", fromPlayerId: "ai-war", toPlayerId: "me", createdAt: Date.now(), expiresAt: Date.now() + 60_000, durationHours: 12 } as ClientState["incomingTruceRequests"][number]];
+    expect(launch("ai-war", state)).toBe("House Henrik offers a truce. Attacking ends the offer.");
+    expect(launch("ai-ash", state)).toBe("Starts war with House Ashhaven");
   });
 
   it("doesn't when you are already at war", () => {

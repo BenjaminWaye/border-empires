@@ -120,6 +120,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A finished march says how much score its land adds once garrisoned.",
       "The rank note names the House you passed.",
       "Building several Farm Plots at once asks first.",
+      "The attack sheet says when attacking a House ends the truce it is offering you.",
       "First-contact cards no longer arrive one straight after another."
     ]
   }

@@ -31,6 +31,18 @@ static func accept_label(request: Dictionary, now: float, verb := "Accept") -> S
 	return verb if bool(request.get("extendsTruce", false)) else "%s %s truce" % [verb, left(request, now)]
 
 
+## attackEndsTruceOffer: any fight withdraws a pending offer, so the attack sheet says so.
+static func attack_ends(session: LiveSession, targets: Array) -> String:
+	var offers: Variant = session.social.get("truceRequests")
+	for request: Variant in offers if offers is Array else []:
+		if not request is Dictionary:
+			continue
+		var from := String(request.get("fromPlayerId", ""))
+		if targets.any(func(at: int) -> bool: return String(session.tile(at).get("ownerId", "")) == from):
+			return "%s offers a truce. Attacking ends the offer." % session.name_of(from)
+	return ""
+
+
 ## The 48h cap on a running truce and what follows it (truceCapNote).
 static func cap_note(truce: Dictionary, now: float) -> String:
 	var addable := 0

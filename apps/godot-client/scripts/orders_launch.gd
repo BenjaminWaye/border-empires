@@ -155,6 +155,9 @@ func single_options(tile: int, launch: Callable) -> Dictionary:
 
 
 func _open_sheet(battle: bool, focus: int, options: Dictionary) -> void:
+	var offer := SocialTruceOffers.attack_ends(session, _watched)
+	if offer != "":
+		options["subtitle"] = offer
 	orders.effort.open(options)
 	if battle:
 		orders.battle_screen.open_preview(focus)

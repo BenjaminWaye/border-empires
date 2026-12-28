@@ -1,3 +1,4 @@
+import type { ClientState } from "../client-state/client-state.js";
 import { isMeetablePlayerId } from "../client-alliance/client-met-players.js";
 import { warOpponentIds, type WarStatusState } from "../client-alliance/client-war-status.js";
 import { isFriendlyOwner } from "../client-hostile-muster-alerts/client-hostile-muster-alerts.js";
@@ -18,4 +19,17 @@ export const attackWarWarning = (state: WarStatusState, targetOwnerIds: Readonly
   const names = starts.map((id) => state.playerNames?.get(id) || "a House");
   const listed = names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
   return `Starts war with ${listed}`;
+};
+
+/**
+ * "House Tinmarch offers a truce. Attacking ends the offer.", or "". Any fight withdraws a pending truce offer
+ * (social-combat-offer-withdrawal.ts); a playtester lost one they had never noticed (fast playtest run 2, pt-warlord).
+ */
+export const attackEndsTruceOffer = (
+  state: Pick<ClientState, "incomingTruceRequests" | "playerNames">,
+  targetOwnerIds: ReadonlyArray<string | undefined>,
+  nowMs: number
+): string => {
+  const offer = state.incomingTruceRequests.find((request) => request.expiresAt > nowMs && targetOwnerIds.includes(request.fromPlayerId));
+  return offer ? `${state.playerNames.get(offer.fromPlayerId) || "A House"} offers a truce. Attacking ends the offer.` : "";
 };
