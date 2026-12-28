@@ -27,6 +27,7 @@ static func run(check: Callable) -> void:
 	_seen_first(check)
 	_report_opens(check)
 	_demand_words(check)
+	_plates_aside(check)
 
 
 ## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
@@ -47,6 +48,12 @@ static func _report_opens(check: Callable) -> void:
 
 
 ## client-ai-envoy.test.ts: the demand names what it wants, and the button matches.
+static func _plates_aside(check: Callable) -> void:
+	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
+	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
+	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+
+
 static func _demand_words(check: Callable) -> void:
 	var social := SocialState.new()
 	social.session = LiveSession.new()

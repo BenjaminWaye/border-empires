@@ -180,6 +180,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The guide says what a Farm Plot costs while you can't pay for it yet.",
       "Expand To plans round unexplored sea and mountains, as marches do, so its price jumps far less. Where no land leads, it says so.",
       "Tapping a town's name plate opens the town, not the ground behind it.",
+      "A town's name plate fades while it lies over a tile the guide is pointing at.",
       "If you drop back after the game announced a better rank, it says that too.",
       "The Map screen shows everything you have explored, also after signing in again.",
       "When the way to an Expand To target turns out longer, the notice says how many tiles it is now, and Approve new route shows its price.",

@@ -8,14 +8,14 @@ type PickState = Pick<
   "buildingPlacement" | "crystalTargeting" | "aetherWallTargeting" | "skyDockTargeting" | "musterMarchTargeting" | "marchOriginPicking" | "scoutDronePicking" | "garrisonMany"
 >;
 
-/** While a tile is being picked for something, a tap means the ground under it. */
+/** Plates that stepped aside for a tile the guide marks (.town-plate-aside) don't count. While a tile is being picked for something, a tap means the ground under it. */
 const pickingGround = (state: PickState): boolean =>
   state.buildingPlacement.active || state.crystalTargeting.active || state.aetherWallTargeting.active || state.skyDockTargeting.active ||
   state.musterMarchTargeting.active || state.marchOriginPicking.active || state.scoutDronePicking.active || state.garrisonMany.active;
 
 export const townAtPlate = (state: PickState, doc: Document, clientX: number, clientY: number): { wx: number; wy: number } | undefined => {
   if (pickingGround(state)) return undefined;
-  for (const body of Array.from(doc.querySelectorAll<HTMLElement>("[data-town-plate-key] .town-plate-body"))) {
+  for (const body of Array.from(doc.querySelectorAll<HTMLElement>("[data-town-plate-key]:not(.town-plate-aside) .town-plate-body"))) {
     const r = body.getBoundingClientRect();
     if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) continue;
     const [wx, wy] = (body.closest<HTMLElement>("[data-town-plate-key]")?.dataset.townPlateKey ?? "").split(",").map(Number);

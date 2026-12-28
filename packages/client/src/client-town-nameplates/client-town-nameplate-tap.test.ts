@@ -30,4 +30,10 @@ describe("a tap on a town's name plate", () => {
     state.scoutDronePicking.active = true;
     expect(townAtPlate(state, document, 140, 60)).toBeUndefined();
   });
+
+  it("means the ground under a plate that stepped aside for a guide mark", () => {
+    plate("12,34", new DOMRect(100, 50, 80, 24));
+    document.querySelector("[data-town-plate-key]")?.classList.add("town-plate-aside");
+    expect(townAtPlate(createInitialState(), document, 140, 60)).toBeUndefined();
+  });
 });
