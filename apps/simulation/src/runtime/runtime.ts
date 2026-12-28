@@ -34,7 +34,7 @@ import { PendingSpawnBonuses } from "./runtime-pending-spawn-bonuses.js";
 import { handleCancelSettleCommand as handleCancelSettleCommandImpl, type RuntimeCancelSettleContext } from "./runtime-cancel-settle.js";
 import { createRuntimeSideTickers } from "../side-tickers/runtime-side-tickers.js";
 import { createSummaryCacheMirror } from "./runtime-summary-cache-mirror.js";
-import { createRegimentsRuntime } from "../regiments/regiments-runtime.js"; import { regimentFightQueries } from "../regiments/regiment-fights.js";
+import { createRegimentsRuntime, regimentFightQueries } from "../regiments/regiments-runtime.js";
 import { EventEmitter } from "node:events";
 import { isNonRetainedSimCommand, type CommandEnvelope, type ManpowerBreakdown, type SimulationEvent } from "@border-empires/sim-protocol";
 import { regimentsEnabled, type PlayerRespawnNotice, type PlayerRespawnReasonCode } from "@border-empires/shared";

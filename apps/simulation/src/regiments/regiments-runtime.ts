@@ -43,6 +43,7 @@ import { refillRegimentAtHome } from "./regiment-refill.js";
 import { nearestHomeWithRoom, rehomeRegiment, type RegimentRehomeInput } from "./regiment-rehome.js";
 import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import { flagRegimentAt, takeRegimentOffFlag } from "./flag-regiments-home.js";
+export { regimentFightQueries } from "./regiment-fights.js";
 import { createFlagHeal } from "./regiment-flag-heal.js";
 import { createFlagSupply } from "./regiment-flag-supply.js";
 
