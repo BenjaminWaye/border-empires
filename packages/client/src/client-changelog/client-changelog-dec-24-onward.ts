@@ -185,6 +185,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "A dark-coloured House's relic marker and card can be read.",
       "The guide's Expand To step marks a tile more often, so Show me is there.",
       "Tapping Reveal on a Manifest you don't have yet no longer leaves the tree.",
+      "After a night away the Chronicle opens with what came in, even when nobody attacked.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",

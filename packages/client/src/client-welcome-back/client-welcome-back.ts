@@ -70,6 +70,13 @@ export const resetWelcomeBack = (): void => {
   latest = undefined;
 };
 
+/** An absence this long is a night away: the Chronicle opens for it even when nothing happened. */
+export const LONG_ABSENCE_MS = 8 * 60 * 60_000;
+
+/** True when the summary is news (made after `seenAt`), covers a night and has something that came in. */
+export const longAbsenceUnseen = (summary: WelcomeBackSummary | undefined, seenAt: number): boolean =>
+  summary !== undefined && summary.at > seenAt && summary.elapsedMs >= LONG_ABSENCE_MS && (summary.goldEarned >= 1 || summary.manpowerRefilled >= 1);
+
 /** "45m", "9h", "2d 3h". */
 export const awayDurationText = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / 60_000));

@@ -29,6 +29,7 @@ static func run(check: Callable) -> void:
 	_demand_words(check)
 	_plates_aside(check)
 	_expand_marks(check)
+	_quiet_night(check)
 
 
 ## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
@@ -53,6 +54,26 @@ static func _plates_aside(check: Callable) -> void:
 	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
 	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
 	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+
+
+## A quiet night away opens the Chronicle and says nobody attacked (client-hud-v2-chronicle-headline.test.ts).
+static func _quiet_night(check: Callable) -> void:
+	var back := {"at": 100.0 * HOUR, "elapsedMs": 22.0 * HOUR, "goldEarned": 92}
+	var timeline := {"from": 76.0 * HOUR, "to": 100.0 * HOUR, "cards": []}
+	var since := 77.0 * HOUR
+	check.call(HudScreenChronicleAway.quiet_night(timeline, since, back, []) == ["Nobody attacked you."], "a quiet night says nobody attacked")
+	check.call(HudScreenChronicleAway.quiet_night(timeline, since, back, ["Lost 3 tiles."]).is_empty() and HudScreenChronicleAway.quiet_night(timeline, 100.0 * HOUR, back, []).is_empty(), "never after a loss, nor twice")
+	check.call(HudScreenChronicleAway.quiet_night({"from": 0.0, "to": 24.0 * HOUR, "cards": [{"kind": "COMBAT", "occurredAt": 90.0 * HOUR}]}, since, back, []).is_empty(), "nor after a fight")
+	for hours: float in [22.0, 2.0]:
+		var session := LiveSession.new()
+		session.init = {"config": {"season": {"seasonId": "season-1"}}, "player": {"dashboardQuietedSeasonId": "season-1"}, "activitySeen": {"lastActivitySeenAt": 500}}
+		session.welcome_back = {"at": 900.0, "elapsedMs": hours * HOUR, "goldEarned": 92}
+		var badge := HudChronicleBadge.new()
+		badge.start(session)
+		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": []}})
+		check.call(badge.opens == (hours > 8.0), "the Chronicle opens after %d quiet hours: %s" % [int(hours), str(hours > 8.0)])
+		badge.take_open()
+		session.free()
 
 
 ## tutorial-guide-grow-input.test.ts: three tiles out, or two when nothing three tiles out will do.
