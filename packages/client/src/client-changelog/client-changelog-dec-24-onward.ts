@@ -96,6 +96,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     changes: [
       "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
       "Survey Sweep shows the resources and towns it finds.",
+      "Expand To warns you when the tile beside your land is beyond your reach.",
       "The march sheet counts every tile the march claims, three abreast, so its manpower cost is close to what you pay."
     ]
   }

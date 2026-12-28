@@ -152,7 +152,7 @@ import {
 import { confirmPromptOffer, confirmTapAction, confirmTapActionForTile, confirmTapReady, createTapConfirm, neutralTileClickOutcome, offerBesideTileSheet } from "./client-tile-interaction/client-tile-interaction.js";
 import { createSheetDismissDisarm } from "./client-tile-interaction/client-tap-confirm-dismiss.js";
 import { createTapConfirmButton } from "./client-tap-confirm-button/client-tap-confirm-button.js";
-import { handleWaypointAction } from "./client-waypoint-action-handlers.js";
+import { canClaimWithoutAsking, handleWaypointAction } from "./client-waypoint-action-handlers.js";
 import { openUnexploredTileActionMenu } from "./client-unexplored-tile-menu/client-unexplored-tile-menu.js";
 import { revealWholeMapInTrue3DMode } from "./client-renderer-mode.js";
 import type { RealtimeSocket } from "./client-socket-types.js";
@@ -1155,7 +1155,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
             hideTileActionMenu();
             return;
           }
-          const adjacentOrigin = pickOriginForTarget(selected.x, selected.y, false);
+          const adjacentOrigin = canClaimWithoutAsking(state, selected, keyFor) && pickOriginForTarget(selected.x, selected.y, false);
           if (adjacentOrigin) {
             const out = queueSpecificTargets([k]);
             if (out.queued > 0) {
@@ -1164,9 +1164,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
               showVisibleActionWarning({ pushFeed, showCaptureAlert }, FRONTIER_CLAIM_BLOCKED_TITLE, frontierClaimBlockedMessage(state, [k]));
             }
           } else {
-            // Not adjacent yet, but still inside reach (that's the only way
-            // this row is visible at all -- see the targetInReach gate on
-            // "settle_land" in client-tile-action-logic.ts). Walk there
+            // Not adjacent yet, or beyond reach (it asks first there). Walk there
             // first via the exact same waypoint mechanism "Add Waypoint"
             // used to offer as a separate button for this case -- one
             // action that does the right thing regardless of distance,

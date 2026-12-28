@@ -130,6 +130,10 @@ const setWaypointForSelected = (
   return true;
 };
 
+/** Expand To may take an adjacent tile at once only inside reach: beyond it, setWaypointForSelected asks first. */
+export const canClaimWithoutAsking = (state: ClientState, target: { x: number; y: number }, keyFor: (x: number, y: number) => string): boolean =>
+  authoritativeIsInReach(state, keyFor)(target.x, target.y);
+
 // Clears the whole waypoint queue and returns a feed-message prefix
 // describing what was cleared (empty string if the queue was already
 // empty). Does not push its own feed line -- callers either fold the
