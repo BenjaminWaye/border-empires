@@ -57,6 +57,8 @@ describe("what an unlocked building gives", () => {
   });
   it("falls back to what the building is for when its figures only say how far it works", () => {
     expect(structureGainLine("SKY_DOCK")).toMatch(/bombardment/);
+    expect(structureGainLine("CULTIVATION_ESTATE")).toBe("Cultivation Estate: Supplies 2 biota slots.");
+    expect(structureGainLine("OBSERVATORY")).toMatch(/^Aether Tower: local vision/);
     expect(structureGainLine("NOT_A_BUILDING")).toBeUndefined();
   });
 });

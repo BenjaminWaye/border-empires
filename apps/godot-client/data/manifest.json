@@ -274,7 +274,7 @@
     0.935938,
     0.932813
    ],
-   "gain": "Cultivation Estate: House-supplied intoxicants keep the civilians of large towns dependent and in place.",
+   "gain": "Cultivation Estate: Supplies 2 biota slots.",
    "where": "Cultivation Estate: build on a garrisoned sedative biota tile",
    "slots": []
   },
@@ -288,7 +288,7 @@
     0.84375,
     0.935938
    ],
-   "gain": "Reclamation Works: Finite Concordance components, fitted to House arms or shipped to the Court.",
+   "gain": "Reclamation Works: +1% attack and defense while it holds loads (up to +10%).",
    "where": "Reclamation Works: build on a garrisoned precursor salvage tile",
    "slots": []
   },
@@ -359,7 +359,7 @@
     0.346875,
     0.890625
    ],
-   "gain": "Aether Tower: Aether Tower: local vision, protection of owned nearby territory and access to Crystal abilities.",
+   "gain": "Aether Tower: local vision, protection of owned nearby territory and access to Crystal abilities.",
    "where": "Aether Tower: build on a garrisoned tile",
    "slots": [
     {
@@ -817,7 +817,7 @@
     0.9125,
     0.800781
    ],
-   "gain": "Launch Cradle: Launch Cradle: curved berth holding the satellite before launch.",
+   "gain": "Launch Cradle: curved berth holding the satellite before launch.",
    "where": "Launch Cradle: build from a town's Build tab",
    "slots": [
     {
@@ -836,7 +836,7 @@
     0.9125,
     0.90625
    ],
-   "gain": "Orbital Array: Orbital Array: mast-mounted dish tracking the launched satellite.",
+   "gain": "Orbital Array: mast-mounted dish tracking the launched satellite.",
    "where": "Orbital Array: build from a town's Build tab",
    "slots": [
     {
@@ -855,7 +855,7 @@
     0.9125,
     0.995313
    ],
-   "gain": "Aether Sail: Aether Sail: crystal-threaded sail panel for the satellite's flight.",
+   "gain": "Aether Sail: crystal-threaded sail panel for the satellite's flight.",
    "where": "Aether Sail: build from a town's Build tab",
    "slots": [
     {
@@ -916,7 +916,7 @@
     0.9125,
     0.785938
    ],
-   "gain": "Golden Ledger: Golden Ledger: account-record component commissioned for the Imperial Exchange.",
+   "gain": "Golden Ledger: account-record component commissioned for the Imperial Exchange.",
    "where": "Golden Ledger: build from a town's Build tab",
    "slots": [
     {
@@ -935,7 +935,7 @@
     0.9125,
     0.742188
    ],
-   "gain": "Counting Engine: Counting Engine: tallying drum commissioned to reconcile the Imperial Exchange's treasuries.",
+   "gain": "Counting Engine: tallying drum commissioned to reconcile the Imperial Exchange's treasuries.",
    "where": "Counting Engine: build from a town's Build tab",
    "slots": [
     {
@@ -954,7 +954,7 @@
     0.9125,
     0.858594
    ],
-   "gain": "Sovereign Seal: Sovereign Seal: authority stamp commissioned for the Imperial Exchange's levy.",
+   "gain": "Sovereign Seal: authority stamp commissioned for the Imperial Exchange's levy.",
    "where": "Sovereign Seal: build from a town's Build tab",
    "slots": [
     {
@@ -992,7 +992,7 @@
     0.9125,
     0.744531
    ],
-   "gain": "The Long Barrel: The Long Barrel: the finished Siege Engine's firing tube.",
+   "gain": "The Long Barrel: the finished Siege Engine's firing tube.",
    "where": "The Long Barrel: build from a town's Build tab",
    "slots": [
     {
@@ -1011,7 +1011,7 @@
     0.9125,
     0.9375
    ],
-   "gain": "Fracture Core: Fracture Core: crystalline heart powering Worldbreaker shots.",
+   "gain": "Fracture Core: crystalline heart powering Worldbreaker shots.",
    "where": "Fracture Core: build from a town's Build tab",
    "slots": [
     {
@@ -1030,7 +1030,7 @@
     0.9125,
     0.915625
    ],
-   "gain": "Sky-Marking Array: Sky-Marking Array: the Siege Engine's targeting instrument.",
+   "gain": "Sky-Marking Array: the Siege Engine's targeting instrument.",
    "where": "Sky-Marking Array: build from a town's Build tab",
    "slots": [
     {
@@ -1068,7 +1068,7 @@
     0.9125,
     0.741406
    ],
-   "gain": "Shield Lattice: Shield Lattice: a hexagonal grid-panel fragment of the future protective dome.",
+   "gain": "Shield Lattice: a hexagonal grid-panel fragment of the future protective dome.",
    "where": "Shield Lattice: build from a town's Build tab",
    "slots": [
     {
@@ -1087,7 +1087,7 @@
     0.9125,
     0.898438
    ],
-   "gain": "Ward Anchor: Ward Anchor: grounding spike that anchors the dome's protective field.",
+   "gain": "Ward Anchor: grounding spike that anchors the dome's protective field.",
    "where": "Ward Anchor: build from a town's Build tab",
    "slots": [
     {
@@ -1106,7 +1106,7 @@
     0.9125,
     0.821094
    ],
-   "gain": "Aegis Crown: Aegis Crown: crest that caps the completed dome and triggers its lock.",
+   "gain": "Aegis Crown: crest that caps the completed dome and triggers its lock.",
    "where": "Aegis Crown: build from a town's Build tab",
    "slots": [
     {
@@ -1247,7 +1247,7 @@
     0.9125,
     0.824219
    ],
-   "gain": "Census Engine: Census Engine: rotary citizen index commissioned for the Directorate.",
+   "gain": "Census Engine: rotary citizen index commissioned for the Directorate.",
    "where": "Census Engine: build from a town's Build tab",
    "slots": [
     {
@@ -1266,7 +1266,7 @@
     0.9125,
     0.810938
    ],
-   "gain": "Registry Vault: Registry Vault: strongbox for the empire's population records.",
+   "gain": "Registry Vault: strongbox for the empire's population records.",
    "where": "Registry Vault: build from a town's Build tab",
    "slots": [
     {
@@ -1285,7 +1285,7 @@
     0.9125,
     0.907031
    ],
-   "gain": "Levy Charter: Levy Charter: founding authorization for the Directorate's manpower benefit.",
+   "gain": "Levy Charter: founding authorization for the Directorate's manpower benefit.",
    "where": "Levy Charter: build from a town's Build tab",
    "slots": [
     {
@@ -1323,7 +1323,7 @@
     0.9125,
     0.798438
    ],
-   "gain": "Muster Klaxon: Muster Klaxon: horn that sounds the Levy's call to arms.",
+   "gain": "Muster Klaxon: horn that sounds the Levy's call to arms.",
    "where": "Muster Klaxon: build from a town's Build tab",
    "slots": [
     {
@@ -1342,7 +1342,7 @@
     0.9125,
     0.920313
    ],
-   "gain": "Titanium Standard: Titanium Standard: battle standard for the finished monument's muster.",
+   "gain": "Titanium Standard: battle standard for the finished monument's muster.",
    "where": "Titanium Standard: build from a town's Build tab",
    "slots": [
     {
@@ -1361,7 +1361,7 @@
     0.9125,
     0.786719
    ],
-   "gain": "Levy Writ: Levy Writ: conscription authority for the monument's one-time army.",
+   "gain": "Levy Writ: conscription authority for the monument's one-time army.",
    "where": "Levy Writ: build from a town's Build tab",
    "slots": [
     {

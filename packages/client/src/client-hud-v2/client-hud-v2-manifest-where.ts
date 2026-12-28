@@ -30,7 +30,7 @@ const REACH_STAT = /range|radius|vision|shields/i;
 /**
  * "Manufactory: Instant coin +40 (once, on completion) · Coin +8/day". The card named buildings without saying what
  * they do, so testers picked Manifests blind (fast playtest run 6: pt-techtree, pt-oldphone, pt-grandparent).
- * The building's own figures, else the first sentence of its description.
+ * The building's own figures, else the sentence of its description that has some, else its first.
  */
 export const structureGainLine = (type: string): string | undefined => {
   if (!(type in STRUCTURE_DISPLAY_NAMES)) return undefined;
@@ -38,8 +38,9 @@ export const structureGainLine = (type: string): string | undefined => {
   const info = structureInfoForKey(type, { formatCooldownShort: String, prettyToken: String });
   const gains = (info.modifiers ?? []).filter((m) => !REACH_STAT.test(m.statLabel));
   if (gains.length > 0) return `${name}: ${gains.map((m) => (m.valueText.toLowerCase().includes(m.statLabel.toLowerCase()) ? m.valueText : `${m.statLabel} ${m.valueText}`)).join(" · ")}`;
-  const sentence = /^(.+?[.!?])(\s|$)/.exec(info.detail.trim())?.[1];
-  return sentence ? `${name}: ${sentence}` : undefined;
+  const sentences = info.detail.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+  const sentence = sentences.find((text) => /\d/.test(text)) ?? sentences[0];
+  return sentence === undefined ? undefined : sentence.startsWith(`${name}:`) ? sentence : `${name}: ${sentence}`;
 };
 
 /** The reveal line: what Reveal does and where to look. */
