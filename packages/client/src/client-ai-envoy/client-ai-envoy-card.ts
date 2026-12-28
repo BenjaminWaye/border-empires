@@ -21,7 +21,7 @@ import "./client-ai-envoy.css";
 export const AI_ENVOY_CARD_CLASS = "ai-envoy";
 
 export type AiEnvoyCardDeps = {
-  state: Pick<ClientState, "gold" | "me" | "playerColors" | "playerCosmetics">;
+  state: Pick<ClientState, "gold" | "me" | "playerColors" | "playerCosmetics" | "incomingTruceRequests" | "incomingAllianceRequests">;
   sendGameMessage: (payload: unknown, message?: string) => boolean;
   /** Opens the deal screen with this House ("trade" for a Merchant's offer, "truce" for open talks). */
   openDeal: (envoy: AiEnvoyPayload, kind: "trade" | "truce") => void;
