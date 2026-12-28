@@ -192,6 +192,8 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Finding the desert or tundra your House Charge names is announced, and its tiles carry the name.",
       "The Resources lens shows every deposit you have found, not only the ones in sight.",
       "A march's result stays on screen longer and no longer runs off the edge of a phone.",
+      "A march short of manpower pays for land on its way from what its flag holds beyond the attack, rather than waiting.",
+      "Aiming an Aether Wall keeps the tile you picked while your claims go on.",
       "The guide card keeps off Waystation, upgrade, march result, relic and House Charge cards on the map.",
       "A Manifest's card says what each building it unlocks gives you, and on phones the tree has more room.",
       "The Map screen shows everything you have explored, also after signing in again.",

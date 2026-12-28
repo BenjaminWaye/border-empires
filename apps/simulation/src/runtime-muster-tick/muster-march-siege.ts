@@ -57,14 +57,43 @@ export const countSiegeAttackVectors = (
 export const touchesSiegeTarget = (tile: Pick<DomainTileState, "x" | "y">, target: Pick<DomainTileState, "x" | "y">): boolean =>
   chebyshevDistanceToroidal(tile.x, tile.y, target.x, target.y) === 1;
 
+/** How much manpower the pool lacks for an EXPAND onto this tile. */
+const claimShortfall = (input: MusterTickInput, playerId: string, tile: DomainTileState): number =>
+  Math.max(0, (input.expandPriceAt?.(playerId, tile.x, tile.y) ?? 0) - (input.players.get(playerId)?.manpower ?? 0));
+
+/** What a march's flag holds beyond what its target is to get: its commitment, or the target's floor when that is more. */
+export const marchSpareManpower = (input: MusterTickInput, playerId: string, target: DomainTileState | undefined, commit: number | undefined, available: number): number =>
+  Math.max(0, available - Math.max(commit ?? 0, target?.ownerId && target.ownerId !== playerId ? input.requiredMusterForTarget(target, playerId) : 0));
+
+/**
+ * Before a claim on the way: what the pool lacks for it comes back from the flag's spare manpower. The flag fills
+ * first, so a march stood one tile short of its target with 636 in the flag, 407 of it for the target, and nothing
+ * in the pool for an 80 manpower claim (fast playtest run 7, pt-oldphone). The target's share is never touched.
+ */
+export const fundMarchClaim = (input: MusterTickInput, originKey: string, playerId: string, to: DomainTileState, spare: number): void => {
+  const short = claimShortfall(input, playerId, to);
+  const tile = input.tiles.get(originKey);
+  const player = input.players.get(playerId);
+  if (short <= 0 || short > spare || !tile?.muster || !player) return;
+  player.manpower += short;
+  const drawn: DomainTileState = { ...tile, muster: { ...tile.muster, amount: tile.muster.amount - short } };
+  input.replaceTileState(originKey, drawn);
+  input.emitEvent({
+    eventType: "TILE_DELTA_BATCH",
+    commandId: `muster-march-claim-funded:${playerId}:${originKey}:${input.nowMs}`,
+    playerId,
+    tileDeltas: [input.tileDeltaFromState(drawn)]
+  });
+};
+
 /**
  * Whether a tile next to the target is worth taking as one more front. The first front is always worth it; the
- * second only when it costs no fight and the pool can pay the claim: a march short of manpower spent on it what it
+ * second only when it costs no fight and the march can pay the claim: a march short of manpower spent on it what it
  * was sent to the target with, or stood before a claim it could not pay.
  */
-export const widensSiegeFoothold = (input: MusterTickInput, playerId: string, tile: DomainTileState, siegeVectors: number): boolean => {
+export const widensSiegeFoothold = (input: MusterTickInput, playerId: string, tile: DomainTileState, siegeVectors: number, spare = 0): boolean => {
   if (siegeVectors === 0) return true;
-  return tile.ownerId ? !isCommitOddsEligibleTarget(tile, input.nowMs) : input.canPayExpand?.(playerId, tile.x, tile.y) ?? true;
+  return tile.ownerId ? !isCommitOddsEligibleTarget(tile, input.nowMs) : claimShortfall(input, playerId, tile) <= spare;
 };
 
 type FlagMarch = { target: { x: number; y: number }; to: DomainTileState; commit: number | undefined };

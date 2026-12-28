@@ -74,9 +74,9 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") =>
     deps.isStructureDormant(playerId, tileKey, field),
   isInReach: (playerId: string, x: number, y: number) => deps.isInReach(playerId, x, y),
-  canPayExpand: (playerId: string, x: number, y: number) => {
+  expandPriceAt: (playerId: string, x: number, y: number) => {
     const player = deps.state.players.get(playerId);
-    return player !== undefined && player.manpower >= expandManpowerPriceAt(player, deps.expandPriceAnchorsForPlayer(playerId), x, y);
+    return player === undefined ? Number.POSITIVE_INFINITY : expandManpowerPriceAt(player, deps.expandPriceAnchorsForPlayer(playerId), x, y);
   },
   isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y),
   isTileExploredByPlayer: (playerId: string, x: number, y: number) => deps.fog.exploredTiles.isExplored(playerId, x, y),

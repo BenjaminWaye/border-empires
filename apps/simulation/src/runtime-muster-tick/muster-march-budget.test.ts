@@ -48,6 +48,36 @@ describe("muster march at a town behind a garrisoned tile", () => {
     expect(flag().commitManpower).toBe(COMMIT);
   });
 
+  // Regression (fast playtest run 7, pt-oldphone): a full flag stood before a claim the empty pool couldn't pay.
+  it("pays a claim on the way from what the flag holds beyond its commitment, never from the commitment", () => {
+    const march = (amount: number) => {
+      const events: SimulationEvent[] = [];
+      const runtime = new SimulationRuntime({
+        now: () => 1_000,
+        initialPlayers: new Map([["player-1", { ...makePlayer("player-1"), manpower: 0, manpowerUpdatedAt: 1_000 }], ["player-2", makePlayer("player-2")]]),
+        initialState: {
+          tiles: [
+            { x: 10, y: 9, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "SETTLEMENT" } },
+            { x: 10, y: 10, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", muster: { ownerId: "player-1", amount, mode: "MARCH", targetX: 10, targetY: 12, updatedAt: 1_000, commitManpower: 400, capLevel: 100 } },
+            { x: 10, y: 11, terrain: "LAND" },
+            { x: 10, y: 12, terrain: "LAND", ownerId: "player-2", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "SETTLEMENT" } }
+          ] as DomainTileState[],
+          activeLocks: []
+        }
+      });
+      runtime.onEvent((event) => events.push(event));
+      runtime.tickMuster(1_000);
+      const accepted = events.some((event) => event.eventType === "COMMAND_ACCEPTED" && event.commandId.includes("muster-march:player-1:10,11"));
+      const tile = runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)!;
+      return { accepted, amount: (JSON.parse(tile.musterJson!) as { amount: number }).amount };
+    };
+    const funded = march(600);
+    expect(funded.accepted).toBe(true);
+    expect(funded.amount).toBeLessThan(600);
+    expect(funded.amount).toBeGreaterThanOrEqual(400);
+    expect(march(400)).toEqual({ accepted: false, amount: 400 });
+  });
+
   it("then strikes the town with what is left, without a second foothold it can't afford", () => {
     vi.useFakeTimers({ now: 1_000 });
     const random = vi.spyOn(Math, "random").mockReturnValue(0);

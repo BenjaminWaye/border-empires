@@ -11,7 +11,7 @@ import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_T
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
-import { chargeMarchStep, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
+import { chargeMarchStep, fundMarchClaim, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
 
 /**
  * MARCH auto-fire: like ADVANCE, but instead of firing at the nearest
@@ -213,6 +213,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   // are MARCH_SIEGE_ATTACK_VECTORS fronts, then focus on the target itself.
   const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor) ? targetTile : undefined;
   const siegeVectors = siegeTarget ? countSiegeAttackVectors(siegeTarget, playerId, getTile) : 0;
+  const spareMuster = marchSpareManpower(input, playerId, targetTile, musterTile.muster?.commitManpower, availableMuster);
   // A ring tile (touching the siege target) to widen the foothold, and the
   // attack on the target itself, found during the walk below.
   let bestRing: { from: DomainTileState; to: DomainTileState; attack: boolean; score: MarchRouteScore } | undefined;
@@ -329,7 +330,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
         }
         if (availableMuster >= input.requiredMusterForTarget(neighbor, playerId)) {
           const score = scoreCandidate(currentKey, neighbor);
-          if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors)) {
+          if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors, spareMuster)) {
             if (!bestRing || isStraighterRoute(score, bestRing.score)) bestRing = { from: current, to: neighbor, attack: true, score };
           }
           // Never fire on a candidate that's no closer to the target than the
@@ -358,7 +359,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
         !input.locksByTile.targetLockAt(nKey)
       ) {
         const score = scoreCandidate(currentKey, neighbor);
-        if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors)) {
+        if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors, spareMuster)) {
           if (!bestRing || isStraighterRoute(score, bestRing.score)) bestRing = { from: current, to: neighbor, attack: false, score };
         }
         // Same progress and corridor guards as the attack branch above.
@@ -458,6 +459,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   );
   const march = { target: { x: targetX, y: targetY }, to, commit: musterTile.muster?.commitManpower };
   const commitManpower = useAttack ? marchAttackCommit(input, playerId, march) : undefined;
+  if (!useAttack) fundMarchClaim(input, originKey, playerId, to, spareMuster);
   const result = input.handleFrontierCommand(
     {
       commandId,
