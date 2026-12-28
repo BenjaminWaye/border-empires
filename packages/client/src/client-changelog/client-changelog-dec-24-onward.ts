@@ -87,5 +87,16 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "New lines cover the World Engine, the Insurgents and Duke Sable's rise.",
       "The Wardens quote now matches the lore: they turned on everything built with aether."
     ]
+  },
+  {
+    createdAt: 1798439726707,
+    introducedIn: "2026.12.28",
+    title: "Relics, Survey Sweep and march costs fixed",
+    why: "Reaching a relic could freeze your next orders, Survey Sweep found nothing, and marches cost far more than quoted.",
+    changes: [
+      "Claiming the edge of a relic no longer holds up your expansions and garrisons until you reload.",
+      "Survey Sweep shows the resources and towns it finds.",
+      "The march sheet counts every tile the march claims, three abreast, so its manpower cost is close to what you pay."
+    ]
   }
 ];

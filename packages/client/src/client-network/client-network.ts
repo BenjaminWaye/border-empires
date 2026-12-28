@@ -22,7 +22,7 @@ import { buildServerErrorContext } from "../client-server-error-context/client-s
 import { persistWaypointQueueForPlayer, waypointCancelWirePayload } from "../client-waypoint-planner/client-waypoint-persistence.js";
 import { cancelWaypointsBlockedByOutOfReach } from "../client-waypoint-out-of-reach/client-waypoint-out-of-reach.js";
 import { releaseDevelopmentRefusedOutOfReach } from "../client-out-of-reach-rejection/client-out-of-reach-rejection.js";
-import {
+import { currentExpandCovers,
   bindQueuedFrontierCommandIdentity,
   matchesCurrentFrontierCommand
 } from "../client-frontier-command/client-frontier-command.js";
@@ -377,10 +377,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
 
   const { clearLateFrontierAck, rebindLateFrontierAck, matchesCurrentOrLateFrontierAck } = createLateFrontierAckHandlers({ state, keyFor });
 
-  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => {
-    if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
-    return state.actionCurrent.actionType === "EXPAND";
-  };
+  const currentActionCanResolveFromFrontierOwnership = (targetKey: string): boolean => currentExpandCovers(state, targetKey, keyFor);
 
   const currentActionCanResolveFromPostCombatTileSync = (targetKey: string): boolean => {
     if (!state.actionInFlight || !state.actionCurrent || keyFor(state.actionCurrent.x, state.actionCurrent.y) !== targetKey) return false;
