@@ -131,6 +131,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Manifest opens on the guide's pick.",
       "The AFC lists its later upgrades, so you can plan ahead.",
       "The I'm done card says when you can afford your next Manifest.",
+      "A claimed Waystation nobody has opened shows on the big button and under Ahead.",
       "Aether Bridge highlights only shores it can reach, and says why when it can't. Its card no longer covers the map on phones.",
       "Ranks lists the Houses right above and below you, wherever you stand.",
       "The drone's report no longer covers the goodbye card or a deal you are making.",

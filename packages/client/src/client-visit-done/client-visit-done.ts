@@ -39,7 +39,7 @@ export const DONE_SUGGESTION_CAP = 3;
 const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
 
 /** The agenda's rows that are an action the player can take now. The rest say "wait" or repeat the manpower figure. */
-const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
+const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["waystation", "town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
 
 /** Most plots first, as many as the pool pays for. */
 const garrisonSuggestion = (input: DoneInput): DoneSuggestion | undefined => {
@@ -79,7 +79,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
 };
 
 /** Two or three words for the round button: a verb, and what or where. */
-export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc"; word: string; sub: string };
+export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation"; word: string; sub: string };
 
 /** "Bromhall is not garrisoned" → "Bromhall"; "3 towns can grow" → "3 towns". */
 const subject = (title: string): string => /^(.+?) (?:is|are|can) /.exec(title)?.[1] ?? "";
@@ -95,6 +95,7 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
     case "build": return { icon: "build", word: "Build", sub: row.title.replace(/^Build /, "") };
     case "manifest": return { icon: "manifest", word: "Manifest", sub: row.sub.split(" · ")[0] ?? "" };
     case "afc_upgrade": return { icon: "afc", word: "AFC", sub: "Upgrade ready" };
+    case "waystation": return { icon: "waystation", word: "Activate", sub: "Waystation" };
     case "town_upgrade": return { icon: "upgrade", word: "Upgrade", sub: subject(row.title) };
     default: return { icon: "garrison", word: "Garrison", sub: subject(row.title) };
   }

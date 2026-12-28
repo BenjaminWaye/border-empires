@@ -7,7 +7,7 @@ extends RefCounted
 ## Most rows the "I'm done" list shows. The button goes through every one.
 const CAP := 3
 ## The agenda's rows that are an action now; the rest say "wait" or repeat the manpower figure.
-const DOABLE := ["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
+const DOABLE := ["waystation", "town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
@@ -81,6 +81,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
 		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
 		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
+		"waystation": return {"icon": "waystation", "word": "Activate", "sub": "Waystation"}
 		"town_upgrade": return {"icon": "upgrade", "word": "Upgrade", "sub": subject}
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 

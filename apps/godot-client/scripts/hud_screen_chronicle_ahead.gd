@@ -4,7 +4,7 @@ extends RefCounted
 ## (client-visit-agenda.ts) and what will happen while away
 ## (client-visit-forecast.ts), read from the live session.
 
-const AGENDA_ORDER := ["manpower_full", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"]
+const AGENDA_ORDER := ["manpower_full", "waystation", "town_ungarrisoned", "town_unfed", "town_upgrade", "manifest", "afc_upgrade", "manpower_near_full", "slots_idle", "town_upgrade_saving"]
 const AGENDA_CAP := 5
 const TOWN_CAP := 3
 const FLAG_CAP := 3
@@ -107,6 +107,11 @@ static func agenda(session: LiveSession, rows: Array, slots_row := true) -> Arra
 	var tier_of := func(row: Dictionary) -> String: return String(HudScreenTownsData.TIER_LABELS.get(String(row["town"]["nextPopulationTierUpgrade"].get("targetTier", "")), "City"))
 	var affordable: Array = upgradable.filter(func(row: Dictionary) -> bool: return has_food and cost_of.call(row) <= gold)
 	var waiting: Array = upgradable.filter(func(row: Dictionary) -> bool: return not affordable.has(row))
+	var unopened: Array = session.waystation_tiles.keys().filter(func(index: int) -> bool:
+		var tile: Dictionary = session.tiles[index]
+		return tile.get("waystation") is Dictionary and tile["waystation"].get("activated") != true and String(tile.get("ownerId", "")) == session.self_id and String(tile.get("visibilityState", "VISIBLE")) != "FOGGED")
+	if not unopened.is_empty():
+		items.append({"kind": "waystation", "title": "A Waystation is unopened" if unopened.size() == 1 else "%d Waystations are unopened" % unopened.size(), "sub": "Activate it for its reward", "focus": unopened[0]})
 	if not ungarrisoned.is_empty():
 		items.append(_town_item("town_ungarrisoned", ungarrisoned, "%s is not garrisoned" % ungarrisoned[0]["name"], "It earns no Coin and does not grow until you garrison it", "%d towns are not garrisoned" % ungarrisoned.size()))
 	if not unfed.is_empty():

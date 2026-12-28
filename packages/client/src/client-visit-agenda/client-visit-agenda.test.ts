@@ -13,7 +13,7 @@ const input = (extra: Partial<AgendaInput> = {}): AgendaInput => ({
   manpower: { current: 300, cap: 750, nextBatchInMs: 80 * 60_000, nextBatchAmount: 240, fullBatch: 240 },
   // Busy slots with work queued: nothing to say about them.
   slots: { busy: 3, limit: 3, queued: 2, canStart: true },
-  towns: [], gold: 400, freeFoodSlots: 2, manifestCost: undefined, afcUpgradesReady: 0, ...extra
+  towns: [], gold: 400, freeFoodSlots: 2, manifestCost: undefined, afcUpgradesReady: 0, waystations: [], ...extra
 });
 
 describe("visit agenda", () => {
@@ -107,6 +107,13 @@ describe("visit agenda", () => {
     expect(visitAgenda(input({ slots: { busy: 0, limit: 3, queued: 0, canStart: true, target: garrison } }))).toEqual([
       { kind: "slots_idle", title: "Your development slots are idle", sub: "Garrison a plot by Alder", focus: { x: 6, y: 8 } }
     ]);
+  });
+
+  it("points at a claimed Waystation nobody has opened", () => {
+    expect(visitAgenda(input({ waystations: [{ x: 4, y: 5 }] }))).toEqual([
+      { kind: "waystation", title: "A Waystation is unopened", sub: "Activate it for its reward", focus: { x: 4, y: 5 } }
+    ]);
+    expect(visitAgenda(input({ waystations: [{ x: 4, y: 5 }, { x: 6, y: 7 }] }))[0]?.title).toBe("2 Waystations are unopened");
   });
 
   it("offers a Manifest only when it is affordable, and AFC upgrades when ready", () => {

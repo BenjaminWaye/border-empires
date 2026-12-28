@@ -128,6 +128,7 @@ static func _face(check: Callable) -> void:
 	check.call(said.call({"kind": "garrison", "title": "Garrison 6 plots by Bromhall", "sub": ""}) == "Garrison|6 by Bromhall", "orb button: garrison plots")
 	check.call(said.call({"kind": "garrison", "title": "Garrison a plot by Bromhall", "sub": ""}) == "Garrison|by Bromhall", "orb button: garrison one plot")
 	check.call(said.call({"kind": "build", "title": "Build at Bromhall", "sub": ""}) == "Build|at Bromhall", "orb button: build")
+	check.call(said.call({"kind": "waystation", "title": "A Waystation is unopened", "sub": "", "focus": 403}) == "Activate|Waystation", "orb button: an unopened waystation")
 	check.call(said.call({"kind": "town_ungarrisoned", "title": "Bromhall is not garrisoned", "sub": ""}) == "Garrison|Bromhall", "orb button: ungarrisoned town")
 	check.call(said.call({"kind": "town_upgrade", "title": "Bromhall can become a City", "sub": ""}) == "Upgrade|Bromhall", "orb button: town upgrade")
 	for icon: String in ["attack", "flag", "food", "garrison", "build", "upgrade", "manifest", "afc"]:

@@ -61,6 +61,7 @@ describe("the round button's words", () => {
     expect(words({ kind: "garrison", title: "Garrison 6 plots by Bromhall", sub: "120 manpower" })).toBe("Garrison|6 by Bromhall");
     expect(words({ kind: "garrison", title: "Garrison a plot by Bromhall", sub: "20 manpower" })).toBe("Garrison|by Bromhall");
     expect(words({ kind: "build", title: "Build at Bromhall", sub: "Open build plot" })).toBe("Build|at Bromhall");
+    expect(words({ kind: "waystation", title: "A Waystation is unopened", sub: "", focus: { x: 4, y: 5 } })).toBe("Activate|Waystation");
     expect(words({ kind: "town_ungarrisoned", title: "Bromhall is not garrisoned", sub: "" })).toBe("Garrison|Bromhall");
     expect(words({ kind: "town_upgrade", title: "Bromhall can become a City", sub: "" })).toBe("Upgrade|Bromhall");
     expect(words({ kind: "manifest", title: "A Manifest can be commissioned", sub: "10 Coin · you have 10" })).toBe("Manifest|10 Coin");
