@@ -116,7 +116,7 @@ func amend(index: int, rows: Array) -> Array:
 			out.append(_row("queue_front", "Jump to front of queue", "", "muster"))
 	if _waypoint(index):
 		if orders.state.expansions.needs_route_approval(index):
-			out.append(_row("waypoint_approve", "Approve new route", "", "muster"))
+			out.append(_row("waypoint_approve", "Approve new route · %s manpower" % HudFigures.grouped(orders.state.expansions.route_approval_price(index)), "", "muster"))
 		elif orders.state.expansions.needs_approval(index):
 			out.append(_row("waypoint_approve", "Approve attack", "", "attack"))
 		out.append(_row("waypoint_cancel", "Cancel waypoint", "", "muster"))

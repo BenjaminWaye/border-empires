@@ -58,7 +58,7 @@ export const injectWaypointActions = (view: TileMenuView, tile: Tile, state: Pic
     prependWaypointAction(view, { id: "cancel_waypoint", label: "Cancel Waypoint", detail: formatWaypointSummary(activeWaypoint.plan) });
     // Parked on an attack nobody approved: the way to say yes sits above Cancel, or Cancel was the only answer offered.
     if (activeWaypoint.pausedForPrice) {
-      prependWaypointAction(view, { id: "approve_waypoint_route", label: "Approve new route", detail: formatWaypointSummary(activeWaypoint.plan) });
+      prependWaypointAction(view, { id: "approve_waypoint_route", label: `Approve new route · ${activeWaypoint.plan.totalManpower.toLocaleString("en-US")} manpower`, detail: formatWaypointSummary(activeWaypoint.plan) });
     } else if (activeWaypoint.pausedForAttack) {
       prependWaypointAction(view, { id: "approve_waypoint_attack", label: "Approve attack", detail: formatWaypointSummary(activeWaypoint.plan) });
     }

@@ -100,7 +100,7 @@ static func _price(check: Callable) -> void:
 	live.tiles[20 * 48 + 23] = {"terrain": "SEA"}
 	for i in 3:
 		state.expansions.drive(100000.0 * (i + 1))
-	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target), "a far dearer route waits for a new yes")
+	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target) and state.expansions.route_approval_price(target) > 100, "a far dearer route waits for a new yes")
 	var restarted := OrdersState.new()
 	restarted.setup(live, world)
 	restarted.expansions.drive(450000.0)

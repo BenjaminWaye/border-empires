@@ -234,8 +234,9 @@ func _price_jumped(entry: Dictionary, flags: Dictionary, plan: Dictionary) -> bo
 	var quoted := int(flags.get("quoted", needed))
 	if needed > quoted + maxf(PRICE_SLACK, quoted * PRICE_SLACK_SHARE):
 		if not bool(flags.get("paused_price", false)):
-			session._note("Expansion to %s is waiting: the way there now costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), needed, quoted], "info", state.index_of(entry))
+			session._note("Expansion to %s is waiting: the way there is now %d tiles and costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), plan["steps"].size(), needed, quoted], "info", state.index_of(entry))
 		flags["paused_price"] = true
+		flags["new_price"] = needed
 		flags["paused_mp"] = false  # a full pool would not move it: it waits for a yes
 		return true
 	flags["paused_price"] = false
@@ -277,6 +278,11 @@ func needs_approval(index: int) -> bool:
 ## Whether it waits for a yes to a dearer route.
 func needs_route_approval(index: int) -> bool:
 	return bool(_wp.get(_wp_key(entry_on(index)), {}).get("paused_price", false))
+
+
+## Manpower the route waiting for an approval costs now.
+func route_approval_price(index: int) -> int:
+	return int(_wp.get(_wp_key(entry_on(index)), {}).get("new_price", 0))
 
 
 ## Another waypoint that isn't itself waiting for an approval or a way there.
