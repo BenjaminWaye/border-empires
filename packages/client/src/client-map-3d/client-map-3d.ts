@@ -36,7 +36,7 @@ import { applyPerspectiveCamera, createPerspectiveCamera } from "../client-map-3
 import { createAtmosphere } from "../client-map-3d-atmosphere.js";
 import { createCameraInputsChangeCheck } from "../client-map-3d-camera-inputs/client-map-3d-camera-inputs.js";
 import { createMapActivityProbe, true3DFrameGate } from "../client-map-3d-frame-gate/client-map-3d-frame-gate.js";
-import { addFoggedOverlayTile, foggedOverlayTileAt } from "../client-map-3d-fogged-mist/client-map-3d-fogged-tile-overlay.js";
+import { addExploredLandOverlays } from "../client-map-3d-fogged-mist/client-map-3d-fogged-tile-overlay.js";
 import { addRememberedBuildingsForTile, rememberedForestKeepSlot } from "./client-map-3d-remembered-buildings.js";
 import { createFogOverlays } from "../client-map-3d-fogged-mist/client-map-3d-fog-overlays.js";
 import { createPointerPick, toroidDelta } from "../client-map-3d-pointer-pick.js";
@@ -630,7 +630,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
     ambaricTransformerOverlay.clear();
     tileIntel3D.begin(deps.state);
     const harbourFrame = buildHarbourFrame(deps.state, deps.keyFor, terrainForWorldTile);
-    const foggedTileDeps = { cornerYAt: (x: number, y: number) => heightfield.cornerYAt(x, y), rise: OWNERSHIP_RISE_ABOVE_HEIGHTFIELD, isHillsAt: isHillsTile, hillNeighborsAt: (x: number, y: number) => hillNeighborFlagsAt(x, y, isHillsTile, deps.wrapX, deps.wrapY), hillCutAt };
+    const exploredLandDeps = { state: deps.state, fogDarkenOverlay, fogOwnershipOverlay, ownerColor: deps.effectiveOverlayColor, scratch: tmpOwnerColor, cornerYAt: (x: number, y: number) => heightfield.cornerYAt(x, y), rise: OWNERSHIP_RISE_ABOVE_HEIGHTFIELD, isHillsAt: isHillsTile, hillNeighborsAt: (x: number, y: number) => hillNeighborFlagsAt(x, y, isHillsTile, deps.wrapX, deps.wrapY), hillCutAt };
     const rememberedBuildingContext = { state: deps.state, keyFor: deps.keyFor, wrapX: deps.wrapX, wrapY: deps.wrapY, terrainAt: terrainForWorldTile, elevationAt: (x: number, y: number) => heightfield.elevationAt(x, y), dockEndpointKeys: harbourFrame.dockEndpointKeys, rebuildStartAt, afcPadSurfaceY };
     const selectedCoord = deps.state.selected;
     let selectedOwnershipDebug: Record<string, unknown> | undefined;
@@ -746,10 +746,7 @@ export const createClientThreeTerrainRenderer = async (deps: ClientThreeTerrainR
             waterSurface.addTile(x, z, isShallowSeaTile(wx, wy, terrainForWorldTile, deps.wrapX, deps.wrapY), wx, wy, printAsFogged);
             continue;
           }
-          const fogTile = foggedOverlayTileAt(foggedTileDeps, x, z, wx, wy, wxNext, wyNext);
-          if (printAsFogged) addFoggedOverlayTile(fogDarkenOverlay, fogTile, fogWash);
-          // FRONTIER excluded: ephemeral claim, so tinting stale fog data as "still his" is misleading -- stacked on the fog darkening it just read as a dark disconnected box
-          if (terrain === "LAND" && ownerId && ownershipState !== "FRONTIER" && !deps.state.showResourceOverlay) addFoggedOverlayTile(fogOwnershipOverlay, fogTile, tmpOwnerColor.set(normalizeColorForThree(deps.effectiveOverlayColor(ownerId))));
+          addExploredLandOverlays(exploredLandDeps, { tile, terrain, x, z, wx, wy, wxNext, wyNext, wash: printAsFogged ? fogWash : undefined });
           if (terrain === "LAND") tileIntel3D.addTile(tile, visibility, x, z, flatOverlayY); // Diplomacy tint covers remembered land too, as in 2D
           if (tile && terrain === "LAND" && deps.tileVisibilityStateAt(wx, wy, tile) === "fogged") addRememberedBuildingsForTile(tile, { x, z, surfaceY, flatOverlayY, wx, wy, tileKey }, rememberedBuildingLayers, rememberedBuildingContext);
           // Natural terrain is not live data, so it stays -- fogged like its ground.

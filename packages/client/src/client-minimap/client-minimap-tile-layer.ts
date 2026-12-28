@@ -88,7 +88,6 @@ export const drawMiniMapTileLayer = (cctx: CanvasRenderingContext2D, box: MiniMa
     const lensColor = deps.lensTileColor?.(tile);
     if (lensColor === null) continue;
     if (lensColor) {
-      if (tile.fogged) continue;
       cctx.fillStyle = lensColor;
       cctx.fillRect(r.x, r.y, r.w, r.h);
       continue;

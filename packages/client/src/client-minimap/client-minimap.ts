@@ -197,7 +197,7 @@ export const drawMiniMap = (options: {
         for (const tile of options.state.tiles.values()) {
           const lensColor = resourceLensTileColor(options.state, tile); // Resources lens: resource tiles only
           if (lensColor === null || (!lensColor && !tile.ownerId)) continue;
-          if (!effectiveFogDisabled(options.state) && (lensColor ? tile.fogged : !miniMapTintsOwner(tile, options.alliedOwnerIds))) continue;
+          if (!effectiveFogDisabled(options.state) && !lensColor && !miniMapTintsOwner(tile, options.alliedOwnerIds)) continue;
           const at = miniMapBoxPoint(tile.x, tile.y, box);
           if (!at) continue;
           const r = miniMapTileRect(at.x, at.y, box, w, h);
