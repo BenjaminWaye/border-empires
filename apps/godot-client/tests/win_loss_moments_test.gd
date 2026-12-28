@@ -47,6 +47,9 @@ static func _afc_taken(check: Callable) -> void:
 	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
 	body["attackerWon"] = false
 	check.call(OrdersBattle.result_label(session, body) == "Beaten back · −60 MP", "a lost fight says what it cost")
+	session.tiles[TownParityTest._at(6, 5)]["town"] = {"name": "Lothbloom"}
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)") == "Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it.", "a held-up expansion names who holds the place")
+	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(7, 7), "(7, 7)") == "Expansion to (7, 7) is waiting: no way there yet.", "with nobody there it says no way there yet")
 	session.free()
 
 

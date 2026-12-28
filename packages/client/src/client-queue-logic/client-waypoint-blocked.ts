@@ -1,10 +1,22 @@
-import { isSeaTerrain, type WaypointPlan } from "@border-empires/shared";
+import { isSeaTerrain, PLANETARY_DEFENSE_DISPLAY_NAME, type WaypointPlan } from "@border-empires/shared";
 import { keyForTile } from "../client-app-runtime-utils.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import type { ClientState, ClientWaypoint } from "../client-state/client-state.js";
 import { waypointBarrierNotice } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { persistWaypointQueueForPlayer, waypointCancelWirePayload } from "../client-waypoint-planner/client-waypoint-persistence.js";
 
 type WaypointPushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
+
+/** Names who holds the target, when known: Insurgents took a town mid-march and "no way there" read as a broken route (fast playtest run 3, pt-oldphone). */
+const waitingReason = (state: Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "playerNames">>, target: { x: number; y: number }): string => {
+  const spot = `(${target.x}, ${target.y})`;
+  const tile = state.tiles.get(keyForTile(target.x, target.y));
+  const holder = tile?.ownerId && tile.ownerId !== state.me ? tile.ownerId : undefined;
+  if (!holder) return `Expansion to ${spot} is waiting: no way there yet.`;
+  const name = isPlanetaryDefenseOwnerId(holder) ? PLANETARY_DEFENSE_DISPLAY_NAME : state.playerNames?.get(holder) ?? "Another House";
+  const place = tile?.town?.name;
+  return `Expansion to ${place ? `${place} ${spot}` : spot} is waiting: ${name} ${isPlanetaryDefenseOwnerId(holder) ? "hold" : "holds"} it.`;
+};
 
 /**
  * What `topUpFromWaypoint` does with the head waypoint when its plan can't reach the target.
@@ -20,7 +32,7 @@ type WaypointPushFeed = (message: string, type?: "combat" | "mission" | "error" 
  * Always returns false (nothing was enqueued this tick), so the caller can return it as its own result.
  */
 export const parkUnreachableWaypoint = (
-  state: Pick<ClientState, "waypoint" | "tiles" | "me">,
+  state: Pick<ClientState, "waypoint" | "tiles" | "me"> & Partial<Pick<ClientState, "playerNames">>,
   waypoint: ClientWaypoint,
   plan: WaypointPlan,
   pushFeed: WaypointPushFeed,
@@ -36,7 +48,7 @@ export const parkUnreachableWaypoint = (
     return false;
   }
   if (waypoint.blockedReason === undefined) {
-    pushFeed(`Expansion to (${target.x}, ${target.y}) is waiting: no way there yet.${state.waypoint.length > 1 ? " The others go first." : ""}`, "info", "warn");
+    pushFeed(`${waitingReason(state, target)}${state.waypoint.length > 1 ? " The others go first." : ""}`, "info", "warn");
   }
   waypoint.blockedReason = plan.blockReason ?? "NO_PATH";
   waypoint.pausedForPrice = false; // no route left to approve

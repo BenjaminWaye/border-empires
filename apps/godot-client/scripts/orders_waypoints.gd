@@ -141,7 +141,7 @@ func _top_up(entry: Dictionary, count: int, now: float) -> PackedInt32Array:
 			_cancel_waypoint(entry, key)
 			return PackedInt32Array()
 		if not flags.has("blocked"):
-			session._note("Expansion to %s is waiting: no way there yet.%s" % [state.at(target), " The others go first." if count > 1 else ""], "info", target)
+			session._note(waiting_reason(session, target, state.at(target)) + (" The others go first." if count > 1 else ""), "info", target)
 		flags["blocked"] = String(plan.get("blockReason", "NO_PATH"))
 		flags["paused_price"] = false  # no route left to approve
 		if count > 1:
@@ -397,3 +397,16 @@ func _steps_of(plan: Variant) -> PackedInt32Array:
 ## `_me` is unused; kept for callers written against the earlier land walk.
 func route_to(target: int) -> PackedInt32Array:
 	return _steps_of(route.plan(target))
+
+
+## waitingReason: names who holds the target, when known (Insurgents took a
+## town mid-march, and "no way there" read as a broken route).
+static func waiting_reason(live: LiveSession, target: int, spot: String) -> String:
+	var tile: Dictionary = live.tiles.get(target, {})
+	var holder := String(tile.get("ownerId", ""))
+	if holder == "" or holder == live.self_id:
+		return "Expansion to %s is waiting: no way there yet." % spot
+	var town: Variant = tile.get("town")
+	var place := String(town.get("name", "")) if town is Dictionary else ""
+	var insurgents := holder.begins_with("barbarian-")
+	return "Expansion to %s is waiting: %s it." % [(place + " " + spot).strip_edges(), "Insurgents hold" if insurgents else live.name_of(holder) + " holds"]

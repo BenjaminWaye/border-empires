@@ -126,6 +126,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Attacked shows you the fight instead of opening a menu over it.",
       "Closing a discovery tip leaves its place ringed for a while.",
       "The guide's Expand To step marks land inside your reach.",
+      "An expansion that has to wait says who holds the place, if someone does.",
       "The Chronicle calls Insurgents by their name.",
       "First-contact cards no longer arrive one straight after another."
     ]
