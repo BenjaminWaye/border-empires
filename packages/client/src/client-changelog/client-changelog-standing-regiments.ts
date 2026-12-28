@@ -95,7 +95,6 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Worn regiments heal on a flag inside your reach, from your manpower and at half the speed of home, but not during a battle",
     "Outside your reach, a regiment worn below 70 walks home, refills and comes back by itself",
     "A flag on orders waits for regiments worn below 70 to be whole again before it attacks",
-    "A flag on orders always keeps one regiment back, so one lost battle no longer costs you the flag and its orders",
     "A regiment that falls defending its town, AFC or fort refills there from your manpower",
     "A regiment refilling at home no longer gets stuck just short of full strength",
     "On the staging server only, to try it out"

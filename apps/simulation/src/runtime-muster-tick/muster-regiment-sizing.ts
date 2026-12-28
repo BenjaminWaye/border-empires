@@ -5,13 +5,12 @@
 // An AI flag fills from the pool, so it is not sized in whole regiments; only land whose attack would be a battle
 // costs it more (aiBattleCost, playtest 2026-12-27). The game with regiments off is left exactly as it was.
 import type { DomainTileState } from "@border-empires/game-domain";
-import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, FLAG_REGIMENTS_KEPT_BACK, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, flagRegimentsStrength, regimentEffortRatio, regimentWaitFor, regimentsForFloor, type FlagRegiment, type RegimentWait } from "@border-empires/shared";
 import { AI_FLAG_BATTLE_POOL_SHARE, AI_REGIMENT_ATTACK_RATIO } from "../ai-attack-odds/ai-attack-odds-policy.js";
 import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import { fitForBattle, regimentDueRest, type FlagGround } from "../regiments/regiment-flag-rest.js";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
-import { locksSourcedFromMusterTile } from "./muster-auto-fire-shared.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 /** True for a human flag while regiments are on: its attacks are sized in regiments. */
@@ -65,21 +64,6 @@ const flagEffortRatio = (input: MusterTickInput, musterTile: DomainTileState, pl
 
 const flagGround = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): FlagGround => ({ playerId, tiles: input.tiles, inReach: input.isInReach(playerId, musterTile.x, musterTile.y) });
 
-/**
- * What the flag's attack on `need` costs: the strength of its first N fit regiments, or, when sending them would leave
- * none on the flag, more than it has. The fights it already has under way count as sent.
- */
-const costKeepingOneBack = (need: RegimentTileNeed, muster: DomainTileState["muster"], ground: FlagGround, inFlight: () => number): number => {
-  const regiments = muster?.regiments;
-  const commit = commitFromFlag(need, regiments && fitForBattle(regiments, ground)) ?? need.manpower;
-  if (!muster || !regiments?.length) return commit;
-  const available = muster.amount - inFlight();
-  // Frontier land takes its few manpower from the front regiment: never the last of it.
-  if (!need.inRegiments) return available - commit >= 1 ? commit : available + 1;
-  const smallest = Math.min(...regiments.map((regiment) => regiment.size));
-  return available - smallest >= commit - 0.05 ? commit : Math.max((need.regiments + FLAG_REGIMENTS_KEPT_BACK) * REGIMENT_SIZE, available + 1);
-};
-
 /** True while a human flag holds its next attack so a worn regiment can recover (regiment-flag-rest.ts). */
 export const flagRestsFirst = (input: MusterTickInput, musterTile: DomainTileState, playerId: string): boolean => {
   const player = input.players.get(playerId);
@@ -122,15 +106,12 @@ export const withRegimentSizing = (input: MusterTickInput, musterTile: DomainTil
   if (input.regimentsUnpaid?.(playerId)) return { ...input, requiredMusterForTarget: () => UNPAID_COST };
   const ratio = flagEffortRatio(input, musterTile, playerId);
   const ground = flagGround(input, musterTile, playerId);
-  let sent: number | undefined;
-  const inFlight = (): number =>
-    (sent ??= locksSourcedFromMusterTile(input.locksByTile, simulationTileKey(musterTile.x, musterTile.y)).reduce((sum, lock) => sum + (lock.actionType === "ATTACK" ? lock.manpowerCost : 0), 0));
   return {
     ...input,
-    // Fewer regiments than needed: more than the flag holds, so it waits.
+    // Fewer regiments than needed: the full N x 100, which a flag of fewer regiments can never hold.
     requiredMusterForTarget: (target, attackerId) => {
       const need = regimentTileNeed(input, target, attackerId ?? playerId, ratio);
-      return costKeepingOneBack(need, musterTile.muster, ground, inFlight);
+      return commitFromFlag(need, fitForBattle(musterTile.muster?.regiments, ground)) ?? need.manpower;
     }
   };
 };
@@ -146,5 +127,5 @@ export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTi
   const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
   const need = regimentTileNeed(input, target, playerId, ratio);
   if (ai && need.defenders === undefined) return undefined;
-  return regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders, !ai && need.inRegiments ? FLAG_REGIMENTS_KEPT_BACK : 0);
+  return regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
 };

@@ -39,9 +39,5 @@ describe("battle odds on the regiment Attack sheet", () => {
     expect(regimentAttackNeedLine(battle, 2, flag)).toBe("Needs 4 regiments, has 1");
     expect(regimentAttackNeedLine(undefined, 2, flag)).toBe("Sends 1 of 1 regiment");
     expect(regimentAttackNeedLine(battle, 2, undefined)).toBe("Needs 4 regiments, has 0");
-    // A flag on orders keeps one back (owner 2026-12-28), so the march sheet asks for it too.
-    const flagOf = (count: number) => ({ muster: { regiments: Array.from({ length: count }, (_, i) => ({ id: `r${i}`, homeX: 0, homeY: 0, size: 100 })) } }) as unknown as typeof flag;
-    expect(regimentAttackNeedLine(battle, 2, flagOf(4), 1)).toBe("Needs 5 regiments, has 4");
-    expect(regimentAttackNeedLine(battle, 2, flagOf(5), 1)).toBe("Sends 4 of 5 regiments");
   });
 });

@@ -47,23 +47,17 @@ export type RegimentWait = {
   regiments: number;
   /** Guarded land only: the high end of that range; absent for a heavy defence (no upper end). */
   upTo?: number | undefined;
-  /** How many of those stay on the flag: its own attacks never send the last one. */
-  keptBack?: number | undefined;
   /** Guarded land only: the defence's rough size. Absent for land no regiment guards. */
   defence?: RegimentDefence | undefined;
 };
 
-/** Regiments a human flag's own attacks leave standing on it, so one lost battle never takes the flag and its orders (owner 2026-12-28). */
-export const FLAG_REGIMENTS_KEPT_BACK = 1;
-
-/** `keptBack`: regiments the flag won't send, counted in what it needs. The wait report for a tile: exact for unguarded land, a range from the rough size for guarded land. */
-export const regimentWaitFor = (x: number, y: number, floorRegiments: number, ratio: number, defenders: number | undefined, keptBack = 0): RegimentWait => {
-  const kept = keptBack > 0 ? { keptBack } : {};
-  if (defenders === undefined) return { x, y, regiments: floorRegiments + keptBack, ...kept };
+/** The wait report for a tile: exact for unguarded land, a range from the rough size for guarded land. */
+export const regimentWaitFor = (x: number, y: number, floorRegiments: number, ratio: number, defenders: number | undefined): RegimentWait => {
+  if (defenders === undefined) return { x, y, regiments: floorRegiments };
   const defence = regimentDefenceBand(defenders);
   const band = BAND_UNITS[defence];
-  const regiments = Math.max(floorRegiments, band.min * ratio) + keptBack;
-  return { x, y, regiments, defence, ...(band.max !== undefined ? { upTo: Math.max(regiments, band.max * ratio + keptBack) } : {}), ...kept };
+  const regiments = Math.max(floorRegiments, band.min * ratio);
+  return { x, y, regiments, defence, ...(band.max !== undefined ? { upTo: Math.max(regiments, band.max * ratio) } : {}) };
 };
 
 const DEFENCE_TEXT: Readonly<Record<RegimentDefence, string>> = { LIGHT: "lightly defended", DEFENDED: "defended", HEAVY: "heavily defended" };
@@ -81,6 +75,5 @@ export const regimentWaitText = (wait: RegimentWait, regimentsHere: number): str
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
   // Effort only changes what guarded land needs; open land always takes whole regiments for its cost.
   const fix = wait.defence ? "call more or lower the effort" : "call more";
-  const kept = wait.keptBack ? `, ${wait.keptBack} to stay back,` : "";
-  return `Needs ${need} ${noun}${kept} for (${wait.x}, ${wait.y})${defence}. ${here} here — ${fix}.`;
+  return `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here — ${fix}.`;
 };

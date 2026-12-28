@@ -37,13 +37,12 @@ export const regimentAttackRatio = (commitManpower: number, floor: number): numb
 /**
  * "Sends 4 of 6 regiments", or "Needs 4 regiments, has 1" while the flag that pays is short: the only line under the efforts (owner
  * 2026-12-27: "Remove all that text! … this is a game not a book"). Open land takes 1; before the preview says what
- * guards the tile it reads the same. `keptBack`: regiments a flag on orders won't send, counted in what it needs.
+ * guards the tile it reads the same.
  */
-export const regimentAttackNeedLine = (battle: RegimentBattleOdds | undefined, ratio: number, flag: Pick<Tile, "muster"> | undefined, keptBack = 0): string => {
+export const regimentAttackNeedLine = (battle: RegimentBattleOdds | undefined, ratio: number, flag: Pick<Tile, "muster"> | undefined): string => {
   const need = regimentsNeeded(battle, ratio);
   const have = flag?.muster?.regiments?.length ?? 0;
-  const needed = need + keptBack;
-  return have >= needed ? `Sends ${need} of ${have} regiment${have === 1 ? "" : "s"}` : `Needs ${needed} regiment${needed === 1 ? "" : "s"}, has ${have}`;
+  return have >= need ? `Sends ${need} of ${have} regiment${have === 1 ? "" : "s"}` : `Needs ${need} regiment${need === 1 ? "" : "s"}, has ${have}`;
 };
 
 /** Regiments an attack at `ratio` takes: the battle's, or 1 before the preview says what defends the tile. */

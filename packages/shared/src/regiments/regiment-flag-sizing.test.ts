@@ -24,11 +24,6 @@ describe("regiment flag sizing", () => {
     expect(regimentWaitFor(1, 2, 1, 4, 7)).toEqual({ x: 1, y: 2, regiments: 20, defence: "HEAVY" });
   });
 
-  it("counts the regiment that stays back", () => {
-    expect(regimentWaitFor(1, 2, 1, 2, 3, 1)).toEqual({ x: 1, y: 2, regiments: 7, upTo: 9, defence: "DEFENDED", keptBack: 1 });
-    expect(regimentWaitText({ x: 5, y: 6, regiments: 3, keptBack: 1 }, 2)).toBe("Needs 3 regiments, 1 to stay back, for (5, 6). 2 here — call more.");
-  });
-
   it("says what the flag needs and holds", () => {
     expect(regimentNeedText({ x: 0, y: 0, regiments: 20, defence: "HEAVY" })).toBe("20+");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 3)).toBe("Needs 4–8 regiments for (5, 6), lightly defended. 3 here — call more or lower the effort.");

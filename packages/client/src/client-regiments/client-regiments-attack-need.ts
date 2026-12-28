@@ -4,7 +4,6 @@ import { chebyshevDistanceClient } from "../client-tile-action-support/client-ti
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { regimentAttackNeedLine, regimentBattleAt, regimentsNeeded, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
-import { FLAG_REGIMENTS_KEPT_BACK } from "@border-empires/shared";
 import { regimentBattleOddsFor } from "./client-regiments-battle-odds.js";
 
 /**
@@ -36,7 +35,7 @@ export const regimentSheetSpendLine = (
   return regimentAttackNeedLine(battle, ratio, flag);
 };
 
-/** The march sheet's line: what the flag at `origin` needs for the target it marches on, the one it keeps back included, "" for land nobody guards. */
+/** The march sheet's line: what the flag at `origin` needs for the target it marches on, "" for land nobody guards. */
 export const regimentMarchSpendLine = (
   state: Pick<ClientState, "tiles" | "me">,
   origin: Pick<Tile, "x" | "y">,
@@ -46,5 +45,5 @@ export const regimentMarchSpendLine = (
 ): string => {
   const tile = state.tiles.get(keyFor(target.x, target.y));
   if (!tile || !regimentSizedAttackTarget(state.me, tile)) return "";
-  return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y)), FLAG_REGIMENTS_KEPT_BACK);
+  return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y)));
 };

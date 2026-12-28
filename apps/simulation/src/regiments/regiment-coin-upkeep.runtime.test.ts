@@ -15,8 +15,7 @@ const DAY = 1440;
 /** More than the House's base income pays for. */
 const BIG_ARMY = 30;
 const HOME = { homeX: 70, homeY: 70 };
-/** Two for an attack on open land, one the flag keeps back. */
-const onFlag = ["f1", "f2", "f3"].map((id) => ({ id, ...HOME, size: 100 }));
+const onFlag = ["f1", "f2"].map((id) => ({ id, ...HOME, size: 100 }));
 const atHome = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `h${i}`, ...HOME, size: 100, status: "STATIONED" }));
 
 const world = (options: { points: number; regiments?: unknown[]; flag?: boolean; fort?: boolean; mode?: string; enabled?: boolean }) => {
@@ -25,7 +24,7 @@ const world = (options: { points: number; regiments?: unknown[]; flag?: boolean;
   const land = (x: number, ownerId: string, extra: Record<string, unknown> = {}) => ({ x, y: 70, terrain: "LAND", ownerId, ownershipState: "SETTLED", ...extra });
   const tiles = [
     land(70, "player-1", options.fort ? { fort: { ownerId: "player-1", status: "active", variant: "FORT" } } : { afc: { ownerId: "player-1", status: "active" } }),
-    land(75, "player-1", options.flag === false ? {} : { muster: { ownerId: "player-1", amount: 300, mode: options.mode ?? "ADVANCE", setAt: 1_000, updatedAt: 1_000, regiments: onFlag } }),
+    land(75, "player-1", options.flag === false ? {} : { muster: { ownerId: "player-1", amount: 200, mode: options.mode ?? "ADVANCE", setAt: 1_000, updatedAt: 1_000, regiments: onFlag } }),
     land(76, "player-2")
   ];
   const runtime = new SimulationRuntime({
@@ -55,8 +54,8 @@ const upkeepPerDay = (runtime: InstanceType<typeof SimulationRuntime>) => {
 describe("regiments cost Coin", () => {
   it("shows 1 Coin a day for each regiment, on a flag or at home, from the login screen on", () => {
     const { gold, row } = upkeepPerDay(world({ points: 50, regiments: atHome(3) }).runtime);
-    expect(gold).toBeCloseTo(6);
-    expect(row).toMatchObject({ count: 6 });
+    expect(gold).toBeCloseTo(5);
+    expect(row).toMatchObject({ count: 5 });
   });
 
   it("charges nothing for those standing in a fort, or with regiments off", () => {

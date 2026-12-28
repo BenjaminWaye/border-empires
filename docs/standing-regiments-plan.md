@@ -82,20 +82,20 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   - A regiment that falls defending its home stays there, empty, and refills
     for what training one costs, so a fort isn't emptied while its player is away.
 
-- **Healing on the flag, and one kept back** (owner 2026-12-28: "maybe regiments
-  should recover on a flag as long as the flag is inside reach?", then yes to
-  both; `regiments/regiment-flag-heal.ts`, `muster-regiment-sizing.ts`).
+- **Healing on the flag** (owner 2026-12-28: "maybe regiments should recover on a
+  flag as long as the flag is inside reach?"; `regiments/regiment-flag-heal.ts`).
   - Worn regiments heal on a flag inside the House's own reach, at the price of
     home and half its rate (`REGIMENT_FLAG_REFILL_SHARE`, a first guess). Nothing
     heals while the flag attacks, for a regiment defending in a battle, outside
     reach, or with the pool dry (an AI House keeps its build floor).
-  - A flag on orders never sends its last regiment (`FLAG_REGIMENTS_KEPT_BACK`),
-    so plain garrisoned land takes two at Light and three at Normal. Its wait,
-    supply and target choice count that one. The player's own attacks don't.
-  - Measured, before and after both rules: 24 ten-minute runs from two
-    regiments, flags lost 5 to 0 at Normal and 21 to 0 at Light, tiles taken
-    11.6 to 10.6 and 1.8 to 3.5; 8 four-hour runs from three, flags lost 1 to 0
-    and 3 to 0, tiles 19 to 24 and 5 to 7.
+  - An attack that kills every regiment on the flag can still lose the flag and
+    its orders. Always keeping one back was built and dropped (owner 2026-12-28:
+    "Maybe not keeping one regiment bck").
+  - Measured on plain garrisoned land, before and after healing. 48 ten-minute
+    runs from two regiments: flag gone 10 and 10 at Normal, 43 and 28 at Light;
+    out of regiments at some point 18 and 27, 48 and 36; tiles taken 11.4 and
+    9.9, 1.7 and 2.7. 12 four-hour runs from three: gone 1 and 1, 6 and 4; out
+    of regiments 5 and 1, 8 and 7; tiles 19.8 and 21.1, 3.9 and 6.2.
   - A healing flag is about as hard to wear down as one whose regiments walk
     home: twelve regiments attacking at even odds took a held flag of two in 12
     of 16 runs either way with 90 seconds between raids, one of four in 10 of 16.

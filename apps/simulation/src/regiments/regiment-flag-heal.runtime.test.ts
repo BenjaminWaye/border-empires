@@ -1,8 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FlagRegiment, RegimentState } from "@border-empires/shared";
 
-// Owner 2026-12-28: "maybe regiments should recover on a flag as long as the flag is inside reach?", and flags on
-// orders always keep one regiment back.
+// Owner 2026-12-28: "maybe regiments should recover on a flag as long as the flag is inside reach?".
 vi.hoisted(() => { process.env.MUSTER_SYSTEM_ENABLED = "true"; });
 beforeAll(() => vi.stubEnv("REGIMENTS_ENABLED", "true"));
 afterAll(() => vi.unstubAllEnvs());
@@ -94,34 +93,5 @@ describe("a worn regiment on a flag", () => {
     for (let i = 0; i < 100; i += 1) restarted.tickSideTickers((now += 1_000));
     expect(muster().regiments[0]!.size).toBe(100);
     expect(muster().regiments[0]!.resting).toBeUndefined();
-  });
-});
-
-describe("a flag on orders keeps one regiment back", () => {
-  it("waits with exactly what the attack takes, and says one stays back", () => {
-    // Plain garrisoned land takes two at Normal; the limit stops it from training a third.
-    const w = leaveHouse({ flag: { regiments: onFlag(2), spendCap: 200 } });
-    w.pass(120);
-    expect(w.attacks()).toBe(0);
-    expect(w.muster()?.regimentWait).toMatchObject({ regiments: 3, keptBack: 1 });
-  });
-
-  it("doesn't spend its last regiment on frontier land either", () => {
-    // Two frontier attacks at 15 each would leave exactly nothing.
-    const w = leaveHouse({ manpower: 0, flag: { regiments: [worn(30)] }, rival: () => ({ ownershipState: "FRONTIER" }) });
-    vi.spyOn(w.runtime as unknown as { applyManpowerRegen: () => void }, "applyManpowerRegen").mockReturnValue(undefined);
-    w.pass(300);
-    expect(w.attacks()).toBeGreaterThan(0);
-    expect(w.muster()?.regiments).toHaveLength(1);
-  });
-
-  it("never loses the flag, however badly its battles go", () => {
-    vi.mocked(Math.random).mockReturnValue(0.999);
-    const w = leaveHouse({ flag: { regiments: onFlag(3) } });
-    for (let i = 0; i < 20; i += 1) {
-      w.pass(30);
-      expect(w.muster()?.regiments?.length ?? 0, `${i * 30} s`).toBeGreaterThan(0);
-    }
-    expect(w.attacks()).toBeGreaterThan(0);
   });
 });

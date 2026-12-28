@@ -84,14 +84,14 @@ describe("regiment-sized flag attacks", () => {
   // Review 2026-12-25: a regiment that lost 15 on a frontier tile could never cover "1 regiment" (sized as 100),
   // and damage never heals, so every flag that fought locked up.
   it("sends a worn regiment as one regiment, at the strength it has", () => {
-    const runtime = world(175, { attackMod: 1.5, flagExtra: { commitManpower: 30, regiments: [worn("a", 85), worn("b", 90)] } });
+    const runtime = world(85, { attackMod: 1.5, flagExtra: { commitManpower: 30, regiments: [worn("a", 85)] } });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([85]);
   });
 
   it("sends worn regiments as whole ones at guarded land", () => {
-    // Normal 2:1 against the militia: 2 regiments, here 90 + 70; the third stays back.
-    const runtime = world(240, { town: true, flagExtra: { regiments: [worn("a", 90), worn("b", 70), worn("c", 80)] } });
+    // Normal 2:1 against the militia: 2 regiments, here 90 + 70.
+    const runtime = world(160, { town: true, flagExtra: { regiments: [worn("a", 90), worn("b", 70)] } });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([160]);
   });
@@ -100,8 +100,8 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(150, { town: true, rivalRegiments: 2 });
     runtime.tickMuster(1_000);
     expect(lockCosts(runtime)).toEqual([]);
-    // 3 units (militia + 2): "defended", a range of 3-4 units at 2:1 plus the one kept back, never the 3 itself.
-    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 7, upTo: 9, defence: "DEFENDED" } });
+    // 3 units (militia + 2): "defended", a range of 3-4 units at 2:1, never the 3 itself.
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8, defence: "DEFENDED" } });
   });
 
   // Playtest 2026-12-27: the reason showed for one second, then the cooldown turned it into "Not enough manpower"
@@ -110,7 +110,7 @@ describe("regiment-sized flag attacks", () => {
     const runtime = world(150, { town: true, rivalRegiments: 2 });
     runtime.tickMuster(1_000);
     runtime.tickMuster(2_000);
-    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 7, upTo: 9 } });
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8 } });
   });
 
   it("says what a march waits for too, on the way and at its target town", () => {
@@ -118,7 +118,7 @@ describe("regiment-sized flag attacks", () => {
     const onTheWay = world(150, { town: true, rivalRegiments: 2, flagExtra: march });
     onTheWay.tickMuster(1_000);
     onTheWay.tickMuster(2_000);
-    expect(musterAt(onTheWay)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 7, upTo: 9, defence: "DEFENDED" } });
+    expect(musterAt(onTheWay)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 6, upTo: 8, defence: "DEFENDED" } });
 
     const runtime = new SimulationRuntime({
       now: () => 1_000,
@@ -126,7 +126,7 @@ describe("regiment-sized flag attacks", () => {
       initialState: { tiles: [owned(10, 10, flag(100, { mode: "MARCH", targetX: 11 + BASE, targetY: 10 + BASE })), rival(11, 10, true)], activeLocks: [] } as never
     });
     runtime.tickMuster(1_000);
-    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 3, defence: "LIGHT" } });
+    expect(musterAt(runtime)).toMatchObject({ insufficientManpower: true, regimentWait: { x: 11 + BASE, y: 10 + BASE, regiments: 2, defence: "LIGHT" } });
   });
 
   it("reads a march's effort against its target's own cost", () => {
@@ -174,8 +174,8 @@ describe("regiment-sized flag attacks", () => {
   // Owner 2026-12-27: regiments on a flag defend its tile, frontier land included, so taking it costs a battle.
   it("sizes an attack on a frontier tile a flag of regiments holds as a battle, for a House and an AI alike", () => {
     const held = { frontier: true, rivalFlag: [worn("a", 100)] };
-    // Militia + 1 regiment at 2:1; a human flag keeps a fifth back.
-    const human = world(500, { ...held, flagExtra: { regiments: ["1", "2", "3", "4", "5"].map((id) => worn(id, 100)) } });
+    // Militia + 1 regiment at 2:1.
+    const human = world(400, { ...held, flagExtra: { regiments: ["1", "2", "3", "4"].map((id) => worn(id, 100)) } });
     human.tickMuster(1_000);
     expect(lockCosts(human)).toEqual([400]);
     const poor = world(100, { ...held, isAi: true });
