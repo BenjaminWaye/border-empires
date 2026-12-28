@@ -69,67 +69,6 @@ const TOWN_CAPTURE := """<svg viewBox="0 0 520 168" preserveAspectRatio="xMidYMi
   <path d="M0 150 Q140 130 260 146 T520 134 V168 H0 Z" fill="#150c06"/>
 </svg>"""
 
-const WAYSTATION := """<svg viewBox="0 0 520 168" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="wsSky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#241a12"/>
-      <stop offset="55%" stop-color="#4a3420"/>
-      <stop offset="100%" stop-color="#8a6236"/>
-    </linearGradient>
-    <radialGradient id="wsLensGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#aef2ff"/>
-      <stop offset="100%" stop-color="#4fd8f0" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect x="0" y="0" width="520" height="168" fill="url(#wsSky)"/>
-  <path d="M0 130 Q140 112 260 124 T520 116 V168 H0 Z" fill="#241708" opacity="0.9"/>
-  <g fill="#1c130a">
-    <rect x="70" y="120" width="40" height="12" rx="2"/>
-    <rect x="78" y="132" width="24" height="8"/>
-  </g>
-  <ellipse cx="90" cy="140" rx="14" ry="6" fill="#150d05"/>
-  <g fill="#17100a">
-    <rect x="150" y="98" width="46" height="34" rx="2"/>
-    <polygon points="146,98 200,98 173,80"/>
-    <rect x="168" y="112" width="10" height="20"/>
-  </g>
-  <rect x="256" y="76" width="8" height="56" fill="#1c130a"/>
-  <g stroke="#1c130a" stroke-width="3" opacity="0.85">
-    <line x1="252" y1="90" x2="268" y2="90"/>
-    <line x1="252" y1="108" x2="268" y2="108"/>
-    <line x1="252" y1="122" x2="268" y2="122"/>
-  </g>
-  <rect x="238" y="126" width="44" height="10" rx="2" fill="#170f08"/>
-  <circle cx="260" cy="62" r="26" fill="url(#wsLensGlow)"/>
-  <circle cx="260" cy="62" r="11" fill="#bdf5ff" opacity="0.95"/>
-  <circle cx="260" cy="62" r="11" fill="none" stroke="#1c130a" stroke-width="3"/>
-  <g stroke="#1c130a" stroke-width="2.4" opacity="0.9">
-    <line x1="260" y1="49" x2="260" y2="41"/>
-    <line x1="260" y1="75" x2="260" y2="83"/>
-    <line x1="247" y1="62" x2="239" y2="62"/>
-    <line x1="273" y1="62" x2="281" y2="62"/>
-    <line x1="250" y1="52" x2="244" y2="46"/>
-    <line x1="270" y1="72" x2="276" y2="78"/>
-    <line x1="270" y1="52" x2="276" y2="46"/>
-    <line x1="250" y1="72" x2="244" y2="78"/>
-  </g>
-  <line x1="260" y1="41" x2="260" y2="30" stroke="#1c130a" stroke-width="3"/>
-  <line x1="252" y1="32" x2="268" y2="30" stroke="#1c130a" stroke-width="3"/>
-  <g fill="#1c130a">
-    <rect x="330" y="118" width="28" height="22"/>
-    <rect x="362" y="112" width="22" height="28"/>
-    <circle cx="410" cy="128" r="16"/>
-    <rect x="404" y="112" width="12" height="10"/>
-  </g>
-  <g stroke="#0f0904" stroke-width="2" opacity="0.6">
-    <line x1="335" y1="118" x2="335" y2="140"/>
-    <line x1="352" y1="118" x2="352" y2="140"/>
-    <line x1="410" y1="112" x2="410" y2="144"/>
-    <line x1="394" y1="128" x2="426" y2="128"/>
-  </g>
-  <path d="M0 148 Q140 132 260 144 T520 134 V168 H0 Z" fill="#140c05"/>
-</svg>"""
-
 const EMBLEMS := {
 	"CHARTER": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16" width="24" height="16"><g fill="#000000"><rect x="1" y="8" width="5" height="4"/><polygon points="0.5,8 3.5,5.5 6.5,8"/><rect x="18" y="8" width="5" height="4"/><polygon points="17.5,8 20.5,5.5 23.5,8"/></g><g fill="#e9dcb8" opacity="0.85"><rect x="7" y="10.2" width="2.2" height="1.1"/><rect x="10.4" y="10.2" width="2.2" height="1.1"/><rect x="13.8" y="10.2" width="2.2" height="1.1"/></g><rect fill="#1b241a" x="3" y="10" width="1" height="2"/><rect fill="#1b241a" x="20" y="10" width="1" height="2"/></svg>',
 	"SEAT": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16" width="24" height="16"><g fill="#000000"><rect x="8" y="5" width="8" height="10"/><rect x="8" y="3" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/><rect x="14" y="3" width="2" height="2"/><rect x="5" y="10" width="3" height="5"/><rect x="16" y="10" width="3" height="5"/></g><rect fill="#1b241a" x="11" y="11" width="2" height="4"/><rect fill="#1b241a" x="11.5" y="7" width="1" height="2"/></svg>',
