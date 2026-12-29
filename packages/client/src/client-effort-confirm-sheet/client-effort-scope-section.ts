@@ -4,11 +4,14 @@
 // button leads to both. Picking the other choice reopens the sheet for those
 // targets (client-launch-attack-effort.ts); the switch only paints and reports.
 
+import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+
 export type EffortSheetScope = {
   choices: ReadonlyArray<{ label: string; detail: string }>;
   /** Index of the choice the open sheet is for. */
   selected: number;
-  onSelect: (index: number) => void;
+  /** `preset`: the effort picked so far, for the reopened sheet to keep; undefined off a preset. */
+  onSelect: (index: number, preset: MusterCommitPreset | undefined) => void;
 };
 
 const escapeHtml = (value: string): string =>
@@ -28,11 +31,11 @@ export const renderScopeSection = (scope: EffortSheetScope): string => `
     </div>`;
 
 /** Hooks up the choices rendered by renderScopeSection inside `root`; the selected one does nothing. */
-export const wireScopeSection = (root: HTMLElement, scope: EffortSheetScope): void => {
+export const wireScopeSection = (root: HTMLElement, scope: EffortSheetScope, preset: () => MusterCommitPreset | undefined): void => {
   for (const btn of Array.from(root.querySelectorAll<HTMLButtonElement>("[data-target-scope]"))) {
     btn.onclick = () => {
       const index = Number(btn.dataset.targetScope);
-      if (index !== scope.selected) scope.onSelect(index);
+      if (index !== scope.selected) scope.onSelect(index, preset());
     };
   }
 };

@@ -72,16 +72,24 @@ func begin(kind: String, index: int) -> void:
 ## card then says "No clear landing site is visible. Scout or clear owned
 ## land, or withdraw and redeploy."
 func begin_recovery() -> bool:
+	var site := recovery_site()
+	if site < 0:
+		return false
+	begin("AFC", site)
+	_recovery = true
+	_render()
+	select.orders.fly_to(site)
+	return true
+
+
+## The first clear site of ours, or -1.
+func recovery_site() -> int:
 	var sites: Array = session.tiles.keys()
 	sites.sort()
 	for index: int in sites:
 		if select.rows.afc_site_valid(index, true):
-			begin("AFC", index)
-			_recovery = true
-			_render()
-			select.orders.fly_to(index)
-			return true
-	return false
+			return index
+	return -1
 
 
 func move(index: int) -> void:

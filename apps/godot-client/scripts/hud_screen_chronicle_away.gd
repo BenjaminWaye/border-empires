@@ -163,6 +163,23 @@ static func welcome(s: HudScreenChronicle) -> Array:
 	return lines
 
 
+## longAbsenceUnseen (client-welcome-back.ts): news since `seen`, a night away, and something came in.
+static func long_absence(back: Dictionary, seen: float) -> bool:
+	return float(back.get("at", 0)) > seen and float(back.get("elapsedMs", 0)) >= 8.0 * 3600000.0 and (float(back.get("goldEarned", 0)) >= 1.0 or float(back.get("manpowerRefilled", 0)) >= 1.0)
+
+
+## quietNightLine: a night away with no fight and nothing lost, while the timeline covers all of it.
+static func quiet_night(timeline: Dictionary, since: float, back: Dictionary, happened: Array) -> Array:
+	if not long_absence(back, since) or float(back.get("elapsedMs", 0)) > float(timeline.get("to", 0)) - float(timeline.get("from", 0)):
+		return []
+	if happened.any(func(line: String) -> bool: return line.begins_with("Lost") or line.begins_with("Wiped") or line.contains("coin raided")):
+		return []
+	for card: Variant in timeline.get("cards", []):
+		if card is Dictionary and float(card.get("occurredAt", 0)) > since and String(card.get("kind", "")) in ["COMBAT", "COMBAT_GROUP", "SIEGE", "TOWN_LOST"]:
+			return []
+	return ["Nobody attacked you."]
+
+
 ## awayLandLines: what the whole absence cost and who took it ({} until away for more than 24h).
 static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	if land.is_empty():
@@ -199,7 +216,8 @@ static func headline_title(timeline: Dictionary, since: float, back: Dictionary)
 
 ## .v2c-headline, or null when there is nothing to say.
 static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
-	var happened := events(s, timeline)
+	var happened: Array = events(s, timeline)
+	happened = happened + quiet_night(timeline, s.away_since, s.session.welcome_back, happened)
 	var away := welcome(s)
 	var title := headline_title(timeline, s.away_since, s.session.welcome_back)
 	var lines := away + (["Last 24 hours:"] if title.begins_with("You were away") and not happened.is_empty() else []) + happened

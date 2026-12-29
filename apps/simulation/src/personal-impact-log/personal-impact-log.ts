@@ -95,7 +95,14 @@ export type PersonalImpactMuster = PersonalImpactBase & {
   counterpartyPlayerId: string;
 };
 
+// Neutral land a new reach anchor brought in at once (reach-claim-impact/reach-claim-impact.ts).
+export type PersonalImpactLandClaimed = PersonalImpactBase & {
+  kind: "LAND_CLAIMED";
+  tileCount: number;
+};
+
 export type PersonalImpactEvent =
+  | PersonalImpactLandClaimed
   | PersonalImpactMuster
   | PersonalImpactSupplyEnded
   | PersonalImpactWaystationActivated

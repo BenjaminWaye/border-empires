@@ -36,6 +36,14 @@ export const musterStagedAndCap = (tile: Tile, state: MusterSizeState): { staged
   return { staged, cap };
 };
 
+/** Why no more flags can be raised, before the confirm sheet rather than after it (fast playtest run 3, pt-predator). */
+const flagsFullReason = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "musterFlagLimit">>): string | undefined => {
+  if (state.musterFlagLimit === undefined) return undefined;
+  let flags = 0;
+  for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) flags += 1;
+  return flags >= state.musterFlagLimit ? `Muster flags full (${flags}/${state.musterFlagLimit})` : undefined;
+};
+
 type FlagStatusState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "serverReach" | "manpower">>;
 
 /**
@@ -106,7 +114,7 @@ export const buildMusterActions = (
     ClientState,
     | "me" | "authEmail" | "manpowerCap" | "manpower" | "musterAmountRateByTile" | "bridgeDebugSeasonId" | "incomingAttacksByTile" | "tiles"
     | "pendingMusterAttacks" | "dockPairs" | "musterTransitByCommand" | "activeAetherBridges"
-  > & Partial<Pick<ClientState, "allies">>,
+  > & Partial<Pick<ClientState, "allies" | "musterFlagLimit">>,
   nowMs = Date.now()
 ): TileActionDef[] => {
   // Your land, or an ally's land connected to yours. Your own flag shows its
@@ -119,6 +127,7 @@ export const buildMusterActions = (
   const muster = tile.muster;
 
   if (!muster) {
+    const full = flagsFullReason(state);
     // No muster flag — offer to set one in HOLD mode.
     out.push({
       id: "muster_hold",
@@ -126,7 +135,7 @@ export const buildMusterActions = (
       detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
         ? `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`
         : "Raise a flag here, then send regiments to it. Then pick a target with Attack…, or give it Orders.",
-      ...avail()
+      ...(full ? { disabled: true, disabledReason: full } : avail())
     });
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };

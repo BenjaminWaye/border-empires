@@ -62,9 +62,11 @@ var world: WorldData
 var strike := OrdersBattleStrike.new()
 ## Tile index -> {id, name, resolvesAt} for attacks coming at us.
 var incoming := {}
-## The warning batch: {attackers: [[id, name]], lost, focus, last, dismissed}.
+## The warning batch: {attackers: [[id, name]], lost, taken, focus, last, dismissed}.
 var _batch := {}
 var _mine := {}
+## Tile index -> its owner, for tiles held by someone else: who a tile we take was taken from.
+var _theirs := {}
 var _banner := Control.new()
 var _banner_back := ColorRect.new()
 var _banner_text := Label.new()
@@ -91,8 +93,11 @@ func setup(hub: Orders) -> void:
 	strike.setup(hub)
 	_started_at = Time.get_ticks_msec()
 	for index: int in session.tiles:
-		if String(session.tiles[index].get("ownerId", "")) == session.self_id:
+		var owner := String(session.tiles[index].get("ownerId", ""))
+		if owner == session.self_id:
 			_mine[index] = true
+		elif owner != "":
+			_theirs[index] = owner
 	session.raw.connect(_on_raw)
 	session.tiles_changed.connect(_on_tiles)
 
@@ -148,7 +153,7 @@ func _friendly(owner: String) -> bool:
 func _note_event(id: String, name: String, index: int) -> void:
 	var now := float(Time.get_ticks_msec())
 	if _batch.is_empty() or now - float(_batch["last"]) > HOLD_MS:
-		_batch = {"attackers": [], "lost": 0, "focus": index, "last": now, "dismissed": false}
+		_batch = {"attackers": [], "lost": 0, "taken": 0, "focus": index, "last": now, "dismissed": false}
 	var kept: Array = [[id, name]]
 	for entry: Array in _batch["attackers"]:
 		if entry[0] != id:
@@ -182,6 +187,8 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 			continue
 		var owner := String(session.tile(index).get("ownerId", ""))
 		if owner == session.self_id:
+			if not _mine.has(index) and not _batch.is_empty() and _is_attacker(String(_theirs.get(index, ""))):
+				_batch["taken"] = int(_batch["taken"]) + 1
 			_mine[index] = true
 		elif _mine.erase(index) and owner != "":
 			var name := session.name_of(owner)
@@ -189,9 +196,17 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 			_batch["lost"] = int(_batch["lost"]) + 1
 		if incoming.has(index) and owner != session.self_id:
 			incoming.erase(index)
+		if owner == "" or owner == session.self_id:
+			_theirs.erase(index)
+		else:
+			_theirs[index] = owner
 
 
-## battleWarningView: "Under attack · <who> · N tiles lost · N incoming".
+func _is_attacker(id: String) -> bool:
+	return id != "" and (_batch["attackers"] as Array).any(func(entry: Array) -> bool: return entry[0] == id)
+
+
+## battleWarningView: "Under attack · <who> · N taken · N lost · N incoming".
 func warning_text() -> String:
 	if _batch.is_empty():
 		return ""
@@ -212,7 +227,11 @@ func warning_text() -> String:
 	if not attackers.is_empty():
 		who = "%s +%d" % [attackers[0][1], attackers.size() - 1] if attackers.size() > 1 else String(attackers[0][1])
 	var parts: Array = [who]
-	if int(_batch["lost"]) > 0:
+	if int(_batch["taken"]) > 0:
+		parts.append("%d taken" % int(_batch["taken"]))
+		if int(_batch["lost"]) > 0:
+			parts.append("%d lost" % int(_batch["lost"]))
+	elif int(_batch["lost"]) > 0:
 		parts.append("%d %s lost" % [int(_batch["lost"]), "tile" if int(_batch["lost"]) == 1 else "tiles"])
 	if count > 0:
 		parts.append("%d incoming" % count)
@@ -228,7 +247,11 @@ func _sync_banner() -> void:
 	_banner_text.text = text
 	var wanted := _bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var width := minf(ceilf(wanted) + 34.0, view.x - 24.0)
-	var height := 36.0
+	# A phone's pill takes a second line rather than cut the counts off.
+	var two_lines := ceilf(wanted) + 34.0 > view.x - 24.0
+	var height := 54.0 if two_lines else 36.0
+	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if two_lines else TextServer.AUTOWRAP_OFF
+	_banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var top := orders.hud.safe_top() + 72.0
 	var left := roundf((view.x - width) * 0.5)
 	_banner_back.position = Vector2(left - BANNER_PAD, top - BANNER_PAD)

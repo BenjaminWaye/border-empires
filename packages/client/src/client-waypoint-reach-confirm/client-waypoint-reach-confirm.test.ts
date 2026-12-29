@@ -32,7 +32,7 @@ describe("confirmWaypointReach", () => {
     expect(show).toHaveBeenCalledWith(expect.objectContaining({
       title: "Ends outside your reach",
       subtitle: "Can't garrison it.",
-      consequences: ["Lost if its supply route is cut."],
+      consequences: ["Lost if its supply route is cut.", "Relay Beacons extend your reach."],
       confirmLabel: "Expand anyway"
     }));
     show.mock.calls[0]![0].onConfirm();

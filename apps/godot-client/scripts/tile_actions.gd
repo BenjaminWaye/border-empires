@@ -144,7 +144,7 @@ func header(index: int) -> Dictionary:
 	var owner := String(state.get("ownerId", ""))
 	var name := territory.empire_name(territory.empire_for(owner)) if owner != "" else ""
 	var kind := TileTitle.help_kind(world, state, index, session.self_id)
-	return {"title": TileTitle.title_label(world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
+	return {"title": TileTitle.place_or_label(session, world, state, index), "subtitle": TileTitle.owner_label(world, state, index, session.self_id, name), "help_kind": kind, "help": TileTitle.ownership_help(kind), "status": TileHeaderStatus.for_tile(session, world, territory, index)}
 
 
 func _list(index: int) -> Array:
@@ -229,7 +229,7 @@ func _expand_row(index: int) -> Dictionary:
 		return {}
 	var route: PackedInt32Array = more.orders.state._route_to(index, session.self_empire())
 	if route.is_empty():
-		return {}
+		return _row("expand_to", "Expand To", "", "act", "No way there by land") if more.orders.state.route.last_block == "NO_PATH" else {}
 	var total := 0
 	for step in route:
 		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
@@ -351,7 +351,7 @@ func _garrison(index: int, state: Dictionary, frontier: bool) -> Array:
 	var toward := {}
 	if not TileActionCosts.in_reach(session, world, index) and not TileActionCosts.ignores_reach(state):
 		toward = _toward(index)
-		reason = TileActionCosts.OUT_OF_REACH if not toward.is_empty() else "%s · Relay Beacon extends reach" % TileActionCosts.OUT_OF_REACH
+		reason = TileActionCosts.garrison_reach_reason(session, state, not toward.is_empty())
 	var row := _row("settle", "Garrison", "%d coin, %d manpower • %s" % [TileActionCosts.SETTLE_COST, cost, TileActionCosts.settle_time_label(session, world, index)], "act", reason)
 	if state.has("town") or state.has("townName") or state.has("dockId") or state.has("resource") or state.has("naturalWonder") or _neighbor_has(index, "town"):
 		row["recommended"] = true

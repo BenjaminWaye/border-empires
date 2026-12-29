@@ -35,7 +35,7 @@ import { regimentSheetSpendLine } from "../client-regiments/client-regiments-att
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import { attackMayFail, attackOddsAtCommit, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
-import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLines } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -123,6 +123,7 @@ export const promptAttackEffortForTarget = (
     onConfirm: (commitManpower: number | undefined) => void;
     placement?: LaunchFlagPlacement | undefined;
     targetScope?: EffortSheetScope | undefined;
+    preset?: MusterCommitPreset | undefined;
   },
   deps: PreviewDeps
 ): boolean => {
@@ -141,6 +142,7 @@ export const promptAttackEffortForTarget = (
     // stopped at Double (45%) while the flag sheet's slider reached 88%.
     ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
+    preset: options.preset,
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
@@ -218,7 +220,8 @@ const promptBulkEffort = (
   onConfirm: (preset: MusterCommitPreset) => void,
   focus?: { tile: Tile | undefined; deps: PreviewDeps; targets: Tile[] },
   placement?: LaunchFlagPlacement,
-  targetScope?: EffortSheetScope
+  targetScope?: EffortSheetScope,
+  initialPreset?: MusterCommitPreset
 ): boolean => {
   const focusTile = focus?.tile && eligible.includes(focus.tile) ? focus.tile : undefined;
   const targets = focus?.targets ?? eligible;
@@ -232,9 +235,12 @@ const promptBulkEffort = (
     : { pending: 0 };
   // Regiments on and every target garrisoned enemy land: the server sends whole regiments, so ratios.
   const inRegiments = eligible.length > 0 && eligible.every((tile) => regimentSizedAttackTarget(state.me, tile));
-  const spendFor = (preset: MusterCommitPreset): string =>
-    attackSpendLine(targets.map((tile) =>
-      eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state)));
+  const spendFor = (preset: MusterCommitPreset): string => {
+    const spends = targets.map((tile) =>
+      eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state));
+    // The pool pays for no attack while flags hold regiments.
+    return sheetNoteLines(attackSpendLine(spends), flagsFillFromRegimentsOnly() ? "" : attackShortfallLine(state, spends));
+  };
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
@@ -252,6 +258,7 @@ const promptBulkEffort = (
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
     ...(inRegiments ? { presetNote: regimentAttackPresetNote } : {}),
+    preset: initialPreset,
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",
@@ -298,7 +305,8 @@ const launchWithEffort = (
   state: ClientState,
   request: { targetKeys: string[]; scope: AttackLaunchScope; selected: Tile | undefined },
   enemyKeys: string[],
-  deps: AttackLaunchDeps
+  deps: AttackLaunchDeps,
+  preset?: MusterCommitPreset
 ): void => {
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
@@ -331,6 +339,7 @@ const launchWithEffort = (
         confirmLabel: "Attack",
         placement,
         targetScope,
+        preset,
         onConfirm: (commitManpower) => {
           recordCommit(state, tile, commitManpower ?? attackEffortFloorForTarget(tile, state));
           launch();
@@ -346,7 +355,7 @@ const launchWithEffort = (
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
     launch();
-  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope);
+  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope, preset);
   if (!shown) launch();
 };
 
@@ -384,8 +393,10 @@ const promptPlainAttackConfirm = (
       if (flagsFillFromRegimentsOnly()) return attackSpendLine(targets.map((tile) => attackEffortFloorForTarget(tile, state)));
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
+      const spends = targets.map((tile) => attackEffortFloorForTarget(tile, state));
       return sheetNoteLines(
-        attackSpendLine(targets.map((tile) => attackEffortFloorForTarget(tile, state))),
+        attackSpendLine(spends),
+        targets.length > 1 ? attackShortfallLine(state, spends) : "",
         growthLine,
         launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
         first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
@@ -431,12 +442,12 @@ const scopeSwitch = (
   return {
     choices,
     selected: request.scope === "region" ? 1 : 0,
-    onSelect: (index) => {
+    onSelect: (index, preset) => {
       const choice = choices[index];
       if (!choice) return;
       // The other choice may attack at once with no sheet (nothing to choose): this one must not stay open.
       hideEffortConfirmSheet();
-      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps);
+      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps, preset);
     }
   };
 };

@@ -7,7 +7,7 @@
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { RegimentWait } from "@border-empires/shared";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
-import { ADVANCE_EMPTY_COOLDOWN_MS, syncMusterStatus } from "./muster-auto-fire-shared.js";
+import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 
 export type MarchWait = {
@@ -46,5 +46,32 @@ export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileSt
     insufficientManpower: foundUnaffordable,
     regimentWait: wait.regimentWait,
     noTargetInRange: !foundUnaffordable
+  });
+};
+
+export type SiegeWait = {
+  target: DomainTileState;
+  /** Someone else is fighting over the target right now. */
+  locked: boolean;
+  affordable: boolean;
+  required: number;
+  flagCap: number;
+  regimentWait: RegimentWait | undefined;
+  inFlightCount: number;
+};
+
+/** A march that has its foothold beside an enemy town or structure and saves up for the target itself. */
+export const reportSiegeWait = (input: MusterTickInput, musterTile: DomainTileState, originKey: string, playerId: string, wait: SiegeWait): void => {
+  const nextActionAt = input.nowMs + (wait.locked ? ADVANCE_FAR_COOLDOWN_MS : ADVANCE_EMPTY_COOLDOWN_MS);
+  input.advanceCooldowns.set(originKey, nextActionAt);
+  syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
+    inFlight: wait.inFlightCount > 0,
+    inFlightCount: wait.inFlightCount,
+    nextActionAt,
+    insufficientManpower: !wait.affordable,
+    regimentWait: wait.regimentWait,
+    // More than the flag can ever hold: say so (the client offers Expand
+    // Capacity) rather than wait silently forever.
+    unfundableTarget: !wait.affordable && wait.required > wait.flagCap ? { x: wait.target.x, y: wait.target.y, required: wait.required } : undefined
   });
 };

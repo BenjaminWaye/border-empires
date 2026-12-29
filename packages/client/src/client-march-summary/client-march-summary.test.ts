@@ -5,7 +5,7 @@ import { pendingActionMarkers, resetActionMarkers } from "../client-action-marke
 import { handleTileDeltaBatchMessage, type TileDeltaBatchHandlerDeps } from "../client-tile-delta-batch-handler/client-tile-delta-batch-handler.js";
 import { createClientOptimisticStateController } from "../client-optimistic-state/client-optimistic-state.js";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
-import { marchSummaryFor } from "./client-march-summary.js";
+import { garrisonableWon, marchSummaryFor } from "./client-march-summary.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 const labels = (): string[] => pendingActionMarkers().map((m) => `${m.label}@${m.x},${m.y}`);
@@ -148,5 +148,21 @@ describe("a march's result", () => {
       "reached"
     );
     expect(summary).toMatchObject({ detail: "Took (7, 5). +3 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +2 score once garrisoned", tone: "warn" });
+  });
+
+  // Fast playtest run 5 (pt-warlord): "+12 score once garrisoned" over land inside a rival's reach, which can't be.
+  it("promises score only for tiles no rival's reach still holds", () => {
+    const state = createInitialState();
+    state.me = "p1";
+    const won = (x: number, reachOwnerId?: string, extra: Partial<Tile> = {}): void =>
+      void state.tiles.set(keyFor(x, 5), { x, y: 5, terrain: "LAND", ownerId: "p1", ownershipState: "FRONTIER", ...(reachOwnerId ? { reachOwnerId } : {}), ...extra } as Tile);
+    won(5, "enemy");
+    won(6);
+    won(7, "enemy", { town: { populationTier: "TOWN" } as NonNullable<Tile["town"]> });
+    const tally = { targetX: 7, targetY: 5, won: 3, wonKeys: new Set(["5,5", "6,5", "7,5"]), lost: 0, manpowerSpent: 30, towns: 0, afcs: 0, flagLost: false, strikeIds: new Set(["a"]) };
+    expect(garrisonableWon(state, tally)).toBe(2);
+    const flag = { x: 4, y: 5, targetX: 7, targetY: 5, stoppedAt: undefined, reachedAt: undefined, tileOwnerBefore: "p1" };
+    expect(marchSummaryFor(flag, tally, "reached", 2).detail).toContain("+2 score once garrisoned");
+    expect(marchSummaryFor(flag, tally, "reached", 0).detail).not.toContain("score");
   });
 });

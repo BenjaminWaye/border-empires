@@ -30,6 +30,7 @@ import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
+import { nearestKnownDeposit } from "../client-hud/client-hud-economy-panel.js";
 import { occupationSurveyController } from "../client-occupation-survey.js";
 import type { Tile } from "../client-types.js";
 
@@ -102,7 +103,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
       progress: chronicleProgressForState(state),
-      surveys: occupationSurveyController.currentReports(state.techIds ?? [])
+      surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));
     if (dash.timeline) acknowledgeActivitySeen(state, state.bridgeDebugSeasonId, deps);
     return;

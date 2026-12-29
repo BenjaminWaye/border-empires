@@ -9,6 +9,8 @@ import type { RuntimeState } from "../runtime/runtime-state.js";
 import { isTileVisibleToPlayer } from "./muster-visibility.js";
 import { regimentsEnabled } from "@border-empires/shared";
 import { superTileActionTarget } from "../landmark-super-tile/landmark-super-tile.js";
+import type { ExpandPriceAnchor } from "@border-empires/shared";
+import { expandManpowerPriceAt } from "../expand-manpower-price/expand-manpower-price.js";
 import { createAttackOdds } from "../ai-attack-odds/ai-attack-odds-runtime.js";
 import type { RuntimeCombatSupportContext } from "../runtime-combat-support.js";
 import type { RuntimeFogMemoryStores } from "../runtime/runtime-snapshot-sidecars.js";
@@ -31,6 +33,7 @@ export type MusterTickContextDeps = {
   handleFrontierCommand: (command: CommandEnvelope, actionType: FrontierCommandType) => FrontierCommandResult;
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") => boolean;
   isInReach: (playerId: string, x: number, y: number) => boolean;
+  expandPriceAnchorsForPlayer: (playerId: string) => ExpandPriceAnchor[];
   /** The players' fog memory, for Take towns' towns remembered in the fog. */
   fog: Pick<RuntimeFogMemoryStores, "exploredTiles" | "rememberedTiles">;
   regimentsUnpaid?: (player: RuntimePlayer) => boolean;
@@ -78,6 +81,10 @@ export const buildMusterTickContext = (deps: MusterTickContextDeps): MusterTickC
   isStructureDormant: (playerId: string, tileKey: string, field: "siegeBattery" | "economicStructure") =>
     deps.isStructureDormant(playerId, tileKey, field),
   isInReach: (playerId: string, x: number, y: number) => deps.isInReach(playerId, x, y),
+  expandPriceAt: (playerId: string, x: number, y: number) => {
+    const player = deps.state.players.get(playerId);
+    return player === undefined ? Number.POSITIVE_INFINITY : expandManpowerPriceAt(player, deps.expandPriceAnchorsForPlayer(playerId), x, y);
+  },
   isTileVisibleToPlayer: (playerId: string, x: number, y: number) => isTileVisibleToPlayer(deps.state, playerId, x, y),
   isTileExploredByPlayer: (playerId: string, x: number, y: number) => deps.fog.exploredTiles.isExplored(playerId, x, y),
   rememberedTownOwner: (playerId: string, x: number, y: number) => {

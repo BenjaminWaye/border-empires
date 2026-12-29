@@ -1,12 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS,
+  ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
   actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
 } from "./client-action-markers.js";
 
 afterEach(() => resetActionMarkers());
 
 describe("action markers", () => {
+  it("keeps a long line up long enough to read", () => {
+    showActionMarker(1, 1, "March: +17 tiles, −690 MP · +17 score once garrisoned", 100);
+    liveActionMarkers(100, false);
+    expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS - 1, false)).toHaveLength(1);
+    expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS, false)).toHaveLength(0);
+  });
+
   it("start their clock when shown and are gone once they have faded", () => {
     showActionMarker(3, 4, "+1 tile", 0);
     const [marker] = liveActionMarkers(100, false);

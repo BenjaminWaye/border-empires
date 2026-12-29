@@ -54,11 +54,12 @@ export const hudEconomyPanelHtml = (state: ClientState, deps: HudEconomyPanelDep
     rateToneClass: deps.rateToneClass,
     resourceLabel: deps.resourceLabel,
     economicStructureName: deps.economicStructureName,
-    isRevealed: (key) => deps.hasRevealedResourceCategory(key, state.techIds, state.techCatalog)
+    isRevealed: (key) => deps.hasRevealedResourceCategory(key, state.techIds, state.techCatalog),
+    knowsDeposit: (key) => nearestKnownDeposit(state, key) !== undefined
   });
 };
 
-const nearestKnownDeposit = (state: ClientState, resource: string | undefined): Tile | undefined => {
+export const nearestKnownDeposit = (state: ClientState, resource: string | undefined): Tile | undefined => {
   let best: Tile | undefined;
   let bestDistance = Infinity;
   for (const [key, tile] of state.tiles) {

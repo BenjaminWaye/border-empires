@@ -11,6 +11,7 @@ import { countAiBattleTooStrong } from "../ai-attack-odds/ai-attack-odds-runtime
 import { fitForBattle, regimentDueRest, type FlagGround } from "../regiments/regiment-flag-rest.js";
 import { regimentBattleDefenders, regimentBattleGround } from "../regiments/regiment-battle-attack.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
+import { ADVANCE_EMPTY_COOLDOWN_MS } from "./muster-auto-fire-shared.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 /** True for a human flag while regiments are on: its attacks are sized in regiments. */
@@ -21,10 +22,12 @@ export const regimentSizingActive = (input: Pick<MusterTickInput, "regimentsOnly
  * True when a human flag ran short of regiments while its own fights held some, and one of those fights has ended
  * since: its regiments are back, so the flag looks again now. It used to sit out the rest of the cooldown saying
  * "Needs 2–4 regiments. 5 here — call more" (2026-12-29). The next status it reports carries the new fight count,
- * so this is one extra search per ended fight.
+ * so this is one extra search per ended fight. A longer pause than the flag's own is kept: the player's attack comes
+ * first and gets those regiments (muster-own-order-hold.ts).
  */
-export const regimentsBackFromFight = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, fightsNow: number): boolean =>
-  regimentSizingActive(input, playerId) && musterTile.muster?.insufficientManpower === true && fightsNow < (musterTile.muster.inFlightCount ?? 0);
+export const regimentsBackFromFight = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, fightsNow: number, cooldownUntil: number): boolean =>
+  regimentSizingActive(input, playerId) && musterTile.muster?.insufficientManpower === true && fightsNow < (musterTile.muster.inFlightCount ?? 0) &&
+  cooldownUntil - input.nowMs <= ADVANCE_EMPTY_COOLDOWN_MS;
 
 /**
  * `manpower` is what the attack commits: whole regiments on garrisoned land (`inRegiments`), the tile's own cost

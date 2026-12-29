@@ -195,7 +195,7 @@ func _slot_row(resource: String, supply: int, demand: int) -> Control:
 	for row: Dictionary in HudPanelEconomyData.sources(session, resource):
 		var amount: int = row["amount"]
 		sources.append(_item(_named(row), ("−" if amount < 0 else "+") + str(absi(amount))))
-	inner.add_child(_list("From", sources, _no_sources(resource)))
+	inner.add_child(_list("From", sources, _no_sources(resource) if sources.is_empty() else null))
 	var users: Array = []
 	for row: Dictionary in HudPanelEconomyData.occupants(session, resource, demand):
 		var dormant: int = row.get("dormant", 0)
@@ -215,9 +215,12 @@ func _slot_row(resource: String, supply: int, demand: int) -> Control:
 func _no_sources(resource: String) -> Control:
 	var row := HudKit.row(6)
 	var what := "grain or fish site" if resource == "FOOD" else "%s deposit" % String(NAMES[resource]).to_lower()
-	var words := HudKit.label("Garrison a %s" % what, HudKit.body_regular_font, 13, HudKit.MUTED)
+	var known := _nearest_deposit(resource) >= 0
+	var words := HudKit.label("Garrison a %s%s" % [what, "" if known else " · none explored yet"], HudKit.body_regular_font, 13, HudKit.MUTED)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(words)
+	if not known:
+		return row
 	var go := HudKit.plain_button(Color.TRANSPARENT, HudKit.GOLD, HudKit.GOLD_HI, 8)
 	go.text = "Find on map"
 	go.add_theme_font_override("font", HudKit.body_regular_font)
@@ -233,9 +236,8 @@ func _no_sources(resource: String) -> Control:
 	return row
 
 
-## bindHudEconomyPanelControls [data-economy-lens]: turn on the Resources
-## lens, close the panel and pan to the nearest explored deposit.
-func _find(resource: String) -> void:
+## nearestKnownDeposit: the explored deposit nearest the view, or -1.
+func _nearest_deposit(resource: String) -> int:
 	var keys := {"FARM": "FOOD", "FISH": "FOOD", "TITANIUM": "TITANIUM", "GEMS": "CRYSTAL", "UMBRITE": "UMBRITE"}
 	var world := session.world
 	var from := Vector2.ZERO
@@ -253,6 +255,13 @@ func _find(resource: String) -> void:
 		if distance < best_distance:
 			best_distance = distance
 			best = index
+	return best
+
+
+## bindHudEconomyPanelControls [data-economy-lens]: turn on the Resources
+## lens, close the panel and pan to the nearest explored deposit.
+func _find(resource: String) -> void:
+	var best := _nearest_deposit(resource)
 	host.close()
 	if hud() != null:
 		for child: Node in hud().get_children():

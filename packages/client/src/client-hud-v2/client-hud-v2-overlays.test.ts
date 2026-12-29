@@ -42,7 +42,7 @@ describe("map lens button", () => {
     const key = host(overlaysHtml("resources", false)).querySelector(".hud-v2-lens-legend");
     expect(key?.textContent).toContain("Titanium");
     expect(key?.textContent).toContain("Grain");
-    expect(key?.textContent).toContain("Tiles in sight only");
+    expect(key?.textContent).toContain("Explored land");
     expect(host(overlaysHtml("resources", false, true)).querySelector(".v2c-map-lenses .hud-v2-lens-legend")).not.toBeNull();
     expect(host(overlaysHtml("diplomacy", false)).querySelector(".hud-v2-lens-legend")).toBeNull();
   });

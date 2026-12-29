@@ -84,5 +84,5 @@ export const marchFlagFill = (manpowerCap: number, capLevel: number | undefined,
 export const marchFlagFillNote = (manpowerCap: number, capLevel: number | undefined, commitManpower: number): string => {
   if (!(manpowerCap > 0)) return "";
   const fill = marchFlagFill(manpowerCap, capLevel, commitManpower);
-  return fill > commitManpower ? `The flag fills to ${fill} and keeps what the strike doesn't use for fights on the way.` : "";
+  return fill > commitManpower ? `The flag fills to ${fill} and keeps what the strike doesn't use for fights and claims on the way.` : "";
 };

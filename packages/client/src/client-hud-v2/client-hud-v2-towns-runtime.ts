@@ -23,8 +23,8 @@ import { empireBiota } from "../client-town-biota/client-empire-biota.js";
 import { emptyTownsStep } from "../client-town-list/client-town-empty-step.js";
 import { emptyTownsClick } from "./client-hud-v2-towns-empty-click.js";
 
-/** How long "Set every town" waits for its confirming second press. */
-const CONFIRM_ALL_MS = 4_000;
+/** How long "Set every town" waits for its confirming second press: long enough to read what it locks (4s was not, run 6 pt-oldphone). */
+const CONFIRM_ALL_MS = 10_000;
 /**
  * The armed "Set every town" focus. The button reads "Again: …" exactly while this is set, and a timer clears both
  * together, so the label never promises a confirm that has already lapsed (renders are held while hovering).

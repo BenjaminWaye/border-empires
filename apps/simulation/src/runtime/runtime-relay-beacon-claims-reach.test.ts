@@ -17,6 +17,7 @@ const buildRuntime = (scheduled: Array<() => void>) => {
       if (x === 1 && y === 1) tiles.push(afcModuleFixtureTile("player-1"));
       else if (x === 10 && y === 10) tiles.push({ x, y, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", town: { name: "Home", type: "FARMING", populationTier: "SETTLEMENT" } });
       else if (x === 13 && y === 10) tiles.push({ x, y, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" });
+      else if (x === 17 && y === 10) tiles.push({ x, y, terrain: "LAND", town: { name: "Aellenwatch", type: "MARKET", populationTier: "SETTLEMENT", population: 900 } });
       else tiles.push({ x, y, terrain: "LAND" });
     }
   }
@@ -39,6 +40,9 @@ describe("Relay Beacon build claims its reach disk", () => {
     expect(runtime.reachTileKeysForPlayer("player-1")).toContain("12,9");
     expect(tileAt(runtime, 12, 9)?.ownerId).toBeUndefined();
 
+    const ownedCount = () => (runtime.exportState().tiles as ExportedTile[]).filter((t) => t.ownerId === "player-1").length;
+    const ownedBefore = ownedCount();
+
     runtime.submitCommand({
       commandId: "build-beacon",
       sessionId: "session-1",
@@ -59,5 +63,13 @@ describe("Relay Beacon build claims its reach disk", () => {
     expect(tileAt(runtime, 8, 10)).toMatchObject({ ownerId: "player-1", ownershipState: "FRONTIER" });
     // Outside the beacon's disk (x < 8) the town-only reach is left for Expand.
     expect(tileAt(runtime, 7, 10)?.ownerId).toBeUndefined();
+
+    // Regression (fast playtest run 4, pt-warlord): the Chronicle and the "I'm done" card left out what a beacon takes.
+    const timeline = runtime.getPersonalActivityTimeline("player-1", 0, 2_000);
+    const claimed = ownedCount() - ownedBefore;
+    expect(timeline.summary.tilesClaimed).toBe(claimed);
+    expect(timeline.summary.townsCaptured).toBe(1);
+    expect(timeline.cards).toContainEqual(expect.objectContaining({ kind: "TOWN_CAPTURED", townName: "Aellenwatch", x: 17, y: 10 }));
+    expect(timeline.cards).toContainEqual(expect.objectContaining({ kind: "TERRITORY_FLIP_GROUP", direction: "GAINED", tileCount: claimed }));
   });
 });

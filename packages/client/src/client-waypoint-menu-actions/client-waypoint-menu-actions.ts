@@ -14,7 +14,10 @@ export const formatWaypointSummary = (plan: WaypointPlan): string => {
   const each = plan.steps.length > 1 && new Set(plan.steps.map((step) => step.manpowerCost)).size === 1 ? plan.steps[0]?.manpowerCost : undefined;
   if (plan.totalManpower > 0) costParts.push(each ? `${plan.totalManpower} manpower (${each} per tile)` : `${plan.totalManpower} manpower`);
   costParts.push(`~${seconds}s`);
-  return `${summaryParts.join(" + ")} — ${costParts.join(", ")}`;
+  // A route over unexplored ground assumes land there; the price moves when it turns out to be sea. Said up front: at
+  // the end of the line it was cut off on a phone (fast playtest run 6, pt-explorer).
+  const unexplored = plan.unexploredCount ? ` (${plan.unexploredCount} unexplored)` : "";
+  return `${summaryParts.join(" + ")}${unexplored} — ${unexplored ? "about " : ""}${costParts.join(", ")}`;
 };
 
 const prependWaypointAction = (view: TileMenuView, action: TileActionDef): void => {
@@ -58,7 +61,7 @@ export const injectWaypointActions = (view: TileMenuView, tile: Tile, state: Pic
     prependWaypointAction(view, { id: "cancel_waypoint", label: "Cancel Waypoint", detail: formatWaypointSummary(activeWaypoint.plan) });
     // Parked on an attack nobody approved: the way to say yes sits above Cancel, or Cancel was the only answer offered.
     if (activeWaypoint.pausedForPrice) {
-      prependWaypointAction(view, { id: "approve_waypoint_route", label: "Approve new route", detail: formatWaypointSummary(activeWaypoint.plan) });
+      prependWaypointAction(view, { id: "approve_waypoint_route", label: `Approve new route · ${activeWaypoint.plan.totalManpower.toLocaleString("en-US")} manpower`, detail: formatWaypointSummary(activeWaypoint.plan) });
     } else if (activeWaypoint.pausedForAttack) {
       prependWaypointAction(view, { id: "approve_waypoint_attack", label: "Approve attack", detail: formatWaypointSummary(activeWaypoint.plan) });
     }

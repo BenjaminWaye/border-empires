@@ -12,6 +12,8 @@ export type MarchTally = {
   targetX: number | undefined;
   targetY: number | undefined;
   won: number;
+  /** The tiles won, to tell at the end which can be garrisoned. */
+  wonKeys?: Set<string> | undefined;
   lost: number;
   manpowerSpent: number;
   towns: number;
@@ -39,14 +41,14 @@ const point = (value: unknown): { x: number; y: number } | undefined => {
  * Tiles a won strike took: the tiles the result hands this player, the launch tile aside (breakthrough tiles
  * included). Only a result with no changes list at all is credited its target.
  */
-const tilesWon = (msg: Record<string, unknown>, me: string): number => {
-  if (!Array.isArray(msg.changes)) return 1;
+const tilesWon = (msg: Record<string, unknown>, me: string): Array<{ x: number; y: number } | undefined> => {
+  if (!Array.isArray(msg.changes)) return [point(msg.target)];
   const origin = point(msg.origin);
-  return (msg.changes as unknown[]).filter((change) => {
+  return (msg.changes as unknown[]).flatMap((change) => {
     const at = point(change);
-    if (!at || (origin && at.x === origin.x && at.y === origin.y)) return false;
-    return typeof change === "object" && change !== null && "ownerId" in change && change.ownerId === me;
-  }).length;
+    if (!at || (origin && at.x === origin.x && at.y === origin.y)) return [];
+    return typeof change === "object" && change !== null && "ownerId" in change && change.ownerId === me ? [at] : [];
+  });
 };
 
 const isMarchingFlag = (state: TallyState, key: string): boolean => {
@@ -79,7 +81,9 @@ const addStrike = (state: TallyState, tally: MarchTally, flagKey: string, comman
   if (tally.strikeIds.has(commandId)) return;
   tally.strikeIds.add(commandId);
   if (msg.attackerWon === true) {
-    tally.won += tilesWon(msg, state.me);
+    const took = tilesWon(msg, state.me);
+    tally.won += took.length;
+    for (const at of took) if (at) (tally.wonKeys ??= new Set()).add(`${at.x},${at.y}`);
     if (targetBefore?.town && targetBefore.ownerId !== state.me) tally.towns += 1;
     if (targetBefore?.afc && targetBefore.afc.ownerId !== state.me) tally.afcs += 1;
   }

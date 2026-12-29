@@ -16,6 +16,9 @@ export type OccupationSurveyReport = {
   text: string;
 };
 
+/** `researched`: its Manifest is commissioned, but no deposit is known yet. */
+export type ChronicleSurvey = OccupationSurveyReport & { researched?: boolean };
+
 type SurveyEventEntry = {
   id: string;
   type: string;
@@ -63,7 +66,6 @@ let revealTechIds: readonly string[] = []; // At most the three resource-reveal 
 
 const filterRevealedReports = (techIds: readonly string[]): void => {
   revealTechIds = Object.values(TECH_BY_RESOURCE).filter((id) => techIds.includes(id));
-  for (const [resource] of reports) if (revealTechIds.includes(TECH_BY_RESOURCE[resource])) reports.delete(resource);
   queue.splice(0, queue.length, ...queue.filter((report) => !revealTechIds.includes(TECH_BY_RESOURCE[report.resource])));
   if (active && revealTechIds.includes(TECH_BY_RESOURCE[active.resource])) dismissPopup();
 };
@@ -145,15 +147,26 @@ export const occupationSurveyController = {
     const report = reportFromEntry(entry);
     if (!report || seenReportIds[report.resource] === report.id) return;
     seenReportIds[report.resource] = report.id;
-    if (revealTechIds.includes(TECH_BY_RESOURCE[report.resource])) return;
     reports.set(report.resource, report);
-    if (!present || (reportScope !== undefined && readSurveyDismissals(reportScope)[report.resource] === report.id)) return;
+    if (!present || revealTechIds.includes(TECH_BY_RESOURCE[report.resource]) || (reportScope !== undefined && readSurveyDismissals(reportScope)[report.resource] === report.id)) return;
     presentReports([report]);
   },
   currentReports(techIds: readonly string[] = []): OccupationSurveyReport[] {
     return [...reports.values()].filter((report) => !techIds.includes(TECH_BY_RESOURCE[report.resource]));
   },
-  currentForResource(resource: OccupationSurveyResource): OccupationSurveyReport | undefined { return reports.get(resource); },
+  /**
+   * The Chronicle's clues: a researched one stays, marked, until a deposit of its resource is known. The Manifest only
+   * shows deposits in sight, so buying it took the clue away and showed nothing (fast playtest run 7, pt-grandparent).
+   */
+  chronicleReports(techIds: readonly string[], depositKnown: (resource: OccupationSurveyResource) => boolean): ChronicleSurvey[] {
+    return [...reports.values()].flatMap((report) => {
+      const researched = techIds.includes(TECH_BY_RESOURCE[report.resource]);
+      return researched && depositKnown(report.resource) ? [] : [{ ...report, ...(researched ? { researched } : {}) }];
+    });
+  },
+  currentForResource(resource: OccupationSurveyResource): OccupationSurveyReport | undefined {
+    return revealTechIds.includes(TECH_BY_RESOURCE[resource]) ? undefined : reports.get(resource);
+  },
   beginCapture(): void {
     capturePanelOpen = true;
     removePopup();

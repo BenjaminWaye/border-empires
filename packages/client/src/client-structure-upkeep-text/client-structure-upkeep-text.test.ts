@@ -8,12 +8,12 @@ describe("upkeepDescriptorFor", () => {
     expect(upkeepDescriptorFor("HYDROGARDEN")).toEqual([]);
   });
 
-  it("Titanium Works shows both its TITANIUM slot and its real gold/day drain", () => {
-    expect(upkeepDescriptorFor("TITANIUM_WORKS")).toEqual(["1 TITANIUM slot", "30 coin/day"]);
+  it("Titanium Works shows only its coin drain: it supplies its TITANIUM slot", () => {
+    expect(upkeepDescriptorFor("TITANIUM_WORKS")).toEqual(["30 coin/day"]);
   });
 
-  it("High Yield Aether Condenser shows its CRYSTAL slot and its 60 gold/day drain", () => {
-    expect(upkeepDescriptorFor("HIGH_YIELD_AETHER_CONDENSER")).toEqual(["1 CRYSTAL slot", "60 coin/day"]);
+  it("High Yield Aether Condenser shows only its 60 coin/day drain: it supplies its CRYSTAL slot", () => {
+    expect(upkeepDescriptorFor("HIGH_YIELD_AETHER_CONDENSER")).toEqual(["60 coin/day"]);
   });
 
   it("Sky Dock has no gold/day upkeep -- only its real 3 CRYSTAL slots", () => {
@@ -55,6 +55,6 @@ describe("upkeepSuffixFor", () => {
   });
 
   it("joins multiple bits with a middle dot", () => {
-    expect(upkeepSuffixFor("TITANIUM_WORKS")).toBe(" • Upkeep: 1 TITANIUM slot · 30 coin/day");
+    expect(upkeepSuffixFor("TITANIUM_WORKS")).toBe(" • Upkeep: 30 coin/day");
   });
 });

@@ -54,3 +54,20 @@ export const resetFrontierActionStateAfterError = (
     if (failedTargetKey) state.frontierSyncWaitUntilByTarget.set(failedTargetKey, Date.now() + 12_000);
   }
 };
+
+/**
+ * A queued attack refused because the player's own flag got to the tile first: nothing to tell them. Two of their
+ * flags crossing paths raised "Action blocked" with no button pressed (fast playtest run 5, pt-predator). Reads only
+ * fights the server has confirmed: the refused attack itself is still in the in-flight fields at this point.
+ */
+export const ownFightHoldsTile = (
+  state: Pick<ClientState, "outgoingMusterAttacksByTile" | "detachedAttacksByCommandId">,
+  errorCode: string,
+  targetKey: string,
+  nowMs = Date.now()
+): boolean => {
+  if (errorCode !== "LOCKED" || !targetKey) return false;
+  const flagFight = state.outgoingMusterAttacksByTile.get(targetKey);
+  if (flagFight && !flagFight.isExpand && flagFight.resolvesAt > nowMs) return true;
+  return [...state.detachedAttacksByCommandId.values()].some((attack) => `${attack.targetX},${attack.targetY}` === targetKey && attack.resolvesAt > nowMs);
+};

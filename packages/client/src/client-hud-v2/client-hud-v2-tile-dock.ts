@@ -8,6 +8,7 @@
 // expands on the click, with no bar.
 
 import { regimentHomeAt } from "@border-empires/shared";
+import { chargeRegionNameAt } from "../client-house-charges/client-house-charges-found.js";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
 import { flagMenuAnchor, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
@@ -21,6 +22,7 @@ import { openTechDetailFromTileMenu } from "../client-tile-action-support/client
 import { actionBarHtml, barBuildings, mainBarAction, selectBarButtons, type BarPanel } from "./client-hud-v2-action-bar.js";
 import { ownerStanceTagHtml } from "./client-hud-v2-stance-tag.js";
 import { aetherListHtml } from "./client-hud-v2-aether-list.js";
+import { ownTowerShotsLeftText } from "../client-observatory-cooldown/client-observatory-cooldown.js";
 import { buildListHtml, buildPlaceHtml } from "./client-hud-v2-build-list.js";
 import { autoImproveOptionForTile } from "./client-resource-improvement-action.js";
 import { MAX_FACTS, tileFactsFor, wonderName } from "./client-hud-v2-tile-facts.js";
@@ -155,6 +157,11 @@ const hideBar = (): void => {
   }
 };
 
+const shotsLeftAt = (state: ClientState, tileKey: string): string | undefined => {
+  const tile = state.tiles.get(tileKey);
+  return tile ? ownTowerShotsLeftText(state, tile, Date.now()) : undefined;
+};
+
 /** Writes the bar (and the sidebar while Build, Aether or a tile view is open) for the current view. */
 const paintBar = (): void => {
   const bar = barEl();
@@ -173,10 +180,12 @@ const paintBar = (): void => {
   const facts = leadWithMusterFacts(musterFactsFor(tile, state), tileFactsFor(tile, view, state.me, Date.now(), (t, field) => dormantResourcesForTile(state, t, field), (t) => refineryStatusFor(state, t)), MAX_FACTS).concat(tile ? guardFacts(tile, state) : []);
   // A wonder's tile only knows its terrain ("Sand"); name the wonder instead.
   const wonder = wonderName(tile);
+  // So does open ground in the desert or tundra a kept charge names; a town, dock or resource there keeps its own name.
+  const place = wonder ?? (tile && !tile.town && !tile.dockId && !tile.resource && !tile.waystation ? chargeRegionNameAt(state, `${tile.x},${tile.y}`) : undefined);
   // Tagged wherever the panel names a foreign owner (any non-sea tile); your own tiles have no stance.
   const stanceTag = tile && !isSeaTerrain(tile.terrain) ? ownerStanceTagHtml(tile.ownerId, dock.state, Date.now()) : "";
   const rosterHtml = dock.panel === "flag" && tile?.muster?.ownerId === state.me ? flagRosterHtml({ x: tile.x, y: tile.y, regiments: tile.muster.regiments }, Date.now() + serverClock.offsetMs()) : "";
-  const html = actionBarHtml(wonder && tile ? { ...view, title: `${wonder} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
+  const html = actionBarHtml(place && tile ? { ...view, title: `${place} (${tile.x}, ${tile.y})` } : view, dock.panel, facts, stanceTag, rosterHtml);
   if (html !== dock.lastHtml) {
     // The ownership explainer ("Your frontier") is a <details>: keep it open across repaints of the same tile.
     const key = dock.state.tileActionMenu.currentTileKey;
@@ -204,7 +213,7 @@ const paintBar = (): void => {
   const [x, y] = key.split(",");
   const focusLabel = `(${x}, ${y})`;
   side.setAttribute("aria-label", sidePanel === "aether" ? "Aether" : sidePanel === "build" ? "Build" : TILE_VIEW_TITLE[sidePanel]);
-  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel })
+  const sideHtml = sidePanel === "aether" ? aetherListHtml({ abilities: view.crystal, focusLabel, shots: shotsLeftAt(dock.state, key) })
     : sidePanel === "build" ? buildSideHtml(view, key, focusLabel)
     : tileViewPanelHtml(sidePanel, view, focusLabel, afcRegimentsHtml(sidePanel, key));
   if (sideHtml !== dock.lastSideHtml) {

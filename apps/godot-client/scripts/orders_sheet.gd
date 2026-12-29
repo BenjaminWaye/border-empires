@@ -153,6 +153,16 @@ func _march_floor() -> int:
 	return int(OrdersState.ATTACK_COST)
 
 
+## What the fights on the way take and what is left for the target (client-march-budget.ts).
+func march_budget() -> Dictionary:
+	var way := _fights().filter(func(point: Vector2i) -> bool: return point != _point(_target)).map(func(point: Vector2i) -> int: return point.y * world.width + point.x)
+	var muster: Dictionary = session.tile(_flag).get("muster", {})
+	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
+	var claims: float = _claim_prices.reduce(func(sum: float, price: float) -> float: return sum + ceilf(price), 0.0)
+	var pool := maxf(0.0, float(session.player["manpower"]) - claims) if session.player.has("manpower") else -1.0
+	return MarchBudget.plan(way, _target, float(_commit), held, pool, session.tile, orders.launch.gate.floor_for, session.now_ms())
+
+
 func _march_odds_model() -> MarchOdds:
 	var hills := func(index: int) -> bool: return world.hills[index] == 1 and world.terrain[index] == WorldData.TERRAIN_LAND
 	return MarchOdds.new(session.self_id, world.width, world.height, session.tile, hills, orders.state.flags)
@@ -171,9 +181,10 @@ func _march_win_line() -> String:
 	var now := session.now_ms()
 	var floor_mp := float(_march_floor())
 	var model := _march_odds_model()
-	var chance := model.chance(_target, float(_commit), floor_mp, now, _march_odds)
+	var left := float(march_budget()["left"])
+	var chance := model.chance(_target, left, floor_mp, now, _march_odds)
 	var besieged: bool = _march_besieged == 1 if _march_odds >= 0.0 and _march_besieged >= 0 else model.besieged(_target)
-	var effort := "commits %d manpower" % _commit if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
+	var effort := "commits %d manpower" % int(left) if MarchOdds.eligible(state, now) else "extra manpower doesn't change the odds here"
 	return "Win chance %d%%%s at %s · %s%s" % [int(floor(chance * 100.0 + 0.5)), " · Besieged" if besieged else "", orders.state.at(_target), effort, _claim_note()]
 
 
@@ -202,7 +213,8 @@ func _march_note() -> String:
 	var muster: Dictionary = session.tile(_flag).get("muster", {})
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
 	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
-	var lines := [MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
+	var fought := String(session.tile(_target).get("ownerId", "")) not in ["", session.self_id]
+	var lines := [MarchBudget.line(march_budget(), fought), MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
 	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
 
 

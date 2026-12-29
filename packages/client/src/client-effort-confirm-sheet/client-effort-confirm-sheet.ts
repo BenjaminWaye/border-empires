@@ -37,6 +37,8 @@ export type EffortConfirmSheetOptions = {
   flagOrders?: EffortSheetFlagOrders;
   /** This tile or the whole connected region, when the target has one (Launch Attack). */
   targetScope?: EffortSheetScope;
+  /** The effort to open on, when the sheet reopens for another scope; Normal otherwise. */
+  preset?: MusterCommitPreset | undefined;
   confirmLabel?: string;
   /** Live info line under the controls (e.g. win chance); re-run on every change and on a short timer. */
   describe?: (commitManpower: number, preset: MusterCommitPreset | undefined) => string;
@@ -84,8 +86,8 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   const floor = Math.max(1, options.floor);
   const cap = Math.max(floor, options.cap);
   const presets = presetAmounts(floor, cap, Boolean(options.presetNote));
-  let commitManpower = floor;
-  let preset: MusterCommitPreset | undefined = "normal";
+  let preset: MusterCommitPreset | undefined = options.preset ?? "normal";
+  let commitManpower = presets.find((p) => p.key === preset)?.amount ?? floor;
   let closed = false;
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -219,7 +221,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
   }
   if (options.flagSpots) wireFlagSpotSection(card, options.flagSpots, refresh);
   if (options.flagOrders) wireFlagOrderSection(card, options.flagOrders, refresh);
-  if (options.targetScope) wireScopeSection(card, options.targetScope);
+  if (options.targetScope) wireScopeSection(card, options.targetScope, () => preset);
   card.querySelector<HTMLButtonElement>("[data-effort-cancel]")?.addEventListener("click", cancel);
   goBtn?.addEventListener("click", confirm);
 

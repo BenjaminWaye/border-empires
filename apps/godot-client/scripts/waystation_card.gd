@@ -1,20 +1,28 @@
 class_name WaystationCard
 extends FullscreenCard
-## "WAYSTATION ACTIVATED" (client-waystation-activation.ts): the rig hero
-## with the tile's coordinates, the ✕, one line of what the waystation did
-## and the reward line; a Jump button for a revealed town or the town that
-## got the population; the TECH reward's line opens that Manifest.
+## The Waystation reward card (client-waystation-activation.ts): pictures of
+## what was found on a dimmed map, an amount at most; pressing one opens its
+## name, one short line and what can be done with it (owner, 2026-12-28).
 
 const RESOURCE := {"FOOD": "Food", "TITANIUM": "Titanium", "CRYSTAL": "Crystal", "UMBRITE": "Umbrite"}
+const ART := {"GOLD": "gold-96.png", "FOOD": "food-96.png", "TITANIUM": "resources/titanium-96.png", "CRYSTAL": "resources/crystal-96.png", "UMBRITE": "resources/umbrite-96.png",
+	"MANPOWER": "simple/military.svg", "POPULATION": "simple/towns.svg", "TECH": "simple/manifest.svg", "VISION": "simple/lens.svg"}
 ## Shared config: WAYSTATION_VISION_REVEAL_TTL_MS, WAYSTATION_POP_BURST,
 ## WAYSTATION_MANPOWER_GRANT.
 const VISION_MINUTES := 5
 const POP_BURST := 5000
 const MANPOWER_GRANT := 1000
+## Room kept under the pictures, so opening the details moves nothing.
+const ABOUT_HEIGHT := 132.0
+
+static var _finds := {}
 
 ## buildWaystationActivationInfo's fields, plus "jump" and "view_tech"
-## Callables (either may be absent).
+## Callables, and "find": a look found here (WaystationWatch). Each may be absent.
 var info := {}
+var _row := HBoxContainer.new()
+var _about := PanelContainer.new()
+var _medals: Array[WaystationMedal] = []
 
 
 static func make(card_info: Dictionary) -> WaystationCard:
@@ -23,107 +31,178 @@ static func make(card_info: Dictionary) -> WaystationCard:
 	return card
 
 
-## The "why am I seeing this" line, or "" when nothing was granted.
-static func narrative(i: Dictionary) -> String:
-	match String(i.get("grantedEffect", "")):
-		"VISION":
-			return "Scouts stationed at the waystation spotted a nearby settlement and are watching it for a few minutes. It stays on your maps after they leave." if bool(i.get("revealedTown", false)) \
-				else "Scouts stationed at the waystation are surveying the surrounding land for a few minutes and charting it for you."
-		"POPULATION":
-			var town := String(i.get("grantedTownName", ""))
-			return "The waystation's populace has thrown in with your empire, packing up and moving %s." % ("into " + town if town != "" else "into your nearest town")
-		"TECH":
-			return "Waystation engineers shared their research findings with your scholars." if String(i.get("grantedTechName", "")) != "" else ""
-		"RESOURCE_TILE":
-			return "The waystation is gone, leaving a resource site on the same ground." if RESOURCE.has(String(i.get("grantedResource", ""))) else ""
-		"RESOURCE_SLOT":
-			return "The waystation's stockpiles and storage rigs were folded into your empire's supply lines." if RESOURCE.has(String(i.get("grantedResource", ""))) else ""
-		"GOLD":
-			if float(i.get("grantedGold", 0)) == 0.0:
-				return ""
-			match String(i.get("grantedGoldTier", "")):
-				"LARGE": return "The waystation's vaults were stacked with coin, and every last piece of it now flows into your treasury."
-				"MEDIUM": return "The waystation's quartermaster opened the strongbox and sent its contents to your treasury."
-			return "The waystation's quartermaster handed over a purse of coin for your treasury."
-		"MANPOWER":
-			return "The waystation's militia have enlisted in your ranks, swelling your forces beyond their usual limit."
-	return ""
+## The looks a waystation can hold (tools/export-waystation-finds.mts).
+static func finds() -> Dictionary:
+	if _finds.is_empty():
+		_finds = JSON.parse_string(FileAccess.get_file_as_string("res://data/waystation_finds.json"))
+	return _finds
 
 
-## The reward line, or "" when nothing was granted.
-static func modifier(i: Dictionary) -> String:
-	match String(i.get("grantedEffect", "")):
+## The reward: {name, line, art, amount, action}, or {} when nothing was granted.
+static func reward(i: Dictionary) -> Dictionary:
+	var effect := String(i.get("grantedEffect", ""))
+	var resource := String(RESOURCE.get(String(i.get("grantedResource", "")), ""))
+	var out := {"art": ART.get(effect, ""), "amount": "", "action": ""}
+	match effect:
 		"VISION":
-			return "Revealed: %s for %d min" % ["nearby town" if bool(i.get("revealedTown", false)) else "surrounding tiles", VISION_MINUTES]
+			var town := bool(i.get("revealedTown", false))
+			out.merge({"name": "A town, spotted" if town else "The land around, charted", "line": "In sight for %d min, then it stays on your map." % VISION_MINUTES})
+			out["action"] = "Go there" if town else ""
 		"POPULATION":
-			return "+%s Population" % FlowKit.number(POP_BURST)
+			var town_name := String(i.get("grantedTownName", ""))
+			out.merge({"name": "+%s Population" % FlowKit.number(POP_BURST), "line": "Moved to %s." % (town_name if town_name != "" else "your nearest town")})
+			out["amount"] = "+" + FlowKit.number(POP_BURST)
+			out["action"] = "Go there" if i.has("grantedTownX") and i.has("grantedTownY") else ""
 		"TECH":
-			var tech := String(i.get("grantedTechName", ""))
-			return "Unlocked: " + tech if tech != "" else ""
-		"RESOURCE_TILE":
-			var site := String(RESOURCE.get(String(i.get("grantedResource", "")), ""))
-			return "Discovered: %s site" % site if site != "" else ""
-		"RESOURCE_SLOT":
-			var slot := String(RESOURCE.get(String(i.get("grantedResource", "")), ""))
-			return "+1 %s Resource Slot" % slot if slot != "" else ""
+			if String(i.get("grantedTechName", "")) == "":
+				return {}
+			out.merge({"name": String(i["grantedTechName"]), "line": "Commissioned at no cost."})
+			out["action"] = "Open" if String(i.get("grantedTechId", "")) != "" else ""
+		"RESOURCE_TILE", "RESOURCE_SLOT":
+			if resource == "":
+				return {}
+			var site := effect == "RESOURCE_TILE"
+			out.merge({"name": "%s site" % resource if site else "+1 %s slot" % resource, "line": "Where the waystation stood." if site else "Added to your supply."})
+			out["art"] = ART[String(i["grantedResource"])]
+			out["amount"] = "" if site else "+1"
 		"GOLD":
 			var gold := float(i.get("grantedGold", 0))
-			return "+%s Coin" % FlowKit.number(gold) if gold != 0.0 else ""
+			if gold == 0.0:
+				return {}
+			out.merge({"name": "+%s Coin" % FlowKit.number(gold), "line": "Added to your treasury."})
+			out["amount"] = "+" + FlowKit.number(gold)
 		"MANPOWER":
-			return "+%s Manpower (can exceed your cap)" % FlowKit.number(float(i.get("grantedManpower", MANPOWER_GRANT)))
-	return ""
+			out["amount"] = "+" + FlowKit.number(float(i.get("grantedManpower", MANPOWER_GRANT)))
+			out.merge({"name": out["amount"] + " Manpower", "line": "Can go over your cap."})
+		_:
+			return {}
+	return out
 
 
-static func jump_label(i: Dictionary) -> String:
-	var effect := String(i.get("grantedEffect", ""))
-	if effect == "VISION" and bool(i.get("revealedTown", false)):
-		return "Jump to Location"
-	if effect == "POPULATION" and i.has("grantedTownX") and i.has("grantedTownY"):
-		return "Jump to Town"
-	return ""
+## A look found here, as a second reward. Crests get no Wear: the crest picker
+## here doesn't list the found ones yet.
+static func find_reward(find: Dictionary) -> Dictionary:
+	var entry: Dictionary = finds().get(String(find.get("cosmeticId", "")), {})
+	if entry.is_empty():
+		return {}
+	return {"name": String(entry["label"]), "line": "Save your empire to keep it." if bool(find.get("guest", false)) else "Yours to keep.", "amount": "",
+		"art": "", "keep": true, "action": "Wear" if String(entry["slot"]) != "crest" else ""}
+
+
+## The found look's picture: a crest in the House colour, or its still.
+static func find_texture(find: Dictionary) -> Texture2D:
+	var id := String(find.get("cosmeticId", ""))
+	var entry: Dictionary = finds().get(id, {})
+	if String(entry.get("slot", "")) == "crest":
+		var color: Color = find.get("color", Color("38b000"))
+		return svg_texture(String(entry["light" if color.srgb_to_linear().get_luminance() > 0.55 else "dark"]).replace("FIELD", "#" + color.to_html(false)), 4.0)
+	var path := "res://icons/looks/%s.webp" % id
+	if not ResourceLoader.exists(path):
+		return null
+	var still: Texture2D = load(path)
+	if String(entry.get("slot", "")) != "musterFlag":
+		return still
+	# A standard is tall: its banner fills the disc, the pole and base are left out.
+	var banner := AtlasTexture.new()
+	var side := still.get_height() * 0.52
+	banner.atlas = still
+	banner.region = Rect2((still.get_width() - side) * 0.5, still.get_height() * 0.01, side, side)
+	return banner
 
 
 func _build() -> void:
 	max_width = 420.0
-	dim_closes = false  # as the web: the backdrop child takes the click, not the overlay
-	var narrow := get_viewport_rect().size.x <= 420.0
-	var strip := FullscreenCard.hero(FullscreenCardArt.WAYSTATION, 120.0 if narrow else 140.0, "Waystation Activated")
-	pin_bottom(strip, shadowed(text("(%d, %d)" % [int(info.get("x", 0)), int(info.get("y", 0))], 12.5, META, 600), 0.7), 12)
-	column.add_child(strip)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
-	body.add_child(wrapped(narrative(info), 14, BODY))
-	var line := modifier(info)
-	var view_tech: Variant = info.get("view_tech")
-	if String(info.get("grantedEffect", "")) == "TECH" and String(info.get("grantedTechId", "")) != "" and view_tech is Callable:
-		# .waystation-activation-modifier-link: the line, underlined, opens the Manifest.
-		var link := LinkButton.new()
-		link.text = line
-		link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
-		link.focus_mode = Control.FOCUS_NONE
-		link.add_theme_font_override("font", font(800))
-		link.add_theme_font_size_override("font_size", 15)
-		link.add_theme_color_override("font_color", POSITIVE)
-		link.add_theme_color_override("font_hover_color", Color("c8f5c0"))
-		link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		var tech_id := String(info["grantedTechId"])
-		link.pressed.connect(press(func() -> void:
-			(view_tech as Callable).call(tech_id)
-			dismiss()))
-		body.add_child(link)
-	else:
-		body.add_child(wrapped(line, 15, POSITIVE, 800, 1.3))
-	var label := jump_label(info)
-	var jump: Variant = info.get("jump")
-	if label != "" and jump is Callable:
-		body.add_child(_jump_button(label, func() -> void:
-			(jump as Callable).call()
-			dismiss()))
-	column.add_child(padded(body, 22, 18, 22, 22))
-	add_close()
+	use_shadows([] as Array[CardShadow])
+	modal.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	modal.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED  # the rays reach past the pictures
+	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 14)
+	_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_theme_constant_override("separation", 28)
+	column.add_child(_row)
+	var room := Control.new()
+	room.custom_minimum_size.y = ABOUT_HEIGHT
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_about.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_about.visible = false
+	room.add_child(_about)
+	column.add_child(room)
+	var own := reward(info)
+	_add(own, HudKit.icon(String(own.get("art", "")), 124).texture, false)
+	if info.get("find") is Dictionary:
+		add_find(info["find"])
+	# The ✕ sits in the screen's corner, not on a card edge.
+	var close := add_close()
+	_close = null
+	close.reparent(self, false)
+	close.custom_minimum_size = Vector2(44, 44)
+	close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	close.offset_left = -58
+	close.offset_right = -14
+	close.offset_top = 14
+	close.offset_bottom = 58
 
 
-## .waystation-activation-jump-btn: 10/18 padding, radius 12, a warm wash.
+## A COSMETIC_FOUND for this tile: its picture joins the reward's.
+func add_find(find: Dictionary) -> void:
+	info["find"] = find
+	var found := find_reward(find)
+	if not found.is_empty():
+		_add(found, find_texture(find), String(finds()[String(find["cosmeticId"])]["slot"]) != "crest")
+
+
+func _add(what: Dictionary, texture: Texture2D, fills: bool) -> void:
+	var medal := WaystationMedal.make(what, texture, fills)
+	_medals.append(medal)
+	_row.add_child(medal)
+	for each in _medals:
+		each.fit(168.0 if _medals.size() == 1 else 140.0)
+	medal.button.pressed.connect(press(func() -> void: _toggle(medal)))
+
+
+## Pressing a picture opens its details in place of the other's; again closes them.
+func _toggle(medal: WaystationMedal) -> void:
+	var opening := not medal.open
+	for each in _medals:
+		each.open = opening and each == medal
+		each.queue_redraw()
+	_about.visible = opening
+	for child in _about.get_children():
+		child.queue_free()
+	if not opening:
+		return
+	var tone := Color(medal.edge(), 0.45)
+	_about.add_theme_stylebox_override("panel", FlowKit.box(Color(16 / 255.0, 11 / 255.0, 6 / 255.0, 0.94), tone, 14))
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 4)
+	for entry: Array in [[String(medal.what["name"]), 17, INK, 700], [String(medal.what["line"]), 14, BODY, 400]]:
+		var line := wrapped(entry[0], entry[1], entry[2], entry[3])
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(line)
+	if String(medal.what["action"]) != "":
+		var button := _jump_button(String(medal.what["action"]), func() -> void:
+			_act(medal)
+			dismiss())
+		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lines.add_child(button)
+	_about.add_child(padded(lines, 16, 10, 16, 10))
+
+
+func _act(medal: WaystationMedal) -> void:
+	var does: Variant = info.get("jump")
+	if bool(medal.what.get("keep", false)):
+		does = info["find"].get("wear")
+	elif String(info.get("grantedEffect", "")) == "TECH":
+		does = info.get("view_tech")
+		if does is Callable:
+			does = (does as Callable).bind(String(info["grantedTechId"]))
+	if does is Callable:
+		(does as Callable).call()
+
+
+## The details' button: 10/18 padding, radius 12, a warm wash.
 func _jump_button(label: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = label

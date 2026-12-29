@@ -29,7 +29,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  transform: translate(-50%, calc(-100% - var(--label-lift, 18px)));
+  transform: translate(calc(-50% + var(--label-shift, 0px)), calc(-100% - var(--label-lift, 18px)));
   padding: 3px 9px;
   border: 1px solid var(--sp-brass-300, #d9ad52);
   border-radius: 10px;
@@ -37,7 +37,10 @@
   background: #241812e6;
   box-shadow: 0 3px 8px #000a;
   font: 700 13px/1.2 var(--sp-font-body, Georgia, serif);
-  white-space: nowrap;
+  width: max-content;
+  max-width: 230px;
+  text-align: center;
+  text-wrap: balance;
 }
 .action-marker-arrow {
   position: absolute;

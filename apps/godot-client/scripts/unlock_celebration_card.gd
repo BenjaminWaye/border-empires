@@ -3,10 +3,11 @@ extends FullscreenCard
 ## The unlock celebration (client-unlock-celebration.ts and .css): a small
 ## centred card with a gold seal (★ for an achievement, the charge's emblem
 ## in a rounded square), the eyebrow, the name, one line and "Nice". It
-## scales in with a burst of 12 rays, glows twice, closes itself after 6 s,
+## scales in with a burst of 12 rays, glows twice, closes itself after 6 s (a charge 15 s),
 ## and any tap (or Esc) closes it.
 
 const AUTO_DISMISS_MS := 6000
+const CHARGE_AUTO_DISMISS_MS := 15000
 const RAYS := 12
 
 var celebration := {}
@@ -166,5 +167,5 @@ func _process(delta: float) -> void:
 	_glow_ring.blur = 28.0 * glow
 	_glow_ring.spread = 8.0 * glow
 	_glow_ring.fit(Rect2(Vector2.ZERO, _icon.size))
-	if age >= AUTO_DISMISS_MS:
+	if age >= (CHARGE_AUTO_DISMISS_MS if celebration.get("kind") == "charge" else AUTO_DISMISS_MS):
 		dismiss()

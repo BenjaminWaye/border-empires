@@ -23,7 +23,9 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
-  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : "Victory"}${coinWonSuffix(msg)}`;
+  // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
+  const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coinWonSuffix(msg)}`;
 };
 
 /**

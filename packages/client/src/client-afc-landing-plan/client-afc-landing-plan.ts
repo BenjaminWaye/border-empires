@@ -63,18 +63,26 @@ export const afcPlacementDoomedTiles = (state: PlanState & Pick<ClientState, "bu
   return plan.demolish.flatMap(({ x, y }) => (seen.has(`${x},${y}`) ? [] : (seen.add(`${x},${y}`), [{ x, y }])));
 };
 
+/** What a landing costs, cheapest first: your own buildings, then hostile land it takes, then rival buildings and forts. */
+const landingCost = (state: Pick<ClientState, "me">, plan: AfcLandingPlan): number => {
+  const own = plan.demolish.filter((entry) => entry.ownerId === state.me).length;
+  return own * 10_000 + plan.seize.length * 100 + (plan.demolish.length - own) + plan.captureForts.length;
+};
+
 /**
  * The site the AFC recovery popup's "Choose site" opens placement on: a quiet one (nothing blown up,
- * no land taken) when any is in view, else the first site that can land at all, with its warning.
+ * no land taken) when any is in view, else the one that costs least, with its warning. It took the first
+ * site that could land at all, which blew up two of a player's own Manufactories (fast playtest run 4).
  */
 export const pickAfcRecoverySite = (state: PlanState, nowMs: number = Date.now()): { tile: Tile; warning: string } | undefined => {
-  let fallback: { tile: Tile; warning: string } | undefined;
+  let best: { tile: Tile; warning: string; cost: number } | undefined;
   for (const tile of state.tiles.values()) {
     const plan = clientAfcLandingPlan(state, tile, nowMs);
     if (!plan || plan.blocker) continue;
     const warning = afcLandingWarningText(state, plan);
     if (!warning) return { tile, warning };
-    fallback ??= { tile, warning };
+    const cost = landingCost(state, plan);
+    if (!best || cost < best.cost) best = { tile, warning, cost };
   }
-  return fallback;
+  return best && { tile: best.tile, warning: best.warning };
 };

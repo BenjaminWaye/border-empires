@@ -17,6 +17,19 @@ export const attackSpendLine = (commits: readonly number[]): string => {
   return total > 0 ? `Spends ${total} MP win or lose` : "";
 };
 
+/**
+ * "Pool and flag hold 101 MP · may stop short" when the attack can spend more than the player has: the pool plus
+ * what the flags already hold. Fast playtest run 4: "Spends 1210 MP" said nothing about the 101 on hand. "" when it fits.
+ */
+export const attackShortfallLine = (state: Pick<ClientState, "tiles" | "me" | "manpower">, commits: readonly number[]): string => {
+  const need = commits.reduce((sum, commit) => sum + Math.max(0, commit), 0);
+  let held = 0;
+  for (const tile of state.tiles.values()) if (tile.muster?.ownerId === state.me) held += tile.muster.amount;
+  const onHand = Math.floor(state.manpower) + Math.floor(held);
+  if (need <= onHand) return "";
+  return `${held >= 1 ? "Pool and flags hold" : "Pool holds"} ${onHand.toLocaleString("en-US")} MP · may stop short`;
+};
+
 type GrowthState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "domainIds">>;
 
 /** Citadel Reserves (AFC Bastion I): this House's towns keep growing through nearby fighting. */

@@ -29,6 +29,15 @@ body.hud-v2-compact.hud-v2-screen-afc #side-panel {
   background: rgb(15, 13, 10);
 }
 
+/* Manifest: the price and count sit under the title, beside Map, instead of on a row of their own. The tree showed about
+   two Manifests at a time on a 667px phone (fast playtest run 6, three testers). */
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "title hint back" "meta meta back"; gap: 2px 10px; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-title { grid-area: title; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-hint { grid-area: hint; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-back { grid-area: back; }
+body.hud-v2-compact.hud-v2-screen-manifest .v2s-head-right { grid-area: meta; }
+body.hud-v2-compact.hud-v2-screen-manifest:has(.v2s-head-right:not(:empty)) .v2s-body { top: calc(var(--v2c-top) + 52px); }
+body.hud-v2-compact .v2m-legend { padding: 4px; }
 /* Manifest: the tree scrolls both ways under a finger; the selected node's detail stacks. */
 body.hud-v2-compact .v2m-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 body.hud-v2-compact .v2m-detail { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; max-height: 42dvh; overflow-y: auto; }

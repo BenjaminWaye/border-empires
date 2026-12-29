@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { noteEnvoyTruceAccepted } from "../client-ai-envoy/client-ai-envoy-accepted.js";
 import type { Tile } from "../client-types.js";
 import { handleDiplomacySocketMessage } from "./client-diplomacy-messages.js";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
@@ -29,6 +30,17 @@ describe("offer sent marker", () => {
 
   it("marks it on your own land, naming the House, when none of theirs is known", () => {
     handleDiplomacySocketMessage(state([land(10, 10, "me", { capital: true })]) as never, truceSent, deps());
+    expect(markerText()).toBe("Truce offered to Priya Ledgerhold@10,10");
+  });
+
+  // Regression (fast playtest run 3): accepting an envoy's truce said "Truce offered". It isn't "accepted" yet
+  // either: the House can still refuse (PR 3415 review).
+  it("says your answer was sent, once, for an envoy's truce you took", () => {
+    noteEnvoyTruceAccepted("priya");
+    const s = state([land(10, 10, "me", { capital: true })]) as never;
+    handleDiplomacySocketMessage(s, truceSent, deps());
+    expect(markerText()).toBe("Truce answer sent to Priya Ledgerhold@10,10");
+    handleDiplomacySocketMessage(s, truceSent, deps());
     expect(markerText()).toBe("Truce offered to Priya Ledgerhold@10,10");
   });
 

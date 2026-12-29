@@ -16,6 +16,7 @@ var _latest_since := 0
 var _text := ""
 var _until := 0
 var _started := false
+var _announced := false
 ## Ids above us at the settled rank and now, and the best-placed House passed since.
 var _ahead := {}
 var _ahead_now := {}
@@ -33,6 +34,7 @@ func take(type: String, body: Dictionary, me: String, now: int) -> void:
 	if type in ["INIT", "SEASON_ROLLOVER"]:
 		_settled = 0
 		_text = ""
+		_announced = false
 	elif type == "GLOBAL_STATUS_UPDATE" and body.get("leaderboard") is Dictionary:
 		var rank := own_rank(body["leaderboard"], me)
 		if rank < 1:
@@ -87,7 +89,11 @@ func text(now: int) -> String:
 		_ahead = _ahead_now
 		_until = now + SHOW_MS
 		_settled = _latest
+		_announced = true
 	elif _latest > _settled and held >= DROP_SETTLE_MS:
+		if _announced:  # a rank we announced is corrected, or Ranks contradicts it
+			_text = "#%d → #%d" % [_settled, _latest]
+			_until = now + SHOW_MS
 		_ahead = _ahead_now
 		_settled = _latest
 	return _text if now < _until else ""

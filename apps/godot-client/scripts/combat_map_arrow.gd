@@ -73,12 +73,15 @@ func setup(owner_layer: CombatMapLayer) -> void:
 	layer.session.raw.connect(_on_raw)
 
 
-## The open March sheet's [flag, target, commitment, target odds], or [] when none.
+## The open March sheet's [flag, target, commitment over floor by tile (march_budget.gd), target odds], or [] when none.
 func _gesture() -> Array:
 	var sheet: OrdersSheet = layer.orders.sheet
 	if sheet == null or not sheet._card.visible or sheet._flag < 0 or sheet._target < 0:
 		return []
-	return [sheet._flag, sheet._target, float(sheet._commit), float(sheet._march_odds)]
+	var budget := sheet.march_budget()
+	var ratios: Dictionary = budget["ratios"]
+	ratios[sheet._target] = float(budget["left"]) / float(sheet._march_floor())
+	return [sheet._flag, sheet._target, ratios, float(sheet._march_odds)]
 
 
 func _on_raw(type: String, body: Dictionary) -> void:
@@ -109,7 +112,7 @@ func _process(_delta: float) -> void:
 	var delta := WorldWrap.delta(Vector2(from.x, from.z), to_flat, Vector2(layer.world.width, layer.world.height))
 	var to := Vector3(from.x + delta.x, maxf(layer.world.height_at(to_flat.x, to_flat.y), 0.0), from.z + delta.y)
 	_draw_arrow(from, to)
-	_draw_labels(flag, target, from, delta, float(gesture[2]), float(gesture[3]))
+	_draw_labels(flag, target, from, delta, gesture[2], float(gesture[3]))
 
 
 func _hide() -> void:
@@ -196,7 +199,7 @@ static func chance_color(chance: float) -> Color:
 	return Color8(230, 184, 60).lerp(Color8(61, 214, 110), (t - 0.5) / 0.5)
 
 
-func _draw_labels(flag: int, target: int, from: Vector3, delta: Vector2, commit: float, target_odds: float) -> void:
+func _draw_labels(flag: int, target: int, from: Vector3, delta: Vector2, ratios: Dictionary, target_odds: float) -> void:
 	var session := layer.session
 	var width := layer.world.width
 	var height := layer.world.height
@@ -221,7 +224,7 @@ func _draw_labels(flag: int, target: int, from: Vector3, delta: Vector2, commit:
 			way.append(index)
 		if base < 0.0:
 			continue
-		var chance := _at_commit(tile, base, commit, now)
+		var chance := _at_commit(tile, base, float(ratios.get(index, 1.0)), now)
 		var label := _labels[shown]
 		label.text = "%d%%" % roundi(chance * 100.0)
 		label.modulate = chance_color(chance)
@@ -240,9 +243,9 @@ func _draw_labels(flag: int, target: int, from: Vector3, delta: Vector2, commit:
 
 ## The commitment scales the odds only where the sim applies it (a garrison,
 ## or ground still held after a capture), as in OrdersSheet._march_win_line.
-func _at_commit(tile: Dictionary, chance: float, commit: float, now: float) -> float:
+func _at_commit(tile: Dictionary, chance: float, ratio: float, now: float) -> float:
 	var eligible := String(tile.get("ownershipState", "")) == "SETTLED" or float(tile.get("captureHoldUntil", 0)) > now
 	if not eligible or chance <= 0.0 or chance >= 1.0:
 		return chance
-	var odds := chance / (1.0 - chance) * (commit / OrdersState.ATTACK_COST)
+	var odds := chance / (1.0 - chance) * ratio
 	return odds / (1.0 + odds)

@@ -14,12 +14,15 @@ extends RefCounted
 const LIVE_MAX_AGE_MS := 5 * 60000
 const CATCHUP_MAX_AGE_MS := 15 * 60000
 const MAX_STORED := 500
+const FIND_WAIT_S := 3.0
 
 var cards: FullscreenCards
 var _seen: Array = []
 var _seen_for := ""
 ## A card waiting for the popup gate (latest wins).
 var _held := {}
+## Looks found, by tile, waiting for that tile's card.
+var _finds := {}
 
 
 func _init(owner: FullscreenCards) -> void:
@@ -35,6 +38,8 @@ func seed() -> void:
 
 func take(type: String, body: Dictionary) -> void:
 	match type:
+		"COSMETIC_FOUND":
+			_found(body)
 		"INIT":
 			# Raw arrives before the session reads INIT: wait for our id.
 			var player: Dictionary = body.get("player", {})
@@ -123,7 +128,7 @@ func build_info(way: Dictionary, x: int, y: int) -> Dictionary:
 ## showWaystationActivationOverlayWhenClear: now, or (latest wins) once the
 ## popup gate opens, looking again every 400 ms.
 func show(info: Dictionary) -> void:
-	if WaystationCard.narrative(info) == "" or WaystationCard.modifier(info) == "":
+	if WaystationCard.reward(info).is_empty():
 		return
 	if cards.popup_blocked():
 		var waiting := _held.is_empty()
@@ -131,7 +136,51 @@ func show(info: Dictionary) -> void:
 		if waiting:
 			_recheck()
 		return
-	cards.enqueue("waystation-activation", func() -> FullscreenCard: return WaystationCard.make(info))
+	cards.enqueue("waystation-activation", func() -> FullscreenCard:
+		var spot := Vector2i(int(info["x"]), int(info["y"]))
+		if _finds.has(spot):
+			info["find"] = _finds[spot]
+			_finds.erase(spot)
+		return WaystationCard.make(info))
+
+
+## handleCosmeticFoundMessage: a look found in the waystation joins its card,
+## now or when it shows; with no card coming, a line says what it was.
+func _found(body: Dictionary) -> void:
+	var id := String(body.get("cosmeticId", ""))
+	if not WaystationCard.finds().has(id):
+		return
+	var spot := Vector2i(int(body.get("x", 0)), int(body.get("y", 0)))
+	var session := cards.session
+	var entry: Dictionary = WaystationCard.finds()[id]
+	var find := {"cosmeticId": id, "guest": String(FlowStore.entry.get("mode", "")) == "guest", "color": _own_color(),
+		"wear": func() -> void: session.send("SET_COSMETIC", {"slot": String(entry["slot"]), "cosmeticId": id})}
+	if _join(spot, find):
+		return
+	_finds[spot] = find
+	await cards.get_tree().create_timer(FIND_WAIT_S).timeout
+	if not is_instance_valid(cards) or not _finds.has(spot):
+		return
+	var waiting := not _held.is_empty() or cards._queue.any(func(queued: Dictionary) -> bool: return queued["key"] == "waystation-activation")
+	if not waiting:
+		_finds.erase(spot)
+		if not _join(spot, find):
+			cards.hud.toast("%s · yours to keep" % String(entry["label"]))
+
+
+## Adds the find to its tile's card, if that card is up.
+func _join(spot: Vector2i, find: Dictionary) -> bool:
+	var up: Variant = cards._active
+	if not (is_instance_valid(up) and up is WaystationCard) or Vector2i(int(up.info["x"]), int(up.info["y"])) != spot:
+		return false
+	(up as WaystationCard).add_find(find)
+	return true
+
+
+func _own_color() -> Color:
+	var territory := cards.session.territory
+	var me := cards.session.self_id
+	return territory.colors[int(territory.ids[me])] if territory != null and territory.ids.has(me) else Color("38b000")
 
 
 func _recheck() -> void:

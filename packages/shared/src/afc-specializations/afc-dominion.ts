@@ -21,7 +21,7 @@ export const AFC_DOMINION = [
     "tier": 2,
     "branch": "dominion",
     "name": "Colonial Charter",
-    "description": "Every town you garrison gets a free Incubation Engine on an open support tile — no Coin, manpower or Incubation Corps needed. It still uses its FOOD slot. Towns you already hold receive theirs when the charter is installed.",
+    "description": "Every town you garrison gets a free Incubation Engine: 50,000 people at once, then 10% faster growth. No Coin, manpower or Incubation Corps needed. It takes one of the town's open build plots, even the last, and its FOOD slot. Towns you already hold receive theirs when the charter is installed.",
     "mechanicalSummary": "Free Incubation Engine in every garrisoned town.",
     "category": "ongoing",
     "requiresTechId": "",

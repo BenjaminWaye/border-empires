@@ -12,6 +12,7 @@ static func run(check: Callable) -> void:
 		{"action": "ATTACK", "target": {"x": 11, "y": 10}},
 		{"action": "ATTACK", "target": {"x": 12, "y": 10}},
 	]
+	_guide_march(check)
 	var approval := OrdersAttackApproval.from_steps(steps, "me", owner_at)
 	check.call(approval == {"remaining": 1, "owners": ["foe"]}, "an attack already won is not approved again")
 	check.call(OrdersAttackApproval.covers(approval, "ATTACK", "foe", false), "the approved attack goes")
@@ -100,7 +101,7 @@ static func _price(check: Callable) -> void:
 	live.tiles[20 * 48 + 23] = {"terrain": "SEA"}
 	for i in 3:
 		state.expansions.drive(100000.0 * (i + 1))
-	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target), "a far dearer route waits for a new yes")
+	check.call(claims.call() == 1 and state.expansions.needs_route_approval(target) and state.expansions.route_approval_price(target) > 100, "a far dearer route waits for a new yes")
 	var restarted := OrdersState.new()
 	restarted.setup(live, world)
 	restarted.expansions.drive(450000.0)
@@ -176,3 +177,27 @@ static func _drive(check: Callable) -> void:
 	state.free()
 	live.client.free()
 	live.free()
+
+
+## The guide's attack step ticks off by itself once a flag marches or an attack is under way; it asked for the march
+## again while the troops were on their way (fast playtest run 5, pt-oldphone).
+static func _guide_march(check: Callable) -> void:
+	var state := SocialState.new()
+	state.session = LiveSession.new()
+	state.session.self_id = "me"
+	var guide := SocialGuide.new()
+	guide.state = state
+	state.session.tiles = {1: {"ownerId": "me", "muster": {"mode": "HOLD"}}, 2: {"ownerId": "foe", "muster": {"mode": "MARCH"}}}
+	check.call(not guide._observed("contest-attack"), "a waiting flag or a rival's march is no attack of ours")
+	state.session.world = WorldData.new()
+	state.session.world.width = 20
+	state.session.world.height = 20
+	state.session.tiles[1]["muster"] = {"mode": "MARCH", "targetX": 4, "targetY": 0}
+	check.call(not guide._observed("contest-attack"), "a march across neutral land is not the attack on the camp")
+	state.session.tiles[4] = {"ownerId": "barbarian-1"}
+	check.call(guide._observed("contest-attack") and guide.attack_ordered() == "march", "a march of ours on the camp ticks the guide's attack step")
+	state.session.actions = {"a": {"target": 5, "type": "ATTACK"}}
+	check.call(guide.attack_ordered() == "fight", "a fight under way is told apart from a march")
+	guide.free()
+	state.session.free()
+	state.free()

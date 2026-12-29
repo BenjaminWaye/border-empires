@@ -77,6 +77,7 @@
 .v2t-place { display: grid; gap: 8px; padding: 14px; border-color: var(--v2-edge-strong); }
 .v2t-place-name { font-family: var(--v2-display); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; color: var(--v2-gold-hi); }
 /* The town screen docks it at the foot of the build panel, below the scrolling list. */
+.v2t-place-cost { display: block; margin-top: 2px; font-family: var(--v2-mono); font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--v2-muted); }
 .v2t-place-docked { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; background: #1a1610; border: 0; border-top: 1px solid var(--v2-edge-strong); box-shadow: none; }
 /* Work on the selected tile: a card per build between the panel title and the build list. */
 /* Capped and scrolling, with a floor on the list, so two cards and the docked button never squeeze the list out on a short screen. */

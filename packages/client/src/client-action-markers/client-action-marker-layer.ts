@@ -34,10 +34,17 @@ export const edgeArrowPlacement = (sx: number, sy: number, width: number, height
   return { left: cx + dx * scale, top: cy + dy * scale, angleDeg };
 };
 
+/** How far a label centred on `left` moves sideways so all of it is inside a `width` view. */
+export const labelShift = (left: number, labelWidth: number, width: number, margin = 6): number => {
+  const half = labelWidth / 2 + margin;
+  if (half * 2 >= width) return width / 2 - left;
+  return Math.max(half, Math.min(width - half, left)) - left;
+};
+
 const isOnScreen = (left: number, top: number, width: number, height: number): boolean =>
   Number.isFinite(left) && Number.isFinite(top) && left >= 0 && top >= 0 && left <= width && top <= height;
 
-type MarkerElements = { marker: HTMLDivElement; arrow: HTMLButtonElement };
+type MarkerElements = { marker: HTMLDivElement; arrow: HTMLButtonElement; label: HTMLSpanElement; labelWidth?: number };
 
 const createElements = (doc: Document, layer: HTMLElement, shown: ShownActionMarker): MarkerElements => {
   const marker = doc.createElement("div");
@@ -57,7 +64,7 @@ const createElements = (doc: Document, layer: HTMLElement, shown: ShownActionMar
   arrow.onpointerdown = (event) => event.stopPropagation();
   arrow.onclick = (event) => { event.stopPropagation(); centerCameraOnDiscoveryTarget({ x: shown.x, y: shown.y }); };
   layer.append(marker, arrow);
-  return { marker, arrow };
+  return { marker, arrow, label };
 };
 
 /** The marker layer over the map canvas; `render` runs every frame with the frame's projection. */
@@ -97,6 +104,8 @@ export function createActionMarkerLayer(canvas: HTMLCanvasElement): {
           els.marker.style.top = `${top}px`;
           // The label stands above the ring (and, in 3D, above the models on the tile).
           els.marker.style.setProperty("--label-lift", `${Math.max(MIN_LABEL_LIFT_PX, top - labelAt.sy * scaleY).toFixed(1)}px`);
+          els.labelWidth ??= els.label.offsetWidth; // measured once: its text never changes
+          els.marker.style.setProperty("--label-shift", `${labelShift(left, els.labelWidth, bounds.width).toFixed(1)}px`);
           els.marker.style.opacity = opacity;
         } else {
           const place = edgeArrowPlacement(left, top, bounds.width, bounds.height);

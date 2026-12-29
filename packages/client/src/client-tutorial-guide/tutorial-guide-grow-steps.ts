@@ -14,6 +14,7 @@
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 import { GUIDE_CHOICE_STEP_ID, GUIDE_PATH_FINISH, guideCampReachable } from "./tutorial-guide-paths.js";
 import { needsTownForBuild, targetHighlights, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
+import { farmPlotWhy } from "./tutorial-guide-farm-plot.js";
 import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js";
 
 /** One card, two buttons: the card renders "First battle" and "Grow your town" (tutorial-guide-card.ts). */
@@ -60,8 +61,10 @@ export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
   {
     id: GROW_EXPAND_STEP_ID,
     chapter: "grow",
-    title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land a few tiles out, then Expand To"),
-    why: "Expand To claims every tile on the way. Take 2 tiles or more.",
+    title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land inside your reach, then Expand To"),
+    why: (i) => (i.grow().expandBeyondReach
+      ? "Expand To claims every tile on the way. Take 2 or more. Land beyond your reach can be claimed, not garrisoned."
+      : "Expand To claims every tile on the way. Take 2 tiles or more."),
     // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained).
     isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2,
     highlight: (i) => i.grow().expandTargets,
@@ -80,7 +83,7 @@ export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
     id: "grow-farm",
     chapter: "grow",
     title: farmTitle,
-    why: (i) => (needsTownForBuild(i) ? townWhy(i) : "A Farm Plot adds food. It costs manpower, no coin."),
+    why: (i) => (needsTownForBuild(i) ? townWhy(i) : farmPlotWhy(i, "A Farm Plot adds food. It costs manpower, no coin.")),
     isDone: (i) => !needsTownForBuild(i) && (i.grow().farmPlotOwned || Boolean(i.farmPlot?.().underway)),
     highlight: farmHighlight,
     path: "grow"

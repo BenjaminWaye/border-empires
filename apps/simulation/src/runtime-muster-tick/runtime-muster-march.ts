@@ -8,12 +8,12 @@ import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
-import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, flagCommitForTarget } from "@border-empires/shared";
-import { aiBattleCommit, flagRestsFirst, regimentSizingActive, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { aiBattleCommit, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
-import { reportMarchWait } from "./muster-march-wait.js";
+import { reportMarchWait, reportSiegeWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
-import { countSiegeAttackVectors, isMarchSiegeTarget, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget } from "./muster-march-siege.js";
+import { chargeMarchStep, fundMarchClaim, returnMarchClaimFunds, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
 
 /**
  * MARCH auto-fire: like ADVANCE, but instead of firing at the nearest
@@ -118,7 +118,8 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
     // event every tick for as long as the lock stays stuck.
     const nextLock = inFlightLocks.reduce((soonest, lock) => lock.resolvesAt < soonest.resolvesAt ? lock : soonest);
     const resolvesAt = nextLock.resolvesAt;
-    input.advanceCooldowns.set(originKey, resolvesAt);
+    // Never shorter than a hold for the player's own attack (muster-own-order-hold.ts).
+    input.advanceCooldowns.set(originKey, Math.max(input.advanceCooldowns.get(originKey) ?? 0, resolvesAt));
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
       inFlight: true,
       nextActionAt: resolvesAt,
@@ -134,7 +135,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   // cooldown window — see the matching comment in maybeAdvanceFire.
   if (flagRestsFirst(input, musterTile, playerId)) return false; // a worn regiment leaves for home first
   const cooldownUntil = input.advanceCooldowns.get(originKey) ?? 0;
-  if (input.nowMs < cooldownUntil && !regimentsBackFromFight(input, musterTile, playerId, inFlightLocks.length)) {
+  if (input.nowMs < cooldownUntil && !regimentsBackFromFight(input, musterTile, playerId, inFlightLocks.length, cooldownUntil)) {
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
       inFlight: inFlightLocks.length > 0,
       inFlightCount: inFlightLocks.length,
@@ -217,6 +218,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   // are MARCH_SIEGE_ATTACK_VECTORS fronts, then focus on the target itself.
   const siegeTarget = !options.target && isMarchSiegeTarget(targetTile, playerId, actor) ? targetTile : undefined;
   const siegeVectors = siegeTarget ? countSiegeAttackVectors(siegeTarget, playerId, getTile) : 0;
+  const spareMuster = marchSpareManpower(input, playerId, targetTile, musterTile.muster?.commitManpower, availableMuster);
   // A ring tile (touching the siege target) to widen the foothold, and the
   // attack on the target itself, found during the walk below.
   let bestRing: { from: DomainTileState; to: DomainTileState; attack: boolean; score: MarchRouteScore } | undefined;
@@ -333,7 +335,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         }
         if (availableMuster >= input.requiredMusterForTarget(neighbor, playerId)) {
           const score = scoreCandidate(currentKey, neighbor);
-          if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget)) {
+          if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors, spareMuster)) {
             if (!bestRing || isStraighterRoute(score, bestRing.score)) bestRing = { from: current, to: neighbor, attack: true, score };
           }
           // Never fire on a candidate that's no closer to the target than the
@@ -362,7 +364,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         !input.locksByTile.targetLockAt(nKey)
       ) {
         const score = scoreCandidate(currentKey, neighbor);
-        if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget)) {
+        if (siegeTarget && touchesSiegeTarget(neighbor, siegeTarget) && widensSiegeFoothold(input, playerId, neighbor, siegeVectors, spareMuster)) {
           if (!bestRing || isStraighterRoute(score, bestRing.score)) bestRing = { from: current, to: neighbor, attack: false, score };
         }
         // Same progress and corridor guards as the attack branch above.
@@ -382,17 +384,14 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
       best = { from: siegeAttack.from, enemy: siegeTarget, score: scoreCandidate(simulationTileKey(siegeAttack.from.x, siegeAttack.from.y), siegeTarget) };
       bestExpand = undefined;
     } else {
-      const nextActionAt = input.nowMs + (siegeAttack.locked ? ADVANCE_FAR_COOLDOWN_MS : ADVANCE_EMPTY_COOLDOWN_MS);
-      input.advanceCooldowns.set(originKey, nextActionAt);
-      syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
-        inFlight: inFlightLocks.length > 0,
-        inFlightCount: inFlightLocks.length,
-        nextActionAt,
-        insufficientManpower: !siegeAttack.affordable,
+      reportSiegeWait(input, musterTile, originKey, playerId, {
+        target: siegeTarget,
+        locked: siegeAttack.locked,
+        affordable: siegeAttack.affordable,
+        required: siegeAttack.required,
+        flagCap: musterFlagCapFor(input, playerId, musterTile),
         regimentWait: siegeAttack.affordable ? undefined : regimentWaitForTile(tickInput, musterTile, playerId, siegeTarget),
-        // More than the flag can ever hold: say so (the client offers Expand
-        // Capacity) rather than wait silently forever.
-        unfundableTarget: !siegeAttack.affordable && siegeAttack.required > musterFlagCapFor(input, playerId, musterTile) ? { x: siegeTarget.x, y: siegeTarget.y, required: siegeAttack.required } : undefined
+        inFlightCount: inFlightLocks.length
       });
       return false;
     }
@@ -461,7 +460,9 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
     simulationTileKey(to.x, to.y),
     input.nowMs
   );
-  const commitManpower = !useAttack ? undefined : regimentSizingActive(input, playerId) ? input.requiredMusterForTarget(to, playerId) : aiBattleCommit(tickInput, playerId, to, input.requiredMusterForTarget(to, playerId)) ?? flagCommitForTarget(to, musterTile.muster?.commitManpower, input.nowMs);
+  const march = { target: { x: targetX, y: targetY }, to, commit: musterTile.muster?.commitManpower };
+  const commitManpower = useAttack ? aiBattleCommit(tickInput, playerId, to, input.requiredMusterForTarget(to, playerId)) ?? marchAttackCommit(input, playerId, march) : undefined;
+  const claimFunds = useAttack ? 0 : fundMarchClaim(input, originKey, playerId, to, spareMuster);
   const result = input.handleFrontierCommand(
     {
       commandId,
@@ -478,14 +479,11 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
         musterSourceX: musterTile.x,
         musterSourceY: musterTile.y,
         // docs/replenishment-update-plan.md D6: carry this flag's chosen
-        // commitment into the ATTACK it fires -- but only against a SETTLED
-        // target or a FRONTIER tile still holding captured ground, where the
-        // commit-odds multiplier actually does anything (scaled to a held
-        // tile's cheaper floor by flagCommitForTarget). Any other FRONTIER
-        // target auto-captures regardless of commitment
-        // (resolveAttackCombat's GUARANTEED_CAPTURE path), so spending the
-        // flag's full commitManpower there would just waste manpower on a
-        // win that was already free. EXPAND has no commitManpower field.
+        // commitment into the ATTACK it fires, all of it at the target and a
+        // capped share on the way (marchAttackCommit) -- and only where it
+        // changes the odds: any other FRONTIER tile auto-captures
+        // (resolveAttackCombat's GUARANTEED_CAPTURE path), so commitment
+        // there would be wasted. EXPAND has no commitManpower field.
         ...(commitManpower ? { commitManpower } : {})
       })
     },
@@ -493,6 +491,9 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   );
   // A rejected command (no coin/manpower, tile locked...) must not be retried
   // every second now that flags tick at 1s -- back off like a far target.
-  if (!result.accepted) input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+  if (!result.accepted) {
+    input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+    returnMarchClaimFunds(input, originKey, playerId, claimFunds);
+  } else if (useAttack) chargeMarchStep(input, originKey, playerId, march, availableMuster, commitManpower);
   return result.accepted;
 };

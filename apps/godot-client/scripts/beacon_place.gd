@@ -317,6 +317,8 @@ func toward_row(index: int) -> Dictionary:
 	var own_frontier := owner == session.self_id and String(state.get("ownershipState", "")) == "FRONTIER"
 	if (owner != "" and not own_frontier) or TileActionCosts.ignores_reach(state) or TileActionCosts.in_reach(session, world, index):
 		return {}
+	if String(state.get("reachOwnerId", "")) not in ["", session.self_id] and not String(state["reachOwnerId"]).begins_with("barbarian"):
+		return {}  # no beacon takes ground a rival's reach holds
 	var slot := TileActionCosts.beacon_slot_reason(session)
 	var row := actions._row("relay_beacon_toward", TOWARD_LABEL, "", "act", NO_SITE if not _any_site() else slot)
 	row["description"] = "Widens your reach toward this tile"

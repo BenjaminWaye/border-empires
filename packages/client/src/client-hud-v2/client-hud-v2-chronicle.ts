@@ -15,7 +15,7 @@ import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
 import { awayDiplomacyHtml } from "./client-hud-v2-chronicle-away-diplomacy.js";
-import type { OccupationSurveyReport } from "../client-occupation-survey.js";
+import type { ChronicleSurvey } from "../client-occupation-survey.js";
 import type { TruceRequest } from "../client-types.js";
 
 export type ChronicleInput = {
@@ -44,7 +44,7 @@ export type ChronicleInput = {
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
   /** Open resource survey clues (not yet researched); they outlive the 24h timeline. */
-  surveys?: readonly OccupationSurveyReport[];
+  surveys?: readonly ChronicleSurvey[];
 };
 
 const esc = (text: string): string =>

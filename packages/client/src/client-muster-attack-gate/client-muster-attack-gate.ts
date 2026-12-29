@@ -1,6 +1,6 @@
 import { bindLaunchFlagOrders } from "../client-launch-attack-effort/client-launch-flag-orders.js";
 import { promptFlagOrders } from "../client-muster-orders/client-flag-orders-prompt-open.js";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { flagSavesForStrike, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { requiredMusterWithCommit } from "../client-attack-commit/client-attack-commit.js";
 import { MUSTER_FLAG_REQUEST_TIMEOUT_MS } from "../client-constants.js";
@@ -32,6 +32,13 @@ const DOCK_CROSSING_MUSTER_TRANSIT_TILES = 1;
 // tile borders the enemy, funded remotely by the flag). Keep in sync with
 // that file if its radius ever changes — there's no shared constant for it.
 export const MUSTER_REMOTE_FUNDING_RADIUS_TILES = 10;
+
+/** The nearer flag pays, but one saving for its own march only when no other can (resolveMusterSource ranks the same). */
+const flagPaysBefore = (tile: Tile, dist: number, best: Tile | undefined, bestDist: number): boolean => {
+  if (!best) return true;
+  const saves = flagSavesForStrike(tile.muster);
+  return saves === flagSavesForStrike(best.muster) ? dist < bestDist : !saves;
+};
 
 const isAdjacentWrapped = (ax: number, ay: number, bx: number, by: number): boolean => {
   const dx = Math.min(Math.abs(ax - bx), WORLD_WIDTH - Math.abs(ax - bx));
@@ -75,7 +82,7 @@ export const findClosestMuster = (
     const dist = isDockCrossingBetween(state, tile.x, tile.y, targetX, targetY)
       ? Math.min(rawDist, DOCK_CROSSING_MUSTER_TRANSIT_TILES)
       : rawDist;
-    if (dist < bestDist) {
+    if (flagPaysBefore(tile, dist, bestTile, bestDist)) {
       bestDist = dist;
       bestTile = tile;
     }
@@ -115,7 +122,7 @@ export const findClosestOwnedMusterTile = (
     const fundsOrigin = chebyshevDistanceClient(tile.x, tile.y, originX, originY) <= MUSTER_REMOTE_FUNDING_RADIUS_TILES;
     if (!touchesTarget && !fundsOrigin) continue;
     const dist = chebyshevDistanceClient(tile.x, tile.y, targetX, targetY);
-    if (dist < bestDist) {
+    if (flagPaysBefore(tile, dist, bestTile, bestDist)) {
       bestDist = dist;
       bestTile = tile;
     }
@@ -145,7 +152,7 @@ export const findFundedMusterWithinRange = (
     if (!tile.muster || tile.muster.ownerId !== state.me) continue;
     if (musterAvailableAt(state, tile) < required) continue;
     const dist = chebyshevDistanceClient(tile.x, tile.y, originX, originY);
-    if (dist <= MUSTER_REMOTE_FUNDING_RADIUS_TILES && dist < bestDist) {
+    if (dist <= MUSTER_REMOTE_FUNDING_RADIUS_TILES && flagPaysBefore(tile, dist, bestTile, bestDist)) {
       bestDist = dist;
       bestTile = tile;
     }

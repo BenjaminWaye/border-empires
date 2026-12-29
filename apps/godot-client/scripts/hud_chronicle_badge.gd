@@ -12,6 +12,7 @@ var _started := false
 ## True once per session: the player has unread activity, so the Chronicle opens itself (applyPersonalActivityTimelineMessage).
 var opens := false
 var _first_login := false
+var _session: LiveSession
 ## How long anything waits for the report before going ahead without it (POPUP_PENDING_DASHBOARD_GRACE_MS).
 const BRIEFING_GRACE_MS := 10000
 static var _due_until := 0
@@ -26,6 +27,7 @@ func start(session: LiveSession) -> void:
 	if _started or session.init.is_empty():
 		return
 	_started = true
+	_session = session
 	var seen: Variant = session.init.get("activitySeen")
 	if seen is Dictionary:
 		_seen_at = float(seen.get("lastActivitySeenAt", 0))
@@ -45,7 +47,7 @@ func _on_raw(type: String, body: Dictionary) -> void:
 		var first := _timeline == null
 		_timeline = body["timeline"]
 		if first:
-			opens = not _first_login and unread() > 0
+			opens = not _first_login and (unread() > 0 or HudScreenChronicleAway.long_absence(_session.welcome_back, _seen_at))
 			if not opens:
 				_due_until = 0
 	elif type == "ACTIVITY_SEEN_ACKNOWLEDGED" and (body.get("lastActivitySeenAt") is float or body.get("lastActivitySeenAt") is int):

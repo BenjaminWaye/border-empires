@@ -189,7 +189,7 @@ func expand_to(index: int, proceed: Callable) -> void:
 		if select.rows.in_reach(index) or select.rows.ignores_reach(session.tile(index)):
 			proceed.call(plan)
 		else:
-			show_card("Ends outside your reach", "Can't garrison it.", ["Lost if its supply route is cut."], "Expand anyway", proceed.bind(plan))
+			show_card("Ends outside your reach", "Can't garrison it.", ["Lost if its supply route is cut.", "Relay Beacons extend your reach."], "Expand anyway", proceed.bind(plan))
 	if attacks <= 0:
 		reach_step.call()
 		return

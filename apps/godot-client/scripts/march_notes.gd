@@ -96,7 +96,7 @@ static func overfill_line(manpower_cap: float, cap_level: float, commit: float) 
 	if manpower_cap <= 0.0:
 		return ""
 	var fill := flag_fill(manpower_cap, cap_level, commit)
-	return "The flag fills to %d and keeps what the strike doesn't use for fights on the way." % fill if float(fill) > commit else ""
+	return "The flag fills to %d and keeps what the strike doesn't use for fights and claims on the way." % fill if float(fill) > commit else ""
 
 
 ## musterFillRatePerMin: what all of a House's flags draw together, from its manpower cap or pool, whichever is larger.

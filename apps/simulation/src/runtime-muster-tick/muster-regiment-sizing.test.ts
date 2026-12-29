@@ -12,6 +12,8 @@ afterAll(() => vi.unstubAllEnvs());
 const { SimulationRuntime } = await import("../runtime/runtime.js");
 const { makePlayer } = await import("./muster-march-test-support.js");
 const { aiBattleCounts } = await import("../ai-attack-odds/ai-attack-odds-runtime.js");
+const { regimentsBackFromFight } = await import("./muster-regiment-sizing.js");
+const { OWN_ORDER_HOLD_MS } = await import("../muster-own-order-hold/muster-own-order-hold.js");
 const { COMBAT_LOCK_MS } = await import("@border-empires/shared");
 
 const BASE = 60;
@@ -349,6 +351,23 @@ describe("a player's own attack with regiments on", () => {
       randomSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  // Marches share their manpower out between the way and the target (march-budget.ts) and pay claims from what is
+  // spare. A flag of regiments does neither: its effort is a ratio, and its strength is its regiments.
+  it("sends a marching flag's full effort at the tile on the way, and keeps that effort for the target", () => {
+    const orders = { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE, commitManpower: 90 };
+    const runtime = world(300, { town: true, flagExtra: { ...orders, regiments: [worn("a", 100), worn("b", 100), worn("c", 100)] } });
+    runtime.tickMuster(1_000);
+    expect(lockCosts(runtime)).toEqual([300]);
+    expect(musterAt(runtime)).toMatchObject({ commitManpower: 90, amount: 300 });
+  });
+
+  it("leaves regiments that come back for the player's own refused attack", () => {
+    const flagTile = { muster: { insufficientManpower: true, inFlightCount: 1 } } as never;
+    const input = { regimentsOnly: true, nowMs: 1_000, players: new Map([["player-1", { isAi: false }]]) } as never;
+    expect(regimentsBackFromFight(input, flagTile, "player-1", 0, 1_000 + 10_000)).toBe(true);
+    expect(regimentsBackFromFight(input, flagTile, "player-1", 0, 1_000 + OWN_ORDER_HOLD_MS)).toBe(false);
   });
 });
 

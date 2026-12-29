@@ -19,7 +19,7 @@ import { bindHintsSettingsControls, hintsSettingsFieldHtml } from "../client-dis
 // Owner decision 2026-11-28 (newcomer persona: wanted a calm ending, fighting optional): after Diplomacy and the
 // Chronicle, one card offers two endings, "First battle" and "Grow your town". Either one finishes the guide.
 
-const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
+const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false };
 const leadCamp: GuideCamp = { ...noCamp, target: { x: 30, y: 10 }, inFog: true };
 const town = { x: 5, y: 5 };
 

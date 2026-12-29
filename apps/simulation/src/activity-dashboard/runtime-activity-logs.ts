@@ -12,6 +12,7 @@ import { createPersonalImpactLog, type PersonalImpactEvent } from "../personal-i
 import { createTerritoryFlipLog, isBarbarianRoamingFlip, type TerritoryFlip } from "../territory-flip-log/territory-flip-log.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
 import { topCaptorOf } from "../elimination-captor/elimination-captor.js";
+import { reachClaimImpacts } from "../reach-claim-impact/reach-claim-impact.js";
 import { lostTilesOf, type LostTile } from "../lost-tile-memory/lost-tile-memory.js";
 import { createMilitaryBuildLog, militaryWorkKindOf } from "../military-build-log/military-build-log.js";
 
@@ -38,6 +39,9 @@ export const createRuntimeActivityLogs = (now: () => number) => {
     recordTileFlip: (flip: TerritoryFlip): void => territory.record(flip),
     recordCombatManpowerLoss: (loss: CombatManpowerLoss): void => combat.record(loss),
     recordPersonalImpact,
+    recordReachClaim: (tiles: ReadonlyMap<string, DomainTileState>, claimedTileKeys: readonly string[], playerId: string, claimCommandId: string): void => {
+      for (const impact of reachClaimImpacts(tiles, claimedTileKeys, playerId, claimCommandId, now())) recordPersonalImpact(impact);
+    },
     exportDashboardSnapshot: (tiles: ReadonlyMap<string, DomainTileState>, players: ReadonlyMap<string, DomainPlayer>) =>
       exportActivityDashboardSnapshotFrom(logs, tiles, players, now()),
     export: (): PersistedActivityLogs => exportActivityLogs(logs),

@@ -9,7 +9,7 @@
 
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { listNames, plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
-import { awayDurationText, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayDurationText, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
 export type ChronicleRespawn = { at: number; reasonCode: string; spawnTileKey?: string | undefined };
@@ -151,6 +151,16 @@ export const chronicleHeadlineLines = (tally: ChronicleHeadlineTally): string[] 
   return lines;
 };
 
+const FIGHT_KINDS: ReadonlySet<PersonalActivityCard["kind"]> = new Set(["COMBAT", "COMBAT_GROUP", "SIEGE", "TOWN_LOST"]);
+
+/** "Nobody attacked you." after a night away with no fight and nothing lost, while the timeline covers all of it. */
+const quietNightLine = (input: ChronicleHeadlineInput, tally: ChronicleHeadlineTally): string[] => {
+  const { timeline, awaySince, welcomeBack } = input;
+  if (!welcomeBack || !longAbsenceUnseen(welcomeBack, awaySince) || welcomeBack.elapsedMs > timeline.to - timeline.from) return [];
+  if (tally.tilesLost > 0 || tally.townsLost > 0 || tally.afcsLost > 0 || tally.coinRaided > 0 || tally.newStart) return [];
+  return timeline.cards.some((card) => card.occurredAt > awaySince && FIGHT_KINDS.has(card.kind)) ? [] : ["Nobody attacked you."];
+};
+
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -172,7 +182,8 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
 
 /** The headline block, or "" when there is nothing to say. */
 export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
-  const events = chronicleHeadlineLines(chronicleHeadlineTally(input));
+  const tally = chronicleHeadlineTally(input);
+  const events = [...chronicleHeadlineLines(tally), ...quietNightLine(input, tally)];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : [];
   const title = chronicleHeadlineTitle(input);
