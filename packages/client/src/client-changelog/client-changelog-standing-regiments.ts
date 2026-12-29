@@ -107,6 +107,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag stops asking you to call regiments once enough are on their way or training: \"0 here, 3 coming\"",
     "A marching flag names the tile it is on instead of \"Fighting nearby\"",
     "The guide uses the words on the buttons: Stage Muster and Attack",
+    "A flag no longer trains one regiment more than it called",
     "On the staging server only, to try it out"
   ]
 };

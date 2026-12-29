@@ -104,6 +104,17 @@ describe("a flag left alone", () => {
     expect(w.attacks()).toBeGreaterThan(0);
   });
 
+  // Six-player playtest 2026-12-29: "Calls 2", then a third regiment trained for 100 manpower nobody had agreed to. The
+  // two arrived while the flag still showed the wait from before, and nobody else was on the way.
+  it("a march that got the regiments it asked for trains no extra one", () => {
+    const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 1, targetY: FLAG.y, regiments: [] }, regiments: [waiting("a"), waiting("b")] });
+    for (let i = 0; i < 200 && w.attacks() === 0; i += 1) {
+      w.pass(1);
+      expect((w.house().regiments?.length ?? 0) + sizes(w).length).toBe(2);
+    }
+    expect(w.attacks()).toBeGreaterThan(0);
+  });
+
   it("an empty flag told to clear nearby still asks for nothing: only a march names what it is for", () => {
     const w = leaveHouse({ flag: { mode: "ADVANCE", regiments: [] } });
     w.pass(120);

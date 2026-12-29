@@ -59,6 +59,9 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
   /** When each House may search for a home again. Bounded by the players; cleared once a search finds one. */
   const nextSearchAt = new Map<string, number>();
 
+  /** How many regiments each of a House's flags held a second ago. Rebuilt from its flags on every pass. */
+  const heldBefore = new Map<string, ReadonlyMap<string, number>>();
+
   /** The nearest full regiment waiting in a town or AFC; without `anyLast`, only where another one waits too. */
   const spareRegiment = (player: DomainPlayer, x: number, y: number, anyLast = false): RegimentState | undefined => {
     const waiting = (player.regiments ?? []).filter((r) => r.status === "STATIONED" && r.forFlagX === undefined);
@@ -124,12 +127,23 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
   return (player: DomainPlayer, nowMs: number): { regiments: boolean; paid: boolean } => {
     const done = { regiments: false, paid: false };
     if (player.isAi) return done;
+    const before = heldBefore.get(player.id);
+    const heldNow = new Map<string, number>();
+    heldBefore.set(player.id, heldNow);
     for (const key of deps.flagTileKeys(player.id)) {
       let tile = deps.tiles().get(key);
       let muster = tile?.muster;
       if (!tile || !muster || muster.ownerId !== player.id || !wantsSupply(muster, nowMs)) continue;
       const held = muster.regiments?.length ?? 0;
       const { x, y } = tile;
+      heldNow.set(key, held);
+      // One arrived since the flag last looked at its target, so what it said it needs is out of date: it asks for
+      // nothing until it has looked again. It used to train one regiment more than the march called (2026-12-29).
+      if (muster.regimentWait && held > (before?.get(key) ?? held)) {
+        muster = { ...muster, regimentWait: undefined, insufficientManpower: undefined };
+        tile = { ...tile, muster };
+        deps.writeFlag(player.id, key, tile);
+      }
       if (held > (muster.keepRegiments ?? 0)) {
         muster = { ...muster, keepRegiments: held };
         tile = { ...tile, muster };
@@ -162,13 +176,13 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
         outcomes.no_manpower += 1;
         continue;
       }
-      const before = player.manpower;
+      const manpowerBefore = player.manpower;
       const searched = (nextSearchAt.get(player.id) ?? 0) <= nowMs;
       const sent = sendOneMore(player, x, y, nowMs, forMarch);
       if (sent) done.regiments = true;
       // Its homes can give no more: it takes what it can instead of waiting on this target for good.
       if (searched && held + bound >= keep && (muster.supplyFull ?? false) === sent) deps.writeFlag(player.id, key, { ...tile, muster: { ...muster, supplyFull: sent ? undefined : true } });
-      if (player.manpower !== before) done.paid = true;
+      if (player.manpower !== manpowerBefore) done.paid = true;
     }
     return done;
   };
