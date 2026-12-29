@@ -77,7 +77,7 @@ describe("the Regiments screen", () => {
     const before = places();
     push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
     expect(places()).toEqual(before);
-    expect(regimentsLine(state([town, afc, flag]))).toBe("1 ready · 1 on a flag · 1 idle at (14, 10)");
+    expect(regimentsLine(state([town, afc, flag]))).toBe("1 ready · 1 on a flag · idle at (14, 10)");
   });
 
   it("opens from a row that is absent while regiments are off", () => {

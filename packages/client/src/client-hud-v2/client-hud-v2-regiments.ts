@@ -77,7 +77,7 @@ export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">)
   const all = regimentsOverview(state);
   if (!all || all.total === 0) return undefined;
   // Two stood on a flag whose march was over for a day, unnoticed (playtest 2026-12-29).
-  const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).map((flag) => `${flag.regiments.length} idle at (${flag.x}, ${flag.y})`);
+  const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).map((flag) => `idle at (${flag.x}, ${flag.y})`);
   return [regimentsSummaryText(all), ...idle].join(" · ");
 };
 

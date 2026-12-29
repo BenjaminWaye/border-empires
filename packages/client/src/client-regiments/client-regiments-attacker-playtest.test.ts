@@ -156,6 +156,9 @@ describe("a flag's Attack… sheet", () => {
   it("says when the land on the way is out of reach, and still lets you send", () => {
     const { sendGameMessage } = open((state) => { state.manpower = 4; state.manpowerCap = 5; });
     expect(notes()).toMatch(/Claims on the way \d+ MP · you have 4/);
+    // It promised an arrival all the same (seen in play 2026-12-29).
+    expect(notes()).toContain("Stops on the way until your manpower covers it");
+    expect(notes()).not.toContain("Reaches");
     expect(document.querySelector("[data-effort-gate]")?.textContent).toMatch(/^Land on the way costs \d+ manpower\. You can hold 5\.$/);
     go();
     expect(sendGameMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER" }));

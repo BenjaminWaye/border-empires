@@ -134,6 +134,8 @@ export const showArrowGestureConfirmSheet = (
   const walkMs = marchArrivalMs({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
   const reachLineFor = (plan: RegimentCallPlan | undefined): string => {
     if (walkMs === undefined) return "";
+    // Seen in play 2026-12-29: "in ~2 min" with 13 manpower for 260 of land. The march stands still until the pool pays.
+    if (state.manpower !== undefined && claimsTotal + (plan?.train.length ?? 0) * REGIMENT_SIZE > state.manpower) return "Stops on the way until your manpower covers it";
     const ready = plan?.readyInMs ?? 0;
     return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
   };
