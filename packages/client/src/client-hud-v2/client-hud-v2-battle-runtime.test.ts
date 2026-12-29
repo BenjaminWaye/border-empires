@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { combatWinChance } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { battleRowPlan, battleSideName, liveBattleBreakdown, liveBattleTarget, sheetClosedPlan } from "./client-hud-v2-battle-runtime.js";
+import { battleRowPlan, battleSideName, liveBattleBreakdown, liveBattleTarget, sheetClosedPlan, previewBreakdownNow } from "./client-hud-v2-battle-runtime.js";
 
 type Input = Parameters<typeof liveBattleTarget>[0];
 const state = (capture: Partial<NonNullable<ClientState["capture"]>> | undefined, tiles: Tile[] = []): Input => ({
@@ -112,5 +112,15 @@ describe("naming each side of the battle", () => {
     expect(battleSideName(state, "ai-2")).toBe("House Vell");
     expect(battleSideName(state, "ai-9")).toBe("Empire");
     expect(battleSideName(state, "ai-9", "Defender")).toBe("Defender");
+  });
+});
+
+describe("odds that land after the Assault screen opened", () => {
+  // Regression (fast playtest run 10, pt-predator): both cards stayed on "Reading the odds…".
+  it("reads them from the target's own menu view", () => {
+    const combatBreakdown = { winChance: 1 } as never;
+    const deps = { state: { tiles: new Map([["5,5", { x: 5, y: 5 }]]) }, actionFlow: { tileMenuViewForTile: () => ({ combatBreakdown }) } } as never;
+    expect(previewBreakdownNow(deps, "5,5")).toBe(combatBreakdown);
+    expect(previewBreakdownNow(deps, "6,6")).toBeUndefined();
   });
 });
