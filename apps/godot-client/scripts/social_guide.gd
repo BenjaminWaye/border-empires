@@ -8,10 +8,14 @@ extends Node
 ## hintsMuted). The pan and zoom steps watch the map camera, as the web
 ## client's guide input signals do.
 
-const CHAPTERS := {"look": "Explore", "foothold": "A foothold", "reach": "Your reach", "manpower": "Manpower", "manifest": "Manifests", "afc": "AFC upgrade",
+const CHAPTERS := {"look": "Explore", "foothold": "A foothold", "reach": "Your reach", "manpower": "Manpower", "charges": "House charges", "manifest": "Manifests", "afc": "AFC upgrade",
 	"build": "Build", "diplomacy": "Diplomacy", "turn": "Your turn", "choice": "What next?", "contest": "First battle", "grow": "Grow your town"}
 const PATH_TITLES := {"battle": "First battle", "grow": "Grow your town"}
 const CHOICE_ID := "turn-path"
+const CHARGES_ID := "charges-pick"
+## The charges step's title by how far the keep choice has got (ChargeState.guide_stage).
+const CHARGES_TITLES := {"undealt": "Your House's sealed charges arrive once your AFC has landed.", "choosing": "Pick 2 cards to keep, or close to keep the ones marked Kept",
+	"save": "Press Keep these 2", "away": "Go back to your House charges"}
 ## [id, chapter, title, why, path ("" for the shared run)].
 const STEPS := [
 	["look-pan", "look", "Drag the map to look around", "Towns, food and rivals are out there in the dark.", ""],
@@ -21,6 +25,7 @@ const STEPS := [
 	["foothold-take-food", "foothold", "Tap a marked food tile, then Expand To", "Expand To takes the land on the way to it.", ""],
 	["reach-beacon", "reach", "Build a Relay Beacon on garrisoned land at your edge", "A beacon widens your reach and shows more of the map.", ""],
 	["manpower-open", "manpower", "Tap your manpower gauge", "Manpower pays for taking land, garrisoning, building and attacking. It refills every 4 hours.", ""],
+	[CHARGES_ID, "charges", "Open your sealed House charges", "Secret goals only you can see. Hold them when the season ends to earn Domain score.", ""],
 	["manifest-open", "manifest", "Open Manifests", "Manifests unlock buildings. Only Relay Beacons work without one.", ""],
 	["manifest-commission", "manifest", "Commission the Industrial Tooling Module", "It unlocks the Manufactory, which earns coin from your town.", ""],
 	["afc-upgrade", "afc", "Open AFC and install the Founding Concession", "Your first three towns earn +50% coin and need 2 fewer food slots each.", ""],
@@ -59,6 +64,7 @@ var _clock := 0.0
 
 
 func _ready() -> void:
+	ChargeState.of(state.session)  # listening before the deal arrives
 	state.session.raw.connect(func(type: String, body: Dictionary) -> void:
 		if type == "SCOUT_DRONE" and body.get("flight") != null:
 			_drone_out = true)
@@ -132,6 +138,8 @@ func _observed(id: String) -> bool:
 			return _owns(["RELAY_BEACON"])
 		"manpower-open":
 			return HudPanelManpower.ever_opened
+		CHARGES_ID:
+			return charges_stage() == "settled"
 		"manifest-open":
 			return screen == "Manifest" or manifests > 0
 		"manifest-commission":
@@ -157,6 +165,19 @@ func _observed(id: String) -> bool:
 		"grow-expand":
 			return path() == "grow" and SocialGuideMarks.reach_claimed(session)
 	return false
+
+
+func charges_stage() -> String:
+	return ChargeState.of(state.session).guide_stage(state.screens != null and String(state.screens.get("_name")) == "Charges")
+
+
+## The first step still to do; the charges step is passed over until the charges are dealt.
+func next_step() -> Array:
+	var done := done_ids()
+	var left := run().filter(func(step: Array) -> bool: return not (String(step[0]) in done))
+	if left.size() > 1 and String(left[0][0]) == CHARGES_ID and charges_stage() == "undealt":
+		return left[1]
+	return [] if left.is_empty() else left[0]
 
 
 ## The attack the player ordered: "fight" under way, "march" on its way there, or "" (guideAttackLaunched and
@@ -236,12 +257,10 @@ func view() -> Dictionary:
 	if current == "dismissed":
 		return {"kind": "off"}
 	var count := 0
-	var next: Array = []
 	for step: Array in steps:
 		if String(step[0]) in done:
 			count += 1
-		elif next.is_empty():
-			next = step
+	var next := next_step()
 	if current == "done" or next.is_empty():
 		return {"kind": "complete", "total": steps.size()}
 	var title := String(next[2])
@@ -252,6 +271,8 @@ func view() -> Dictionary:
 		elif not (state.session.social.get("outgoingTruceRequests", []) as Array).is_empty():
 			title = "Truce offered: waiting for their answer"
 			why = "They answer in a moment."
+	if String(next[0]) == CHARGES_ID:
+		title = String(CHARGES_TITLES.get(charges_stage(), title))
 	if String(next[0]) == "grow-farm":
 		why = farm_plot_why(BuildCatalogState.new(state.session).manpower_cost("FARM_PLOT"), float(state.session.player.get("manpower", 0.0)), why)
 	var scan := _scan(String(next[0]))

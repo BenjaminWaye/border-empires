@@ -268,12 +268,12 @@ func _place() -> void:
 	if _docked():
 		# Raised over a screen or panel on a phone held upright: a strip above the tab bar (client-hud-v2-compact-overlays.css).
 		var inset := hud._insets()
-		var strip := Vector2(view.x - inset.position.x - inset.size.x - 12.0, 80.0)
+		var strip := Vector2(view.x - inset.position.x - inset.size.x - 12.0 if phone else minf(560.0, view.x - 40.0), 80.0)
 		_card.custom_minimum_size = Vector2(strip.x, 0)
 		_card.reset_size()
 		strip.y = maxf(strip.y, _card.get_combined_minimum_size().y)
 		_card.size = strip
-		_card.position = Vector2(inset.position.x + 6.0, view.y - hud.nav_inset() - 4.0 - strip.y)
+		_card.position = Vector2(inset.position.x + 6.0, view.y - hud.nav_inset() - 4.0 - strip.y) if phone else Vector2((view.x - strip.x) * 0.5, view.y - 4.0 - strip.y).floor()
 		_launcher.position = _card.position
 		return
 	var shown: Control = _card if _card.visible else _launcher
@@ -376,20 +376,23 @@ func _raised() -> bool:
 ## How much the screen host shortens `screen` while the docked strip is up
 ## (client-hud-v2-compact-overlays.css: .v2s-body and #side-panel end above it).
 static func screen_cut(screen: String) -> float:
-	if live == null or not is_instance_valid(live) or not (screen in ["Manifest", "Diplomacy", "Deal", "Messages", "Manpower"]):
+	if live == null or not is_instance_valid(live) or not (screen in ["Manifest", "Diplomacy", "Deal", "Messages", "Manpower", "Charges"]):
 		return 0.0
 	return DOCK_CUT if live._docked() and live._card.visible and not live._stepped_aside() else 0.0
 
 
-## Raised on a phone held upright: the card docks at the foot.
+## Raised on a phone held upright, or over the House Charges cards on a desktop (where it lay on the first card):
+## the card docks at the foot.
 func _docked() -> bool:
 	var view := get_viewport_rect().size
+	if _raised() and view.x > HudScreens.PHONE_WIDTH:
+		return String(state.screens.get("_name")) == "Charges"
 	return _raised() and view.x <= HudScreens.PHONE_WIDTH and view.y > view.x
 
 
 ## When the web client hides the guide (client-hud-v2-compact.css): on a
 ## phone, behind every full screen but Manifest and Diplomacy, behind a side
-## panel unless it is Manpower, behind the tile sheet and the unfolded
+## panel unless it is Manpower (or the Charges cards on their step), behind the tile sheet and the unfolded
 ## tracker. On a desktop it stays, raised over screens and panels.
 func _stepped_aside() -> bool:
 	var hud := _hud()
@@ -404,6 +407,8 @@ func _stepped_aside() -> bool:
 	if _raised():
 		if screens._current is HudPanelDock:
 			return screens._name != "Manpower"
+		if screens._name == "Charges":  # only while the guide is about the cards
+			return String(state.guide.view().get("id", "")) != SocialGuide.CHARGES_ID
 		return not (hud._screen in ["manifest", "diplomacy"])
 	return hud._tile.visible or hud._tracker.is_visible_in_tree()
 

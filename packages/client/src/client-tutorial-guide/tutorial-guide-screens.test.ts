@@ -142,6 +142,27 @@ describe("tutorial guide over panels and screens", () => {
     expect(card()?.classList.contains("tg-over-manpower")).toBe(false);
   });
 
+  it("docks under the open House Charges cards while it is about them, and leaves a phone's cards alone otherwise", () => {
+    const state = footholdDoneState();
+    document.body.classList.add("hud-v2");
+    const charge = (id: string, kept: boolean) => ({ id, kind: "SURVEY" as const, title: id, rarity: "COMMON" as const, renown: 1, kept, held: false, size: 0, searchCircle: { x: 5, y: 5, radius: 10 }, targets: [] });
+    state.houseCharges = { type: "HOUSE_CHARGES", dealtAt: 1, choiceClosesAt: Date.now() + 86_400_000, charges: [charge("a", true), charge("b", true), charge("c", false)] };
+    startAt(state, 3); // ... manpower -> House charges
+    state.activePanel = "charges";
+    tickOnboardingUiGateForFrame(state, vi.fn());
+    expect(cardTitle()).toMatch(/^Pick 2 cards to keep/);
+    // Regression (local run at 1280x800): the card lay over the first charge card.
+    expect(card()?.classList.contains("tg-over-charges")).toBe(true);
+    expect(card()?.classList.contains("tg-over-manpower")).toBe(true);
+    state.houseCharges.charges = [charge("a", true), charge("b", false), charge("c", true)];
+    tickOnboardingUiGateForFrame(state, vi.fn());
+    expect(cardTitle()).toBe("Open Manifests");
+    expect(card()?.classList.contains("tg-over-manpower")).toBe(false);
+    state.activePanel = null;
+    tickOnboardingUiGateForFrame(state, vi.fn());
+    expect(card()?.classList.contains("tg-over-charges")).toBe(false);
+  });
+
   it("stays visible on the new HUD's Manifest screen and marks the recommended Manifest there", () => {
     const state = footholdDoneState();
     document.body.classList.add("hud-v2");
