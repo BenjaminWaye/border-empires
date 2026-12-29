@@ -14,6 +14,7 @@ static func run(check: Callable) -> void:
 	_build(check)
 	_results(check)
 	_presses(check)
+	_press_ticks_guide(check)
 	_face(check)
 	_with_build(check)
 	_seen(check)
@@ -118,6 +119,17 @@ static func _presses(check: Callable) -> void:
 		check.call(orb._has_point(middle + ring) and not face._has_point(middle + ring - face.position), "orb: the ring opens Manpower")
 		check.call(orb._has_point(plate) and not face._has_point(plate - face.position), "orb: the plate opens Manpower")
 		orb.free()
+
+
+## Fast playtest run 10 (pt-warlord): the middle said Manifest, so the guide's gauge step never ticked.
+static func _press_ticks_guide(check: Callable) -> void:
+	var was := HudPanelManpower.ever_opened
+	HudPanelManpower.ever_opened = false
+	var done := HudDone.new()
+	done.note_gauge_pressed()
+	check.call(HudPanelManpower.ever_opened, "orb button: pressing it ticks the guide's gauge step")
+	done.free()
+	HudPanelManpower.ever_opened = was
 
 
 static func _face(check: Callable) -> void:
