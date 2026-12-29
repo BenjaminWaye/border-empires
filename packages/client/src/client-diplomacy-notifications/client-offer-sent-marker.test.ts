@@ -33,12 +33,13 @@ describe("offer sent marker", () => {
     expect(markerText()).toBe("Truce offered to Priya Ledgerhold@10,10");
   });
 
-  // Regression (fast playtest run 3): accepting an envoy's truce said "Truce offered".
-  it("says accepted, once, for an envoy's truce you took", () => {
+  // Regression (fast playtest run 3): accepting an envoy's truce said "Truce offered". It isn't "accepted" yet
+  // either: the House can still refuse (PR 3415 review).
+  it("says your answer was sent, once, for an envoy's truce you took", () => {
     noteEnvoyTruceAccepted("priya");
     const s = state([land(10, 10, "me", { capital: true })]) as never;
     handleDiplomacySocketMessage(s, truceSent, deps());
-    expect(markerText()).toBe("Truce with Priya Ledgerhold accepted@10,10");
+    expect(markerText()).toBe("Truce answer sent to Priya Ledgerhold@10,10");
     handleDiplomacySocketMessage(s, truceSent, deps());
     expect(markerText()).toBe("Truce offered to Priya Ledgerhold@10,10");
   });

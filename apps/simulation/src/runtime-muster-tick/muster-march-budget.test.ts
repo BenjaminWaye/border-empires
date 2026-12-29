@@ -50,7 +50,7 @@ describe("muster march at a town behind a garrisoned tile", () => {
 
   // Regression (fast playtest run 7, pt-oldphone): a full flag stood before a claim the empty pool couldn't pay.
   it("pays a claim on the way from what the flag holds beyond its commitment, never from the commitment", () => {
-    const march = (amount: number) => {
+    const march = (amount: number, refuse = false) => {
       const events: SimulationEvent[] = [];
       const runtime = new SimulationRuntime({
         now: () => 1_000,
@@ -66,6 +66,7 @@ describe("muster march at a town behind a garrisoned tile", () => {
         }
       });
       runtime.onEvent((event) => events.push(event));
+      if (refuse) (runtime as unknown as { handleFrontierCommand: () => unknown }).handleFrontierCommand = () => ({ accepted: false });
       runtime.tickMuster(1_000);
       const accepted = events.some((event) => event.eventType === "COMMAND_ACCEPTED" && event.commandId.includes("muster-march:player-1:10,11"));
       const tile = runtime.exportState().tiles.find((t) => t.x === 10 && t.y === 10)!;
@@ -76,6 +77,8 @@ describe("muster march at a town behind a garrisoned tile", () => {
     expect(funded.amount).toBeLessThan(600);
     expect(funded.amount).toBeGreaterThanOrEqual(400);
     expect(march(400)).toEqual({ accepted: false, amount: 400 });
+    // PR 3415 review: a refused claim left the flag short and the manpower in the pool.
+    expect(march(600, true)).toEqual({ accepted: false, amount: 600 });
   });
 
   it("then strikes the town with what is left, without a second foothold it can't afford", () => {

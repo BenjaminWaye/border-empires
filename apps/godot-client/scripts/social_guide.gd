@@ -161,8 +161,16 @@ func attack_ordered() -> String:
 	for action: Dictionary in state.session.actions.values():
 		if String(action.get("type", "ATTACK")) == "ATTACK":
 			return "fight"
-	var marching := _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") is Dictionary and String(tile["muster"].get("mode", "")) == "MARCH")
-	return "march" if marching else ""
+	return "march" if _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") is Dictionary and _marches_on_camp(tile["muster"])) else ""
+
+
+## A march on Insurgent land: one across neutral land or at a House is not the camp the step asks for.
+func _marches_on_camp(muster: Dictionary) -> bool:
+	var target := MarchTally.march_target(muster)
+	if String(muster.get("mode", "")) != "MARCH" or target == MarchTally.NOWHERE:
+		return false
+	var world: WorldData = state.session.world
+	return world != null and String(state.session.tile(world.index_of(target.x, target.y)).get("ownerId", "")).begins_with("barbarian")
 
 
 ## Whether we hold a tile that `test` accepts (a scan: only for a pending step).

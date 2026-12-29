@@ -162,9 +162,12 @@ static func _seen_first(check: Callable) -> void:
 	social.session.explored[5] = true
 	check.call(HudScreenChronicleFinds.surveys(social.session).is_empty(), "and goes once one is")
 	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
-	social.envoy_truce = "ai-2"
-	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce with House Bray accepted.", "an envoy's truce we took says accepted")
+	social.note_envoy_truce("ai-2")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "an envoy's truce we took says our answer went out")
 	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "a truce of our own says offered")
+	social.note_envoy_truce("ai-2")
+	social._envoy_truce_at -= SocialState.ACCEPT_NOTE_MS
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "an answer that never went out does not name a later offer")
 	envoy.free()
 	social.session.free()
 	if social is Node:

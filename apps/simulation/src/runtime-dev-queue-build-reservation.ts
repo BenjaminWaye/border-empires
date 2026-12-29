@@ -166,7 +166,7 @@ function estimateDevQueueBuildReservation(
   if (actor.manpower < manpowerCost) {
     return { ok: false, code: "INSUFFICIENT_MANPOWER", message: `need ${manpowerCost.toFixed(0)} manpower for ${structureLabel(structureType)}` };
   }
-  const slotRequirements = unwaivedSlotRequirements(context, playerId, structureType as BuildableStructureType, slotStructureType, target, spec.tileField);
+  const slotRequirements = unwaivedSlotRequirements(context, playerId, structureType as BuildableStructureType, slotStructureType, target, spec.tileField, queuedNewBuilds(context, playerId, structureType, spec));
   const shortfall = firstSlotShortfall(context, playerId, target, spec.tileField, extraSlotDemand, slotRequirements);
   if (shortfall) {
     const { req, free } = shortfall;
@@ -179,6 +179,17 @@ function estimateDevQueueBuildReservation(
     return { ok: false, code: "INSUFFICIENT_SLOT", message };
   }
   return { ok: true, manpowerCost, slotRequirements };
+}
+
+// Queued builds of the same kind on tiles without one yet. A free Fort's entry reserves no slot, so without this
+// two Forts queued on the last free place were both accepted and the second was refused when it drained.
+function queuedNewBuilds(context: RuntimeStructureCommandContext, playerId: string, structureType: string, spec: { kind: string; tileField: StructureTileField }): number {
+  return (context.summaryForPlayer?.(playerId).devQueue ?? []).filter((entry) => {
+    if (entry.kind !== "BUILD") return false;
+    // Every fort tier shares the free Forts; the other free places are for one structure type each.
+    const sameKind = spec.kind === "FORT" ? STRUCTURE_REGISTRY[entry.structureType as BuildableStructureType]?.kind === "FORT" : entry.structureType === structureType;
+    return sameKind && !context.tiles.get(entry.tileKey)?.[spec.tileField];
+  }).length;
 }
 
 // First requirement that doesn't fit the player's free slots (net of this

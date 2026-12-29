@@ -65,19 +65,21 @@ export function unwaivedSlotRequirements(
   structureType: BuildableStructureType,
   slotStructureType: SlotStructureType,
   target: DomainTileState,
-  tileField: SlotTileField
+  tileField: SlotTileField,
+  /** New ones of this structure already waiting in the dev queue: each takes one of the free places first. */
+  queuedCount = 0
 ): ReturnType<typeof structureSlotRequirements> {
   if (SYNTHESIZER_STRUCTURE_TYPES.includes(structureType)) return [];
   const player = context.players.get(playerId);
-  if (structureType === "RELAY_BEACON" && player && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") < relayBeaconFreeFoodSlotCountForPlayer(player)) return [];
+  if (structureType === "RELAY_BEACON" && player && context.ownedStructureCountForPlayer(playerId, "RELAY_BEACON") + queuedCount < relayBeaconFreeFoodSlotCountForPlayer(player)) return [];
   const waivers = player ? slotWaiversForPlayer(player) : undefined;
   const fortCount = context.ownedStructureCountForPlayer(playerId, "FORT");
   const towerCount = context.ownedStructureCountForPlayer(playerId, "OBSERVATORY");
   return (structureType === "OBSERVATORY"
     ? [{ resource: "CRYSTAL" as const, count: observatoryCrystalSlotCostForOwnedCount(towerCount) }]
     : structureSlotRequirements(slotStructureType)).filter(req => !(
-      (tileField === "fort" && req.resource === "TITANIUM" && hasFortWaiver(context, target, playerId, waivers?.fortTitaniumSlotWaiverCount ?? 0, fortCount)) ||
-      (tileField === "observatory" && req.resource === "CRYSTAL" && !target.observatory && towerCount < (waivers?.observatoryCrystalSlotWaiverCount ?? 0))
+      (tileField === "fort" && req.resource === "TITANIUM" && hasFortWaiver(context, target, playerId, waivers?.fortTitaniumSlotWaiverCount ?? 0, fortCount + queuedCount)) ||
+      (tileField === "observatory" && req.resource === "CRYSTAL" && !target.observatory && towerCount + queuedCount < (waivers?.observatoryCrystalSlotWaiverCount ?? 0))
     ));
 }
 

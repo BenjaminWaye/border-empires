@@ -24,12 +24,13 @@ static func left_text(session: LiveSession, target: int) -> String:
 	var now := session.now_ms()
 	var left := 0
 	var total := 0
+	var ranges := AmbientRangeRings.cast_ranges(session, session.observatory_tiles)
 	for index: int in session.observatory_tiles:
 		var tile := session.tile(index)
 		var tower: Variant = tile.get("observatory")
 		if not (tower is Dictionary) or String(tile.get("ownerId", "")) != session.self_id or String(tower.get("status", "")) != "active":
 			continue
-		if tower.get("siphon") is Dictionary or float(tower.get("suppressedUntil", 0)) > now or _distance(session, index, target) > TileActionsMore.TOWER_RANGE:
+		if tower.get("siphon") is Dictionary or float(tower.get("suppressedUntil", 0)) > now or _distance(session, index, target) > int(ranges.get(index, -1)):
 			continue
 		var used := HudScreenBase.as_array(tower.get("shotsUsedAt")).filter(func(at: Variant) -> bool: return float(at) + REFILL_MS > now).size()
 		left += maxi(0, most - used)

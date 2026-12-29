@@ -33,13 +33,15 @@ export interface AfcRecoveryUiDeps {
 
 const NO_SITE_TEXT = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy.";
 
-/** Whether any site can take the landing; looked up again only when the known land changed. */
-const siteCache = new WeakMap<ClientState["tiles"], { revision: number; found: boolean }>();
+/** Whether any site can take the landing: looked up when the known land changed, and now and then for a capture hold or truce that ran out. */
+const SITE_RECHECK_MS = 5_000;
+const siteCache = new WeakMap<ClientState["tiles"], { revision: number; at: number; found: boolean }>();
 const recoverySiteKnown = (state: ClientState): boolean => {
   const cached = siteCache.get(state.tiles);
-  if (cached?.revision === state.tilesRevision) return cached.found;
+  const now = Date.now();
+  if (cached?.revision === state.tilesRevision && now - cached.at < SITE_RECHECK_MS) return cached.found;
   const found = pickAfcRecoverySite(state) !== undefined;
-  siteCache.set(state.tiles, { revision: state.tilesRevision, found });
+  siteCache.set(state.tiles, { revision: state.tilesRevision, at: now, found });
   return found;
 };
 

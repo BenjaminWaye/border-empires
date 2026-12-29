@@ -31,8 +31,11 @@ var guide: SocialGuide
 ## The House the Deal and Messages screens are about, and a deal to start from.
 var focus_id := ""
 var draft := {}
-## The House whose envoy truce was just accepted (client-ai-envoy-accepted.ts), until the server confirms it.
-var envoy_truce := ""
+## The House whose envoy truce was just accepted (client-ai-envoy-accepted.ts), until the server confirms it, and
+## when: after ACCEPT_NOTE_MS it is a leftover of a refused send, not this request.
+const ACCEPT_NOTE_MS := 30000
+var _envoy_truce := ""
+var _envoy_truce_at := 0
 ## House id -> {entries, canMessage, blockedReason, blockedByMe}.
 var threads := {}
 var unread := {}
@@ -425,3 +428,16 @@ func _on_raw(type: String, body: Dictionary) -> void:
 		_:
 			return
 	touched()
+
+
+func note_envoy_truce(id: String) -> void:
+	_envoy_truce = id
+	_envoy_truce_at = Time.get_ticks_msec()
+
+
+## True once, when the confirmed truce request to `id` is an envoy's terms just accepted.
+func take_envoy_truce(id: String) -> bool:
+	if id == "" or id != _envoy_truce:
+		return false
+	_envoy_truce = ""
+	return Time.get_ticks_msec() - _envoy_truce_at < ACCEPT_NOTE_MS

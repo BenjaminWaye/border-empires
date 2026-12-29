@@ -152,7 +152,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Bringing down a Relay Beacon says so on the map.",
       "Stage Muster says when all your flags are in use, before you confirm.",
       "Center on an alert closes the screen over the map, so you see the place.",
-      "Accepting an envoy's truce says it was accepted, not that you offered one.",
+      "Accepting an envoy's truce says your answer was sent, not that you offered one.",
       "A double tap that opens the Manifest no longer commissions by accident.",
       "Colonial Charter says what its Incubation Engine does and that it takes a build plot.",
       "The Under attack banner also counts the tiles you take from your attackers.",

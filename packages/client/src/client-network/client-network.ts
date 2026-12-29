@@ -71,8 +71,8 @@ import { applyInitMessage } from "../client-network-init-message/client-network-
 import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/client-tile-menu-delta-refresh.js"; import { applySeasonFullError } from "../client-season-full-error.js"; import { applyPlayerUpdateColorChange, applyProfileSaveRejection } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
-import { applyServerErrorSideEffects } from "./client-network-error-side-effects.js";
-import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { requeueUnfundedAttack } from "../client-attack-requeue/client-attack-requeue.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
+import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js";
+import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
   state: ClientState;
@@ -1789,7 +1789,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       // COLOR_TAKEN / limits / a generic error during a profile save: clears both pending changes and tells the waiting modal.
       if (applyProfileSaveRejection({ state, authProfileColorEl, setAuthStatus, syncAuthOverlay, pushFeed }, errorCode, msg as { message?: unknown; suggestion?: unknown })) return;
       // Queue-mirror dedup and rate-limit backoff: handled silently, never a popup.
-      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>) || requeueUnfundedAttack(state, errorCode, { keyFor, sendGameMessage, pushFeed, clearLateFrontierAck, clearOptimisticTileState: clearOptimisticTileStateSafely, processActionQueue: processActionQueueSafely, renderHud })) return;
+      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>) || requeueUnfundedAttack(state, errorCode, { refusedCommandId: msg.commandId, keyFor, sendGameMessage, pushFeed, clearLateFrontierAck, clearOptimisticTileState: clearOptimisticTileStateSafely, processActionQueue: processActionQueueSafely, renderHud })) return;
       const namedTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : undefined;
       // The server names no tile when it refuses a build: take the build last sent, so its ghost is cleared too.
       const errorTileKey = refusedDevelopmentTileKey(state, { code: errorCode, tileKey: namedTileKey });

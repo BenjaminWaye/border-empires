@@ -13,6 +13,8 @@ const REQUEUE_WINDOW_MS = 5 * 60_000;
 const requeuesByTarget = new Map<string, { count: number; at: number }>();
 
 export type RequeueDeps = {
+  /** The command the refusal names. Another one than the order in the slot is a late answer to an earlier order. */
+  refusedCommandId?: unknown;
   keyFor: (x: number, y: number) => string;
   sendGameMessage: (payload: unknown) => unknown;
   pushFeed: (message: string, type: "combat", severity: "info") => void;
@@ -26,6 +28,7 @@ export type RequeueDeps = {
 export const requeueUnfundedAttack = (state: ClientState, errorCode: string, deps: RequeueDeps, nowMs = Date.now()): boolean => {
   const refused = state.actionCurrent;
   if (errorCode !== "INSUFFICIENT_MUSTER" || !refused?.commandId || refused.actionType !== "ATTACK") return false;
+  if (typeof deps.refusedCommandId === "string" && deps.refusedCommandId !== refused.commandId) return false;
   const transit = state.musterTransitByCommand.get(refused.commandId);
   if (!transit) return false;
   const flagKey = deps.keyFor(transit.musterX, transit.musterY);

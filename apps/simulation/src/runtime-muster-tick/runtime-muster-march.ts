@@ -11,7 +11,7 @@ import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_T
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH, musterFlagCap } from "@border-empires/shared";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait } from "./muster-march-wait.js";
-import { chargeMarchStep, fundMarchClaim, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
+import { chargeMarchStep, fundMarchClaim, returnMarchClaimFunds, marchSpareManpower, countSiegeAttackVectors, isMarchSiegeTarget, marchAttackCommit, MARCH_ROUTE_CORRIDOR_SLACK, MARCH_SIEGE_ATTACK_VECTORS, touchesSiegeTarget, widensSiegeFoothold } from "./muster-march-siege.js";
 
 /**
  * MARCH auto-fire: like ADVANCE, but instead of firing at the nearest
@@ -459,7 +459,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   );
   const march = { target: { x: targetX, y: targetY }, to, commit: musterTile.muster?.commitManpower };
   const commitManpower = useAttack ? marchAttackCommit(input, playerId, march) : undefined;
-  if (!useAttack) fundMarchClaim(input, originKey, playerId, to, spareMuster);
+  const claimFunds = useAttack ? 0 : fundMarchClaim(input, originKey, playerId, to, spareMuster);
   const result = input.handleFrontierCommand(
     {
       commandId,
@@ -488,7 +488,9 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   );
   // A rejected command (no coin/manpower, tile locked...) must not be retried
   // every second now that flags tick at 1s -- back off like a far target.
-  if (!result.accepted) input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
-  else if (useAttack) chargeMarchStep(input, originKey, playerId, march, availableMuster, commitManpower);
+  if (!result.accepted) {
+    input.advanceCooldowns.set(originKey, input.nowMs + ADVANCE_FAR_COOLDOWN_MS);
+    returnMarchClaimFunds(input, originKey, playerId, claimFunds);
+  } else if (useAttack) chargeMarchStep(input, originKey, playerId, march, availableMuster, commitManpower);
   return result.accepted;
 };

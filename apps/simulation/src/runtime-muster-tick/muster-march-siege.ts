@@ -70,17 +70,30 @@ export const marchSpareManpower = (input: MusterTickInput, playerId: string, tar
  * first, so a march stood one tile short of its target with 636 in the flag, 407 of it for the target, and nothing
  * in the pool for an 80 manpower claim (fast playtest run 7, pt-oldphone). The target's share is never touched.
  */
-export const fundMarchClaim = (input: MusterTickInput, originKey: string, playerId: string, to: DomainTileState, spare: number): void => {
+export const fundMarchClaim = (input: MusterTickInput, originKey: string, playerId: string, to: DomainTileState, spare: number): number => {
   const short = claimShortfall(input, playerId, to);
   const tile = input.tiles.get(originKey);
   const player = input.players.get(playerId);
-  if (short <= 0 || short > spare || !tile?.muster || !player) return;
-  player.manpower += short;
-  const drawn: DomainTileState = { ...tile, muster: { ...tile.muster, amount: tile.muster.amount - short } };
+  if (short <= 0 || short > spare || !tile?.muster || !player) return 0;
+  moveFlagToPool(input, originKey, playerId, short, "funded");
+  return short;
+};
+
+/** The claim was refused: the flag gets back what fundMarchClaim drew for it. */
+export const returnMarchClaimFunds = (input: MusterTickInput, originKey: string, playerId: string, drawn: number): void => {
+  if (drawn > 0) moveFlagToPool(input, originKey, playerId, -drawn, "returned");
+};
+
+const moveFlagToPool = (input: MusterTickInput, originKey: string, playerId: string, amount: number, reason: "funded" | "returned"): void => {
+  const tile = input.tiles.get(originKey);
+  const player = input.players.get(playerId);
+  if (!tile?.muster || !player) return;
+  player.manpower += amount;
+  const drawn: DomainTileState = { ...tile, muster: { ...tile.muster, amount: tile.muster.amount - amount } };
   input.replaceTileState(originKey, drawn);
   input.emitEvent({
     eventType: "TILE_DELTA_BATCH",
-    commandId: `muster-march-claim-funded:${playerId}:${originKey}:${input.nowMs}`,
+    commandId: `muster-march-claim-${reason}:${playerId}:${originKey}:${input.nowMs}`,
     playerId,
     tileDeltas: [input.tileDeltaFromState(drawn)]
   });

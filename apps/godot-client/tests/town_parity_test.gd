@@ -318,6 +318,12 @@ static func _queue_order(check: Callable) -> void:
 	session.tiles[_at(20, 20)]["observatory"]["shotsUsedAt"] = [session.now_ms() - 1000.0]
 	session.player["domainIds"] = ["afc-oracle-2"]
 	check.call(AetherShots.left_text(session, _at(22, 20)) == "5 of 6 shots", "a doubling upgrade and a spent shot count")
+	session.world.height = 80  # tall enough that 23 tiles away is not nearer round the edge
+	check.call(AetherShots.left_text(session, _at(20, 43)) == "", "a tower out of range counts no shots")
+	session.domain_catalog = [{"id": "afc-oracle-2", "effects": {"observatoryRangeBonus": 5}}]
+	check.call(AetherShots.left_text(session, _at(20, 43)) == "5 of 6 shots", "and counts them once a range bonus reaches")
+	session.domain_catalog = []
+	session.world.height = _world().height
 	session.player["domainIds"] = []
 	session.player["devQueue"] = [_build(21, 20, "OBSERVATORY"), _build(22, 20, "OBSERVATORY")]
 	check.call(BuildCatalogSlots.pending(BuildCatalogState.new(session))["used"] == {"CRYSTAL": 5}, "queued Aether Towers cost 2 then 3")

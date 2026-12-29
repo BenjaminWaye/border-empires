@@ -61,7 +61,7 @@ import { buildGatewayHttpRoutesDeps } from "./build-http-routes-deps.js";
 import { startDatabaseKeepAlive } from "./database-keepalive.js";
 import { startRecurringTask } from "./recurring-task.js";
 import { startSlackAlertLatencyPoll } from "./slack-alert-latency-poll.js";
-import { seedBootstrapSnapshotWithDiagnostics } from "./seed-bootstrap-snapshot.js"; import { seedJoinedPlayer } from "./seed-joined-player.js";
+import { seedBootstrapSnapshotWithDiagnostics, seedJoinedPlayer } from "./seed-bootstrap-snapshot.js";
 import { computeLiveSubscribeMessage, createFinalizeStageTracker, sendInitPayload } from "./login-progress-stages.js";
 import { claimAuthSlot, releaseAuthSlot, createSeededPlayerTracker } from "./duplicate-auth-guard.js";
 import { TimeoutError, withTimeout } from "../promise-timeout.js";

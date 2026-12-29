@@ -1,5 +1,7 @@
 import type { PlayerSubscriptionSnapshot } from "@border-empires/sim-protocol";
 
+export { seedJoinedPlayer } from "./seed-joined-player.js";
+
 export type SeedSnapshotDeps = {
   playerSubscriptions: {
     seedSnapshot: (playerId: string, snapshot: PlayerSubscriptionSnapshot) => void;

@@ -44,6 +44,13 @@ describe("requeueUnfundedAttack", () => {
     expect(requeueUnfundedAttack(refusedAttack(9), "INSUFFICIENT_MUSTER", deps, 2_000)).toBe(false);
   });
 
+  it("leaves the order in the slot alone when a late refusal names an earlier one", () => {
+    const state = refusedAttack(11);
+    expect(requeueUnfundedAttack(state, "INSUFFICIENT_MUSTER", { ...makeDeps(), refusedCommandId: "c-0" }, 1_000)).toBe(false);
+    expect(state.pendingMusterAttacks).toEqual([]);
+    expect(requeueUnfundedAttack(state, "INSUFFICIENT_MUSTER", { ...makeDeps(), refusedCommandId: "c-1" }, 1_000)).toBe(true);
+  });
+
   it("leaves other refusals, and a flag that is gone, to the usual message", () => {
     const deps = makeDeps();
     expect(requeueUnfundedAttack(refusedAttack(10), "LOCKED", deps)).toBe(false);

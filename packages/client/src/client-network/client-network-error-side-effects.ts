@@ -2,6 +2,8 @@ import { applySeasonErrorCodes } from "../client-join-season-errors/client-seaso
 import { settleCrestSaveFromError } from "../client-profile-edit-crest/client-profile-edit-crest.js";
 import { clearTechCommissionOnError } from "../client-tech-commission/client-tech-commission.js";
 
+export { requeueUnfundedAttack } from "../client-attack-requeue/client-attack-requeue.js";
+
 type ErrorSideEffectState = Parameters<typeof applySeasonErrorCodes>[0] & Parameters<typeof clearTechCommissionOnError>[0];
 
 /**

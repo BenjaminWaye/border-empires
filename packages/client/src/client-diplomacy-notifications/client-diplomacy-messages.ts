@@ -89,9 +89,10 @@ export const handleDiplomacySocketMessage = (state: DiplomacyMessageState, msg: 
     const request = msg.request as TruceRequest | undefined;
     const targetName = (msg.targetName as string | undefined) ?? request?.toName ?? (request ? deps.playerNameForOwner(request.toPlayerId) : undefined);
     if (takeEnvoyTruceAccepted(request?.toPlayerId)) {
-      const accepted = `Truce with ${targetName ?? "them"} accepted`;
-      deps.pushFeed(`${accepted}.`, "alliance", "success");
-      showOfferSentMarker(state, state.me, request?.toPlayerId, accepted, undefined);
+      // Not "accepted": the House still weighs it and can refuse. Its own answer follows as a TRUCE_UPDATE.
+      const sent = `Truce answer sent to ${targetName ?? "them"}`;
+      deps.pushFeed(`${sent}.`, "alliance", "info");
+      showOfferSentMarker(state, state.me, request?.toPlayerId, sent, undefined);
       return true;
     }
     deps.pushFeed(`Truce offered${targetName ? ` to ${targetName}` : ""}.`, "alliance", "success");

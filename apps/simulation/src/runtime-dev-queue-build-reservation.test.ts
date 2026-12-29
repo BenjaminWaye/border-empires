@@ -63,6 +63,18 @@ describe("estimateDevQueueBuildReservation (via devQueueBuildReservationContext)
     expect(devQueueBuildReservationContext(full).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: false, code: "INSUFFICIENT_SLOT" });
   });
 
+  // Regression (PR 3415 review): a free Fort reserves no slot, so the queue handed the last free place out twice.
+  it("counts Forts already queued against the free ones", () => {
+    const zero = { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 };
+    const queueOf = (structureType: string) => ({
+      ...makeContext(makePlayer({ domainIds: new Set(["afc-bastion-2"]) }), makeTile()),
+      ownedStructureCountForPlayer: () => 2,
+      summaryForPlayer: () => ({ devQueue: [{ tileKey: "9,9", x: 9, y: 9, kind: "BUILD", structureType, queuedAt: 0 }] })
+    }) as unknown as RuntimeStructureCommandContext;
+    expect(devQueueBuildReservationContext(queueOf("FORT")).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: false, code: "INSUFFICIENT_SLOT" });
+    expect(devQueueBuildReservationContext(queueOf("OBSERVATORY")).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: true });
+  });
+
   it("applyManpowerReservation deducts and refundManpowerReservation restores, capped at the manpower cap", () => {
     const player = makePlayer({ manpower: 100 });
     const context = makeContext(player, makeTile());

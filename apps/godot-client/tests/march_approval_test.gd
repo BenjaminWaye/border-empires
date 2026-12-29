@@ -189,8 +189,13 @@ static func _guide_march(check: Callable) -> void:
 	guide.state = state
 	state.session.tiles = {1: {"ownerId": "me", "muster": {"mode": "HOLD"}}, 2: {"ownerId": "foe", "muster": {"mode": "MARCH"}}}
 	check.call(not guide._observed("contest-attack"), "a waiting flag or a rival's march is no attack of ours")
-	state.session.tiles[1]["muster"]["mode"] = "MARCH"
-	check.call(guide._observed("contest-attack") and guide.attack_ordered() == "march", "a march of ours ticks the guide's attack step")
+	state.session.world = WorldData.new()
+	state.session.world.width = 20
+	state.session.world.height = 20
+	state.session.tiles[1]["muster"] = {"mode": "MARCH", "targetX": 4, "targetY": 0}
+	check.call(not guide._observed("contest-attack"), "a march across neutral land is not the attack on the camp")
+	state.session.tiles[4] = {"ownerId": "barbarian-1"}
+	check.call(guide._observed("contest-attack") and guide.attack_ordered() == "march", "a march of ours on the camp ticks the guide's attack step")
 	state.session.actions = {"a": {"target": 5, "type": "ATTACK"}}
 	check.call(guide.attack_ordered() == "fight", "a fight under way is told apart from a march")
 	guide.free()
