@@ -2,7 +2,7 @@ class_name HudScreenChronicle
 extends HudScreenBase
 ## The web client's Chronicle drawer (client-hud-v2-chronicle.ts, -tabs.ts,
 ## -runtime.ts): tabs Yours / Ahead / World / Updates. Yours is the server's
-## 24h personal activity timeline; Show flies the camera to an event. The
+## Personal activity timeline; Show flies the camera to an event. The
 ## other tabs are drawn by HudScreenChronicleTabs.
 
 const TABS := [["yours", "Yours"], ["ahead", "Ahead"], ["world", "World"], ["updates", "Updates"]]

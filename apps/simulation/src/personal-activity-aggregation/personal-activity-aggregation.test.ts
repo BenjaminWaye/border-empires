@@ -161,11 +161,11 @@ describe("aggregatePersonalActivity", () => {
     expect(timeline.cards.map((card) => card.kind).sort()).toEqual(["BUILDING_COMPLETED", "TOWN_CAPTURED", "TOWN_LOST", "WAYSTATION_ACTIVATED"]);
   });
 
-  it("sets truncated when `from` predates the 24h retention cutoff", () => {
-    const to = 100_000_000;
+  it("sets truncated when `from` predates the 36h retention cutoff", () => {
+    const to = 200_000_000;
     const withinWindow = aggregatePersonalActivity("player-1", { from: to - 60_000, to }, [], []);
     expect(withinWindow.truncated).toBe(false);
-    const beyondWindow = aggregatePersonalActivity("player-1", { from: to - 25 * 60 * 60_000, to }, [], []);
+    const beyondWindow = aggregatePersonalActivity("player-1", { from: to - 37 * 60 * 60_000, to }, [], []);
     expect(beyondWindow.truncated).toBe(true);
   });
 

@@ -11,7 +11,7 @@ import { personalImpactCardsForPlayer } from "./personal-activity-impact-cards.j
 import { viewerFeatureCounts } from "./personal-activity-features.js";
 import type { PersonalImpactEvent } from "../personal-impact-log/personal-impact-log.js";
 
-// Pure aggregation over the existing bounded 24h logs (territory-flip-log,
+// Pure aggregation over the existing bounded logs (territory-flip-log,
 // combat-manpower-log) into one player's timeline -- see
 // docs/activity-dashboard-plan.md 4.1. Phase 0: no personal-impact-log yet
 // (Phase 2), so waystation/town/building counts are always 0. Gold plunder

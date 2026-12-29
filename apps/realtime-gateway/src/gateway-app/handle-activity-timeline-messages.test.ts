@@ -31,7 +31,7 @@ describe("mergeDiplomacyCards", () => {
 });
 
 describe("handleRequestPersonalActivityMessage", () => {
-  it("requests exactly the trailing 24h window scoped to the given playerId, never a client-supplied range", async () => {
+  it("requests exactly the trailing 36h window scoped to the given playerId, never a client-supplied range", async () => {
     const sent: unknown[] = [];
     const getPersonalActivityTimeline = vi.fn(async (playerId: string, from: number, to: number) => emptyTimeline(from, to));
     await handleRequestPersonalActivityMessage({
@@ -40,8 +40,8 @@ describe("handleRequestPersonalActivityMessage", () => {
       getPersonalActivityTimeline,
       sendJson: (payload) => sent.push(payload)
     });
-    expect(getPersonalActivityTimeline).toHaveBeenCalledWith("player-1", 1_700_000_000_000 - 24 * 60 * 60_000, 1_700_000_000_000);
-    expect(sent).toEqual([{ type: "PERSONAL_ACTIVITY_TIMELINE", timeline: emptyTimeline(1_700_000_000_000 - 24 * 60 * 60_000, 1_700_000_000_000) }]);
+    expect(getPersonalActivityTimeline).toHaveBeenCalledWith("player-1", 1_700_000_000_000 - 36 * 60 * 60_000, 1_700_000_000_000);
+    expect(sent).toEqual([{ type: "PERSONAL_ACTIVITY_TIMELINE", timeline: emptyTimeline(1_700_000_000_000 - 36 * 60 * 60_000, 1_700_000_000_000) }]);
   });
 
   it("records the response payload byte size via recordPayloadBytes", async () => {

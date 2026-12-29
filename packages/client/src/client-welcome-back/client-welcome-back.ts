@@ -25,7 +25,7 @@ export type WelcomeBackSummary = {
   manpowerRefilled: number;
   flagsDrawn: number;
   incomeCapped: boolean;
-  /** Only after more than 24h away: the activity list below it reaches no further back. */
+  /** Only after more than 36h away: the activity list below it reaches no further back. */
   land?: AwayLandReport;
   /** Server time the summary was made; a replayed copy carries the same value. */
   at: number;
