@@ -1,4 +1,4 @@
-import type { ClientChangelogEntry } from "./client-changelog-types.js";
+import type { ClientChangelogEntry } from "./client-changelog-data.js";
 
 export const FIRST_WIN_ENTRY: ClientChangelogEntry = {
   createdAt: 1798552996262,
