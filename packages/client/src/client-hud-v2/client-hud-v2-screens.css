@@ -229,7 +229,7 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2r-status-you { color: var(--v2-gold-hi); }
 .v2r-name-link { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .v2r-name-link:hover { color: var(--v2-text); }
-.v2r-side-you { color: var(--v2-gold-hi); }
+.v2r-side-you, .v2r-side-oath { color: var(--v2-gold-hi); }
 .v2r-aside { display: grid; gap: 16px; align-content: start; }
 .v2r-card { display: grid; gap: 6px; padding: 14px 16px; background: rgba(15, 13, 10, 0.94); border: 1px solid var(--v2-edge); }
 .v2r-closest-name { font-family: var(--v2-display); font-size: 17px; font-weight: 700; color: var(--v2-gold-hi); }

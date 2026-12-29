@@ -13,7 +13,7 @@
 // A Launch Attack whose sheet never opened (no row: one flag spot, a low-risk fight) raises its flag with
 // no orders. That flag gets a "Give orders" prompt (client-flag-orders-prompt.ts) at the same moment the
 // orders would have gone out, instead (owner 2026-12-09). Picking Stay in the row asks nothing more.
-import { MUSTER_ATTACK_COST } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, MUSTER_STALE_MS } from "@border-empires/shared";
 import type { EffortSheetFlagOrders } from "../client-effort-confirm-sheet/client-effort-flag-order-section.js";
 import { advanceSupplyTradeWarning, confirmSupplyTradeEnd } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import type { MusterOrderId } from "../client-muster-orders/client-muster-orders-sheet.js";
@@ -62,7 +62,7 @@ export const launchFlagOrdersRow = (
   const houseId = target && !isInsurgent(target.ownerId) && target.ownerId !== state.me ? target.ownerId : undefined;
   const houseName = houseId ? playerDisplayNameForOwnerFromState(state, houseId) ?? "that House" : undefined;
   const choices: EffortSheetFlagOrders["choices"] = [
-    { id: "stay", label: "Stay", hint: "The flag keeps its manpower staged and attacks nothing on its own." },
+    { id: "stay", label: "Stay", hint: `A Muster Flag gathers manpower for attacks. It waits for your next one, up to ${MUSTER_STALE_MS / 86_400_000} days, and attacks nothing on its own.` },
     { id: "hold", label: "Hold border", hint: "The flag retakes enemy frontier that creeps next to it. Never attacks settled land." },
     { id: "advance", label: "Clear nearby", hint: "The flag attacks Insurgents and enemies in reach, nearest first, then holds." },
     { id: "towns", label: "Take towns", hint: "The flag pushes on toward enemy towns, digging into the House's land to find one." },
