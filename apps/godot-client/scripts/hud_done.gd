@@ -112,7 +112,13 @@ func _forget_seen() -> void:
 	_last_busy = busy
 
 
+## The button is the middle of the gauge, so wherever it leads the guide's "manpower-open" step is done.
+func note_gauge_pressed() -> void:
+	HudPanelManpower.ever_opened = true
+
+
 func _press_face() -> void:
+	note_gauge_pressed()
 	var next := _next()
 	if next.is_empty():
 		_press()
@@ -221,7 +227,6 @@ func _render() -> void:
 func _body() -> Control:
 	var column := HudKit.column(0)
 	if showing == "todo":
-		HudPanelManpower.ever_opened = true  # the gauge and this sheet are one button
 		column.add_child(_head("Before you go"))
 		column.add_child(_line("%s manpower left" % HudScreenBase.num(float(game.session.player.get("manpower", 0))), HudKit.TEXT))
 		for item: Dictionary in _rows.slice(0, HudDoneData.CAP):

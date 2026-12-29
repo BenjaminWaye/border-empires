@@ -7,6 +7,7 @@ import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { resetDoneForTests } from "./client-hud-v2-done-runtime.js";
 import { doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
+import { guideInputSignals, resetGuideInputSignalsForTests } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { installHudV2 } from "./client-hud-v2.js";
 import { forgetMyTowns } from "./client-hud-v2-town-runtime.js";
 
@@ -57,6 +58,16 @@ const face = (): HTMLElement => q(".hud-v2-face")!;
 const later = (ms = 6_000): void => { vi.advanceTimersByTime(ms); };
 
 describe("the orb's action button", () => {
+  // Regression (fast playtest run 10, pt-warlord): the guide's gauge step never ticked, as the button led elsewhere.
+  it("counts as tapping the gauge for the guide, whatever it says", () => {
+    install(underAttack);
+    resetGuideInputSignalsForTests();
+    expect(face().dataset.hudV2Done).toBeUndefined();
+    face().click();
+    expect(guideInputSignals().gaugeTapped).toBe(true);
+    resetGuideInputSignalsForTests();
+  });
+
   it("lights up with nothing left to do, and pressing it signs the visit off", () => {
     const hud = install(() => undefined);
     expect(face().className).toContain("hud-v2-face-lit");

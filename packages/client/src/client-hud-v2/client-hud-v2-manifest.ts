@@ -214,6 +214,10 @@ export const ownedWithPending = (techIds: readonly string[], pendingId: string):
 export const nextManifestCost = (techs: readonly TechInfo[], owned: ReadonlySet<string>): number | undefined =>
   techs.find((t) => !owned.has(t.id))?.requirements.gold;
 
+/** That price, while at least one Manifest can be commissioned (not all locked). */
+export const commissionableManifestCost = (techs: readonly TechInfo[], owned: ReadonlySet<string>, choices?: ReadonlySet<string>): number | undefined =>
+  techs.some((t) => manifestNodeState(t, owned, choices) === "available") ? nextManifestCost(techs, owned) : undefined;
+
 /**
  * What every remaining Manifest will cost once this one is commissioned: each
  * commission raises the shared price (manifestGoldCost, the same function the

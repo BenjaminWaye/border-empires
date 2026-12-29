@@ -10,6 +10,7 @@ const REQUEST_TIMEOUT_MS := 15000.0
 const ACTIVITY_FAILED := "Couldn't load your activity. Tap Yours to try again."
 const PULSE_FAILED := "Couldn't load world news. Tap World to try again."
 const AWAY_RESULTS := "YOUR RESULTS SINCE YOU LAST LOOKED"
+const NIGHT_RESULTS := "YOUR RESULTS WHILE YOU WERE AWAY"
 const AWAY_LOSSES := "LOST WHILE YOU WERE AWAY"
 const ROW_LIT := Color("221c13")
 const AETHER := Color("7fc4d6")
@@ -77,6 +78,11 @@ func listens() -> Array:
 
 func interval() -> float:
 	return 5.0 if tab == "ahead" else (1.0 if loading or pulse_loading else 0.0)
+
+
+## awayNewsSince: when the player left, after a night away; else the read watermark.
+func news_since() -> float:
+	return HudScreenChronicleAway.news_since(away_since, session.welcome_back)
 
 
 func opened() -> void:
