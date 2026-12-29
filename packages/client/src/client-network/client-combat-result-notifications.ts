@@ -4,7 +4,7 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
-import { recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
+import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
@@ -141,8 +141,10 @@ export const notifyCombatResult = (
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
       if (target && markerLabel) {
-        // A regiment battle's marker says what it lost; the coin won is only in this result.
+        // A regiment battle's marker says what it lost; the coin won is only in this result. Whichever of the two
+        // comes second (the battle's report, as the server sends them) shows both.
         const battleLabel = recentBattleMarkerLabel(target.x, target.y);
+        if (!battleLabel) noteBattleCoinWon(target.x, target.y, coinWonSuffix(msg));
         showActionMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel);
       }
     }

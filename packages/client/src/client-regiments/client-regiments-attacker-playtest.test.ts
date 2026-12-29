@@ -174,16 +174,43 @@ describe("what the player is told", () => {
     expect(pendingActionMarkers()).toEqual([]);
   });
 
-  it("keeps the coin won when the fight's own result arrives after the battle's", () => {
-    const { state } = setup();
-    announceRegimentBattles(state, [battle({ id: "b4" })], 2_000);
-    notifyCombatResult(
-      state,
-      { attackType: "ATTACK", attackerWon: true, defenderOwnerId: "enemy", pillagedGold: 35, target: { x: 2, y: 0 } },
-      { targetTileBefore: undefined, originTileBefore: undefined }, undefined,
-      { keyFor, combatResolutionAlert: () => ({ title: "Victory", detail: "", tone: "success" }), wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: vi.fn(), showCaptureAlert: vi.fn() }
-    );
-    expect(pendingActionMarkers().map((m) => m.label)).toContain("Victory · lost 78 of 400 · +35 coin");
+  describe("the coin a battle won", () => {
+    const at = (x: number) => ({ x, y: 0 });
+    const result = (state: ReturnType<typeof setup>["state"], x: number): void => {
+      notifyCombatResult(
+        state,
+        { attackType: "ATTACK", attackerWon: true, defenderOwnerId: "enemy", pillagedGold: 35, target: at(x) },
+        { targetTileBefore: undefined, originTileBefore: undefined }, undefined,
+        { keyFor, combatResolutionAlert: () => ({ title: "Victory", detail: "", tone: "success" }), wasPredictedCombatAlreadyShown: () => false, appendFeedEntry: vi.fn(), showCaptureAlert: vi.fn() }
+      );
+    };
+    const labels = (): string[] => pendingActionMarkers().map((m) => m.label);
+
+    // 2026-12-29: the server sends the result first, so the battle's marker replaced "Victory · +1 coin" and dropped the coin.
+    it("stays on the marker when the battle's report follows the fight's result", () => {
+      const { state } = setup();
+      result(state, 11);
+      expect(labels()).toEqual(["Victory · +35 coin"]);
+      announceRegimentBattles(state, [battle({ id: "c1", ...at(11) })], 2_000);
+      expect(labels()).toEqual(["Victory · lost 78 of 400 · +35 coin"]);
+      // Said once: the next battle there won nothing.
+      announceRegimentBattles(state, [battle({ id: "c2", ...at(11) })], 2_000);
+      expect(labels()).toEqual(["Victory · lost 78 of 400"]);
+    });
+
+    it("stays on the marker when the result comes second", () => {
+      const { state } = setup();
+      announceRegimentBattles(state, [battle({ id: "c3", ...at(12) })], 2_000);
+      result(state, 12);
+      expect(labels()).toEqual(["Victory · lost 78 of 400 · +35 coin"]);
+    });
+
+    it("isn't added to a battle this House defended", () => {
+      const { state } = setup();
+      result(state, 13);
+      announceRegimentBattles(state, [battle({ id: "c4", ...at(13), side: "DEFENDER", won: false })], 2_000);
+      expect(labels()).toEqual(["Lost · lost 136 of 136"]);
+    });
   });
 
   it("doesn't mark an old battle resent after a reload", () => {

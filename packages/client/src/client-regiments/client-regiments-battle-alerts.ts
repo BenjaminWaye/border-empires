@@ -91,11 +91,28 @@ export const recentBattleMarkerLabel = (x: number, y: number, nowMs = Date.now()
   return entry && entry.until > nowMs ? entry.label : undefined;
 };
 
+/** Coin just won on a tile: the server sends the fight's result, which has it, before the battle's report. */
+const coinWon = new Map<string, { suffix: string; until: number }>();
+
+/** Keeps a won fight's " · +35 coin" for the battle marker about to replace its own. */
+export const noteBattleCoinWon = (x: number, y: number, suffix: string, nowMs = Date.now()): void => {
+  for (const [key, entry] of coinWon) if (entry.until <= nowMs) coinWon.delete(key);
+  if (suffix) coinWon.set(`${x},${y}`, { suffix, until: nowMs + MARKER_FRESH_MS });
+};
+
+const takeCoinWon = (battle: RegimentBattleReport, nowMs: number): string => {
+  if (battle.side !== "ATTACKER" || !battle.won) return "";
+  const key = `${battle.x},${battle.y}`;
+  const entry = coinWon.get(key);
+  coinWon.delete(key);
+  return entry && entry.until > nowMs ? entry.suffix : "";
+};
+
 const markBattle = (battle: RegimentBattleReport, nowMs: number): void => {
   for (const [key, entry] of marked) if (entry.until <= nowMs) marked.delete(key);
   const label = regimentBattleMarkerLabel(battle);
   marked.set(`${battle.x},${battle.y}`, { label, until: nowMs + MARKER_FRESH_MS });
-  showActionMarker(battle.x, battle.y, label, nowMs);
+  showActionMarker(battle.x, battle.y, `${label}${takeCoinWon(battle, nowMs)}`, nowMs);
 };
 
 /** Pushes an alert for each battle not announced before, and marks its tile; returns how many. */

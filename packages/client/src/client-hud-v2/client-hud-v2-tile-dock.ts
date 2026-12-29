@@ -9,7 +9,7 @@
 
 import { regimentHomeAt } from "@border-empires/shared";
 import { dormantResourcesForTile } from "../client-tile-action-support/client-tile-action-support.js";
-import { flagMenuAnchor, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
+import { flagMenuAnchor, rememberPressedFlagRow, restoreFlagMenuAnchor } from "./client-hud-v2-flag-menu-anchor.js";
 import { setFarmPlotPointerState } from "./client-hud-v2-farm-plot-pointer.js";
 import { refineryStatusFor } from "../client-refineries/refinery-client-status.js";
 import { readyAfcUpgradeCount } from "../client-afc-upgrade-ready/client-afc-upgrade-ready.js";
@@ -260,6 +260,7 @@ const onBarClick = (event: MouseEvent): void => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
   const { deps, state } = dock;
+  rememberPressedFlagRow(event.currentTarget as HTMLElement, target);
   const structure = target.closest<HTMLButtonElement>("button[data-structure-info]");
   if (structure?.dataset.structureInfo) {
     state.structureInfoKey = structure.dataset.structureInfo;
