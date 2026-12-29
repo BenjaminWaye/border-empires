@@ -221,3 +221,15 @@ describe("ranks large numbers", () => {
   });
 });
 
+// Regression (fast playtest run 10, pt-warlord): their own vassal led the race and Ranks didn't say so.
+describe("ranks leader bound to you", () => {
+  const withOath = (oath: "SWEAR" | "DEMAND" | undefined, patch: Partial<SeasonVictoryObjectiveView> = {}): string =>
+    ranksBodyHtml({ me: "me", objectives: [objective(patch)], overall: [], selfOverall: undefined, nameOf: (id) => id.toUpperCase(), colorOf: () => undefined, oathWith: () => oath });
+
+  it("names the leader's oath with you, and nothing without one or when you lead", () => {
+    expect(withOath("DEMAND")).toContain("Sworn to you");
+    expect(withOath("SWEAR")).toContain("Your liege");
+    expect(withOath(undefined)).not.toContain("v2r-side-oath");
+    expect(withOath("DEMAND", { leaderPlayerId: "me" })).not.toContain("v2r-side-oath");
+  });
+});

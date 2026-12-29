@@ -185,6 +185,8 @@ const renderRanks = (deps: HudV2Deps): void => {
     nameOf: (id: string) => nameOf(deps, id),
     colorOf: (id: string) => deps.ownerColor(id),
     crestOf: (id: string) => crestFor(deps.state, id),
+    // Only a standing oath: the lookup also answers for an offer still waiting.
+    oathWith: (id: string) => (deps.state.allies.includes(id) ? recordedFealtyLookupFor(deps.state)(id) : undefined),
     longestRoad: deps.state.liveLongestRoad
   };
   writeHtml("v2s-head-right", ranksBannerHtml(input));

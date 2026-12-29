@@ -5,7 +5,7 @@ extends RefCounted
 ## WELCOME_BACK lines of client-welcome-back.ts) and the victory-path progress
 ## since the last visit (client-hud-v2-chronicle-progress.ts).
 
-const PROGRESS_HEADING := "YOUR VICTORY PATHS SINCE YOUR LAST VISIT"
+const PROGRESS_HEADING := "SINCE YOUR LAST VISIT"
 ## Nothing recorded for this long ends a visit (VISIT_GAP_MS).
 const VISIT_GAP_MS := 30.0 * 60000.0
 const RECORD_EVERY_MS := 60000.0
@@ -344,7 +344,20 @@ static func _snapshot(session: LiveSession, now: float) -> Dictionary:
 			var mine := share(objective, session.self_id)
 			if mine >= 0.0:
 				paths[String(objective.get("id", ""))] = mine
-	return {"at": now, "paths": paths}
+	var out := {"at": now, "paths": paths}
+	var rank := HudRankNotice.own_rank(session.leaderboard, session.self_id)
+	if rank > 0:
+		out["rank"] = rank
+	return out
+
+
+## chronicleRankMove: [before, now] against the end of the last visit, or [] when unchanged or unknown.
+static func rank_move(session: LiveSession) -> Array:
+	if String(_visit.get("key", "")) != _key(session) or not (_visit.get("baseline") is Dictionary):
+		return []
+	var before := int(_visit["baseline"].get("rank", 0))
+	var now := HudRankNotice.own_rank(session.leaderboard, session.self_id)
+	return [] if before <= 0 or now <= 0 or before == now else [before, now]
 
 
 static func _path(key: String) -> String:
@@ -365,6 +378,9 @@ static func record(session: LiveSession) -> void:
 	if String(held.get("key", "")) != key:
 		held = {"key": key}
 	var latest: Variant = held.get("latest")
+	# The standings can arrive after the victory race: keep the last known rank.
+	if latest is Dictionary and latest.has("rank") and not current.has("rank"):
+		current["rank"] = latest["rank"]
 	if latest is Dictionary and now - float(latest.get("at", 0)) > VISIT_GAP_MS:
 		held = {"key": key, "baseline": latest}
 	held["latest"] = current
@@ -403,14 +419,21 @@ static func deltas(session: LiveSession) -> Array:
 	return out.slice(0, PROGRESS_CAP)
 
 
-## .v2c-progress: one button that opens Ranks, or null when no path moved.
+## .v2c-progress: one button that opens Ranks, or null when neither a path nor the rank moved.
 static func progress(s: HudScreenChronicle) -> Control:
 	var moved := deltas(s.session)
-	if moved.is_empty():
+	var ranked := rank_move(s.session)
+	if moved.is_empty() and ranked.is_empty():
 		return null
 	var column := HudKit.column(2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(s.text(PROGRESS_HEADING, HudKit.mono_font, 10, HudKit.MUTED, true, 1.3, 1.2))
+	if not ranked.is_empty():
+		var place := HudKit.row(8)
+		place.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place.add_child(s.text("Rank", HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
+		place.add_child(s.text("#%d → #%d" % ranked, HudKit.mono_bold_font, 13, HudKit.GREEN_HI if int(ranked[1]) < int(ranked[0]) else HudKit.RED_HI, false, 1.35))
+		column.add_child(place)
 	for entry: Dictionary in moved:
 		var line := HudKit.row(8)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE

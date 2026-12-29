@@ -6,10 +6,13 @@
 import type { ClientState } from "../client-state/client-state.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 import type { SeasonVictoryObjectiveView } from "../client-types.js";
+import { ownRank } from "../client-rank-notice/client-rank-notice.js";
 import { selfShare } from "./client-hud-v2-ranks.js";
 
-/** The player's own share (0..1) of each victory path at one moment. */
-export type ProgressSnapshot = { at: number; paths: Record<string, number> };
+/** The player's own share (0..1) of each victory path, and their rank, at one moment. */
+export type ProgressSnapshot = { at: number; paths: Record<string, number>; rank?: number };
+
+export type RankMove = { before: number; now: number };
 
 /** What is kept in storage: the figures the current visit compares against, and the newest ones seen. */
 export type StoredVisitProgress = { key: string; baseline?: ProgressSnapshot | undefined; latest?: ProgressSnapshot | undefined };
@@ -61,19 +64,21 @@ export const progressDeltas = (baseline: ProgressSnapshot | undefined, objective
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The progress block (one button that opens Ranks), or "" when no path moved. */
-export const chronicleProgressHtml = (deltas: readonly ProgressDelta[]): string => {
-  if (deltas.length === 0) return "";
-  const rows = deltas.map((d) =>
+/** The progress block (one button that opens Ranks), or "" when neither a path nor the rank moved. */
+export const chronicleProgressHtml = (deltas: readonly ProgressDelta[], rank?: RankMove): string => {
+  if (deltas.length === 0 && !rank) return "";
+  // A lower number is better. Dropping three places overnight was told nowhere (fast playtest run 10, pt-warlord).
+  const rankRow = rank ? `<span class="v2c-progress-row"><span>Rank</span><b class="${rank.now < rank.before ? "v2c-gain" : "v2c-loss"}">#${rank.before} → #${rank.now}</b></span>` : "";
+  const rows = rankRow + deltas.map((d) =>
     `<span class="v2c-progress-row"><span>${esc(d.name)}</span><b class="${d.nowPct > d.beforePct ? "v2c-gain" : "v2c-loss"}">${d.beforePct}% → ${d.nowPct}%</b></span>`
   ).join("");
-  return `<button type="button" class="v2c-progress" data-hud-v2-open="ranks" title="Open Ranks"><span class="v2c-progress-h">YOUR VICTORY PATHS SINCE YOUR LAST VISIT</span>${rows}</button>`;
+  return `<button type="button" class="v2c-progress" data-hud-v2-open="ranks" title="Open Ranks"><span class="v2c-progress-h">SINCE YOUR LAST VISIT</span>${rows}</button>`;
 };
 
 const isSnapshot = (value: unknown): value is ProgressSnapshot => {
   if (typeof value !== "object" || value === null) return false;
-  const { at, paths } = value as { at?: unknown; paths?: unknown };
-  return typeof at === "number" && typeof paths === "object" && paths !== null && Object.values(paths).every((share) => typeof share === "number");
+  const { at, paths, rank } = value as { at?: unknown; paths?: unknown; rank?: unknown };
+  return typeof at === "number" && (rank === undefined || typeof rank === "number") && typeof paths === "object" && paths !== null && Object.values(paths).every((share) => typeof share === "number");
 };
 
 /** Storage text to a record; anything malformed reads as nothing remembered. */
@@ -88,7 +93,7 @@ export const parseStoredVisitProgress = (raw: string | null): StoredVisitProgres
   }
 };
 
-type ProgressState = Pick<ClientState, "me" | "bridgeDebugSeasonId" | "seasonVictory">;
+type ProgressState = Pick<ClientState, "me" | "bridgeDebugSeasonId" | "seasonVictory" | "leaderboard">;
 
 const visitKey = (state: ProgressState): string | undefined => (state.me && state.bridgeDebugSeasonId ? `${state.bridgeDebugSeasonId}|${state.me}` : undefined);
 
@@ -119,7 +124,9 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
   // The victory race arrives after INIT: an empty snapshot must not overwrite remembered figures.
   if (Object.keys(current.paths).length === 0) return;
   const held = visit?.key === key ? visit : parseStoredVisitProgress(storageGet(storageKeyFor(key)));
-  visit = { ...rotateVisitProgress(held, key, nowMs), latest: current };
+  // The standings can arrive after the victory race: keep the last known rank rather than losing it.
+  const rank = ownRank(state) ?? (held?.key === key ? held.latest?.rank : undefined);
+  visit = { ...rotateVisitProgress(held, key, nowMs), latest: rank === undefined ? current : { ...current, rank } };
   recordedAt = nowMs;
   storageSet(storageKeyFor(key), JSON.stringify(visit));
 };
@@ -127,3 +134,10 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
 /** The deltas to show now: the current figures against the end of the previous visit. */
 export const chronicleProgressForState = (state: ProgressState): ProgressDelta[] =>
   visit && visit.key === visitKey(state) ? progressDeltas(visit.baseline, state.seasonVictory, state.me) : [];
+
+/** The player's rank now against the end of the previous visit, or undefined when it is the same or unknown. */
+export const chronicleRankMove = (state: ProgressState): RankMove | undefined => {
+  const before = visit && visit.key === visitKey(state) ? visit.baseline?.rank : undefined;
+  const now = ownRank(state);
+  return before === undefined || now === undefined || before === now ? undefined : { before, now };
+};

@@ -15,7 +15,8 @@ type RankTrack = { settled: number; latest: number; latestSince: number; ahead: 
 
 const tracks = new WeakMap<object, RankTrack>();
 
-const ownRank = (state: RankState): number | undefined => {
+/** Our rank in the live standings, or undefined while unknown. */
+export const ownRank = (state: RankState): number | undefined => {
   const { overall, selfOverall } = state.leaderboard;
   return (selfOverall?.id === state.me ? selfOverall : overall.find((entry) => entry.id === state.me))?.rank;
 };

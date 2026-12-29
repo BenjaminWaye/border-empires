@@ -1,4 +1,4 @@
-import { AETHER_TOWER_BASE_SHOTS } from "@border-empires/shared";
+import { AETHER_TOWER_BASE_SHOTS, OBSERVATORY_CAST_RADIUS } from "@border-empires/shared";
 import { AETHER_BRIDGE_MAX_SEA_TILES } from "@border-empires/game-domain";
 import { abilityIconHtml } from "../client-ability-icons/client-ability-icons.js";
 import type { TechInfo } from "../client-types.js";
@@ -164,8 +164,8 @@ export const crystalAbilityInfoForKey = (
     return {
       title: "Siphon",
       detail:
-        "Locks one of your Aether Towers into siphon mode on an enemy town or resource tile and its enemy town/resource neighbours. Siphoned resource tiles' slots count for you instead of their owner (their structures may go dormant, yours may wake up); siphoned towns produce nothing. Lasts until you cancel it from the tower, an Aether Tower of the owner's covering the tiles is back online (switched on, with a shot left and powered), your tower is lost or switched off, or a tile changes hands. The tower can't cast anything else meanwhile.",
-      target: "Enemy town or resource tile in range of one of your ready Aether Towers, not currently shielded by its owner's own Aether Tower (a tower out of shots or unpowered isn't shielding).",
+        `Drains an enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower, and those on the 8 tiles around it: their resource slots power your structures, and their towns produce nothing. You get no coin from the towns. It lasts until you cancel it, one of their Aether Towers covers the tiles again, your tower is lost or switched off, or a tile changes hands. Your tower can't cast anything else meanwhile.`,
+      target: `Enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of one of your ready Aether Towers (farther with range upgrades), not shielded by one of theirs. A tower out of shots or unpowered shields nothing.`,
       costBits: [],
       towerShotLabel: `${TOWER_SHOT_LABEL}, spent when the siphon starts`,
       durationLabel: "Until cancelled"

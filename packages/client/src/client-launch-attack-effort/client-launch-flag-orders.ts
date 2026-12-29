@@ -62,7 +62,7 @@ export const launchFlagOrdersRow = (
   const houseId = target && !isInsurgent(target.ownerId) && target.ownerId !== state.me ? target.ownerId : undefined;
   const houseName = houseId ? playerDisplayNameForOwnerFromState(state, houseId) ?? "that House" : undefined;
   const choices: EffortSheetFlagOrders["choices"] = [
-    { id: "stay", label: "Stay", hint: "The flag keeps its manpower staged and attacks nothing on its own." },
+    { id: "stay", label: "Stay", hint: "A Muster Flag gathers manpower for attacks. It stays there for your next one and attacks nothing on its own." },
     { id: "hold", label: "Hold border", hint: "The flag retakes enemy frontier that creeps next to it. Never attacks settled land." },
     { id: "advance", label: "Clear nearby", hint: "The flag attacks Insurgents and enemies in reach, nearest first, then holds." },
     { id: "towns", label: "Take towns", hint: "The flag pushes on toward enemy towns, digging into the House's land to find one." },
