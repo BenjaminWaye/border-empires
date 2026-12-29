@@ -32,7 +32,8 @@ import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } 
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
-import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { launchLandWatch, attackSheetNotes, marchingFlagDrainNote, rivalReachLandNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -111,6 +112,10 @@ const fightPoints = (targets: readonly Tile[], deps: PreviewDeps): Array<{ x: nu
     return origin ? [origin, t] : [t];
   });
 
+/** Each target's launch tile and price, for the marching-flag warning. */
+const strikesFor = (targets: readonly Tile[], spends: readonly AttackSpendTarget[], deps: PreviewDeps): Parameters<typeof marchingFlagDrainNote>[1] =>
+  targets.map((target, i) => ({ target, origin: deps.pickOriginForTarget(target.x, target.y), commit: spends[i]?.commit ?? 0 }));
+
 /** The sheet's only subtitle: the truce offer the attack would end, then "Starts war with House X" (client-attack-war-warning.ts). */
 const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefined>): { subtitle?: string } => {
   const warning = [attackEndsTruceOffer(state, ownerIds, Date.now()), attackWarWarning(state, ownerIds, Date.now())].filter(Boolean).join(" ");
@@ -145,6 +150,7 @@ export const promptAttackEffortForTarget = (
   const floor = attackEffortFloorForTarget(tile, state);
   const winChanceAt = stickyCommitWinChance(state, tile, deps);
   const origin = deps.pickOriginForTarget(tile.x, tile.y);
+  const lostLaunchLand = launchLandWatch([tile], deps.pickOriginForTarget);
   const handle = showEffortConfirmSheet({
     title: options.title,
     ...warSubtitle(state, [tile.ownerId]),
@@ -163,14 +169,19 @@ export const promptAttackEffortForTarget = (
       return winChance ? `Win ${winChance}${siege}` : "";
     },
     note: (commitManpower) =>
-      sheetNoteLines(
-        attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]),
-        nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
-        launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
-        attackFlagFillNote(state, origin, tile, commitManpower),
-        attackFlagHoldsNote(state, origin, tile, commitManpower),
-        integrityAfterCaptureLine(state, [tile])
-      ),
+      attackSheetNotes({
+        lead: [attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]), rivalReachLandNote(state, [tile])],
+        warnings: [
+          lostLaunchLand() || launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
+          marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]),
+          integrityAfterCaptureLine(state, [tile])
+        ],
+        facts: [
+          attackFlagFillNote(state, origin, tile, commitManpower),
+          attackFlagHoldsNote(state, origin, tile, commitManpower),
+          nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor)
+        ]
+      }),
     onConfirm: (commitManpower) => {
       sheetTargetKey = undefined;
       options.placement?.apply();
@@ -247,22 +258,22 @@ const promptBulkEffort = (
   const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
     ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
     : { pending: 0 };
-  const spendFor = (preset: MusterCommitPreset): string => {
-    const spends = targets.map((tile) =>
+  const spendsFor = (preset: MusterCommitPreset): AttackSpendTarget[] =>
+    targets.map((tile) =>
       eligible.includes(tile)
         ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
         : plainSpendTarget(state, tile, focus?.deps));
-    return sheetNoteLines(attackSpendLine(spends), attackShortfallLine(state, spends));
-  };
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
+  const reachLine = rivalReachLandNote(state, targets);
+  const lostLaunchLand = launchLandWatch(targets, focus?.deps.pickOriginForTarget ?? (() => undefined));
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
   const fillTile = focusTile ?? eligible[0];
   const fillOrigin = fillTile && focus ? focus.deps.pickOriginForTarget(fillTile.x, fillTile.y) : undefined;
-  const fillNote = (preset: MusterCommitPreset): string => {
-    if (!fillTile) return "";
+  const fillNotes = (preset: MusterCommitPreset): string[] => {
+    if (!fillTile) return [];
     const commit = musterCommitPresetAmount(preset, attackEffortFloorForTarget(fillTile, state));
-    return sheetNoteLines(attackFlagFillNote(state, fillOrigin, fillTile, commit), attackFlagHoldsNote(state, fillOrigin, fillTile, commit));
+    return [attackFlagFillNote(state, fillOrigin, fillTile, commit), attackFlagHoldsNote(state, fillOrigin, fillTile, commit)];
   };
   const handle = showEffortConfirmSheet({
     title,
@@ -279,7 +290,16 @@ const promptBulkEffort = (
       const weakest = weakestAt(preset ?? "normal").weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
-      return sheetNoteLines(spendFor(preset ?? "normal"), growthLine, launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance), fillNote(preset ?? "normal"));
+      const spends = spendsFor(preset ?? "normal");
+      return attackSheetNotes({
+        lead: [attackSpendLine(spends), reachLine],
+        warnings: [
+          lostLaunchLand() || launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance),
+          attackShortfallLine(state, spends),
+          focus ? marchingFlagDrainNote(state, strikesFor(targets, spends, focus.deps)) : ""
+        ],
+        facts: [...fillNotes(preset ?? "normal"), growthLine]
+      });
     },
     onConfirm: (_commit, preset) => {
       sheetTargetKey = undefined;
@@ -390,6 +410,8 @@ const promptPlainAttackConfirm = (
   const lastBase = new Map<string, number>();
   const odds = (): WeakestOdds => weakestAttackOdds(state, targets, () => undefined, deps, lastBase);
   const growthLine = nearbyWarGrowthLine(state, fightPoints(targets, deps), deps.keyFor);
+  const reachLine = rivalReachLandNote(state, targets);
+  const lostLaunchLand = launchLandWatch(targets, deps.pickOriginForTarget);
   if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
@@ -404,14 +426,20 @@ const promptPlainAttackConfirm = (
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
       const spends = targets.map((tile) => plainSpendTarget(state, tile, deps));
-      return sheetNoteLines(
-        attackSpendLine(spends),
-        targets.length > 1 ? attackShortfallLine(state, spends) : "",
-        growthLine,
-        launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
-        first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
-        first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : ""
-      );
+      return attackSheetNotes({
+        lead: [attackSpendLine(spends), reachLine],
+        warnings: [
+          lostLaunchLand(),
+          targets.length > 1 ? attackShortfallLine(state, spends) : "",
+          launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
+          marchingFlagDrainNote(state, strikesFor(targets, spends, deps))
+        ],
+        facts: [
+          first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+          first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
+          growthLine
+        ]
+      });
     },
     onConfirm: () => {
       sheetTargetKey = undefined;
