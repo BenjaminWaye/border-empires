@@ -4,7 +4,7 @@
 // one at the nearest town or AFC with room (it still has to be called once trained). Each sends the same command the
 // Regiments card and the Build list do (SEND_REGIMENT, TRAIN_REGIMENT); nothing changes locally until the server's
 // REGIMENTS push.
-import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentHomePlace, regimentMarchMs, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentHomePlace, regimentMarchMs, type RegimentHome, type RegimentState } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
@@ -25,10 +25,10 @@ export const REGIMENT_FLAG_ACTION_IDS: ReadonlySet<string> = new Set([CALL_REGIM
 type FlagRegimentState = Pick<ClientState, "me" | "tiles" | "manpower">;
 
 const minutes = (ms: number): string => regimentTimeLeft(ms);
-const marchMs = (regiment: RegimentState, flag: Tile): number => regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y);
+const marchMs = (regiment: RegimentState, flag: { x: number; y: number }): number => regimentMarchMs(regiment.homeX, regiment.homeY, flag.x, flag.y);
 
 /** Your waiting regiments, nearest to `flag` first; not the ones refilling before they go back to their flag. */
-export const waitingRegimentsFor = (flag: Tile): RegimentState[] =>
+export const waitingRegimentsFor = (flag: { x: number; y: number }): RegimentState[] =>
   (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status === "STATIONED" && regiment.size >= 1 && regiment.forFlagX === undefined).sort((a, b) => marchMs(a, flag) - marchMs(b, flag));
 
 const countdown = regimentTimeLeft;
@@ -98,22 +98,27 @@ export const trainingStatus = (now: number): string | undefined => {
   return readyAts.length === 1 ? next : `${next} · ${readyAts.length} training, all in ${countdown(Math.max(...readyAts) - now)}`;
 };
 
-type TrainHome = { x: number; y: number; label: string };
+/** A home that can train now, and how many more it holds. */
+export type TrainHome = { x: number; y: number; label: string; room: number; kind: RegimentHome["kind"] };
 
-/** The nearest town or AFC of yours that can train one more regiment now; undefined when none has room. */
-export const nearestTrainHome = (state: FlagRegimentState, flag: Tile): TrainHome | undefined => {
+/** Your towns and AFCs with room for one more regiment, nearest to `flag` first. */
+export const openTrainHomes = (state: Pick<FlagRegimentState, "me" | "tiles">, flag: { x: number; y: number }): TrainHome[] => {
   const regiments = clientRegiments()?.regiments ?? [];
   const onFlags = ownFlagRegiments(state);
-  let best: (TrainHome & { distance: number }) | undefined;
+  const out: Array<TrainHome & { distance: number }> = [];
   for (const tile of state.tiles.values()) {
     const home = regimentHomeAt(tile, state.me);
-    if (!home || !home.active || homedRegimentCount(regiments, onFlags, tile.x, tile.y) >= home.capacity) continue;
+    if (!home || !home.active) continue;
+    const room = home.capacity - homedRegimentCount(regiments, onFlags, tile.x, tile.y);
+    if (room <= 0) continue;
     const distance = Math.max(Math.abs(tile.x - flag.x), Math.abs(tile.y - flag.y));
-    if (best && best.distance <= distance) continue;
-    best = { x: tile.x, y: tile.y, label: home.kind === "town" ? (tile.town?.name ?? "town") : regimentHomePlace(home.kind), distance };
+    out.push({ x: tile.x, y: tile.y, label: home.kind === "town" ? (tile.town?.name ?? "town") : regimentHomePlace(home.kind), room, kind: home.kind, distance });
   }
-  return best;
+  return out.sort((a, b) => a.distance - b.distance);
 };
+
+/** The nearest town or AFC of yours that can train one more regiment now; undefined when none has room. */
+export const nearestTrainHome = (state: FlagRegimentState, flag: Tile): TrainHome | undefined => openTrainHomes(state, flag)[0];
 
 /** The flag menu's regiment rows for your own flag; none for anyone else's flag or while regiments are off. */
 export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = Date.now() + serverClock.offsetMs()): TileActionDef[] => {
@@ -173,6 +178,8 @@ export const regimentFlagActions = (tile: Tile, state: FlagRegimentState, now = 
     ...(home ? { targetKey: `${home.x},${home.y}` } : {}),
     ...(why ? { disabled: true, disabledReason: why } : { disabled: false })
   });
+  // With nobody to call, training is the next thing to do: it leads the menu.
+  if (waiting.length === 0) out.unshift(...out.splice(-1));
   const sendHome = sendWeakestHomeRow(tile.muster.regiments, (regiment) => regimentHomeLost(regiment, state));
   if (sendHome) out.push({ id: SEND_REGIMENT_HOME_ACTION, ...sendHome, flagMenu: true, disabled: false });
   return out;

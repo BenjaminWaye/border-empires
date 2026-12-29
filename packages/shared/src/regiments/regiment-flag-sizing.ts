@@ -1,7 +1,8 @@
 // How many regiments a human flag sends at one tile while REGIMENTS_ENABLED is on (owner 2026-12-23):
 //  - land that isn't garrisoned (a frontier tile, barbarian land) keeps its own cost (owner 2026-12-23: "keep it
 //    at 15 for the frontier");
-//  - an Insurgent camp, which fights no battles: one regiment at a time;
+//  - an Insurgent camp, which fights no battles: the effort's 1, 2, 3 or 4 regiments, each one more lifting the odds of
+//    its single roll (2026-12-29; one regiment whatever the effort before that);
 //  - a House's garrisoned land (regiment-battle.ts): the flag's effort is a ratio, 1, 2, 3 or 4 of its regiments (1:1 added 2026-12-25) for every unit defending
 //    the tile, its garrison counting as one. It waits until it holds them all, then sends them
 //    together as one attack.
@@ -73,7 +74,7 @@ export const regimentWaitText = (wait: RegimentWait, regimentsHere: number): str
   const noun = need === "1" ? "regiment" : "regiments";
   const here = Math.max(0, Math.floor(regimentsHere));
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
-  // Effort only changes what guarded land needs; open land always takes whole regiments for its cost.
-  const fix = wait.defence ? "call more or lower the effort" : "call more";
+  // Effort changes what guarded land and camps need; one regiment is the least there is.
+  const fix = wait.defence || wait.regiments > 1 ? "call more or lower the effort" : "call more";
   return `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here — ${fix}.`;
 };

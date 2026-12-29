@@ -18,11 +18,11 @@ export const regimentSizedAttackTarget = (me: string, tile: Pick<Tile, "ownerId"
 export const regimentBattleAt = (me: string, tile: Pick<Tile, "x" | "y" | "ownerId" | "ownershipState" | "muster"> | undefined): RegimentBattleOdds | undefined =>
   tile && regimentSizedAttackTarget(me, tile) ? regimentBattleOddsFor(`${tile.x},${tile.y}`) : undefined;
 
-/** An Insurgent camp fights no battle: the single roll decides it, for whole regiments whatever the effort. */
+/** An Insurgent camp fights no battle: the single roll decides it, and each regiment the effort sends lifts that roll. */
 export const isRegimentCampTarget = (tile: Pick<Tile, "ownerId">): boolean => tile.ownerId?.startsWith("barbarian") === true;
 
-/** What an attack at a camp commits: the whole regiments that cover the tile's cost. */
-export const campRegimentCommit = (floor: number): number => regimentsForFloor(floor) * REGIMENT_SIZE;
+/** What an attack at a camp commits at `ratio`: that many whole regiments, and never fewer than cover the tile's cost. */
+export const campRegimentCommit = (floor: number, ratio: number): number => Math.max(regimentsForFloor(floor), ratio) * REGIMENT_SIZE;
 
 /** The small line under a preset on a regiment-sized sheet: "2:1". */
 export const regimentAttackPresetNote = (preset: MusterCommitPreset): string => `${regimentEffortRatioFor(preset)}:1`;
@@ -35,16 +35,20 @@ export const regimentAttackRatio = (commitManpower: number, floor: number): numb
   regimentEffortRatio((commitManpower * MUSTER_ATTACK_COST) / Math.max(1, floor));
 
 /**
- * "Sends 4 of 6 regiments", or "Needs 4 regiments, has 1" while the flag that pays is short: the only line under the efforts (owner
- * 2026-12-27: "Remove all that text! … this is a game not a book"). Open land takes 1; before the preview says what
- * guards the tile it reads the same.
+ * Regiments an attack on `tile` takes at `ratio`; undefined for land that keeps its own cost (a frontier tile). Before
+ * the preview says what defends the tile, its garrison counts alone.
  */
-export const regimentAttackNeedLine = (battle: RegimentBattleOdds | undefined, ratio: number, flag: Pick<Tile, "muster"> | undefined): string => {
-  const need = regimentsNeeded(battle, ratio);
-  const have = flag?.muster?.regiments?.length ?? 0;
-  return have >= need ? `Sends ${need} of ${have} regiment${have === 1 ? "" : "s"}` : `Needs ${need} regiment${need === 1 ? "" : "s"}, has ${have}`;
+export const regimentsForAttack = (me: string, tile: Tile, ratio: number, floor: number): number | undefined => {
+  if (!regimentSizedAttackTarget(me, tile)) return undefined;
+  if (isRegimentCampTarget(tile)) return campRegimentCommit(floor, ratio) / REGIMENT_SIZE;
+  return regimentBattleAt(me, tile)?.odds.find((o) => o.ratio === ratio)?.regiments ?? ratio;
 };
 
-/** Regiments an attack at `ratio` takes: the battle's, or 1 before the preview says what defends the tile. */
-export const regimentsNeeded = (battle: RegimentBattleOdds | undefined, ratio: number): number =>
-  battle?.odds.find((o) => o.ratio === ratio)?.regiments ?? 1;
+/**
+ * What an attack on `tile` draws from a flag, in full regiments' manpower: a worn regiment counts as a whole one, as
+ * the server counts it. Undefined for land that keeps its own cost.
+ */
+export const regimentAttackDraw = (me: string, tile: Tile, commitManpower: number, floor: number): number | undefined => {
+  const need = regimentsForAttack(me, tile, regimentAttackRatio(commitManpower, floor), floor);
+  return need === undefined ? undefined : need * REGIMENT_SIZE;
+};

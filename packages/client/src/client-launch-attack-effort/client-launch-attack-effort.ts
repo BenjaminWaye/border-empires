@@ -31,7 +31,8 @@ import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } 
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { regimentAttackPresetNote, regimentAttackRatio, regimentSizedAttackTarget } from "../client-regiments/client-regiments-attack-sheet.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
-import { regimentSheetSpendLine } from "../client-regiments/client-regiments-attack-need.js";
+import { openingRegimentPreset, regimentSheetCall } from "../client-regiments/client-regiments-attack-need.js";
+import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "../client-regiments/client-regiments-call-plan.js";
 import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
 import { attackMayFail, attackOddsAtCommit, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { launchTileRiskNote } from "../client-launch-tile-risk/client-launch-tile-risk.js";
@@ -105,6 +106,9 @@ const warSubtitle = (state: ClientState, ownerIds: ReadonlyArray<string | undefi
   return warning ? { subtitle: warning } : {};
 };
 
+const lineOf = (plan: RegimentCallPlan | undefined): string => (plan ? regimentCallLine(plan) : "");
+const gateOf = (plan: RegimentCallPlan | undefined): ReturnType<typeof regimentCallGate> => (plan ? regimentCallGate(plan) : undefined);
+
 /** Records the chosen commitment, or clears a stale one when the player stayed at the floor. Light (1:1) is below it. */
 const recordCommit = (state: EffortState, tile: Tile, commitManpower: number): void => {
   if (commitManpower !== attackEffortFloorForTarget(tile, state)) setAttackCommit(state, tile.x, tile.y, commitManpower);
@@ -135,6 +139,8 @@ export const promptAttackEffortForTarget = (
   const origin = deps.pickOriginForTarget(tile.x, tile.y);
   // With regiments on, garrisoned enemy land is attacked in whole regiments: ratios, not a manpower slider.
   const inRegiments = regimentSizedAttackTarget(state.me, tile);
+  const callAt = (ratio: number): RegimentCallPlan | undefined => regimentSheetCall(state, origin, tile, ratio, floor);
+  const callFor = (commitManpower: number): RegimentCallPlan | undefined => callAt(regimentAttackRatio(commitManpower, floor));
   const handle = showEffortConfirmSheet({
     title: options.title,
     ...warSubtitle(state, [tile.ownerId]),
@@ -144,7 +150,9 @@ export const promptAttackEffortForTarget = (
     // stopped at Double (45%) while the flag sheet's slider reached 88%.
     ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
-    preset: options.preset,
+    preset: options.preset ?? (inRegiments ? openingRegimentPreset(callAt) : undefined),
+    // Regiments nothing can raise would leave the attack waiting for good.
+    ...(inRegiments ? { goGate: (commitManpower: number) => gateOf(callFor(commitManpower)) } : {}),
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
@@ -152,8 +160,8 @@ export const promptAttackEffortForTarget = (
       const siege = winChance ? besiegedOddsSuffix(targetShowsBesieged(tile, state, attackPreviewBreakdownForTarget(state, tile, deps))) : "";
       return winChance ? `Win ${winChance}${siege}` : "";
     },
-    // In regiments the sheet says one thing: how many you have of how many it takes (owner 2026-12-27).
-    note: (commitManpower) => inRegiments ? regimentSheetSpendLine(state, origin, tile, regimentAttackRatio(commitManpower, floor), deps.keyFor) :
+    // In regiments the sheet says one thing: how many go, or which are called and when they are here (owner 2026-12-27).
+    note: (commitManpower) => inRegiments ? lineOf(callFor(commitManpower)) :
       sheetNoteLines(
         attackSpendLine([commitManpower]),
         nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor),
@@ -256,6 +264,9 @@ const promptBulkEffort = (
     const commit = musterCommitPresetAmount(preset, attackEffortFloorForTarget(fillTile, state));
     return sheetNoteLines(attackFlagFillNote(state, fillOrigin, fillTile, commit), attackFlagHoldsNote(state, fillOrigin, fillTile, commit));
   };
+  const callAt = (ratio: number): RegimentCallPlan | undefined =>
+    fillTile && focus ? regimentSheetCall(state, fillOrigin, fillTile, ratio, attackEffortFloorForTarget(fillTile, state)) : undefined;
+  const callFor = (preset: MusterCommitPreset | undefined): RegimentCallPlan | undefined => callAt(regimentEffortRatioFor(preset ?? "normal"));
   const handle = showEffortConfirmSheet({
     title,
     ...warSubtitle(state, eligible.map((tile) => tile.ownerId)),
@@ -263,13 +274,14 @@ const promptBulkEffort = (
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
     ...(inRegiments ? { presetNote: regimentAttackPresetNote } : {}),
-    preset: initialPreset,
+    preset: initialPreset ?? (inRegiments ? openingRegimentPreset(callAt) : undefined),
+    ...(inRegiments ? { goGate: (_commit: number, preset: MusterCommitPreset | undefined) => gateOf(callFor(preset)) } : {}),
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",
     describe: (_commit, preset) => weakestOddsText(weakestAt(preset ?? "normal")),
     note: (_commit, preset) => {
-      if (inRegiments && fillTile && focus) return regimentSheetSpendLine(state, fillOrigin, fillTile, regimentEffortRatioFor(preset ?? "normal"), focus.deps.keyFor);
+      if (inRegiments && fillTile && focus) return lineOf(callFor(preset));
       const weakest = weakestAt(preset ?? "normal").weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { attackOddsAtCommit } from "../client-attack-odds/client-attack-odds.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { regimentAttackNeedLine } from "./client-regiments-attack-sheet.js";
 import { regimentBattleOddsFor, rememberRegimentBattleOdds, resetRegimentBattleOdds } from "./client-regiments-battle-odds.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 
@@ -32,12 +31,5 @@ describe("battle odds on the regiment Attack sheet", () => {
     rememberRegimentBattleOdds("5,5", battle);
     rememberRegimentBattleOdds("5,5", undefined);
     expect(regimentBattleOddsFor("5,5")).toBeUndefined();
-  });
-
-  it("says what the battle needs and what the paying flag holds", () => {
-    const flag = { x: 3, y: 4, muster: { ownerId: "me", amount: 100, mode: "HOLD", updatedAt: 0, regiments: [{ id: "a", homeX: 0, homeY: 0, size: 100 }] } } as Tile;
-    expect(regimentAttackNeedLine(battle, 2, flag)).toBe("Needs 4 regiments, has 1");
-    expect(regimentAttackNeedLine(undefined, 2, flag)).toBe("Sends 1 of 1 regiment");
-    expect(regimentAttackNeedLine(battle, 2, undefined)).toBe("Needs 4 regiments, has 0");
   });
 });

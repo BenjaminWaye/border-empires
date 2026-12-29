@@ -8,6 +8,7 @@ import type { GuideFootholdTargets } from "./tutorial-guide-foothold-targets.js"
 import type { GuideScoutStatus } from "./tutorial-guide-explore-target.js";
 import type { GuideTruceStage } from "./tutorial-guide-contest-input.js";
 import type { GuideCamp } from "./tutorial-guide-camp-input.js";
+import type { GuideRegiments } from "./tutorial-guide-regiments-input.js";
 import type { GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import type { GuideFoodMarkAction } from "./tutorial-guide-food-marks.js";
 import type { GuideFoodExploreStatus, GuideFoodStepId } from "./tutorial-guide-food-explore.js";
@@ -71,6 +72,8 @@ export type GuideInput = {
   /** Mustering unlocks on first contact with Planetary Defense or a rival House (client-muster-unlock.ts). */
   musterUnlocked: boolean;
   ownsMusterFlag: boolean;
+  /** Regiments on or bound for the player's flags; undefined while standing regiments are off (tutorial-guide-regiments-input.ts). */
+  regiments?: GuideRegiments | undefined;
   musterTargetTiles: ReadonlyArray<{ x: number; y: number }>;
   /** An attack the player ordered is under way (parked on a flag, in flight or resolving). */
   attackLaunched: boolean;

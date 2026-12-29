@@ -61,7 +61,10 @@ describe("the Attack sheet with regiments on", () => {
     // Owner 2026-12-25: "why is there not 1:1?"
     expect(presets).toEqual(["1:1", "2:1", "3:1", "4:1"]);
     expect(slider).toBeNull();
-    expect(notes).toEqual(["Needs 1 regiment, has 0"]);
+    // No town to train in: the sheet says so instead of sending nobody (six-player playtest 2026-12-29).
+    expect(notes).toEqual([""]);
+    expect(document.querySelector("[data-effort-gate]")?.textContent).toBe("Needs 2 regiments. You can raise 0.");
+    expect(document.querySelector<HTMLButtonElement>("[data-effort-go]")?.disabled).toBe(true);
   });
 
   it("leaves a frontier tile's sheet alone: no ratios, it keeps its own cost", () => {

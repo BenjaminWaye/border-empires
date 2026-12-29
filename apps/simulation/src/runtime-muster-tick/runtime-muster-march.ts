@@ -9,7 +9,7 @@ import { planMarchRoute } from "./muster-march-route-plan.js";
 import { endMarch, isStraighterRoute, type MarchRouteScore } from "./muster-march-route.js";
 import { ADVANCE_EMPTY_COOLDOWN_MS, ADVANCE_FAR_COOLDOWN_MS, ADVANCE_MAX_RANGE_TILES, ADVANCE_THROTTLE_DIST, locksSourcedFromMusterTile, musterWalkFilter, syncMusterStatus } from "./muster-auto-fire-shared.js";
 import { MUSTER_MARCH_MAX_ROUTE_STEPS, MUSTER_MAX_CONCURRENT_ACTIONS, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
-import { aiBattleCommit, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, emptyMarchWait, flagRestsFirst, regimentWaitForTile, regimentsBackFromFight, withRegimentSizing } from "./muster-regiment-sizing.js";
 import { isAlliedOrTruced } from "../runtime-player-factory.js";
 import { reportMarchWait, reportSiegeWait } from "./muster-march-wait.js";
 import { musterFlagCapFor as flagCapForOwner } from "./muster-fill-pause.js";
@@ -152,7 +152,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
   if (availableMuster <= 0) {
     const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
     input.advanceCooldowns.set(originKey, nextActionAt);
-    syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightLocks.length > 0, inFlightCount: inFlightLocks.length, nextActionAt, insufficientManpower: true });
+    syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, { inFlight: inFlightLocks.length > 0, inFlightCount: inFlightLocks.length, nextActionAt, insufficientManpower: true, regimentWait: emptyMarchWait(tickInput, musterTile, playerId, inFlightLocks.length > 0 ? undefined : targetTile) });
     return false;
   }
 

@@ -14,6 +14,7 @@
 // its Finish) continues it without being asked. The other path can be started
 // afterwards from the Guide complete card or Settings › Hints.
 
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 
@@ -56,9 +57,9 @@ export const guidePathFinished = (completed: ReadonlySet<string>): boolean => {
   return path !== undefined && completed.has(GUIDE_PATH_FINISH[path]);
 };
 
-/** The steps that count: the shared ones, the choice card, and the active path's steps. */
+/** The steps that count: the shared ones, the choice card, and the active path's steps; the regiment step only with regiments on. */
 export const guideScopeSteps = (steps: readonly GuideStepDef[], path: GuidePath | undefined): GuideStepDef[] =>
-  steps.filter((step) => !step.path || step.path === path);
+  steps.filter((step) => (!step.path || step.path === path) && (!step.regimentsOnly || flagsFillFromRegimentsOnly()));
 
 /**
  * The other path started after one was finished (Guide complete card or Settings): its own run.
@@ -76,7 +77,7 @@ export const guideRunIsSecond = (completed: ReadonlySet<string>): boolean => {
  */
 export const guideRunSteps = (steps: readonly GuideStepDef[], completed: ReadonlySet<string>): GuideStepDef[] => {
   const path = activeGuidePath(completed);
-  return guideRunIsSecond(completed) ? steps.filter((step) => step.path === path) : guideScopeSteps(steps, path);
+  return guideRunIsSecond(completed) ? guideScopeSteps(steps, path).filter((step) => step.path === path) : guideScopeSteps(steps, path);
 };
 
 /** After a path is finished, the path not yet tried: offered on the Guide complete card and in Settings. */

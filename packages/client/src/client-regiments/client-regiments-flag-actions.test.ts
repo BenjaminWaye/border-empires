@@ -73,7 +73,8 @@ describe("a flag's regiment actions", () => {
     const { state, flag } = setup();
     state.manpower = 50;
     push([]);
-    const [call, train] = regimentFlagActions(flag, state);
+    // Nobody to call, so training leads the menu.
+    const [train, call] = regimentFlagActions(flag, state);
     expect(call?.disabledReason).toBe("No regiment is waiting");
     expect(train?.disabledReason).toBe("Needs 100 manpower");
   });
@@ -84,7 +85,7 @@ describe("a flag's regiment actions", () => {
     const { state, flag } = setup();
     const training = (id: string, readyAt: number): RegimentState => ({ ...regiment(id, 8, "TRAINING"), readyAt });
     push([training("a", 46_000), training("b", 106_000)]);
-    const [call, train] = regimentFlagActions(flag, state, 1_000);
+    const [train, call] = regimentFlagActions(flag, state, 1_000);
     expect(call).toMatchObject({ id: "muster_call_regiment", cost: "Ready in 45s", disabled: true, disabledReason: "Still training" });
     expect(train?.detail).toContain("Next ready in 45s · 2 training, all in 1m 45s");
 
@@ -105,7 +106,7 @@ describe("a flag's regiment actions", () => {
     const { state, flag } = setup();
     const marching = (id: string, arrivesAt: number, targetX = 10): RegimentState => ({ ...regiment(id, 8, "MARCHING"), targetX, targetY: 0, arrivesAt });
     push([marching("a", 166_000), marching("b", 226_000), marching("elsewhere", 50_000, 99)]);
-    const [call] = regimentFlagActions(flag, state, 1_000);
+    const [, call] = regimentFlagActions(flag, state, 1_000);
     expect(call).toMatchObject({ cost: "2 on the way · first in 2m 45s", disabled: true, disabledReason: "None left to call" });
     expect(call?.detail).toBe("2 regiments are marching here: the first arrives in 2m 45s, the last in 3m 45s.");
   });

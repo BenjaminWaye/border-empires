@@ -60,6 +60,26 @@ const musterAt = (runtime: InstanceType<typeof SimulationRuntime>) => {
 };
 
 describe("regiment-sized flag attacks", () => {
+  // Six-player playtest 2026-12-29: effort did nothing against camps. Each regiment more lifts the single roll.
+  it("sends its effort at an Insurgent camp, at better odds for more", () => {
+    const camp = (commitManpower?: number) => {
+      const regiments = [0, 1, 2, 3].map((i) => worn(`c${i}`, 100));
+      const campTile = { ...rival(11, 10), ownerId: "barbarian-1", campId: `${11 + BASE},${10 + BASE}` };
+      const runtime = new SimulationRuntime({
+        now: () => 1_000,
+        initialPlayers: new Map([["player-1", { ...makePlayer("player-1"), isAi: false }], ["barbarian-1", { ...makePlayer("barbarian-1"), isAi: false }]]) as never,
+        initialState: { tiles: [owned(10, 10, flag(400, { regiments, ...(commitManpower ? { commitManpower } : {}) })), campTile], activeLocks: [] } as never
+      });
+      runtime.tickMuster(1_000);
+      const lock = runtime.exportState().activeLocks[0];
+      return (JSON.parse(lock?.combatResolutionJson ?? "{}") as { result?: { winChance: number } }).result?.winChance ?? 0;
+    };
+    const odds = [30, undefined, 90, 120].map((commit) => camp(commit)).map((chance) => chance / (1 - chance));
+    // 1, 2, 3 and 4 regiments: twice the regiments, twice the odds ratio.
+    expect(odds[0]).toBeGreaterThan(0);
+    expect(odds.map((ratio) => ratio / odds[0]!)).toEqual([1, 2, 3, 4].map((n) => expect.closeTo(n, 5)));
+  });
+
   // Owner 2026-12-27, "Battles everywhere": open land's garrison is one defending unit, like a town's.
   it("sends its effort at open land too: 2 regiments on Normal, 1 on Light", () => {
     const runtime = world(800);

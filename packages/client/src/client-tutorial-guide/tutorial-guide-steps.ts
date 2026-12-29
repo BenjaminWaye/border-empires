@@ -25,7 +25,7 @@ import { turnFinishTitle, turnFinishWhy } from "./tutorial-guide-turn-finish.js"
 import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
-import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
+import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, guideScopeSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
 import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
@@ -33,7 +33,7 @@ import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBe
 
 export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 
-export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
+export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "regiment" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
 export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
@@ -77,6 +77,8 @@ export type GuideStepDef = {
   doneIfLaterStepDone?: boolean;
   /** Belongs to one of the guide's two endings (tutorial-guide-paths.ts): counted and shown only on that path. */
   path?: GuidePath;
+  /** Only while the server runs standing regiments: otherwise it neither shows nor counts. */
+  regimentsOnly?: boolean;
   /** The card offers the two paths as buttons instead of Finish (an acknowledge step). */
   choice?: boolean;
 };
@@ -327,8 +329,8 @@ export type GuideView =
       choice?: { recommended: GuidePath; adds: Readonly<Record<GuidePath, number>> };
     };
 
-const pathStepCount = (path: GuidePath): number => GUIDE_STEPS.filter((s) => s.path === path).length;
-const PATH_STEP_COUNTS: Readonly<Record<GuidePath, number>> = { battle: pathStepCount("battle"), grow: pathStepCount("grow") };
+const pathStepCount = (path: GuidePath): number => guideScopeSteps(GUIDE_STEPS, path).filter((s) => s.path === path).length;
+const pathStepCounts = (): Readonly<Record<GuidePath, number>> => ({ battle: pathStepCount("battle"), grow: pathStepCount("grow") });
 
 const CHAPTER_ORDER = Object.keys(GUIDE_CHAPTER_TITLES) as GuideChapterId[];
 
@@ -396,6 +398,6 @@ export const evaluateGuide = (input: GuideInput, completed: ReadonlySet<string>)
     highlightTiles: waiting ? [] : (step.highlight?.(input) ?? []),
     ...(step.anchor && !waiting ? { anchor: typeof step.anchor === "function" ? step.anchor(input) : step.anchor } : {}),
     ...(step.lookFor && !waiting ? { lookFor: step.lookFor } : {}),
-    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: PATH_STEP_COUNTS } } : {})
+    ...(step.choice && !waiting ? { choice: { recommended: recommendedGuidePath(input), adds: pathStepCounts() } } : {})
   };
 };

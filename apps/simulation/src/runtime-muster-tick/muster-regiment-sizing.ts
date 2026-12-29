@@ -46,7 +46,9 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
   // 15 for the frontier"): a regiment there would spend 100 on a 15 tile, since only a battle sends survivors home.
   // A frontier tile a flag of regiments stands on is a battle, so it is sized as one.
   if (!regimentBattleGround(target)) return { regiments: floorRegiments, manpower: floor, floorRegiments, defenders: undefined, inRegiments: false };
-  const camp = { regiments: floorRegiments, manpower: floorRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
+  // A camp fights as one unit, so the effort is that many regiments; each one more lifts its single roll (commitOddsMultiplier).
+  const campRegiments = Math.max(floorRegiments, ratio);
+  const camp = { regiments: campRegiments, manpower: campRegiments * REGIMENT_SIZE, floorRegiments, defenders: undefined, inRegiments: true };
   // The same conditions as regimentBattleForAttack: settled land of a House, barbarians never fight battles.
   if (!defender || playerId.startsWith("barbarian") || defender.id.startsWith("barbarian")) return camp;
   const units = regimentBattleDefenders(input.tiles, defender, target.x, target.y, target.ownershipState === "SETTLED");
@@ -139,5 +141,12 @@ export const regimentWaitForTile = (input: MusterTickInput, musterTile: DomainTi
   const ratio = ai ? AI_REGIMENT_ATTACK_RATIO : flagEffortRatio(input, musterTile, playerId);
   const need = regimentTileNeed(input, target, playerId, ratio);
   if (ai && need.defenders === undefined) return undefined;
-  return regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
+  return regimentWaitFor(target.x, target.y, need.defenders === undefined ? need.regiments : need.floorRegiments, ratio, need.defenders);
 };
+
+/**
+ * What a human's march with nothing to send waits for: the regiments its target takes, so the flag asks for them
+ * (regiment-flag-supply.ts). It used to report only "not enough manpower", and an empty flag's march never began.
+ */
+export const emptyMarchWait = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, target: DomainTileState | undefined): RegimentWait | undefined =>
+  target && regimentSizingActive(input, playerId) ? regimentWaitForTile(input, musterTile, playerId, target) : undefined;

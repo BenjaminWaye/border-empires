@@ -36,6 +36,8 @@ export type BattlePreviewInput = {
   scopes?: BattleScope[] | undefined;
   /** The sheet's notes, one per line: what the attack spends, nearby towns' growth, the launch tile at risk, the flag's fill. */
   notes?: readonly string[] | undefined;
+  /** The sheet holds Go; the last note says why. */
+  held?: boolean | undefined;
 };
 
 export type BattleLiveInput = {
@@ -144,7 +146,7 @@ export const battlePreviewHtml = (input: BattlePreviewInput): string => {
       ${scopesHtml(input.scopes)}
       ${flagSpotsHtml(input.flagSpots)}
       ${flagOrdersHtml(input.flagOrders)}
-      <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
+      <div class="v2b-panel-actions"><button type="button" class="v2s-btn v2s-btn-primary v2b-go" data-v2-battle-go${input.held ? " disabled" : ""}>Confirm attack</button><button type="button" class="v2s-btn" data-v2-battle-cancel>Back<span class="v2-key-hint"> · Esc</span></button></div>
     </div>`;
 };
 

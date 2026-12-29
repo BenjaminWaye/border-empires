@@ -59,7 +59,7 @@ const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
 
 const SHARED = GUIDE_STEPS.filter((s) => !s.path).map((s) => s.id);
 const GROW = GUIDE_STEPS.filter((s) => s.path === "grow").map((s) => s.id);
-const BATTLE = GUIDE_STEPS.filter((s) => s.path === "battle").map((s) => s.id);
+const BATTLE = GUIDE_STEPS.filter((s) => s.path === "battle" && !s.regimentsOnly).map((s) => s.id);
 /** Grow your town finished, except the alliance step (the playtest's saved progress). */
 const grownWithoutAlliance = (): Set<string> => new Set([...SHARED.filter((id) => id !== "diplomacy-alliance"), "path-grow", ...GROW]);
 

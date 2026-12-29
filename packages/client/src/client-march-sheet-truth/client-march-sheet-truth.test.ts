@@ -5,11 +5,13 @@ import {
   NO_LAND_ROUTE_REASON,
   SEND_ANYWAY_LABEL,
   integrityAfterCaptureLine,
+  marchClaimsGate,
   marchGoGate,
   marchPoolLine,
   marchPoolNeed,
   marchRouteSteps,
-  openSidesDelta
+  openSidesDelta,
+  regimentMarchPoolLine
 } from "./client-march-sheet-truth.js";
 
 const stateWith = (tiles: Tile[]): ClientState => {
@@ -90,5 +92,20 @@ describe("integrityAfterCaptureLine", () => {
   it("says nothing for a small change", () => {
     const state = withCounts(stateWith(block()));
     expect(integrityAfterCaptureLine(state, [{ x: 14, y: 10 }])).toBe("");
+  });
+});
+
+// Six-player playtest 2026-12-29: the march window never said the land on the way was more than the player could pay.
+describe("a march of regiments' price", () => {
+  it("names the claims and the training, and what you have when that is less", () => {
+    expect(regimentMarchPoolLine(345, 0, 900)).toBe("Claims on the way 345 MP");
+    expect(regimentMarchPoolLine(1_345, 200, 900)).toBe("Claims on the way 1,345 MP · training 200 MP · you have 900");
+    expect(regimentMarchPoolLine(0, 100, 900)).toBe("Training 100 MP");
+    expect(regimentMarchPoolLine(0, 0, 0)).toBe("");
+  });
+
+  it("holds Go, with a way past it, only when the pool can never hold that much", () => {
+    expect(marchClaimsGate(2_415, 1_200)).toEqual({ reason: "Land on the way costs 2,415 manpower. You can hold 1,200.", overrideLabel: "Send anyway" });
+    expect(marchClaimsGate(1_200, 1_200)).toBeUndefined();
   });
 });

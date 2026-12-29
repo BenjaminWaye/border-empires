@@ -1,0 +1,97 @@
+// How an attack or a march gets the regiments it takes (six-player playtest 2026-12-29: "Attack sends nobody"). For a
+// flag and a number of regiments: how many stand there free, how many are bound for it, which waiting ones to call
+// (nearest first), where to train the rest, when the last arrives and how many can't be raised. The sheets quote it,
+// and a waiting attack sends it (client-regiments-parked-attack.ts).
+import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, REGIMENT_TRAIN_MS, regimentHomeAt, regimentMarchMs, regimentQueueEnd, regimentsAtTown, type RegimentState } from "@border-empires/shared";
+import type { EffortGoGate } from "../client-effort-confirm-sheet/client-effort-go-gate-section.js";
+import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
+import { serverClock } from "../client-server-clock/client-server-clock.js";
+import type { ClientState } from "../client-state/client-state.js";
+import { onTheWayTo, openTrainHomes, trainingFor, waitingRegimentsFor } from "./client-regiments-flag-actions.js";
+import { ownFlagRegiments } from "./client-regiments-on-flag.js";
+import { clientRegiments } from "./client-regiments-state.js";
+import { regimentTimeLeft } from "./client-regiments-time.js";
+
+export type RegimentCallState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "manpower" | "musterTransitByCommand">>;
+type Point = { x: number; y: number };
+
+export type RegimentCallPlan = {
+  need: number;
+  /** On the flag and not promised to another attack. */
+  here: number;
+  /** Marching to the flag, or training for it. */
+  bound: number;
+  call: RegimentState[];
+  /** One home per regiment to train, nearest first. */
+  train: Point[];
+  /** What nothing can raise now: homes full, or manpower short. */
+  missing: number;
+  shortOfManpower: boolean;
+  /** Until the last of them stands on the flag; 0 when enough are there. */
+  readyInMs: number;
+};
+
+const NO_TRANSIT: ClientState["musterTransitByCommand"] = new Map();
+
+/** `now` is server time. */
+export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: number, now = Date.now() + serverClock.offsetMs()): RegimentCallPlan => {
+  const tile = state.tiles.get(`${flag.x},${flag.y}`);
+  const here = tile?.muster?.ownerId === state.me ? Math.floor(musterAvailableAt({ musterTransitByCommand: state.musterTransitByCommand ?? NO_TRANSIT }, tile) / REGIMENT_SIZE) : 0;
+  const march = (from: Point): number => regimentMarchMs(from.x, from.y, flag.x, flag.y);
+  const boundEtas = [
+    ...onTheWayTo(flag).map((r) => (r.arrivesAt ?? now) - now),
+    ...trainingFor(flag).map((r) => (r.readyAt ?? now) - now + march({ x: r.homeX, y: r.homeY }))
+  ].sort((a, b) => a - b);
+  let short = Math.max(0, need - here);
+  const etas = boundEtas.slice(0, short);
+  short = Math.max(0, short - boundEtas.length);
+  // Forts keep their guards, as the server's own supply does; a worn regiment goes only when no full one waits.
+  const callable = short > 0 ? waitingRegimentsFor(flag).filter((r) => regimentHomeAt(state.tiles.get(`${r.homeX},${r.homeY}`), state.me)?.kind !== "fort") : [];
+  const call = [...callable.filter((r) => r.size >= REGIMENT_SIZE), ...callable.filter((r) => r.size < REGIMENT_SIZE)].slice(0, short);
+  etas.push(...call.map((r) => march({ x: r.homeX, y: r.homeY })));
+  short -= call.length;
+  const train: Point[] = [];
+  let shortOfManpower = false;
+  if (short > 0) {
+    const all = clientRegiments()?.regiments ?? [];
+    const houseRoom = REGIMENT_PLAYER_MAX - all.length - ownFlagRegiments(state).length;
+    const payable = Math.floor((state.manpower ?? 0) / REGIMENT_SIZE);
+    const wanted = Math.min(short, Math.max(0, houseRoom));
+    let room = 0;
+    for (const home of openTrainHomes(state, flag)) {
+      if (home.kind === "fort") continue;
+      const free = Math.min(home.room, wanted - room);
+      const queueMs = regimentQueueEnd(regimentsAtTown(all, home.x, home.y), now) - now;
+      for (let i = 0; i < free; i += 1) {
+        room += 1;
+        if (train.length >= payable) continue;
+        train.push({ x: home.x, y: home.y });
+        etas.push(queueMs + (i + 1) * REGIMENT_TRAIN_MS + march(home));
+      }
+      if (room >= wanted) break;
+    }
+    shortOfManpower = room > train.length;
+    short -= train.length;
+  }
+  return { need, here, bound: boundEtas.length, call, train, missing: short, shortOfManpower, readyInMs: Math.max(0, ...etas) };
+};
+
+const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
+
+/** "Sends 2 of 3 regiments", or "Calls 1, trains 1 · here in 1m 4s"; "" when they can't all be raised (the gate says it). */
+export const regimentCallLine = (plan: RegimentCallPlan): string => {
+  if (plan.here >= plan.need) return `Sends ${plan.need} of ${regimentsText(plan.here)}`;
+  if (plan.missing > 0) return "";
+  const parts = [
+    plan.bound > 0 ? `${plan.bound} on the way` : "",
+    plan.call.length > 0 ? `calls ${plan.call.length}` : "",
+    plan.train.length > 0 ? `trains ${plan.train.length}` : ""
+  ].filter(Boolean).join(", ");
+  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · here in ${regimentTimeLeft(plan.readyInMs)}`;
+};
+
+/** Holds Go when the regiments can't be raised: "Needs 4 regiments. You can raise 2." */
+export const regimentCallGate = (plan: RegimentCallPlan): EffortGoGate | undefined =>
+  plan.missing <= 0
+    ? undefined
+    : { reason: `Needs ${regimentsText(plan.need)}. You can raise ${plan.need - plan.missing}${plan.shortOfManpower ? ` (${REGIMENT_SIZE} MP each)` : ""}.` };

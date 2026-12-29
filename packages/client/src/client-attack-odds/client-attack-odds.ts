@@ -37,7 +37,7 @@ export const attackOddsAtCommit = (
   if (fresh !== undefined) sticky?.set(key, fresh);
   const base = fresh ?? sticky?.get(key);
   if (base === undefined) return undefined;
-  if (inRegiments) return winChanceAtCommit(state, to, base, campRegimentCommit(floor));
+  if (inRegiments) return winChanceAtCommit(state, to, base, campRegimentCommit(floor, regimentAttackRatio(commitManpower ?? floor, floor)));
   return commitManpower === undefined ? base : winChanceAtCommit(state, to, base, commitManpower);
 };
 

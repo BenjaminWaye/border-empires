@@ -9,6 +9,9 @@
 //    the flag (regiment-flag-rest.ts, regiment-flag-heal.ts);
 //  - a flag waiting for more regiments than it has (MusterState.regimentWait) asks for one more at a time, up to the
 //    spending limit on its orders. That raises what it keeps. When the homes are full it skips to a target it can take.
+//  - a flag marching on a target asks for every regiment that target takes (at least the low end of its rough size) at
+//    once, waiting ones first and the last one too: the player named the fight. It works from an empty flag as well
+//    (six-player playtest 2026-12-29: a march from a new flag was accepted and nobody ever came).
 // Forts are never emptied or used as a base for it. A flag awaiting orders, or whose House can't pay its regiments,
 // asks for nothing. AI Houses send regiments with their own planner (ai-regiment-send-planner.ts).
 // Cost: each player's few flags once a second; the search for a home (all its tiles) runs only for a flag that is
@@ -22,6 +25,9 @@ import { needsRest, regimentDueRest } from "./regiment-flag-rest.js";
 import { nearestHomeWithRoom } from "./regiment-rehome.js";
 
 const NO_HOME_RETRY_MS = 30_000;
+
+/** Regiments a march asks for at once: what its next tile takes, by the rough size the flag reports. */
+const marchNeeds = (muster: MusterState): number => (muster.mode === "MARCH" && muster.supplyFull !== true ? muster.regimentWait?.regiments ?? 0 : 0);
 
 const outcomes = { trained: 0, called: 0, rested: 0, no_manpower: 0, no_home: 0, unpaid: 0 };
 
@@ -53,17 +59,27 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
   /** When each House may search for a home again. Bounded by the players; cleared once a search finds one. */
   const nextSearchAt = new Map<string, number>();
 
-  /** The nearest full regiment waiting in a town or AFC that has another one waiting. */
-  const spareRegiment = (player: DomainPlayer, x: number, y: number): RegimentState | undefined => {
+  /** The nearest full regiment waiting in a town or AFC; without `anyLast`, only where another one waits too. */
+  const spareRegiment = (player: DomainPlayer, x: number, y: number, anyLast = false): RegimentState | undefined => {
     const waiting = (player.regiments ?? []).filter((r) => r.status === "STATIONED" && r.forFlagX === undefined);
     return waiting
       .filter((r) => r.size >= REGIMENT_SIZE && regimentHomeAt(deps.tiles().get(simulationTileKey(r.homeX, r.homeY)), player.id)?.kind !== "fort")
-      .filter((r) => waiting.some((other) => other !== r && other.homeX === r.homeX && other.homeY === r.homeY))
+      .filter((r) => anyLast || waiting.some((other) => other !== r && other.homeX === r.homeX && other.homeY === r.homeY))
       .sort((a, b) => regimentMarchMs(a.homeX, a.homeY, x, y) - regimentMarchMs(b.homeX, b.homeY, x, y))[0];
   };
 
   /** Gets one more regiment on its way to the flag; true when it did. */
-  const sendOneMore = (player: DomainPlayer, x: number, y: number, nowMs: number): boolean => {
+  const sendOneMore = (player: DomainPlayer, x: number, y: number, nowMs: number, forMarch: boolean): boolean => {
+    const waitingNow = forMarch ? spareRegiment(player, x, y, true) : undefined;
+    if (waitingNow) {
+      Object.assign(waitingNow, { forFlagX: x, forFlagY: y });
+      outcomes.called += 1;
+      return true;
+    }
+    if (player.manpower < REGIMENT_SIZE) {
+      outcomes.no_manpower += 1;
+      return false;
+    }
     if ((nextSearchAt.get(player.id) ?? 0) > nowMs) return false;
     const onFlags = deps.flagRegiments(player.id);
     const regiments = player.regiments ?? [];
@@ -120,7 +136,8 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
         deps.writeFlag(player.id, key, tile);
       }
       const keep = muster.keepRegiments ?? 0;
-      if (keep === 0) continue;
+      const wanted = marchNeeds(muster);
+      if (keep === 0 && wanted === 0) continue;
       const bound = (player.regiments ?? []).filter((r) => regimentBoundForFlag(r, x, y)).length;
       const ground = { playerId: player.id, tiles: deps.tiles(), inReach: deps.isInReach(player.id, x, y) };
       const worn = muster.regiments?.some((r) => needsRest(r, ground)) === true;
@@ -129,7 +146,8 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
         tile = { ...tile, muster };
         deps.writeFlag(player.id, key, tile);
       }
-      const short = held + bound < keep || (bound === 0 && !worn && !deps.flagAttacking(key) && asksForMore(muster, held));
+      const forMarch = held + bound < wanted;
+      const short = held + bound < keep || forMarch || (bound === 0 && !worn && !deps.flagAttacking(key) && asksForMore(muster, held));
       if (!short && !worn) continue;
       if (deps.unpaid(player)) {
         outcomes.unpaid += 1;
@@ -140,13 +158,13 @@ export const createFlagSupply = (deps: FlagSupplyDeps) => {
       const resting = worn && !ground.inReach && (held > 1 || bound === 0) ? regimentDueRest(muster, player.manpower, ground) : undefined;
       if (resting && rest(player, key, tile, muster, resting, nowMs)) done.regiments = true;
       if (resting || !short) continue;
-      if (player.manpower < REGIMENT_SIZE) {
+      if (!forMarch && player.manpower < REGIMENT_SIZE) {
         outcomes.no_manpower += 1;
         continue;
       }
       const before = player.manpower;
       const searched = (nextSearchAt.get(player.id) ?? 0) <= nowMs;
-      const sent = sendOneMore(player, x, y, nowMs);
+      const sent = sendOneMore(player, x, y, nowMs, forMarch);
       if (sent) done.regiments = true;
       // Its homes can give no more: it takes what it can instead of waiting on this target for good.
       if (searched && held + bound >= keep && (muster.supplyFull ?? false) === sent) deps.writeFlag(player.id, key, { ...tile, muster: { ...muster, supplyFull: sent ? undefined : true } });

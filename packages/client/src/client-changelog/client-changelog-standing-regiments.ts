@@ -99,6 +99,11 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A regiment that falls defending its town, AFC or fort refills there from your manpower",
     "A regiment refilling at home no longer gets stuck just short of full strength",
     "Attack Region goes on only while your flags hold enough regiments, at the effort you chose, and says when it runs out",
+    "Attack calls the regiments it needs, trains the rest and goes once they have all arrived; if the odds fell meanwhile it asks you first",
+    "A march from an empty flag calls and trains its own regiments; it used to wait for good",
+    "Camps take 1 to 4 regiments, and each one more gives better odds",
+    "The march window says what the way costs, and warns when you can't afford it",
+    "The guide's First battle has a new step: train a regiment",
     "On the staging server only, to try it out"
   ]
 };

@@ -1,6 +1,6 @@
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
-import { MUSTER_ATTACK_COST, musterFillRatePerMin } from "@border-empires/shared";
+import { MUSTER_ATTACK_COST, REGIMENT_SIZE, musterFillRatePerMin } from "@border-empires/shared";
 import { CERTAIN_WIN_CHANCE, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
@@ -10,7 +10,8 @@ import { showEffortConfirmSheet, type EffortConfirmSheetHandle } from "./client-
 import type { ArrowGesturePoint } from "./client-arrow-gesture-confirm-payload.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments/client-regiments-flag-note.js";
 import { regimentAttackPresetNote, regimentAttackRatio } from "./client-regiments/client-regiments-attack-sheet.js";
-import { regimentMarchSpendLine } from "./client-regiments/client-regiments-attack-need.js";
+import { openingRegimentPreset, regimentMarchCall } from "./client-regiments/client-regiments-attack-need.js";
+import { regimentCallGate, regimentCallLine, type RegimentCallPlan } from "./client-regiments/client-regiments-call-plan.js";
 import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
@@ -18,7 +19,7 @@ import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./cli
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnRoute, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
-import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps } from "./client-march-sheet-truth/client-march-sheet-truth.js";
+import { integrityAfterCaptureLine, marchClaimsGate, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps, regimentMarchPoolLine, SEND_ANYWAY_LABEL, type GoGate } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
 // F-revision (docs/replenishment-update-plan.md, "the hold-drag gesture is
 // replaced by click-to-target"): the confirm sheet shown after a March-To
@@ -113,6 +114,19 @@ export const showArrowGestureConfirmSheet = (
   // Each claim on the way priced at its own tile; with none in the way, a claim near the target is quoted.
   const claimTiles = marchClaimTilesOnRoute(state, origin, target, keyFor);
   const claimPrices = claimTiles.map((tile) => expandManpowerCostForTarget(state, tile));
+  const claimsTotal = claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0);
+  // In regiments: the ones the target takes, which the flag calls and trains by itself once the march is ordered.
+  const callAt = (ratio: number): RegimentCallPlan | undefined => (inRegiments ? regimentMarchCall(state, origin, target, ratio, floor, keyFor) : undefined);
+  const callFor = (commitManpower: number): RegimentCallPlan | undefined => callAt(regimentAttackRatio(commitManpower, floor));
+  // Both can still be sent: the pool refills, and a home may free up while the march is under way.
+  const regimentGate = (commitManpower: number): GoGate | undefined => {
+    if (!inRegiments) return undefined;
+    const plan = callFor(commitManpower);
+    const short = plan && regimentCallGate(plan);
+    return marchClaimsGate(claimsTotal, state.manpowerCap) ?? (short && { ...short, overrideLabel: SEND_ANYWAY_LABEL });
+  };
+  const regimentNote = (plan: RegimentCallPlan | undefined): string =>
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
@@ -169,7 +183,7 @@ export const showArrowGestureConfirmSheet = (
     subtitle: `From (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
     floor,
     cap: Math.max(floor, state.manpowerCap),
-    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote } : { mode: "slider" as const }),
+    ...(inRegiments ? { mode: "presets" as const, presetNote: regimentAttackPresetNote, preset: openingRegimentPreset(callAt) } : { mode: "slider" as const }),
     describe: (commitManpower) => {
       if (routeSteps === undefined) return "Odds unknown without a route";
       // Runs on open and every refresh tick: keep the server odds fresh and
@@ -183,16 +197,16 @@ export const showArrowGestureConfirmSheet = (
     note: (commitManpower) =>
       routeSteps === undefined
         ? ""
-        // In regiments: how many the flag has of how many it takes, and what the claims on the way cost (owner 2026-12-27).
+        // In regiments: how many go or are called, and what the claims on the way cost (owner 2026-12-27).
         : inRegiments
-        ? sheetNoteLines(regimentMarchSpendLine(state, origin, target, regimentAttackRatio(commitManpower, floor), keyFor), claimPrices.length > 0 ? `Claims on the way ${claimPrices.reduce((sum, price) => sum + price, 0)} MP` : "")
+        ? regimentNote(callFor(commitManpower))
         : sheetNoteLines(
             marchBudgetLine(budgetFor(commitManpower), targetIsFight),
             marchPoolLine(poolNeed(commitManpower), state.manpower),
             integrityLine,
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))
           ),
-    goGate: () => marchGoGate(routeSteps),
+    goGate: (commitManpower) => marchGoGate(routeSteps) ?? regimentGate(commitManpower),
     onChange: (commitManpower) => {
       if (routeSteps !== undefined) paint(commitManpower);
     },

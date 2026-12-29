@@ -20,6 +20,8 @@ export const GUIDE_ANCHOR_SELECTORS: Record<GuideAnchorId, string> = {
   afc: '[data-hud-v2-open="afc"]',
   // The confirm sheet first: while it is open the tile's Stage Muster button is still on screen behind it.
   muster: '[data-sheet="stage-muster"] [data-pact-go], [data-hud-v2-action="muster_hold"], [data-action="muster_hold"]',
+  // The row in the open Flag menu, else the bar's Flag button that opens it (the other HUD lists the rows at once).
+  regiment: '[data-hud-v2-action="muster_call_regiment"]:not([disabled]), [data-hud-v2-action="muster_train_regiment"]:not([disabled]), [data-hud-v2-panel="flag"], [data-action="muster_call_regiment"]:not([disabled]), [data-action="muster_train_regiment"]:not([disabled])',
   // The confirm first (battle screen, then the sheet: a camp asks before attacking), else the tile's attack button.
   attack: '[data-v2-battle-go], .effort-confirm-overlay [data-effort-go], [data-hud-v2-action="launch_attack"], [data-action="launch_attack"]',
   activity: '[data-hud-v2-open="chronicle"]',

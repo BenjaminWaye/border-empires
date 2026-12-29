@@ -1,11 +1,14 @@
-// The regiment sheets' one line for a target: what the attack takes and what the paying flag holds.
+// What the regiment sheets call for a target: which flag pays, what stands on it and what has to come.
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
-import { REGIMENT_SIZE } from "@border-empires/shared";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { campRegimentCommit, isRegimentCampTarget, regimentAttackNeedLine, regimentAttackRatio, regimentBattleAt, regimentsNeeded, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
-import { regimentBattleOddsFor } from "./client-regiments-battle-odds.js";
+import { regimentEffortRatioFor } from "../client-muster-advance-effort/client-muster-advance-effort.js";
+import type { MusterCommitPreset } from "../client-muster-commit-tab/client-muster-commit-tab.js";
+import { regimentsForAttack } from "./client-regiments-attack-sheet.js";
+import { regimentCallPlan, type RegimentCallPlan, type RegimentCallState } from "./client-regiments-call-plan.js";
+
+type Point = { x: number; y: number };
 
 /**
  * The flag an attack from `origin` draws on, as the sim picks it (resolveMusterSource): the nearest of yours in
@@ -24,40 +27,21 @@ export const payingRegimentFlag = (state: Pick<ClientState, "tiles" | "me">, ori
   return best?.tile;
 };
 
-export const regimentSheetSpendLine = (
-  state: Pick<ClientState, "tiles" | "me">,
-  origin: Tile | undefined,
-  target: Tile,
-  ratio: number,
-  keyFor: (x: number, y: number) => string
-): string => {
-  const battle = regimentBattleOddsFor(keyFor(target.x, target.y));
-  const flag = origin ? payingRegimentFlag(state, origin, regimentsNeeded(battle, ratio)) : undefined;
-  return regimentAttackNeedLine(battle, ratio, flag);
+/** What an attack on `target` from `origin` calls at `ratio`; undefined for land that keeps its own cost. */
+export const regimentSheetCall = (state: RegimentCallState, origin: Tile | undefined, target: Tile, ratio: number, floor: number): RegimentCallPlan | undefined => {
+  const need = regimentsForAttack(state.me, target, ratio, floor);
+  if (need === undefined) return undefined;
+  // With no flag in reach the attack raises one near its origin.
+  return regimentCallPlan(state, (origin && payingRegimentFlag(state, origin, need)) ?? origin ?? target, need);
 };
 
-/** The march sheet's line: what the flag at `origin` needs for the target it marches on, "" for land nobody guards. */
-export const regimentMarchSpendLine = (
-  state: Pick<ClientState, "tiles" | "me">,
-  origin: Pick<Tile, "x" | "y">,
-  target: Pick<Tile, "x" | "y">,
-  ratio: number,
-  keyFor: (x: number, y: number) => string
-): string => {
+/** The same for a march from `origin`, whose flag may not stand yet. */
+export const regimentMarchCall = (state: RegimentCallState, origin: Point, target: Point, ratio: number, floor: number, keyFor: (x: number, y: number) => string): RegimentCallPlan | undefined => {
   const tile = state.tiles.get(keyFor(target.x, target.y));
-  if (!tile || !regimentSizedAttackTarget(state.me, tile)) return "";
-  return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y)));
+  const need = tile && regimentsForAttack(state.me, tile, ratio, floor);
+  return need === undefined ? undefined : regimentCallPlan(state, origin, need);
 };
 
-/**
- * What an attack on `tile` draws from a flag, in full regiments' manpower: a worn regiment counts as a whole one, as
- * the server counts it. Undefined for land that keeps its own cost (a frontier tile). Before the preview says what
- * defends the tile, its garrison counts alone.
- */
-export const regimentAttackDraw = (me: string, tile: Tile, commitManpower: number, floor: number): number | undefined => {
-  if (!regimentSizedAttackTarget(me, tile)) return undefined;
-  if (isRegimentCampTarget(tile)) return campRegimentCommit(floor);
-  const ratio = regimentAttackRatio(commitManpower, floor);
-  const battle = regimentBattleAt(me, tile);
-  return (battle ? regimentsNeeded(battle, ratio) : ratio) * REGIMENT_SIZE;
-};
+/** The effort a sheet opens on: Normal, or Light when only Light's regiments can be raised. */
+export const openingRegimentPreset = (callAt: (ratio: number) => RegimentCallPlan | undefined): MusterCommitPreset =>
+  (callAt(regimentEffortRatioFor("normal"))?.missing ?? 0) > 0 && callAt(regimentEffortRatioFor("light"))?.missing === 0 ? "light" : "normal";

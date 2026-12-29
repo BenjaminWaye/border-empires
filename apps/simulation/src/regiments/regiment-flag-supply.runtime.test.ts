@@ -90,6 +90,26 @@ describe("a flag left alone", () => {
     expect(w.tileAt(64, 60)?.ownerId).toBe("p2");
   });
 
+  // Regression (six-player playtest 2026-12-29): a march from a flag with no regiments was accepted and nobody ever came.
+  it("a march from an empty flag calls every regiment its target takes, waiting ones first, and attacks with them all", () => {
+    const w = leaveHouse({ flag: { mode: "MARCH", targetX: FLAG.x + 1, targetY: FLAG.y, regiments: [] }, regiments: [waiting("a")] });
+    w.pass(5);
+    // Garrisoned land takes 2 at Normal: the waiting one marches, one more trains.
+    expect(w.house().regiments).toEqual([expect.objectContaining({ id: "a", status: "MARCHING", targetX: FLAG.x }), expect.objectContaining({ status: "TRAINING", forFlagX: FLAG.x })]);
+    expect(w.house().manpower).toBe(900);
+    w.pass(30);
+    expect(sizes(w)).toEqual([100]);
+    expect(w.attacks()).toBe(0);
+    w.pass(90);
+    expect(w.attacks()).toBeGreaterThan(0);
+  });
+
+  it("an empty flag told to clear nearby still asks for nothing: only a march names what it is for", () => {
+    const w = leaveHouse({ flag: { mode: "ADVANCE", regiments: [] } });
+    w.pass(120);
+    expect(w.house().manpower).toBe(1_000);
+  });
+
   it("asks for nothing once its orders are done", () => {
     const w = leaveHouse({ flag: { mode: "HOLD", regiments: onFlag(1), keepRegiments: 3, awaitingOrders: { at: 1_000 } } });
     w.pass(120);

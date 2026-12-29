@@ -1,5 +1,7 @@
 import { attackSyncLog } from "../client-debug/client-debug.js";
 import { MUSTER_TRANSIT_MS_PER_TILE } from "../client-constants.js";
+import { REGIMENT_SIZE } from "@border-empires/shared";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 // A player's muster flags (staged manpower on an owned tile) fund attacks on
@@ -195,9 +197,13 @@ export const musterReservedAt = (state: Pick<ClientState, "musterTransitByComman
   return reserved;
 };
 
+/** What a flag can pay: its manpower, or with regiments on its regiments, a worn one counting as whole (the server's rule). */
+const flagStaged = (muster: { amount: number; regiments?: readonly unknown[] | undefined } | undefined): number =>
+  Math.max(muster?.amount ?? 0, flagsFillFromRegimentsOnly() ? (muster?.regiments?.length ?? 0) * REGIMENT_SIZE : 0);
+
 /** Staged manpower on a flag tile that no unresolved attack has claimed yet. */
-export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number } }): number =>
-  Math.max(0, (tile.muster?.amount ?? 0) - musterReservedAt(state, tile.x, tile.y));
+export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; regiments?: readonly unknown[] | undefined } | undefined }): number =>
+  Math.max(0, flagStaged(tile.muster) - musterReservedAt(state, tile.x, tile.y));
 
 // Record when the server will resolve a locked attack, so the stale-entry
 // prune above keeps its reservation alive for the whole combat lock.

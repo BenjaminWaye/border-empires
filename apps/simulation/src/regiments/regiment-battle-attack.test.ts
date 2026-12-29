@@ -86,8 +86,8 @@ describe("attacks on garrisoned land are battles between regiments", () => {
     expect(why?.winChance).toBeGreaterThanOrEqual(0);
     expect(why?.edge).toBeGreaterThan(0);
     for (const luck of [why?.attackerLuck, why?.defenderLuck]) {
-      expect(luck).toBeGreaterThanOrEqual(1 - REGIMENT_BATTLE_LUCK_WIDTH / 2);
-      expect(luck).toBeLessThanOrEqual(1 + REGIMENT_BATTLE_LUCK_WIDTH / 2);
+      expect(luck).toBeGreaterThanOrEqual(1 - REGIMENT_BATTLE_LUCK_WIDTH / 2 - 1e-9);
+      expect(luck).toBeLessThanOrEqual(1 + REGIMENT_BATTLE_LUCK_WIDTH / 2 + 1e-9);
     }
     expect(["BROKE", "GAVE_UP"]).toContain(why?.ended);
   });

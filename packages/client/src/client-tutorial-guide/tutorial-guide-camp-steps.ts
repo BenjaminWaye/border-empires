@@ -12,6 +12,7 @@
 // replace, so saved progress carries over. With no camp in sight they still
 // teach against whatever borders the player (a rival House), as before.
 
+import { REGIMENT_SIZE } from "@border-empires/shared";
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 
 const NO_CAMP_NOTE = "Explore to find Insurgents or a rival House: this starts when you meet one.";
@@ -39,6 +40,19 @@ const attackTitle = (i: GuideInput): string => {
   return i.camp.bordersMine ? "Tap the camp, then Launch Attack" : "Tap the camp, then March Attack from your flag";
 };
 
+/** The regiments this fight sends are still on their way to a flag. */
+const awaitsRegiments = (i: GuideInput): boolean => i.regiments !== undefined && i.regiments.onFlags === 0;
+
+const musterWhy = (i: GuideInput): string => {
+  if (i.regiments) return "Your regiments gather at a flag and march out from it.";
+  return campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack.";
+};
+
+const attackWhy = (i: GuideInput): string => {
+  if (i.regiments) return "Your flag sends its regiments, and calls more if it needs them.";
+  return campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours.";
+};
+
 export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
   {
     id: "camp-scout",
@@ -59,7 +73,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: musterTitle,
-    why: (i) => (campStands(i) ? "A flag gathers manpower near the fight. Its troops march out from it." : "A flag gathers manpower so you can attack."),
+    why: musterWhy,
     isDone: (i) => i.ownsMusterFlag,
     isAvailable: (i) => i.musterUnlocked && !campCutOff(i),
     waitingNote: marchNote,
@@ -70,12 +84,28 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     anchor: "muster"
   },
   {
+    // Six-player playtest 2026-12-29: with regiments on, the guide raised a flag and ordered an attack nobody was there to make.
+    id: "camp-regiment",
+    chapter: "contest",
+    path: "battle",
+    regimentsOnly: true,
+    title: (i) => (i.regiments?.waiting ? "Tap your flag, then Call Regiment" : "Tap your flag, then Train Regiment"),
+    why: `Only regiments attack. One takes ${REGIMENT_SIZE} manpower and a minute, then marches to your flag.`,
+    isDone: (i) => (i.regiments !== undefined && i.regiments.onFlags + i.regiments.coming > 0) || i.attackLaunched || i.camp.won,
+    isAvailable: (i) => i.ownsMusterFlag,
+    waitingNote: "Raise a muster flag again: your regiments gather there.",
+    // Players already past it when it was added.
+    doneIfLaterStepDone: true,
+    highlight: (i) => i.regiments?.flagTiles ?? [],
+    anchor: "regiment"
+  },
+  {
     id: "camp-odds",
     chapter: "contest",
     path: "battle",
     title: () => "Tap the marked camp to see your odds",
     // Extra manpower only moves the odds on defended ground; the attack screen says when it can't (playtest 2026-11-28).
-    why: "Win chance shows with the attack. Hills lower it; on defended ground, more manpower raises it.",
+    why: (i) => `Win chance shows with the attack. Hills lower it; ${i.regiments ? "more regiments raise it" : "on defended ground, more manpower raises it"}.`,
     isDone: (i) => i.camp.selected || i.camp.won || i.attackLaunched,
     isAvailable: campStands,
     waitingNote: NO_CAMP_NOTE,
@@ -88,7 +118,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: attackTitle,
-    why: (i) => (campStands(i) ? "Your flag's manpower pays. Its troops march to the camp and attack." : "Your flag's manpower pays for the attack. Win and the tile is yours."),
+    why: attackWhy,
     // A march to the camp is the attack ordered: without it this step kept asking for one already on its way (run 5, pt-oldphone).
     isDone: (i) => i.attackLaunched || i.camp.marching || i.camp.won,
     // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
@@ -103,6 +133,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     chapter: "contest",
     path: "battle",
     title: (i) => {
+      if ((i.attackLaunched || i.camp.marching) && awaitsRegiments(i)) return "Waiting for your regiments to reach the flag";
       if (i.attackLaunched) return "Your troops are fighting for the camp";
       return i.camp.marching ? "Your troops are marching to the camp" : "Attack the marked camp again";
     },

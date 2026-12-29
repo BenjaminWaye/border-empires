@@ -92,12 +92,14 @@ describe("the odds a player attacks on", () => {
     expect(at(120)).toBeUndefined();
   });
 
-  it("are the single roll's at an Insurgent camp, which fights no battle and takes the same regiment at every effort", () => {
+  it("are the single roll's at an Insurgent camp, which fights no battle, and rise with each regiment the effort sends", () => {
     const { state, deps, target } = setup(null);
     const camp = { ...target, ownerId: "barbarian-1" };
     const at = (commit: number) => attackOddsAtCommit(state, camp, commit, deps);
     expect(at(30)).toBeGreaterThan(0.37);
-    expect(at(30)).toBe(at(120));
+    // 1 regiment against 2 and 4 (six-player playtest 2026-12-29: more effort did nothing at a camp).
+    expect(at(60) ?? 0).toBeGreaterThan(at(30) ?? 1);
+    expect(at(120) ?? 0).toBeGreaterThan(at(60) ?? 1);
   });
 
   it("show as ratios on the battle screen, not manpower", () => {
@@ -130,8 +132,9 @@ describe("the Attack sheet", () => {
 });
 
 describe("a flag's Attack… sheet", () => {
-  const open = () => {
+  const open = (change: (state: ReturnType<typeof setup>["state"]) => void = () => {}) => {
     const { state } = setup();
+    change(state);
     const sendGameMessage = vi.fn((_payload: unknown) => true);
     const pushFeed = vi.fn();
     state.tiles.set("2,1", { x: 2, y: 1, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" } as Tile);
@@ -147,6 +150,18 @@ describe("a flag's Attack… sheet", () => {
     expect(notes().split("\n")).toEqual(["Sends 4 of 6 regiments", expect.stringMatching(/^Claims on the way \d+ MP$/)]);
     // The label on the arrow agrees with the sheet.
     expect(state.winChancePaint?.entries.find((entry) => entry.x === 2 && entry.y === 0)?.winChance).toBeCloseTo(0.88, 6);
+  });
+
+  // Six-player playtest 2026-12-29: nothing said a march cost more than the player had, or could ever have.
+  it("says when the land on the way is out of reach, and still lets you send", () => {
+    const { sendGameMessage } = open((state) => { state.manpower = 4; state.manpowerCap = 5; });
+    expect(notes()).toMatch(/Claims on the way \d+ MP · you have 4/);
+    expect(document.querySelector("[data-effort-gate]")?.textContent).toMatch(/^Land on the way costs \d+ manpower\. You can hold 5\.$/);
+    go();
+    expect(sendGameMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER" }));
+    document.querySelector<HTMLButtonElement>("[data-effort-override]")?.click();
+    go();
+    expect(sendGameMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "SET_MUSTER", mode: "MARCH" }));
   });
 
   it("sends the chosen ratio", () => {

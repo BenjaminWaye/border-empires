@@ -11,12 +11,15 @@
 import { isCommitOddsEligibleTarget } from "@border-empires/shared";
 import { attackFloorForPlayer } from "./client-attack-floor.js";
 import { attackSyncLog } from "../client-debug/client-debug.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { regimentAttackDraw } from "../client-regiments/client-regiments-attack-sheet.js";
 import type { ClientWaypoint } from "../client-state/client-waypoint-state.js";
 import type { Tile } from "../client-types.js";
 
 export type AttackCommitEntry = { commitManpower: number; setAt: number };
 
 type AttackCommitState = {
+  me?: string;
   domainIds?: readonly string[];
   attackCommitByTargetKey: Map<string, AttackCommitEntry>;
   tiles: Map<string, Tile>;
@@ -38,10 +41,10 @@ const targetKey = (x: number, y: number): string => `${x},${y}`;
  * ground benefit from committing extra: the server scales odds by
  * commit/floor for those alone (runtime-combat-support.ts isCommitEligible),
  * while still charging the full commitment for any target -- so offering the
- * choice elsewhere would just burn manpower.
+ * choice elsewhere would just burn manpower. With standing regiments a camp takes as many as the effort sends.
  */
 export const isAttackEffortEligibleTarget = (tile: Tile | undefined, nowMs = Date.now()): tile is Tile =>
-  Boolean(tile && tile.ownerId && tile.ownerId !== "barbarian-1" && isCommitOddsEligibleTarget(tile, nowMs));
+  Boolean(tile && tile.ownerId && (tile.ownerId !== "barbarian-1" || flagsFillFromRegimentsOnly()) && isCommitOddsEligibleTarget(tile, nowMs));
 
 /** The commit floor for a target: its fort-ladder attack cost (same rule the muster commit tab uses). */
 export const attackEffortFloorForTarget = (tile: Tile, state: Parameters<typeof attackFloorForPlayer>[0] = {}): number => attackFloorForPlayer(state, tile);
@@ -73,11 +76,12 @@ export const attackCommitForTarget = (state: AttackCommitState, x: number, y: nu
   return isAttackEffortEligibleTarget(state.tiles.get(key), now) ? entry.commitManpower : undefined;
 };
 
-/** requiredMusterForTarget, raised to the player's chosen commitment for that target when there is one. */
+/** requiredMusterForTarget, raised to the player's chosen commitment for that target when there is one; with regiments on, the regiments it takes. */
 export const requiredMusterWithCommit = (state: AttackCommitState, target: Tile | undefined): number => {
   const base = attackFloorForPlayer(state, target);
   if (!target) return base;
-  return Math.max(base, attackCommitForTarget(state, target.x, target.y) ?? 0);
+  const commit = attackCommitForTarget(state, target.x, target.y);
+  return regimentAttackDraw(state.me ?? "", target, commit ?? base, base) ?? Math.max(base, commit ?? 0);
 };
 
 export type AttackWireMessage = {

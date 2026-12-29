@@ -16,7 +16,7 @@ import { showActionMarker } from "../client-action-markers/client-action-markers
 import { pushFeedEntry, showCaptureAlert } from "../client-alerts/client-alerts.js";
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { setMusterFlagPlan } from "../client-muster-flag-plan/client-muster-flag-plan.js";
-import { regimentAttackDraw } from "../client-regiments/client-regiments-attack-need.js";
+import { regimentAttackDraw } from "../client-regiments/client-regiments-attack-sheet.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { supplyTradeCountWithOwner } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";

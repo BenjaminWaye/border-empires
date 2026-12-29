@@ -66,6 +66,24 @@ export type GoGate = { reason: string; overrideLabel?: string };
 export const marchGoGate = (routeSteps: number | undefined): GoGate | undefined =>
   routeSteps === undefined ? { reason: NO_LAND_ROUTE_REASON, overrideLabel: SEND_ANYWAY_LABEL } : undefined;
 
+/**
+ * With regiments on the pool pays for the claims on the way and the regiments a march trains, and nothing else:
+ * "Claims on the way 345 MP", with "you have 200" when it can't pay it all now. It is not a gate: the flag waits
+ * while the pool refills. Six-player playtest 2026-12-29: the sheet never said a march was too dear.
+ */
+export const regimentMarchPoolLine = (claims: number, training: number, pool: number | undefined): string => {
+  const parts = [claims > 0 ? `Claims on the way ${claims.toLocaleString("en-US")} MP` : "", training > 0 ? `training ${training.toLocaleString("en-US")} MP` : ""].filter(Boolean).join(" · ");
+  if (!parts) return "";
+  const line = parts.charAt(0).toUpperCase() + parts.slice(1);
+  return pool !== undefined && Number.isFinite(pool) && claims + training > pool ? `${line} · you have ${Math.floor(pool).toLocaleString("en-US")}` : line;
+};
+
+/** Holds Go when the land on the way costs more than the pool can ever hold; the player can still send. */
+export const marchClaimsGate = (claims: number, manpowerCap: number): GoGate | undefined =>
+  claims > manpowerCap && manpowerCap > 0
+    ? { reason: `Land on the way costs ${claims.toLocaleString("en-US")} manpower. You can hold ${Math.floor(manpowerCap).toLocaleString("en-US")}.`, overrideLabel: SEND_ANYWAY_LABEL }
+    : undefined;
+
 type IntegrityState = Pick<ClientState, "tiles" | "me"> & Partial<Pick<ClientState, "defensibilityPct" | "ownedT" | "settledT" | "settledE">>;
 
 const blocksIntegritySide = (state: Pick<ClientState, "tiles">, x: number, y: number): boolean => {

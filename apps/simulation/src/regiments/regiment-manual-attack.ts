@@ -69,7 +69,7 @@ export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, comman
   const sourceRegiments = source ? deps.tiles.get(source.sourceKey)?.muster?.regiments : undefined;
   const commitManpower = (source ? commitFromFlag(need, sourceRegiments) : undefined) ?? need.manpower;
   if (!deps.resolveMusterSource(command.playerId, originKey, commitManpower, source?.sourceKey ?? preferred)) {
-    const wait = regimentWaitFor(target.x, target.y, need.floorRegiments, ratio, need.defenders);
+    const wait = regimentWaitFor(target.x, target.y, need.defenders === undefined ? need.regiments : need.floorRegiments, ratio, need.defenders);
     deps.rejectCommand(command, "INSUFFICIENT_REGIMENTS", regimentWaitText(wait, sourceRegiments?.length ?? 0));
     return undefined;
   }

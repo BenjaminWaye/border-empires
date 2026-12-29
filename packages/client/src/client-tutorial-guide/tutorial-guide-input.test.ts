@@ -49,7 +49,7 @@ describe("scanGuideTiles", () => {
     ]);
     const scan = scanGuideTiles(tiles, ME, { x: 0, y: 0 });
     expect(scan.musterTargetTiles).toEqual([{ x: 1, y: 0 }]);
-    expect(scan.ownsMusterFlag).toBe(false);
+    expect(scan.musterFlagTiles).toEqual([]);
   });
 
   it("falls back to the border tiles facing the enemy when no own tile touches another owner", () => {

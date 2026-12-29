@@ -328,8 +328,10 @@ export const renderBattle = (deps: HudV2Deps): void => {
     // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the
     // enemy's shield flag), then the chosen effort on top of them.
     const breakdown = inRegiments ? b.breakdown : breakdownMatchingOdds(breakdownMatchingOdds(b.breakdown), b.oddsChance, "Effort");
-    const notes = sheetNotes(document.querySelector(`${SHEET} [data-effort-fill]`)?.textContent);
-    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes }));
+    // Why the sheet holds Go (regiments nothing can raise) reads here too, with Confirm held.
+    const held = document.querySelector<HTMLButtonElement>(`${SHEET} [data-effort-go]`)?.disabled === true;
+    const notes = sheetNotes([`${SHEET} [data-effort-fill]`, `${SHEET} [data-effort-gate]:not([hidden])`].map((selector) => document.querySelector(selector)?.textContent).filter(Boolean).join("\n"));
+    writeHtml("v2b-stage", battlePreviewHtml({ title: b.title, coords: b.coords, you, them, breakdown, winPct: b.winPct, efforts, commit: Number.isFinite(value) ? value : undefined, flagSpots: sheetFlagSpots(), flagOrders: sheetFlagOrders(), scopes: sheetScopes(), notes, held }));
     return;
   }
   if (b.mode === "live" || b.mode === "settling") {

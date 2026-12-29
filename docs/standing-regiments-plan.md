@@ -152,7 +152,8 @@ town or AFC, and open land cost a flat 60). The defenders are:
   Other frontier tiles near the flag still fall as before. A flag on an
   ally's land guards its owner's land nearby, not the ally's tile.
 
-Insurgent camps keep the single roll and their flat 60.
+Insurgent camps keep the single roll, and a lost attack costs their flat 60.
+Each regiment the effort sends lifts that roll (2026-12-29).
 - **Rounds.** Each side loses 10% of the other side's fighting strength, times
   the modifier edge to the power of 1.25 (the edge is `atkEff/defEff`: forts,
   hills, river, Garrisoned, Town, tech; below 0.5 each further drop counts as
@@ -490,8 +491,11 @@ whether the FOOD share should rise with count.
   - Frontier tiles keep their own cost (FRONTIER_ATTACK_MUSTER_COST, 15).
     Owner 2026-12-23: "keep it at 15 for the frontier". Only garrisoned land
     is sized in regiments.
-  - An Insurgent camp, which fights no battles: one regiment a tile, which
-    loses only the camp's own cost.
+  - An Insurgent camp, which fights no battles: the effort's 1, 2, 3 or 4
+    regiments, each one more lifting the odds of its single roll
+    (`commitOddsMultiplier`); a loss takes only the camp's own cost. It was
+    one regiment whatever the effort until the six-player playtest of
+    2026-12-29.
   - A House's garrisoned land: the flag's effort is a ratio. Light sends 1 regiment for
     every defending unit (added 2026-12-25, owner: "why is there not 1:1?"),
     Normal 2, Extra 3, Double 4, with the tile's garrison counting
@@ -505,8 +509,22 @@ whether the FOOD share should rise with count.
   - A manual Attack reads its Light/Normal/Extra/Double as the same 1:1, 2:1,
     3:1 and 4:1, and the Attack sheet shows those ratios on garrisoned enemy
     land. Light is offered only with regiments on.
-    When no flag within reach holds the regiments, the attack is refused
-    with the same "Needs N regiments" sentence.
+    When no flag within reach holds the regiments, the attack waits on its
+    flag (2026-12-29, six-player playtest: "Attack sends nobody"): it calls
+    the ones waiting at home, trains the rest, goes once all have arrived,
+    and asks again when the odds fell by more than 10 points meanwhile
+    (`client-regiments/client-regiments-parked-attack.ts`). The sheet says
+    who is called and when they are there, and holds Go when they can't be
+    raised. The wait lives in the page, so a reload drops it. A refused
+    attack ("Needs N regiments") goes back to waiting the same way.
+  - A march asks for every regiment its next target takes at once, from an
+    empty flag too (`marchNeeds` in `regiment-flag-supply.ts`): the low end
+    of the rough size, then one more at a time. The server does this, so it
+    works with the player away. Waiting regiments go first, the last one at
+    a home included; other orders still leave one behind.
+  - The march sheet names the claims and the training it pays from the pool,
+    and what you have when that is less. Go is held, with "Send anyway",
+    when the claims cost more than the pool can ever hold.
   - AI flags keep the tile's own cost, except on land regiments guard, where
     they bring 2:1 (2026-12-27).
 - **What the player sees** (owner 2026-12-23): each regiment drawn

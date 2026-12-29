@@ -342,7 +342,7 @@ export const createInitialState = () => ({
     // captured away, or otherwise lost) or amount/required simply never
     // converge, previously had no expiry at all and could sit forever with
     // no feedback. This backstops that gap in processPendingMusterAttacks.
-    queuedAt?: number;
+    queuedAt?: number; launchOdds?: number; askingOdds?: boolean;
     // The commitment this entry last asked its flag to expand to hold
     // (fitPendingMusterFlagCapacity), so the request goes out once, not per tick.
     capFitRequestedFor?: number;

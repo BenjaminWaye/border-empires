@@ -1,5 +1,5 @@
 // What the march sheet and the arrow's labels score an enemy tile with while regiments are on. A House's garrisoned
-// land is a battle with its own odds at the effort's ratio; an Insurgent camp takes whole regiments whatever the effort.
+// land is a battle with its own odds at the effort's ratio; an Insurgent camp is a single roll that each regiment lifts.
 // Without this the march sheet read the single roll scaled by manpower: 29% for a battle at 100% (playtest 2026-12-27).
 import { attackFloorForPlayer } from "../client-attack-commit/client-attack-floor.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -20,5 +20,5 @@ export const regimentTileOdds = (
   const winChance = regimentBattleAt(state.me, tile)?.odds.find((o) => o.ratio === ratio)?.winChance;
   // The battle's odds are final: nothing scales them further, and no shield flag is matched in a battle.
   if (winChance !== undefined) return { committedManpower: floor, baseMusterCost: floor, baseWinChance: winChance, knownShieldAmount: 0 };
-  return { committedManpower: campRegimentCommit(floor), baseMusterCost: floor };
+  return { committedManpower: campRegimentCommit(floor, ratio), baseMusterCost: floor };
 };

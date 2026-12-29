@@ -26,6 +26,7 @@ import { GUIDE_EXPLORE_MAX_FLIGHTS, guideExploreTarget, guideScoutStatus } from 
 import { scoutChargesReady, scoutLaunchAfc } from "../client-scout-drone/client-scout-drone-plan.js";
 import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-route.js";
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
+import { guideRegimentsOf } from "./tutorial-guide-regiments-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
 import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
@@ -93,7 +94,7 @@ type TileScan = {
   rivalHouseMet: boolean;
   ownsBuiltStructure: boolean;
   ownsRelayBeacon: boolean;
-  ownsMusterFlag: boolean;
+  musterFlagTiles: Array<{ x: number; y: number }>;
   /** Manifests a Waystation granted this player for free (its TECH effect): owned, but never commissioned. */
   waystationGiftTechIds: Set<string>;
   buildTargetTiles: Array<{ x: number; y: number }>;
@@ -142,7 +143,7 @@ const distanceFrom = (home: { x: number; y: number } | undefined) => (t: { x: nu
 export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, home: { x: number; y: number } | undefined): TileScan => {
   let ownsBuiltStructure = false;
   let ownsRelayBeacon = false;
-  let ownsMusterFlag = false;
+  const musterFlagTiles: Array<{ x: number; y: number }> = [];
   let manufactoryInstalled = false;
   let rivalHouseMet = false;
   const waystationGiftTechIds = new Set<string>();
@@ -164,7 +165,7 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
     if (tile.ownerId !== me) continue;
     if (isOwnBuiltStructure(tile, me)) ownsBuiltStructure = true;
     if (tile.economicStructure?.type === "RELAY_BEACON") ownsRelayBeacon = true;
-    if (tile.muster?.ownerId === me) ownsMusterFlag = true;
+    if (tile.muster?.ownerId === me) musterFlagTiles.push({ x: tile.x, y: tile.y });
     // Any own land can hold a flag (client-muster-tile-actions.ts), FRONTIER included: a settled
     // core ringed by fresh claims has its border on the FRONTIER tiles.
     const flagFree = !tile.muster && tile.terrain === "LAND" && !tile.optimisticPending;
@@ -186,7 +187,7 @@ export const scanGuideTiles = (tiles: ReadonlyMap<string, Tile>, me: string, hom
     rivalHouseMet,
     ownsBuiltStructure,
     ownsRelayBeacon,
-    ownsMusterFlag,
+    musterFlagTiles,
     waystationGiftTechIds,
     buildTargetTiles: nearest(buildCandidates, MAX_BUILD_TARGETS),
     musterTargetTiles:
@@ -388,7 +389,8 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     foodExplore: (stepId) => guideFoodExploreStatus(state.authEmail, state.me, stepId, Date.now(), state.scoutDroneFlight),
     buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),
     musterUnlocked: cached.musterUnlocked,
-    ownsMusterFlag: cached.scan.ownsMusterFlag,
+    ownsMusterFlag: cached.scan.musterFlagTiles.length > 0,
+    regiments: guideRegimentsOf(state.tiles, cached.scan.musterFlagTiles),
     musterTargetTiles: cached.scan.musterTargetTiles,
     attackLaunched: guideAttackLaunched(state),
     attackTargetTiles: () => guideAttackTargets(current.scan.attackCandidates, state, distanceFrom(state.homeTile)),
