@@ -27,9 +27,9 @@ const flag = (amount: number, extra: Record<string, unknown> = {}) => ({ ownerId
 
 // player-1 holds one flag tile; player-2's land lies east of it, with a city 3 tiles in when `townAt` is set.
 // `frontier`: player-2's land next to the flag is frontier, not garrisoned.
-const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; attackMod?: number; rivalFlag?: ReturnType<typeof worn>[]; now?: () => number } = {}) => {
+const world = (amount: number, options: { town?: boolean; flagExtra?: Record<string, unknown>; isAi?: boolean; rivalRegiments?: number; frontier?: boolean; attackMod?: number; extraTiles?: TileInit[]; rivalFlag?: ReturnType<typeof worn>[]; now?: () => number } = {}) => {
   const frontier = options.frontier === true;
-  const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true)];
+  const tiles: TileInit[] = [owned(10, 10, flag(amount, options.flagExtra)), rival(11, 10, false, frontier), rival(12, 10, false, frontier), rival(13, 10), rival(14, 10, options.town === true), ...(options.extraTiles ?? [])];
   if (options.rivalFlag) Object.assign(tiles[1]!, { muster: { ownerId: "player-2", amount: options.rivalFlag.length * 100, mode: "HOLD", updatedAt: 1_000, regiments: options.rivalFlag } });
   // An AI House stakes a share of its manpower cap on one battle, so it needs towns behind it.
   if (options.isAi) for (const x of [-20, -30]) tiles.push({ ...owned(x, -20), town: { type: "MARKET", populationTier: "METROPOLIS" } });
@@ -314,6 +314,41 @@ describe("a player's own attack with regiments on", () => {
     await Promise.resolve();
     expect(rejected).toEqual([]);
     expect(lockCosts(runtime)).toEqual([85]);
+  });
+
+  // 2026-12-29: with 2 of its 3 regiments away in a fight, the flag noted "Needs 2–4 regiments" for its next tile and
+  // kept saying it, "3 here — call more", for up to 10 seconds after the fight had given them back.
+  it.each([
+    ["an advancing flag", {}, rival(9, 10)],
+    ["a marching flag", { mode: "MARCH", targetX: 14 + BASE, targetY: 10 + BASE }, rival(11, 11)]
+  ])("sends %s's regiments on as soon as their fight ends", async (_name, orders, second) => {
+    vi.useFakeTimers();
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    let now = 1_000;
+    const pass = (ms: number): void => {
+      now += ms;
+      vi.advanceTimersByTime(ms);
+    };
+    try {
+      const flagExtra = { ...orders, regiments: [worn("a", 100), worn("b", 100), worn("c", 100)] };
+      const runtime = world(300, { attackMod: 3, extraTiles: [second], flagExtra, now: () => now });
+      runtime.tickMuster(now);
+      await Promise.resolve();
+      expect(lockCosts(runtime)).toHaveLength(1);
+      // Just before the fight ends the flag looks for a second one: 1 free regiment is too few.
+      const endsAt = runtime.exportState().activeLocks[0]!.resolvesAt;
+      pass(endsAt - 1_000 - now);
+      runtime.tickMuster(now);
+      expect(musterAt(runtime)).toMatchObject({ inFlight: true, insufficientManpower: true, regimentWait: { regiments: 2 } });
+      pass(1_100);
+      expect(lockCosts(runtime)).toHaveLength(0);
+      runtime.tickMuster(now);
+      expect(lockCosts(runtime)).toHaveLength(1);
+      expect(musterAt(runtime).regimentWait).toBeUndefined();
+    } finally {
+      randomSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 

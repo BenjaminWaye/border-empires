@@ -18,6 +18,15 @@ export const regimentSizingActive = (input: Pick<MusterTickInput, "regimentsOnly
   input.regimentsOnly === true && input.players.get(playerId)?.isAi === false;
 
 /**
+ * True when a human flag ran short of regiments while its own fights held some, and one of those fights has ended
+ * since: its regiments are back, so the flag looks again now. It used to sit out the rest of the cooldown saying
+ * "Needs 2–4 regiments. 5 here — call more" (2026-12-29). The next status it reports carries the new fight count,
+ * so this is one extra search per ended fight.
+ */
+export const regimentsBackFromFight = (input: MusterTickInput, musterTile: DomainTileState, playerId: string, fightsNow: number): boolean =>
+  regimentSizingActive(input, playerId) && musterTile.muster?.insufficientManpower === true && fightsNow < (musterTile.muster.inFlightCount ?? 0);
+
+/**
  * `manpower` is what the attack commits: whole regiments on garrisoned land (`inRegiments`), the tile's own cost
  * elsewhere. For regiments it is N full regiments; commitFromFlag swaps in the real strength of the ones sent.
  */

@@ -24,6 +24,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag attacks in whole regiments: 2, 3 or 4 for every defender (Normal, Extra, Double effort), the garrison counting as one",
     "A flag that waits says why: \"Needs 6–8 regiments for (368, 161), defended. 3 here\". You see only roughly how strong the defence is",
     "A flag waiting for regiments shows in the Flags list",
+    "A flag's next attack starts as soon as a fight gives its regiments back; it no longer waits, asking for more, while it has enough",
     "Your own Attack sends whole regiments too: the Attack sheet offers 2:1, 3:1 and 4:1 on garrisoned land, and says how many regiments you need when your flag holds too few",
     "Frontier tiles still cost their usual manpower, not a whole regiment, and the report says the 15 your flag really pays (it said 10)",
     "Each regiment shows its strength and what it lost in battle, as a health bar with the number beside a hurt one",

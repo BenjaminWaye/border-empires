@@ -6,7 +6,7 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import type { MusterTickInput } from "./runtime-muster-tick.js";
 import { maybeMarchFire } from "./runtime-muster-march.js";
 import { scanAdvanceCandidates } from "./muster-advance-scan.js";
-import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing, flagRestsFirst } from "./muster-regiment-sizing.js";
+import { aiBattleCommit, regimentSizingActive, regimentWaitForTile, withRegimentSizing, flagRestsFirst, regimentsBackFromFight } from "./muster-regiment-sizing.js";
 import { isHoldBorderFlag, orderTargetingFor, pinOrderHouse } from "./muster-order-targets.js";
 import { autoGrowForTarget, clampCommitToStageLimit } from "./muster-auto-grow.js";
 import { flagPoorOdds } from "./muster-battle-odds.js";
@@ -97,7 +97,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
   // of clearing it back to the generic "Planning next move" text for the
   // rest of the cooldown window.
   const cooldownUntil = input.advanceCooldowns.get(originKey) ?? 0;
-  if (input.nowMs < cooldownUntil) {
+  if (input.nowMs < cooldownUntil && !regimentsBackFromFight(input, musterTile, playerId, inFlightLocks.length)) {
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
       inFlight: inFlightLocks.length > 0,
       inFlightCount: inFlightLocks.length,
