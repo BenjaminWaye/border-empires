@@ -16,7 +16,7 @@ export const ACTION_MARKER_MS = 4_000;
 /** A longer line (a march's result) takes longer to read; players never reached its end (fast playtest run 7, pt-warlord). */
 export const LONG_ACTION_MARKER_MS = 8_000;
 const LONG_LABEL_CHARS = 28;
-export const actionMarkerLifeMs = (label: string): number => (label.length > LONG_LABEL_CHARS ? LONG_ACTION_MARKER_MS : ACTION_MARKER_MS);
+export const actionMarkerLifeMs = (label: string, win = false): number => (win || label.length > LONG_LABEL_CHARS ? LONG_ACTION_MARKER_MS : ACTION_MARKER_MS);
 /** A marker held back by the notice gate longer than this is dropped unseen (stale news). */
 export const ACTION_MARKER_WAIT_MS = 60_000;
 /** At most this many markers at once; the oldest goes first. */
@@ -30,6 +30,8 @@ export type ActionMarker = {
   readonly x: number;
   readonly y: number;
   readonly label: string;
+  /** A prize won in a fight (a camp, an AFC): drawn larger, in gold, and kept up longer. */
+  readonly win: boolean;
   /** When it was raised; a time still to come holds it back until then (a module that has not touched down yet). */
   readonly queuedAt: number;
   /** When the marker was first shown; undefined while the notice gate holds it. */
@@ -42,11 +44,11 @@ let nextId = 1;
 const markers: ActionMarker[] = [];
 
 /** Puts a marker on tile (x, y), `delayMs` from now. A newer marker on the same tile replaces the old one, once it is due. */
-export const showActionMarker = (x: number, y: number, label: string, nowMs = Date.now(), delayMs = 0): void => {
+export const showActionMarker = (x: number, y: number, label: string, nowMs = Date.now(), delayMs = 0, win = false): void => {
   if (!Number.isFinite(x) || !Number.isFinite(y) || !label.trim()) return;
   const same = markers.findIndex((marker) => marker.x === x && marker.y === y && marker.queuedAt <= nowMs);
   if (same >= 0 && delayMs === 0) markers.splice(same, 1);
-  markers.push({ id: nextId++, x, y, label: label.trim(), queuedAt: nowMs + delayMs, startedAt: undefined });
+  markers.push({ id: nextId++, x, y, label: label.trim(), win, queuedAt: nowMs + delayMs, startedAt: undefined });
   while (markers.length > ACTION_MARKER_CAP) markers.shift();
 };
 
@@ -72,7 +74,7 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
   for (let i = markers.length - 1; i >= 0; i -= 1) {
     const marker = markers[i];
     if (!marker) continue;
-    const done = marker.startedAt === undefined ? nowMs - marker.queuedAt > ACTION_MARKER_WAIT_MS : nowMs - marker.startedAt >= actionMarkerLifeMs(marker.label);
+    const done = marker.startedAt === undefined ? nowMs - marker.queuedAt > ACTION_MARKER_WAIT_MS : nowMs - marker.startedAt >= actionMarkerLifeMs(marker.label, marker.win);
     if (done) markers.splice(i, 1);
   }
   for (const marker of [...markers]) {
@@ -89,7 +91,7 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
 /** 0..1 opacity: a quick fade in, full strength, then a fade over the last part of its life. */
 export const actionMarkerOpacity = (marker: ShownActionMarker, nowMs: number): number => {
   const age = nowMs - marker.startedAt;
-  const life = actionMarkerLifeMs(marker.label);
+  const life = actionMarkerLifeMs(marker.label, marker.win);
   if (age < 0 || age >= life) return 0;
   const fadeInto = Math.min(1, age / FADE_IN_MS);
   const fadeStart = life * (1 - FADE_OUT_SHARE);

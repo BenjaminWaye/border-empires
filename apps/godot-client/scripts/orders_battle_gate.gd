@@ -250,14 +250,20 @@ func launch(from: int, target: int) -> void:
 	_feed("Company marching from flag %d tile%s away — attack will fire on arrival" % [dist, "" if dist == 1 else "s"], target)
 
 
+## ownTileSiegeAt: an enemy fight on this tile of ours, which locks it and its flag.
+func under_siege(index: int) -> bool:
+	var hit: Variant = orders.state.incoming.get(index)
+	return hit is Dictionary and float(hit["resolvesAt"]) > session.now_ms() and String(session.tile(index).get("ownerId", "")) == session.self_id
+
+
 ## holdAttackForSiege: an enemy fight on the flag or launch tile would get
 ## the ATTACK refused LOCKED, so hold it and retry once that fight resolves.
 func _held_for_siege(target: int, tiles: Array) -> bool:
 	var now := session.now_ms()
 	for index: int in tiles:
-		var hit: Variant = orders.state.incoming.get(index)
-		if not hit is Dictionary or float(hit["resolvesAt"]) <= now or String(session.tile(index).get("ownerId", "")) != session.self_id:
+		if not under_siege(index):
 			continue
+		var hit: Dictionary = orders.state.incoming[index]
 		var until := float(hit["resolvesAt"])
 		held = held.filter(func(entry: Dictionary) -> bool: return int(entry["target"]) != target)
 		held.append({"target": target, "until": until + 250.0})

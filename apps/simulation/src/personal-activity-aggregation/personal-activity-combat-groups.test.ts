@@ -57,4 +57,11 @@ describe("combatCardsWithGroups", () => {
     ], new Set());
     expect(cards).toEqual([expect.objectContaining({ kind: "COMBAT_GROUP", role: "DEFENDER", counterpartyPlayerId: "kara", attempts: 2, captures: 1 })]);
   });
+
+  it("counts the Insurgent camps a push took, not the camp's land or a House's towns", () => {
+    const group = (losses: Parameters<typeof testCombat>[0][]) => combatCardsWithGroups("me", losses.map(testCombat), new Set())[0];
+    const camp = { defenderId: "barbarian-1", attackerWon: true, targetWasSettled: true };
+    expect(group([{ ...camp, targetWasSettled: false }, camp, { ...camp, x: 11 }, { ...camp, attackerWon: false }])).toMatchObject({ kind: "COMBAT_GROUP", captures: 3, campsTaken: 2 });
+    expect(group([{ ...camp, defenderId: "maren" }, { ...camp, defenderId: "maren" }])).not.toHaveProperty("campsTaken");
+  });
 });
