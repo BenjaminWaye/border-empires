@@ -47,6 +47,7 @@ static func _land(hub: Orders, won: bool) -> void:
 	var target := int(hub.gate.pending.pop_front()["target"])
 	if won:
 		hub.session.tiles[target]["ownerId"] = "me"
+	hub.region._on_raw("COMBAT_RESULT", {"attackerWon": won, "target": {"x": target % P.W, "y": target / P.W}})
 
 
 static func _finish(hub: Orders) -> String:
@@ -72,7 +73,7 @@ static func run(check: Callable) -> void:
 	hub.region.tick(0.0)
 	_land(hub, false)
 	said = _finish(hub)
-	check.call(said.contains("Took 1 of 3 tiles") and said.ends_with("1 attack failed") and hub.gate.launched.size() == 2, "a failed attack ends it, untried again: %s" % said)
+	check.call(said.contains("Took 1 of 3 tiles") and said.ends_with("1 attack failed · 1 out of reach") and hub.gate.launched.size() == 2, "a failed attack ends it, untried again: %s" % said)
 	P._drop(hub)
 
 	hub = _strip(3)
@@ -80,7 +81,7 @@ static func run(check: Callable) -> void:
 	hub.session.tiles[P._at(5, 5)]["muster"]["amount"] = 0
 	_land(hub, true)
 	said = _finish(hub)
-	check.call(said.ends_with("out of manpower") and hub.gate.launched == [first], "it stops when nothing can pay for one more: %s" % said)
+	check.call(said.contains("out of manpower") and hub.gate.launched == [first], "it stops when nothing can pay for one more: %s" % said)
 	P._drop(hub)
 
 	hub = _strip(3)
@@ -88,6 +89,41 @@ static func run(check: Callable) -> void:
 	_land(hub, true)
 	hub.region.tick(hub.session.now_ms())
 	check.call(hub.gate.launched == [first], "a truce agreed meanwhile stops it")
+	P._drop(hub)
+
+	hub = _strip(3)
+	hub.session.player["resourceTradeAgreements"] = [{"proposerId": "foe", "targetId": "me"}]
+	_land(hub, true)
+	said = _finish(hub)
+	check.call(hub.gate.launched == [first] and said.ends_with("supply trade agreed"), "so does a supply trade, which an attack would end: %s" % said)
+	P._drop(hub)
+
+	hub = _strip(3)
+	hub.session.player["manpower"] = 0.0
+	hub.session.tiles[P._at(5, 5)]["muster"]["amount"] = 0
+	P._own(hub.session, 5, 45, {"muster": {"ownerId": "me", "amount": 500, "mode": "HOLD"}})
+	_land(hub, true)
+	hub.region.tick(0.0)
+	check.call(hub.gate.launched == [first], "a flag too far away can't pay for the next tile")
+	P._drop(hub)
+
+	hub = _strip(3)
+	var late := hub.session.now_ms()
+	hub.gate.pending.clear()
+	hub.session.actions["a"] = {"target": first, "type": "ATTACK", "resolvesAt": late}
+	hub.region.tick(late + 10000.0)
+	hub.region.tick(late + 20000.0)
+	check.call(hub.region.attacks.size() == 1, "a late result keeps the attack going")
+	hub.region.stop_near_flag(P._at(5, 45))
+	check.call(hub.region.attacks.size() == 1, "disbanding a far flag leaves it alone")
+	hub.region.stop_near_flag(P._at(5, 5))
+	check.call(hub.region.attacks.is_empty(), "disbanding its flag calls it off")
+	P._drop(hub)
+
+	hub = _strip(3)
+	hub.region.follow([first + 1, first + 2], [], 2.0)
+	var joined: Dictionary = hub.region.attacks[0]["targets"]
+	check.call(hub.region.attacks.size() == 1 and float(joined[first]["effort"]) == 1.0 and float(joined[first + 1]["effort"]) == 2.0, "a joined launch changes only the effort of its own tiles")
 	P._drop(hub)
 
 	hub = _strip(3)

@@ -4,9 +4,9 @@
 // aggregations (computeManpowerLostTotal24h, computeBiggestBattle24h) in
 // ./combat-manpower-log-aggregations.ts. Deliberately mirrors
 // territory-flip-log.ts's structure and bounding rationale exactly -- same
-// kind of pure 24h activity feed, same reasons it's not snapshot state (see
+// kind of pure rolling activity feed, same reasons it's not snapshot state (see
 // docs/agents/state-and-persistence-discipline.md): rebuilt empty on
-// restart is fine since nothing downstream reads past the 24h window.
+// restart is fine since nothing downstream reads past the log's own window (36h, for a player's Chronicle; the 24h figures filter it with lastDayEntries).
 import { PERSONAL_ACTIVITY_WINDOW_MS } from "@border-empires/game-domain";
 import type { FortVariant } from "@border-empires/shared";
 

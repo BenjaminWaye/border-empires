@@ -165,7 +165,7 @@ export const cancelOngoingCapture = (
   // all of a player's running attacks whenever they closed a menu.
   const serverMayHoldCapture = state.capture !== undefined || state.actionInFlight || state.actionCurrent !== undefined;
   // Esc also closes menus: only a press that cancels something calls off a region attack's follow-ups.
-  if (serverMayHoldCapture || state.actionQueue.length > 0 || state.musterTransitByCommand.size > 0) stopRegionAttacks(state);
+  if (serverMayHoldCapture || state.actionQueue.length > 0 || state.deferredAttackByCommand.size > 0) stopRegionAttacks(state);
   state.actionQueue.length = 0;
   state.queuedTargetKeys.clear();
   // Flag spots and orders chosen for the cancelled attacks go with them.
