@@ -21,6 +21,7 @@ func _initialize() -> void:
 	MarchOddsTest.run(_check)
 	MarchOddsTest.run_reach(world, _check)
 	MarchParityTest.run(_check)
+	MarchPathTest.run(_check)
 	MarchRowsTest.run(_check)
 	MarchApprovalTest.run(_check)
 	SurveySweepTest.run(_check)
