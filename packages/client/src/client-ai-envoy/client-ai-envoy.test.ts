@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, AI_ENVOY_OATH_CONFIRM, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
@@ -289,6 +289,22 @@ describe("envoy card", () => {
     const expected = document.createElement("span");
     expected.innerHTML = emblemFaceHtml(emblemInitial("House Coppergate"), crestFor(state, "ai-3"), elsewhere);
     expect(card()?.querySelector(".ae-crest")?.innerHTML).toBe(expected.innerHTML);
+  });
+
+  // Regression (fast playtest run 9, pt-explorer): a tap meant for the drone report swore fealty, unread.
+  it("asks again before an oath, and a double tap is not two answers", () => {
+    vi.useFakeTimers();
+    const { settleMs: _settleMs, ...real } = cardDeps();
+    setAiEnvoyCardDeps(real);
+    receiveAiEnvoyMessage({ ...envoy({ voice: "DEMAND" }) });
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-accept]");
+    press("[data-ae-accept]");
+    expect(sent).toEqual([]);
+    expect(card()?.querySelector("[data-ae-accept]")?.textContent).toBe(`${AI_ENVOY_OATH_CONFIRM}40 coin`);
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-accept]");
+    expect(sent[0]).toMatchObject({ type: "ALLIANCE_REQUEST" });
   });
 
   it("a demand says in plain words what supporting the claim means", () => {

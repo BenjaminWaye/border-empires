@@ -61,4 +61,21 @@ describe("town plot pick effect", () => {
     // New works refine: no Sell Off coin to promise (review of #3391).
     expect(plotBuildEffectText({ domainIds: [] }, hub(), "UMBRITE_WORKS", 1)).toBe("");
   });
+
+  // Fast playtest run 9, pt-oldphone: 100 coin for the Manifest, then no word on whether any towns were linked.
+  it("says what a Trade Nexus pays every linked town, and when it pays nothing", () => {
+    const at = (x: number, extra: Partial<Town> = {}): Tile => ({ ...hub({ goldPerMinute: 100 / PER_DAY, ...extra }), x });
+    const road = (...xs: number[]): Tile[] => xs.map((x) => ({ x, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" }) as Tile);
+    const told = (tiles: Tile[]): string => plotBuildEffectText({ domainIds: [], tiles: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])) }, tiles[0]!, "TRADE_NEXUS", 1);
+    expect(told([at(5), ...road(6, 7), at(8)])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +100 coin/day");
+    // Scholastic Exchanges adds 0.2 to every step, as in the simulation.
+    const linked = [at(5), ...road(6, 7), at(8)];
+    const upgraded = { domainIds: ["schools"], domainCatalog: [{ id: "schools", effects: { connectedTownStepBonusAdd: 0.2 } }, { id: "other", effects: { connectedTownStepBonusAdd: 9 } }] as never, tiles: new Map(linked.map((tile) => [`${tile.x},${tile.y}`, tile])) };
+    expect(plotBuildEffectText(upgraded, linked[0]!, "TRADE_NEXUS", 1)).toBe("Town coin 100 → 170/day (+70) · 2 linked towns: +140 coin/day");
+    // The middle town ends the road: it links to both, they only to it.
+    expect(told([at(5), ...road(6), at(7), ...road(8), at(9)])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +140 coin/day");
+    expect(told([at(5), ...road(6, 7), at(8, { isFed: false })])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +50 coin/day");
+    expect(told([at(5), ...road(6), { ...road(7)[0]!, ownershipState: "FRONTIER" }, at(8)])).toBe("No other town linked by garrisoned land: no extra coin yet");
+    expect(told([at(5, { connectedTownCount: 1, connectedTownBonus: 0.5 }), ...road(6, 7), at(8)])).toBe("A Trade Nexus already serves this town: no extra coin");
+  });
 });

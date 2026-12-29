@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { pendingActionMarkers, resetActionMarkers } from "../client-action-markers/client-action-markers.js";
 import type { Tile } from "../client-types.js";
-import { announcePredictedCombatOutcome, combatResultMarkerLabel, notifyCombatResult } from "./client-combat-result-notifications.js";
+import { announcePredictedCombatOutcome, combatResultMarkerLabel, isPrizeLabel, notifyCombatResult } from "./client-combat-result-notifications.js";
 
 const deps = (title: string, tone: "success" | "warn") => ({
   keyFor: (x: number, y: number) => `${x},${y}`,
@@ -117,5 +117,10 @@ describe("a fight's result on the map", () => {
     expect(label({ attackerWon: true, pillagedGold: 35 }, camp)).toBe("Camp taken · +35 coin");
     expect(label({ attackerWon: true, pillagedGold: 35 }, { ...camp, dockId: "d1" } as Tile)).toBe("Victory · +35 coin");
     expect(label({ attackerWon: true }, { ...camp, ownershipState: "FRONTIER" })).toBe("Victory");
+    // Run 9, pt-explorer: the march that won back a town said only "Victory".
+    const town = (populationTier: string): Tile => ({ ...camp, town: { name: "Lothlenvale", populationTier } }) as Tile;
+    expect(label({ attackerWon: true, pillagedGold: 10 }, town("TOWN"))).toBe("Lothlenvale taken · +10 coin");
+    expect(isPrizeLabel(label({ attackerWon: true }, town("TOWN"))!)).toBe(true);
+    expect(label({ attackerWon: true }, town("SETTLEMENT"))).toBe("Victory");
   });
 });

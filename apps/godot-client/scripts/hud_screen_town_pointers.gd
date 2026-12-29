@@ -6,12 +6,21 @@ extends RefCounted
 ## the tracker's manufactoryTown: client-hud-v2-next-step-sources.ts), and
 ## "Build a Farm Plot in Ashford →" for one short of a FOOD slot
 ## (client-hud-v2-farm-plot-pointer.ts, nearestFarmPlotTown). Both open that
-## town; the Farm Plot one with Farm Plot picked.
+## town; the Farm Plot one with Farm Plot picked. One short of another slot
+## names the building that supplies it, "Build Aether Condenser in Ashford →"
+## (client-hud-v2-slot-supplier-pointer.ts).
 
 const MANUFACTORY_BONUS := 10  # MANUFACTORY_INSTANT_GOLD_BONUS (server-game-constants.ts)
 const FARM_PLOT_ACTION := "build_farm_plot"
 const NEED_COIN := "^Need ([\\d,]+) coin\\.?$"
 const FOOD_SLOT := "^Need (a|\\d+) free FOOD slots?\\b"
+const SUPPLIED_SLOT := "^Need (?:a|\\d+) free (CRYSTAL|TITANIUM|UMBRITE) slots?\\b"
+## resource: [type, High-Yield type, action, stacks in one town]
+const SUPPLIERS := {
+	"CRYSTAL": ["AETHER_CONDENSER", "HIGH_YIELD_AETHER_CONDENSER", "build_aether_condenser", true],
+	"TITANIUM": ["TITANIUM_WORKS", "HIGH_YIELD_TITANIUM_WORKS", "build_titanium_works", false],
+	"UMBRITE": ["UMBRITE_WORKS", "HIGH_YIELD_UMBRITE_WORKS", "build_umbrite_works", false],
+}
 
 var state: BuildCatalogState
 var origin := -1
@@ -53,6 +62,34 @@ func farm_plot(row: Dictionary) -> Dictionary:
 		return {}
 	var name := String(state.tile(town).get("town", {}).get("name", ""))
 	return {"text": "Build a Farm Plot" + (" in %s" % name if name != "" else ""), "town": town}
+
+
+## slotSupplierPointerFor: {text, town, action} for a row greyed for a CRYSTAL,
+## TITANIUM or UMBRITE slot a researched building supplies, or {}. Shown while
+## short of manpower too; not while one is on its way or a Works stands.
+func slot_supplier(row: Dictionary) -> Dictionary:
+	var found := RegEx.create_from_string(SUPPLIED_SLOT).search(String(row.get("reason", "")).strip_edges())
+	if found == null or not row.get("disabled", false) or String(row.get("tech_id", "")) != "":
+		return {}
+	var supplier: Array = SUPPLIERS[found.get_string(1)]
+	var action := BuildCatalogState.action(supplier[2])
+	var tech := String(action.get("tech", ""))
+	if tech != "" and not state.has_build_tech(tech):
+		return {}
+	for type: String in [supplier[0], supplier[1]]:
+		var standing := state.owned_active(type) if supplier[3] else 0
+		if state.owned_live(type) > standing or _queued(type):
+			return {}
+	var town := farm_plot_town()
+	if town < 0:
+		return {}
+	var name := String(state.tile(town).get("town", {}).get("name", ""))
+	return {"text": "Build %s" % String(BuildCatalogState.structure(supplier[0]).get("name", "")) + (" in %s" % name if name != "" else ""), "town": town, "action": supplier[2]}
+
+
+func _queued(type: String) -> bool:
+	var list: Variant = state.session.player.get("devQueue")
+	return list is Array and (list as Array).any(func(entry: Variant) -> bool: return entry is Dictionary and String(entry.get("structureType", "")) == type)
 
 
 ## The nearest garrisoned town past a Settlement with an open plot, when a

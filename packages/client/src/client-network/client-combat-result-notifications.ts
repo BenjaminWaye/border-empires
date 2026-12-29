@@ -19,10 +19,16 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
   const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
+  // A Settlement's people leave with their House, so taking one wins no town.
+  const town = targetTileBefore?.town && targetTileBefore.town.populationTier !== "SETTLEMENT" ? targetTileBefore.town : undefined;
   // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
   const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
-  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `${town.name || "Town"} taken` : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
+
+/** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
+const PRIZE_LABEL = /^(AFC captured|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
+export const isPrizeLabel = (label: string): boolean => PRIZE_LABEL.test(label);
 
 /**
  * A lost fight with a "Beaten back" marker on its tile reports there, not on the alert card that covered the
@@ -138,12 +144,15 @@ export const notifyCombatResult = (
     if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel, undefined, 0, isPrizeLabel(markerLabel));
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
-  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore, (before) => {
+    const label = msg.attackerWon === true ? combatResultMarkerLabel(msg, defenderOwnerId, before) : undefined;
+    return label && isPrizeLabel(label) ? label : undefined;
+  });
   noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };
