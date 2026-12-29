@@ -11,7 +11,7 @@ import { activityCardTone, ACTIVITY_TONE_GLYPH } from "../client-activity-dashbo
 import { clockLabel, localDayKey, shortDayTag } from "../client-activity-dashboard/client-activity-dashboard-time.js";
 import { chronicleHeadlineHtml, timelineSpanText, type ChronicleRespawn } from "./client-hud-v2-chronicle-headline.js";
 import type { OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
-import { awayNewsSince, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, awayNewsUntil, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
@@ -103,7 +103,7 @@ type ChronicleGroup = { heading: string; cards: PersonalActivityCard[] };
  * (docs/visit-as-a-turn.md §2.1). Lifted cards are not repeated below.
  */
 export const chronicleGroups = (
-  cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number, awayUntil?: number
+  cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number, awayUntil?: number, resultsUntil?: number
 ): ChronicleGroup[] => {
   const groups: ChronicleGroup[] = [];
   const sorted = [...cards].sort((a, b) => b.occurredAt - a.occurredAt).filter((card) => !rivalFilter || cardCounterparties(card, me).includes(rivalFilter));
@@ -112,7 +112,7 @@ export const chronicleGroups = (
   const ownAttack = (card: PersonalActivityCard): boolean =>
     (card.kind === "COMBAT" && card.attackerId === me) || (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER");
   const isAwayResult = (card: PersonalActivityCard): boolean =>
-    unread(card) && (activityCardTone(card, me) === "gain" || card.kind === "BUILDING_COMPLETED" || card.kind === "WAYSTATION_ACTIVATED");
+    unread(card) && (resultsUntil === undefined || card.occurredAt <= resultsUntil) && (activityCardTone(card, me) === "gain" || card.kind === "BUILDING_COMPLETED" || card.kind === "WAYSTATION_ACTIVATED");
   // A loss while the player was in the game is not "lost while you were away" (2026-11-28 playtest: tiles taken
   // while Priya watched were filed there); it stays in its day.
   const whileAway = (card: PersonalActivityCard): boolean => awayUntil === undefined || card.occurredAt <= awayUntil;
@@ -219,7 +219,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   }
   // After a night away the lifted groups start when the player left, as the headline does.
   const newsSince = input.awaySince === undefined ? undefined : awayNewsSince(input.awaySince, input.welcomeBack);
-  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, newsSince, input.awayUntil);
+  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, newsSince, input.awayUntil, input.awaySince === undefined ? undefined : awayNewsUntil(input.awaySince, input.welcomeBack));
   // Lifted groups (unread results and losses) span days, so their rows name the day.
   const isLifted = (g: ChronicleGroup): boolean => g.heading === AWAY_RESULTS_HEADING || g.heading === AWAY_LOSSES_HEADING;
   const groupHtml = (g: ChronicleGroup): string =>

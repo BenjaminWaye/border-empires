@@ -198,14 +198,23 @@ static func news_since(since: float, back: Dictionary) -> float:
 	return maxf(since, at - elapsed) if at > since and elapsed >= 8.0 * 3600000.0 else since
 
 
+## awayNewsUntil: when the player came back, so what they did since isn't "while away". INF when the news runs from the last look.
+static func news_until(since: float, back: Dictionary) -> float:
+	return float(back.get("at", 0)) if news_since(since, back) > since else INF
+
+
 ## manifestLine: the coin that came in while away made the difference.
 static func manifest_line(gold: float, cost: float, earned: float) -> Array:
 	return ["Coin now covers the next Manifest."] if cost >= 0.0 and gold >= cost and gold - earned < cost else []
 
 
-## nextManifestCost: every Manifest costs the same at any moment. -1 when all are owned.
+## nextManifestCost: every Manifest costs the same at any moment. -1 when none can be commissioned.
 static func _next_manifest_cost(session: LiveSession) -> float:
 	var owned := HudScreenBase.as_array(session.player.get("techIds"))
+	var choices := HudScreenBase.as_array(session.tech_choices)
+	# All locked: there is no next one to cover (commissionableManifestCost).
+	if not session.tech_catalog.any(func(tech: Variant) -> bool: return tech is Dictionary and HudScreenManifestData.state_of(tech, owned, choices) == "available"):
+		return -1.0
 	for tech: Variant in session.tech_catalog:
 		if tech is Dictionary and String(tech.get("id", "")) not in owned:
 			return float(HudScreenManifestData.needs(tech).get("gold", -1))
@@ -261,16 +270,31 @@ static func span_text(timeline: Dictionary) -> String:
 static func headline_title(timeline: Dictionary, since: float, back: Dictionary) -> String:
 	var from := float(timeline.get("from", 0))
 	var to := float(timeline.get("to", 0))
+	# The night fits in the timeline: what came before it, the player was there for, however long ago they last looked.
+	var left := news_since(since, back)
+	if left > since and left >= from:
+		return "While you were away"
 	if since >= from:
-		return "While you were away" if news_since(since, back) > since else "Since you last looked"
+		return "Since you last looked"
 	var elapsed := float(back.get("elapsedMs", 0))
 	if float(back.get("at", 0)) > since and elapsed > to - from:
 		return "You were away %s" % away_text(elapsed)
 	return "Last %s only · last looked %s ago" % [span_text(timeline), away_text(to - since)] if since > 0.0 else "Last %s only" % span_text(timeline)
 
 
+## The timeline without what the player did after coming back, when the headline is about the night away.
+static func night_of(timeline: Dictionary, since: float, back: Dictionary) -> Dictionary:
+	if headline_title(timeline, since, back) != "While you were away":
+		return timeline
+	var until := news_until(since, back)
+	var night := timeline.duplicate()
+	night["cards"] = HudScreenBase.as_array(timeline.get("cards")).filter(func(card: Variant) -> bool: return card is Dictionary and float(card.get("occurredAt", 0)) <= until)
+	return night
+
+
 ## .v2c-headline, or null when there is nothing to say.
-static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
+static func headline(s: HudScreenChronicle, whole: Dictionary) -> Control:
+	var timeline := night_of(whole, s.away_since, s.session.welcome_back)
 	var told := events(s, timeline)
 	var happened: Array = told.map(HudScreenChronicleFigures.line_text)
 	happened = happened + quiet_night(timeline, s.news_since(), s.session.welcome_back, happened)

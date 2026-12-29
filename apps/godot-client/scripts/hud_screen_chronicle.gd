@@ -10,6 +10,7 @@ const REQUEST_TIMEOUT_MS := 15000.0
 const ACTIVITY_FAILED := "Couldn't load your activity. Tap Yours to try again."
 const PULSE_FAILED := "Couldn't load world news. Tap World to try again."
 const AWAY_RESULTS := "YOUR RESULTS SINCE YOU LAST LOOKED"
+const NIGHT_RESULTS := "YOUR RESULTS WHILE YOU WERE AWAY"
 const AWAY_LOSSES := "LOST WHILE YOU WERE AWAY"
 const ROW_LIT := Color("221c13")
 const AETHER := Color("7fc4d6")

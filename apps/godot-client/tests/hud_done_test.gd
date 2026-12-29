@@ -7,6 +7,15 @@ const TOWN := TownParityTest.TOWN
 const ME := TownParityTest.ME
 
 
+
+## The real button press, without a running game behind it.
+class PressProbe extends HudDone:
+	func _next() -> Dictionary:
+		return {}
+	func _press() -> void:
+		pass
+
+
 static func run(check: Callable) -> void:
 	_nothing_left(check)
 	_danger_first(check)
@@ -125,8 +134,8 @@ static func _presses(check: Callable) -> void:
 static func _press_ticks_guide(check: Callable) -> void:
 	var was := HudPanelManpower.ever_opened
 	HudPanelManpower.ever_opened = false
-	var done := HudDone.new()
-	done.note_gauge_pressed()
+	var done := PressProbe.new()
+	done._press_face()
 	check.call(HudPanelManpower.ever_opened, "orb button: pressing it ticks the guide's gauge step")
 	done.free()
 	HudPanelManpower.ever_opened = was

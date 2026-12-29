@@ -2,7 +2,7 @@
 // since they last looked, in up to four short statements. What the player's own
 // orders produced comes first, then what was taken from them (visit loop report,
 // docs/visit-as-a-turn.md §2.1). Labelled "Since you
-// last looked", or "Last 36 hours only" after a longer absence: "Since you left" read wrong mid-session (Playtest Run 4).
+// last looked", "While you were away" after a night away, or "Last 36 hours only" after a longer absence: "Since you left" read wrong mid-session (Playtest Run 4).
 // Playtesters had to piece "lost 129 tiles, all 4 towns, respawned" together from ~15 rows.
 // Built only from the timeline the rows already use, plus the respawn notice
 // the client already holds (state.respawnNotice).
@@ -12,7 +12,7 @@ import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity
 import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
 import { openMarchParts, type OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
-import { awayDurationText, awayNewsSince, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayDurationText, awayNewsSince, awayNewsUntil, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
 export type ChronicleRespawn = { at: number; reasonCode: string; spawnTileKey?: string | undefined };
@@ -206,7 +206,10 @@ const esc = (text: string): string =>
  */
 export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "timeline" | "awaySince" | "welcomeBack">): string => {
   const { timeline, awaySince, welcomeBack } = input;
-  if (awaySince >= timeline.from) return awayNewsSince(awaySince, welcomeBack) > awaySince ? "While you were away" : "Since you last looked";
+  // The night fits in the timeline: what came before it, the player was there for, however long ago they last looked.
+  const left = awayNewsSince(awaySince, welcomeBack);
+  if (left > awaySince && left >= timeline.from) return "While you were away";
+  if (awaySince >= timeline.from) return "Since you last looked";
   const windowMs = timeline.to - timeline.from;
   if (welcomeBack && welcomeBack.at > awaySince && welcomeBack.elapsedMs > windowMs) {
     return `You were away ${awayDurationText(welcomeBack.elapsedMs)}`;
@@ -222,7 +225,9 @@ const manifestLine = ({ manifest, welcomeBack }: ChronicleHeadlineInput): string
 /** The headline block, or "" when there is nothing to say. */
 export const chronicleHeadlineHtml = (seen: ChronicleHeadlineInput): string => {
   const title = chronicleHeadlineTitle(seen);
-  const input = { ...seen, awaySince: awayNewsSince(seen.awaySince, seen.welcomeBack) };
+  const until = title === "While you were away" ? awayNewsUntil(seen.awaySince, seen.welcomeBack) : undefined;
+  const timeline = until === undefined ? seen.timeline : { ...seen.timeline, cards: seen.timeline.cards.filter((card) => card.occurredAt <= until) };
+  const input = { ...seen, timeline, awaySince: awayNewsSince(seen.awaySince, seen.welcomeBack) };
   const tally = chronicleHeadlineTally(input);
   const news = chronicleHeadlineParts(tally);
   // A march that fell short comes right after what was won: until 2026-12-29 nothing said it had not arrived.

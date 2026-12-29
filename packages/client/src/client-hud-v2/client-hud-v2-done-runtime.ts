@@ -176,6 +176,7 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
     return false;
   }
   if (action === "press" && sheet === "closed") {
+    noteGuideGaugeTapped(); // even while reconnecting, when no sheet opens
     if (isAwaitingFreshPlayer(deps.state, Date.now())) return true;
     // One thing at a time over the map.
     deps.actionFlow.hideTileActionMenu();

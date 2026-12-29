@@ -85,6 +85,13 @@ export const longAbsenceUnseen = (summary: WelcomeBackSummary | undefined, seenA
 export const awayNewsSince = (awaySince: number, summary: WelcomeBackSummary | undefined): number =>
   summary !== undefined && summary.at > awaySince && summary.elapsedMs >= LONG_ABSENCE_MS ? Math.max(awaySince, summary.at - summary.elapsedMs) : awaySince;
 
+/**
+ * Where the night's news ends: when the player came back. Tiles they took in the half hour before opening the Chronicle
+ * were not taken while they were away. Undefined when the news runs from the last look instead.
+ */
+export const awayNewsUntil = (awaySince: number, summary: WelcomeBackSummary | undefined): number | undefined =>
+  awayNewsSince(awaySince, summary) > awaySince ? summary?.at : undefined;
+
 /** "45m", "9h", "2d 3h". */
 export const awayDurationText = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / 60_000));

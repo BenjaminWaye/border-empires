@@ -13,6 +13,12 @@ static func run(check: Callable) -> void:
 	var back := {"at": now, "elapsedMs": 22.0 * hour}
 	var timeline := {"from": now - 36.0 * hour, "to": now}
 	check.call(HudScreenChronicleAway.news_since(now - 24.0 * hour, back) == now - 22.0 * hour and HudScreenChronicleAway.headline_title(timeline, now - 24.0 * hour, back) == "While you were away", "return summary: a night's news starts when the player left")
+	for seen: float in [now - 40.0 * hour, 0.0]:
+		check.call(HudScreenChronicleAway.headline_title(timeline, seen, back) == "While you were away", "return summary: a night inside the timeline is named, however long ago the last look")
+	back["at"] = now - hour
+	timeline["cards"] = [{"id": "night", "occurredAt": now - 5.0 * hour}, {"id": "back", "occurredAt": now - 0.5 * hour}]
+	check.call(HudScreenChronicleAway.night_of(timeline, now - 24.0 * hour, back)["cards"].map(func(card: Dictionary) -> String: return card["id"]) == ["night"], "return summary: what the player did after coming back is left out")
+	back["at"] = now
 	back["elapsedMs"] = hour
 	check.call(HudScreenChronicleAway.news_since(now - 24.0 * hour, back) == now - 24.0 * hour and HudScreenChronicleAway.headline_title(timeline, now - 24.0 * hour, back) == "Since you last looked", "return summary: a short break counts from the last look")
 	check.call(HudScreenChronicleAway.manifest_line(185.0, 170.0, 95.0) == ["Coin now covers the next Manifest."] and HudScreenChronicleAway.manifest_line(185.0, 80.0, 95.0).is_empty() and HudScreenChronicleAway.manifest_line(150.0, 170.0, 95.0).is_empty() and HudScreenChronicleAway.manifest_line(150.0, -1.0, 95.0).is_empty(), "return summary: says when the night's coin reached the next Manifest")
@@ -22,4 +28,6 @@ static func run(check: Callable) -> void:
 	check.call(HudScreenChronicleAway._next_manifest_cost(session) == 70.0, "return summary: the next Manifest is the first one not owned")
 	session.player["techIds"] = ["a", "b"]
 	check.call(HudScreenChronicleAway._next_manifest_cost(session) == -1.0, "return summary: none left, no price")
+	session.tech_catalog = [{"id": "c", "lockedReason": "Tier II", "requirements": {"gold": 90}}]
+	check.call(HudScreenChronicleAway._next_manifest_cost(session) == -1.0, "return summary: only locked ones left, no price")
 	session.free()

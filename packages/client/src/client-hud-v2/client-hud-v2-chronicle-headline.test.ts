@@ -121,6 +121,39 @@ describe("Chronicle headline", () => {
     expect(said(hour)).toBe("Since you last lookedGained 439 tiles.Lost 115 tiles.");
   });
 
+  // PR 3424 review: "Last 36 hours only … Nobody attacked you." over 115 tiles lost 30 hours ago.
+  it("says it covers the night away, however long ago the player last looked", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const lost: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "l", occurredAt: now - 30 * hour, direction: "LOST", counterpartyPlayerId: undefined, tileCount: 115, x: 1, y: 1 };
+    const t = timeline([lost], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 10, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    for (const awaySince of [now - 40 * hour, 0]) {
+      const html = chronicleHeadlineHtml(input(t, { awaySince, welcomeBack: back }));
+      expect(html).toContain(">While you were away<");
+      expect(html).not.toContain("hours only");
+    }
+  });
+
+  it("leaves out what the player did after coming back, in the headline and the lifted rows", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const at = now - hour / 2;
+    const flip = (id: string, occurredAt: number, tileCount: number): PersonalActivityCard => ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt, direction: "GAINED", counterpartyPlayerId: undefined, tileCount, x: 1, y: 1 });
+    const t = timeline([flip("evening", now - 24 * hour, 439), flip("night", now - 5 * hour, 7), flip("back", now - hour / 4, 50)], { from: now - 36 * hour, to: now });
+    const back = { elapsedMs: 22 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at };
+    expect(chronicleHeadlineHtml(input(t, { awaySince: now - 25 * hour, welcomeBack: back })).replace(/<[^>]*>/g, "")).toBe("While you were awayGained 7 tiles.");
+    const html = chronicleHtml({
+      me: "me", timeline: t, loading: false, error: undefined, rivalFilter: "", selectedId: undefined,
+      nameOf: names, colorOf: () => undefined, techName: () => undefined, nowMs: now, awaySince: now - 25 * hour, awayUntil: at, welcomeBack: back
+    });
+    const lifted = html.slice(html.indexOf("YOUR RESULTS WHILE YOU WERE AWAY")).split('class="v2c-day')[0]!;
+    expect(html).toContain("YOUR RESULTS WHILE YOU WERE AWAY");
+    expect(lifted).toContain("7 tiles");
+    expect(lifted).not.toContain("50 tiles");
+    expect(lifted).not.toContain("439 tiles");
+  });
+
   // Fast playtest run 9, pt-techtree: could now afford the Manifest they came back for, and nothing said so.
   it("says when the coin earned while away reached the next Manifest", () => {
     const hour = 3_600_000;
