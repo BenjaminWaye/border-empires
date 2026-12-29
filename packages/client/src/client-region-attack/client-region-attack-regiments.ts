@@ -1,0 +1,85 @@
+// Attack Region with standing regiments on. Six-player playtest 2026-12-29 (pt-predator): the sheet said "51 tiles ·
+// Spends 765 MP", the front stopped at 18 with hundreds of manpower left, because the follow-ups only spent what the
+// flags held. Now the sheet says how many regiments the region takes and how far the player's manpower reaches, and
+// the front calls more regiments, or waits for worn ones to heal, before it says it is over.
+import { REGIMENT_SIZE } from "@border-empires/shared";
+import { attackEffortFloorForTarget } from "../client-attack-commit/client-attack-commit.js";
+import { payingRegimentFlag } from "../client-regiments/client-regiments-attack-need.js";
+import { regimentAttackDraw } from "../client-regiments/client-regiments-attack-sheet.js";
+import { regimentCallLine, regimentCallPlan } from "../client-regiments/client-regiments-call-plan.js";
+import { refillingFor } from "../client-regiments/client-regiments-flag-actions.js";
+import { ownFlagRegiments } from "../client-regiments/client-regiments-on-flag.js";
+import { callRegimentsToFlag } from "../client-regiments/client-regiments-parked-attack.js";
+import { clientRegiments, regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
+import type { ClientState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+
+export type RegionCost = { tile: Tile; commit: number };
+
+/** The pool must hold this much before a worn regiment heals (sim regiment-refill.ts). */
+const HEAL_STEP = 10;
+
+/**
+ * Regiments these attacks take, roughly: frontier wears them down by its cost, tile after tile; a battle gives its
+ * survivors back, so only the biggest one counts.
+ */
+export const regimentsForRegion = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "domainIds">>, costs: readonly RegionCost[]): number => {
+  let worn = 0;
+  let biggest = 0;
+  for (const { tile, commit } of costs) {
+    const draw = regimentAttackDraw(state.me, tile, commit, attackEffortFloorForTarget(tile, state));
+    if (draw === undefined) worn += commit;
+    else biggest = Math.max(biggest, draw / REGIMENT_SIZE);
+  }
+  return Math.ceil(worn / REGIMENT_SIZE) + biggest;
+};
+
+/** All the strength the House can put into attacks: its regiments wherever they are, and the pool that refills them. */
+const strengthOnHand = (state: Pick<ClientState, "me" | "tiles" | "manpower">): number =>
+  Math.floor(state.manpower) +
+  ownFlagRegiments(state).reduce((sum, regiment) => sum + regiment.size, 0) +
+  (clientRegiments()?.regiments ?? []).reduce((sum, regiment) => sum + (regiment.status === "TRAINING" ? REGIMENT_SIZE : regiment.size), 0);
+
+/**
+ * The sheet's one line: "Takes about 8 regiments · calls 2, trains 6 · here in 3m 10s", "· 5 at a time" when the homes
+ * hold no more, or "· enough for about 33 of 51 tiles" when the manpower runs out first.
+ */
+export const regionRegimentsLine = (state: ClientState, origin: Tile | undefined, costs: readonly RegionCost[]): string => {
+  const need = regimentsForRegion(state, costs);
+  const first = costs[0]?.tile;
+  if (need <= 0 || !first) return "";
+  const takes = `Takes about ${need} regiment${need === 1 ? "" : "s"}`;
+  let left = strengthOnHand(state);
+  let paid = 0;
+  for (const { commit } of costs) {
+    if (left < commit) break;
+    left -= commit;
+    paid += 1;
+  }
+  if (paid < costs.length) return `${takes} · enough for about ${paid} of ${costs.length} tiles`;
+  const plan = regimentCallPlan(state, (origin && payingRegimentFlag(state, origin, need)) ?? origin ?? first, need);
+  if (plan.missing > 0) return `${takes} · ${need - plan.missing} at a time`;
+  const line = regimentCallLine(plan);
+  return `${takes} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+};
+
+/**
+ * Gets regiments for tiles no flag can pay for now. "coming": some are on their way, training or healing. "raise": no
+ * flag stands near, but one could be filled. "none": nothing more can be raised.
+ */
+export const callRegimentsForRegion = (
+  state: ClientState,
+  origin: Tile,
+  costs: readonly RegionCost[],
+  sendGameMessage: ((payload: unknown) => boolean) | undefined,
+  nowMs: number
+): "coming" | "raise" | "none" => {
+  if (regimentsAreUnpaid()) return "none";
+  const need = regimentsForRegion(state, costs);
+  const flag = payingRegimentFlag(state, origin, need);
+  if (!flag) return regimentCallPlan(state, origin, 1).missing === 0 ? "raise" : "none";
+  const plan = callRegimentsToFlag(state, flag, need, sendGameMessage, nowMs);
+  if (plan.bound > 0 || (sendGameMessage && plan.call.length + plan.train.length > 0) || refillingFor(flag).length > 0) return "coming";
+  const heals = state.manpower >= HEAL_STEP && (flag.muster?.regiments ?? []).some((regiment) => regiment.size < REGIMENT_SIZE);
+  return heals ? "coming" : "none";
+};

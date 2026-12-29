@@ -7,7 +7,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { evaluateGuide, GUIDE_STEPS, type GuideInput } from "./tutorial-guide-steps.js";
 import { flagMarchingOn, guideCampOf, resetGuideCampForTests, type GuideCamp } from "./tutorial-guide-camp-input.js";
-import { NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
+import { CAMP_TOO_DEAR_NOTE, NO_LAND_ROUTE_NOTE } from "./tutorial-guide-camp-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 import { guideAllianceSeen, guideAllianceStanding } from "./tutorial-guide-contest-input.js";
 
@@ -67,6 +67,34 @@ describe("the First battle chapter's camp", () => {
   it("with only a cut-off camp, says it has no land route", () => {
     const state = campState([...home, campTile(20, 10), ...seaRing(20, 10)]);
     expect(guideCampOf(state)).toMatchObject({ target: { x: 20, y: 10 }, sighted: true, landRoute: false });
+  });
+
+  // Six-player playtest 2026-12-29 (pt-warlord): the guide marked a camp whose land cost 1,865 manpower; he could hold 1,230.
+  it("with regiments on, passes over a camp the player could never pay to reach, or waits when it is the only one", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      // 14 tiles of open land the short way; the farther camp has the player's own land up to its door.
+      const own = Array.from({ length: 24 }, (_, i) => tile({ x: 10, y: 11 + i, ownerId: "me", ownershipState: "FRONTIER" }));
+      const state = campState([...home, ...own, campTile(26, 10), campTile(10, 36)]);
+      state.manpowerCap = 300;
+      state.expandPriceAnchors = [{ x: 10, y: 10 }];
+      expect(guideCampOf(state)).toMatchObject({ target: { x: 10, y: 36 }, landRoute: true });
+      expect(guideCampOf(state).tooDear).toBeUndefined();
+      resetGuideCampForTests();
+      const only = campState([...home, campTile(26, 10)]);
+      only.manpowerCap = 300;
+      only.expandPriceAnchors = [{ x: 10, y: 10 }];
+      const camp = guideCampOf(only);
+      expect(camp).toMatchObject({ target: { x: 26, y: 10 }, tooDear: true });
+      const step = GUIDE_STEPS.find((s) => s.id === "contest-attack")!;
+      const input = stepInput({ camp, musterUnlocked: true });
+      expect(step.isAvailable?.(input)).toBe(false);
+      expect(typeof step.waitingNote === "function" ? step.waitingNote(input) : step.waitingNote).toBe(CAMP_TOO_DEAR_NOTE);
+      only.manpowerCap = 2_000;
+      expect(guideCampOf(only).tooDear).toBeUndefined();
+    } finally {
+      resetClientRegiments();
+    }
   });
 
   it("with no lead, picks the nearest live camp on the map near home, not frontier or far camps", () => {

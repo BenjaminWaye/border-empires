@@ -197,13 +197,17 @@ export const musterReservedAt = (state: Pick<ClientState, "musterTransitByComman
   return reserved;
 };
 
-/** What a flag can pay: its manpower, or with regiments on its regiments, a worn one counting as whole (the server's rule). */
-const flagStaged = (muster: { amount: number; regiments?: readonly unknown[] | undefined } | undefined): number =>
-  Math.max(muster?.amount ?? 0, flagsFillFromRegimentsOnly() ? (muster?.regiments?.length ?? 0) * REGIMENT_SIZE : 0);
+/**
+ * What a flag can pay, by the server's rule: its manpower, or for an attack in whole regiments its regiments, a worn one
+ * counting as whole. A frontier tile (15) comes off the strength they have left: counted as whole, worn regiments were
+ * sent at tile after tile the server refused, "needs 15 manpower mustered on a flag" (playtest 2026-12-29).
+ */
+const flagStaged = (muster: { amount: number; regiments?: readonly unknown[] | undefined } | undefined, inStrength: boolean): number =>
+  inStrength ? muster?.amount ?? 0 : Math.max(muster?.amount ?? 0, flagsFillFromRegimentsOnly() ? (muster?.regiments?.length ?? 0) * REGIMENT_SIZE : 0);
 
-/** Staged manpower on a flag tile that no unresolved attack has claimed yet. */
-export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; regiments?: readonly unknown[] | undefined } | undefined }): number =>
-  Math.max(0, flagStaged(tile.muster) - musterReservedAt(state, tile.x, tile.y));
+/** Staged manpower on a flag tile that no unresolved attack has claimed yet; `required`: what the attack asking takes. */
+export const musterAvailableAt = (state: Pick<ClientState, "musterTransitByCommand">, tile: { x: number; y: number; muster?: { amount: number; regiments?: readonly unknown[] | undefined } | undefined }, required = REGIMENT_SIZE): number =>
+  Math.max(0, flagStaged(tile.muster, required % REGIMENT_SIZE !== 0) - musterReservedAt(state, tile.x, tile.y));
 
 // Record when the server will resolve a locked attack, so the stale-entry
 // prune above keeps its reservation alive for the whole combat lock.

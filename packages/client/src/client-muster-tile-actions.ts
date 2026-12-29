@@ -1,6 +1,6 @@
 import { stopRegionAttacks, stopRegionAttacksNearFlag } from "./client-region-attack/client-region-attack.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
-import { ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
+import { raiseFlagLabel, ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
 import type { ClientState } from "./client-state/client-state.js";
@@ -18,6 +18,7 @@ import { musterOrderName } from "./client-muster-orders/client-muster-order-name
 import { canRaiseMusterFlagOn } from "./client-muster-allied-ground/client-muster-allied-ground.js";
 import { confirmFirstMusterStage } from "./client-muster-stage-confirm/client-muster-stage-confirm.js";
 import type { BreakPactSheetOptions } from "./client-break-pact-sheet/client-break-pact-sheet.js";
+import { EXPOSED_FLAG_SHORT, exposedFlagNote, landIsExposed } from "./client-regiments/client-regiments-flag-exposed.js";
 import { emptyFlagNote } from "./client-regiments/client-regiments-empty-flag.js";
 import { flagRegimentsDisband } from "./client-regiments/client-regiments-on-flag.js";
 import { healingNote, regimentCountText, regimentFlagStatus } from "./client-regiments/client-regiments-flag-text.js";
@@ -82,7 +83,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
   const onTheWay = regimentsOnTheWayNote(tile);
   const note = onTheWay ? (rosterShown ? "" : onTheWay) : emptyFlagNote({ x: tile.x, y: tile.y, amount: muster.amount });
   const healing = healingNote(muster, state.serverReach?.has(`${tile.x},${tile.y}`) === true, state.manpower);
-  return regimentFlagStatus(status, muster.regiments, [healing, note].filter(Boolean).join(" "));
+  return regimentFlagStatus(status, muster.regiments, [healing, note, exposedFlagNote(state, tile)].filter(Boolean).join(" "));
 };
 
 export { musterOrderName } from "./client-muster-orders/client-muster-order-name.js";
@@ -132,11 +133,11 @@ export const buildMusterActions = (
     // No muster flag — offer to set one in HOLD mode.
     out.push({
       id: "muster_hold",
-      label: "Stage Muster",
+      label: raiseFlagLabel(),
       detail: Number.isFinite(ownFlagCap(state.manpowerCap, 0))
         ? `Accumulate up to ${Math.floor(musterFlagCap(state.manpowerCap, 0))} manpower on this tile. Then pick a target with Attack…, or give it Orders.`
         : "Raise a flag here, then send regiments to it. Then pick a target with Attack…, or give it Orders.",
-      ...(full ? { disabled: true, disabledReason: full } : avail())
+      ...(full ? { disabled: true, disabledReason: full } : { ...avail(), ...(landIsExposed(state, tile) ? { cost: EXPOSED_FLAG_SHORT } : {}) })
     });
   } else {
     const { staged, cap } = musterStagedAndCap(tile, state) ?? { staged: 0, cap: 0 };
@@ -263,7 +264,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     // "Set Hold" on an existing flag shares this id and stays instant; only
     // raising a new flag gets the first-time explainer.
     if (tile.muster) stage();
-    else confirmFirstMusterStage({ authEmail: deps.state.authEmail, flagCap: Math.floor(musterFlagCap(deps.state.manpowerCap, 0)), x, y, proceed: stage, ...(deps.showStageMusterSheet ? { show: deps.showStageMusterSheet } : {}) });
+    else confirmFirstMusterStage({ authEmail: deps.state.authEmail, flagCap: Math.floor(musterFlagCap(deps.state.manpowerCap, 0)), x, y, exposed: landIsExposed(deps.state, deps.state.tiles.get(`${x},${y}`) ?? { x, y }), proceed: stage, ...(deps.showStageMusterSheet ? { show: deps.showStageMusterSheet } : {}) });
     return true;
   }
   if (actionId === "muster_orders") {

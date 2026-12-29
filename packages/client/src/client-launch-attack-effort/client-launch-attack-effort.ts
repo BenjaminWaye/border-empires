@@ -40,6 +40,7 @@ import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLin
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
+import { regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
 import { followRegionAttack } from "../client-region-attack/client-region-attack.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
@@ -51,6 +52,8 @@ export type AttackLaunchDeps = {
   isTileOwnedByAlly: (tile: Tile) => boolean;
   queueSpecificTargets: (targetKeys: string[]) => { queued: number; skipped: number; queuedKeys: string[] };
   processActionQueue: () => boolean;
+  /** Lets a region attack call and train the regiments it runs short of. */
+  sendGameMessage?: (payload: unknown) => boolean;
   attackQueueFailureReason: (tile: Tile) => string;
   pushFeed: (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
   showCaptureAlert: (title: string, detail: string, tone?: "error" | "success" | "warn") => void;
@@ -251,8 +254,7 @@ const promptBulkEffort = (
   const spendFor = (preset: MusterCommitPreset): string => {
     const spends = targets.map((tile) =>
       eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state));
-    // The pool pays for no attack while flags hold regiments.
-    return sheetNoteLines(attackSpendLine(spends), flagsFillFromRegimentsOnly() ? "" : attackShortfallLine(state, spends));
+    return sheetNoteLines(attackSpendLine(spends), attackShortfallLine(state, spends));
   };
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
@@ -281,7 +283,10 @@ const promptBulkEffort = (
     confirmLabel: "Attack",
     describe: (_commit, preset) => weakestOddsText(weakestAt(preset ?? "normal")),
     note: (_commit, preset) => {
-      if (inRegiments && fillTile && focus) return lineOf(callFor(preset));
+      if (focus && flagsFillFromRegimentsOnly()) {
+        const at = preset ?? "normal";
+        return regionRegimentsLine(state, fillOrigin, targets.map((tile) => ({ tile, commit: eligible.includes(tile) ? musterCommitPresetAmount(at, attackEffortFloorForTarget(tile, state)) : attackEffortFloorForTarget(tile, state) })));
+      }
       const weakest = weakestAt(preset ?? "normal").weakest;
       const risky = weakest?.tile ?? fillTile;
       const riskOrigin = risky && focus ? focus.deps.pickOriginForTarget(risky.x, risky.y) : undefined;
@@ -407,7 +412,10 @@ const promptPlainAttackConfirm = (
     confirmLabel: "Attack",
     describe: () => (targets.length > 1 ? weakestOddsText(odds()) : singleOddsText(odds())),
     note: () => {
-      if (flagsFillFromRegimentsOnly()) return attackSpendLine(targets.map((tile) => attackEffortFloorForTarget(tile, state)));
+      if (flagsFillFromRegimentsOnly()) {
+        const costs = targets.map((tile) => ({ tile, commit: attackEffortFloorForTarget(tile, state) }));
+        return only ? attackSpendLine(costs.map(({ commit }) => commit)) : regionRegimentsLine(state, origin, costs);
+      }
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
       const spends = targets.map((tile) => attackEffortFloorForTarget(tile, state));

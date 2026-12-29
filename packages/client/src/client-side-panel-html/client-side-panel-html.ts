@@ -4,6 +4,7 @@ import { manpowerInfoHtml, manpowerNextBatchHtml } from "../client-manpower-pane
 import { musterFlagDrainText, musterFlagDrawText } from "../client-muster-drain/client-muster-drain.js";
 import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
+import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
 import { regimentsComing } from "../client-regiments/client-regiments-flag-actions.js";
 import { regimentCountText, regimentFlagStatus } from "../client-regiments/client-regiments-flag-text.js";
 import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
@@ -12,6 +13,8 @@ export type ManpowerPanelMusterFlag = {
   x: number;
   y: number;
   amount: number;
+  /** Regiments on: no regiment stands on it and an enemy is next door (client-regiments-flag-exposed.ts). */
+  exposed?: true;
   /** This flag's own cap (musterFlagCap with its capLevel), so every screen shows the same "x / cap". */
   cap?: number | undefined;
   /**
@@ -108,27 +111,36 @@ export const musterFightIsClaim = (
   return tile.ownerId === undefined ? tile.fogged !== true : tile.ownerId === me;
 };
 
+/** "3 regiments" with regiments on, else "300 manpower". */
+const heldText = (flag: Pick<ManpowerPanelMusterFlag, "amount" | "regiments">): string => {
+  if (!flagsFillFromRegimentsOnly() || !flag.regiments) return `${Math.floor(flag.amount)} manpower`;
+  return `${flag.regiments.length} regiment${flag.regiments.length === 1 ? "" : "s"}`;
+};
+
 const musterBaseStatusText = (
   flag: Parameters<typeof musterStatusText>[0],
   nowMs: number
 ): string => {
+  const regiments = flagsFillFromRegimentsOnly();
+  const clearText = regiments ? "Clear sends them home." : "Clear returns the manpower.";
   if (flag.mode === "HOLD" && flag.marchStopped) {
-    return `Holding ${Math.floor(flag.amount)} manpower. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. Clear returns the manpower.`;
+    return `Holding ${heldText(flag)}. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. ${clearText}`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${Math.floor(flag.amount)} manpower; Clear returns it.`;
+    return `Awaiting orders. Holding ${heldText(flag)}; ${clearText}`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
-  if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${Math.floor(flag.amount)} manpower at (${flag.x}, ${flag.y}).`;
+  if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${heldText(flag)} at (${flag.x}, ${flag.y}).`;
   if (flag.inFlight) {
     const countSuffix = (flag.inFlightCount ?? 1) > 1 ? ` (${flag.inFlightCount} actions active)` : "";
     if (flag.fightClaim && flag.fightX !== undefined && flag.fightY !== undefined) return `Claiming (${flag.fightX}, ${flag.fightY})${countSuffix}.`;
     return flag.fightX !== undefined && flag.fightY !== undefined
-      ? `Fighting at (${flag.fightX}, ${flag.fightY})${countSuffix}.`
-      : `Fighting nearby${countSuffix}.`;
+      // The flag reports its target from the first step of the walk ("Fighting nearby" for minutes: playtest 2026-12-29).
+      ? `${regiments ? "Attacking" : "Fighting at"} (${flag.fightX}, ${flag.fightY})${countSuffix}.`
+      : `${regiments ? "Attacking" : "Fighting nearby"}${countSuffix}.`;
   }
   // Hold the border with nothing to retake is its normal, quiet state, not a stalled search.
-  if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${Math.floor(flag.amount)} manpower.`;
+  if (flag.focus === "BORDER" && !flag.insufficientManpower) return `Holding the border with ${heldText(flag)}.`;
   if (flag.nextActionAt !== undefined && flag.nextActionAt > nowMs) {
     const remainingS = Math.max(1, Math.ceil((flag.nextActionAt - nowMs) / 1000));
     if (flag.routeBlockedBy) return `Another House's land blocks the march at (${flag.routeBlockedBy.x}, ${flag.routeBlockedBy.y}) — pick a new target.`;
@@ -138,16 +150,18 @@ const musterBaseStatusText = (
     if (flag.insufficientManpower && flagsFillFromRegimentsOnly()) return "Too few regiments for the nearest target — call or train more.";
     if (flag.insufficientManpower) return `Not enough manpower for the nearest target — retrying in ${remainingS}s.`;
     if (flag.noTargetInRange) return `No target within range — retrying in ${remainingS}s.`;
+    // Nothing to plan with: it said "Planning next move — 2s" over and over.
+    if (regiments && (flag.regiments?.length ?? 0) === 0) return emptyFlagNote(flag) || "Waiting for regiments.";
     return `Planning next move — ${remainingS}s.`;
   }
   if (flag.mode === "MARCH" && flag.targetX !== undefined && flag.targetY !== undefined) {
     return `Marching toward (${flag.targetX}, ${flag.targetY}).`;
   }
   // A flag on Take towns / Inflict losses says what it is after, not "scouting for a target".
-  if (flag.focus === "TOWNS") return `Pushing toward enemy towns with ${Math.floor(flag.amount)} manpower.`;
-  if (flag.focus === "LOSSES") return `Hunting its target House with ${Math.floor(flag.amount)} manpower.`;
-  if (flag.clearing) return `Clearing the area — ${Math.floor(flag.amount)} manpower staged.`;
-  return `Advancing ${Math.floor(flag.amount)} manpower — scouting for a target.`;
+  if (flag.focus === "TOWNS") return `Pushing toward enemy towns with ${heldText(flag)}.`;
+  if (flag.focus === "LOSSES") return `Hunting its target House with ${heldText(flag)}.`;
+  if (flag.clearing) return `Clearing the area — ${heldText(flag)} staged.`;
+  return `Advancing ${heldText(flag)} — scouting for a target.`;
 };
 
 /** "93 / 150": whole manpower over the flag's cap, the same figure the tracker shows; "759 / 711 to strike" for a MARCH commitment. */
@@ -224,6 +238,8 @@ export const renderManpowerPanelHtml = (args: {
     regen: Array<{ label: string; amount: number; note?: string }>;
   };
   musterFlags: ManpowerPanelMusterFlag[];
+  /** The button that opens the Regiments screen; "" or absent while regiments are off. */
+  regimentsRow?: string;
   formatManpowerAmount: (value: number) => string;
   rateToneClass: (rate: number) => string;
   /** Epoch ms of the player's next refill (client-manpower-refill.ts); undefined before the player id is known. */
@@ -270,6 +286,7 @@ export const renderManpowerPanelHtml = (args: {
         ${manpowerInfoHtml(args.nextRefillAtMs)}
         <button type="button" class="manpower-done-btn" data-hud-v2-done="press">I'm done</button>
       </section>
+      ${args.regimentsRow ?? ""}
       ${sectionHtml("Cap modifiers", args.manpowerBreakdown.cap)}
       ${sectionHtml("Regen modifiers (per batch)", args.manpowerBreakdown.regen.map((line) => ({ ...line, amount: line.amount * (MANPOWER_REFILL_WINDOW_MS / 60_000) })))}
       ${musterFlagsSectionHtml(args.musterFlags)}

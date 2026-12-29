@@ -3,6 +3,7 @@
 // activity dashboard, which never opens while the new HUD is on.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
+import { regimentsLine } from "./client-hud-v2-regiments.js";
 import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
@@ -103,6 +104,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
+      regiments: regimentsLine(state),
       progress: chronicleProgressForState(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));

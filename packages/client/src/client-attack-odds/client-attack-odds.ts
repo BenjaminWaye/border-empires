@@ -44,7 +44,7 @@ export const attackOddsAtCommit = (
 export type WeakestOdds = {
   /** The target least likely to fall, among those with odds. */
   weakest?: { tile: Tile; winChance: number };
-  /** Targets whose odds have not arrived yet. */
+  /** Targets that could hold out and whose odds have not arrived yet; plain frontier is taken for certain, odds or none. */
   pending: number;
 };
 
@@ -60,7 +60,9 @@ export const weakestAttackOdds = (
   let pending = 0;
   for (const tile of targets) {
     const winChance = attackOddsAtCommit(state, tile, commitFor(tile), deps, sticky);
-    if (winChance === undefined) pending += 1;
+    if (winChance === undefined) {
+      if (targetCanHoldOut(tile) || regimentSizedAttackTarget(state.me, tile)) pending += 1;
+    }
     else if (!weakest || winChance < weakest.winChance) weakest = { tile, winChance };
   }
   return weakest ? { weakest, pending } : { pending };
@@ -89,16 +91,31 @@ export const weakestOddsText = (odds: WeakestOdds): string => {
 /** At most this many targets of one attack are kept fresh at once, so a big region can't flood the gateway. */
 export const ODDS_WATCH_CAP = 8;
 
-let watch: { anchorKey: string; keys: string[] } | undefined;
+/** How long each batch of a bigger attack's targets is kept fresh before the next one's turn. */
+export const ODDS_WATCH_TURN_MS = 1_500;
+
+let watch: { anchorKey: string; keys: readonly string[]; lastBase: Map<string, number> } | undefined;
 
 /** Keep the odds of `keys` fresh while the menu or sheet for `anchorKey` is open (replaces any earlier set). */
 export const watchAttackOdds = (anchorKey: string, keys: readonly string[]): void => {
-  watch = { anchorKey, keys: keys.slice(0, ODDS_WATCH_CAP) };
+  watch = { anchorKey, keys, lastBase: watch?.anchorKey === anchorKey ? watch.lastBase : new Map() };
 };
 
-/** The extra targets to keep fresh while `anchorKey`'s menu or sheet is open. */
-export const attackOddsWatchKeys = (anchorKey: string | undefined): readonly string[] =>
-  anchorKey && watch?.anchorKey === anchorKey ? watch.keys : [];
+/** The last odds seen for each target watched for `anchorKey`: bounded by its targets, gone with the next watch. */
+export const watchedOddsBase = (anchorKey: string): Map<string, number> | undefined => (watch?.anchorKey === anchorKey ? watch.lastBase : undefined);
+
+/**
+ * The extra targets to keep fresh now while `anchorKey`'s menu or sheet is open: at most ODDS_WATCH_CAP, a bigger
+ * attack's taking turns. Only the first ones were ever asked for, so "47 more loading" never ended (playtest 2026-12-29).
+ */
+export const attackOddsWatchKeys = (anchorKey: string | undefined, nowMs = Date.now()): readonly string[] => {
+  if (!anchorKey || watch?.anchorKey !== anchorKey) return [];
+  const { keys } = watch;
+  if (keys.length <= ODDS_WATCH_CAP) return keys;
+  const turns = Math.ceil(keys.length / ODDS_WATCH_CAP);
+  const start = (Math.floor(nowMs / ODDS_WATCH_TURN_MS) % turns) * ODDS_WATCH_CAP;
+  return keys.slice(start, start + ODDS_WATCH_CAP);
+};
 
 /** Test-only. */
 export const resetAttackOddsWatchForTests = (): void => {

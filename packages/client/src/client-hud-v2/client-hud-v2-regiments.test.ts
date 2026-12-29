@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
+import type { Tile } from "../client-types.js";
+import type { HudV2Deps } from "./client-hud-v2-context.js";
+import { regimentsClick, regimentsEntryHtml, regimentsScreenParts } from "./client-hud-v2-regiments.js";
+
+const NOW = 5_000_000;
+const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Hobble", type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
+const afc = { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as unknown as Tile;
+const flag = { x: 14, y: 10, terrain: "LAND", ownerId: "me", muster: { ownerId: "me", amount: 60, mode: "HOLD", regiments: [{ id: "f", homeX: 10, homeY: 10, size: 60 }] } } as unknown as Tile;
+const state = (tiles: Tile[], manpower = 500) => ({ me: "me", manpower, tiles: new Map(tiles.map((t) => [`${t.x},${t.y}`, t])) });
+const push = (regiments: RegimentState[], enabled = true) => applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled, serverNow: NOW, regiments }, NOW);
+const elementOf = (html: string, selector: string): Element => {
+  const host = document.createElement("div");
+  host.innerHTML = html;
+  const found = host.querySelector(selector);
+  if (!found) throw new Error(`no ${selector} in ${html}`);
+  return found;
+};
+
+afterEach(() => resetClientRegiments());
+
+// Six-player playtest 2026-12-29 (pt-oldphone, pt-grandparent): "One place that always shows my regiments: how many,
+// where, resting or marching, with a button to send them."
+describe("the Regiments screen", () => {
+  it("counts every regiment and says where each is", () => {
+    push([
+      { id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" },
+      { id: "b", homeX: 30, homeY: 30, size: 40, status: "STATIONED" },
+      { id: "c", homeX: 30, homeY: 30, size: 100, status: "MARCHING", targetX: 14, targetY: 10, arrivesAt: NOW + 20_000 },
+      { id: "d", homeX: 30, homeY: 30, size: 100, status: "TRAINING", readyAt: NOW + 45_000 }
+    ]);
+    const parts = regimentsScreenParts(state([town, afc, flag]), NOW);
+    expect(parts.head).toContain("<strong>5</strong> of 8");
+    expect(parts.head).toContain("1 ready · 1 on a flag · 1 marching · 1 training · 1 refilling");
+    expect(parts.flags).toContain("(14, 10)");
+    expect(parts.moving).toContain("AFC → ⚑ (14, 10)");
+    expect(parts.moving).toContain("20s");
+    expect(parts.moving).toContain("Training at AFC");
+    expect(parts.homes).toContain("Hobble");
+    expect(parts.homes).toContain("1 of 2");
+  });
+
+  it("sends one or all from a home to a flag, and trains where there is room", () => {
+    push([
+      { id: "a", homeX: 30, homeY: 30, size: 90, status: "STATIONED" },
+      { id: "b", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }
+    ]);
+    const html = regimentsScreenParts(state([town, afc, flag]), NOW).homes;
+    const sendGameMessage = vi.fn(() => true);
+    const deps = { sendGameMessage } as unknown as HudV2Deps;
+    const close = vi.fn();
+    expect(regimentsClick(deps, elementOf(html, '[data-v2-regiments-send="b"]'), close)).toBe(true);
+    expect(sendGameMessage.mock.calls.map((call) => (call as unknown[])[0])).toEqual([{ type: "SEND_REGIMENT", regimentId: "b", x: 14, y: 10 }]);
+    regimentsClick(deps, elementOf(html, '[data-v2-regiments-send="b,a"]'), close);
+    expect(sendGameMessage).toHaveBeenCalledTimes(3);
+    regimentsClick(deps, elementOf(html, '[data-v2-regiments-train="10,10"]'), close);
+    expect((sendGameMessage.mock.lastCall as unknown[])[0]).toEqual({ type: "TRAIN_REGIMENT", x: 10, y: 10 });
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("says what to do with no flag or no regiment, and holds Train without the manpower", () => {
+    push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
+    expect(regimentsScreenParts(state([afc]), NOW).homes).toContain("Raise flag");
+    push([]);
+    const html = regimentsScreenParts(state([afc], 40), NOW).homes;
+    expect(html).toContain("Train your first");
+    expect((elementOf(html, "[data-v2-regiments-train]") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("opens from a row that is absent while regiments are off", () => {
+    expect(regimentsEntryHtml(state([afc]), "x")).toBe("");
+    push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
+    const row = regimentsEntryHtml(state([afc]), "x");
+    expect(row).toContain('data-hud-v2-open="regiments"');
+    expect(row).toContain("1 of 6");
+  });
+});

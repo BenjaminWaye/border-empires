@@ -179,7 +179,7 @@ export const showArrowGestureConfirmSheet = (
     if (state.arrowGesture === gesture) state.arrowGesture = undefined;
   };
   handle = showEffortConfirmSheet({
-    title: `Commit march to (${target.x}, ${target.y})`,
+    title: `${inRegiments ? "March" : "Commit march"} to (${target.x}, ${target.y})`,
     subtitle: `From (${origin.x}, ${origin.y})${marchSupplyWarning ? ` · ${marchSupplyWarning}` : ""}`,
     floor,
     cap: Math.max(floor, state.manpowerCap),

@@ -77,7 +77,7 @@ export const findClosestMuster = (
     if (!tile.muster || tile.muster.ownerId !== state.me) continue;
     // A flag can fund several attacks at once, but only from what its
     // earlier, still-unresolved attacks haven't already reserved.
-    if (musterAvailableAt(state, tile) < required) continue;
+    if (musterAvailableAt(state, tile, required) < required) continue;
     const rawDist = chebyshevDistanceClient(tile.x, tile.y, targetX, targetY);
     const dist = isDockCrossingBetween(state, tile.x, tile.y, targetX, targetY)
       ? Math.min(rawDist, DOCK_CROSSING_MUSTER_TRANSIT_TILES)
@@ -150,7 +150,7 @@ export const findFundedMusterWithinRange = (
   let bestDist = Infinity;
   for (const tile of state.tiles.values()) {
     if (!tile.muster || tile.muster.ownerId !== state.me) continue;
-    if (musterAvailableAt(state, tile) < required) continue;
+    if (musterAvailableAt(state, tile, required) < required) continue;
     const dist = chebyshevDistanceClient(tile.x, tile.y, originX, originY);
     if (dist <= MUSTER_REMOTE_FUNDING_RADIUS_TILES && flagPaysBefore(tile, dist, bestTile, bestDist)) {
       bestDist = dist;

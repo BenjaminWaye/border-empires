@@ -51,6 +51,17 @@ describe("requeueUnfundedAttack", () => {
     expect(requeueUnfundedAttack(state, "INSUFFICIENT_MUSTER", { ...makeDeps(), refusedCommandId: "c-1" }, 1_000)).toBe(true);
   });
 
+  // Playtest 2026-12-29 (pt-predator): "Action failed · Attack blocked: needs 15 manpower mustered on a flag" three
+  // times, for a region attack's own tiles: several were out, and only the one in the action slot went back to waiting.
+  it("puts back an attack that already left the action slot, and leaves the one in it alone", () => {
+    const state = refusedAttack(14);
+    state.musterTransitByCommand.set("c-0", { musterX: 5, musterY: 5, marchToX: 12, marchToY: 5, targetX: 13, targetY: 5, transitStartAt: 0, transitEndsAt: 1, manpower: 15 });
+    expect(requeueUnfundedAttack(state, "INSUFFICIENT_MUSTER", { ...makeDeps(), refusedCommandId: "c-0" }, 1_000)).toBe(true);
+    expect(state.pendingMusterAttacks).toMatchObject([{ targetX: 13, targetY: 5, fromX: 12, musterTileKey: "5,5" }]);
+    expect(state.actionCurrent?.commandId).toBe("c-1");
+    expect([...state.musterTransitByCommand.keys()]).toEqual(["c-1"]);
+  });
+
   it("leaves other refusals, and a flag that is gone, to the usual message", () => {
     const deps = makeDeps();
     expect(requeueUnfundedAttack(refusedAttack(10), "LOCKED", deps)).toBe(false);

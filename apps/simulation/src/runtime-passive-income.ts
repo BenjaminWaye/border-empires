@@ -231,6 +231,8 @@ export type WelcomeBackSummary = {
   goldEarned: number;
   manpowerRefilled: number;
   flagsDrawn: number;
+  /** Standing regiments destroyed since they left; absent when none. */
+  regimentsLost?: number;
   /** Away longer than the passive-income limit: coin stopped after that. */
   incomeCapped: boolean;
   /** Land and towns then and now, and who took tiles; only when away longer than the activity log reaches. */
@@ -277,6 +279,7 @@ export const welcomeBackSummaryForPlayer = (
     goldEarned: Math.floor(Math.max(0, goldEarned)),
     manpowerRefilled: Math.floor(ledger?.manpowerRefilled ?? 0),
     flagsDrawn: Math.floor(ledger?.flagsDrawn ?? 0),
+    ...(ledger?.regimentsLost ? { regimentsLost: ledger.regimentsLost } : {}),
     incomeCapped: !player.isAi && elapsedMs > PASSIVE_INCOME_INACTIVITY_CAP_MS
   };
 };

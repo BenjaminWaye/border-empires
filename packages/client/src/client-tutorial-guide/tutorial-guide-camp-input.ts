@@ -9,10 +9,14 @@
 // fell to the player after the tile stops being a camp. The tile scan is cached
 // per tiles revision, as the rest of the guide input is (tutorial-guide-input.ts).
 
-import { tileKey, WORLD_HEIGHT, WORLD_WIDTH, wrappedChebyshevDistance, wrapX, wrapY } from "@border-empires/shared";
+import { REGIMENT_SIZE, tileKey, WORLD_HEIGHT, WORLD_WIDTH, wrappedChebyshevDistance, wrapX, wrapY } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
+import { expandManpowerCostForTarget } from "../client-expand-price/client-expand-price.js";
+import { marchClaimTilesOnRoute } from "../client-march-attack-actions/client-march-claim-cost.js";
+import { landIsExposed } from "../client-regiments/client-regiments-flag-exposed.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { marchRouteStepsFromTarget } from "../client-march-attack-actions/client-march-route.js";
 import { marchStoppedFlagFor } from "../client-march-attack-actions/client-march-stopped.js";
 
@@ -21,6 +25,7 @@ type Point = { x: number; y: number };
 /** How far from home (wrapped Chebyshev) a camp on the map counts: the simulation's camp lead search radius. */
 export const GUIDE_CAMP_RANGE_TILES = 35;
 const MAX_FLAG_TILES = 3;
+const FLAG_TILES_CHECKED = 40;
 
 export type GuideCamp = {
   /** The camp the chapter is about, if any. */
@@ -43,13 +48,18 @@ export type GuideCamp = {
    * "March Attack from your flag" (round 2, pt-oldphone).
    */
   landRoute: boolean;
+  /**
+   * Regiments on: the land on the way and one regiment cost more than the player can ever hold. The march steps wait
+   * (six-player playtest 2026-12-29, pt-warlord: sent at a camp needing 1,865 manpower of land with room for 1,230).
+   */
+  tooDear?: true;
   /** One of the player's flags is already on its way to the camp. */
   marching: boolean;
 };
 
 export type GuideCampState = Pick<
   ClientState,
-  "tiles" | "tilesRevision" | "chunkFullCount" | "me" | "homeTile" | "guideCampLead" | "discoveredTiles" | "selected" | "dockPairs" | "activeAetherBridges"
+  "tiles" | "tilesRevision" | "chunkFullCount" | "me" | "homeTile" | "guideCampLead" | "discoveredTiles" | "selected" | "dockPairs" | "activeAetherBridges" | "manpowerCap" | "expandPriceAnchors" | "expandDistanceCostMult"
 >;
 
 /**
@@ -68,6 +78,15 @@ export const campLandRoute = (state: GuideCampState, camp: Point, nowMs = Date.n
     doneAtSteps: () => reached
   });
   return reached !== undefined;
+};
+
+/** True when the march on `camp` can be paid from a full pool: the land it claims from the player's nearest land, and one regiment. */
+export const campAffordable = (state: GuideCampState, camp: Point): boolean => {
+  if (!flagsFillFromRegimentsOnly() || state.manpowerCap <= 0) return true;
+  const from = flagTilesToward(state.tiles.values(), state.me, camp)[0];
+  if (!from) return true;
+  const land = marchClaimTilesOnRoute(state, from, camp, tileKey).reduce((sum, tile) => sum + Math.ceil(expandManpowerCostForTarget(state, tile)), 0);
+  return land + REGIMENT_SIZE <= state.manpowerCap;
 };
 
 const NEIGHBOURS = [
@@ -104,15 +123,18 @@ export const nearestKnownCamp = (tiles: Iterable<Tile>, home: Point | undefined,
   return best ? { x: best.x, y: best.y } : undefined;
 };
 
-/** The player's own land with no flag on it, nearest `camp` first. */
-export const flagTilesToward = (tiles: Iterable<Tile>, me: string, camp: Point): Point[] => {
-  const free: Array<Point & { d: number }> = [];
+/** The player's own land with no flag on it, nearest `camp` first; `exposed` land (an enemy beside it, no garrison) only when there is no other. */
+export const flagTilesToward = (tiles: Iterable<Tile>, me: string, camp: Point, exposed: (tile: Tile) => boolean = () => false): Point[] => {
+  const free: Array<Point & { d: number; tile: Tile }> = [];
   for (const tile of tiles) {
     if (tile.ownerId !== me || tile.terrain !== "LAND" || tile.muster || tile.optimisticPending) continue;
-    free.push({ x: tile.x, y: tile.y, d: distance(tile, camp) });
+    free.push({ x: tile.x, y: tile.y, d: distance(tile, camp), tile });
   }
-  return free
-    .sort((a, b) => a.d - b.d)
+  free.sort((a, b) => a.d - b.d);
+  // Only the nearest few are looked at: each look reads eight neighbours.
+  const near = free.slice(0, FLAG_TILES_CHECKED);
+  const safe = near.filter(({ tile }) => !exposed(tile));
+  return (safe.length > 0 ? safe : near)
     .slice(0, MAX_FLAG_TILES)
     .map(({ x, y }) => ({ x, y }));
 };
@@ -133,14 +155,14 @@ let remembered: { me: string; camp: Point } | undefined;
 // Both scans walk every known tile: cached per tiles revision (and per target for the flag tiles).
 let scanCache: {
   tiles: ReadonlyMap<string, Tile>; revision: number; chunks: number; me: string; known: Point | undefined;
-  flags?: { key: string; tiles: Point[]; marching: boolean }; routes: Map<string, boolean>;
+  flags?: { key: string; tiles: Point[]; marching: boolean }; routes: Map<string, boolean>; affordable: Map<string, boolean>; cap: number;
 } | undefined;
 
 const freshScan = (state: GuideCampState): NonNullable<typeof scanCache> => {
-  if (!scanCache || scanCache.tiles !== state.tiles || scanCache.revision !== state.tilesRevision || scanCache.chunks !== state.chunkFullCount || scanCache.me !== state.me) {
+  if (!scanCache || scanCache.tiles !== state.tiles || scanCache.revision !== state.tilesRevision || scanCache.chunks !== state.chunkFullCount || scanCache.me !== state.me || scanCache.cap !== state.manpowerCap) {
     const routes = new Map<string, boolean>();
-    scanCache = { tiles: state.tiles, revision: state.tilesRevision, chunks: state.chunkFullCount, me: state.me, routes, known: undefined };
-    scanCache.known = nearestKnownCamp(state.tiles.values(), state.homeTile, (camp) => landRouteOf(state, camp));
+    scanCache = { tiles: state.tiles, revision: state.tilesRevision, chunks: state.chunkFullCount, me: state.me, routes, affordable: new Map(), cap: state.manpowerCap, known: undefined };
+    scanCache.known = nearestKnownCamp(state.tiles.values(), state.homeTile, (camp) => campWithinMeans(state, camp));
   }
   return scanCache;
 };
@@ -156,11 +178,22 @@ const landRouteOf = (state: GuideCampState, camp: Point): boolean => {
   return result;
 };
 
+/** The player can march there and pay for it; cached like the route it follows. */
+const campWithinMeans = (state: GuideCampState, camp: Point): boolean => {
+  if (!landRouteOf(state, camp)) return false;
+  const key = tileKey(camp.x, camp.y);
+  const hit = scanCache?.affordable.get(key);
+  if (hit !== undefined) return hit;
+  const result = campAffordable(state, camp);
+  scanCache?.affordable.set(key, result);
+  return result;
+};
+
 const flagsOf = (state: GuideCampState, camp: Point): { tiles: Point[]; marching: boolean } => {
   const scan = freshScan(state);
   const key = tileKey(camp.x, camp.y);
   if (scan.flags?.key !== key) {
-    scan.flags = { key, tiles: flagTilesToward(state.tiles.values(), state.me, camp), marching: flagMarchingOn(state.tiles.values(), state.me, camp) };
+    scan.flags = { key, tiles: flagTilesToward(state.tiles.values(), state.me, camp, (tile) => landIsExposed(state, tile)), marching: flagMarchingOn(state.tiles.values(), state.me, camp) };
   }
   return scan.flags;
 };
@@ -177,17 +210,20 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
   const fog = leadInFog(state);
   const rememberedTile = remembered ? state.tiles.get(tileKey(remembered.camp.x, remembered.camp.y)) : undefined;
   // Keep the camp already pointed at while it stands or has just become the player's; otherwise the nearest one.
-  // A standing camp with no land route gives way to a known camp that has one (a march on it stopped short).
+  // A standing camp with no land route, or one the player could never pay for, gives way to a known camp that can be
+  // marched on (a march on it stopped short), unless a flag is already on its way there.
   const scan = freshScan(state);
   const standing = remembered && (isPlanetaryDefenseCampTile(rememberedTile) || rememberedTile?.ownerId === state.me) ? remembered.camp : undefined;
   const switchTo = standing && rememberedTile?.ownerId !== state.me && scan.known && tileKey(scan.known.x, scan.known.y) !== tileKey(standing.x, standing.y) &&
-    !landRouteOf(state, standing) && landRouteOf(state, scan.known) ? scan.known : undefined;
+    !campWithinMeans(state, standing) && campWithinMeans(state, scan.known) && !(landRouteOf(state, standing) && flagsOf(state, standing).marching) ? scan.known : undefined;
   const keep = switchTo ? undefined : standing;
   const target = switchTo ?? keep ?? fog ?? scan.known;
   if (!target) return { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false };
   remembered = { me: state.me, camp: target };
   const tile = state.tiles.get(tileKey(target.x, target.y));
   const won = tile?.ownerId === state.me;
+  const marching = !won && flagsOf(state, target).marching;
+  const tooDear = !won && !marching && isPlanetaryDefenseCampTile(tile) && landRouteOf(state, target) && !campWithinMeans(state, target);
   return {
     target,
     inFog: !keep && fog !== undefined,
@@ -196,8 +232,9 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
     bordersMine: bordersMine(state.tiles, target, state.me),
     selected: state.selected?.x === target.x && state.selected.y === target.y,
     flagTiles: won ? [] : flagsOf(state, target).tiles,
-    marching: !won && flagsOf(state, target).marching,
-    landRoute: won || landRouteOf(state, target)
+    marching,
+    landRoute: won || landRouteOf(state, target),
+    ...(tooDear ? { tooDear: true as const } : {})
   };
 };
 

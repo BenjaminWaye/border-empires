@@ -57,6 +57,8 @@ import { houseChargesBubbleCovered } from "../client-house-charges/client-house-
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
+import { syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { regimentsEntryHtml } from "./client-hud-v2-regiments.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
 import { hudPointerClick, installAlertCenterToMap } from "./client-hud-v2-pointer-clicks.js";
@@ -337,7 +339,7 @@ const renderLens = (state: ClientState): void => writeRegion("overlays", overlay
 /** The tracker's tile scans (four passes over every known tile), reused until tiles change or it goes stale. */
 const TRACKER_SCAN_MAX_AGE_MS = 5_000;
 type DevelopmentData = ReturnType<typeof deriveDevelopmentPanelData>;
-let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof buildManpowerPanelMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan } | undefined;
+let trackerScan: { key: string; at: number; buildSlots: { busy: number; limit: number }; flags: ReturnType<typeof buildManpowerPanelMusterFlags>; building: DevelopmentData["activeSlots"]; queue: DevelopmentData["queue"]; nextStep: NextStepScan; regimentsRow: string } | undefined;
 
 const trackerScanKey = (state: ClientState): string =>
   [state.tilesRevision, state.settleProgressByTile.size, state.developmentQueue.length, state.activeDevelopmentProcessCount, state.manpower, state.manpowerCap, state.resourceSlots?.supply.FOOD, state.resourceSlots?.demand.FOOD].join("|");
@@ -356,7 +358,8 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
       flags: buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`)),
       building: development.activeSlots,
       queue: development.queue,
-      nextStep: nextStepScanForState(state)
+      nextStep: nextStepScanForState(state),
+      regimentsRow: regimentsEntryHtml(state, "hud-v2-tracker-row")
     };
     setManufactoryPointerSource(manufactoryPointerSourceForState(state, trackerScan.nextStep.sources));
   }
@@ -375,6 +378,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     flags: trackerScan.flags,
     flagCap: musterFlagCap(state.manpowerCap, 0),
     waitingAttacks: state.pendingMusterAttacks,
+    regimentsRow: trackerScan.regimentsRow,
     manpowerCap: state.manpowerCap,
     // Timers count down between scans without rescanning the tiles.
     building: tickSlots(trackerScan.building, elapsed),
@@ -465,6 +469,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     const diplomacyTarget = takeRequestedDiplomacyTarget(deps.state, onScreen && Boolean(deps.state.me));
     if (!onScreen || !deps.state.me) return;
     syncTechRequests(deps);
+    syncBattleBanner(document, screen.id === null && !document.hidden, nowMs);
     renderFast(deps.state, deps.ownerColor, nowMs);
     syncHouseThreads(deps.state, deps.sendGameMessage, nowMs); // unread badge + "active recently" (client-house-threads/)
     if (tick % TRACKER_EVERY_TICKS === 0) renderTracker(deps.state, nowMs);

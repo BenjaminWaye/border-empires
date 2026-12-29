@@ -1,3 +1,4 @@
+import { noteAwayRegimentsLost } from "../welcome-back/welcome-back-ledger.js";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
   MUSTER_CAPTURED_MESSAGE_TYPE,
@@ -83,6 +84,7 @@ export const applyMusterFlagCapture = (context: MusterCaptureContext, input: Mus
     context.emitEvent({ eventType: "PLAYER_MESSAGE", commandId: `muster-captured:${input.commandId}`, playerId: captorId, messageType: payload.type, payloadJson: JSON.stringify(payload) });
   }
   const flagOwner = context.players.get(flagOwnerId);
+  if (flagOwner) noteAwayRegimentsLost(flagOwner, destroyed, occurredAt);
   if (flagOwner && !isAiControlledActor(flagOwnerId, flagOwner.isAi)) {
     context.recordPersonalImpact?.({ id: `muster-lost:${input.commandId}`, kind: "MUSTER_LOST", playerId: flagOwnerId, occurredAt, ...at, amount, counterpartyPlayerId: captorId });
     const payload: MusterLostPayload = { type: MUSTER_LOST_MESSAGE_TYPE, ...at, amount, byPlayerId: captorId, ...regimentsField };

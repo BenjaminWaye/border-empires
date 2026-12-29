@@ -26,7 +26,7 @@ export const blockedAttackFillNote = (state: BlockedFillState, needed: number): 
   if (!target) return "";
   const flag = findClosestOwnedMusterTile(state, target.x, target.y, target.x, target.y)?.tile;
   if (!flag?.muster) return "";
-  const shortfall = needed - musterAvailableAt(state, flag);
+  const shortfall = needed - musterAvailableAt(state, flag, needed);
   if (shortfall <= 0) return "";
   if (flagsFillFromRegimentsOnly()) return REGIMENTS_FLAG_FILL_NOTE;
   if (flag.muster.marchStopped || flag.muster.awaitingOrders) return "Flag paused: give it orders";

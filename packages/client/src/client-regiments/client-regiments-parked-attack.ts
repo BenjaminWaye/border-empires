@@ -4,7 +4,7 @@
 // arrived, and asks again when the odds have fallen meanwhile.
 // It lives in the page like every parked attack: a reload drops it. A march is the order that survives leaving.
 import { REGIMENT_SIZE } from "@border-empires/shared";
-import { attackCommitForTarget, setAttackCommit } from "../client-attack-commit/client-attack-commit.js";
+import { attackCommitForTarget, requiredMusterWithCommit, setAttackCommit } from "../client-attack-commit/client-attack-commit.js";
 import { attackOddsAtCommit } from "../client-attack-odds/client-attack-odds.js";
 import { attackSyncLog } from "../client-debug/client-debug.js";
 import { isEffortConfirmSheetOpen, showEffortConfirmSheet } from "../client-effort-confirm-sheet/client-effort-confirm-sheet.js";
@@ -12,7 +12,7 @@ import { holdUnfundedPendingMusterAttack } from "../client-muster-attack-gate/cl
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { isRegimentCampTarget, regimentBattleAt, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
-import { regimentCallPlan } from "./client-regiments-call-plan.js";
+import { regimentCallPlan, type RegimentCallPlan } from "./client-regiments-call-plan.js";
 import { flagsFillFromRegimentsOnly } from "./client-regiments-flag-note.js";
 import { regimentsAreUnpaid } from "./client-regiments-state.js";
 
@@ -29,23 +29,48 @@ export const ODDS_DROP = 0.1;
 /** When each flag last called regiments. Bounded: entries past the retry time go on every call. */
 const calledAt = new Map<string, number>();
 
+/** Calls and trains what `flag` lacks of `need` regiments, at most once per CALL_RETRY_MS; returns the plan it followed. */
+export const callRegimentsToFlag = (state: ClientState, flag: Tile, need: number, sendGameMessage: ((payload: unknown) => boolean) | undefined, nowMs: number): RegimentCallPlan => {
+  const plan = regimentCallPlan(state, flag, need);
+  if (plan.call.length === 0 && plan.train.length === 0) return plan;
+  const flagKey = `${flag.x},${flag.y}`;
+  for (const [key, at] of calledAt) if (nowMs - at >= CALL_RETRY_MS) calledAt.delete(key);
+  if (calledAt.has(flagKey)) return plan;
+  calledAt.set(flagKey, nowMs);
+  for (const regiment of plan.call) sendGameMessage?.({ type: "SEND_REGIMENT", regimentId: regiment.id, x: flag.x, y: flag.y });
+  for (const home of plan.train) sendGameMessage?.({ type: "TRAIN_REGIMENT", x: home.x, y: home.y, flagX: flag.x, flagY: flag.y });
+  attackSyncLog("called-regiments", { flag: flagKey, need: plan.need, here: plan.here, called: plan.call.length, trained: plan.train.length, missing: plan.missing });
+  return plan;
+};
+
+/**
+ * Regiments the attacks waiting on one flag take together: several frontier tiles share a regiment, 15 off it each,
+ * and a battle gives its survivors to the next one. One by one, a region's tiles called a single regiment at a time.
+ */
+const neededOnFlag = (state: ClientState, entry: ParkedAttack, required: number): number => {
+  let worn = 0;
+  let biggest = 0;
+  for (const other of state.pendingMusterAttacks) {
+    if (other !== entry && other.musterTileKey !== entry.musterTileKey) continue;
+    const target = state.tiles.get(`${other.targetX},${other.targetY}`);
+    if (!target) continue;
+    const cost = other === entry ? required : requiredMusterWithCommit(state, target);
+    if (regimentSizedAttackTarget(state.me, target)) biggest = Math.max(biggest, Math.ceil(cost / REGIMENT_SIZE));
+    else worn += cost;
+  }
+  return Math.max(Math.ceil(required / REGIMENT_SIZE), Math.ceil(worn / REGIMENT_SIZE) + biggest);
+};
+
 const callRegiments = (state: ClientState, entry: ParkedAttack, required: number, deps: Deps, nowMs: number): void => {
   const flag = state.tiles.get(entry.musterTileKey);
   if (flag?.muster?.ownerId !== state.me || regimentsAreUnpaid()) return;
-  const plan = regimentCallPlan(state, flag, Math.ceil(required / REGIMENT_SIZE));
+  const plan = callRegimentsToFlag(state, flag, neededOnFlag(state, entry, required), deps.sendGameMessage, nowMs);
   if (plan.bound > 0) {
     // Regiments on their way are progress: the give-up timer and the chosen effort start over.
     entry.progressAt = nowMs;
     const commit = attackCommitForTarget(state, entry.targetX, entry.targetY, nowMs);
     if (commit !== undefined) setAttackCommit(state, entry.targetX, entry.targetY, commit, nowMs);
   }
-  if (plan.call.length === 0 && plan.train.length === 0) return;
-  for (const [key, at] of calledAt) if (nowMs - at >= CALL_RETRY_MS) calledAt.delete(key);
-  if (calledAt.has(entry.musterTileKey)) return;
-  calledAt.set(entry.musterTileKey, nowMs);
-  for (const regiment of plan.call) deps.sendGameMessage?.({ type: "SEND_REGIMENT", regimentId: regiment.id, x: flag.x, y: flag.y });
-  for (const home of plan.train) deps.sendGameMessage?.({ type: "TRAIN_REGIMENT", x: home.x, y: home.y, flagX: flag.x, flagY: flag.y });
-  attackSyncLog("parked-attack-called-regiments", { flag: entry.musterTileKey, need: plan.need, here: plan.here, called: plan.call.length, trained: plan.train.length, missing: plan.missing });
 };
 
 const oddsNow = (state: ClientState, entry: ParkedAttack, target: Tile): number | undefined =>

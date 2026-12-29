@@ -1,0 +1,22 @@
+/* The Regiments screen (client-hud-v2-regiments.ts) and the buttons that open it. */
+.v2r { max-height: 100%; min-height: 0; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; align-self: center; width: min(620px, 100%); padding: 10px 16px 16px; background: rgba(15, 13, 10, 0.94); border: 1px solid var(--v2-edge); }
+.v2r-head { font-family: var(--v2-mono); font-size: 13px; color: var(--v2-soft); }
+.v2r-head strong { font-size: 17px; color: var(--v2-gold-hi); }
+.v2r-h { margin: 12px 0 4px; font-family: var(--v2-mono); font-size: 11px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--v2-muted); }
+.v2r-list { margin: 0; padding: 0; list-style: none; }
+.v2r-item { display: grid; gap: 4px; padding: 6px 0 8px; border-top: 1px solid var(--v2-line); }
+.v2r-place { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0; border: 0; background: none; text-align: left; color: var(--v2-text); font: inherit; font-size: 15px; }
+.v2r-place:hover { color: var(--v2-gold-hi); }
+.v2r-name { min-width: 0; overflow-wrap: anywhere; }
+.v2r-name small, .v2r-to small { font-family: var(--v2-mono); font-size: 12px; color: var(--v2-muted); }
+.v2r-amt { flex: none; font-family: var(--v2-mono); font-size: 13px; color: var(--v2-gold-hi); }
+.v2r-send { display: flex; align-items: center; gap: 8px; }
+.v2r-to { flex: 1; min-width: 0; font-size: 13px; color: var(--v2-soft); }
+.v2r-btn { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--v2-edge-strong); background: #221c13; color: var(--v2-text); font: inherit; font-size: 14px; }
+.v2r-btn:hover:not(:disabled) { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
+.v2r-btn-gold { border-color: var(--v2-gold); color: var(--v2-gold-hi); }
+.v2r-btn:disabled { opacity: 0.5; }
+.v2r-empty { margin: 10px 0 4px; font-size: 14px; color: var(--v2-soft); }
+.v2r .regiment-bars .regiment-bar { width: 36px; height: 8px; }
+.manpower-regiments-btn { display: grid; gap: 2px; width: 100%; min-height: 52px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--v2-gold, #d6a94a); background: #221c13; color: var(--v2-text, #f0e6d2); text-align: left; font: inherit; }
+.manpower-regiments-btn .hud-v2-tracker-title { display: flex; justify-content: space-between; font-size: 15px; }

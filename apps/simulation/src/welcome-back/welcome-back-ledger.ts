@@ -16,6 +16,8 @@ export type AwayLedger = {
   coin: number;
   manpowerRefilled: number;
   flagsDrawn: number;
+  /** Standing regiments destroyed, at home or on a flag. */
+  regimentsLost: number;
 };
 
 type LedgerOwner = { isAi?: boolean | undefined };
@@ -27,7 +29,7 @@ const ledgerFor = (player: LedgerOwner, nowMs: number): AwayLedger | undefined =
   if (player.isAi === true) return undefined;
   let ledger = ledgers.get(player);
   if (!ledger) {
-    ledger = { since: nowMs, coin: 0, manpowerRefilled: 0, flagsDrawn: 0 };
+    ledger = { since: nowMs, coin: 0, manpowerRefilled: 0, flagsDrawn: 0, regimentsLost: 0 };
     ledgers.set(player, ledger);
   }
   return ledger;
@@ -51,10 +53,16 @@ export const noteAwayFlagDraw = (player: LedgerOwner, amount: number, nowMs: num
   if (ledger) ledger.flagsDrawn += amount;
 };
 
+export const noteAwayRegimentsLost = (player: LedgerOwner, count: number, nowMs: number): void => {
+  if (!(count > 0)) return;
+  const ledger = ledgerFor(player, nowMs);
+  if (ledger) ledger.regimentsLost += count;
+};
+
 /** A command or subscribe: the player is back, so the next absence starts counting from now. */
 export const resetAwayLedger = (player: LedgerOwner, nowMs: number): void => {
   if (player.isAi === true) return;
-  ledgers.set(player, { since: nowMs, coin: 0, manpowerRefilled: 0, flagsDrawn: 0 });
+  ledgers.set(player, { since: nowMs, coin: 0, manpowerRefilled: 0, flagsDrawn: 0, regimentsLost: 0 });
 };
 
 export const readAwayLedger = (player: LedgerOwner): Readonly<AwayLedger> | undefined => ledgers.get(player);

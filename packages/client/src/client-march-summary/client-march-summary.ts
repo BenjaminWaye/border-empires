@@ -11,6 +11,7 @@ import { settleIgnoresReach } from "@border-empires/shared";
 import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import { pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { holdMarchEnd } from "./client-march-held-end.js";
 import { claimAwaitedMarchStrikes } from "./client-march-strike-flags.js";
 import { newMarchTally, talliesFor, type MarchTally, type TallyState } from "./client-march-tally.js";
@@ -88,6 +89,9 @@ const tallyParts = (tally: MarchTally | undefined, garrisonable: number): string
   return parts;
 };
 
+/** What to do differently, when the flag fell before its march got anywhere (playtest 2026-12-29: it "reads like good news"). */
+const waitingFlagLost = (): string => (flagsFillFromRegimentsOnly() ? " Raise the next one further from the enemy." : "");
+
 /** The text for a finished march. Pure, for tests and copy review. */
 export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, garrisonable = Math.max(0, (tally?.won ?? 0) - (tally?.lost ?? 0))): MarchSummary => {
   const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : "its target";
@@ -95,7 +99,7 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;
   const flagAt = `(${flag.x}, ${flag.y})`;
   const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : end === "flagLost" ? `Lost your flag at ${flagAt}` : "March ended";
-  const lead = end === "reached" ? `Took ${target}.` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.` : "";
+  const lead = end === "reached" ? `Took ${target}.` : end === "stopped" ? `Couldn't reach ${target}.` : end === "flagLost" ? `Its march on ${target} is over.${tally && tally.strikeIds.size > 0 && tally.won > tally.lost ? "" : waitingFlagLost()}` : "";
   const totals = parts ? parts.join(" · ") : "";
   const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };

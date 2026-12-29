@@ -43,6 +43,7 @@ import { closeTownScreen, renderTownScreen } from "./client-hud-v2-town-runtime.
 import { cancelTownPlotPick } from "./client-hud-v2-town-plot-pick.js";
 import { townClick } from "./client-hud-v2-town-click.js";
 import { renderTownsScreen, townsClick } from "./client-hud-v2-towns-runtime.js";
+import { regimentsClick, renderRegimentsScreen } from "./client-hud-v2-regiments.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
 import { houseChargesWithLiveNames } from "../client-house-charges/client-house-charges-live-names.js";
 import { allyStatusLabel } from "../client-fealty/client-fealty.js";
@@ -53,7 +54,7 @@ import { getGuestSave } from "../client-guest-save/client-guest-save.js";
 import { houseActivityOf } from "../client-house-threads/client-house-thread-state.js";
 import { houseThreadClick, leaveHouseThread, renderHouseThread, syncHouseThreads } from "../client-house-threads/client-house-thread-runtime.js";
 
-const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns" };
+const TITLES: Partial<Record<HudV2ScreenId, string>> = { manifest: "Manifest", afc: "AFC Upgrades", diplomacy: "Diplomacy", ranks: "The Duke's Seat", towns: "Towns", regiments: "Regiments" };
 
 /** Which body is in the frame now, so the diplomacy deal (hosting foreign DOM) is never rewritten under itself. */
 let bodyMode = "";
@@ -354,6 +355,7 @@ export const renderScreen = (deps: HudV2Deps): void => {
     case "towns":
       bodyMode = "towns";
       return renderTownsScreen(deps);
+    case "regiments": return renderRegimentsScreen(deps);
     case "diplomacy": return renderDiplomacy(deps);
     case "chronicle": return renderChronicle(deps);
     case "town": return renderTownScreen(deps);
@@ -447,6 +449,7 @@ export const screenClick = (deps: HudV2Deps, target: Element): boolean => {
     renderScreen(deps);
     return true;
   }
+  if (screen.id === "regiments" && regimentsClick(deps, target, () => closeScreen(deps, { toMap: true }))) return true;
   if (screen.id === "towns" && townsClick(deps, target, () => closeScreen(deps, { toMap: true }))) return true;
   const chronicle = { press: (stop: HTMLElement) => { screenClick(deps, stop); }, back: () => backToChronicle(deps.state), close: () => closeScreen(deps) };
   if (screen.id === "chronicle" && chronicleViewerClick(target, chronicle)) {

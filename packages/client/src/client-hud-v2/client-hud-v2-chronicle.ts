@@ -41,6 +41,8 @@ export type ChronicleInput = {
   respawn?: ChronicleRespawn | undefined;
   /** The server's welcome-back summary (client-welcome-back.ts). */
   welcomeBack?: WelcomeBackSummary | undefined;
+  /** Where your regiments are now, for the "since you left" block. */
+  regiments?: string | undefined;
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
   /** Open resource survey clues (not yet researched); they outlive the timeline. */
@@ -226,7 +228,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? ""
-    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack })
+    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments })
       + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
   // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.

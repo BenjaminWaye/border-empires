@@ -1,3 +1,4 @@
+import { exposedFlagNote } from "../client-regiments/client-regiments-flag-exposed.js";
 import { ownFlagCap } from "../client-regiments/client-regiments-flag-note.js";
 import { musterFightIsClaim, type ManpowerPanelMusterFlag } from "../client-side-panel-html/client-side-panel-html.js";
 import type { Tile } from "../client-types.js";
@@ -18,6 +19,13 @@ import { forgetMusterDrawsExcept, musterDrawLog, musterDrawnRecently, observeMus
  * Each call also feeds the draw log (client-muster-draw-log.ts), so every flag
  * carries what it drew lately and whether it is refilling from the pool now.
  */
+const tilesByKey = (tileAt: (x: number, y: number) => Tile | undefined): { get(key: string): Tile | undefined } => ({
+  get: (key) => {
+    const [x, y] = key.split(",").map(Number);
+    return tileAt(x!, y!);
+  }
+});
+
 export const buildManpowerPanelMusterFlags = (
   tiles: Iterable<Tile>,
   me: string,
@@ -45,6 +53,7 @@ export const buildManpowerPanelMusterFlags = (
       amount,
       cap,
       ...(strike !== undefined ? { strike } : {}),
+      ...(exposedFlagNote({ me, tiles: tilesByKey(tileAt) }, tile) ? { exposed: true as const } : {}),
       drawnRecently: musterDrawnRecently(drawLog, key, nowMs),
       // Inflow stops at the flag's cap and when the pool is empty (runtime-muster-tick.ts).
       refillPerMin: ratePerMin > 0 && amount < cap - 0.5 && manpower > 0 ? ratePerMin : 0,

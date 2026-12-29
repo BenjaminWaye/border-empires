@@ -4,6 +4,8 @@ import { combatResultLostOrigin, focusFromAlert, pushFeedEntry, recordOffCardAle
 import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-tracking.js";
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { noteBattleEnd, takeFightOdds } from "../client-battle-banner/client-battle-banner.js";
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
 import { noteRegionAttackResult } from "../client-region-attack/client-region-attack.js";
@@ -109,6 +111,21 @@ export const firstShowingOfCombatResult = (state: object, commandId: unknown): b
   return true;
 };
 
+/** What the banner calls the ground fought over; "" for a plain garrisoned tile. */
+const battlePlace = (tile: Tile): string =>
+  isPlanetaryDefenseCampTile(tile) ? (tile.town?.name ?? "Insurgent camp") : tile.town ? tile.town.name ?? "The town" : tile.afc ? "The AFC" : tile.fort ? "The fort" : "";
+
+/** With regiments on, a fight over garrisoned ground ends on the battle banner (client-battle-banner.ts). */
+const noteBannerBattle = (state: ClientState, msg: Record<string, unknown>, tile: Tile | undefined, defenderOwnerId: string | undefined, odds: number | undefined): void => {
+  if (!flagsFillFromRegimentsOnly() || msg.attackType === "EXPAND" || msg.attackType === "SETTLE" || !tile || tile.ownershipState !== "SETTLED" || !defenderOwnerId || defenderOwnerId === state.me) return;
+  noteBattleEnd({
+    x: tile.x, y: tile.y, end: msg.attackerWon ? "won" : "lost", place: battlePlace(tile),
+    loss: typeof msg.manpowerDelta === "number" ? Math.max(0, Math.round(-msg.manpowerDelta)) : 0,
+    coin: msg.attackerWon && typeof msg.pillagedGold === "number" ? Math.max(0, Math.round(msg.pillagedGold)) : 0,
+    odds
+  });
+};
+
 /** Keep automatic flag reports available for review without interrupting commands. */
 export const notifyCombatResult = (
   state: ClientState, msg: Record<string, unknown>,
@@ -133,7 +150,9 @@ export const notifyCombatResult = (
   const defenderOwnerId = typeof msg.defenderOwnerId === "string" ? msg.defenderOwnerId : context.targetTileBefore?.ownerId;
   const markerLabel = combatResultMarkerLabel(msg, defenderOwnerId, context.targetTileBefore);
   const lossTarget = markerReportedLossTarget(msg, defenderOwnerId, resultAlert);
-  if (!predictedAlreadyShown && !silentExpandSuccess && firstShowingOfCombatResult(state, msg.commandId)) {
+  const firstShowing = firstShowingOfCombatResult(state, msg.commandId);
+  if (firstShowing) noteBannerBattle(state, msg, context.targetTileBefore, defenderOwnerId, target ? takeFightOdds(target) : undefined);
+  if (!predictedAlreadyShown && !silentExpandSuccess && firstShowing) {
     deps.appendFeedEntry({
       title: resultAlert.title, text: resultAlert.detail, type: "combat",
       severity: resultAlert.tone === "success" ? "success" : "warn", at: Date.now(), ...(quiet || lossTarget ? { feedOnly: true } : {}),

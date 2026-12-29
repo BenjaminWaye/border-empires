@@ -24,6 +24,8 @@ export type ChronicleHeadlineInput = {
   nameOf: PlayerNameLookup;
   /** The server's WELCOME_BACK summary; shown when it arrived after the watermark. */
   welcomeBack?: WelcomeBackSummary | undefined;
+  /** "3 ready · 1 on a flag" (client-hud-v2-regiments.ts); absent while regiments are off or there are none. */
+  regiments?: string | undefined;
 };
 
 export type ChronicleHeadlineTally = {
@@ -196,7 +198,7 @@ export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => 
   const tally = chronicleHeadlineTally(input);
   const events = [...chronicleHeadlineParts(tally), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
-  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : []).map((text): HeadlinePart[] => [{ text }]);
+  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(input.welcomeBack, input.nameOf), ...(input.regiments ? [`Your regiments: ${input.regiments}.`] : [])] : []).map((text): HeadlinePart[] => [{ text }]);
   const title = chronicleHeadlineTitle(input);
   const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
   if (lines.length === 0) return "";

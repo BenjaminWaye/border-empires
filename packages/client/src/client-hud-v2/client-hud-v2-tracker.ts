@@ -11,6 +11,7 @@ import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
 import { regimentsComing, regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { waitingAttackNote, type WaitingAttack } from "../client-regiments/client-regiments-waiting-attack-note.js";
+import { EXPOSED_FLAG_NOTE } from "../client-regiments/client-regiments-flag-exposed.js";
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
 import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
@@ -18,8 +19,8 @@ import { regimentCountText, regimentFlagStatus } from "../client-regiments/clien
 import { regimentBarsHtml } from "../client-regiments/client-regiments-roster.js";
 
 /** A flag with no regiments says so in its own warning line (owner 2026-12-23). */
-const emptyFlagRow = (flag: { x: number; y: number; amount: number }): string => {
-  const note = emptyFlagNote(flag);
+const emptyFlagRow = (flag: { x: number; y: number; amount: number; exposed?: true }): string => {
+  const note = [emptyFlagNote(flag), flag.exposed ? EXPOSED_FLAG_NOTE : ""].filter(Boolean).join(" ");
   return note ? `<span class="hud-v2-tracker-sub hud-v2-tracker-warn">${esc(note)}</span>` : "";
 };
 import { regimentNeedText } from "@border-empires/shared";
@@ -35,6 +36,8 @@ export type TrackerInput = {
   flagCap: number;
   /** Attacks waiting on a flag for regiments (state.pendingMusterAttacks): the flag's row names their target. */
   waitingAttacks?: ReadonlyArray<WaitingAttack>;
+  /** The row that opens the Regiments screen (client-hud-v2-regiments.ts); "" while regiments are off. */
+  regimentsRow?: string;
   /** The player's manpower cap: the most any flag can ever be expanded to hold. */
   manpowerCap: number;
   building: DevelopmentSlotOccupant[];
@@ -211,6 +214,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
   if (slotsHint) parts.push(`<div class="hud-v2-tracker-sub hud-v2-slots-hint">${DEV_SLOTS_HINT}</div>`);
   if (input.slotsOpen && (input.building.length > 0 || input.queue.length > 0)) parts.push(slotListHtml(input));
   if (needs.length === 0) parts.push(nextStepsHtml(input.nextSteps ?? [], input.food ? foodShortageHtml(input.food, Boolean(input.foodOpen)) : ""));
+  if (input.regimentsRow) parts.push(input.regimentsRow);
   if (input.flags.length > 0) {
     parts.push(`<div class="hud-v2-tracker-head"><span>Flags · ${input.flags.length}</span></div>`);
     parts.push(capped(input.flags, (f) => {

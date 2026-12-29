@@ -1098,7 +1098,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     openBulkTileActionMenuFromModule(state, targetKeys, clientX, clientY, tileActionMenuUiDeps());
 
   const attackLaunchDeps = (): AttackLaunchDeps => ({
-    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu, renderHud,
+    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu, renderHud, sendGameMessage,
     regionKeysFor: (tile) => connectedEnemyRegionKeys(state, tile, { keyFor, wrapX, wrapY }) });
 
   const garrisonMany = createGarrisonManyFlow(state, {

@@ -13,6 +13,7 @@
 // falls with it; one that was away walks to the nearest town with room (regiment-rehome.ts). Bounded per House by REGIMENT_PLAYER_MAX.
 // The runtime drives `tick` from the 1s side ticker; it is a no-op while
 // REGIMENTS_ENABLED was off when the runtime was built, and the House is never sent a REGIMENTS push then.
+import { noteAwayRegimentsLost } from "../welcome-back/welcome-back-ledger.js";
 import type { DomainPlayer, DomainTileState, FrontierCommandType } from "@border-empires/game-domain";
 import { regimentSizedManualAttack, type RegimentManualAttackDeps } from "./regiment-manual-attack.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
@@ -444,6 +445,7 @@ export const createRegimentsRuntime = (deps: RegimentsRuntimeDeps): RegimentsRun
         else delete defender.regiments;
       }
       if (defender) regimentsLost += applyLossesOnFlags(defender, battle.regimentLosses, `regiment-battle:${x},${y}:${at}`);
+      if (defender) noteAwayRegimentsLost(defender, regimentsLost, at);
       const defenderLoss = Math.round((battle.militiaLoss + Object.values(battle.regimentLosses).reduce((sum, loss) => sum + loss, 0)) * 10) / 10;
       const shared = { at, x, y, rounds: battle.rounds, attackerStart: battle.attackerStart, attackerLoss: battle.attackerLoss, defenderStart: battle.defenderStart, defenderLoss, militia: battle.militia, regiments: battle.regimentIds.length, why: battle.why };
       const record = (playerId: string, report: RegimentBattleReport): void => {

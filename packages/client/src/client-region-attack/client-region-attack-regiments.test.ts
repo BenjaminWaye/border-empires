@@ -8,7 +8,10 @@ import { rememberRegimentBattleOdds, resetRegimentBattleOdds } from "../client-r
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { resetParkedAttackCalls } from "../client-regiments/client-regiments-parked-attack.js";
+import { findFundedMusterWithinRange } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { followRegionAttack, stopRegionAttacks, type RegionAttackDeps } from "./client-region-attack.js";
+import { regionRegimentsLine } from "./client-region-attack-regiments.js";
 
 /** Garrisoned enemy tiles at (1,0) and (1,1) beside your flag of `regiments`, with a full manpower pool. */
 const world = (regiments: number, effort: number) => {
@@ -45,6 +48,7 @@ describe("region attack with regiments on", () => {
   afterEach(() => {
     resetClientRegiments();
     resetRegimentBattleOdds();
+    resetParkedAttackCalls();
     vi.useRealTimers();
   });
 
@@ -70,5 +74,86 @@ describe("region attack with regiments on", () => {
     const tile = state.tiles.get("1,0")!;
     expect(regimentAttackRatio(attackCommitForTarget(state, 1, 0) ?? 0, attackEffortFloorForTarget(tile, state))).toBe(1);
     stopRegionAttacks(state);
+  });
+
+  /** `tiles` frontier tiles beside your flag, whose one regiment has `size` strength left, and an AFC to train at. */
+  const wornFront = (size: number, manpower: number, tiles = 3) => {
+    const state = createInitialState();
+    state.me = "me";
+    state.manpower = manpower;
+    state.manpowerCap = 1_000;
+    const muster = { ownerId: "me", amount: size, mode: "HOLD", updatedAt: 0, regiments: [{ id: "r0", homeX: 5, homeY: 5, size }] };
+    state.tiles.set("0,0", { x: 0, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", muster } as unknown as Tile);
+    state.tiles.set("5,5", { x: 5, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as unknown as Tile);
+    const targets = Array.from({ length: tiles }, (_, y) => `1,${y}`);
+    targets.forEach((key, y) => state.tiles.set(key, { x: 1, y, terrain: "LAND", ownerId: "foe", ownershipState: "FRONTIER" } as Tile));
+    const queued: string[] = [];
+    const messages: Array<Record<string, unknown>> = [];
+    const deps: RegionAttackDeps = {
+      pickOriginForTarget: () => state.tiles.get("0,0"),
+      isTileOwnedByAlly: () => false,
+      queueSpecificTargets: (keys) => {
+        queued.push(...keys);
+        return { queuedKeys: keys };
+      },
+      processActionQueue: () => true,
+      sendGameMessage: (payload) => messages.push(payload as Record<string, unknown>) > 0
+    };
+    followRegionAttack(state, { targetKeys: targets, queuedKeys: [], effort: 1 }, deps);
+    return { state, queued, messages };
+  };
+
+  // Playtest 2026-12-29 (pt-predator): "Took 18 of 51 tiles · out of regiments" with hundreds of manpower in the pool.
+  it("trains another regiment when the flag's are worn out, and says nothing is over", () => {
+    const { state, queued, messages } = wornFront(5, 500, 10);
+    vi.advanceTimersByTime(2_000);
+    expect(queued).toEqual([]);
+    expect(messages).toEqual([{ type: "TRAIN_REGIMENT", x: 5, y: 5, flagX: 0, flagY: 0 }]);
+    vi.advanceTimersByTime(20_000);
+    expect(state.captureAlert).toBeUndefined();
+    // It arrives: the front goes on.
+    state.tiles.get("0,0")!.muster!.amount = 155;
+    vi.advanceTimersByTime(1_000);
+    expect(queued).toHaveLength(10);
+    stopRegionAttacks(state);
+  });
+
+  it("waits for a worn regiment to heal when that is enough", () => {
+    const { state, queued, messages } = wornFront(5, 500);
+    vi.advanceTimersByTime(8_000);
+    expect([messages.length, queued.length, state.captureAlert]).toEqual([0, 0, undefined]);
+    state.tiles.get("0,0")!.muster!.amount = 20;
+    vi.advanceTimersByTime(1_000);
+    expect(queued).toEqual(["1,0"]);
+    stopRegionAttacks(state);
+  });
+
+  it("is over once nothing more can be raised", () => {
+    const { state, messages } = wornFront(5, 0);
+    vi.advanceTimersByTime(7_000);
+    expect(messages).toEqual([]);
+    expect(state.captureAlert?.detail).toContain("out of regiments");
+  });
+
+  it("gives up after five minutes without a regiment coming", () => {
+    const { state } = wornFront(5, 500);
+    vi.advanceTimersByTime(5 * 60_000 + 10_000);
+    expect(state.captureAlert?.detail).toContain("out of regiments");
+  });
+
+  it("says before the attack how many regiments it takes and how far they reach", () => {
+    const { state } = wornFront(5, 500);
+    stopRegionAttacks(state);
+    const costs = (count: number) => Array.from({ length: count }, () => ({ tile: state.tiles.get("1,0")!, commit: 15 }));
+    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(20))).toMatch(/^Takes about 3 regiments · trains 2 · here in /);
+    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(51))).toBe("Takes about 8 regiments · enough for about 33 of 51 tiles");
+  });
+
+  // The cause of "Attack blocked: needs 15 manpower mustered on a flag" for the attack's own tiles.
+  it("counts a worn regiment as whole for a battle only: a frontier tile takes its cost off what is left", () => {
+    const { state } = wornFront(5, 500);
+    stopRegionAttacks(state);
+    expect(findFundedMusterWithinRange(state, 0, 0, 15)).toBeUndefined();
+    expect(findFundedMusterWithinRange(state, 0, 0, REGIMENT_SIZE)).toBeDefined();
   });
 });

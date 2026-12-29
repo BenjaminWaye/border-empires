@@ -580,6 +580,24 @@ whether the FOOD share should rise with count.
 - A regiment stationed in a town shows on the town to viewers who can see the
   town tile.
 
+Built 2026-12-29, after the six-player playtest (average 7.2; the owner asked for 8):
+
+- **Regiments page** (`client-hud-v2-regiments.ts`), from the tracker and the
+  Manpower panel: on flags, on the move, at home, with each one's strength,
+  Train, and Send to the three nearest flags.
+- **Battle banner** (`client-battle-banner.ts`): a fight over garrisoned ground
+  ends on a banner under the top bar with the place, the odds and the losses.
+  It goes by itself and covers no control. Frontier land stays quiet, and
+  battles ending together share one banner.
+- **Attack Region** quotes how many regiments the region takes and how many
+  tiles they are enough for, and calls or trains more as it goes. The follow-up
+  lives in the page: a reload drops it.
+- **Flag that can fall** (`client-regiments-flag-exposed.ts`): ungarrisoned land
+  with an enemy next door says so before you raise a flag and until a regiment
+  stands there. The guide marks other tiles when there are any.
+- **While you were away**: the Chronicle counts regiments destroyed, in battle
+  at home or with a flag, and says where the rest are.
+
 ### 5.5 Loss and capture
 
 - **Town captured:** its stationed regiments fall back to the nearest own

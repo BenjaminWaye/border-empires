@@ -4,6 +4,7 @@
 // localStorage (bounded) and not repeated.
 import { REGIMENT_GARRISON_RADIUS_TILES, type RegimentBattleReport } from "@border-empires/shared";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
+import { noteBattleEnd } from "../client-battle-banner/client-battle-banner.js";
 import { pushFeedEntry, type FeedMutableState } from "../client-alerts/client-alerts.js";
 
 const STORAGE_KEY = "be.regiments.battlesSeen";
@@ -110,6 +111,15 @@ const takeCoinWon = (battle: RegimentBattleReport, nowMs: number): string => {
 
 const markBattle = (battle: RegimentBattleReport, nowMs: number): void => {
   for (const [key, entry] of marked) if (entry.until <= nowMs) marked.delete(key);
+  const attacking = battle.side === "ATTACKER";
+  // A tile lost in battle has its own alert; the banner is for the fights you started and the ones you held.
+  if (attacking || battle.won) {
+    noteBattleEnd({
+      x: battle.x, y: battle.y, end: !attacking ? "held" : battle.won ? "won" : "lost", place: "", coin: 0,
+      loss: attacking ? battle.attackerLoss : battle.defenderLoss,
+      ...(battle.why ? { odds: attacking ? battle.why.winChance : 1 - battle.why.winChance } : {})
+    }, nowMs);
+  }
   const label = regimentBattleMarkerLabel(battle);
   marked.set(`${battle.x},${battle.y}`, { label, until: nowMs + MARKER_FRESH_MS });
   showActionMarker(battle.x, battle.y, `${label}${takeCoinWon(battle, nowMs)}`, nowMs);

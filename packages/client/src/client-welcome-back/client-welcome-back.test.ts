@@ -67,4 +67,12 @@ describe("welcome-back summary", () => {
     // Never a raw id: it would give away which Houses are AI.
     expect(awayLandLines({ ...land, tilesNow: 140, townsNow: 5, takenBy: [{ playerId: "ai-12", tiles: 3 }] }, () => undefined)).toEqual(["Taken since you left by a rival House (3)."]);
   });
+
+  // Six-player playtest 2026-12-29 (pt-predator): "my three regiments from yesterday were gone; nothing I read said when".
+  it("says how many regiments were destroyed, and where the rest are", () => {
+    applyWelcomeBackMessage(message({ regimentsLost: 3 }));
+    expect(welcomeBackLines(latestWelcomeBack())).toContain("3 regiments destroyed.");
+    const html = chronicleHeadlineHtml({ me: "me", timeline: emptyTimeline(), awaySince: 500, nameOf: () => undefined, welcomeBack: latestWelcomeBack(), regiments: "2 ready · 1 on a flag" });
+    expect(html).toContain("Your regiments: 2 ready · 1 on a flag.");
+  });
 });

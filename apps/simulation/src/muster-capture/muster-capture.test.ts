@@ -1,5 +1,6 @@
 import type { DomainPlayer } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
+import { readAwayLedger } from "../welcome-back/welcome-back-ledger.js";
 import { applyMusterFlagCapture, type MusterCaptureContext } from "./muster-capture.js";
 
 const player = (id: string, manpower: number, isAi = false): DomainPlayer => ({ id, isAi, points: 0, manpower, techIds: new Set(), allies: new Set() });
@@ -94,5 +95,13 @@ describe("applyMusterFlagCapture", () => {
     expect(owner.manpower).toBe(140);
     expect(captor.manpower).toBe(0);
     expect(messages).toEqual([]);
+  });
+
+  it("counts the regiments that fell with a flag for the owner's welcome-back summary", () => {
+    const owner = player("p1", 0);
+    const { context } = harness([owner]);
+    const regiments = ["a", "b"].map((id) => ({ id, homeX: 1, homeY: 1, size: 100 }));
+    applyMusterFlagCapture(context, { commandId: "c", captorId: "barbarian-1", x: 1, y: 2, muster: { ...flag("p1", 200), regiments } });
+    expect(readAwayLedger(owner)?.regimentsLost).toBe(2);
   });
 });

@@ -12,6 +12,7 @@
 // replace, so saved progress carries over. With no camp in sight they still
 // teach against whatever borders the player (a rival House), as before.
 
+import { raiseFlagLabel } from "../client-regiments/client-regiments-flag-note.js";
 import { REGIMENT_SIZE } from "@border-empires/shared";
 import type { GuideInput, GuideStepDef } from "./tutorial-guide-steps.js";
 
@@ -19,9 +20,13 @@ const NO_CAMP_NOTE = "Explore to find Insurgents or a rival House: this starts w
 /** The camp stands but no flag of the player's could march there over land they know of (round 2, pt-oldphone). */
 export const NO_LAND_ROUTE_NOTE = "No land route to the camp yet: expand toward it.";
 
-/** The camp stands and no flag can march to it: the march steps wait with NO_LAND_ROUTE_NOTE. */
-const campCutOff = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won && !i.camp.landRoute;
-const marchNote = (i: GuideInput): string => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : NO_CAMP_NOTE);
+/** The way there costs more than a full pool (GuideCamp.tooDear). */
+export const CAMP_TOO_DEAR_NOTE = "The way to this camp costs more manpower than you can hold: expand toward it first.";
+
+/** The camp stands and no flag can march to it, or not on the player's manpower: the march steps wait, saying why. */
+const campCutOff = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won && (!i.camp.landRoute || i.camp.tooDear === true);
+const cutOffNote = (i: GuideInput): string => (i.camp.landRoute ? CAMP_TOO_DEAR_NOTE : NO_LAND_ROUTE_NOTE);
+const marchNote = (i: GuideInput): string => (campCutOff(i) ? cutOffNote(i) : NO_CAMP_NOTE);
 
 /** The chapter's camp is on the map and still standing. */
 const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
@@ -32,8 +37,8 @@ const scoutTitle = (i: GuideInput): string =>
 
 // The buttons' own words: "Raise a muster flag" and "March Attack" were on no button (six-player playtest 2026-12-29).
 const musterTitle = (i: GuideInput): string => {
-  if (!campStands(i)) return "Tap a marked border tile, then Stage Muster";
-  return i.camp.bordersMine ? "Tap a marked tile by the camp, then Stage Muster" : "Tap your marked land nearest the camp, then Stage Muster";
+  if (!campStands(i)) return `Tap a marked border tile, then ${raiseFlagLabel()}`;
+  return i.camp.bordersMine ? `Tap a marked tile by the camp, then ${raiseFlagLabel()}` : `Tap your marked land nearest the camp, then ${raiseFlagLabel()}`;
 };
 
 const attackTitle = (i: GuideInput): string => {
@@ -125,7 +130,7 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     // Waits until there is something to attack: a camp on the map, or an enemy tile touching your land
     // (an enemy seen only across neutral land has nothing to attack yet, and would block Finish).
     isAvailable: (i) => i.musterUnlocked && !campCutOff(i) && (campStands(i) || i.attackTargetTiles().length > 0),
-    waitingNote: (i) => (campCutOff(i) ? NO_LAND_ROUTE_NOTE : "Expand until an enemy tile borders your land: this starts then."),
+    waitingNote: (i) => (campCutOff(i) ? cutOffNote(i) : "Expand until an enemy tile borders your land: this starts then."),
     highlight: (i) => (campStands(i) ? campTile(i) : i.attackTargetTiles()),
     anchor: "attack"
   },

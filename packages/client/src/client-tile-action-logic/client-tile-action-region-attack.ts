@@ -1,7 +1,7 @@
 // The "Attack Connected Region (N)" row, split out of client-tile-action-logic.ts (over the line cap). Its detail
 // is the region's lowest win chance from the shared odds (client-attack-odds.ts), so the row never reads as the
 // tapped tile's odds when a defended tile in the region is far weaker (2026-11-28 playtest: tile 100%, dock 37%).
-import { attackOddsWatchKeys, watchAttackOdds, weakestAttackOdds, weakestOddsText } from "../client-attack-odds/client-attack-odds.js";
+import { watchAttackOdds, watchedOddsBase, weakestAttackOdds, weakestOddsText } from "../client-attack-odds/client-attack-odds.js";
 import { isAttackEffortEligibleTarget } from "../client-attack-commit/client-attack-commit.js";
 import { hasOwnAttackEnRoute } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 import type { ClientState } from "../client-state/client-state.js";
@@ -19,9 +19,9 @@ export const regionAttackAction = (
 ): TileActionDef => {
   const anchorKey = deps.keyFor(tile.x, tile.y);
   // Registered once per region (the menu re-renders every tick), so the keepalive can fetch each target's odds.
-  if (attackOddsWatchKeys(anchorKey).length === 0) watchAttackOdds(anchorKey, regionKeys);
+  if (!watchedOddsBase(anchorKey)) watchAttackOdds(anchorKey, regionKeys);
   const targets = regionKeys.map((key) => state.tiles.get(key)).filter((t): t is Tile => t !== undefined);
-  const odds = weakestOddsText(weakestAttackOdds(state, targets, () => undefined, deps));
+  const odds = weakestOddsText(weakestAttackOdds(state, targets, () => undefined, deps, watchedOddsBase(anchorKey)));
   return {
     id: "attack_connected_region",
     label: `Attack Connected Region (${regionKeys.length})`,

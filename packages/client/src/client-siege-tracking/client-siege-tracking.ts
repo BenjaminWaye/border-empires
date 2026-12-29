@@ -1,3 +1,4 @@
+import { noteFightOdds } from "../client-battle-banner/client-battle-banner.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { CaptureCombatSnapshot } from "../client-types.js";
 import { trackMarchStrikeStart } from "../client-march-summary/client-march-strike-flags.js";
@@ -165,6 +166,7 @@ export const handleMusterAdvanceCombatStart = (
   const musterOrigin = msg.musterOrigin as { x: number; y: number } | undefined;
   const lockedWinChance = (msg.result as { winChance?: unknown } | undefined)?.winChance;
   if (target && origin && typeof resolvesAt === "number") {
+    noteFightOdds(target, typeof lockedWinChance === "number" ? lockedWinChance : undefined);
     state.outgoingMusterAttacksByTile.set(keyFor(target.x, target.y), {
       originX: origin.x, originY: origin.y, targetX: target.x, targetY: target.y, resolvesAt,
       // The server rolls the fight when it accepts the attack; this is the exact odds it used.
@@ -257,6 +259,7 @@ export const buildCaptureState = (input: {
 }): NonNullable<ClientState["capture"]> => {
   const origin = input.origin as { x: number; y: number } | undefined;
   const actionType = input.actionType === "EXPAND" || input.actionType === "ATTACK" ? input.actionType : undefined;
+  noteFightOdds(input.target, input.combatSnapshot?.winChance);
   return {
     startAt: input.startAt,
     resolvesAt: input.resolvesAt,

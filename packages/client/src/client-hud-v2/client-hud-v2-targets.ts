@@ -9,6 +9,7 @@ export const SCREEN_TARGETS: Readonly<Record<string, HudV2ScreenId>> = {
   diplomacy: "diplomacy",
   ranks: "ranks",
   towns: "towns",
+  regiments: "regiments",
   chronicle: "chronicle"
 };
 

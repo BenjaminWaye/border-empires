@@ -98,7 +98,8 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag on orders waits for regiments worn below 70 to be whole again before it attacks",
     "A regiment that falls defending its town, AFC or fort refills there from your manpower",
     "A regiment refilling at home no longer gets stuck just short of full strength",
-    "Attack Region goes on only while your flags hold enough regiments, at the effort you chose, and says when it runs out",
+    "Attack Region says how many regiments it takes and how many tiles you have enough for, then calls and trains more as it goes",
+    "Attacks on open land no longer stop with \"needs 15 manpower mustered on a flag\" while a hurt regiment stands on the flag",
     "Attack calls the regiments it needs, trains the rest and goes once they have all arrived; if the odds fell meanwhile it asks you first",
     "A march from an empty flag calls and trains its own regiments; it used to wait for good",
     "Camps take 1 to 4 regiments, and each one more gives better odds",
@@ -106,9 +107,14 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "The guide's First battle has a new step: train a regiment",
     "A flag stops asking you to call regiments once enough are on their way or training: \"0 here, 3 coming\"",
     "A marching flag names the tile it is on instead of \"Fighting nearby\"",
-    "The guide uses the words on the buttons: Stage Muster and Attack",
+    "The guide uses the words on the buttons: Raise flag and Attack",
     "A flag no longer trains one regiment more than it called",
     "Regiments take the short way when the map's edge lies between them and their flag, and defend land across it",
+    "New Regiments page: how many you have, where they are, how hurt they are, and buttons to train or send them. Open it from the tracker or the Manpower panel",
+    "A battle over a camp, town, fort or garrison ends on a banner: what was taken, the odds it had and what your regiments lost",
+    "A flag on open land beside an enemy warns that it can fall before a regiment stands there, and the guide marks safer tiles",
+    "The guide only sends you to a camp you can afford to reach",
+    "The Chronicle says how many regiments were destroyed while you were away, and where the rest are",
     "On the staging server only, to try it out"
   ]
 };

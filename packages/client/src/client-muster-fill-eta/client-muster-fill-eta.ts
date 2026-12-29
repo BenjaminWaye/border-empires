@@ -69,7 +69,7 @@ export const attackFlagFillNote = (state: FillState, origin: Tile | undefined, t
     // (parkOrReuseMusterFlagForAttack sends it Stay), so quote its share of the base rate.
     const paused = reused.muster.marchStopped !== undefined || reused.muster.awaitingOrders !== undefined;
     const rate = (paused ? undefined : reused.muster.ratePerMin) ?? base / Math.max(1, flagCount);
-    return musterFillNote(commitManpower - musterAvailableAt(state, reused), rate, state.manpower);
+    return musterFillNote(commitManpower - musterAvailableAt(state, reused, commitManpower), rate, state.manpower);
   }
   return musterFillNote(commitManpower, base / (flagCount + 1), state.manpower);
 };
