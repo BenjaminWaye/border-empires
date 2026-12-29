@@ -48,7 +48,7 @@ type MarkerElements = { marker: HTMLDivElement; arrow: HTMLButtonElement; label:
 
 const createElements = (doc: Document, layer: HTMLElement, shown: ShownActionMarker): MarkerElements => {
   const marker = doc.createElement("div");
-  marker.className = "action-marker";
+  marker.className = shown.win ? "action-marker action-marker-win" : "action-marker";
   marker.setAttribute("role", "status");
   const ring = doc.createElement("span");
   ring.className = "action-marker-ring";

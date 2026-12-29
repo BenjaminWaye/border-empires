@@ -16,6 +16,8 @@ const FALLEN := " has fallen"
 const BRASS := Color("d9ad52")
 const BRASS_PALE := Color("f4dfa6")
 const PILL := Color(0.141, 0.094, 0.071, 0.9)
+const PRIZE := Color("e8b850")
+const PRIZE_INK := Color("2a1806")
 
 var orders: Orders
 var session: LiveSession
@@ -76,16 +78,25 @@ static func result_label(live: LiveSession, body: Dictionary) -> String:
 	var loss := roundi(-float(body.get("manpowerDelta", 0)))
 	if not bool(body.get("attackerWon", false)):
 		return "Beaten back" + (" · −%d MP" % loss if loss > 0 else "")
-	var before: Dictionary = live.tiles.get(live._spot(body), {})
+	return won_label(body, live.tiles.get(live._spot(body), {}))
+
+
+## What a won fight took, from its target tile as it stood `before`.
+static func won_label(body: Dictionary, before: Dictionary) -> String:
 	var won := "Victory"
 	if before.get("afc") is Dictionary:
 		won = "AFC captured"
-	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED" and not (before.has("town") or before.has("townType") or before.has("dockId")):
+	elif String(body.get("defenderOwnerId", "")).begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED" and not (before.has("town") or before.has("townType") or before.has("dockId")):
 		won = "Camp taken"
 	elif before.get("economicStructure") is Dictionary and before["economicStructure"].get("type") == "RELAY_BEACON" and before["economicStructure"].get("status") != "under_construction":
 		won = "Relay Beacon destroyed"
 	var coin := roundi(float(body.get("pillagedGold", 0)))
 	return won + (" · +%d coin" % coin if coin > 0 else "")
+
+
+## isPrizeLabel: worth more than a tile, so its marker is a gold plate (.action-marker-win).
+static func is_prize(label: String) -> bool:
+	return label.begins_with("Camp taken") or label.begins_with("AFC captured")
 
 
 func mark(index: int, label: String) -> void:
@@ -168,9 +179,10 @@ func _draw() -> void:
 			continue
 		# The ring grows from 0.45 to 1.25 of 44 px and fades, every 1.1 s.
 		var beat := fmod(age, 1100.0) / 1100.0
-		draw_arc(at, 22.0 * lerpf(0.45, 1.25, 1.0 - pow(1.0 - beat, 2.0)), 0.0, TAU, 40, Color(BRASS, alpha * (1.0 - beat)), 3.0, true)
+		var prize := is_prize(String(marker["label"]))
+		draw_arc(at, (40.0 if prize else 22.0) * lerpf(0.45, 1.25, 1.0 - pow(1.0 - beat, 2.0)), 0.0, TAU, 40, Color(BRASS, alpha * (1.0 - beat)), 3.0, true)
 		if String(marker["label"]) != "":
-			_draw_pill(at + Vector2(0, -18), String(marker["label"]), BRASS_PALE, alpha)
+			_draw_pill(at + Vector2(0, -18), String(marker["label"]), PRIZE_INK if prize else BRASS_PALE, alpha, prize)
 	for entry: Dictionary in _floats.duplicate():
 		var age := float(now - int(entry["at"]))
 		if age >= FLOAT_MS or int(entry["index"]) < 0:
@@ -184,7 +196,7 @@ func _draw() -> void:
 
 
 static func marker_life(label: String) -> float:
-	return LONG_MARKER_MS if label.length() > LONG_LABEL_CHARS else MARKER_MS
+	return LONG_MARKER_MS if is_prize(label) or label.length() > LONG_LABEL_CHARS else MARKER_MS
 
 
 ## Where a pill `width` wide centred on `x` starts, so all of it is on screen (labelShift).
@@ -192,14 +204,15 @@ static func pill_left(x: float, width: float, view_width: float) -> float:
 	return clampf(x - width * 0.5, 6.0, maxf(6.0, view_width - width - 6.0))
 
 
-func _draw_pill(anchor: Vector2, text: String, ink: Color, alpha: float) -> void:
-	var font: Font = HudKit.body_font
-	var wrap := minf(PILL_WIDTH, ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 1.0)
-	var size := Vector2(wrap, font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wrap, 13).y)
+func _draw_pill(anchor: Vector2, text: String, ink: Color, alpha: float, prize := false) -> void:
+	var font: Font = HudKit.title_font if prize else HudKit.body_font
+	var points := 17 if prize else 13
+	var wrap := minf(PILL_WIDTH, ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x) + 1.0)
+	var size := Vector2(wrap, font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wrap, points).y)
 	var box := Rect2(Vector2(pill_left(anchor.x, size.x + 18, get_viewport_rect().size.x), anchor.y - size.y - 6), size + Vector2(18, 6))
-	var style := HudKit.box(Color(PILL, PILL.a * alpha), Color(BRASS, alpha), 0, 10)
+	var style := HudKit.box(Color(PRIZE, alpha) if prize else Color(PILL, PILL.a * alpha), Color(BRASS_PALE if prize else BRASS, alpha), 0, 10)
 	draw_style_box(style, box)
-	draw_multiline_string(font, box.position + Vector2(9, 3 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_CENTER, wrap, 13, -1, Color(ink, alpha))
+	draw_multiline_string(font, box.position + Vector2(9, 3 + font.get_ascent(points)), text, HORIZONTAL_ALIGNMENT_CENTER, wrap, points, -1, Color(ink, alpha))
 
 
 func _draw_text(at: Vector2, text: String, color: Color, size: int) -> void:

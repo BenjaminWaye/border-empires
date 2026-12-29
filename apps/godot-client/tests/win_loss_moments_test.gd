@@ -80,6 +80,11 @@ static func _afc_taken(check: Callable) -> void:
 	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
 	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	# Fast playtest run 9, pt-predator: the march's marker lands on that tile too and hid the win.
+	var tally := MarchTally.new()
+	tally.add({"commandId": "s1", "attackerWon": true, "target": {"x": 7, "y": 5}, "manpowerDelta": -285.0}, "me", Vector2i(4, 5), {}, "Camp taken · +35 coin")
+	var told := String(tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")["label"])
+	check.call(told == "Camp taken · +35 coin · +1 tile, −285 MP" and OrdersBattle.is_prize(told), "a march that took a camp leads with it (%s)" % told)
 	var camp: Dictionary = session.tiles[TownParityTest._at(6, 5)]
 	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "p2", "economicStructure": {"type": "RELAY_BEACON", "status": "active"}}
 	body.merge({"defenderOwnerId": "p2", "pillagedGold": 0.0}, true)

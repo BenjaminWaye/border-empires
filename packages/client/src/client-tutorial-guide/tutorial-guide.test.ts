@@ -6,7 +6,8 @@ import type { Tile } from "../client-types.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
 import { refreshOnboardingChecklistHighlight, tickOnboardingUiGateForFrame } from "../client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
 import { noteGuideMapPanned, resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
-import { resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
+import { markHudExplainSeen, resetHudExplainForTests } from "../client-hud-explain/client-hud-explain.js";
+import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
 import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForTests, restartGuide, setGuideStatus } from "./tutorial-guide-storage.js";
 import { GUIDE_STEPS } from "./tutorial-guide-steps.js";
 import { resetTutorialGuideForTests } from "./tutorial-guide.js";
@@ -200,6 +201,19 @@ describe("tutorial guide in the onboarding corner", () => {
     expect(outline?.style.left).toBe("96px");
     const css = Array.from(document.head.querySelectorAll("style")).map((s) => s.textContent).join("\n");
     expect(css).toMatch(/#tutorial-guide-anchor-outline \{[^}]*pointer-events: none/);
+  });
+
+  // Regression (fast playtest run 9, pt-warlord, pt-explorer): the first tap on the number explains it and opens no
+  // panel, so the step stayed. Above capacity the same number explains the bonus instead.
+  it("ticks the manpower step once the number has explained itself", () => {
+    const step = GUIDE_STEPS.find((one) => one.id === "manpower-open");
+    for (const key of ["manpower", "reserve"] as const) {
+      resetHudExplainForTests();
+      expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(false);
+      markHudExplainSeen(key);
+      expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(true);
+    }
+    resetHudExplainForTests();
   });
 
   it("counts the new desktop HUD's Manifest screen as opening Manifests and outlines its Manifest button", () => {

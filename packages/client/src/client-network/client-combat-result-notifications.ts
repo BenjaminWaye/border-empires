@@ -24,6 +24,10 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
+/** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
+const PRIZE_LABELS = ["Camp taken", "AFC captured"];
+export const isPrizeLabel = (label: string): boolean => PRIZE_LABELS.some((prize) => label.startsWith(prize));
+
 /**
  * A lost fight with a "Beaten back" marker on its tile reports there, not on the alert card that covered the
  * map on top of it (owner, 2026-12-04); a lost launch tile is part of that same defeat and gets no marker of its
@@ -138,12 +142,15 @@ export const notifyCombatResult = (
     if (lossTarget) reportCombatLossOnMap(state, lossTarget, lossTarget.label, resultAlert, Boolean(flagKey) && isMusterAdvanceCommandId(msg.commandId));
     else {
       if (!quiet) deps.showCaptureAlert(resultAlert.title, resultAlert.detail, resultAlert.tone, resultAlert.manpowerLoss, focusFromAlert(resultAlert));
-      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel);
+      if (target && markerLabel) showActionMarker(target.x, target.y, markerLabel, undefined, 0, isPrizeLabel(markerLabel));
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
-  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore, (before) => {
+    const label = msg.attackerWon === true ? combatResultMarkerLabel(msg, defenderOwnerId, before) : undefined;
+    return label && isPrizeLabel(label) ? label : undefined;
+  });
   noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };
