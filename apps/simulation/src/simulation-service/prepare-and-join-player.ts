@@ -169,6 +169,20 @@ export const preparePlayerHandler = (
   }
 };
 
+/**
+ * The lists a player is sent on connecting (live-subscribe-reach-push.ts), for one who joins afterwards. They connect
+ * before they have a House, so that push found no player and sent nothing: a new House saw no regiments, and flags
+ * that seemed to fill from its manpower and never did, until the page was reloaded (fast playtest 2026-12-29). A
+ * failed push must not turn a finished join into an error.
+ */
+const pushListsAfterJoin = (deps: Pick<PrepareOrJoinDeps, "runtime" | "log">, playerId: string): void => {
+  try {
+    deps.runtime.resendSideTickersForPlayer(playerId);
+  } catch (error) {
+    deps.log.error({ playerId, error: error instanceof Error ? error.message : String(error) }, "push after join failed");
+  }
+};
+
 // JoinSeason is the only path that records season membership and spawns a
 // brand-new player's starting territory, so it is where the season player
 // cap is enforced: a genuinely new player is turned away with full:true (and
@@ -243,6 +257,7 @@ export const joinSeasonHandler = (
     deps.setSeasonState(isGuest ? withSeasonGuest(joinedSeasonState, playerId) : joinedSeasonState);
     if (!isNewPlayer) spawned = spawnAndAnnounce(deps, playerId, rallyAnchor, "spawned runtime territory for joined player", true);
     if (isGuest) publishGuestCount(deps);
+    pushListsAfterJoin(deps, playerId);
     callback(null, { ok: true, player_id: playerId, playerId, spawned });
   } catch (error) {
     deps.log.error({ playerId, error: error instanceof Error ? error.message : String(error) }, "join season failed");

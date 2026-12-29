@@ -14,7 +14,8 @@ const buildDeps = (seasonState: ReturnType<typeof createInitialSeasonState>) => 
       }),
       ensurePlayerHasAfc: vi.fn(() => false),
       hasPlayer: vi.fn((playerId: string) => known.has(playerId)),
-      humanPlayerCount: vi.fn(() => 0)
+      humanPlayerCount: vi.fn(() => 0),
+      resendSideTickersForPlayer: vi.fn()
     } as unknown as Parameters<typeof joinSeasonHandler>[0]["runtime"],
     log: { info: vi.fn(), error: vi.fn() },
     simulationMetrics: {
