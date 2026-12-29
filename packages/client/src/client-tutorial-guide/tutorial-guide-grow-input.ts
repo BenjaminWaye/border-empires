@@ -102,6 +102,14 @@ const expandTargetsAt = (tiles: ReadonlyMap<string, Tile>, me: string, home: Poi
   return [...found.values()].sort(byDistanceFrom(home)).slice(0, MAX_TARGETS);
 };
 
+/** Free land inside reach beside the player's own, which no line of two or three reaches: still land to claim. */
+const besideTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach: ReadonlySet<string>): Point[] =>
+  [...tiles.values()]
+    .filter((tile) => isNeutralLand(tile) && !tile.fogged && reach.has(tileKey(tile.x, tile.y)) && touchesOwn(tiles, tile, me))
+    .sort(byDistanceFrom(home))
+    .slice(0, MAX_TARGETS)
+    .map(({ x, y }) => ({ x, y }));
+
 /** Tile keys with a garrison under way or queued. */
 const garrisonsUnderway = (state: GuideGrowState): Set<string> => {
   const keys = new Set<string>();
@@ -152,7 +160,8 @@ let expandCache: { revision: number; chunks: number; me: string; reach: Readonly
 
 const expandScanOf = (state: GuideGrowState, reach?: ReadonlySet<string>): { value: Point[]; reachClaimed: boolean; land: number } => {
   if (!expandCache || expandCache.revision !== state.tilesRevision || expandCache.chunks !== state.chunkFullCount || expandCache.me !== state.me || expandCache.reach !== reach) {
-    const inReach = guideGrowExpandTargets(state.tiles, state.me, state.homeTile, reach);
+    const straight = guideGrowExpandTargets(state.tiles, state.me, state.homeTile, reach);
+    const inReach = straight.length > 0 || !reach ? straight : besideTargets(state.tiles, state.me, state.homeTile, reach);
     expandCache = {
       revision: state.tilesRevision,
       chunks: state.chunkFullCount,

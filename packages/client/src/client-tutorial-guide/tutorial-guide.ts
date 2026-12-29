@@ -308,10 +308,10 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
 };
 
 /** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles, the spot a Show button moved the `camera` to, and notifications (tutorial-guide-placement.ts). */
-export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number, camera?: { camX?: number; camY?: number }): void => {
+export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number, camera?: { camX?: number; camY?: number; camSubX?: number; camSubY?: number }): void => {
   if (!lastView) return;
   syncGuideCardAlertYield();
-  const shown = camera?.camX !== undefined && camera.camY !== undefined ? guideShownSpot({ x: camera.camX, y: camera.camY }) : undefined;
+  const shown = camera?.camX !== undefined && camera.camY !== undefined ? guideShownSpot({ x: camera.camX, y: camera.camY, subX: camera.camSubX ?? 0, subY: camera.camSubY ?? 0 }) : undefined;
   syncGuideCardPlacement(shown ? [...lastView.highlightTiles, shown] : lastView.highlightTiles, project, nowMs);
   if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
     expanded = false;

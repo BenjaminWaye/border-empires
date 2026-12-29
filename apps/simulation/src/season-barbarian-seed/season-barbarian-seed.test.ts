@@ -69,6 +69,19 @@ describe("seedBarbarianTiles start-site patrols", () => {
     for (const tk of tiles) expect(input.ownership.get(tk)).toBe("barbarian-1");
   });
 
+  // Review of PR 3417: at 13 tiles, half the starting towns had a camp within 10 tiles, the nearest 4 away.
+  it("keeps clear of the towns and docks beside the start site", () => {
+    const townsByTile = new Map<TileKey, unknown>(startSites.map((site) => [key(site.x + 7, site.y), {}]));
+    const docksByTile = new Map<TileKey, unknown>(startSites.map((site) => [key(site.x, site.y - 6), {}]));
+    const tiles = [...seedBarbarianTiles(baseInput({ startSites, townsByTile, docksByTile }))].slice(0, startSites.length).map((tk) => parseKey(tk));
+    startSites.forEach((site, index) => {
+      const [x, y] = tiles[index]!;
+      expect(wrappedChebyshev(x, y, site.x, site.y)).toBe(DISTANCE);
+      expect(wrappedChebyshev(x, y, site.x + 7, site.y)).toBeGreaterThanOrEqual(10);
+      expect(wrappedChebyshev(x, y, site.x, site.y - 6)).toBeGreaterThanOrEqual(10);
+    });
+  });
+
   it("is deterministic for the same world seed", () => {
     const first = [...seedBarbarianTiles(baseInput({ startSites }))];
     const second = [...seedBarbarianTiles(baseInput({ startSites }))];

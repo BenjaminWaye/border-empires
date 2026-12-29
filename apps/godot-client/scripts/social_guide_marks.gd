@@ -73,7 +73,22 @@ static func _expand_targets(session: LiveSession, inside: bool) -> Array:
 					found[target] = true
 		if not found.is_empty():
 			return _by_distance(session, found.keys()).slice(0, 3)
-	return []
+	return _beside_targets(session) if inside and not session.reach.is_empty() else []
+
+
+## besideTargets: free land inside reach beside our own, which no line of two or three reaches.
+static func _beside_targets(session: LiveSession) -> Array:
+	var world := session.world
+	var found := {}
+	for index: int in session.tiles:
+		if String(session.tiles[index].get("ownerId", "")) != session.self_id:
+			continue
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var at := _wrapped(world, index % world.width + dx, index / world.width + dy)
+				if _neutral_land(session, at) and not bool(session.tiles.get(at, {}).get("fogged", false)) and TileActionCosts.in_reach(session, world, at):
+					found[at] = true
+	return _by_distance(session, found.keys()).slice(0, 3)
 
 
 static func _straight_out(session: LiveSession, from: int, step: Vector2i, distance: int, inside: bool) -> int:

@@ -46,6 +46,8 @@ describe("Grow your town: guide input", () => {
   it("is done, with nothing marked, once no land inside reach is free", () => {
     const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
     expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [], reachClaimed: true });
+    // Review of PR 3417: a free rim one tile deep touches your land, so no line ends on it. It is still there to claim.
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
     expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], reachClaimed: false });
   });
 
