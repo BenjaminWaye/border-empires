@@ -17,6 +17,8 @@ export type MarchWait = {
   /** Regiments on: what the tile it can't afford needs, so the flag asks for regiments, not manpower. */
   regimentWait?: RegimentWait | undefined;
   inFlightCount: number;
+  /** When the flag's own soonest claim or fight resolves: the wait ends there, not a full cooldown later. */
+  ownNextResolvesAt?: number | undefined;
 };
 
 export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileState, originKey: string, playerId: string, wait: MarchWait): void => {
@@ -32,7 +34,11 @@ export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileSt
     });
     return;
   }
-  const nextActionAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
+  // The next step opens the moment the flag's own claim lands. Waiting out the whole cooldown left the army standing
+  // for up to ten seconds between tiles (playtest 2026-12-29, pt-warlord).
+  const cooldownEndsAt = input.nowMs + ADVANCE_EMPTY_COOLDOWN_MS;
+  const own = wait.ownNextResolvesAt;
+  const nextActionAt = own !== undefined && own > input.nowMs ? Math.min(own, cooldownEndsAt) : cooldownEndsAt;
   input.advanceCooldowns.set(originKey, nextActionAt);
   if (routeBlockedBy && !foundUnaffordable && inFlightCount === 0) {
     incrementMusterMarchCounter("routeBlocked");
@@ -45,7 +51,9 @@ export const reportMarchWait = (input: MusterTickInput, musterTile: DomainTileSt
     nextActionAt,
     insufficientManpower: foundUnaffordable,
     regimentWait: wait.regimentWait,
-    noTargetInRange: !foundUnaffordable
+    // Only with nothing under way: a search made while a claim or fight resolves finds nothing because it waits for
+    // it, and this reason is carried into the cooldown after it (playtest 2026-12-29: "stalled" while marching).
+    noTargetInRange: !foundUnaffordable && inFlightCount === 0
   });
 };
 

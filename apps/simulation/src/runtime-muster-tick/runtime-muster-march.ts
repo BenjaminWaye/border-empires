@@ -428,7 +428,7 @@ export const maybeMarchFire = (tickInput: MusterTickInput, musterTile: DomainTil
       endMarch(input, musterTile, originKey, playerId, "stopped-short");
       return false;
     }
-    reportMarchWait(input, musterTile, originKey, playerId, { blockedBy, routeBlockedBy: routeBlockedBy && { x: routeBlockedBy.x, y: routeBlockedBy.y, ownerId: routeBlockedBy.ownerId }, foundUnaffordable: unaffordable !== undefined, regimentWait: unaffordable && regimentWaitForTile(tickInput, musterTile, playerId, unaffordable), inFlightCount: inFlightLocks.length });
+    reportMarchWait(input, musterTile, originKey, playerId, { blockedBy, routeBlockedBy: routeBlockedBy && { x: routeBlockedBy.x, y: routeBlockedBy.y, ownerId: routeBlockedBy.ownerId }, foundUnaffordable: unaffordable !== undefined, regimentWait: unaffordable && regimentWaitForTile(tickInput, musterTile, playerId, unaffordable), inFlightCount: inFlightLocks.length, ownNextResolvesAt: inFlightLocks.length > 0 ? Math.min(...inFlightLocks.map((lock) => lock.resolvesAt)) : undefined });
     return false;
   }
 

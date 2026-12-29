@@ -9,8 +9,8 @@
 import "./client-battle-banner.css";
 
 export const BATTLE_BANNER_MS = 9_000;
-/** A battle the player had no chance to see in this long stays in the Chronicle. */
-export const BATTLE_BANNER_STALE_MS = 60_000;
+/** It waits this long for the player to come back to the map (a minute was too short: pt-oldphone, 2026-12-29); after that the battle stays in the Chronicle. */
+export const BATTLE_BANNER_STALE_MS = 10 * 60_000;
 const MAX_BATTLES = 20;
 /** Odds this good, lost, are bad luck; this poor, won, are good luck. */
 const LIKELY = 0.6;

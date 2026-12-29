@@ -1,0 +1,76 @@
+// When a march reaches its target. Players only ever read how long the regiments take to reach the flag ("here in
+// 6s") and took it for the fight (six-player playtest 2026-12-29: Mark waited three minutes on it, Jay sent most of
+// his manpower not knowing when it lands). The server walks a march tile by tile (runtime-muster-march.ts): each
+// step is the walk from the flag to the tile before it (musterTransitMs) plus that tile's own claim or fight.
+import { COMBAT_LOCK_MS, MUSTER_TRANSIT_MAX_TILES, MUSTER_TRANSIT_MS_PER_TILE, frontierClaimDurationMsAt } from "@border-empires/shared";
+import { marchRoutePath } from "../client-march-attack-actions/client-march-route.js";
+import type { ClientState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+
+type Point = { x: number; y: number };
+export type MarchArrivalState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "dockPairs" | "activeAetherBridges">>;
+
+/** Flags look for their next step once a second. */
+const NEXT_STEP_MS = 1_000;
+
+/** Until the march starts on the last tile of `path`, the target. Land already owned is walked at no cost of its own. */
+export const marchPathMs = (path: readonly Point[], me: string, tileAt: (x: number, y: number) => Pick<Tile, "ownerId"> | undefined): number => {
+  let total = 0;
+  path.forEach((step, index) => {
+    const walkMs = Math.min(MUSTER_TRANSIT_MAX_TILES, Math.max(1, index)) * MUSTER_TRANSIT_MS_PER_TILE;
+    if (index === path.length - 1) {
+      total += walkMs;
+      return;
+    }
+    const owner = tileAt(step.x, step.y)?.ownerId;
+    if (owner === me) return;
+    total += walkMs + NEXT_STEP_MS + (owner ? COMBAT_LOCK_MS : frontierClaimDurationMsAt(step.x, step.y));
+  });
+  return total;
+};
+
+/** Undefined without a land route. */
+export const marchArrivalMs = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): number | undefined => {
+  const path = marchRoutePath({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, flag, target, nowMs);
+  return path && path.length > 0 ? marchPathMs(path, state.me, (x, y) => state.tiles.get(`${x},${y}`)) : undefined;
+};
+
+/** "~40s", "~4 min", "~1 h 10 min": rounded, since fights on the way can be lost and tried again. */
+export const aboutTimeText = (ms: number): string => {
+  const seconds = Math.max(5, Math.round(ms / 5_000) * 5);
+  if (seconds < 90) return `~${seconds}s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `~${minutes} min`;
+  return `~${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+};
+
+const CACHE_MS = 5_000;
+let cached = new Map<string, { at: number; ms: number | undefined }>();
+
+/** The same for a march under way, for rows redrawn every second: the route is searched again every few seconds. */
+export const marchArrivalText = (state: MarchArrivalState, flag: Point, target: Point, nowMs = Date.now()): string => {
+  const key = `${flag.x},${flag.y}>${target.x},${target.y}`;
+  let entry = cached.get(key);
+  if (!entry || nowMs - entry.at >= CACHE_MS || nowMs < entry.at) {
+    // Marches that ended leave with the entries nobody asked for lately.
+    cached = new Map([...cached].filter(([, e]) => nowMs - e.at < CACHE_MS * 4));
+    entry = { at: nowMs, ms: marchArrivalMs(state, flag, target, nowMs) };
+    cached.set(key, entry);
+  }
+  return entry.ms === undefined ? "" : aboutTimeText(entry.ms);
+};
+
+type MarchingFlag = Point & { mode: string; targetX?: number | undefined; targetY?: number | undefined; regiments?: readonly unknown[] | undefined };
+
+/** The arrival of a flag on the march. A flag of regiments with none on it goes nowhere until they come. */
+export const flagArrivalText = (state: MarchArrivalState, flag: MarchingFlag, nowMs = Date.now()): string =>
+  flag.mode !== "MARCH" || flag.targetX === undefined || flag.targetY === undefined || flag.regiments?.length === 0
+    ? ""
+    : marchArrivalText(state, flag, { x: flag.targetX, y: flag.targetY }, nowMs);
+
+/** Adds the arrival to the marching flags of a list (tracker, Manpower panel). */
+export const withMarchArrival = <T extends MarchingFlag>(state: MarchArrivalState, flags: readonly T[], nowMs = Date.now()): Array<T & { arrival?: string }> =>
+  flags.map((flag) => {
+    const arrival = flagArrivalText(state, flag, nowMs);
+    return arrival ? { ...flag, arrival } : flag;
+  });

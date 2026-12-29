@@ -41,7 +41,7 @@ const strengthOnHand = (state: Pick<ClientState, "me" | "tiles" | "manpower">): 
   (clientRegiments()?.regiments ?? []).reduce((sum, regiment) => sum + (regiment.status === "TRAINING" ? REGIMENT_SIZE : regiment.size), 0);
 
 /**
- * The sheet's one line: "Takes about 8 regiments · calls 2, trains 6 · here in 3m 10s", "· 5 at a time" when the homes
+ * The sheet's one line: "Takes about 8 regiments · calls 2, trains 6 · at the flag in 3m 10s", "· 5 at a time" when the homes
  * hold no more, or "· enough for about 33 of 51 tiles" when the manpower runs out first.
  */
 export const regionRegimentsLine = (state: ClientState, origin: Tile | undefined, costs: readonly RegionCost[]): string => {

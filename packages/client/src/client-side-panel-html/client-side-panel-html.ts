@@ -38,6 +38,8 @@ export type ManpowerPanelMusterFlag = {
   /** The in-flight action is a MARCH claim of neutral land, not a fight (see musterFightIsClaim). */
   fightClaim?: boolean | undefined;
   noTargetInRange?: boolean | undefined;
+  /** A march under way: "~4 min" until it reaches its target (client-march-arrival.ts). */
+  arrival?: string | undefined;
   insufficientManpower?: boolean | undefined;
   unfundableTarget?: { x: number; y: number; required: number } | undefined;
   /** MARCH: the fight already under way that holds up the next step (MusterState.blockedByFight). */
@@ -76,11 +78,11 @@ export const musterHeldByOrders = (flag: Pick<ManpowerPanelMusterFlag, "mode" | 
 export const musterStatusText = (
   flag: Pick<
     ManpowerPanelMusterFlag,
-    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments"
+    "mode" | "amount" | "x" | "y" | "targetX" | "targetY" | "inFlight" | "inFlightCount" | "nextActionAt" | "fightX" | "fightY" | "fightClaim" | "noTargetInRange" | "insufficientManpower" | "clearing" | "unfundableTarget" | "blockedByFight" | "routeBlockedBy" | "regimentWait" | "marchStopped" | "awaitingOrders" | "focus" | "spendCap" | "regiments" | "arrival"
   >,
   nowMs: number = Date.now()
 ): string => {
-  const status = musterBaseStatusText(flag, nowMs);
+  const status = `${musterBaseStatusText(flag, nowMs)}${arrivalText(flag)}`;
   const skipped = flag.unfundableTarget;
   // The flag skipped its nearest tile because it costs more than the flag can
   // hold -- say so instead of silently attacking elsewhere. A flag on standing
@@ -109,6 +111,13 @@ export const musterFightIsClaim = (
   const tile = tileAt(muster.fightX, muster.fightY);
   if (!tile) return false;
   return tile.ownerId === undefined ? tile.fogged !== true : tile.ownerId === me;
+};
+
+/** " Reaches (61, 192) in ~4 min." while a march still walks; nothing once it fights for the target or is held up. */
+const arrivalText = (flag: Parameters<typeof musterStatusText>[0]): string => {
+  if (!flag.arrival || flag.mode !== "MARCH" || flag.insufficientManpower || flag.routeBlockedBy) return "";
+  if (flag.inFlight && flag.fightX === flag.targetX && flag.fightY === flag.targetY) return "";
+  return ` Reaches (${flag.targetX}, ${flag.targetY}) in ${flag.arrival}.`;
 };
 
 /** "3 regiments" with regiments on, else "300 manpower". */

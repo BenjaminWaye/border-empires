@@ -145,7 +145,7 @@ describe("region attack with regiments on", () => {
     const { state } = wornFront(5, 500);
     stopRegionAttacks(state);
     const costs = (count: number) => Array.from({ length: count }, () => ({ tile: state.tiles.get("1,0")!, commit: 15 }));
-    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(20))).toMatch(/^Takes about 3 regiments · trains 2 · here in /);
+    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(20))).toMatch(/^Takes about 3 regiments · trains 2 · at the flag in /);
     expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(51))).toBe("Takes about 8 regiments · enough for about 33 of 51 tiles");
   });
 

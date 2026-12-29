@@ -58,6 +58,8 @@ import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-ho
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
 import { syncBattleBanner } from "../client-battle-banner/client-battle-banner.js";
+import { withMarchArrival } from "../client-march-arrival/client-march-arrival.js";
+import { installPanelLinks } from "./client-hud-v2-panel-links.js";
 import { regimentsEntryHtml } from "./client-hud-v2-regiments.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
@@ -355,7 +357,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
       key,
       at: nowMs,
       buildSlots: { busy: development.busy, limit: development.limit },
-      flags: buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`)),
+      flags: withMarchArrival(state, buildManpowerPanelMusterFlags(state.tiles.values(), state.me, state.manpowerCap, state.manpower, state.musterAmountRateByTile, (x, y) => state.tiles.get(`${x},${y}`))),
       building: development.activeSlots,
       queue: development.queue,
       nextStep: nextStepScanForState(state),
@@ -406,6 +408,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
   layer.innerHTML = shellHtml;
   (document.getElementById("hud") ?? document.body).appendChild(layer);
   layer.addEventListener("click", (event) => onLayerClick(deps, event));
+  installPanelLinks(document, (open) => openTarget(deps, open));
   holdRegionDuringPress("tracker");
   installAlertCenterToMap(deps);
   // Before onEscape, so Esc folds an open lens list first.

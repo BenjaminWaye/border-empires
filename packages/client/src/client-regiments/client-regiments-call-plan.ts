@@ -78,7 +78,7 @@ export const regimentCallPlan = (state: RegimentCallState, flag: Point, need: nu
 
 const regimentsText = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
 
-/** "Sends 2 of 3 regiments", or "Calls 1 regiment, trains 1 · here in 1m 4s"; "" when they can't all be raised (the gate says it). */
+/** "Sends 2 of 3 regiments", or "Calls 1 regiment, trains 1 · at the flag in 1m 4s"; "" when they can't all be raised (the gate says it). */
 export const regimentCallLine = (plan: RegimentCallPlan): string => {
   if (plan.here >= plan.need) return `Sends ${plan.need} of ${regimentsText(plan.here)}`;
   if (plan.missing > 0) return "";
@@ -88,7 +88,7 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
     plan.call.length > 0 ? `calls ${plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
     plan.train.length > 0 ? `trains ${plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)}` : ""
   ].filter(Boolean).join(", ");
-  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · here in ${regimentTimeLeft(plan.readyInMs)}`;
+  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · at the flag in ${regimentTimeLeft(plan.readyInMs)}`;
 };
 
 /** Holds Go when the regiments can't be raised: "Needs 4 regiments. You can raise 2." */

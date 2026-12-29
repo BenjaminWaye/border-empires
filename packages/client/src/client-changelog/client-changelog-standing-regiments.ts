@@ -115,6 +115,10 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag on open land beside an enemy warns that it can fall before a regiment stands there, and the guide marks safer tiles",
     "The guide only sends you to a camp you can afford to reach",
     "The Chronicle says how many regiments were destroyed while you were away, and where the rest are",
+    "A march says when it reaches its target, on the march window, the flag and the tracker, apart from when your regiments reach the flag",
+    "A march takes its next tile as soon as the last one is taken; it used to stand still for up to 10 seconds and read \"stalled\"",
+    "The Regiments row in the Manpower panel opens the Regiments page",
+    "The battle banner waits up to 10 minutes for you to come back to the map",
     "On the staging server only, to try it out"
   ]
 };

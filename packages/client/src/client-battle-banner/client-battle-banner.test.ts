@@ -48,6 +48,14 @@ describe("the battle banner", () => {
     expect(document.body.classList.contains("battle-banner-up")).toBe(false);
   });
 
+  // pt-oldphone, 2026-12-29: won a camp while on the map screen for over a minute and never saw it.
+  it("waits minutes for the player to come back to the map", () => {
+    noteBattleEnd(battle(), 1_000);
+    syncBattleBanner(document, false, 2_000);
+    syncBattleBanner(document, true, 5 * 60_000);
+    expect(shown()).toContain("Insurgent camp taken");
+  });
+
   const result = (tile: Partial<Tile>, attackerWon = true): void => {
     const state = createInitialState();
     state.me = "me";

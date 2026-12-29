@@ -200,7 +200,7 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
       inFlightCount: inFlightLocks.length,
       nextActionAt,
       insufficientManpower: waiting,
-      noTargetInRange: !waiting,
+      noTargetInRange: !waiting && inFlightLocks.length === 0, // see reportMarchWait
       unfundableTarget: unfundable,
       regimentWait: waiting && nearest ? regimentWaitForTile(input, musterTile, playerId, nearest.enemy) : undefined,
       ...grownCapLevel

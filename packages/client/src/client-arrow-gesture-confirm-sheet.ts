@@ -17,6 +17,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { aboutTimeText, marchArrivalMs } from "./client-march-arrival/client-march-arrival.js";
 import { marchBudget, marchBudgetLine, type MarchBudget } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnRoute, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
@@ -129,8 +130,15 @@ export const showArrowGestureConfirmSheet = (
     const short = plan && regimentCallGate(plan);
     return marchClaimsGate(claimsTotal, state.manpowerCap) ?? (short && { ...short, overrideLabel: SEND_ANYWAY_LABEL });
   };
+  // The walk itself, after the wait for a flag that stands empty (playtest 2026-12-29: "at the flag" read as the fight).
+  const walkMs = marchArrivalMs({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  const reachLineFor = (plan: RegimentCallPlan | undefined): string => {
+    if (walkMs === undefined) return "";
+    const ready = plan?.readyInMs ?? 0;
+    return `Reaches (${target.x}, ${target.y}) in ${aboutTimeText(plan?.here === 0 ? ready + walkMs : Math.max(ready, walkMs))}`;
+  };
   const regimentNote = (plan: RegimentCallPlan | undefined): string =>
-    sheetNoteLines(plan ? regimentCallLine(plan) : "", regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
+    sheetNoteLines(plan ? regimentCallLine(plan) : "", reachLineFor(plan), regimentMarchPoolLine(claimsTotal, (plan?.train.length ?? 0) * REGIMENT_SIZE, state.manpower));
   // The land-route check runs once, before anything is quoted (Playtest Run 7, PR 5): a beach across water read
   // "Win chance 100%" and the march stopped with "No land route" after Go.
   const routeSteps = marchRouteSteps({ me: state.me, tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);

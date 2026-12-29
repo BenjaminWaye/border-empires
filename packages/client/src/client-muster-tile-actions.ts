@@ -1,3 +1,4 @@
+import { flagArrivalText } from "./client-march-arrival/client-march-arrival.js";
 import { stopRegionAttacks, stopRegionAttacksNearFlag } from "./client-region-attack/client-region-attack.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { raiseFlagLabel, ownFlagCap } from "./client-regiments/client-regiments-flag-note.js";
@@ -46,7 +47,7 @@ const flagsFullReason = (state: Pick<ClientState, "me" | "tiles"> & Partial<Pick
   return flags >= state.musterFlagLimit ? `Muster flags full (${flags}/${state.musterFlagLimit})` : undefined;
 };
 
-type FlagStatusState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "serverReach" | "manpower">>;
+type FlagStatusState = Pick<ClientState, "me" | "tiles"> & Partial<Pick<ClientState, "serverReach" | "manpower" | "dockPairs" | "activeAetherBridges">>;
 
 /**
  * What a flag is doing right now -- see musterStatusText's doc comment for each mode+status combination.
@@ -73,6 +74,7 @@ export const musterFlagStatus = (tile: Tile, state: FlagStatusState, staged: num
     unfundableTarget: muster.unfundableTarget,
     regimentWait: muster.regimentWait,
     regiments: muster.regiments,
+    arrival: muster.ownerId === state.me ? flagArrivalText(state, { x: tile.x, y: tile.y, mode: muster.mode, targetX: muster.targetX, targetY: muster.targetY, regiments: muster.regiments }) : undefined,
     focus: muster.focus,
     spendCap: muster.spendCap,
     marchStopped: muster.marchStopped,

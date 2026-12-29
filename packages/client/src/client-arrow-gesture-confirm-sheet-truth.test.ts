@@ -10,6 +10,8 @@ vi.mock("./client-effort-confirm-sheet/client-effort-confirm-sheet.js", () => ({
 }));
 
 import { showArrowGestureConfirmSheet } from "./client-arrow-gesture-confirm-sheet.js";
+import { applyRegimentsMessage } from "./client-regiments/client-regiments-state.js";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
 import { createInitialState, type ClientState } from "./client-state/client-state.js";
 import { NO_LAND_ROUTE_REASON, SEND_ANYWAY_LABEL } from "./client-march-sheet-truth/client-march-sheet-truth.js";
 
@@ -66,5 +68,21 @@ describe("March sheet: total over the pool", () => {
     expect(sheet.note!(120, undefined)).toContain("Needs ~170 MP · pool 150 · may stop short");
     expect(sheet.goGate!(120, undefined)).toBeUndefined();
     expect(sheet.note!(60, "normal")).not.toContain("may stop short");
+  });
+});
+
+// Six-player playtest 2026-12-29 (pt-warlord, pt-predator): the sheet's only time was the regiments' walk to the flag,
+// read as the time to the fight.
+describe("March sheet: when the regiments get there", () => {
+  it("says when the march reaches its target, apart from when they reach the flag", () => {
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] }, 0);
+    try {
+      const { sheet } = open((state) => {
+        for (let x = 2; x <= 6; x += 1) state.tiles.set(keyFor(x, 1), { x, y: 1, terrain: "LAND" });
+      });
+      expect(sheet.note!(100, "normal")).toMatch(/Reaches \(6, 1\) in ~\d+(s| min)/);
+    } finally {
+      applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: false, serverNow: 0, regiments: [] }, 0);
+    }
   });
 });
