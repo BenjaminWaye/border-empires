@@ -77,6 +77,14 @@ export const LONG_ABSENCE_MS = 8 * 60 * 60_000;
 export const longAbsenceUnseen = (summary: WelcomeBackSummary | undefined, seenAt: number): boolean =>
   summary !== undefined && summary.at > seenAt && summary.elapsedMs >= LONG_ABSENCE_MS && (summary.goldEarned >= 1 || summary.manpowerRefilled >= 1);
 
+/**
+ * Where the news starts: when the player left, after a night away, else the read watermark. The report ran from the last
+ * look, so it opened with their own work from the evening before: "+439 tiles" over a night that had lost 115 (fast
+ * playtest run 9, pt-explorer and pt-grandparent).
+ */
+export const awayNewsSince = (awaySince: number, summary: WelcomeBackSummary | undefined): number =>
+  summary !== undefined && summary.at > awaySince && summary.elapsedMs >= LONG_ABSENCE_MS ? Math.max(awaySince, summary.at - summary.elapsedMs) : awaySince;
+
 /** "45m", "9h", "2d 3h". */
 export const awayDurationText = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / 60_000));

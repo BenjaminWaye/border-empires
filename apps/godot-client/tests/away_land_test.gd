@@ -8,3 +8,18 @@ static func run(check: Callable) -> void:
 	check.call(HudScreenChronicleAway.land_lines(land, name_of) == ["Since you left: land 140 → 96 tiles · towns 5 → 4.", "Taken since you left by Varn (31) and Oska (9)."], "return summary: says what the whole absence cost and who took it")
 	check.call(HudScreenChronicleAway.land_lines({}, name_of).is_empty(), "return summary: no land lines within 24h")
 	check.call(HudScreenChronicleAway.land_lines({"takenBy": [{"playerId": "ai-12", "tiles": 3}]}, name_of) == ["Taken since you left by a rival House (3)."], "return summary: never a raw id")
+	var hour := 3600000.0
+	var now := 100.0 * hour
+	var back := {"at": now, "elapsedMs": 22.0 * hour}
+	var timeline := {"from": now - 36.0 * hour, "to": now}
+	check.call(HudScreenChronicleAway.news_since(now - 24.0 * hour, back) == now - 22.0 * hour and HudScreenChronicleAway.headline_title(timeline, now - 24.0 * hour, back) == "While you were away", "return summary: a night's news starts when the player left")
+	back["elapsedMs"] = hour
+	check.call(HudScreenChronicleAway.news_since(now - 24.0 * hour, back) == now - 24.0 * hour and HudScreenChronicleAway.headline_title(timeline, now - 24.0 * hour, back) == "Since you last looked", "return summary: a short break counts from the last look")
+	check.call(HudScreenChronicleAway.manifest_line(185.0, 170.0, 95.0) == ["Coin now covers the next Manifest."] and HudScreenChronicleAway.manifest_line(185.0, 80.0, 95.0).is_empty() and HudScreenChronicleAway.manifest_line(150.0, 170.0, 95.0).is_empty() and HudScreenChronicleAway.manifest_line(150.0, -1.0, 95.0).is_empty(), "return summary: says when the night's coin reached the next Manifest")
+	var session := LiveSession.new()
+	session.tech_catalog = [{"id": "a", "requirements": {"gold": 40}}, {"id": "b", "requirements": {"gold": 70}}]
+	session.player["techIds"] = ["a"]
+	check.call(HudScreenChronicleAway._next_manifest_cost(session) == 70.0, "return summary: the next Manifest is the first one not owned")
+	session.player["techIds"] = ["a", "b"]
+	check.call(HudScreenChronicleAway._next_manifest_cost(session) == -1.0, "return summary: none left, no price")
+	session.free()

@@ -79,6 +79,11 @@ func interval() -> float:
 	return 5.0 if tab == "ahead" else (1.0 if loading or pulse_loading else 0.0)
 
 
+## awayNewsSince: when the player left, after a night away; else the read watermark.
+func news_since() -> float:
+	return HudScreenChronicleAway.news_since(away_since, session.welcome_back)
+
+
 func opened() -> void:
 	if not _wired:
 		_wired = true

@@ -12,7 +12,7 @@ import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity
 import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
 import { openMarchParts, type OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
-import { awayDurationText, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayDurationText, awayNewsSince, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
 export type ChronicleRespawn = { at: number; reasonCode: string; spawnTileKey?: string | undefined };
@@ -28,6 +28,8 @@ export type ChronicleHeadlineInput = {
   welcomeBack?: WelcomeBackSummary | undefined;
   /** Marches ordered before this visit that have not reached their target. */
   openMarches?: readonly OpenMarch[] | undefined;
+  /** The treasury and what the next Manifest costs, to say when the coin earned while away reached it. */
+  manifest?: { gold: number; cost: number | undefined } | undefined;
 };
 
 export type ChronicleHeadlineTally = {
@@ -204,7 +206,7 @@ const esc = (text: string): string =>
  */
 export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "timeline" | "awaySince" | "welcomeBack">): string => {
   const { timeline, awaySince, welcomeBack } = input;
-  if (awaySince >= timeline.from) return "Since you last looked";
+  if (awaySince >= timeline.from) return awayNewsSince(awaySince, welcomeBack) > awaySince ? "While you were away" : "Since you last looked";
   const windowMs = timeline.to - timeline.from;
   if (welcomeBack && welcomeBack.at > awaySince && welcomeBack.elapsedMs > windowMs) {
     return `You were away ${awayDurationText(welcomeBack.elapsedMs)}`;
@@ -213,8 +215,14 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
   return awaySince > 0 ? `Last ${timelineSpanText(timeline)} only · last looked ${awayDurationText(timeline.to - awaySince)} ago` : `Last ${timelineSpanText(timeline)} only`;
 };
 
+/** "Coin now covers the next Manifest." when what came in while away made the difference. */
+const manifestLine = ({ manifest, welcomeBack }: ChronicleHeadlineInput): string[] =>
+  manifest?.cost !== undefined && welcomeBack && manifest.gold >= manifest.cost && manifest.gold - welcomeBack.goldEarned < manifest.cost ? ["Coin now covers the next Manifest."] : [];
+
 /** The headline block, or "" when there is nothing to say. */
-export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
+export const chronicleHeadlineHtml = (seen: ChronicleHeadlineInput): string => {
+  const title = chronicleHeadlineTitle(seen);
+  const input = { ...seen, awaySince: awayNewsSince(seen.awaySince, seen.welcomeBack) };
   const tally = chronicleHeadlineTally(input);
   const news = chronicleHeadlineParts(tally);
   // A march that fell short comes right after what was won: until 2026-12-29 nothing said it had not arrived.
@@ -222,8 +230,7 @@ export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => 
   const attackCost = input.timeline.cards.reduce((sum, card) => sum + (card.occurredAt > input.awaySince ? ownAttackCost(card, input.me) : 0), 0);
   const events = [...news.slice(0, won), ...openMarchParts(input.openMarches ?? [], attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
-  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : []).map((text): HeadlinePart[] => [{ text }]);
-  const title = chronicleHeadlineTitle(input);
+  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? [...welcomeBackLines(input.welcomeBack, input.nameOf), ...manifestLine(input)] : []).map((text): HeadlinePart[] => [{ text }]);
   const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
   if (lines.length === 0) return "";
   // Nothing gained to open with: the block keeps its alarm colour.
