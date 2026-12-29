@@ -2,7 +2,7 @@ class_name HudDoneData
 extends RefCounted
 ## What the manpower orb's action button offers (client-visit-done.ts,
 ## client-visit-done-state.ts): what the player can do right now on their own
-## land, danger first, and what came of this visit.
+## land, danger first, then drones left to send, and what came of this visit.
 
 ## Most rows the "I'm done" list shows. The button goes through every one.
 const CAP := 3
@@ -12,8 +12,8 @@ const DOABLE := ["waystation", "town_ungarrisoned", "town_upgrade", "manifest", 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
 ## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix: the button only goes there. `builds`: also ask towns for a building to start
-## (slow: a town's whole build list).
-static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool) -> Array:
+## (slow: a town's whole build list). `drones`: how many a flight plan could send now; never where to.
+static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool, drones := 0) -> Array:
 	var player := session.player
 	var now := session.now_ms()
 	var width := session.world.width
@@ -45,6 +45,8 @@ static func suggestions(session: LiveSession, rows: Array, needs: Array, incomin
 			out.append({"kind": "build", "title": "Build at %s" % target["town"], "sub": "Open build plot", "focus": target["focus"]})
 	if not garrison.is_empty():
 		out.append(garrison)
+	if drones > 0:
+		out.append({"kind": "explore", "title": "%s ready" % _plural(drones, "drone"), "sub": "Explore the map"})
 	return out
 
 
@@ -79,6 +81,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 		"food": return {"icon": "food", "word": "Food", "sub": row["sub"]}
 		"build": return {"icon": "build", "word": "Build", "sub": title.trim_prefix("Build ")}
 		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
+		"explore": return {"icon": "explore", "word": "Explore", "sub": title.trim_suffix(" ready")}
 		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
 		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
 		"waystation": return {"icon": "waystation", "word": "Activate", "sub": "Waystation"}
@@ -86,7 +89,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 
 
-## doneKey. A garrison goes by its place: its plot count follows the pool up and down.
+## doneKey. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down.
 static func key(row: Dictionary) -> String:
 	return "%s|%s|%s" % [row["kind"], "" if row["kind"] == "garrison" else row["title"], row.get("focus", "")]
 
@@ -104,18 +107,18 @@ static func still_seen(seen: Dictionary, rows: Array, started: bool) -> Dictiona
 
 ## Only the building comes from the last slow check: its other rows may be done by now.
 static func with_build(rows: Array, slow: Array) -> Array:
-	var is_garrison := func(row: Dictionary) -> bool: return row["kind"] == "garrison"
-	var out := rows.filter(func(row: Dictionary) -> bool: return not is_garrison.call(row))
+	var is_last := func(row: Dictionary) -> bool: return row["kind"] in ["garrison", "explore"]
+	var out := rows.filter(func(row: Dictionary) -> bool: return not is_last.call(row))
 	out.append_array(slow.filter(func(row: Dictionary) -> bool: return row["kind"] == "build"))
-	out.append_array(rows.filter(is_garrison))
+	out.append_array(rows.filter(is_last))
 	return out
 
 
 ## Whether to ask towns for a building now: once the player has been through everything else. One already found
-## (`builds`) is offered ahead of a garrison, so it is checked again before that.
+## (`builds`) is offered ahead of a garrison, so it is checked again before that. Drones come after both.
 static func build_check_due(rows: Array, builds: Array, seen: Dictionary) -> bool:
 	var found := builds.any(func(row: Dictionary) -> bool: return row["kind"] == "build")
-	return rows.all(func(row: Dictionary) -> bool: return seen.has(key(row)) or (found and row["kind"] == "garrison"))
+	return rows.all(func(row: Dictionary) -> bool: return row["kind"] == "explore" or seen.has(key(row)) or (found and row["kind"] == "garrison"))
 
 
 ## What the player's muster flags hold, and draw from the pool a minute (client-muster-drain.ts).
