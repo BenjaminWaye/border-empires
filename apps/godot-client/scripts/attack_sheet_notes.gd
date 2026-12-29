@@ -87,10 +87,10 @@ static func reach_line(session: LiveSession, targets: Array) -> String:
 		held += 1
 	if held == 0:
 		return ""
-	var name := "rival"
+	var whose := "rival"
 	if owners.size() == 1:
 		var rival := String(owners.keys()[0])
-		name = session.name_of(rival)
-		name = "Enemy" if name in ["", rival] else name
-	var inside := "Inside" if held == targets.size() else "%d of %d tiles inside" % [held, targets.size()]
-	return "%s %s Reach · can't be garrisoned until their towns and beacons there fall" % [inside, name]
+		var name := session.name_of(rival)
+		whose = "rival" if name in ["", rival] else name + "'s"
+	var which := "Can't" if held == targets.size() else "%d of %d tiles can't" % [held, targets.size()]
+	return "%s be garrisoned until %s towns and beacons there fall" % [which, whose]

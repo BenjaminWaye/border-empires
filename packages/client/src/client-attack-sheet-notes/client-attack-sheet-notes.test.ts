@@ -58,11 +58,11 @@ describe("rivalReachLandNote", () => {
   };
 
   it("says the land can't be garrisoned yet, and why", () => {
-    expect(noteFor([land(1)])).toBe("Inside House Kettleford Reach · can't be garrisoned until their towns and beacons there fall");
+    expect(noteFor([land(1)])).toBe("Can't be garrisoned until House Kettleford's towns and beacons there fall");
   });
 
   it("counts only the tiles it holds for", () => {
-    expect(noteFor([land(1), land(2, { reachOwnerId: "me" }), land(3, { economicStructure: { type: "RELAY_BEACON" } as NonNullable<Tile["economicStructure"]> })])).toMatch(/^1 of 3 tiles inside House Kettleford Reach/);
+    expect(noteFor([land(1), land(2, { reachOwnerId: "me" }), land(3, { economicStructure: { type: "RELAY_BEACON" } as NonNullable<Tile["economicStructure"]> })])).toMatch(/^1 of 3 tiles can't be garrisoned until House Kettleford's/);
   });
 
   it("is silent for a town, a beacon, unclaimed reach and my own reach", () => {

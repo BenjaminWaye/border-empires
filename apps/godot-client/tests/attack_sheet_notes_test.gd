@@ -26,7 +26,7 @@ static func run(check: Callable) -> void:
 	check.call(not hub.launch._notes(targets, commits).contains("May draw on"), "attacking the march's own target is no warning")
 	for target: int in targets:
 		hub.session.tiles[target]["reachOwnerId"] = "foe"
-	check.call(hub.launch._notes(targets, commits).split("\n")[1].begins_with("Inside "), "land in a rival's reach says it can't be garrisoned yet")
+	check.call(hub.launch._notes(targets, commits).split("\n")[1].begins_with("Can't be garrisoned until "), "land in a rival's reach says it can't be garrisoned yet")
 	hub.session.tiles[targets[0]]["economicStructure"] = {"type": "RELAY_BEACON"}
-	check.call(hub.launch._notes(targets, commits).contains("1 of 2 tiles inside "), "a beacon garrisons anywhere, so it isn't counted")
+	check.call(hub.launch._notes(targets, commits).contains("1 of 2 tiles can't be garrisoned"), "a beacon garrisons anywhere, so it isn't counted")
 	P._drop(hub)

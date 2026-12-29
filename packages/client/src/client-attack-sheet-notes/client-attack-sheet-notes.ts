@@ -49,14 +49,14 @@ export const marchingFlagDrainNote = (state: DrainState, strikes: readonly Strik
 };
 
 /**
- * "Inside House Kettleford Reach · can't be garrisoned until their towns and beacons there fall", counted when only
+ * "Can't be garrisoned until House Kettleford's towns and beacons there fall", counted when only
  * some of the targets are. Towns, docks, AFCs, relics and beacons garrison anywhere, so they never count.
  */
 export const rivalReachLandNote = (state: Pick<ClientState, "tiles" | "me" | "playerNames">, targets: readonly Tile[]): string => {
   const held = targets.filter((tile) => tile.reachOwnerId && tile.reachOwnerId !== state.me && !tile.reachOwnerId.startsWith("barbarian") && !settleIgnoresReach(garrisonExemptionTile(state.tiles, tile)));
   if (held.length === 0) return "";
   const owners = new Set(held.map((tile) => tile.reachOwnerId!));
-  const name = owners.size === 1 ? state.playerNames.get([...owners][0]!) ?? "Enemy" : "rival";
-  const inside = held.length === targets.length ? "Inside" : `${held.length} of ${targets.length} tiles inside`;
-  return `${inside} ${name} Reach · can't be garrisoned until their towns and beacons there fall`;
+  const name = owners.size === 1 ? state.playerNames.get([...owners][0]!) : undefined;
+  const which = held.length === targets.length ? "Can't" : `${held.length} of ${targets.length} tiles can't`;
+  return `${which} be garrisoned until ${name ? `${name}'s` : "rival"} towns and beacons there fall`;
 };
