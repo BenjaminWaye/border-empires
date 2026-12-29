@@ -196,4 +196,24 @@ describe("Cross the sea", () => {
     const state = { ...withOwned(), discoveredDockTiles: new Set<string>() };
     expect(findCrossTarget(state, 10, 10)).toBeUndefined();
   });
+
+  // Regression (fast playtest run 8, pt-explorer): 13 minutes on an island whose dock was hidden under the town's name.
+  it("is offered on land no road reaches, by the dock that lands nearest it", () => {
+    const state = { ...withOwned([10, 10]), selected: undefined };
+    const far = { x: 12, y: 31, terrain: "LAND" } as Tile;
+    const blocked = { ...makeView(), actions: [{ id: "settle_land" as const, label: "Expand To", disabled: true, disabledReason: "No way there by land" }] };
+    injectDockCrossAction(blocked, far, state);
+    expect(blocked.actions.map((a) => a.id)).toEqual(["dock_cross_sea", "settle_land"]);
+    const opened: Tile[] = [];
+    dispatchDockCrossAction("dock_cross_sea", far, state, (tile) => opened.push(tile));
+    expect(opened).toHaveLength(1);
+    expect([state.camX, state.camY]).toEqual([opened[0]!.x, opened[0]!.y]);
+
+    const reachable = makeView();
+    injectDockCrossAction(reachable, far, state);
+    expect(reachable.actions).toEqual([]);
+    const dockless = { ...makeView(), actions: [...blocked.actions.slice(1)] };
+    injectDockCrossAction(dockless, far, withOwned());
+    expect(dockless.actions).toHaveLength(1);
+  });
 });
