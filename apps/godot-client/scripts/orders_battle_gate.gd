@@ -19,7 +19,7 @@ const AUTO_FLAG_THRESHOLD := 20
 ## shared config MUSTER_TRANSIT_MS_PER_TILE.
 const TRANSIT_MS_PER_TILE := 2000.0
 ## MUSTER_FLAG_REQUEST_TIMEOUT_MS.
-const FLAG_REQUEST_TIMEOUT_MS := 5000.0
+const FLAG_REQUEST_TIMEOUT_MS := 30000.0
 ## A parked attack whose flag stops filling is dropped after this long.
 const STALL_MS := 5.0 * 60.0 * 1000.0
 ## FRONTIER_ATTACK_MUSTER_COST.

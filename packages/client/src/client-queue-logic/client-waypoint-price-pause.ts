@@ -8,7 +8,7 @@ import type { ClientWaypoint } from "../client-state/client-state.js";
 export const WAYPOINT_PRICE_SLACK_MANPOWER = 100;
 export const WAYPOINT_PRICE_SLACK_SHARE = 0.25;
 
-type PricedWaypoint = Pick<ClientWaypoint, "target" | "plan" | "quotedManpower" | "pausedForPrice" | "trackBarbarian">;
+type PricedWaypoint = Pick<ClientWaypoint, "target" | "plan" | "quotedManpower" | "pausedForPrice" | "trackBarbarian" | "agreedSteps">;
 type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
 
 export const waypointPriceJumped = (quoted: number, needed: number): boolean =>
@@ -20,19 +20,21 @@ export const waypointPriceJumped = (quoted: number, needed: number): boolean =>
  * A chase follows its target and has no fixed price. `pricesKnown`: false until the first PLAYER_UPDATE after a load, when
  * every tile still looks base-priced; such a plan is no reason to lower what was agreed.
  */
-export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: PushFeed, pricesKnown = true): boolean => {
+export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: PushFeed, pricesKnown = true, reasonFor?: (agreed: ClientWaypoint["agreedSteps"]) => string | undefined): boolean => {
   const needed = waypoint.plan.totalManpower;
   if (waypoint.trackBarbarian || !waypoint.plan.reachable) return false;
   const quoted = waypoint.quotedManpower;
   if (quoted !== undefined && waypointPriceJumped(quoted, needed)) {
     if (!waypoint.pausedForPrice) {
       const { x, y } = waypoint.target;
-      pushFeed(`Expansion to (${x}, ${y}) is waiting: the way there is now ${waypoint.plan.steps.length} tiles and costs ${needed} manpower, not ${quoted}. Approve or cancel it on its tile.`, "info", "warn");
+      const reason = reasonFor?.(waypoint.agreedSteps);
+      pushFeed(`Expansion to (${x}, ${y}) is waiting${reason ? `: ${reason}` : ""}. The rest of the way is now ${waypoint.plan.steps.length} tiles and costs ${needed} manpower, not ${quoted}. Approve or cancel it on its tile.`, "info", "warn");
     }
     waypoint.pausedForPrice = true;
     return true;
   }
   waypoint.pausedForPrice = false;
+  waypoint.agreedSteps = waypoint.plan.steps;
   if (pricesKnown) waypoint.quotedManpower = quoted === undefined ? needed : Math.min(quoted, needed);
   return false;
 };

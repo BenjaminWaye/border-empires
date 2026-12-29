@@ -125,6 +125,7 @@ static func _afc_taken(check: Callable) -> void:
 	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)") == "Expansion to Lothbloom (6, 5) is waiting: Insurgents hold it, no way there yet.", "a held-up expansion names who holds the place")
 	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(7, 7), "(7, 7)") == "Expansion to (7, 7) is waiting: no way there yet.", "with nobody there it says no way there yet")
 	check.call(OrdersWaypoints.waiting_reason(session, TownParityTest._at(6, 5), "(6, 5)", "TARGET_TRUCED").ends_with("Insurgents hold it."), "the holder alone when the way is open")
+	_route_change(check, session)
 	session.free()
 
 
@@ -248,3 +249,27 @@ static func _later_tiers(check: Callable) -> void:
 	list.free()
 	if screen is Object and not (screen is RefCounted):
 		screen.free()
+
+
+## A march whose price jumped says what changed on the route agreed (fast playtest run 10, pt-oldphone).
+static func _route_change(check: Callable, session: LiveSession) -> void:
+	var world := WorldData.new()
+	world.width = 10
+	world.height = 10
+	world.terrain.resize(100)
+	world.terrain.fill(WorldData.TERRAIN_LAND)
+	var agreed := [{"action": "EXPAND", "origin": 11, "target": 12}, {"action": "EXPAND", "origin": 12, "target": 13}]
+	var before: Dictionary = session.tiles.duplicate()
+	session.tiles[11] = {"ownerId": session.self_id}
+	session.tiles.erase(12)
+	session.tiles.erase(13)
+	check.call(OrdersRouteChange.reason(session, world, agreed) == "", "an open route gives no reason")
+	session.tiles[13] = {"ownerId": "barbarian-1"}
+	check.call(OrdersRouteChange.reason(session, world, agreed) == "Insurgents took land on the way", "land taken on the way is named")
+	world.terrain[12] = WorldData.TERRAIN_MOUNTAIN
+	check.call(OrdersRouteChange.reason(session, world, agreed) == "there is a mountain on the way", "a mountain on the way is named")
+	world.terrain[12] = WorldData.TERRAIN_LAND
+	session.tiles.erase(13)
+	session.tiles[11] = {}
+	check.call(OrdersRouteChange.reason(session, world, agreed) == "you lost the land it started from", "lost starting land is named")
+	session.tiles = before

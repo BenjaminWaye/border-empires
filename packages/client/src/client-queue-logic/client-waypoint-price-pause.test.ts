@@ -9,6 +9,7 @@ import { persistWaypointQueueForPlayer, restorePersistedWaypointQueueForPlayer, 
 import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner.js";
 import { waypointQueueStatus } from "../client-hud-v2/client-hud-v2-waypoint-status.js";
 import { topUpFromWaypoint } from "./client-queue-logic.js";
+import { routeChangeReason } from "./client-waypoint-route-change.js";
 import { waypointPriceJumped } from "./client-waypoint-price-pause.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -67,6 +68,33 @@ describe("Expand To keeps to the price agreed", () => {
     const view = { actions: [], tabs: [] } as unknown as TileMenuView;
     injectWaypointActions(view, { ...TARGET, terrain: "LAND" } as Tile, state);
     expect(view.actions.slice(0, 2).map((action) => action.label)).toEqual([`Approve new route · ${state.waypoint[0]!.plan.totalManpower.toLocaleString("en-US")} manpower`, "Cancel Waypoint"]);
+  });
+
+  // Fast playtest run 10 (pt-oldphone): 385 became 640, "but never said why".
+  it("says what changed on the route it agreed to", () => {
+    const line = (change: (state: ClientState) => void): string => {
+      const state = world();
+      state.playerNames.set("ash", "House Ash");
+      tick(state);
+      state.actionQueue = [];
+      change(state);
+      const feed = tick(state);
+      return String(feed.mock.calls[0]?.[0]);
+    };
+    expect(line(flood)).toContain("is waiting: there is sea on the way. The rest of the way is now");
+    const taken = line((state) => {
+      for (let x = 22; x <= 25; x += 1) state.tiles.set(keyFor(x, 20), { x, y: 20, terrain: "MOUNTAIN" } as Tile);
+    });
+    expect(taken).toContain("is waiting: there is a mountain on the way.");
+    const steps = world().waypoint[0]!.plan.steps;
+    const rival = world();
+    rival.playerNames.set("ash", "House Ash");
+    rival.tiles.set(keyFor(23, 20), { x: 23, y: 20, terrain: "LAND", ownerId: "ash" } as Tile);
+    expect(routeChangeReason(rival, steps)).toBe("House Ash took land on the way");
+    const beaten = world();
+    beaten.tiles.set(keyFor(20, 20), { x: 20, y: 20, terrain: "LAND" } as Tile);
+    expect(routeChangeReason(beaten, steps)).toBe("you lost the land it started from");
+    expect(routeChangeReason(world(), steps)).toBeUndefined();
   });
 
   it("goes the long way once approved", () => {

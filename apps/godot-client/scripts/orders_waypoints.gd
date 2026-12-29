@@ -234,12 +234,14 @@ func _price_jumped(entry: Dictionary, flags: Dictionary, plan: Dictionary) -> bo
 	var quoted := int(flags.get("quoted", needed))
 	if needed > quoted + maxf(PRICE_SLACK, quoted * PRICE_SLACK_SHARE):
 		if not bool(flags.get("paused_price", false)):
-			session._note("Expansion to %s is waiting: the way there is now %d tiles and costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), plan["steps"].size(), needed, quoted], "info", state.index_of(entry))
+			var why := OrdersRouteChange.reason(session, session.world, flags.get("agreed_steps", []))
+			session._note("Expansion to %s is waiting%s. The rest of the way is now %d tiles and costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), ": " + why if why != "" else "", plan["steps"].size(), needed, quoted], "info", state.index_of(entry))
 		flags["paused_price"] = true
 		flags["new_price"] = needed
 		flags["paused_mp"] = false  # a full pool would not move it: it waits for a yes
 		return true
 	flags["paused_price"] = false
+	flags["agreed_steps"] = plan["steps"]
 	# Before the first PLAYER_UPDATE every tile looks base-priced: no reason to lower what was agreed.
 	var anchors: Variant = session.player.get("expandPriceAnchors")
 	if anchors is Array and not anchors.is_empty():
