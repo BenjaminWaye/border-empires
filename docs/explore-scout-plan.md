@@ -74,7 +74,7 @@ a time.
    shortest way round a rival border in the way), still revealing. It is available
    again on landing.
 
-A 15-tile trip past the border takes roughly 2 minutes out and 2 minutes
+A 15-tile trip past the border takes roughly 25 seconds out and 25 seconds
 back, plus the time to cross the player's own land.
 
 ### 3.2 Blocking at rival borders
@@ -277,7 +277,7 @@ What shipped, and where it differs from the sections above:
 - **Restarts dock the drone.** Flights live only in simulation memory, not in
   snapshots (§10 had planned a saved mission record). A flight costs nothing,
   so a restart loses at most one trip. Without a range limit a flight to the
-  far side of the default 640×320 map takes about 40 minutes each way. On
+  far side of the default 640×320 map takes about 8 minutes each way. On
   resubscribe the server sends a docked drone as `flight: null`, so a restart
   never leaves the client showing a drone that is no longer flying. Its report is lost
   with it; reports already filed are kept with the Activity log.

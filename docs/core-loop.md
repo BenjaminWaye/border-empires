@@ -270,7 +270,7 @@ a development slot. It buys three things:
   to FRONTIER.
 - A Relay Beacon has to go on a SETTLED tile you own. So the growth step is:
   get a garrisoned tile near the edge of your reach (usually a resource or
-  town-ring tile that auto-garrisoned) → build a beacon there (30 MP, 60s) → its
+  town-ring tile that auto-garrisoned) → build a beacon there (50 MP and instant for the first five, then 100 MP and 30s) → its
   radius-5 disk auto-claims the next ring of land → repeat.
 - **Expand To is the way across gaps, not a way to garrison.** Its lasting use
   is reaching a town or dock outside your reach. Towns and docks auto-garrison
