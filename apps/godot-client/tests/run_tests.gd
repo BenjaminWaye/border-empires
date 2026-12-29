@@ -27,6 +27,7 @@ func _initialize() -> void:
 	SurveySweepTest.run(_check)
 	MarchLateResultTest.run(_check)
 	preload("res://tests/region_attack_test.gd").run(_check)
+	preload("res://tests/manifest_scroll_test.gd").run(_check)
 	preload("res://tests/attack_sheet_notes_test.gd").run(_check)
 	GoalsInAheadTest.run(_check)
 	FlagMenuTest.run(_check)
