@@ -182,6 +182,10 @@ func _row(row: Dictionary) -> Control:
 			item.add_child(_pointer("%s →" % short["text"], screen.open_town.bind(int(short["town"]), "")))
 		elif not farm.is_empty():
 			item.add_child(_pointer("%s →" % farm["text"], screen.open_town.bind(int(farm["town"]), HudScreenTownPointers.FARM_PLOT_ACTION)))
+		else:
+			var supplier := pointers.slot_supplier(row)
+			if not supplier.is_empty():
+				item.add_child(_pointer("%s →" % supplier["text"], screen.open_town.bind(int(supplier["town"]), String(supplier["action"]))))
 	var rule := ColorRect.new()
 	rule.color = K.ROW_RULE
 	rule.custom_minimum_size = Vector2(0, 1)

@@ -25,6 +25,7 @@ static func run(check: Callable) -> void:
 	_queue_order(check)
 	_farm_plots(check)
 	_slot_target(check)
+	_slot_supplier(check)
 	_agenda(check)
 
 
@@ -384,4 +385,21 @@ static func _agenda(check: Callable) -> void:
 		if index != TOWN:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
+	session.free()
+
+
+## client-hud-v2-slot-supplier-pointer.test.ts: fast playtest run 9, pt-techtree.
+static func _slot_supplier(check: Callable) -> void:
+	var session := _session()
+	var tower := {"id": "build_observatory", "disabled": true, "reason": "Need a free CRYSTAL slot"}
+	var link := func(row: Dictionary) -> Dictionary: return HudScreenTownPointers.new(session, TOWN).slot_supplier(row)
+	check.call(link.call(tower).is_empty(), "no link to a Condenser that isn't researched")
+	session.player["techIds"].append("crystal-lattices")
+	session.player["manpower"] = 0
+	check.call(link.call(tower) == {"text": "Build Aether Condenser in Aelwatch", "town": TOWN, "action": "build_aether_condenser"}, "a build short of Crystal names the Condenser (%s)" % link.call(tower))
+	check.call(link.call(tower.merged({"reason": "Need a free FOOD slot"}, true)).is_empty(), "a FOOD slot keeps the Farm Plot's link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER"))
+	check.call(not link.call(tower).is_empty(), "Condensers stack: one standing keeps the link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER", "under_construction"))
+	check.call(link.call(tower).is_empty(), "one on its way does not")
 	session.free()
