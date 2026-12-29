@@ -29,6 +29,7 @@ import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleHeadlineClick } from "./client-hud-v2-chronicle-headline-figures.js";
+import { openMarches } from "./client-hud-v2-chronicle-open-marches.js";
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { nearestKnownDeposit } from "../client-hud/client-hud-economy-panel.js";
@@ -103,6 +104,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
+      openMarches: openMarches(state.tiles, state.me, chronicleSession.startedAt()),
       progress: chronicleProgressForState(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));

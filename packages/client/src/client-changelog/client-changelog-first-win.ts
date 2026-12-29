@@ -9,6 +9,8 @@ export const FIRST_WIN_ENTRY: ClientChangelogEntry = {
     "A march that takes an Insurgent camp or an AFC ends on a gold plate naming the prize and its coin.",
     "Swearing fealty from an envoy's card takes a second tap, so a stray one can't bind you.",
     "The guide's manpower gauge step is done once the gauge has explained itself.",
-    "A Manifest says when the power it unlocks is cast from an Aether Tower."
+    "A Manifest says when the power it unlocks is cast from an Aether Tower.",
+    "Since you last looked: names a camp or town you took, and says how far short a march stopped and what the fighting cost.",
+    "Trade Nexus: the build screen shows which towns are linked and the coin it adds."
   ]
 };

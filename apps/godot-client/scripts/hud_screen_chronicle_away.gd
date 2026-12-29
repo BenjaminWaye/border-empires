@@ -58,6 +58,16 @@ static func _raided(card: Dictionary, me: String) -> float:
 	return 0.0
 
 
+## Insurgent camps one card took: a camp is the Insurgents' only garrisoned tile (cardCampsTaken).
+static func _camps(card: Dictionary, me: String) -> int:
+	match String(card.get("kind", "")):
+		"COMBAT":
+			return 1 if String(card.get("attackerId", "")) == me and bool(card.get("attackerWon", false)) and bool(card.get("targetWasSettled", false)) and String(card.get("defenderId", "")).begins_with("barbarian") else 0
+		"COMBAT_GROUP":
+			return int(card.get("campsTaken", 0)) if String(card.get("role", "")) == "ATTACKER" else 0
+	return 0
+
+
 static func _count(n: float) -> String:
 	return HudScreenBase.num(floorf(n))
 
@@ -85,6 +95,9 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	var ground := [0, 0, 0]
 	var counts := {}
 	var raided := 0.0
+	var camps := 0
+	var towns: Array = []
+	var attack_cost := 0.0
 	for card: Dictionary in recent:
 		var moved := _ground(card, me)
 		for at in 3:
@@ -92,6 +105,11 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 		var kind := String(card.get("kind", ""))
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		raided += _raided(card, me)
+		camps += _camps(card, me)
+		if kind == "TOWN_CAPTURED":
+			towns.append(String(card.get("townName", "")))
+		if (kind == "COMBAT" and String(card.get("attackerId", "")) == me) or (kind == "COMBAT_GROUP" and String(card.get("role", "")) == "ATTACKER"):
+			attack_cost += float(card.get("manpowerLoss", 0))
 	var summary := HudScreenBase.as_dict(timeline.get("summary"))
 	var lost: int = int(summary.get("tilesLost", 0)) if whole else ground[0]
 	var gained: int = int(summary.get("tilesClaimed", 0)) if whole else ground[1]
@@ -104,6 +122,8 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	var lines: Array = []
 	var results: Array = []
 	var opens := func(verb: String) -> Array: return [" · %s " % verb if not results.is_empty() else "%s " % verb.capitalize(), ""]
+	if camps > 0:
+		results.append_array([opens.call("took"), ["an Insurgent camp" if camps == 1 else "%d Insurgent camps" % camps, "camps"]])
 	if built > 0:
 		results.append_array([opens.call("built"), [_plural(built, "structure"), "built"]])
 	if waystations > 0:
@@ -112,12 +132,13 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	if gained > 0:
 		won.append([_tiles(gained), "gained"])
 	if towns_taken > 0:
-		won.append([_plural(towns_taken, "town"), "towns_taken"])
+		won.append([towns[0] if towns_taken == 1 and towns.size() == 1 and towns[0] != "" else _plural(towns_taken, "town"), "towns_taken"])
 	if not won.is_empty():
 		results.append(opens.call("gained"))
 		results.append_array(HudScreenChronicleFigures.joined(won))
 	if not results.is_empty():
 		lines.append(results + [[".", ""]])
+	lines.append_array(HudScreenChronicleMarches.lines(HudScreenChronicleMarches.open(s.session, s.started_at), attack_cost))
 	var gone: Array = []
 	if lost > 0:
 		gone.append([_tiles(lost), "lost"])

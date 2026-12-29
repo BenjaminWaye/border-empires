@@ -10,6 +10,8 @@
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
 import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
+import { openMarchParts, type OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
+import { isPlanetaryDefenseOwnerId } from "../client-planetary-defense-style.js";
 import { awayDurationText, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
@@ -24,6 +26,8 @@ export type ChronicleHeadlineInput = {
   nameOf: PlayerNameLookup;
   /** The server's WELCOME_BACK summary; shown when it arrived after the watermark. */
   welcomeBack?: WelcomeBackSummary | undefined;
+  /** Marches ordered before this visit that have not reached their target. */
+  openMarches?: readonly OpenMarch[] | undefined;
 };
 
 export type ChronicleHeadlineTally = {
@@ -31,6 +35,10 @@ export type ChronicleHeadlineTally = {
   tilesGained: number;
   townsLost: number;
   townsTaken: number;
+  /** The one town taken, by name. */
+  townTakenName?: string;
+  /** Insurgent camps the player's attacks took. */
+  campsTaken: number;
   afcsLost: number;
   /** The player's own builds that finished and waystations they activated. */
   buildingsCompleted: number;
@@ -82,6 +90,16 @@ const cardCoinRaided = (card: PersonalActivityCard, me: string): number => {
   return 0;
 };
 
+/** Insurgent camps one card took: a camp is the Insurgents' only garrisoned tile. */
+const cardCampsTaken = (card: PersonalActivityCard, me: string): number => {
+  if (card.kind === "COMBAT") return card.attackerId === me && card.attackerWon && card.targetWasSettled && isPlanetaryDefenseOwnerId(card.defenderId) ? 1 : 0;
+  return card.kind === "COMBAT_GROUP" && card.role === "ATTACKER" ? card.campsTaken ?? 0 : 0;
+};
+
+/** Manpower one card's attacks cost the player. */
+const ownAttackCost = (card: PersonalActivityCard, me: string): number =>
+  (card.kind === "COMBAT" && card.attackerId === me) || (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER") ? card.manpowerLoss : 0;
+
 const parseTileKey = (key: string | undefined): { x: number; y: number } | undefined => {
   const [x, y] = (key ?? "").split(",").map(Number);
   return Number.isFinite(x) && Number.isFinite(y) && key ? { x: x as number, y: y as number } : undefined;
@@ -102,7 +120,8 @@ export const chronicleHeadlineTally = (input: ChronicleHeadlineInput): Chronicle
     return { tilesLost: sum.tilesLost + g.tilesLost, tilesGained: sum.tilesGained + g.tilesGained, afcsLost: sum.afcsLost + g.afcsLost };
   }, { tilesLost: 0, tilesGained: 0, afcsLost: 0 });
   const townsLostCards = recent.filter((card) => card.kind === "TOWN_LOST").length;
-  const townsTakenCards = recent.filter((card) => card.kind === "TOWN_CAPTURED").length;
+  const townNames = recent.flatMap((card) => (card.kind === "TOWN_CAPTURED" ? [card.townName] : []));
+  const townsTakenCards = townNames.length;
   const builtCards = recent.filter((card) => card.kind === "BUILDING_COMPLETED").length;
   const waystationCards = recent.filter((card) => card.kind === "WAYSTATION_ACTIVATED").length;
   // Truces that ended and offers that ran out are listed one by one in the
@@ -115,6 +134,8 @@ export const chronicleHeadlineTally = (input: ChronicleHeadlineInput): Chronicle
     tilesGained: wholeWindow ? s.tilesClaimed : ground.tilesGained,
     townsLost: wholeWindow ? Math.max(s.townsLost, townsLostCards) : townsLostCards,
     townsTaken: wholeWindow ? Math.max(s.townsCaptured, townsTakenCards) : townsTakenCards,
+    ...(townNames.length === 1 && townNames[0] ? { townTakenName: townNames[0] } : {}),
+    campsTaken: recent.reduce((sum, card) => sum + cardCampsTaken(card, me), 0),
     afcsLost: wholeWindow ? Math.max(afcCount(s.featuresLost), ground.afcsLost) : ground.afcsLost,
     buildingsCompleted: wholeWindow ? Math.max(s.buildingsCompleted, builtCards) : builtCards,
     waystationsActivated: wholeWindow ? Math.max(s.waystationsActivated, waystationCards) : waystationCards,
@@ -132,11 +153,12 @@ export const chronicleHeadlineParts = (tally: ChronicleHeadlineTally): HeadlineP
   const results: HeadlinePart[] = [];
   /** " · gained " after another result, "Gained " to open the line. */
   const opens = (verb: string): HeadlinePart => ({ text: results.length > 0 ? ` · ${verb} ` : `${verb[0]!.toUpperCase()}${verb.slice(1)} ` });
+  if (tally.campsTaken > 0) results.push(opens("took"), { text: tally.campsTaken === 1 ? "an Insurgent camp" : `${tally.campsTaken} Insurgent camps`, figure: "camps" });
   if (tally.buildingsCompleted > 0) results.push(opens("built"), { text: plural(tally.buildingsCompleted, "structure"), figure: "built" });
   if (tally.waystationsActivated > 0) results.push(opens("activated"), { text: plural(tally.waystationsActivated, "waystation"), figure: "waystations" });
   const gained: HeadlinePart[] = [];
   if (tally.tilesGained > 0) gained.push({ text: tiles(tally.tilesGained), figure: "gained" });
-  if (tally.townsTaken > 0) gained.push({ text: plural(tally.townsTaken, "town"), figure: "townsTaken" });
+  if (tally.townsTaken > 0) gained.push({ text: tally.townsTaken === 1 && tally.townTakenName ? tally.townTakenName : plural(tally.townsTaken, "town"), figure: "townsTaken" });
   if (gained.length > 0) results.push(opens("gained"), ...joinedParts(gained));
   if (results.length > 0) lines.push([...results, { text: "." }]);
   const lost: HeadlinePart[] = [];
@@ -194,7 +216,11 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
 /** The headline block, or "" when there is nothing to say. */
 export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
   const tally = chronicleHeadlineTally(input);
-  const events = [...chronicleHeadlineParts(tally), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
+  const news = chronicleHeadlineParts(tally);
+  // A march that fell short comes right after what was won: until 2026-12-29 nothing said it had not arrived.
+  const won = tally.campsTaken + tally.buildingsCompleted + tally.waystationsActivated + tally.tilesGained + tally.townsTaken > 0 ? 1 : 0;
+  const attackCost = input.timeline.cards.reduce((sum, card) => sum + (card.occurredAt > input.awaySince ? ownAttackCost(card, input.me) : 0), 0);
+  const events = [...news.slice(0, won), ...openMarchParts(input.openMarches ?? [], attackCost), ...news.slice(won), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : []).map((text): HeadlinePart[] => [{ text }]);
   const title = chronicleHeadlineTitle(input);
@@ -205,7 +231,7 @@ export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => 
   const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
   const cards = headlineFigureCards(
     input.timeline.cards.filter((card) => card.occurredAt > input.awaySince),
-    (card) => ({ ...cardGround(card, input.me), coinRaided: cardCoinRaided(card, input.me) })
+    (card) => ({ ...cardGround(card, input.me), coinRaided: cardCoinRaided(card, input.me), campsTaken: cardCampsTaken(card, input.me) })
   );
   const start = typeof tally.newStart === "object" ? tally.newStart : undefined;
   return `<div class="v2c-headline${lossOnly ? " v2c-headline-loss" : ""}" role="status"><span class="v2c-headline-h">${esc(title)}</span>${lines.map((line) => `<p class="v2c-headline-line">${headlineLineHtml(line, cards, start)}</p>`).join("")}</div>`;

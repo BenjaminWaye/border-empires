@@ -33,6 +33,8 @@ static func cards_behind(timeline: Dictionary, me: String, since: float) -> Dict
 		for at: int in 3:
 			if moved[at] > 0:
 				figures.append(["lost", "gained", "afcs"][at])
+		if HudScreenChronicleAway._camps(card, me) > 0:
+			figures.append("camps")
 		if HudScreenChronicleAway._raided(card, me) > 0.0:
 			figures.append("raided")
 		if by_kind.has(card.get("kind")):
