@@ -374,6 +374,7 @@ const renderTracker = (state: ClientState, nowMs: number): void => {
     afcReady: readyAfcUpgradeCount(state),
     flags: trackerScan.flags,
     flagCap: musterFlagCap(state.manpowerCap, 0),
+    waitingAttacks: state.pendingMusterAttacks,
     manpowerCap: state.manpowerCap,
     // Timers count down between scans without rescanning the tiles.
     building: tickSlots(trackerScan.building, elapsed),

@@ -5,11 +5,15 @@
 // held client-side (a muster company marching, or parked until its flag
 // fills) count too: a second one would be refused as soon as the first fires.
 
+import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 
 export const ATTACK_EN_ROUTE_LABEL = "Attack En Route";
 export const ATTACK_EN_ROUTE_REASON = "Your troops are already on the way";
+/** With regiments on, an attack still on its flag: its regiments are being called or trained, nobody marches on the tile yet. */
+export const ATTACK_WAITING_LABEL = "Attack Waiting";
+export const ATTACK_WAITING_REASON = "Goes when its regiments arrive";
 
 export type AttackEnRouteState = Pick<
   ClientState,
@@ -46,6 +50,10 @@ export const hasOwnAttackEnRoute = (state: AttackEnRouteState, x: number, y: num
   return state.pendingMusterAttacks.some((parked) => parked.targetX === x && parked.targetY === y);
 };
 
+/** The only own attack on (x, y) still waits on its flag for regiments. */
+const waitsForRegiments = (state: AttackEnRouteState, x: number, y: number, nowMs: number): boolean =>
+  flagsFillFromRegimentsOnly() && !hasOwnAttackEnRoute({ ...state, pendingMusterAttacks: [] }, x, y, nowMs);
+
 /**
  * Swaps an enabled Launch Attack row for a disabled "Attack En Route" one
  * while an own attack on this tile is in flight. Rows already disabled for
@@ -53,13 +61,19 @@ export const hasOwnAttackEnRoute = (state: AttackEnRouteState, x: number, y: num
  * tile sheet and the confirming second tap, so neither can re-send it.
  */
 /** The disabled row gateAttackEnRouteActions puts in Launch Attack's place. */
-export const attackEnRouteRow = (): TileActionDef => ({ id: "launch_attack", label: ATTACK_EN_ROUTE_LABEL, disabled: true, disabledReason: ATTACK_EN_ROUTE_REASON });
+export const attackEnRouteRow = (waiting = false): TileActionDef => ({
+  id: "launch_attack",
+  label: waiting ? ATTACK_WAITING_LABEL : ATTACK_EN_ROUTE_LABEL,
+  disabled: true,
+  disabledReason: waiting ? ATTACK_WAITING_REASON : ATTACK_EN_ROUTE_REASON
+});
 
-export const isAttackEnRouteRow = (action: TileActionDef): boolean => action.id === "launch_attack" && action.disabledReason === ATTACK_EN_ROUTE_REASON;
+export const isAttackEnRouteRow = (action: TileActionDef): boolean =>
+  action.id === "launch_attack" && (action.disabledReason === ATTACK_EN_ROUTE_REASON || action.disabledReason === ATTACK_WAITING_REASON);
 
 export const gateAttackEnRouteActions = (actions: TileActionDef[], state: AttackEnRouteState, tile: Pick<Tile, "x" | "y">, nowMs = Date.now()): TileActionDef[] => {
   const launch = actions.find((action) => action.id === "launch_attack");
   if (!launch || launch.disabled || !hasOwnAttackEnRoute(state, tile.x, tile.y, nowMs)) return actions;
-  const gated = attackEnRouteRow();
+  const gated = attackEnRouteRow(waitsForRegiments(state, tile.x, tile.y, nowMs));
   return actions.map((action) => (action === launch ? gated : action));
 };

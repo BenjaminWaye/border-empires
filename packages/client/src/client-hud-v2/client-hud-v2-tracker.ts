@@ -10,6 +10,7 @@ import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
 import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
+import { waitingAttackNote, type WaitingAttack } from "../client-regiments/client-regiments-waiting-attack-note.js";
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
 import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
 import { flagsFillFromRegimentsOnly } from "../client-regiments/client-regiments-flag-note.js";
@@ -32,6 +33,8 @@ export type TrackerInput = {
   afcReady: number;
   flags: ManpowerPanelMusterFlag[];
   flagCap: number;
+  /** Attacks waiting on a flag for regiments (state.pendingMusterAttacks): the flag's row names their target. */
+  waitingAttacks?: ReadonlyArray<WaitingAttack>;
   /** The player's manpower cap: the most any flag can ever be expanded to hold. */
   manpowerCap: number;
   building: DevelopmentSlotOccupant[];
@@ -217,7 +220,7 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
       // the fill bar, which has nothing to fill toward (owner 2026-12-25: "Change it too").
       const regiments = flagsFillFromRegimentsOnly();
       const amt = regiments ? regimentCountText(f.regiments) : musterFillText({ amount: f.amount, cap, strike: f.strike });
-      const sub = regiments ? regimentFlagStatus(musterStatusText(f, input.nowMs), f.regiments, regimentsOnTheWayNote(f)) : musterStatusText(f, input.nowMs);
+      const sub = regiments ? regimentFlagStatus(musterStatusText(f, input.nowMs), f.regiments, [regimentsOnTheWayNote(f), waitingAttackNote(input.waitingAttacks ?? [], f)].filter(Boolean).join(" ")) : musterStatusText(f, input.nowMs);
       const bar = regiments ? regimentBarsHtml(f.regiments) : `<span class="hud-v2-tracker-bar"><span style="width:${pct}%"></span></span>`;
       return `<button type="button" class="hud-v2-tracker-row"${focusAttrs(f.x, f.y)}><span class="hud-v2-tracker-title">⚑ (${f.x}, ${f.y}) · <b>${esc(musterOrderName(f.mode, f.focus))}</b><span class="hud-v2-tracker-amt">${esc(amt)}</span></span>${bar}${sub ? `<span class="hud-v2-tracker-sub">${esc(sub)}</span>` : ""}${emptyFlagRow(f)}</button>`;
     }));

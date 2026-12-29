@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { TileActionDef } from "../client-types.js";
-import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
+import { REGIMENTS_MESSAGE_TYPE } from "@border-empires/shared";
+import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
+import { ATTACK_EN_ROUTE_LABEL, ATTACK_EN_ROUTE_REASON, ATTACK_WAITING_LABEL, gateAttackEnRouteActions, hasOwnAttackEnRoute } from "./client-attack-en-route-gate.js";
 
 const NOW = 1_000_000;
 const launch: TileActionDef = { id: "launch_attack", label: "Launch Attack", disabled: false, cost: "12 m.p." };
@@ -22,6 +24,19 @@ describe("gateAttackEnRouteActions", () => {
     // A different tile, or the same one after the fight resolves, is not gated.
     expect(gateAttackEnRouteActions([launch], state, { x: 6, y: 5 }, NOW)[0]).toBe(launch);
     expect(gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW + 3000)[0]).toBe(launch);
+  });
+
+  // 2026-12-29: "Your troops are already on the way" while the regiments were still in training.
+  it("says the attack waits while its regiments are still coming to the flag", () => {
+    const state = createInitialState();
+    state.pendingMusterAttacks = [{ targetX: 5, targetY: 5, fromX: 4, fromY: 5, musterTileKey: "4,5" }];
+    const label = () => gateAttackEnRouteActions([launch], state, { x: 5, y: 5 }, NOW)[0]?.label;
+    expect(label()).toBe(ATTACK_EN_ROUTE_LABEL);
+    applyRegimentsMessage({ type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 0, regiments: [] });
+    expect(label()).toBe(ATTACK_WAITING_LABEL);
+    state.outgoingMusterAttacksByTile.set("5,5", { originX: 4, originY: 5, targetX: 5, targetY: 5, resolvesAt: NOW + 2000 });
+    expect(label()).toBe(ATTACK_EN_ROUTE_LABEL);
+    resetClientRegiments();
   });
 
   it("keeps a row already disabled for another reason", () => {
