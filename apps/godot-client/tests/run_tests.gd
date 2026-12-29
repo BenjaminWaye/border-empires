@@ -33,6 +33,7 @@ func _initialize() -> void:
 	HudDoneTest.run(_check)
 	preload("res://tests/scout_report_test.gd").run(_check)
 	preload("res://tests/away_land_test.gd").run(_check)
+	preload("res://tests/chronicle_figures_test.gd").run(_check)
 	preload("res://tests/landmark_tap_test.gd").run(_check)
 	preload("res://tests/win_loss_moments_test.gd").run(_check)
 	preload("res://tests/charge_found_test.gd").run(world, _check)
