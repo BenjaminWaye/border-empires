@@ -89,7 +89,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 
 
-## doneKey. Drones go by how many are left, so a flight brings the offer back. A garrison goes by its place: its plot count follows the pool up and down.
+## doneKey. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down.
 static func key(row: Dictionary) -> String:
 	return "%s|%s|%s" % [row["kind"], "" if row["kind"] == "garrison" else row["title"], row.get("focus", "")]
 

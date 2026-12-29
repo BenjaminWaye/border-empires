@@ -14,7 +14,7 @@ import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-r
 import { noteGuideGaugeTapped } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
 import { setOverMapCard } from "./client-hud-v2-over-map.js";
-import { openScreen } from "./client-hud-v2-screens.js";
+import { closeScreen, openScreen } from "./client-hud-v2-screens.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
 import "./client-hud-v2-done.css";
@@ -127,9 +127,18 @@ const signOff = (deps: HudV2Deps): void => {
 
 /** Drones left: a flight plan with no stops yet. Where to send them is the player's to work out. */
 const openFlightPlan = (deps: HudV2Deps): void => {
-  // One map pick at a time: a building being placed would take the next tap.
-  deps.state.buildingPlacement.active = false;
-  if (!deps.state.scoutDronePicking.active) dispatchAfcScoutAction(AFC_SCOUT_ACTION_ID, deps.state);
+  const { state } = deps;
+  // The flight plan's dock hides under a screen or panel, so the tap would seem to do nothing.
+  if (screen.id) closeScreen(deps, { toMap: true });
+  if (state.activePanel) deps.setActivePanel(null);
+  // One map pick at a time: these would take the next tap. Each one's own sheet goes with it.
+  state.garrisonMany.active = false;
+  if (state.buildingPlacement.active) {
+    state.buildingPlacement.active = false;
+    state.buildingPlacement.structureType = "";
+    deps.actionFlow.renderPlacementOverlay?.();
+  }
+  if (!state.scoutDronePicking.active) dispatchAfcScoutAction(AFC_SCOUT_ACTION_ID, state);
   deps.actionFlow.hideTileActionMenu();
   deps.renderHud();
 };

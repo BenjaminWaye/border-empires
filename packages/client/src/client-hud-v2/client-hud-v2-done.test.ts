@@ -155,11 +155,38 @@ describe("the orb's action button", () => {
     expect(hud.sheet().textContent).toContain("You are under attack");
   });
 
+  const withDrones = (s: typeof state): void => {
+    s.tiles.set("2,2", { x: 2, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as Tile);
+    s.scoutDroneCharges = { max: 8, refillMs: 14_400_000, usedAt: [Date.now()] };
+  };
+
+  // Review of PR #3426: the dock hides under a screen, and these picks took the plan's taps or left their prompt up.
+  it("clears the screen, the panel and every other map pick before planning a flight", () => {
+    const hud = install(withDrones);
+    const renderPlacementOverlay = vi.fn();
+    hud.deps.actionFlow.renderPlacementOverlay = renderPlacementOverlay;
+    screen.id = "chronicle";
+    hud.state.activePanel = "manpower";
+    hud.state.garrisonMany.active = true;
+    hud.state.buildingPlacement = { active: true, structureType: "RELAY_BEACON", x: 3, y: 3 };
+    document.querySelector<HTMLElement>("[data-hud-v2-done='explore']")!.click();
+    expect(screen.id).toBeNull();
+    expect(hud.deps.setActivePanel).toHaveBeenCalledWith(null);
+    expect(hud.state.garrisonMany.active).toBe(false);
+    expect(hud.state.buildingPlacement).toMatchObject({ active: false, structureType: "" });
+    expect(renderPlacementOverlay).toHaveBeenCalled();
+    expect(hud.state.scoutDronePicking.active).toBe(true);
+    delete hud.deps.actionFlow.renderPlacementOverlay;
+    Object.assign(hud.state, { activePanel: null, scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
+  });
+
+  it("offers no drones until the server has said how many are left", () => {
+    install((s) => { withDrones(s); s.scoutDroneCharges = undefined; });
+    expect(face().textContent).toBe("I'm done");
+  });
+
   it("opens an empty flight plan while drones are left, and keeps the stops of one already open", () => {
-    const hud = install((s) => {
-      s.tiles.set("2,2", { x: 2, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as Tile);
-      s.scoutDroneCharges = { max: 8, refillMs: 14_400_000, usedAt: [Date.now()] };
-    });
+    const hud = install(withDrones);
     expect(face().textContent).toBe("Explore7 drones");
     face().click();
     expect(hud.state.scoutDronePicking).toMatchObject({ active: true, stops: [] });

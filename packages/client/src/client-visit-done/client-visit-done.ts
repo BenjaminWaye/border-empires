@@ -109,7 +109,7 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
   }
 };
 
-/** Tells one suggestion from another. Drones go by how many are left, so a flight brings the offer back. A garrison goes by its place: its plot count follows the pool up and down. */
+/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down. */
 export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.kind === "garrison" ? "" : row.title}|${place(row.focus)}`;
 
 /**

@@ -47,7 +47,8 @@ export const doneSuggestionsForState = (
     foodFix: foodFix(),
     manpower: state.manpower,
     garrisonCost: state.settleManpowerCost,
-    drones: canPlanScoutFlight(state) ? scoutPlanCapacity(state, nowMs) : 0,
+    // Until the server has said, every charge counts as ready: no number to offer yet.
+    drones: state.scoutDroneCharges && canPlanScoutFlight(state) ? scoutPlanCapacity(state, nowMs) : 0,
     plots: towns.map((town) => ({ town: townName(town), x: town.x, y: town.y, count: garrisonableTownPlotsFor(state, town).length })).filter((row) => row.count > 0)
   };
   const { busy, limit, queued, canStart } = agendaInput.slots;

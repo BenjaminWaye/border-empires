@@ -159,10 +159,10 @@ func _check() -> void:
 		_forget_seen()
 
 
-## Scout drones a flight plan could send now.
+## Scout drones a flight plan could send now; none until the server has said how many are left.
 func _drones() -> int:
 	var scout := game.orders.select.scout
-	return scout.plan.capacity(scout.flight, game.session.now_ms()) if scout.plan.can_plan() else 0
+	return scout.plan.capacity(scout.flight, game.session.now_ms()) if scout.plan.can_plan() and not game.session.afc.charges.is_empty() else 0
 
 
 func _press() -> void:
@@ -192,6 +192,9 @@ func _go(item: Dictionary) -> void:
 	_seen[HudDoneData.key(item)] = true
 	close()
 	if item["kind"] == "explore":
+		# The dock hides under a screen, so the press would seem to do nothing.
+		if game.screens != null and bool(game.screens.call("is_open")):
+			game.screens.call("close")
 		_hud().hide_tile()
 		game.orders.select.scout.open_plan()
 		return

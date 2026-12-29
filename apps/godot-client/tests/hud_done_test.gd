@@ -20,8 +20,9 @@ class PressProbe extends HudDone:
 class ScoutProbe extends OrdersScout:
 	func _refresh() -> void:
 		pass
+	var ended := 0
 	func _end_other_picks() -> void:
-		pass
+		ended += 1
 
 
 static func run(check: Callable) -> void:
@@ -207,10 +208,12 @@ static func _drones(check: Callable) -> void:
 	var scout := ScoutProbe.new()
 	scout.plan = OrdersScoutPlan.new(null, null)
 	scout.open_plan()
-	check.call(scout.plan.active and scout.plan.stops.is_empty(), "orb button: Explore opens an empty flight plan")
+	check.call(scout.plan.active and scout.plan.stops.is_empty() and scout.ended == 1, "orb button: Explore opens an empty flight plan and ends other map picks")
 	scout.plan.stops.append(5)
 	scout.open_plan()
 	check.call(scout.plan.stops.size() == 1, "orb button: an open flight plan keeps its stops")
+	for part: Node in [scout.dock, scout.hud_parts, scout.map]:
+		part.free()
 	scout.free()
 
 
