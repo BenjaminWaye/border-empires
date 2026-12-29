@@ -28,6 +28,7 @@ import { forecastInputForState } from "../client-visit-forecast/client-visit-for
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { chronicleSurveyClick } from "./client-hud-v2-chronicle-surveys.js";
 import { chronicleScoutFindClick } from "./client-hud-v2-chronicle-scout-chips.js";
+import { chronicleHeadlineClick } from "./client-hud-v2-chronicle-headline-figures.js";
 import { chronicleRowLabel, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { nearestKnownDeposit } from "../client-hud/client-hud-economy-panel.js";
@@ -158,6 +159,10 @@ export const loadChronicleTab = (deps: HudV2Deps, tab: ChronicleTab): void => {
 /** Tab and release-note clicks inside the Chronicle; true when handled. */
 export const chronicleTabClick = (deps: HudV2Deps, target: Element): boolean => {
   if (chronicleSurveyClick(deps, target)) return true;
+  if (chronicleHeadlineClick(deps, target, () => renderChronicle(deps))) {
+    syncChronicleViewer();
+    return true;
+  }
   if (chronicleScoutFindClick(deps, target, () => renderChronicle(deps))) return true;
   const ahead = target.closest<HTMLElement>("[data-v2-ahead-focus]");
   if (ahead) {

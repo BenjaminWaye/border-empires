@@ -87,7 +87,7 @@ func place() -> void:
 ## Writes the label, "2 of 7", and greys an arrow with nothing past it. A lone stop has no count and no arrows.
 func sync(label: String) -> void:
 	_what.text = label
-	var stops: Array = screen.stops.get(screen.shown_kind, [])
+	var stops: Array = screen.run_stops()
 	var at := screen.shown_index()
 	var many := stops.size() > 1 if at >= 0 else (screen.neighbour(-1) != null or screen.neighbour(1) != null)
 	_prev.visible = many
@@ -102,7 +102,12 @@ func sync(label: String) -> void:
 func step(dir: int) -> void:
 	var stop_entry: Variant = screen.neighbour(dir)
 	if stop_entry is Dictionary:
+		var run: Array = screen.only
 		(stop_entry["press"] as Callable).call()
+		if not run.is_empty():
+			screen.only = run
+			screen._shown_at = screen.shown_index()
+			sync(_what.text)
 
 
 func back() -> void:
