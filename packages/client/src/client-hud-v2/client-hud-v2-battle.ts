@@ -3,6 +3,7 @@
 // sheet (it still owns validation and sending; this view forwards to its
 // buttons). After launch it follows the live capture, then shows the result.
 
+import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { CrestCosmeticId, FrontierCombatSideBreakdown } from "@border-empires/shared";
 import { emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import type { TileCombatBreakdown } from "../client-types.js";
@@ -77,7 +78,7 @@ export const sheetNotes = (text: string | null | undefined): string[] =>
   (text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
 
 const notesHtml = (notes: readonly string[] | undefined): string =>
-  notes && notes.length > 0 ? `<div class="v2b-notes">${notes.map((n) => `<span class="v2b-note">${esc(n)}</span>`).join("")}</div>` : "";
+  notes && notes.length > 0 ? `<div class="v2b-notes">${notes.map((n) => `<span class="v2b-note${isWarningNote(n) ? " v2b-note-warning" : ""}">${esc(n)}</span>`).join("")}</div>` : "";
 
 const pctOf = (mult: number): string => {
   const delta = Math.round((mult - 1) * 100);

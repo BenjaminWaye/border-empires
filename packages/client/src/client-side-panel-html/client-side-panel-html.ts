@@ -122,12 +122,14 @@ const musterBaseStatusText = (
   nowMs: number
 ): string => {
   const regiments = flagsFillFromRegimentsOnly();
-  const clearText = regiments ? "Clear sends them home." : "Clear returns the manpower.";
+  // The button is "Disband Flag" with regiments on, and they walk home.
+  const count = flag.regiments?.length ?? 0;
+  const clearing = (manpowerText: string): string => (!regiments ? manpowerText : count > 0 ? `. Disband Flag sends ${count === 1 ? "it" : "them"} home.` : ".");
   if (flag.mode === "HOLD" && flag.marchStopped) {
-    return `Holding ${heldText(flag)}. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here. ${clearText}`;
+    return `Holding ${heldText(flag)}. The march on (${flag.marchStopped.x}, ${flag.marchStopped.y}) stopped: no land route from here${clearing(". Clear returns the manpower.")}`;
   }
   if (flag.mode === "HOLD" && flag.awaitingOrders) {
-    return `Awaiting orders. Holding ${heldText(flag)}; ${clearText}`;
+    return `Awaiting orders. Holding ${heldText(flag)}${clearing("; Clear returns it.")}`;
   }
   // A Hold the border flag fights like an advancing one, so it reports the same way below.
   if (flag.mode === "HOLD" && flag.focus !== "BORDER") return `Holding ${heldText(flag)} at (${flag.x}, ${flag.y}).`;

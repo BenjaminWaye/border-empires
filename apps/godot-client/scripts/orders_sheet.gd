@@ -43,7 +43,7 @@ var _go := Callable()
 ## The server's base odds for the open march (ATTACK_PREVIEW march: true), or -1.
 var _march_odds := -1.0
 var _march_line: Label
-var _march_notes: Label
+var _march_notes: AttackSheetNotes
 ## The march preview's defender breakdown carried the siege row: 1, 0, or -1 before it lands.
 var _march_besieged := -1
 ## Worked out once as the March sheet opens: route steps (-1: none), the claims on the way with their prices, the Integrity line.
@@ -126,8 +126,7 @@ func _refresh_march() -> void:
 	if _march_line != null and is_instance_valid(_march_line):
 		_march_line.text = _march_win_line()
 	if _march_notes != null and is_instance_valid(_march_notes):
-		_march_notes.text = _march_note()
-		_march_notes.visible = _march_notes.text != ""
+		_march_notes.show_notes(_march_note())
 
 
 ## The route, claims and Integrity change of the march (client-arrow-gesture-confirm-sheet.ts).
@@ -215,8 +214,11 @@ func _march_note() -> String:
 	var held := float(muster.get("amount", 0)) if String(muster.get("ownerId", "")) == session.self_id else 0.0
 	var note := MarchNotes.sheet_note(session.self_id, muster, float(_commit), pool, float(session.player.get("manpowerCap", 0)), String(session.tile(_target).get("ownerId", "")), _march_odds, growth, _march_stakes(), _fights().any(func(point: Vector2i) -> bool: return point != _point(_target)))
 	var fought := String(session.tile(_target).get("ownerId", "")) not in ["", session.self_id]
-	var lines := [MarchBudget.line(march_budget(), fought), MarchTruth.pool_line(MarchTruth.pool_need(_commit, held, _claim_prices), pool), _integrity, note]
-	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+	var need := MarchTruth.pool_need(_commit, held, _claim_prices)
+	var draw := MarchTruth.pool_line(need, pool)
+	var short := pool >= 0.0 and need > pool
+	var head := AttackSheetNotes.compose([MarchBudget.line(march_budget(), fought), "" if short else draw, AttackSheetNotes.reach_line(session, [session.tile(_target)]) if fought else ""], [draw if short else "", _integrity], [])
+	return "\n".join([head, note].filter(func(line: String) -> bool: return line != ""))
 
 
 func _march_stakes() -> String:
@@ -486,10 +488,9 @@ func _paint_march() -> void:
 		_refresh_march())
 	_body.add_child(_march_line)
 	# .effort-confirm-note: the fill time and risk lines under the info line.
-	_march_notes = HudKit.mono(_march_note(), Color("f0a447"), 11)
-	_march_notes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_march_notes = AttackSheetNotes.new()
 	_march_notes.custom_minimum_size.x = 200
-	_march_notes.visible = _march_notes.text != ""
+	_march_notes.show_notes(_march_note())
 	_body.add_child(_march_notes)
 	_actions("Go", true, func() -> void:
 		session.tile_command("SET_MUSTER", _flag, {"mode": "MARCH", "targetX": _target % world.width, "targetY": _target / world.width, "commitManpower": _commit})

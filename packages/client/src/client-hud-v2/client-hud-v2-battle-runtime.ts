@@ -300,6 +300,15 @@ const settle = (deps: HudV2Deps, b: Battle): void => {
   Object.assign(b, outcome, { mode: "result" as const, since: Date.now() });
 };
 
+/**
+ * The odds from the tile's own menu, asked for until they land: that menu closes under this screen, so odds that came
+ * after it opened never got here and both cards stayed on "Reading the odds…" (fast playtest run 10, pt-predator).
+ */
+export const previewBreakdownNow = (deps: Pick<HudV2Deps, "state" | "actionFlow">, tileKey: string): TileCombatBreakdown | undefined => {
+  const tile = deps.state.tiles.get(tileKey);
+  return tile && deps.actionFlow.tileMenuViewForTile(tile).combatBreakdown;
+};
+
 export const renderBattle = (deps: HudV2Deps): void => {
   const b = battle;
   if (!b || screen.id !== "battle") return;
@@ -323,6 +332,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     b.winPct = parseWinPct(info) ?? b.winPct;
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
     const efforts = sheetEfforts();
+    b.breakdown = previewBreakdownNow(deps, b.tileKey) ?? b.breakdown;
     b.oddsChance = previewOddsAtEffort(deps.state, deps.state.tiles.get(b.tileKey), b.breakdown, efforts);
     // An attack in whole regiments isn't decided by these strengths alone, so no made-up "Effort" row bends them to its odds.
     // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the

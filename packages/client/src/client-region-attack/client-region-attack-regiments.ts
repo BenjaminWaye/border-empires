@@ -59,7 +59,8 @@ export const regionRegimentsLine = (state: ClientState, origin: Tile | undefined
   if (paid < costs.length) return `${takes} · enough for about ${paid} of ${costs.length} tiles`;
   const plan = regimentCallPlan(state, (origin && payingRegimentFlag(state, origin, need)) ?? origin ?? first, need);
   if (plan.missing > 0) return `${takes} · ${need - plan.missing} at a time`;
-  const line = regimentCallLine(plan);
+  // "Takes about 8 regiments" has said what is counted.
+  const line = regimentCallLine(plan).replace(/ regiments?\b/, "");
   return `${takes} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
 };
 

@@ -61,6 +61,3 @@ export const launchTileRiskNote = (
 
 /** A march fights from whichever tile it reaches, so its warning names no tile. */
 export const MARCH_LAUNCH_TILE_RISK = "Each fight beaten back loses the tile it launched from · forts prevent it";
-
-/** Sheet notes joined into one line, skipping empty ones. */
-export const joinSheetNotes = (...notes: readonly string[]): string => notes.filter(Boolean).join(" · ");

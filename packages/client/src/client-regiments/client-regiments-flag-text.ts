@@ -27,7 +27,7 @@ export const healingNote = (muster: Pick<MusterState, "regiments" | "inFlight">,
 export const regimentFlagStatus = (status: string, regiments: readonly FlagRegiment[] | undefined, note: string): string => {
   const count = regimentCountText(regiments).toLowerCase();
   const said = status
-    .replace(/^Holding \d+ manpower at \(-?\d+, -?\d+\)\.\s*/, "")
+    .replace(/^Holding \d+ (?:manpower|regiments?) at \(-?\d+, -?\d+\)\.\s*/, "")
     .replace(/([;.]) Clear returns (?:it|the manpower)\.$/, count === "no regiments" ? "." : `. Disband Flag sends ${regiments?.length === 1 ? "it" : "them"} home.`)
     .replace(/\b\d+ manpower\b/g, count === "no regiments" ? "no regiments" : count);
   return [said, note].filter(Boolean).join(" ");

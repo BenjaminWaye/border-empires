@@ -30,7 +30,7 @@ import { manufactoryPointer } from "./client-hud-v2-manufactory-pointer.js";
 import { SCREEN_HINTS } from "./client-hud-v2-hints.js";
 import { MANIFEST_LEGEND_HTML, manifestDetailHtml, manifestHeadRightHtml, manifestTreeHtml, ownedWithPending } from "./client-hud-v2-manifest.js";
 import { clientManifestSlotNeeds } from "../client-manifest-detail/client-manifest-slot-needs.js";
-import { manifestClick } from "./client-hud-v2-manifest-click.js";
+import { manifestClick, revealManifestSelection } from "./client-hud-v2-manifest-click.js";
 import { forgetSeenEmpireTile, hasSeenEmpireTile, nearestSeenEmpireTile } from "../client-empire-map-focus/client-empire-map-focus.js";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
@@ -145,11 +145,7 @@ export const openRequestedTechDetail = (deps: HudV2Deps): void => {
   if (tech?.branch) screen.manifestClosedLanes.delete(tech.branch);
   state.techDetailOpen = false;
   openScreen(deps, "manifest");
-  const nodes = document.getElementById("v2m-scroll")?.querySelectorAll<HTMLElement>("[data-v2-manifest-select]");
-  nodes?.forEach(node => {
-    if (node.dataset.v2ManifestSelect === screen.manifestSelectedId)
-      node.scrollIntoView?.({ block: "nearest", inline: "center" });
-  });
+  revealManifestSelection();
 };
 
 /** The tree is rebuilt only when what it shows changes, not on every HUD tick. */
@@ -168,13 +164,15 @@ const renderManifest = (deps: HudV2Deps): void => {
   const afcTier = Math.max(0, ...techs.filter((t) => owned.has(t.id)).map((t) => t.tier));
   const input = { techs, owned, selectedId: screen.manifestSelectedId, closedLanes: screen.manifestClosedLanes, gold: deps.state.gold, afcTier, choices: new Set(deps.state.techChoices), pendingId, netPerMinute, manufactory, slotNeedsFor: clientManifestSlotNeeds(deps.state) };
   writeHtml("v2s-head-right", manifestHeadRightHtml(input));
-  if (bodyMode !== "manifest") {
+  const opening = bodyMode !== "manifest";
+  if (opening) {
     writeHtml("v2s-body", `<div class="v2m-scroll" id="v2m-scroll" data-v2-scroll="manifest"></div>${MANIFEST_LEGEND_HTML}<div class="v2m-detail" id="v2m-detail"></div>`);
     bodyMode = "manifest";
     forgetWritten("v2m-scroll", "v2m-detail");
   }
   writeHtml("v2m-scroll", manifestTreeHtml(input));
   writeHtml("v2m-detail", manifestDetailHtml(input));
+  if (opening) revealManifestSelection();
 };
 
 const renderRanks = (deps: HudV2Deps): void => {
