@@ -111,7 +111,11 @@ static func run(check: Callable) -> void:
 	var late := hub.session.now_ms()
 	# A busy server can take well over 5 s to raise the flag (fast playtest run 10, pt-predator).
 	var slow_flag := {"flag": P._at(1, 1), "target": P._at(6, 5), "from": P._at(5, 5), "fitFor": 25, "requestedAt": hub.session.now_ms() - 20000.0}
-	check.call(not hub.gate._hold_unfunded(slow_flag, 25, hub.session.now_ms()), "a slow flag doesn't cancel its attack")
+	check.call(not hub.gate._hold_unfunded(slow_flag, 25, hub.session.now_ms()) and int(slow_flag["flag"]) == P._at(1, 1), "a slow flag keeps its attack waiting for it")
+	hub.gate.pending = [slow_flag]
+	hub.gate._expire_refused_flags("MUSTER_LIMIT")
+	hub.gate._hold_unfunded(slow_flag, 25, hub.session.now_ms())
+	check.call(int(slow_flag["flag"]) == P._at(5, 5), "flags full: the attack moves to a standing flag at once")
 	hub.gate.pending.clear()
 	hub.session.actions["a"] = {"target": first, "type": "ATTACK", "resolvesAt": late}
 	hub.region.tick(late + 10000.0)

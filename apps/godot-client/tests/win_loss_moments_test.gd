@@ -253,23 +253,26 @@ static func _later_tiers(check: Callable) -> void:
 
 ## A march whose price jumped says what changed on the route agreed (fast playtest run 10, pt-oldphone).
 static func _route_change(check: Callable, session: LiveSession) -> void:
-	var world := WorldData.new()
-	world.width = 10
-	world.height = 10
-	world.terrain.resize(100)
-	world.terrain.fill(WorldData.TERRAIN_LAND)
+	var ground := {}
+	var terrain_at := func(index: int) -> String: return ground.get(index, "")
 	var agreed := [{"action": "EXPAND", "origin": 11, "target": 12}, {"action": "EXPAND", "origin": 12, "target": 13}]
 	var before: Dictionary = session.tiles.duplicate()
 	session.tiles[11] = {"ownerId": session.self_id}
 	session.tiles.erase(12)
 	session.tiles.erase(13)
-	check.call(OrdersRouteChange.reason(session, world, agreed) == "", "an open route gives no reason")
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "", "an open route gives no reason")
 	session.tiles[13] = {"ownerId": "barbarian-1"}
-	check.call(OrdersRouteChange.reason(session, world, agreed) == "Insurgents took land on the way", "land taken on the way is named")
-	world.terrain[12] = WorldData.TERRAIN_MOUNTAIN
-	check.call(OrdersRouteChange.reason(session, world, agreed) == "there is a mountain on the way", "a mountain on the way is named")
-	world.terrain[12] = WorldData.TERRAIN_LAND
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "Insurgents hold land on the way", "land taken on the way is named")
+	ground[12] = "MOUNTAIN"
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "there is a mountain on the way", "a mountain on the way is named")
+	ground.erase(12)
 	session.tiles.erase(13)
 	session.tiles[11] = {}
-	check.call(OrdersRouteChange.reason(session, world, agreed) == "you lost the land it started from", "lost starting land is named")
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "you lost the land it started from", "lost starting land is named")
+	session.tiles.erase(11)
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "", "starting land with no record gives no reason")
+	session.tiles[13] = {"ownerId": "p-unknown"}
+	check.call(OrdersRouteChange.reason(session, terrain_at, agreed) == "another empire holds land on the way", "never a raw id")
+	var wire := [{"origin": {"x": 1, "y": 1}, "target": {"x": 2, "y": 1}, "action": "EXPAND"}]
+	check.call(OrdersRouteChange.from_wire(wire, func(point: Dictionary) -> int: return int(point["x"]) + 10 * int(point["y"])) == [agreed[0]], "a march waiting its turn knows the route it was ordered for")
 	session.tiles = before

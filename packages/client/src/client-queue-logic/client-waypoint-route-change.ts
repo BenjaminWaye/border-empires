@@ -6,7 +6,7 @@ import type { ClientState, ClientWaypoint } from "../client-state/client-state.j
 
 export type RouteChangeState = Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard">;
 
-/** The reason as a clause ("House Ash took land on the way"), or undefined when the agreed route itself is still open. */
+/** The reason as a clause ("House Ash holds land on the way"), or undefined when the agreed route itself is still open. */
 export const routeChangeReason = (state: RouteChangeState, agreedSteps: ClientWaypoint["agreedSteps"]): string | undefined => {
   const first = agreedSteps?.[0];
   if (!agreedSteps || !first) return undefined;
@@ -18,7 +18,10 @@ export const routeChangeReason = (state: RouteChangeState, agreedSteps: ClientWa
   }
   for (const step of agreedSteps) {
     const ownerId = at(step.target)?.ownerId;
-    if (step.action === "EXPAND" && ownerId && ownerId !== state.me) return `${attackedOwnerName(state, ownerId)} took land on the way`;
+    if (step.action === "EXPAND" && ownerId && ownerId !== state.me) {
+      const name = attackedOwnerName(state, ownerId);
+      return `${name} ${name === "Insurgents" ? "hold" : "holds"} land on the way`;
+    }
   }
   const origin = at(first.origin);
   return origin && origin.ownerId !== state.me ? "you lost the land it started from" : undefined;

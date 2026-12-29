@@ -34,7 +34,8 @@ export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: 
     return true;
   }
   waypoint.pausedForPrice = false;
-  waypoint.agreedSteps = waypoint.plan.steps;
+  // The route the agreed price is for: a dearer one let through as a small detour is not it, or the reason would be lost.
+  if (waypoint.agreedSteps === undefined || quoted === undefined || needed <= quoted) waypoint.agreedSteps = waypoint.plan.steps;
   if (pricesKnown) waypoint.quotedManpower = quoted === undefined ? needed : Math.min(quoted, needed);
   return false;
 };

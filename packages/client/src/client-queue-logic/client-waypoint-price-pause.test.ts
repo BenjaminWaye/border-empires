@@ -10,7 +10,7 @@ import { planWaypoint } from "../client-waypoint-planner/client-waypoint-planner
 import { waypointQueueStatus } from "../client-hud-v2/client-hud-v2-waypoint-status.js";
 import { topUpFromWaypoint } from "./client-queue-logic.js";
 import { routeChangeReason } from "./client-waypoint-route-change.js";
-import { waypointPriceJumped } from "./client-waypoint-price-pause.js";
+import { pauseWaypointForHigherPrice, waypointPriceJumped } from "./client-waypoint-price-pause.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
 const TARGET = { x: 26, y: 20 };
@@ -82,19 +82,35 @@ describe("Expand To keeps to the price agreed", () => {
       return String(feed.mock.calls[0]?.[0]);
     };
     expect(line(flood)).toContain("is waiting: there is sea on the way. The rest of the way is now");
-    const taken = line((state) => {
+    expect(line((state) => {
       for (let x = 22; x <= 25; x += 1) state.tiles.set(keyFor(x, 20), { x, y: 20, terrain: "MOUNTAIN" } as Tile);
-    });
-    expect(taken).toContain("is waiting: there is a mountain on the way.");
+    })).toContain("is waiting: there is a mountain on the way.");
     const steps = world().waypoint[0]!.plan.steps;
     const rival = world();
     rival.playerNames.set("ash", "House Ash");
     rival.tiles.set(keyFor(23, 20), { x: 23, y: 20, terrain: "LAND", ownerId: "ash" } as Tile);
-    expect(routeChangeReason(rival, steps)).toBe("House Ash took land on the way");
+    expect(routeChangeReason(rival, steps)).toBe("House Ash holds land on the way");
     const beaten = world();
     beaten.tiles.set(keyFor(20, 20), { x: 20, y: 20, terrain: "LAND" } as Tile);
     expect(routeChangeReason(beaten, steps)).toBe("you lost the land it started from");
     expect(routeChangeReason(world(), steps)).toBeUndefined();
+  });
+
+  it("keeps the reason for a march that waited its turn, and through a small detour", () => {
+    const entry = (agreed: number, needed: number, steps: number): Parameters<typeof pauseWaypointForHigherPrice>[0] => {
+      const plan = world().waypoint[0]!.plan;
+      return { target: TARGET, quotedManpower: agreed, agreedSteps: plan.steps, plan: { ...plan, steps: plan.steps.slice(0, steps), totalManpower: needed } };
+    };
+    const seen: number[] = [];
+    const reasonFor = (agreed: { length: number } | undefined): string => { seen.push(agreed?.length ?? 0); return "House Ash holds land on the way"; };
+    const full = world().waypoint[0]!.plan.steps.length;
+    const march = entry(225, 310, 2); // dearer, but within the slack: it walks on
+    const feed = vi.fn();
+    expect(pauseWaypointForHigherPrice(march, feed, true, reasonFor)).toBe(false);
+    march.plan = { ...march.plan, totalManpower: 330 };
+    expect(pauseWaypointForHigherPrice(march, feed, true, reasonFor)).toBe(true);
+    expect(seen).toEqual([full]);
+    expect(feed).toHaveBeenCalledWith(expect.stringContaining("is waiting: House Ash holds land on the way."), "info", "warn");
   });
 
   it("goes the long way once approved", () => {

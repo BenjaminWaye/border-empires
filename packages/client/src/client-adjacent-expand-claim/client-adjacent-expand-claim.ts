@@ -86,7 +86,7 @@ export const enqueueAdjacentExpandWaypoint = (
   }
   const plan = planWaypoint({ x, y }, { state, keyFor, isInReach: authoritativeIsInReach(state, keyFor) });
   if (!plan.reachable) return plan.blockReason ?? "NO_PATH";
-  const waypoint = { target: { x, y }, plan, quotedManpower: plan.totalManpower, ...newPlanStamp(state.me) };
+  const waypoint = { target: { x, y }, plan, quotedManpower: plan.totalManpower, agreedSteps: plan.steps, ...newPlanStamp(state.me) };
   state.waypoint.push(waypoint);
   persistWaypointQueueForPlayer(state.me, state.waypoint);
   sendGameMessage(waypointEnqueueFor(waypoint, state));
@@ -141,7 +141,7 @@ export const enqueueRelayBeaconFrontierWaypoint = (
   // the entry is real and shows in the tile's progress tab.
   if (state.waypoint.length >= WAYPOINT_QUEUE_CLIENT_CAP) return "QUEUE_FULL";
   const targetKey = keyFor(x, y);
-  const waypoint = { target: { x, y }, plan, quotedManpower: plan.totalManpower, ...newPlanStamp(state.me) };
+  const waypoint = { target: { x, y }, plan, quotedManpower: plan.totalManpower, agreedSteps: plan.steps, ...newPlanStamp(state.me) };
   state.waypoint.push(waypoint);
   persistWaypointQueueForPlayer(state.me, state.waypoint);
   sendGameMessage(waypointEnqueueFor(waypoint, state));

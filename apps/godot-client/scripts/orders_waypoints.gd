@@ -234,14 +234,16 @@ func _price_jumped(entry: Dictionary, flags: Dictionary, plan: Dictionary) -> bo
 	var quoted := int(flags.get("quoted", needed))
 	if needed > quoted + maxf(PRICE_SLACK, quoted * PRICE_SLACK_SHARE):
 		if not bool(flags.get("paused_price", false)):
-			var why := OrdersRouteChange.reason(session, session.world, flags.get("agreed_steps", []))
+			var why := OrdersRouteChange.reason(session, route._known_terrain, flags.get("agreed_steps", []))
 			session._note("Expansion to %s is waiting%s. The rest of the way is now %d tiles and costs %d manpower, not %d. Approve or cancel it on its tile." % [state.at(state.index_of(entry)), ": " + why if why != "" else "", plan["steps"].size(), needed, quoted], "info", state.index_of(entry))
 		flags["paused_price"] = true
 		flags["new_price"] = needed
 		flags["paused_mp"] = false  # a full pool would not move it: it waits for a yes
 		return true
 	flags["paused_price"] = false
-	flags["agreed_steps"] = plan["steps"]
+	# The route the agreed price is for: a dearer one let through as a small detour is not it.
+	if not flags.has("agreed_steps") or not flags.has("quoted") or needed <= quoted:
+		flags["agreed_steps"] = plan["steps"]
 	# Before the first PLAYER_UPDATE every tile looks base-priced: no reason to lower what was agreed.
 	var anchors: Variant = session.player.get("expandPriceAnchors")
 	if anchors is Array and not anchors.is_empty():
@@ -317,6 +319,10 @@ func _sync(entry: Dictionary) -> void:
 		flags["paused_price"] = false
 		if not replayed:  # the price agreed travels with the order; one without starts at the first route seen
 			flags.erase("quoted")
+			flags.erase("agreed_steps")
+			var ordered: Array = OrdersRouteChange.from_wire(entry.get("steps"), state.index_of)
+			if not ordered.is_empty():
+				flags["agreed_steps"] = ordered
 			if float(entry.get("quotedManpower", 0)) > 0:
 				flags["quoted"] = int(entry["quotedManpower"])
 		flags["retries"] = 0

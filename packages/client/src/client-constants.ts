@@ -60,7 +60,8 @@ export const MUSTER_AUTO_FLAG_THRESHOLD_TILES = 20;
 // MUSTER_LIMIT: "max 3 muster tiles per player") the pending attack would
 // otherwise wait forever on a flag that will never exist. Past any slow
 // answer: at 5s a busy server's flag went up just after its attack had been
-// cancelled (fast playtest run 10, pt-predator, on both days).
+// cancelled (fast playtest run 10, pt-predator, on both days). MUSTER_LIMIT itself
+// ends the wait at once (expireRefusedMusterFlags).
 export const MUSTER_FLAG_REQUEST_TIMEOUT_MS = 30_000;
 
 export const canAffordCost = (gold: number, cost: number): boolean => gold + GOLD_COST_EPSILON >= cost;
