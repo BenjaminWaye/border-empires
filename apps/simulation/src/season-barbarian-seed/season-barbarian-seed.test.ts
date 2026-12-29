@@ -50,12 +50,12 @@ const DISTANCE = BARBARIAN_START_SITE_PATROL_DISTANCE;
 
 describe("seedBarbarianTiles start-site patrols", () => {
   // Regression (fast playtest run 8, pt-predator): the guide's first camp wanted about 3,200 manpower, more than a
-  // new player lands with. A march claims three tiles a step, each priced by its distance from home.
+  // new player lands with. A march claims one tile a step, each priced by its distance from home.
   it("posts it where a new player's pool pays for the land on the way", () => {
     let land = 0;
-    for (let step = 1; step < DISTANCE; step += 1) land += 3 * expandManpowerCostForDistance(step);
-    // Half of the 2,720 a new player lands with, leaving the rest for the fight.
-    expect(land).toBeLessThan(1_360);
+    for (let step = 1; step < DISTANCE; step += 1) land += expandManpowerCostForDistance(step);
+    // An eighth or so of the 2,720 a new player lands with, leaving the rest for the fight.
+    expect(land).toBeLessThan(400);
   });
 
   it("posts one Planetary Defense tile a short march out from every start site, topped up to the seed budget at random", () => {

@@ -14,13 +14,13 @@ export const BARBARIAN_SEED_MIN_SEPARATION = 4;
 const BARBARIAN_SEED_MAX_TRIES = BARBARIAN_SEED_TARGET * 200;
 // One Planetary Defense patrol is posted this far (wrapped Chebyshev) from
 // every predetermined starting site, on top of the random scatter above. Near
-// enough for a first fight on a new player's pool: a march claims land three
-// tiles wide and each tile costs 5 more manpower per tile from home past the
-// third, so a camp 20 out cost about 2,600 for the land alone (fast playtest
-// run 8, pt-predator) and one 13 out about 1,000.
+// enough for a first fight on a new player's pool: each tile a march claims
+// costs 5 more manpower per tile from home past the third, so the land on the
+// way costs about 345 at 13 tiles and 870 at 20 (fast playtest run 8,
+// pt-predator, met the camp at 20 with marches claiming three tiles a step).
 export const BARBARIAN_START_SITE_PATROL_DISTANCE = 13;
 // When the ring at that distance has no usable tile (sea, towns, another
-// site's keep-out), the nearest usable ring is used instead, in three tiers so
+// site's keep-out), the nearest usable ring is used instead, in four tiers so
 // every map style gets a patrol at (almost) every site:
 //  1. 12-35 tiles out, at least 12 from every roster site (the normal case);
 //  2. crowded island clusters: 10-35 out, at least 10 from every site;

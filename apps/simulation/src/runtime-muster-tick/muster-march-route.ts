@@ -7,7 +7,7 @@ import { incrementMusterMarchCounter } from "./muster-march-metrics.js";
 // out to keep that file under the line cap.
 
 // offPath: the candidate lies outside the band around the traced march path
-// (muster-march-path-band.ts). Ranked first, so it only wins when nothing on
+// (muster-march-path-band.ts), or, for empty land, off the path itself. Ranked first, so it only wins when nothing on
 // the path can be taken -- a fallback for getting round a blocked path.
 export type MarchRouteScore = { offPath: boolean; routeLength: number; hitsSettled: boolean; remainingToTarget: number; lineDeviation: number };
 

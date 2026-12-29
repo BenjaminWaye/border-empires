@@ -313,6 +313,12 @@ body.hud-v2-screen-afc #side-panel.afc-upgrades-panel .afc-upgrade-eyebrow { dis
 .v2c-headline-loss { border-left-color: var(--v2-red-hi); }
 .v2c-headline-h { font-family: var(--v2-display); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
 .v2c-headline-line { margin: 0; font-size: 13px; line-height: 1.35; }
+/* A figure shows where it happened (client-hud-v2-chronicle-headline-figures.ts). The ::after widens the tap a little, never into the next line. */
+.v2c-headline-fig { position: relative; padding: 0; background: none; border: 0; color: var(--v2-gold-hi); font: inherit; font-weight: 700; text-decoration: underline dashed var(--v2-gold) 1px; text-underline-offset: 3px; cursor: pointer; }
+.v2c-headline-fig::after { content: ""; position: absolute; inset: -2px -5px; }
+/* On a phone, room for a thumb per line. */
+body.hud-v2-compact .v2c-headline-line:has(.v2c-headline-fig) { line-height: 34px; }
+.v2c-headline-fig:hover, .v2c-headline-fig:focus-visible { color: var(--v2-text); text-decoration-style: solid; }
 .v2c-summary-h { font-family: var(--v2-display); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; }
 /* One row whatever the count: "towns taken" only shows when there is one, so 4 or 5 chips. */
 .v2c-chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
