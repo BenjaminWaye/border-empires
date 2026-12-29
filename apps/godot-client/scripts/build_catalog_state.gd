@@ -227,7 +227,7 @@ func build_ms(type: String, base := -1.0) -> float:
 	if base < 0.0:
 		base = float(structure(type).get("buildMs", 0))
 		if type == "RELAY_BEACON":
-			base = 0.0 if owned(type) < int(data().get("constants", {}).get("relayBeaconFirstTierCount", 5)) else float(data().get("constants", {}).get("structureBuildMs", 60000))
+			base = 0.0 if owned(type) < int(data().get("constants", {}).get("relayBeaconFirstTierCount", 5)) else float(data().get("constants", {}).get("relayBeaconBuildMs", 30000))
 	if base <= 0.0:
 		return base
 	if _instant(type):

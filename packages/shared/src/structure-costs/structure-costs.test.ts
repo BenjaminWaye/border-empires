@@ -375,8 +375,8 @@ describe("relayBeaconBuildDurationMs", () => {
     }
   });
 
-  test("the 6th+ beacon takes the flat build minute", () => {
-    expect(relayBeaconBuildDurationMs(RELAY_BEACON_FIRST_TIER_COUNT)).toBe(60_000);
-    expect(relayBeaconBuildDurationMs(20)).toBe(60_000);
+  test("the 6th+ beacon takes half the flat build minute", () => {
+    expect(relayBeaconBuildDurationMs(RELAY_BEACON_FIRST_TIER_COUNT)).toBe(30_000);
+    expect(relayBeaconBuildDurationMs(20)).toBe(30_000);
   });
 });
