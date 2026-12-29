@@ -85,7 +85,9 @@ describe("Launch Attack effort sheet", () => {
     const tile = state.tiles.get("1,0")!;
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: tile }, deps);
     const notes = (): string[] => (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
-    expect(notes().slice(0, 3)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "May pause growth 1h in 1 of your towns", "If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    expect(notes().slice(0, 2)).toEqual([`Spends ${floorOf(tile)} MP win or lose`, "⚠ If beaten back, you lose (0, 0) · a fort there prevents it"]);
+    expect(notes().at(-1)).toMatch(/May pause growth 1h in 1 of your towns$/);
+    expect(Array.from(document.querySelectorAll(".effort-confirm-warning")).map((el) => el.textContent)).toEqual([notes()[1]]);
     click('[data-effort-preset="double"]');
     expect(notes()[0]).toBe(`Spends ${floorOf(tile) * 2} MP win or lose`);
   });

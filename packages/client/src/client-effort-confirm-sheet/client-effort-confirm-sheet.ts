@@ -1,3 +1,4 @@
+import { isWarningNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { renderScopeSection, wireScopeSection, type EffortSheetScope } from "./client-effort-scope-section.js";
 import { renderFlagSpotSection, wireFlagSpotSection, type EffortSheetFlagSpots } from "./client-effort-flag-spot-section.js";
 import { renderGoGateSection, wireGoGateSection, type EffortGoGate } from "./client-effort-go-gate-section.js";
@@ -164,7 +165,7 @@ export const showEffortConfirmSheet = (options: EffortConfirmSheetOptions): Effo
     if (infoEl && options.describe) infoEl.textContent = options.describe(commitManpower, preset);
     if (fillEl && options.note) {
       const note = options.note(commitManpower, preset);
-      fillEl.textContent = note;
+      fillEl.innerHTML = note.split("\n").map((line) => (isWarningNote(line) ? `<span class="effort-confirm-warning">${escapeHtml(line)}</span>` : escapeHtml(line))).join("\n");
       fillEl.hidden = note === "";
     }
     gate?.update(options.goGate?.(commitManpower, preset));

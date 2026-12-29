@@ -268,17 +268,16 @@ func _integrity_line(target: int) -> String:
 	return MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), [Vector2i(target % world.width, target / world.width)])
 
 
-## sheetNoteLines: spend, nearby-war growth, launch-tile risk, flag fill, what the flag holds, Integrity.
+## attackSheetNotes: the price and whose reach the land is in, then warnings, then flag fill, what it holds and town growth.
 func _notes(targets: Array, commits: Dictionary, integrity := "") -> String:
-	var lines: Array = [_spend_line(targets, commits), _shortfall_line(targets, commits) if targets.size() > 1 else "", _growth_line(targets)]
 	var weakest := _weakest(targets, commits)
 	var risky: int = int(weakest.get("tile", targets[0]))
-	lines.append(_risk_line(risky, float(weakest.get("chance", -1.0))))
 	var commit := int(commits.get(risky, gate.floor_for(risky)))
-	lines.append(_fill_line(risky, commit))
-	lines.append(_holds_line(risky, commit))
-	lines.append(integrity)
-	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
+	var strikes := targets.map(func(target: int) -> Dictionary: return {"target": target, "from": origin_for(target), "commit": int(commits.get(target, gate.floor_for(target)))})
+	return AttackSheetNotes.compose(
+		[_spend_line(targets, commits), AttackSheetNotes.reach_line(session, targets.map(session.tile))],
+		[_shortfall_line(targets, commits) if targets.size() > 1 else "", _risk_line(risky, float(weakest.get("chance", -1.0))), AttackSheetNotes.drain_line(gate, session, world.width, strikes), integrity],
+		[_fill_line(risky, commit), _holds_line(risky, commit), _growth_line(targets)])
 
 
 ## attackShortfallLine: more than the pool and the flags hold together.
