@@ -382,8 +382,8 @@ static func _march_sheet(check: Callable) -> void:
 	sheet.open_march(_at(13, 10), _at(26, 10))
 	# 60 - 20 held, plus 12 claims (one a step) at 10 each.
 	var notes := sheet._march_note().split("\n")
-	check.call(notes[0] == "Needs ~160 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
-	check.call(notes[1].begins_with("Integrity 100% → "), "the March sheet warns of the Integrity drop: %s" % notes[1])
+	check.call(notes[0] == "⚠ Needs ~160 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
+	check.call(notes[1].begins_with("⚠ Integrity 100% → "), "the March sheet warns of the Integrity drop: %s" % notes[1])
 	check.call("ATTACK_PREVIEW" in session.types() and not sheet._go.is_null(), "a march with a route asks for its odds and may go")
 	session.out.clear()
 	for y in H:

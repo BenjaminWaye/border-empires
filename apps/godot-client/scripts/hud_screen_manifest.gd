@@ -17,6 +17,8 @@ var _opened_at := -OPENED_GRACE_MS
 var _scroll: ScrollContainer
 var _scroll_at := Vector2.ZERO
 var _wired := false
+## Just opened: the tree goes to the item its card shows (revealManifestSelection).
+var _reveal := false
 
 
 func title() -> String:
@@ -53,8 +55,8 @@ func interval() -> float:
 
 func opened() -> void:
 	_opened_at = Time.get_ticks_msec()
-	_scroll_at = Vector2.ZERO
 	_scroll = null
+	_reveal = true
 	if not _wired:
 		_wired = true
 		# The simulation refusing the commission (a TECH_* error) frees the button.
@@ -62,6 +64,24 @@ func opened() -> void:
 			if type == "ERROR" and _pending != "" and String(body.get("code", "")).begins_with("TECH_"):
 				_pending = ""
 				host.refresh())
+
+
+## Where the tree goes: on opening, to the item its card shows (it came back at its top left while the card showed
+## one further right, fast playtest run 10); on a rebuild, to where the player left it.
+func _place(scroll: ScrollContainer, tree: HudScreenManifestTree, shown: String) -> void:
+	var nodes: Dictionary = tree.plan["nodes"]
+	if _reveal and nodes.has(shown):
+		var middle: Vector2 = tree.origin() + nodes[shown] + Vector2(HudScreenManifestTree.CARD_W, HudScreenManifestTree.CARD_H) * 0.5
+		_scroll_at = (middle - scroll.size * 0.5).max(Vector2.ZERO)
+	_reveal = false
+	scroll.scroll_horizontal = int(_scroll_at.x)
+	scroll.scroll_vertical = int(_scroll_at.y)
+
+
+## Where the player leaves the tree, for the next rebuild.
+func _keep_place(scroll: ScrollContainer) -> void:
+	scroll.get_h_scroll_bar().value_changed.connect(func(value: float) -> void: _scroll_at.x = value)
+	scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: _scroll_at.y = value)
 
 
 func _techs() -> Array:
@@ -80,8 +100,6 @@ func _pending_id() -> String:
 
 
 func build(body: VBoxContainer) -> void:
-	if _scroll != null and is_instance_valid(_scroll):
-		_scroll_at = Vector2(_scroll.scroll_horizontal, _scroll.scroll_vertical)
 	var techs := _techs()
 	var column := HudKit.column(0)
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -115,12 +133,12 @@ func build(body: VBoxContainer) -> void:
 				_closed.append(branch)
 			host.refresh())
 		_scroll.add_child(tree)
-		var at := _scroll_at
 		var scroll := _scroll
+		var shown := String(_shown(techs).get("id", ""))
 		(func() -> void:
 			if is_instance_valid(scroll):
-				scroll.scroll_horizontal = int(at.x)
-				scroll.scroll_vertical = int(at.y)).call_deferred()
+				_place(scroll, tree, shown)
+				_keep_place(scroll)).call_deferred()
 	column.add_child(HudScreenManifestDetail.legend())
 	var tech := _shown(techs)
 	if tech.is_empty():

@@ -17,9 +17,13 @@ var state: SocialState
 var _card := PanelContainer.new()
 var _box := HudKit.column(10)
 var _shown := ""
+var _accept_label: Label
 ## A tap in the card's first moment was meant for what it covered (AI_ENVOY_SETTLE_MS).
 const SETTLE_MS := 700
 var _opened_ms := -SETTLE_MS
+## AI_ENVOY_OATH_CONFIRM: the oath button after its first tap.
+const OATH_CONFIRM := "Swear the oath?"
+var _oath_asked := false
 
 
 func setup(social: SocialState) -> void:
@@ -58,6 +62,7 @@ func _process(_delta: float) -> void:
 		child.queue_free()
 	if visible:
 		_opened_ms = Time.get_ticks_msec()
+		_oath_asked = false
 		_build(card)
 		_place.call_deferred()
 		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT | CONNECT_DEFERRED)  # again once the wrapped lines have their width
@@ -115,6 +120,8 @@ func _action(label: String, cost: String, primary: bool, on_press: Callable, dis
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(name_label)
+	if primary:
+		_accept_label = name_label
 	if cost != "":
 		var cost_label := HudKit.label(cost, HudKit.body_font, 12, Color(ink, 0.85))
 		cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -246,7 +253,20 @@ static func asks_nothing(card: Dictionary, offer: Dictionary) -> bool:
 	return String(card.get("voice", "")) == "DEMAND" and String(offer.get("kind", "none")) in ["truce", "none"]
 
 
+## An oath binds for a day, so it takes a second tap, with its own settling time (fast playtest run 9, pt-explorer).
+func needs_oath_confirm(offer: Dictionary) -> bool:
+	if String(offer.get("kind", "")) != "fealty" or _oath_asked:
+		return false
+	_oath_asked = true
+	_opened_ms = Time.get_ticks_msec()
+	return true
+
+
 func _accept(card: Dictionary, offer: Dictionary) -> void:
+	if needs_oath_confirm(offer):
+		if _accept_label != null:
+			_accept_label.text = OATH_CONFIRM
+		return
 	var id := String(card.get("targetPlayerId", ""))
 	match String(offer["kind"]):
 		"truce", "fealty":

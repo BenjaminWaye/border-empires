@@ -70,7 +70,7 @@ describe("a march whose end overtakes its last strike's result", () => {
     expect(state.feed).toHaveLength(0);
     result(1);
     expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower · +1 score once garrisoned" });
-    expect(labels()).toEqual(["March: +1 tile, −300 MP · +1 score once garrisoned@6,5"]);
+    expect(labels()).toEqual(["Aelwatch taken · +1 tile, −300 MP@6,5"]);
     vi.advanceTimersByTime(MARCH_END_HOLD_MS);
     expect(state.feed).toHaveLength(1);
   });

@@ -31,6 +31,8 @@ type BattleAttacker = { id: string; name: string };
 export type BattleWarningBatch = {
   attackers: BattleAttacker[];
   lostCount: number;
+  /** Towns among the lost tiles the player has not taken back, by tile key: a town must not read as "1 tile". */
+  lostTowns: Map<string, string>;
   /** Tiles the player took from these attackers since the warning began. */
   takenCount: number;
   focusX: number;
@@ -49,7 +51,7 @@ export type BattleWarningStore = {
 
 export type BattleWarningView = { title: string; detail: string; focusX: number; focusY: number };
 
-export type OwnTileLoss = { x: number; y: number; newOwnerId: string };
+export type OwnTileLoss = { x: number; y: number; newOwnerId: string; townName?: string };
 
 type NameState = Pick<ClientState, "me" | "meName" | "playerNames" | "leaderboard">;
 type IncomingAttackState = Pick<ClientState, "incomingAttacksByTile">;
@@ -74,7 +76,7 @@ const resetForPlayer = (store: BattleWarningStore, me: string | undefined): void
 
 const noteEvent = (store: BattleWarningStore, attacker: BattleAttacker, x: number, y: number, nowMs: number): BattleWarningBatch => {
   const current = store.batch && nowMs - store.batch.lastEventAt <= BATTLE_WARNING_HOLD_MS ? store.batch : undefined;
-  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, takenCount: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
+  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, lostTowns: new Map(), takenCount: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
   // Latest attacker first, so the banner names whoever is hitting you now.
   batch.attackers = [attacker, ...batch.attackers.filter((entry) => entry.id !== attacker.id)];
   batch.focusX = x;
@@ -100,11 +102,12 @@ const addFlash = (store: BattleWarningStore, x: number, y: number, nowMs: number
  * Picks the tiles of `me` that a tile-delta batch handed to another owner.
  * `previousOwnerAt` is the cached tile before the batch merged, `currentOwnerAt`
  * after. A tile still pending our own optimistic claim was never really ours.
+ * A Settlement counts as a tile: its people leave with their House, so no town changes hands.
  */
 export const detectOwnTileLosses = (
   me: string | undefined,
   updates: ReadonlyArray<{ x: number; y: number }>,
-  previousAt: (x: number, y: number) => { ownerId?: string | undefined; optimisticPending?: string | undefined } | undefined,
+  previousAt: (x: number, y: number) => { ownerId?: string | undefined; optimisticPending?: string | undefined; town?: { name?: string | undefined; populationTier?: string | undefined } | undefined } | undefined,
   currentOwnerAt: (x: number, y: number) => string | undefined
 ): OwnTileLoss[] => {
   if (!me) return [];
@@ -114,7 +117,7 @@ export const detectOwnTileLosses = (
     if (previous?.ownerId !== me || previous.optimisticPending === "expand") continue;
     const newOwnerId = currentOwnerAt(update.x, update.y);
     if (!newOwnerId || newOwnerId === me) continue;
-    losses.push({ x: update.x, y: update.y, newOwnerId });
+    losses.push({ x: update.x, y: update.y, newOwnerId, ...(previous.town && previous.town.populationTier !== "SETTLEMENT" ? { townName: previous.town.name || "a town" } : {}) });
   }
   return losses;
 };
@@ -130,6 +133,7 @@ export const recordOwnTileLosses = (
     const name = playerNameForOwnerFromState(state, loss.newOwnerId) ?? "Unknown";
     const batch = noteEvent(store, { id: loss.newOwnerId, name }, loss.x, loss.y, nowMs);
     batch.lostCount += 1;
+    if (loss.townName) batch.lostTowns.set(`${loss.x},${loss.y}`, loss.townName);
     addFlash(store, loss.x, loss.y, nowMs);
   }
 };
@@ -150,7 +154,9 @@ export const recordTilesTakenBack = (
   if (!batch || !me || store.me !== me) return;
   for (const { x, y } of updates) {
     const from = previousAt(x, y)?.ownerId;
-    if (from !== me && currentOwnerAt(x, y) === me && batch.attackers.some((entry) => entry.id === from)) batch.takenCount += 1;
+    if (from === me || currentOwnerAt(x, y) !== me) continue;
+    batch.lostTowns.delete(`${x},${y}`);
+    if (batch.attackers.some((entry) => entry.id === from)) batch.takenCount += 1;
   }
 };
 
@@ -184,6 +190,15 @@ const activeIncomingCount = (state: IncomingAttackState, nowMs: number): number 
   return count;
 };
 
+/** "3 lost", "4 tiles lost", "Lothlenvale and 2 tiles lost" or "2 towns lost". */
+const lostText = (batch: BattleWarningBatch): string => {
+  const tiles = (count: number): string => `${count} ${count === 1 ? "tile" : "tiles"}`;
+  const towns = [...batch.lostTowns.values()];
+  if (towns.length === 0) return batch.takenCount > 0 ? `${batch.lostCount} lost` : `${tiles(batch.lostCount)} lost`;
+  const rest = batch.lostCount - towns.length;
+  return `${towns.length === 1 ? towns[0] : `${towns.length} towns`}${rest > 0 ? ` and ${tiles(rest)}` : ""} lost`;
+};
+
 /** Terse banner text, e.g. "Insurgents · 5 taken · 3 lost · 1 incoming"; undefined when nothing to show. */
 export const battleWarningView = (store: BattleWarningStore, state: IncomingAttackState, nowMs: number): BattleWarningView | undefined => {
   const batch = store.batch;
@@ -198,7 +213,7 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   const who = latest ? (batch.attackers.length > 1 ? `${latest.name} +${batch.attackers.length - 1}` : latest.name) : "Unknown";
   const parts = [who];
   if (batch.takenCount > 0) parts.push(`${batch.takenCount} taken`);
-  if (batch.lostCount > 0) parts.push(batch.takenCount > 0 ? `${batch.lostCount} lost` : `${batch.lostCount} ${batch.lostCount === 1 ? "tile" : "tiles"} lost`);
+  if (batch.lostCount > 0) parts.push(lostText(batch));
   if (incoming > 0) parts.push(`${incoming} incoming`);
   return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY };
 };

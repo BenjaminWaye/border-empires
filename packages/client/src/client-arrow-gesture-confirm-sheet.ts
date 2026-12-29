@@ -1,8 +1,9 @@
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "./client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { attackFloorForPlayer } from "./client-attack-commit/client-attack-floor.js";
 import { MUSTER_ATTACK_COST, musterFillRatePerMin } from "@border-empires/shared";
-import { CERTAIN_WIN_CHANCE, joinSheetNotes } from "./client-launch-tile-risk/client-launch-tile-risk.js";
+import { CERTAIN_WIN_CHANCE } from "./client-launch-tile-risk/client-launch-tile-risk.js";
 import { marchLaunchTileRisk } from "./client-launch-tile-risk/client-march-tile-risk.js";
+import { attackSheetNotes, rivalReachLandNote } from "./client-attack-sheet-notes/client-attack-sheet-notes.js";
 import { nearbyWarGrowthLine, sheetNoteLines } from "./client-attack-cost-lines/client-attack-cost-lines.js";
 import { musterFillNote } from "./client-muster-fill-eta/client-muster-fill-eta.js";
 import { buildArrowGestureSetMusterPayload } from "./client-arrow-gesture-confirm-payload.js";
@@ -86,7 +87,10 @@ export const marchSheetNote = (
   const overfill = fill && marchFlagFillNote(state.manpowerCap ?? 0, muster?.ownerId === state.me ? muster.capLevel : undefined, commitManpower);
   // Fights along the way pause nearby towns' growth the same as a Launch Attack (runtime-population-growth.ts).
   const points = [origin, ...(fightTiles ?? []), target];
-  return sheetNoteLines(nearbyWarGrowthLine(state, points, keyFor), risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : "", joinSheetNotes(fill, overfill));
+  return attackSheetNotes({
+    warnings: [risky ? marchLaunchTileRisk(state, [...(fightTiles ?? []), target], keyFor) : ""],
+    facts: [fill, overfill, nearbyWarGrowthLine(state, points, keyFor)]
+  });
 };
 
 /**
@@ -117,6 +121,8 @@ export const showArrowGestureConfirmSheet = (
   const poolNeed = (commitManpower: number): number => marchPoolNeed(commitManpower, heldInFlag, claimPrices);
   // Integrity counts every tile the march would own: claims, the enemy tiles it fights through, and the target.
   const enemyOnLine = enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor);
+  const poolLine = (commitManpower: number): string => marchPoolLine(poolNeed(commitManpower), state.manpower);
+  const poolFits = (commitManpower: number): boolean => state.manpower === undefined || poolNeed(commitManpower) <= state.manpower;
   const integrityLine = integrityAfterCaptureLine(state, [...claimTiles, ...enemyOnLine.map(({ x, y }) => ({ x, y })), target]);
   // What the fights on the way take and what is left for the target, by the server's rule.
   const budgetFor = (commitManpower: number) =>
@@ -130,6 +136,9 @@ export const showArrowGestureConfirmSheet = (
       nowMs: Date.now()
     });
   const targetIsFight = enemyOnLine.some((tile) => tile.x === target.x && tile.y === target.y);
+  // Only land won by a fight can sit inside a rival's reach; claims never can.
+  const reachTile = targetIsFight ? state.tiles.get(keyFor(target.x, target.y)) : undefined;
+  const reachLine = reachTile ? rivalReachLandNote(state, [reachTile]) : "";
   const noClaimPrice = expandManpowerCostForTarget(state, target);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
@@ -178,9 +187,10 @@ export const showArrowGestureConfirmSheet = (
       routeSteps === undefined
         ? ""
         : sheetNoteLines(
-            marchBudgetLine(budgetFor(commitManpower), targetIsFight),
-            marchPoolLine(poolNeed(commitManpower), state.manpower),
-            integrityLine,
+            attackSheetNotes({
+              lead: [marchBudgetLine(budgetFor(commitManpower), targetIsFight), ...(poolFits(commitManpower) ? [poolLine(commitManpower)] : []), reachLine],
+              warnings: [...(poolFits(commitManpower) ? [] : [poolLine(commitManpower)]), integrityLine]
+            }),
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))
           ),
     goGate: () => marchGoGate(routeSteps),

@@ -24,7 +24,9 @@ static func run(check: Callable) -> void:
 	_queued_slots(check)
 	_queue_order(check)
 	_farm_plots(check)
+	_food_garden(check)
 	_slot_target(check)
+	_slot_supplier(check)
 	_agenda(check)
 
 
@@ -358,6 +360,27 @@ static func _farm_plots(check: Callable) -> void:
 	session.free()
 
 
+## Fast playtest run 10 (pt-oldphone): Farm Plots (+1) were offered while grain they held took a cheaper Hydrogarden (+2).
+static func _food_garden(check: Callable) -> void:
+	var session := _session()
+	session.player["manpower"] = 2000
+	var grain := _at(14, 10)
+	session.tiles[grain] = _mine({"resource": "FARM"})
+	LiveTileBooks.take(session, grain, session.tiles[grain], true)
+	check.call(HudScreenTownFoodGarden.new(session, 3).fix().is_empty(), "no Hydrogarden offered before Hyperfeed Seedstock")
+	session.player["techIds"] = (session.player.get("techIds", []) as Array) + ["agriculture"]
+	var garden := HudScreenTownFoodGarden.new(session, 3)
+	check.call(int(garden.fix().get("index", -1)) == grain and String(garden.fix()["label"]).begins_with("Build Hydrogarden · ") and garden.left == 3, "grain you garrison takes a Hydrogarden (%s)" % garden.fix())
+	check.call(garden.steps()[0]["title"] == "Build a Hydrogarden" and garden.steps()[0]["index"] == grain, "and the FOOD list says so")
+	session.player["manpower"] = 1
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.fix().is_empty() and garden.steps()[0]["index"] == -1, "no button and nothing to tap without the manpower")
+	session.tiles[grain]["economicStructure"] = {"type": "HYDROGARDEN", "status": "under_construction", "ownerId": ME}
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.left == 1 and garden.fix().is_empty() and garden.steps()[0]["title"] == "1 Hydrogarden on the way", "one going up covers 2 FOOD")
+	session.free()
+
+
 static func _slot_target(check: Callable) -> void:
 	var session := _session()
 	var rows := [{"index": TOWN, "name": "Aelwatch"}]
@@ -384,4 +407,42 @@ static func _agenda(check: Callable) -> void:
 		if index != TOWN:
 			session.tiles[index] = _mine(_works("AETHER_CONDENSER"))
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
+	session.free()
+
+
+## client-hud-v2-slot-supplier-pointer.test.ts: fast playtest run 9, pt-techtree.
+static func _slot_supplier(check: Callable) -> void:
+	var session := _session()
+	var tower := {"id": "build_observatory", "disabled": true, "reason": "Need a free CRYSTAL slot"}
+	var link := func(row: Dictionary) -> Dictionary: return HudScreenTownPointers.new(session, TOWN).slot_supplier(row)
+	check.call(link.call(tower).is_empty(), "no link to a Condenser that isn't researched")
+	session.player["techIds"].append("crystal-lattices")
+	session.player["manpower"] = 0
+	check.call(link.call(tower) == {"text": "Build Aether Condenser in Aelwatch", "town": TOWN, "action": "build_aether_condenser"}, "a build short of Crystal names the Condenser (%s)" % link.call(tower))
+	check.call(link.call(tower.merged({"reason": "Need a free FOOD slot"}, true)).is_empty(), "a FOOD slot keeps the Farm Plot's link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER"))
+	check.call(not link.call(tower).is_empty(), "Condensers stack: one standing keeps the link")
+	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER", "under_construction"))
+	check.call(link.call(tower).is_empty(), "one on its way does not")
+	session.free()
+
+
+## A link's building sits far down the list: its row is scrolled to.
+static func run_live(tree: SceneTree, check: Callable) -> void:
+	var session := _session()
+	session.player["techIds"].append("crystal-lattices")
+	tree.root.add_child(session)
+	var screens := HudScreens.new()
+	tree.root.add_child(screens)
+	screens.setup(session, null)
+	HudScreenTown.pending_pick = "build_aether_condenser"
+	HudScreenTown.show_town(screens, TOWN)
+	for i in 5:
+		await tree.process_frame
+	var row := screens.find_child(HudScreenTownBuild.PICKED_ROW, true, false) as Control
+	var list: Node = row
+	while list != null and not list is ScrollContainer:
+		list = list.get_parent()
+	check.call(row != null and list != null and (list as ScrollContainer).scroll_vertical > 0 and row.global_position.y < (list as Control).get_global_rect().end.y, "a link's picked building is in view")
+	screens.free()
 	session.free()

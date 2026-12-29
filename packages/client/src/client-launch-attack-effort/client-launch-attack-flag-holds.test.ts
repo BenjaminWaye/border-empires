@@ -46,7 +46,7 @@ describe("the attack sheet states the flag's fill", () => {
     const notes = (document.querySelector("[data-effort-fill]")?.textContent ?? "").split("\n");
     const floor = requiredMusterForFort(defendingFortVariant(tile.fort));
     expect(notes).toContain(`Spends ${floor} MP win or lose`);
-    expect(notes).toContain(`Flag holds up to ${flagCapFor(floor)} MP from your pool`);
+    expect(notes.at(-1)).toContain(`Flag holds up to ${flagCapFor(floor)} MP from your pool`);
   });
 
   it("prices a frontier retake's flag at its cap, not the 10 MP strike", () => {

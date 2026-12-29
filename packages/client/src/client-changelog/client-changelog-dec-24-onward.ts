@@ -1,3 +1,4 @@
+import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
 import { COIN_INCOME_LIMITS_ENTRY } from "./client-changelog-coin-income-limits.js";
@@ -5,6 +6,8 @@ import { SINCE_LOOKED_TAPS_ENTRY } from "./client-changelog-since-looked-taps.js
 import { CROSS_FROM_AFAR_ENTRY } from "./client-changelog-cross-from-afar.js";
 import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
 import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
+import { CLEAR_ATTACK_WINDOW_ENTRY } from "./client-changelog-clear-attack-window.js";
+import { FIRST_WIN_ENTRY } from "./client-changelog-first-win.js";
 import { REGION_ATTACK_ENTRY } from "./client-changelog-region-attack.js";
 import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
@@ -228,5 +231,8 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   SINCE_LOOKED_TAPS_ENTRY,
   CROSS_FROM_AFAR_ENTRY,
   LEAN_MARCHES_ENTRY,
-  FIRST_FIGHT_ENTRY
+  FIRST_FIGHT_ENTRY,
+  HYDROGARDEN_FIRST_ENTRY,
+  CLEAR_ATTACK_WINDOW_ENTRY,
+  FIRST_WIN_ENTRY
 ];

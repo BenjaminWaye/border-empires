@@ -96,7 +96,7 @@ static func _notes(check: Callable) -> void:
 	check.call(MarchNotes.growth_line([Vector2i(5, 5), Vector2i(8, 9)], [Vector2i(12, 12)], false) == "May pause growth 1h in 2 of your towns" and MarchNotes.growth_line([Vector2i(5, 5)], [Vector2i(12, 12)], true) == "", "two towns; Citadel Reserves says nothing")
 	var muster := {"ownerId": "me", "amount": 0, "capLevel": 0}
 	var note := MarchNotes.sheet_note("me", muster, 600.0, 1000.0, 1000.0, "foe", 0.37, "May pause growth 1h in 1 of your towns")
-	check.call(note == "May pause growth 1h in 1 of your towns\n%s\nFlag fills in ~4m · can be attacked while filling · The flag fills to 650 and keeps what the strike doesn't use for fights and claims on the way." % MarchNotes.MARCH_LAUNCH_TILE_RISK, "growth, risk and fill notes stack in the web's order")
+	check.call(note == "⚠ %s\nFlag fills in ~4m · can be attacked while filling · The flag fills to 650 and keeps what the strike doesn't use for fights and claims on the way. · May pause growth 1h in 1 of your towns" % MarchNotes.MARCH_LAUNCH_TILE_RISK, "the risk is marked, then fill and growth share one line")
 	check.call(MarchNotes.sheet_note("me", {"ownerId": "me", "amount": 600}, 600.0, 1000.0, 1000.0, "foe", 1.0, "") == "", "a certain win with a full flag has no notes")
 	check.call(MarchNotes.claim_line([10.0, 25.0, 10.0], 0.0) == " · about 3 tiles to claim on the way: ~45 more manpower (10–25 each)" and MarchNotes.claim_line([], 10.0) == " · each tile claimed on the way costs 10 more manpower", "claim cost line")
 

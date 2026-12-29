@@ -1,6 +1,7 @@
 import type { PersonalActivityCombatCard, PersonalActivityCombatGroupCard } from "@border-empires/game-domain";
 
 import type { CombatManpowerLoss } from "../combat-manpower-log/combat-manpower-log.js";
+import { isPlanetaryDefenseOwner } from "../planetary-defense-camps/camp-rules.js";
 import { combatCardsForPlayer } from "./personal-activity-combat-cards.js";
 import { NO_COMBAT_TILE_FEATURES, viewerFeatureCounts, type CombatTileFeatures } from "./personal-activity-features.js";
 
@@ -17,6 +18,8 @@ const groupCard = (playerId: string, role: PersonalActivityCombatGroupCard["role
   const counterpartyPlayerId = role === "ATTACKER" ? first.defenderId : first.attackerId;
   const captured = viewerFeatureCounts(losses.flatMap((loss) => tileFeatures.captured.get(loss) ?? []), role === "ATTACKER");
   const seized = viewerFeatureCounts(losses.flatMap((loss) => tileFeatures.seizedOrigin.get(loss) ?? []), role === "DEFENDER");
+  // A camp is the Insurgents' only garrisoned tile (camp-rules.ts).
+  const campsTaken = role === "ATTACKER" ? losses.filter((loss) => loss.attackerWon && loss.targetWasSettled && isPlanetaryDefenseOwner(loss.defenderId)).length : 0;
   return {
     kind: "COMBAT_GROUP",
     id: `combat-group:${role}:${counterpartyPlayerId ?? "unowned"}:${first.at}:${first.x}:${first.y}`,
@@ -31,6 +34,7 @@ const groupCard = (playerId: string, role: PersonalActivityCombatGroupCard["role
     defenderGoldLoss: losses.reduce((sum, loss) => sum + loss.defenderGoldLoss, 0),
     x: last.x,
     y: last.y,
+    ...(campsTaken > 0 ? { campsTaken } : {}),
     ...(captured ? { capturedFeatures: captured } : {}),
     ...(seized ? { seizedOriginFeatures: seized } : {})
   };

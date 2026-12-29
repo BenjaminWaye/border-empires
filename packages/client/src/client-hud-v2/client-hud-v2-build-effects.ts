@@ -12,8 +12,8 @@ import {
   UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING, VIVARIUM_BIOTA_SLOTS, manpowerPerBatch
 } from "@border-empires/shared";
 import {
-  AETHER_CONDENSER_CRYSTAL_PER_DAY, AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY, TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY, TITANIUM_WORKS_TITANIUM_PER_DAY, UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY,
-  UMBRITE_WORKS_UMBRITE_PER_DAY, MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE, MANUFACTORY_INSTANT_GOLD_BONUS, manufactoryGoldProductionMultiplier
+  AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY, TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY, UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY,
+  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN, MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE, MANUFACTORY_INSTANT_GOLD_BONUS, manufactoryGoldProductionMultiplier
 } from "@border-empires/game-domain";
 import "./client-hud-v2-build-goals.css";
 import { resourceSimpleIconUrl } from "../client-resource-icons/client-resource-icons.js";
@@ -93,9 +93,9 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
     fx("attack", `+${pct(UMBRITE_WEAPONS_FACTORY_ATTACK_MULT_PER_BUILDING)} attack`),
     fx("defense", `+${pct(UMBRITE_WEAPONS_FACTORY_DEFENSE_MULT_PER_BUILDING)} defense`)
   ],
-  build_umbrite_works: () => [fx("other", `+${UMBRITE_WORKS_UMBRITE_PER_DAY} umbrite/day`), fx("coin", `−${UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
-  build_titanium_works: () => [fx("other", `+${TITANIUM_WORKS_TITANIUM_PER_DAY} titanium/day`), fx("coin", `−${TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
-  build_aether_condenser: () => [fx("other", `+${AETHER_CONDENSER_CRYSTAL_PER_DAY} crystal/day`), fx("coin", `−${AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY} coin/day`)],
+  build_umbrite_works: () => [fx("other", "+1 UMBRITE slot"), fx("coin", `−${UMBRITE_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
+  build_titanium_works: () => [fx("other", "+1 TITANIUM slot"), fx("coin", `−${TITANIUM_WORKS_GOLD_UPKEEP_PER_DAY} coin/day`)],
+  build_aether_condenser: () => [fx("other", "+1 CRYSTAL slot"), fx("coin", `−${AETHER_CONDENSER_GOLD_UPKEEP_PER_DAY} coin/day`)],
   build_fortification: () => [fx("defense", `Up to ${Math.max(...Object.values(FORT_TIER_LADDER).map((t) => t.defenseMult))}x defense here`)],
   build_siege_camp: () => [fx("attack", `Up to ${Math.max(...Object.values(SIEGE_TIER_LADDER).map((t) => t.attackMult))}x attack from here`)],
   build_relay_beacon: () => [fx("attack", "Small attack bonus")],

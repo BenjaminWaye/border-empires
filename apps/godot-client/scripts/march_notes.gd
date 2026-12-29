@@ -132,8 +132,7 @@ static func sheet_note(me: String, origin_muster: Dictionary, commit: float, poo
 	# An empty target can still have rival land in front of it.
 	var risky := fights_on_the_way or (target_owner != "" and target_owner != me and (server_chance < 0.0 or server_chance < CERTAIN_WIN_CHANCE))
 	var overfill := overfill_line(manpower_cap, float(origin_muster.get("capLevel", 0)) if mine else 0.0, commit) if fill != "" else ""
-	var joined := " · ".join([fill, overfill].filter(func(line: String) -> bool: return line != ""))
-	return "\n".join([growth, MARCH_LAUNCH_TILE_RISK + stakes if risky else "", joined].filter(func(line: String) -> bool: return line != ""))
+	return AttackSheetNotes.compose([], [MARCH_LAUNCH_TILE_RISK + stakes if risky else ""], [fill, overfill, growth])
 
 
 ## marchClaimCostNote: " · about 9 tiles to claim on the way: ~140 more manpower (10–25 each)".

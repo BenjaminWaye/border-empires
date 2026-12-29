@@ -130,6 +130,8 @@ func _observed(id: String) -> bool:
 			return _own_tile(func(tile: Dictionary) -> bool: return String(tile.get("resource", "")) in ["FARM", "FISH"])
 		"reach-beacon":
 			return _owns(["RELAY_BEACON"])
+		"manpower-open":
+			return HudPanelManpower.ever_opened
 		"manifest-open":
 			return screen == "Manifest" or manifests > 0
 		"manifest-commission":

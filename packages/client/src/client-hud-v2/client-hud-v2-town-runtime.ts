@@ -287,7 +287,17 @@ export const townOnMenuView = (deps: HudV2Deps, view: TileMenuView, tileKey: str
   }
   setScreen("town", TOWN_SCREEN_SKELETON);
   renderTownScreen(deps);
+  if (pickedBuild) scrollToPickedBuild(pickedBuild);
   return true;
+};
+
+/** A link's building may sit far down the list: bring its row to the top, or the tap looks as if it did nothing. */
+const scrollToPickedBuild = (build: TileActionDef["id"]): void => {
+  const panel = document.getElementById("v2t-build");
+  const row = panel?.querySelector<HTMLElement>(`[data-v2-build-pick="${build}"]`);
+  // The list scrolls on wide screens; on phones the whole panel does (client-hud-v2-compact-screens.css).
+  const list = [row?.closest<HTMLElement>("[data-v2-scroll]"), panel].find((el) => el && el.scrollHeight > el.clientHeight);
+  if (row && list) list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top;
 };
 
 /** The town screen's latest Place press that went through (runTileActionOn); kept after its "✓" fades for "Place another". */

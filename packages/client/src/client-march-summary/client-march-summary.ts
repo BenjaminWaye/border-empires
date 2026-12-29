@@ -53,6 +53,8 @@ export type MarchSummary = {
   detail: string;
   /** The short marker label on the map. */
   label: string;
+  /** The march ended by taking a camp, a town or an AFC, and the label leads with it. */
+  prize?: boolean;
   tone: "success" | "warn";
   manpowerSpent: number;
   focus: { x: number; y: number };
@@ -99,10 +101,14 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   const totals = parts ? parts.join(" · ") : "";
   const plainLabel = end === "reached" ? "March reached" : end === "stopped" ? "Stopped short" : end === "flagLost" ? "Flag lost" : "March ended";
   const focus = end === "reached" && flag.targetX !== undefined && flag.targetY !== undefined ? { x: flag.targetX, y: flag.targetY } : { x: flag.x, y: flag.y };
+  const prize = tally?.prizes?.get(`${focus.x},${focus.y}`);
+  const took = `+${plural(tally?.won ?? 0, "tile")}, −${spent} MP`;
   return {
     title,
+    ...(prize ? { prize: true } : {}),
     detail: [lead, totals].filter(Boolean).join(" "),
-    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
+    // What was won comes first: this marker lands on the tile of the last fight and replaces that fight's own.
+    label: prize ? `${prize} · ${took}` : parts ? `March: ${took}${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
     tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus
@@ -135,7 +141,7 @@ const reportMarch = (state: AnnounceState, flag: MarchingFlag, tally: MarchTally
     title: summary.title, text: summary.detail, type: "combat", severity: summary.tone, at: nowMs,
     focusX: summary.focus.x, focusY: summary.focus.y, actionLabel: "Center", ...(summary.tone === "warn" ? { feedOnly: true } : {})
   });
-  showActionMarker(summary.focus.x, summary.focus.y, summary.label, nowMs);
+  showActionMarker(summary.focus.x, summary.focus.y, summary.label, nowMs, 0, summary.prize === true);
   return summary;
 };
 

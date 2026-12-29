@@ -65,6 +65,33 @@ describe("one-tap FOOD fix", () => {
     expect(fixFor(both)).toMatchObject({ kind: "garrison", x: 12, y: 10 });
   });
 
+  // Fast playtest run 10 (pt-oldphone): short of FOOD, every warning said Farm Plots (300 MP for +1) while a
+  // Hydrogarden on grain they already held cost 160 for +2.
+  it("offers a Hydrogarden on grain you garrison before Farm Plots, once Hyperfeed is commissioned", () => {
+    const grain = mine(12, 10, { resource: "FARM" });
+    const s = state([town, ...ring(), grain], { supply: 1, demand: 4 });
+    expect(fixFor(s)).toMatchObject({ kind: "plots" });
+    s.techIds = ["agriculture"];
+    expect(fixFor(s)).toMatchObject({ kind: "garden", x: 12, y: 10, label: "Build Hydrogarden · 160 MP" });
+    // One going up covers 2 of the 3 short; the last one is a Farm Plot's.
+    s.tiles.set("12,10", mine(12, 10, { resource: "FARM", economicStructure: { ownerId: "me", type: "HYDROGARDEN", status: "under_construction" } }));
+    expect(fixFor(s)).toMatchObject({ kind: "plots", count: 1 });
+    // Too little manpower for one: no button that would be refused.
+    s.tiles.set("12,10", grain);
+    s.manpower = 100;
+    expect(fixFor(s)).toBeUndefined();
+  });
+
+  it("orders the Hydrogarden through the tile's own action", () => {
+    const s = state([town, ...ring(), mine(12, 10, { resource: "FARM" })]);
+    s.techIds = ["agriculture"];
+    const handleTileAction = vi.fn();
+    const deps = { state: s, renderHud: vi.fn(), requestViewRefresh: vi.fn(), wrapX: (x: number) => x, wrapY: (y: number) => y, actionFlow: {
+      tileMenuViewForTile: () => ({ actions: [{ id: "build_hydrogarden" }] }) as unknown as TileMenuView, openSingleTileActionMenu: vi.fn(), handleTileAction, hideTileActionMenu: vi.fn() } } as unknown as HudV2Deps;
+    expect(runFoodFix(deps)).toBe("garden");
+    expect(handleTileAction).toHaveBeenCalledWith("build_hydrogarden", "12,10", undefined);
+  });
+
   it("offers nothing when FOOD isn't short or nothing in reach fixes it", () => {
     expect(fixFor(state([town, ...ring()], { supply: 4, demand: 4 }))).toBeUndefined();
     expect(fixFor(state([town, ...ring()], undefined, 10))).toBeUndefined();
