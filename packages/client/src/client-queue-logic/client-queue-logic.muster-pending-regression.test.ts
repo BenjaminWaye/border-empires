@@ -477,7 +477,8 @@ describe("processPendingMusterAttacks lifecycle", () => {
         fromX: 4,
         fromY: 0,
         musterTileKey: "4,0",
-        musterRequestedAt: Date.now()
+        // A busy server took this long on both days of fast playtest run 10 (pt-predator).
+        musterRequestedAt: Date.now() - 20_000
       }
     ];
 

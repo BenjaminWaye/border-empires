@@ -6,7 +6,9 @@ import { CROSS_FROM_AFAR_ENTRY } from "./client-changelog-cross-from-afar.js";
 import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
 import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
 import { CLEAR_ATTACK_WINDOW_ENTRY } from "./client-changelog-clear-attack-window.js";
+import { SLOW_FLAG_ENTRY } from "./client-changelog-slow-flag.js";
 import { FIRST_WIN_ENTRY } from "./client-changelog-first-win.js";
+import { WHILE_AWAY_ENTRY } from "./client-changelog-while-away.js";
 import { REGION_ATTACK_ENTRY } from "./client-changelog-region-attack.js";
 import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
@@ -230,7 +232,9 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   CROSS_FROM_AFAR_ENTRY,
   LEAN_MARCHES_ENTRY,
   FIRST_FIGHT_ENTRY,
+  WHILE_AWAY_ENTRY,
   HYDROGARDEN_FIRST_ENTRY,
   CLEAR_ATTACK_WINDOW_ENTRY,
-  FIRST_WIN_ENTRY
+  FIRST_WIN_ENTRY,
+  SLOW_FLAG_ENTRY
 ];

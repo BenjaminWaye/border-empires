@@ -11,7 +11,7 @@ import { activityCardTone, ACTIVITY_TONE_GLYPH } from "../client-activity-dashbo
 import { clockLabel, localDayKey, shortDayTag } from "../client-activity-dashboard/client-activity-dashboard-time.js";
 import { chronicleHeadlineHtml, timelineSpanText, type ChronicleRespawn } from "./client-hud-v2-chronicle-headline.js";
 import type { OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
-import type { WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, awayNewsUntil, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
@@ -46,6 +46,8 @@ export type ChronicleInput = {
   regiments?: string | undefined;
   /** Marches ordered before this visit that have not reached their target. */
   openMarches?: readonly OpenMarch[];
+  /** The treasury and the next Manifest's cost (client-hud-v2-chronicle-headline.ts). */
+  manifest?: { gold: number; cost: number | undefined };
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
   /** Open resource survey clues (not yet researched); they outlive the timeline. */
@@ -90,6 +92,7 @@ export const dayHeading = (at: number, nowMs: number): string => {
 };
 
 export const AWAY_RESULTS_HEADING = "YOUR RESULTS SINCE YOU LAST LOOKED";
+const NIGHT_RESULTS_HEADING = "YOUR RESULTS WHILE YOU WERE AWAY";
 export const AWAY_LOSSES_HEADING = "LOST WHILE YOU WERE AWAY";
 
 type ChronicleGroup = { heading: string; cards: PersonalActivityCard[] };
@@ -102,7 +105,7 @@ type ChronicleGroup = { heading: string; cards: PersonalActivityCard[] };
  * (docs/visit-as-a-turn.md §2.1). Lifted cards are not repeated below.
  */
 export const chronicleGroups = (
-  cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number, awayUntil?: number
+  cards: readonly PersonalActivityCard[], me: string, rivalFilter: string, nowMs: number, awaySince?: number, awayUntil?: number, resultsUntil?: number
 ): ChronicleGroup[] => {
   const groups: ChronicleGroup[] = [];
   const sorted = [...cards].sort((a, b) => b.occurredAt - a.occurredAt).filter((card) => !rivalFilter || cardCounterparties(card, me).includes(rivalFilter));
@@ -111,7 +114,7 @@ export const chronicleGroups = (
   const ownAttack = (card: PersonalActivityCard): boolean =>
     (card.kind === "COMBAT" && card.attackerId === me) || (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER");
   const isAwayResult = (card: PersonalActivityCard): boolean =>
-    unread(card) && (activityCardTone(card, me) === "gain" || card.kind === "BUILDING_COMPLETED" || card.kind === "WAYSTATION_ACTIVATED");
+    unread(card) && (resultsUntil === undefined || card.occurredAt <= resultsUntil) && (activityCardTone(card, me) === "gain" || card.kind === "BUILDING_COMPLETED" || card.kind === "WAYSTATION_ACTIVATED");
   // A loss while the player was in the game is not "lost while you were away" (2026-11-28 playtest: tiles taken
   // while Priya watched were filed there); it stays in its day.
   const whileAway = (card: PersonalActivityCard): boolean => awayUntil === undefined || card.occurredAt <= awayUntil;
@@ -216,11 +219,13 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
     const msg = input.error ?? (input.loading ? "Loading…" : "No activity yet");
     return `${head}${chronicleSurveysHtml(openSurveys)}<div class="v2s-empty">${esc(msg)}</div>`;
   }
-  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, input.awaySince, input.awayUntil);
+  // After a night away the lifted groups start when the player left, as the headline does.
+  const newsSince = input.awaySince === undefined ? undefined : awayNewsSince(input.awaySince, input.welcomeBack);
+  const groups = chronicleGroups(timeline.cards, input.me, input.rivalFilter, input.nowMs, newsSince, input.awayUntil, input.awaySince === undefined ? undefined : awayNewsUntil(input.awaySince, input.welcomeBack));
   // Lifted groups (unread results and losses) span days, so their rows name the day.
   const isLifted = (g: ChronicleGroup): boolean => g.heading === AWAY_RESULTS_HEADING || g.heading === AWAY_LOSSES_HEADING;
   const groupHtml = (g: ChronicleGroup): string =>
-    `<div class="v2c-day${g.heading === AWAY_LOSSES_HEADING ? " v2c-day-away" : g.heading === AWAY_RESULTS_HEADING ? " v2c-day-results" : ""}">${g.heading}</div>${g.cards.map((c) => rowHtml(c, input, isLifted(g))).join("")}`;
+    `<div class="v2c-day${g.heading === AWAY_LOSSES_HEADING ? " v2c-day-away" : g.heading === AWAY_RESULTS_HEADING ? " v2c-day-results" : ""}">${g.heading === AWAY_RESULTS_HEADING && newsSince !== input.awaySince ? NIGHT_RESULTS_HEADING : g.heading}</div>${g.cards.map((c) => rowHtml(c, input, isLifted(g))).join("")}`;
   // Progress is about the player's own standing, so a rival filter hides it. It sits in the scrolling list, after
   // the unread results and losses: above the list it left a short phone one visible row.
   const progress = input.rivalFilter ? "" : chronicleProgressHtml(input.progress ?? []);
@@ -231,7 +236,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? ""
-    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments, openMarches: input.openMarches })
+    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments, openMarches: input.openMarches, manifest: input.manifest })
       + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
   // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.

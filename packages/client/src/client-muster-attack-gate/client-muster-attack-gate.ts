@@ -234,10 +234,10 @@ const pendingFlagWithinRange = (state: ClientState, pending: ReadonlyMap<string,
 // touching the target), even if it isn't staffed up yet -- the same
 // candidate dropStuckPendingMusterAttack falls back to on a MUSTER_LIMIT
 // rejection, just tried proactively instead of only after a wasted
-// create-and-wait-5s round trip. If no such flag exists and the player is
+// create-and-refuse round trip. If no such flag exists and the player is
 // already at their muster-flag cap, a SET_MUSTER here would just be
 // silently rejected server-side (MUSTER_LIMIT) -- catch that now instead of
-// waiting 5s to discover it via dropStuckPendingMusterAttack.
+// waiting to discover it via dropStuckPendingMusterAttack.
 export const parkOrReuseMusterFlagForAttack = (
   state: ClientState,
   target: { from: Tile; to: Tile; closest: { tile: Tile; dist: number } | undefined },
@@ -318,6 +318,18 @@ export const parkOrReuseMusterFlagForAttack = (
         : `Staging a flag near (${to.x}, ${to.y}) · attack queued`;
   deps.pushFeed(feedMsg, "combat", "info");
   deps.renderHud();
+};
+
+/**
+ * MUSTER_LIMIT answers only a request for a new flag, so an attack still waiting on one waits no longer: its next tick
+ * moves it to a flag nearby or cancels it, and the flag that will never stand stops counting as one being placed. The
+ * refusal names no tile; a flag the server did take has reached us before it, in the same stream.
+ */
+export const expireRefusedMusterFlags = (state: Pick<ClientState, "tiles" | "me" | "pendingMusterAttacks">, errorCode: string): void => {
+  if (errorCode !== "MUSTER_LIMIT") return;
+  for (const entry of state.pendingMusterAttacks) {
+    if (entry.musterRequestedAt !== undefined && state.tiles.get(entry.musterTileKey)?.muster?.ownerId !== state.me) entry.musterRequestedAt = 0;
+  }
 };
 
 export const dropStuckPendingMusterAttack = (

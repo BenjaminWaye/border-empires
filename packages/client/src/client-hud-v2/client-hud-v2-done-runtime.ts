@@ -169,10 +169,14 @@ export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void)
   if (!action) {
     const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;
     if (next) seen.add(next);
+    // The button is the middle of the gauge: pressed while it says Manifest or Build, it goes there, and the guide's
+    // "Tap your manpower gauge" stayed on for minutes (fast playtest run 10, pt-warlord).
+    if (target.closest(".hud-v2-face")) noteGuideGaugeTapped();
     if (target.closest(".hud-v2-done-row")) closeDoneSheet();
     return false;
   }
   if (action === "press" && sheet === "closed") {
+    noteGuideGaugeTapped(); // even while reconnecting, when no sheet opens
     if (isAwaitingFreshPlayer(deps.state, Date.now())) return true;
     // One thing at a time over the map.
     deps.actionFlow.hideTileActionMenu();
