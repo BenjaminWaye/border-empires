@@ -1,9 +1,10 @@
 // The regiment sheets' one line for a target: what the attack takes and what the paying flag holds.
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
+import { REGIMENT_SIZE } from "@border-empires/shared";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { regimentAttackNeedLine, regimentBattleAt, regimentsNeeded, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
+import { campRegimentCommit, isRegimentCampTarget, regimentAttackNeedLine, regimentAttackRatio, regimentBattleAt, regimentsNeeded, regimentSizedAttackTarget } from "./client-regiments-attack-sheet.js";
 import { regimentBattleOddsFor } from "./client-regiments-battle-odds.js";
 
 /**
@@ -46,4 +47,17 @@ export const regimentMarchSpendLine = (
   const tile = state.tiles.get(keyFor(target.x, target.y));
   if (!tile || !regimentSizedAttackTarget(state.me, tile)) return "";
   return regimentAttackNeedLine(regimentBattleAt(state.me, tile), ratio, state.tiles.get(keyFor(origin.x, origin.y)));
+};
+
+/**
+ * What an attack on `tile` draws from a flag, in full regiments' manpower: a worn regiment counts as a whole one, as
+ * the server counts it. Undefined for land that keeps its own cost (a frontier tile). Before the preview says what
+ * defends the tile, its garrison counts alone.
+ */
+export const regimentAttackDraw = (me: string, tile: Tile, commitManpower: number, floor: number): number | undefined => {
+  if (!regimentSizedAttackTarget(me, tile)) return undefined;
+  if (isRegimentCampTarget(tile)) return campRegimentCommit(floor);
+  const ratio = regimentAttackRatio(commitManpower, floor);
+  const battle = regimentBattleAt(me, tile);
+  return (battle ? regimentsNeeded(battle, ratio) : ratio) * REGIMENT_SIZE;
 };

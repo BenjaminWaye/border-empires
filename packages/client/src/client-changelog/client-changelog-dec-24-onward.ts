@@ -1,5 +1,11 @@
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
+import { SINCE_LOOKED_TAPS_ENTRY } from "./client-changelog-since-looked-taps.js";
+import { CROSS_FROM_AFAR_ENTRY } from "./client-changelog-cross-from-afar.js";
+import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
+import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
+import { REGION_ATTACK_ENTRY } from "./client-changelog-region-attack.js";
+import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
@@ -214,5 +220,11 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "The Economy screen says when you haven't explored any deposit of a resource yet, instead of offering to find one.",
       "After losing your AFC, the suggested landing site spares your own buildings when it can."
     ]
-  }
+  },
+  CHRONICLE_36_HOURS_ENTRY,
+  REGION_ATTACK_ENTRY,
+  SINCE_LOOKED_TAPS_ENTRY,
+  CROSS_FROM_AFAR_ENTRY,
+  LEAN_MARCHES_ENTRY,
+  FIRST_FIGHT_ENTRY
 ];

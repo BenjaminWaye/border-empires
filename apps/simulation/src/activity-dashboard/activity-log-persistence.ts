@@ -1,4 +1,4 @@
-// Durable backing for the rolling 24h activity feeds -- territory-flip-log,
+// Durable backing for the rolling activity feeds -- territory-flip-log,
 // combat-manpower-log, personal-impact-log and military-build-log. The first
 // two produce GET /api/activity's wars, territory momentum, biggest swing,
 // frontline hotspots, manpowerLost24h and biggestBattle24h (and, through
@@ -18,7 +18,7 @@
 // graceful shutdown, so a deploy loses nothing and a crash loses <=5 minutes.
 //
 // The blob is the whole of each log, with no tighter cap of its own. Each log
-// is already bounded by its 24h prune and its entry cap (50,000 for the public
+// is already bounded by its time prune and its entry cap (50,000 for the public
 // logs, 5,000 for personal impacts), so that is the ceiling here too: about
 // 20 MB if both public logs are full, roughly 100 ms of JSON.stringify plus a
 // few hundred ms of synchronous SQLite upsert on the sim thread
@@ -29,6 +29,7 @@
 import type { ActivityDashboardSnapshot, DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 
 import { buildActivityDashboardSnapshot } from "./activity-dashboard-snapshot.js";
+import { lastDayEntries } from "./last-day-entries.js";
 import type { CombatManpowerLog, CombatManpowerLoss } from "../combat-manpower-log/combat-manpower-log.js";
 import type { MilitaryBuild, MilitaryBuildLog } from "../military-build-log/military-build-log.js";
 import type { PersonalImpactEvent, PersonalImpactLog } from "../personal-impact-log/personal-impact-log.js";
@@ -61,7 +62,7 @@ export const exportActivityLogs = (logs: ActivityLogSet): PersistedActivityLogs 
 
 /**
  * Reseeds all logs on boot. Each log's own restore() drops entries already
- * outside its 24h window, so a process that was down for more than a day
+ * outside its window, so a process that was down for longer than that
  * correctly comes back with nothing rather than stale "today" numbers.
  */
 export const restoreActivityLogs = (logs: ActivityLogSet, persisted: PersistedActivityLogs | undefined, now: number): void => {
@@ -73,7 +74,7 @@ export const restoreActivityLogs = (logs: ActivityLogSet, persisted: PersistedAc
 };
 
 /**
- * Prunes the public logs to their 24h window and builds the dashboard snapshot.
+ * Prunes the public logs and builds the dashboard snapshot from their last 24h.
  *
  * Extracted from SimulationRuntime.exportActivityDashboardSnapshot so runtime.ts
  * (far over the repo's 500-line cap, and so may not grow) can expose the
@@ -92,8 +93,8 @@ export const exportActivityDashboardSnapshotFrom = (
   return buildActivityDashboardSnapshot({
     tiles,
     players,
-    flipLogEntries: logs.territory.entries(),
-    combatManpowerLogEntries: logs.combat.entries(),
+    flipLogEntries: lastDayEntries(logs.territory.entries(), now),
+    combatManpowerLogEntries: lastDayEntries(logs.combat.entries(), now),
     militaryBuildEntries: logs.militaryBuilds.entries(),
     now
   });

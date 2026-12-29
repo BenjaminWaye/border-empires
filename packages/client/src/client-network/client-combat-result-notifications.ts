@@ -6,6 +6,7 @@ import { recordMusterCombatReport, type CombatReportAlert } from "../client-must
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { noteBattleCoinWon, recentBattleMarkerLabel } from "../client-regiments/client-regiments-battle-alerts.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
+import { noteRegionAttackResult } from "../client-region-attack/client-region-attack.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 const coinWonSuffix = (msg: Record<string, unknown>): string => {
@@ -154,5 +155,6 @@ export const notifyCombatResult = (
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
   recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };

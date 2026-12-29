@@ -47,21 +47,24 @@ export const formatHoursMinutes = (ms: number): string => {
 };
 
 /**
- * Time until manpower reaches the cap, counting whole refills. Each refill is
- * estimated at a full window of regen; the first one can be a little smaller if
- * manpower was spent after sitting at the cap mid-window, so this can run up to
- * one window optimistic in that case. Undefined when regen is paused.
+ * Time until manpower reaches the cap, counting whole refills. `nextBatchAmount` is what the server says the next
+ * one adds, less than a full window of regen when manpower was spent after sitting at the cap; without it the next
+ * batch is taken as a full one. Undefined when regen is paused.
  */
 export const msUntilManpowerFull = (
   manpower: number,
   manpowerCap: number,
   manpowerRegenPerMinute: number,
   nextRefillAtMs: number,
-  nowMs: number
+  nowMs: number,
+  nextBatchAmount?: number
 ): number | undefined => {
-  if (manpower >= manpowerCap) return 0;
+  const room = manpowerCap - manpower;
+  if (room <= 0) return 0;
+  const untilBatch = Math.max(0, nextRefillAtMs - nowMs);
+  // Less than a full window of regen when manpower was spent after sitting at the cap; without the server's figure, a full one.
+  if (nextBatchAmount !== undefined && nextBatchAmount >= room) return untilBatch;
   const perRefill = manpowerRegenPerMinute * (MANPOWER_REFILL_WINDOW_MS / 60_000);
   if (!(perRefill > 0)) return undefined;
-  const refillsNeeded = Math.ceil((manpowerCap - manpower) / perRefill);
-  return Math.max(0, nextRefillAtMs - nowMs) + (refillsNeeded - 1) * MANPOWER_REFILL_WINDOW_MS;
+  return untilBatch + Math.max(0, Math.ceil((room - (nextBatchAmount ?? perRefill)) / perRefill)) * MANPOWER_REFILL_WINDOW_MS;
 };

@@ -28,7 +28,7 @@ let personalActivityRequestSeq = 0;
 let worldPulseRequestSeq = 0;
 
 /**
- * Fetches the trailing-24h personal timeline. The server always scopes it to
+ * Fetches the trailing personal timeline. The server always scopes it to
  * the session player and "now" (packages/shared/src/messages/messages.ts) --
  * REQUEST_PERSONAL_ACTIVITY takes no payload. In-flight guarded the same way
  * REQUEST_TILE_DETAIL is (client-action-flow.ts) so repeated opens/refreshes

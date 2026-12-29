@@ -1,3 +1,4 @@
+import { stopRegionAttacks } from "../client-region-attack/client-region-attack.js";
 import { clearOwnAttackTracking } from "../client-detached-attacks/client-detached-attacks.js";
 import { createInitialLastContestRecapState } from "../client-last-contest-recap/client-last-contest-recap.js";
 import { createInitialAfcState } from "../client-afc-upgrades/client-afc-state.js";
@@ -90,6 +91,7 @@ export const resetClientForNewSeason = (state: RolloverState): void => {
   state.seasonStartError = undefined;
   state.seasonStartVoteCount = 0;
   state.seasonStartVoted = false;
+  stopRegionAttacks(state);
   state.actionQueue = [];
   state.queuedTargetKeys.clear();
   state.musterFlagPlanByTargetKey.clear();

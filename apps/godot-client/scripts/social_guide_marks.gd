@@ -52,14 +52,13 @@ static func tiles(session: LiveSession, step_id: String) -> Array:
 
 ## guideGrowExpandTargets (tutorial-guide-grow-input.ts): neutral land inside reach three tiles straight out from
 ## our land over known neutral land, or two when nothing is that far out.
-## With none inside reach, land beyond it, which can be claimed but not garrisoned.
 static func expand_targets(session: LiveSession) -> Array:
-	var inside := _expand_targets(session, true)
-	return inside if not inside.is_empty() else _expand_targets(session, false)
+	return _expand_targets(session, true)
 
 
-static func expand_beyond_reach(session: LiveSession, marks: Array) -> bool:
-	return not marks.is_empty() and not TileActionCosts.in_reach(session, session.world, int(marks[0]))
+## No land left to claim inside reach, only past it, where it can't be garrisoned: the step is done.
+static func reach_claimed(session: LiveSession) -> bool:
+	return not session.reach.is_empty() and _expand_targets(session, true).is_empty() and not _expand_targets(session, false).is_empty()
 
 
 static func _expand_targets(session: LiveSession, inside: bool) -> Array:
@@ -74,7 +73,22 @@ static func _expand_targets(session: LiveSession, inside: bool) -> Array:
 					found[target] = true
 		if not found.is_empty():
 			return _by_distance(session, found.keys()).slice(0, 3)
-	return []
+	return _beside_targets(session) if inside and not session.reach.is_empty() else []
+
+
+## besideTargets: free land inside reach beside our own, which no line of two or three reaches.
+static func _beside_targets(session: LiveSession) -> Array:
+	var world := session.world
+	var found := {}
+	for index: int in session.tiles:
+		if String(session.tiles[index].get("ownerId", "")) != session.self_id:
+			continue
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var at := _wrapped(world, index % world.width + dx, index / world.width + dy)
+				if _neutral_land(session, at) and not bool(session.tiles.get(at, {}).get("fogged", false)) and TileActionCosts.in_reach(session, world, at):
+					found[at] = true
+	return _by_distance(session, found.keys()).slice(0, 3)
 
 
 static func _straight_out(session: LiveSession, from: int, step: Vector2i, distance: int, inside: bool) -> int:

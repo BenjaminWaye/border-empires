@@ -63,6 +63,11 @@ describe("what an unlocked building gives", () => {
     expect(structureGainLine("MANUFACTORY")).toMatch(/^Manufactory: Instant coin \+40 .*Coin \+8\/day/);
     expect(structureGainLine("ANCILLARY_DEPOT")).toBe("Ancillary Depot: Manpower cap +600");
   });
+  // Regression (fast playtest run 8, pt-techtree): the running cost was only in the town's Build list.
+  it("says what it costs to run", () => {
+    expect(structureGainLine("AETHER_CONDENSER")).toBe("Aether Condenser: Refine mode supplies +1 CRYSTAL slot · −40 coin/day");
+    expect(structureGainLine("MANUFACTORY")).not.toContain("−");
+  });
   it("falls back to what the building is for when its figures only say how far it works", () => {
     expect(structureGainLine("SKY_DOCK")).toMatch(/bombardment/);
     expect(structureGainLine("CULTIVATION_ESTATE")).toBe("Cultivation Estate: Supplies 2 biota slots.");

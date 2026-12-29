@@ -558,7 +558,7 @@
     0.9125,
     0.938281
    ],
-   "gain": "Umbrite Works: Refine mode supplies +1 UMBRITE slot",
+   "gain": "Umbrite Works: Refine mode supplies +1 UMBRITE slot · −30 coin/day",
    "where": "Umbrite Works: build from a town's Build tab",
    "slots": []
   },
@@ -572,7 +572,7 @@
     0.9125,
     0.853125
    ],
-   "gain": "Titanium Works: Refine mode supplies +1 TITANIUM slot",
+   "gain": "Titanium Works: Refine mode supplies +1 TITANIUM slot · −30 coin/day",
    "where": "Titanium Works: build from a town's Build tab",
    "slots": []
   },
@@ -586,7 +586,7 @@
     0.9125,
     0.951563
    ],
-   "gain": "Aether Condenser: Refine mode supplies +1 CRYSTAL slot",
+   "gain": "Aether Condenser: Refine mode supplies +1 CRYSTAL slot · −40 coin/day",
    "where": "Aether Condenser: build from a town's Build tab",
    "slots": []
   },
@@ -600,7 +600,7 @@
     0.9125,
     0.928125
    ],
-   "gain": "High-Yield Umbrite Works: Refine mode supplies +1 UMBRITE slot",
+   "gain": "High-Yield Umbrite Works: Refine mode supplies +1 UMBRITE slot · −45 coin/day",
    "where": "High-Yield Umbrite Works: build from a town's Build tab",
    "slots": []
   },
@@ -614,7 +614,7 @@
     0.9125,
     0.805469
    ],
-   "gain": "High-Yield Titanium Works: Refine mode supplies +1 TITANIUM slot",
+   "gain": "High-Yield Titanium Works: Refine mode supplies +1 TITANIUM slot · −45 coin/day",
    "where": "High-Yield Titanium Works: build from a town's Build tab",
    "slots": []
   },
@@ -628,7 +628,7 @@
     0.9125,
     0.995313
    ],
-   "gain": "High-Yield Aether Condenser: Refine mode supplies +1 CRYSTAL slot",
+   "gain": "High-Yield Aether Condenser: Refine mode supplies +1 CRYSTAL slot · −60 coin/day",
    "where": "High-Yield Aether Condenser: build from a town's Build tab",
    "slots": []
   },

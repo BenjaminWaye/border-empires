@@ -76,7 +76,7 @@ static func _tiles(n: int) -> String:
 	return "%s tile%s" % [_count(n), "" if n == 1 else "s"]
 
 
-## chronicleHeadlineTally + chronicleHeadlineLines: up to four statements.
+## chronicleHeadlineTally + chronicleHeadlineParts: up to four statements, each [text, figure] parts.
 static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	var me := s.session.self_id
 	var since := s.away_since
@@ -102,35 +102,40 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 	var waystations: int = maxi(int(summary.get("waystationsActivated", 0)), int(counts.get("WAYSTATION_ACTIVATED", 0))) if whole else int(counts.get("WAYSTATION_ACTIVATED", 0))
 	var coin: float = roundf(float(timeline.get("goldRaidedFromYou", 0)) if whole else raided)
 	var lines: Array = []
-	var results := PackedStringArray()
+	var results: Array = []
+	var opens := func(verb: String) -> Array: return [" · %s " % verb if not results.is_empty() else "%s " % verb.capitalize(), ""]
 	if built > 0:
-		results.append("Built %s" % _plural(built, "structure"))
+		results.append_array([opens.call("built"), [_plural(built, "structure"), "built"]])
 	if waystations > 0:
-		results.append("%s %s" % ["activated" if not results.is_empty() else "Activated", _plural(waystations, "waystation")])
+		results.append_array([opens.call("activated"), [_plural(waystations, "waystation"), "waystations"]])
 	var won: Array = []
 	if gained > 0:
-		won.append(_tiles(gained))
+		won.append([_tiles(gained), "gained"])
 	if towns_taken > 0:
-		won.append(_plural(towns_taken, "town"))
+		won.append([_plural(towns_taken, "town"), "towns_taken"])
 	if not won.is_empty():
-		results.append("%s %s" % ["gained" if not results.is_empty() else "Gained", _names(won)])
+		results.append(opens.call("gained"))
+		results.append_array(HudScreenChronicleFigures.joined(won))
 	if not results.is_empty():
-		lines.append("%s." % " · ".join(results))
+		lines.append(results + [[".", ""]])
 	var gone: Array = []
 	if lost > 0:
-		gone.append(_tiles(lost))
+		gone.append([_tiles(lost), "lost"])
 	if towns_lost > 0:
-		gone.append(_plural(towns_lost, "town"))
+		gone.append([_plural(towns_lost, "town"), "towns_lost"])
 	if afcs > 0:
-		gone.append("your AFC" if afcs == 1 else "%d AFCs" % afcs)
+		gone.append(["your AFC" if afcs == 1 else "%d AFCs" % afcs, "afcs"])
 	if not gone.is_empty():
-		lines.append("Lost %s." % _names(gone))
+		lines.append([["Lost ", ""]] + HudScreenChronicleFigures.joined(gone) + [[".", ""]])
 	var notice := HudScreenBase.as_dict(s.session.player.get("respawnNotice"))
 	if String(notice.get("reasonCode", "")) == "eliminated" and float(notice.get("at", 0)) > since:
 		var spawn := String(notice.get("spawnTileKey", "")).split(",")
-		lines.append("Wiped out · new start at (%s, %s)." % [spawn[0], spawn[1]] if spawn.size() == 2 and spawn[0].is_valid_int() and spawn[1].is_valid_int() else "Wiped out · new start given.")
+		if spawn.size() == 2 and spawn[0].is_valid_int() and spawn[1].is_valid_int():
+			lines.append([["Wiped out · ", ""], ["new start at (%s, %s)" % [spawn[0], spawn[1]], "at:%s,%s" % [spawn[0], spawn[1]]], [".", ""]])
+		else:
+			lines.append([["Wiped out · new start given.", ""]])
 	if coin > 0.0:
-		lines.append("%s coin raided." % _count(coin))
+		lines.append([["%s coin raided" % _count(coin), "raided"], [".", ""]])
 	return lines
 
 
@@ -180,7 +185,7 @@ static func quiet_night(timeline: Dictionary, since: float, back: Dictionary, ha
 	return ["Nobody attacked you."]
 
 
-## awayLandLines: what the whole absence cost and who took it ({} until away for more than 24h).
+## awayLandLines: what the whole absence cost and who took it ({} until away for more than 36h).
 static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	if land.is_empty():
 		return []
@@ -201,7 +206,13 @@ static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	return lines
 
 
-## "Since you last looked", unless the 24h timeline starts later than that: then
+## timelineSpanText: "36 hours", how far back this timeline reaches.
+static func span_text(timeline: Dictionary) -> String:
+	var hours := maxi(1, roundi((float(timeline.get("to", 0)) - float(timeline.get("from", 0))) / 3600000.0))
+	return "%d hour%s" % [hours, "" if hours == 1 else "s"]
+
+
+## "Since you last looked", unless the timeline starts later than that: then
 ## how long the player was gone, or what it covers (chronicleHeadlineTitle).
 static func headline_title(timeline: Dictionary, since: float, back: Dictionary) -> String:
 	var from := float(timeline.get("from", 0))
@@ -211,16 +222,17 @@ static func headline_title(timeline: Dictionary, since: float, back: Dictionary)
 	var elapsed := float(back.get("elapsedMs", 0))
 	if float(back.get("at", 0)) > since and elapsed > to - from:
 		return "You were away %s" % away_text(elapsed)
-	return "Last 24 hours only · last looked %s ago" % away_text(to - since) if since > 0.0 else "Last 24 hours only"
+	return "Last %s only · last looked %s ago" % [span_text(timeline), away_text(to - since)] if since > 0.0 else "Last %s only" % span_text(timeline)
 
 
 ## .v2c-headline, or null when there is nothing to say.
 static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
-	var happened: Array = events(s, timeline)
+	var told := events(s, timeline)
+	var happened: Array = told.map(HudScreenChronicleFigures.line_text)
 	happened = happened + quiet_night(timeline, s.away_since, s.session.welcome_back, happened)
 	var away := welcome(s)
 	var title := headline_title(timeline, s.away_since, s.session.welcome_back)
-	var lines := away + (["Last 24 hours:"] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
+	var lines := away + (["Last %s:" % span_text(timeline)] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
 	if lines.is_empty():
 		return null
 	var first := String(happened[0]) if not happened.is_empty() else ""
@@ -229,8 +241,12 @@ static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	var column := HudKit.column(4)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(s.text(title, HudKit.title_font, 13, HudKit.TEXT, true, 1.3, 0.78))
-	for line: String in lines:
-		column.add_child(s.text(line, HudKit.body_regular_font, 13, HudKit.TEXT, true, 1.35))
+	var behind := HudScreenChronicleFigures.cards_behind(timeline, s.session.self_id, s.away_since)
+	for at: int in lines.size():
+		# The events close the list, a quiet night's line after them.
+		var event := at - (lines.size() - happened.size())
+		var parts: Array = told[event] if event >= 0 and event < told.size() else [[lines[at], ""]]
+		column.add_child(HudScreenChronicleFigures.line(s, parts, behind))
 	var box := s.pad(column, [12, 10, 12, 10], HudKit.CHIP, HudKit.EDGE, HudKit.RED_HI if loss_only else HudKit.GOLD)
 	return s.pad(box, [14, 10, 14, 8])
 

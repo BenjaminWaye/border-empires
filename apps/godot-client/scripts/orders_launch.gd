@@ -101,7 +101,7 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 	for target: int in enemy:
 		_request(target)
 	_watched = enemy
-	var launch := func() -> void: _queue_and_report(enemy)
+	var launch := func(effort := 1.0) -> void: _queue_and_report(enemy, effort)
 	if eligible.is_empty():
 		for target: int in enemy:
 			gate.commits.erase(target)
@@ -136,7 +136,7 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 			var chosen: Dictionary = at_preset.call(p)
 			for tile: int in chosen:
 				gate.set_commit(tile, int(chosen[tile]))
-			launch.call(),
+			launch.call(float(mults.get(p, 1.0))),
 	})
 
 
@@ -168,17 +168,18 @@ func _launch_title(scope: String, count: int) -> String:
 
 
 ## queueAndReport: every target goes through the muster gate.
-func _queue_and_report(enemy: Array) -> void:
-	var queued := 0
+func _queue_and_report(enemy: Array, effort := 1.0) -> void:
+	var sent: Array = []
 	for target: int in enemy:
 		var from := origin_for(target)
 		if from < 0:
 			continue
 		gate.launch(from, target)
-		queued += 1
-	if queued > 0:
-		var skipped := enemy.size() - queued
-		gate._feed("Queued %d attacks%s." % [queued, " (%d unreachable)" % skipped if skipped > 0 else ""], enemy[0])  # info: feed only
+		sent.append(target)
+	if not sent.is_empty():
+		orders.region.follow(enemy, sent, effort)
+		var skipped := enemy.size() - sent.size()
+		gate._feed("Queued %d attacks%s." % [sent.size(), " (%d more once you reach them)" % skipped if skipped > 0 else ""], enemy[0])  # info: feed only
 	else:
 		session._note("Attack failed · No bordering origin tile or linked dock", "combat", enemy[0])
 

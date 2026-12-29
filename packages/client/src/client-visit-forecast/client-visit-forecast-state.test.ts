@@ -1,7 +1,8 @@
 // The forecast's town rows come from the same server figures the town screen shows.
 import { describe, expect, it } from "vitest";
 import type { Tile } from "../client-types.js";
-import { forecastInputForState, manpowerFullInMs, townReadyForecast } from "./client-visit-forecast-state.js";
+import { msUntilManpowerFull } from "../client-manpower-gauge/client-manpower-refill.js";
+import { forecastInputForState, townReadyForecast } from "./client-visit-forecast-state.js";
 import { visitForecast } from "./client-visit-forecast.js";
 
 const NOW = 1_000_000;
@@ -132,17 +133,19 @@ describe("forecast input from client state", () => {
 describe("time until manpower is full", () => {
   const WINDOW = 4 * 3_600_000;
   const pool = { manpower: 550, manpowerCap: 750, manpowerRegenPerMinute: 1 };
+  const fullIn = (at: typeof pool, nextRefillAt: number, batch: number | undefined, nowMs: number): number | undefined =>
+    msUntilManpowerFull(at.manpower, at.manpowerCap, at.manpowerRegenPerMinute, nextRefillAt, nowMs, batch);
 
   it("uses the server's figure for the first batch and full windows after it", () => {
     // Room 200, the batch brings 60, the remaining 140 needs one more window of 240.
-    expect(manpowerFullInMs(pool, NOW + 3_600_000, 60, NOW)).toBe(3_600_000 + WINDOW);
+    expect(fullIn(pool, NOW + 3_600_000, 60, NOW)).toBe(3_600_000 + WINDOW);
     // A batch that covers the room fills the pool when it lands, whatever the current rate.
-    expect(manpowerFullInMs({ ...pool, manpowerRegenPerMinute: 0.1 }, NOW + 3_600_000, 450, NOW)).toBe(3_600_000);
-    expect(manpowerFullInMs({ ...pool, manpower: 750 }, NOW + 3_600_000, 60, NOW)).toBe(0);
-    expect(manpowerFullInMs({ ...pool, manpowerRegenPerMinute: 0 }, NOW + 3_600_000, 60, NOW)).toBeUndefined();
+    expect(fullIn({ ...pool, manpowerRegenPerMinute: 0.1 }, NOW + 3_600_000, 450, NOW)).toBe(3_600_000);
+    expect(fullIn({ ...pool, manpower: 750 }, NOW + 3_600_000, 60, NOW)).toBe(0);
+    expect(fullIn({ ...pool, manpowerRegenPerMinute: 0 }, NOW + 3_600_000, 60, NOW)).toBeUndefined();
   });
 
   it("falls back to full batches when the server's figure is not current", () => {
-    expect(manpowerFullInMs(pool, NOW + 3_600_000, undefined, NOW)).toBe(3_600_000);
+    expect(fullIn(pool, NOW + 3_600_000, undefined, NOW)).toBe(3_600_000);
   });
 });

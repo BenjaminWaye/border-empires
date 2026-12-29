@@ -79,7 +79,7 @@ describe("season worldgen", () => {
     );
 
     const barbarianTiles = generated.initialState.tiles.filter((tile) => tile.ownerId === "barbarian-1");
-    // One patrol is posted ~20 tiles out from each of the 50 predetermined
+    // One patrol is posted ~13 tiles out from each of the 50 predetermined
     // start sites; those spend the 30-tile seed budget first, so a full
     // roster seeds no random tiles. Each becomes a one-tile Planetary Defense
     // camp at boot (camps are capped at MAX_PLANETARY_DEFENSE_CAMPS).

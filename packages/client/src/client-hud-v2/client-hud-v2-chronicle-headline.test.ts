@@ -88,22 +88,22 @@ describe("Chronicle headline", () => {
   });
 
   // docs/activity-dashboard-plan.md §4.2: a truncated report must not read as the whole absence.
-  it("says it covers the last 24 hours, and how long the player was away, after a longer absence", () => {
+  it("says it covers the last 36 hours, and how long the player was away, after a longer absence", () => {
     const hour = 3_600_000;
     const now = 100 * hour;
     const card: PersonalActivityCard = { kind: "TERRITORY_FLIP_GROUP", id: "t", occurredAt: now - hour, direction: "GAINED", counterpartyPlayerId: undefined, tileCount: 3, x: 1, y: 1 };
-    const t = timeline([card], { from: now - 24 * hour, to: now }, { tilesClaimed: 3 });
+    const t = timeline([card], { from: now - 36 * hour, to: now }, { tilesClaimed: 3 });
     const back = { elapsedMs: 75 * hour, goldEarned: 0, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
     const heading = (extra: Partial<ChronicleHeadlineInput>): string => /v2c-headline-h">([^<]*)</.exec(chronicleHeadlineHtml(input(t, extra)))![1]!;
     expect(heading({ awaySince: now - 76 * hour, welcomeBack: back })).toBe("You were away 3d 3h");
     const land = { tilesBefore: 140, tilesNow: 96, townsBefore: 5, townsNow: 5, takenBy: [] };
     const long = chronicleHeadlineHtml(input(t, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }));
-    expect([...long.matchAll(/v2c-headline-line">([^<]*)</g)].map((m) => m[1])).toEqual(["Since you left: land 140 → 96 tiles.", "Last 24 hours:", "Gained 3 tiles."]);
-    const quiet = timeline([], { from: now - 24 * hour, to: now });
+    expect([...long.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""))).toEqual(["Since you left: land 140 → 96 tiles.", "Last 36 hours:", "Gained 3 tiles."]);
+    const quiet = timeline([], { from: now - 36 * hour, to: now });
     expect(chronicleHeadlineHtml(input(quiet, { awaySince: now - 76 * hour, welcomeBack: { ...back, land } }))).toContain("v2c-headline-loss");
     // Kept playing without opening the Chronicle: not away, but the report is still cut short.
-    expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 24 hours only · last looked 3d 4h ago");
-    expect(heading({ awaySince: 0 })).toBe("Last 24 hours only");
+    expect(heading({ awaySince: now - 76 * hour, welcomeBack: { ...back, elapsedMs: 2 * hour } })).toBe("Last 36 hours only · last looked 3d 4h ago");
+    expect(heading({ awaySince: 0 })).toBe("Last 36 hours only");
     expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 9 * hour } })).toBe("Since you last looked");
   });
 
@@ -113,13 +113,13 @@ describe("Chronicle headline", () => {
     const now = 100 * hour;
     const back = { elapsedMs: 22 * hour, goldEarned: 92, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
     const said = (cards: PersonalActivityCard[], elapsedMs = back.elapsedMs): string =>
-      chronicleHeadlineHtml(input(timeline(cards, { from: now - 24 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: { ...back, elapsedMs } }));
+      chronicleHeadlineHtml(input(timeline(cards, { from: now - 36 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: { ...back, elapsedMs } }));
     expect(said([])).toContain("Away 22h: +92 coin.");
     expect(said([])).toContain("Nobody attacked you.");
     expect(said([townLost("t", now - hour)])).not.toContain("Nobody attacked");
     expect(said([{ kind: "COMBAT", id: "c", occurredAt: now - hour, attackerId: "konrad", defenderId: "me", attackerWon: false, manpowerLoss: 5, x: 6, y: 6, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: true }])).not.toContain("Nobody attacked");
     expect(said([], 2 * hour)).not.toContain("Nobody attacked");
-    expect(said([], 30 * hour)).not.toContain("Nobody attacked");
+    expect(said([], 40 * hour)).not.toContain("Nobody attacked");
   });
 
   // Truce endings moved to the "While you were away" block (client-hud-v2-chronicle-away-diplomacy.ts).

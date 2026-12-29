@@ -27,7 +27,7 @@ const campStands = (i: GuideInput): boolean => i.camp.sighted && !i.camp.won;
 const campTile = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => (i.camp.target ? [i.camp.target] : []);
 
 const scoutTitle = (i: GuideInput): string =>
-  i.scout === "out" ? "When your drone is back, tap the marked Insurgent camp, then Go" : "An Insurgent camp is near: tap the mark, then Go";
+  i.scout === "out" ? "Your drone is out: the Insurgent camp is next" : "An Insurgent camp is near: tap the mark, then Go";
 
 const musterTitle = (i: GuideInput): string => {
   if (!campStands(i)) return "Raise a muster flag on a marked border tile";
@@ -51,7 +51,8 @@ export const GUIDE_CAMP_STEPS: readonly GuideStepDef[] = [
     waitingNote: NO_CAMP_NOTE,
     // Added after players had raised flags under the old Contest chapter: they are past it.
     doneIfLaterStepDone: true,
-    highlight: (i) => (i.camp.inFog ? campTile(i) : [])
+    // Not while the drone is out: tapping the ring then only said "Unexplored" (fast playtest run 8, pt-warlord).
+    highlight: (i) => (i.camp.inFog && i.scout !== "out" ? campTile(i) : [])
   },
   {
     id: "contest-muster",

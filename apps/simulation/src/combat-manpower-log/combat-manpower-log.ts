@@ -4,12 +4,13 @@
 // aggregations (computeManpowerLostTotal24h, computeBiggestBattle24h) in
 // ./combat-manpower-log-aggregations.ts. Deliberately mirrors
 // territory-flip-log.ts's structure and bounding rationale exactly -- same
-// kind of pure 24h activity feed, same reasons it's not snapshot state (see
+// kind of pure rolling activity feed, same reasons it's not snapshot state (see
 // docs/agents/state-and-persistence-discipline.md): rebuilt empty on
-// restart is fine since nothing downstream reads past the 24h window.
+// restart is fine since nothing downstream reads past the log's own window (36h, for a player's Chronicle; the 24h figures filter it with lastDayEntries).
+import { PERSONAL_ACTIVITY_WINDOW_MS } from "@border-empires/game-domain";
 import type { FortVariant } from "@border-empires/shared";
 
-export const COMBAT_MANPOWER_WINDOW_MS = 24 * 60 * 60_000;
+export const COMBAT_MANPOWER_WINDOW_MS = PERSONAL_ACTIVITY_WINDOW_MS;
 export const COMBAT_MANPOWER_LOG_MAX_ENTRIES = 50_000;
 
 export type CombatManpowerLoss = {
@@ -60,7 +61,7 @@ export type CombatManpowerLog = {
    * Reseeds the log from persisted entries on boot (see
    * activity-log-persistence.ts). Only meaningful on an empty log -- it
    * replaces rather than merges, so a stray second call cannot duplicate
-   * history -- and drops anything already outside the 24h window.
+   * history -- and drops anything already outside the window.
    */
   restore: (entries: readonly CombatManpowerLoss[], now: number) => void;
 };
@@ -92,7 +93,7 @@ export const createCombatManpowerLog = (options: { now?: () => number } = {}): C
       // Entries persisted before the pillagedGold/defenderGoldLoss/targetWasSettled
       // fields existed won't carry them on a rolling deploy restart -- default rather
       // than let a missing field become NaN downstream (no data migration needed since
-      // these are always dropped again once they age out of the 24h window).
+      // these are always dropped again once they age out of the window).
       .map((loss) => ({
         ...loss,
         pillagedGold: loss.pillagedGold ?? 0,

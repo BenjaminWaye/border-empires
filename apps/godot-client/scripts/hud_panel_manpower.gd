@@ -114,7 +114,7 @@ func build_panel(column: VBoxContainer) -> void:
 	if callout != null:
 		summary.add_child(callout)
 	if next_at != null and manpower < cap and regen > 0.0:
-		summary.add_child(_spaced(_footnote(_full_text(manpower, cap, regen, float(next_at), now)), 6))
+		summary.add_child(_spaced(_footnote(_full_text(manpower, cap, regen, float(next_at), now, _next_batch_amount(now))), 6))
 	summary.add_child(_spaced(_info(next_at, now), 8))
 	summary.add_child(_spaced(_done_button(), 10))
 	_add_spaced_card(column, summary)
@@ -199,10 +199,11 @@ func _callout_box(label: String, value: String, tone: Color) -> Control:
 
 
 ## manpowerFullStatusText.
-func _full_text(manpower: float, cap: float, regen: float, next_at: float, now: float) -> String:
+static func _full_text(manpower: float, cap: float, regen: float, next_at: float, now: float, batch: Variant = null) -> String:
 	var per_refill := regen * WINDOW_MINUTES
-	var needed := int(ceil((cap - manpower) / per_refill))
-	var ms := maxf(0.0, next_at - now) + (needed - 1) * WINDOW_MS
+	# The next batch at the server's figure (less when manpower was spent after sitting at the cap), as the Chronicle counts it.
+	var first := float(batch) if batch != null else per_refill
+	var ms := maxf(0.0, next_at - now) + maxf(0.0, ceilf((cap - manpower - first) / per_refill)) * WINDOW_MS
 	return "Manpower full in %s." % hours_minutes(ms)
 
 

@@ -17,7 +17,7 @@ import { firstSightExplainEligible } from "../client-hud-explain/client-hud-expl
 // client-onboarding-ui-gate.ts deferral instead of each re-deriving it.
 
 export type DiscoveryTipUiState = OnboardingUiGateState & FeedMutableState & Pick<ClientState, "discoveryTipQueue" | "authEmail"> & Partial<Pick<ClientState, "scoutFindingHighlight">>;
-export type OnboardingChecklistUiState = OnboardingUiGateState & GuideInputState & Pick<ClientState, "onboardingHighlightTiles" | "firstChunkAt">;
+export type OnboardingChecklistUiState = OnboardingUiGateState & GuideInputState & Pick<ClientState, "onboardingHighlightTiles" | "firstChunkAt"> & Partial<Pick<ClientState, "camX" | "camY">>;
 
 /** Tips the tutorial guide's "Find a town" / "Find food" steps already teach: retired while it holds tips. */
 export const GUIDE_TAUGHT_DISCOVERY_TIPS: ReadonlySet<DiscoveryTipId> = new Set<DiscoveryTipId>(["TOWN", "FOOD"]);
@@ -111,7 +111,7 @@ export const tickOnboardingUiGateForFrame = (state: DiscoveryTipUiState & Onboar
   // clears the guide's map rings instead of leaving them until a tile delta.
   if (state.me && state.firstChunkAt > 0 && isEnrolledInTutorialGuide(state.authEmail)) {
     state.onboardingHighlightTiles = renderTutorialGuide(state, isTutorialGuideDeferred(state));
-    syncTutorialGuidePlacement(project, performance.now());
+    syncTutorialGuidePlacement(project, performance.now(), state);
   }
   // A newcomer's words explain themselves the first time they are on screen (after INIT: the gate reads the
   // account's onboarding flag the server sent).

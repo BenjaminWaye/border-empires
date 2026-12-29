@@ -60,10 +60,10 @@ describe("March sheet: target across water", () => {
 describe("March sheet: total over the pool", () => {
   it("says it may stop short once commit plus claims pass the pool, without holding Go", () => {
     const { sheet } = open((state) => {
-      state.manpower = 200;
+      state.manpower = 150;
     });
-    // 12 claims on the way (three abreast) at 10 each, plus a 120 commit: 240 against a pool of 200.
-    expect(sheet.note!(120, undefined)).toContain("Needs ~240 MP · pool 200 · may stop short");
+    // 5 claims (one a step, the empty target included) at 10 each, plus a 120 commit: 170 against a pool of 150.
+    expect(sheet.note!(120, undefined)).toContain("Needs ~170 MP · pool 150 · may stop short");
     expect(sheet.goGate!(120, undefined)).toBeUndefined();
     expect(sheet.note!(60, "normal")).not.toContain("may stop short");
   });

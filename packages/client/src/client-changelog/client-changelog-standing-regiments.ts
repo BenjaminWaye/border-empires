@@ -98,6 +98,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag on orders waits for regiments worn below 70 to be whole again before it attacks",
     "A regiment that falls defending its town, AFC or fort refills there from your manpower",
     "A regiment refilling at home no longer gets stuck just short of full strength",
+    "Attack Region goes on only while your flags hold enough regiments, at the effort you chose, and says when it runs out",
     "On the staging server only, to try it out"
   ]
 };

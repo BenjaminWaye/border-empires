@@ -62,11 +62,10 @@ export const GUIDE_GROW_STEPS: readonly GuideStepDef[] = [
     id: GROW_EXPAND_STEP_ID,
     chapter: "grow",
     title: (i) => (i.grow().expandTargets.length > 0 ? "Tap the marked tile, then Expand To" : "Tap land inside your reach, then Expand To"),
-    why: (i) => (i.grow().expandBeyondReach
-      ? "Expand To claims every tile on the way. Take 2 or more. Land beyond your reach can be claimed, not garrisoned."
-      : "Expand To claims every tile on the way. Take 2 tiles or more."),
-    // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained).
-    isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2,
+    why: "Expand To claims every tile on the way. Take 2 tiles or more.",
+    // One route of 2+ tiles, or land grown by 2+ tiles while the step is up (GuideGrow.landGained), or nothing left to
+    // claim inside reach: pointing past it opened "Can't garrison it" on the player (fast playtest run 8, pt-grandparent).
+    isDone: (i) => i.grow().expandQueued || i.grow().landGained >= 2 || i.grow().reachClaimed,
     highlight: (i) => i.grow().expandTargets,
     path: "grow"
   },
