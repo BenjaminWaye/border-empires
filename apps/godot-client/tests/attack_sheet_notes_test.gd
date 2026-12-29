@@ -29,4 +29,10 @@ static func run(check: Callable) -> void:
 	check.call(hub.launch._notes(targets, commits).split("\n")[1].begins_with("Can't be garrisoned until "), "land in a rival's reach says it can't be garrisoned yet")
 	hub.session.tiles[targets[0]]["economicStructure"] = {"type": "RELAY_BEACON"}
 	check.call(hub.launch._notes(targets, commits).contains("1 of 2 tiles can't be garrisoned"), "a beacon garrisons anywhere, so it isn't counted")
+	check.call(not hub.launch._notes(targets, commits).contains("Out of reach"), "no reach warning before a sheet opened")
+	hub.launch._reachable = [targets[0]]
+	hub.session.tiles[P._at(5, 5)]["ownerId"] = "foe"
+	check.call(hub.launch._notes(targets, commits).contains("⚠ Out of reach"), "losing the launch land while the sheet is open warns")
+	hub.session.tiles[P._at(5, 5)]["ownerId"] = hub.session.self_id
+	check.call(not hub.launch._notes(targets, commits).contains("Out of reach"), "taking it back clears the warning")
 	P._drop(hub)

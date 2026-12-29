@@ -33,7 +33,7 @@ import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-e
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
-import { attackSheetNotes, marchingFlagDrainNote, rivalReachLandNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
+import { launchLandWatch, attackSheetNotes, marchingFlagDrainNote, rivalReachLandNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -150,6 +150,7 @@ export const promptAttackEffortForTarget = (
   const floor = attackEffortFloorForTarget(tile, state);
   const winChanceAt = stickyCommitWinChance(state, tile, deps);
   const origin = deps.pickOriginForTarget(tile.x, tile.y);
+  const lostLaunchLand = launchLandWatch([tile], deps.pickOriginForTarget);
   const handle = showEffortConfirmSheet({
     title: options.title,
     ...warSubtitle(state, [tile.ownerId]),
@@ -171,6 +172,7 @@ export const promptAttackEffortForTarget = (
       attackSheetNotes({
         lead: [attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]), rivalReachLandNote(state, [tile])],
         warnings: [
+          lostLaunchLand(),
           launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
           marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]),
           integrityAfterCaptureLine(state, [tile])
@@ -264,6 +266,7 @@ const promptBulkEffort = (
         : plainSpendTarget(state, tile, focus?.deps));
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const reachLine = rivalReachLandNote(state, targets);
+  const lostLaunchLand = launchLandWatch(targets, focus?.deps.pickOriginForTarget ?? (() => undefined));
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
   const fillTile = focusTile ?? eligible[0];
@@ -292,6 +295,7 @@ const promptBulkEffort = (
       return attackSheetNotes({
         lead: [attackSpendLine(spends), reachLine],
         warnings: [
+          lostLaunchLand(),
           attackShortfallLine(state, spends),
           launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance),
           focus ? marchingFlagDrainNote(state, strikesFor(targets, spends, focus.deps)) : ""
@@ -409,6 +413,7 @@ const promptPlainAttackConfirm = (
   const odds = (): WeakestOdds => weakestAttackOdds(state, targets, () => undefined, deps, lastBase);
   const growthLine = nearbyWarGrowthLine(state, fightPoints(targets, deps), deps.keyFor);
   const reachLine = rivalReachLandNote(state, targets);
+  const lostLaunchLand = launchLandWatch(targets, deps.pickOriginForTarget);
   if (first && targets.length > 1) watchAttackOdds(deps.keyFor(first.x, first.y), targets.map((t) => deps.keyFor(t.x, t.y)));
   const handle = showEffortConfirmSheet({
     title: only ? `Attack (${only.x}, ${only.y})` : launchTitle(request.scope, targets.length),
@@ -426,6 +431,7 @@ const promptPlainAttackConfirm = (
       return attackSheetNotes({
         lead: [attackSpendLine(spends), reachLine],
         warnings: [
+          lostLaunchLand(),
           targets.length > 1 ? attackShortfallLine(state, spends) : "",
           launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
           marchingFlagDrainNote(state, strikesFor(targets, spends, deps))

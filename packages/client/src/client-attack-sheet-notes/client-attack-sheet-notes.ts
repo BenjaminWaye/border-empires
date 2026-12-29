@@ -28,6 +28,22 @@ export const attackSheetNotes = (notes: { lead?: readonly string[]; warnings?: r
     linesOf(notes.facts ?? []).join(" · ")
   ].filter(Boolean).join("\n");
 
+/**
+ * Watches the attack's launch tiles while its sheet is open: a counter-attack that takes the last one leaves the win
+ * chance on screen but nothing to attack from (fast playtest run 10, pt-predator: "100%", then "Attack failed").
+ * Only targets that had a launch tile when the sheet opened count; the rest are reached by sea or in a later wave.
+ */
+export const launchLandWatch = (
+  targets: readonly Tile[],
+  pickOriginForTarget: (x: number, y: number) => Tile | undefined
+): (() => string) => {
+  const reachable = targets.filter((tile) => pickOriginForTarget(tile.x, tile.y));
+  return () =>
+    reachable.length > 0 && !reachable.some((tile) => pickOriginForTarget(tile.x, tile.y))
+      ? "Out of reach: you lost the land you would attack from"
+      : "";
+};
+
 type DrainState = Pick<ClientState, "tiles" | "me" | "musterTransitByCommand">;
 type Strike = { target: Pick<Tile, "x" | "y">; origin: Pick<Tile, "x" | "y"> | undefined; commit: number };
 

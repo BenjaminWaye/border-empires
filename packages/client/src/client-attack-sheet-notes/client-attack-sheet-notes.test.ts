@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
-import { attackSheetNotes, isWarningNote, marchingFlagDrainNote, rivalReachLandNote } from "./client-attack-sheet-notes.js";
+import { attackSheetNotes, isWarningNote, launchLandWatch, marchingFlagDrainNote, rivalReachLandNote } from "./client-attack-sheet-notes.js";
 
 const world = (tiles: Array<Partial<Tile> & { x: number; y: number }>): ClientState => {
   const state = createInitialState();
@@ -70,5 +70,32 @@ describe("rivalReachLandNote", () => {
     expect(noteFor([land(1, { dockId: "d" })])).toBe("");
     expect(noteFor([land(1, { reachOwnerId: "me" })])).toBe("");
     expect(noteFor([{ x: 1, y: 5, ownerId: "rival" }])).toBe("");
+  });
+});
+
+describe("launchLandWatch", () => {
+  const target = { x: 5, y: 5, terrain: "LAND" } as Tile;
+  const origin = { x: 4, y: 5, terrain: "LAND", ownerId: "me" } as Tile;
+
+  // Regression (fast playtest run 10, pt-predator): a counter-attack took the launch land while the sheet said 100%.
+  it("warns once the last launch tile is gone", () => {
+    let held: Tile | undefined = origin;
+    const lost = launchLandWatch([target], () => held);
+    expect(lost()).toBe("");
+    held = undefined;
+    expect(lost()).toContain("Out of reach");
+    held = origin;
+    expect(lost()).toBe("");
+  });
+
+  it("stays quiet for a target with no launch tile from the start, reached by sea", () => {
+    expect(launchLandWatch([target], () => undefined)()).toBe("");
+  });
+
+  it("stays quiet while any target can still be reached", () => {
+    let near: Tile | undefined = origin;
+    const lost = launchLandWatch([target, { ...target, x: 6 }], (x) => (x === 5 ? origin : near));
+    near = undefined;
+    expect(lost()).toBe("");
   });
 });

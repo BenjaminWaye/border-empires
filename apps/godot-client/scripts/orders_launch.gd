@@ -23,6 +23,8 @@ var gate: OrdersAttackGate
 var previews := {}
 ## The targets of the open sheet, kept fresh while it is up.
 var _watched: Array = []
+## Targets that had a launch tile when the sheet opened (launchLandWatch).
+var _reachable: Array = []
 ## target index -> when its last preview was asked for (ms).
 var _asked := {}
 var _clock := 0.0
@@ -101,6 +103,7 @@ func start(targets: Array, scope: String, focus: int, battle: bool) -> void:
 	for target: int in enemy:
 		_request(target)
 	_watched = enemy
+	_reachable = enemy.filter(func(target: int) -> bool: return origin_for(target) >= 0)
 	var launch := func(effort := 1.0) -> void: _queue_and_report(enemy, effort)
 	if eligible.is_empty():
 		for target: int in enemy:
@@ -276,8 +279,15 @@ func _notes(targets: Array, commits: Dictionary, integrity := "") -> String:
 	var strikes := targets.map(func(target: int) -> Dictionary: return {"target": target, "from": origin_for(target), "commit": int(commits.get(target, gate.floor_for(target)))})
 	return AttackSheetNotes.compose(
 		[_spend_line(targets, commits), AttackSheetNotes.reach_line(session, targets.map(session.tile))],
-		[_shortfall_line(targets, commits) if targets.size() > 1 else "", _risk_line(risky, float(weakest.get("chance", -1.0))), AttackSheetNotes.drain_line(gate, session, world.width, strikes), integrity],
+		[_lost_land_line(), _shortfall_line(targets, commits) if targets.size() > 1 else "", _risk_line(risky, float(weakest.get("chance", -1.0))), AttackSheetNotes.drain_line(gate, session, world.width, strikes), integrity],
 		[_fill_line(risky, commit), _holds_line(risky, commit), _growth_line(targets)])
+
+
+## launchLandWatch: a counter-attack took the last tile this attack could start from.
+func _lost_land_line() -> String:
+	if _reachable.is_empty() or _reachable.any(func(target: int) -> bool: return origin_for(target) >= 0):
+		return ""
+	return "Out of reach: you lost the land you would attack from"
 
 
 ## attackShortfallLine: more than the pool and the flags hold together.
