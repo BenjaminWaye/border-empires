@@ -366,7 +366,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     zoomed: signals.zoomed,
     openPanel,
     // Above capacity the same number explains the bonus instead ("reserve").
-    manpowerExplained: hudExplainSeen("manpower") || hudExplainSeen("reserve"),
+    manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.

@@ -8,6 +8,7 @@ export const FIRST_WIN_ENTRY: ClientChangelogEntry = {
   changes: [
     "A march that takes an Insurgent camp or an AFC ends on a gold plate naming the prize and its coin.",
     "Swearing fealty from an envoy's card takes a second tap, so a stray one can't bind you.",
-    "The guide's manpower gauge step is done once the gauge has explained itself."
+    "The guide's manpower gauge step is done once the gauge has explained itself.",
+    "A Manifest says when the power it unlocks is cast from an Aether Tower."
   ]
 };

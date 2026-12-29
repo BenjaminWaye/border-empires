@@ -5,7 +5,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { resetOnboardingChecklistOverlayForTests } from "../client-onboarding-checklist/client-onboarding-checklist-overlay.js";
 import { refreshOnboardingChecklistHighlight, tickOnboardingUiGateForFrame } from "../client-onboarding-ui-gate/client-onboarding-ui-overlays.js";
-import { noteGuideMapPanned, resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
+import { noteGuideGaugeTapped, noteGuideMapPanned, resetGuideInputSignalsForTests } from "./tutorial-guide-input-signals.js";
 import { markHudExplainSeen, resetHudExplainForTests } from "../client-hud-explain/client-hud-explain.js";
 import { buildGuideInput, resetGuideInputCacheForTests } from "./tutorial-guide-input.js";
 import { markGuideStepsCompleted, readGuideProgress, resetGuideStorageMemoryForTests, restartGuide, setGuideStatus } from "./tutorial-guide-storage.js";
@@ -214,6 +214,10 @@ describe("tutorial guide in the onboarding corner", () => {
       expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(true);
     }
     resetHudExplainForTests();
+    // pt-oldphone's tap opened the "Before you go" sheet instead.
+    noteGuideGaugeTapped();
+    expect(step?.isDone(buildGuideInput(createInitialState()))).toBe(true);
+    resetGuideInputSignalsForTests();
   });
 
   it("counts the new desktop HUD's Manifest screen as opening Manifests and outlines its Manifest button", () => {
