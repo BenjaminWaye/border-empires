@@ -3,7 +3,7 @@
 // fell (its tile taken) loses the ones in it, waiting or training; one that was away, on a flag or marching, walks to a
 // town with room too (owner 2026-12-27; regiments-runtime.ts tickPlayer).
 import type { DomainTileState } from "@border-empires/game-domain";
-import { homedRegimentCount, regimentHomeAt, regimentMarchMs, type FlagRegiment, type RegimentState } from "@border-empires/shared";
+import { homedRegimentCount, regimentHomeAt, regimentMarchMs, type FlagRegiment, type RegimentState, wrappedChebyshevDistance } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
 export type RegimentRehomeInput = {
@@ -34,7 +34,7 @@ export const nearestHomeWithRoom = (input: Omit<RegimentRehomeInput, "now">, x: 
     const at = parseKey(key);
     if (!at) continue;
     if (homedRegimentCount(input.regiments, input.onFlags, at.x, at.y) >= home.capacity) continue;
-    const distance = Math.max(Math.abs(at.x - x), Math.abs(at.y - y));
+    const distance = wrappedChebyshevDistance(at.x, at.y, x, y);
     if (!best || distance < best.distance || (distance === best.distance && (at.y < best.y || (at.y === best.y && at.x < best.x)))) best = { ...at, distance };
   }
   return best ? { x: best.x, y: best.y } : undefined;

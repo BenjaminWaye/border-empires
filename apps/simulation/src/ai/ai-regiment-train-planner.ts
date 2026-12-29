@@ -15,7 +15,7 @@
 // Runs in the planner worker's preplan step (ai-preplan-command.ts) and emits a
 // normal TRAIN_REGIMENT {x, y}; the sim validates it as it does a human's.
 // Cost: gates first, then at most AI_REGIMENT_HOME_VIEW_MAX homes x 80 tile reads.
-import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, WORLD_HEIGHT, WORLD_WIDTH, aiWarReserveManpower } from "@border-empires/shared";
+import { REGIMENT_PLAYER_MAX, REGIMENT_SIZE, WORLD_HEIGHT, WORLD_WIDTH, aiWarReserveManpower, wrappedChebyshevDistance } from "@border-empires/shared";
 
 import { aiBuildManpowerFloor } from "../ai-build-manpower-floor.js";
 import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
@@ -98,7 +98,7 @@ export const chooseAiRegimentTrain = (input: AiRegimentTrainInput): AiRegimentTr
   if (!best) {
     for (const flag of defence.flagsWaiting) {
       for (const home of withRoom) {
-        const distance = Math.max(Math.abs(home.x - flag.x), Math.abs(home.y - flag.y));
+        const distance = wrappedChebyshevDistance(home.x, home.y, flag.x, flag.y);
         if (!best || distance < best.distance) best = { x: home.x, y: home.y, distance, count: home.count };
       }
     }

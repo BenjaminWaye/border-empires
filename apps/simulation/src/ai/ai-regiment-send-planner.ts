@@ -10,6 +10,7 @@
 // Runs in the planner worker's preplan step (ai-preplan-command.ts) and emits a normal
 // SEND_REGIMENT {regimentId, x, y}; the sim validates it as it does a human's.
 // Cost: the view's homes (AI_REGIMENT_HOME_VIEW_MAX) x its flags (MUSTER_MAX_TILES).
+import { wrappedChebyshevDistance } from "@border-empires/shared";
 import type { PlannerRegimentDefence } from "./ai-regiment-defence-view.js";
 
 export const AI_REGIMENT_SEND_OUTCOMES = ["sent", "disabled", "cooldown", "no_flag", "no_spare"] as const;
@@ -29,7 +30,7 @@ export const chooseAiRegimentSend = (defence: PlannerRegimentDefence | undefined
     const regimentId = home.ready[0];
     if (regimentId === undefined || home.waiting <= AI_REGIMENT_HOME_GUARD) continue;
     for (const flag of defence.flagsWaiting) {
-      const distance = Math.max(Math.abs(home.x - flag.x), Math.abs(home.y - flag.y));
+      const distance = wrappedChebyshevDistance(home.x, home.y, flag.x, flag.y);
       if (!best || distance < best.distance) best = { regimentId, x: flag.x, y: flag.y, distance };
     }
   }

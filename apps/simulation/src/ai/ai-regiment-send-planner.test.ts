@@ -1,3 +1,4 @@
+import { WORLD_WIDTH } from "@border-empires/shared";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { renderAiRegimentsPrometheusLines, resetAiRegimentsMetricsForTest } from "../metrics/metrics-ai-regiments.js";
@@ -22,6 +23,12 @@ afterEach(() => resetAiRegimentsMetricsForTest());
 describe("chooseAiRegimentSend", () => {
   it("sends one from the nearest home to a flag short of manpower", () => {
     expect(chooseAiRegimentSend(defence(), false)).toEqual({ outcome: "sent", target: { regimentId: "near1", x: 13, y: 10 } });
+  });
+
+  // Playtest 2026-12-29: the map wraps, and the regiments' distances didn't.
+  it("sends from a home just over the map's seam before one farther away on this side", () => {
+    const homes = [home(60, ["far1", "far2"]), home(WORLD_WIDTH - 3, ["over1", "over2"])];
+    expect(chooseAiRegimentSend(defence({ homes, flagsWaiting: [{ x: 1, y: 10 }] }), false).target?.regimentId).toBe("over1");
   });
 
   it("keeps a home's last regiment back to defend it", () => {

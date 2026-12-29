@@ -1,9 +1,9 @@
-import { REGIMENTS_MESSAGE_TYPE, type RegimentState } from "@border-empires/shared";
+import { REGIMENTS_MESSAGE_TYPE, WORLD_WIDTH, type RegimentState } from "@border-empires/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
-import { dispatchRegimentFlagAction, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
+import { dispatchRegimentFlagAction, openTrainHomes, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
 import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
 import { flagHasNoRegiments } from "./client-regiments-empty-flag.js";
 
@@ -67,6 +67,14 @@ describe("a flag's regiment actions", () => {
     send.mockClear();
     dispatchRegimentFlagAction("muster_train_regiment", flag, { state, sendGameMessage: send });
     expect(send).toHaveBeenCalledWith({ type: "TRAIN_REGIMENT", x: 2, y: 0, flagX: flag.x, flagY: flag.y });
+  });
+
+  // Playtest 2026-12-29: "Trains 2 · here in 22m" for a home a few tiles away, over the map's seam.
+  it("measures over the map's seam", () => {
+    const { state, flag } = setup();
+    push([]);
+    state.tiles.set(`${WORLD_WIDTH - 3},0`, { x: WORLD_WIDTH - 3, y: 0, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { type: "MARKET", populationTier: "CITY" } } as Tile);
+    expect(openTrainHomes(state, { ...flag, x: 1 }).map((home) => home.x)).toEqual([2, WORLD_WIDTH - 3, 8]);
   });
 
   it("says why Call and Train are unavailable", () => {

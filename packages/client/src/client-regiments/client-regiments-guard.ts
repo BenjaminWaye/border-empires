@@ -1,7 +1,7 @@
 // What stands behind a tile of yours while regiments are on (playtest 2026-12-27: nothing said what defended a tile
 // under attack, or that a waiting regiment guards the land around its home). Regiments on a flag guard the land
 // around it too, and the flag's own tile even on frontier land (owner 2026-12-27). Same rule as the sim's regimentBattleDefenders (regiments/regiment-battle-attack.ts).
-import { REGIMENT_GARRISON_RADIUS_TILES, WORLD_HEIGHT, WORLD_WIDTH, isFlagHeldFrontierTile, regimentHomeAt, wrapX, wrapY } from "@border-empires/shared";
+import { REGIMENT_GARRISON_RADIUS_TILES, WORLD_HEIGHT, WORLD_WIDTH, isFlagHeldFrontierTile, regimentHomeAt, wrapX, wrapY, wrappedChebyshevDistance } from "@border-empires/shared";
 import type { TileFact } from "../client-hud-v2/client-hud-v2-tile-facts.js";
 import type { Tile } from "../client-types.js";
 import { clientRegiments } from "./client-regiments-state.js";
@@ -11,7 +11,7 @@ type GuardState = { me: string; tiles?: ReadonlyMap<string, Tile> };
 const plural = (count: number): string => `${count} regiment${count === 1 ? "" : "s"}`;
 
 const inRange = (ax: number, ay: number, tile: Pick<Tile, "x" | "y">): boolean =>
-  Math.max(Math.abs(ax - tile.x), Math.abs(ay - tile.y)) <= REGIMENT_GARRISON_RADIUS_TILES;
+  wrappedChebyshevDistance(ax, ay, tile.x, tile.y) <= REGIMENT_GARRISON_RADIUS_TILES;
 
 /** Your regiments on flags close enough to join a battle for this tile. */
 const flagGuards = (tile: Pick<Tile, "x" | "y">, state: GuardState): number => {

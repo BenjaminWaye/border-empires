@@ -48,8 +48,9 @@ types). Built and switched on by `REGIMENTS_ENABLED=true` in
   frontier land keeps its regiments but trains none until its land is
   garrisoned: one attack takes it with no battle.
 - **Wait.** A trained regiment stays in its town and never lapses.
-- **Send.** To any muster flag of yours, at 60 s a tile (Chebyshev distance
-  from the town, no route). On arrival its 100 joins the flag's amount, and
+- **Send.** To any muster flag of yours, at a flag's own speed, 2 s a tile
+  (Chebyshev distance from the town, the short way over the map's seam, no
+  route). On arrival its 100 joins the flag's amount, and
   the flag's cap is raised to hold it the way committing manpower raises it.
   The regiment is then gone: losses come out of the flag as today, and nothing
   regenerates.

@@ -3,6 +3,7 @@
 // stale, and is later sent to one of the House's muster flags. On arrival its
 // manpower joins that flag. Staging only, behind REGIMENTS_ENABLED.
 import { MUSTER_TRANSIT_MS_PER_TILE, SETTLE_MANPOWER_COST } from "../config.js";
+import { wrappedChebyshevDistance } from "../math/math.js";
 import { FORT_TIER_LADDER } from "../structure-costs/structure-costs.js";
 import type { FortVariant, PopulationTier } from "../types.js";
 import { REGIMENT_GARRISON_SIZE, parseRegimentBattleReport, type RegimentBattleReport } from "./regiment-battle.js";
@@ -89,8 +90,9 @@ export type RegimentsPayload = {
 
 export const regimentCapacityForTier = (tier: PopulationTier | undefined): number => (tier ? REGIMENT_CAPACITY_BY_TIER[tier] : 0);
 
+/** The short way round: the map wraps, and a home just over its seam read as 20 minutes away (playtest 2026-12-29). */
 export const regimentMarchMs = (fromX: number, fromY: number, toX: number, toY: number): number =>
-  Math.max(1, Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))) * REGIMENT_MARCH_MS_PER_TILE;
+  Math.max(1, wrappedChebyshevDistance(fromX, fromY, toX, toY)) * REGIMENT_MARCH_MS_PER_TILE;
 
 export const regimentsAtTown = (regiments: readonly RegimentState[] | undefined, x: number, y: number): RegimentState[] =>
   (regiments ?? []).filter((regiment) => regiment.homeX === x && regiment.homeY === y);

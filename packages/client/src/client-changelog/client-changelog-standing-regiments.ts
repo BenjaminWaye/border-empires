@@ -108,6 +108,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A marching flag names the tile it is on instead of \"Fighting nearby\"",
     "The guide uses the words on the buttons: Stage Muster and Attack",
     "A flag no longer trains one regiment more than it called",
+    "Regiments take the short way when the map's edge lies between them and their flag, and defend land across it",
     "On the staging server only, to try it out"
   ]
 };

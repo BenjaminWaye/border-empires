@@ -24,7 +24,8 @@ import {
   wrapY,
   type FrontierCombatPreview,
   type RegimentBattleInput,
-  type RegimentBattleUnit
+  type RegimentBattleUnit,
+  wrappedChebyshevDistance
 } from "@border-empires/shared";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
@@ -63,7 +64,6 @@ export type RegimentBattleAttackInput = {
   winChanceFor?: (battle: RegimentBattleInput) => number;
 };
 
-const distance = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
 /**
  * Land an attack is a battle for: a House's garrisoned land, or the frontier tile a flag of regiments stands on.
@@ -81,9 +81,9 @@ export const regimentBattleDefenders = (
   const r = REGIMENT_GARRISON_RADIUS_TILES;
   const waiting = (defender.regiments ?? [])
     .filter((regiment) => regiment.status === "STATIONED" && regiment.size > 0)
-    .filter((regiment) => distance(regiment.homeX, regiment.homeY, x, y) <= r)
+    .filter((regiment) => wrappedChebyshevDistance(regiment.homeX, regiment.homeY, x, y) <= r)
     .filter((regiment) => regimentHomeAt(tiles.get(simulationTileKey(regiment.homeX, regiment.homeY)), defender.id) !== undefined)
-    .map((regiment) => ({ id: regiment.id, strength: regiment.size, distance: distance(regiment.homeX, regiment.homeY, x, y) }));
+    .map((regiment) => ({ id: regiment.id, strength: regiment.size, distance: wrappedChebyshevDistance(regiment.homeX, regiment.homeY, x, y) }));
   const onFlags: typeof waiting = [];
   for (let dy = -r; dy <= r; dy += 1) {
     for (let dx = -r; dx <= r; dx += 1) {

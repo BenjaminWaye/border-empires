@@ -4,7 +4,7 @@
 // one at the nearest town or AFC with room (it still has to be called once trained). Each sends the same command the
 // Regiments card and the Build list do (SEND_REGIMENT, TRAIN_REGIMENT); nothing changes locally until the server's
 // REGIMENTS push.
-import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentHomePlace, regimentMarchMs, type RegimentHome, type RegimentState } from "@border-empires/shared";
+import { REGIMENT_SIZE, homedRegimentCount, regimentHomeAt, regimentHomePlace, regimentMarchMs, type RegimentHome, type RegimentState, wrappedChebyshevDistance } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef } from "../client-types.js";
 import { serverClock } from "../client-server-clock/client-server-clock.js";
@@ -114,7 +114,7 @@ export const openTrainHomes = (state: Pick<FlagRegimentState, "me" | "tiles">, f
     if (!home || !home.active) continue;
     const room = home.capacity - homedRegimentCount(regiments, onFlags, tile.x, tile.y);
     if (room <= 0) continue;
-    const distance = Math.max(Math.abs(tile.x - flag.x), Math.abs(tile.y - flag.y));
+    const distance = wrappedChebyshevDistance(tile.x, tile.y, flag.x, flag.y);
     out.push({ x: tile.x, y: tile.y, label: home.kind === "town" ? (tile.town?.name ?? "town") : regimentHomePlace(home.kind), room, kind: home.kind, distance });
   }
   return out.sort((a, b) => a.distance - b.distance);
