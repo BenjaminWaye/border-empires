@@ -403,3 +403,24 @@ static func _slot_supplier(check: Callable) -> void:
 	session.tiles[_at(11, 10)] = _mine(_works("AETHER_CONDENSER", "under_construction"))
 	check.call(link.call(tower).is_empty(), "one on its way does not")
 	session.free()
+
+
+## A link's building sits far down the list: its row is scrolled to.
+static func run_live(tree: SceneTree, check: Callable) -> void:
+	var session := _session()
+	session.player["techIds"].append("crystal-lattices")
+	tree.root.add_child(session)
+	var screens := HudScreens.new()
+	tree.root.add_child(screens)
+	screens.setup(session, null)
+	HudScreenTown.pending_pick = "build_aether_condenser"
+	HudScreenTown.show_town(screens, TOWN)
+	for i in 5:
+		await tree.process_frame
+	var row := screens.find_child(HudScreenTownBuild.PICKED_ROW, true, false) as Control
+	var list: Node = row
+	while list != null and not list is ScrollContainer:
+		list = list.get_parent()
+	check.call(row != null and list != null and (list as ScrollContainer).scroll_vertical > 0 and row.global_position.y < (list as Control).get_global_rect().end.y, "a link's picked building is in view")
+	screens.free()
+	session.free()
