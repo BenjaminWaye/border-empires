@@ -103,7 +103,7 @@ static func _afc_taken(check: Callable) -> void:
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0}, true)
 	camp["town"] = {"name": "Lothlenvale", "populationTier": "TOWN"}
 	var town_won := OrdersBattle.result_label(session, body)
-	check.call(town_won == "Town taken · Lothlenvale · +35 coin" and OrdersBattle.is_prize(town_won), "a taken town is named (%s)" % town_won)
+	check.call(town_won == "Lothlenvale taken · +35 coin" and OrdersBattle.is_prize(town_won), "a taken town is named (%s)" % town_won)
 	camp["town"]["populationTier"] = "SETTLEMENT"
 	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a razed Settlement wins no town")
 	camp.erase("town")

@@ -119,7 +119,7 @@ describe("a fight's result on the map", () => {
     expect(label({ attackerWon: true }, { ...camp, ownershipState: "FRONTIER" })).toBe("Victory");
     // Run 9, pt-explorer: the march that won back a town said only "Victory".
     const town = (populationTier: string): Tile => ({ ...camp, town: { name: "Lothlenvale", populationTier } }) as Tile;
-    expect(label({ attackerWon: true, pillagedGold: 10 }, town("TOWN"))).toBe("Town taken · Lothlenvale · +10 coin");
+    expect(label({ attackerWon: true, pillagedGold: 10 }, town("TOWN"))).toBe("Lothlenvale taken · +10 coin");
     expect(isPrizeLabel(label({ attackerWon: true }, town("TOWN"))!)).toBe(true);
     expect(label({ attackerWon: true }, town("SETTLEMENT"))).toBe("Victory");
   });

@@ -91,7 +91,7 @@ static func won_label(body: Dictionary, before: Dictionary) -> String:
 	elif before.get("town") is Dictionary and String(before["town"].get("populationTier", "")) != "SETTLEMENT":
 		# A Settlement's people leave with their House, so taking one wins no town.
 		var town := String(before["town"].get("name", ""))
-		won = "Town taken" + (" · " + town if town != "" else "")
+		won = (town if town != "" else "Town") + " taken"
 	elif before.get("economicStructure") is Dictionary and before["economicStructure"].get("type") == "RELAY_BEACON" and before["economicStructure"].get("status") != "under_construction":
 		won = "Relay Beacon destroyed"
 	var coin := roundi(float(body.get("pillagedGold", 0)))
@@ -100,7 +100,7 @@ static func won_label(body: Dictionary, before: Dictionary) -> String:
 
 ## isPrizeLabel: worth more than a tile, so its marker is a gold plate (.action-marker-win).
 static func is_prize(label: String) -> bool:
-	return label.begins_with("Camp taken") or label.begins_with("Town taken") or label.begins_with("AFC captured")
+	return label.begins_with("AFC captured") or label.get_slice(" ·", 0).ends_with(" taken")
 
 
 func mark(index: int, label: String) -> void:
