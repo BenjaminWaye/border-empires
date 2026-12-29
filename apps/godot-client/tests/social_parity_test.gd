@@ -122,6 +122,8 @@ static func _demand_words(check: Callable) -> void:
 	check.call(not card.settled(), "a tap as the envoy card opens answers nothing")
 	card._opened_ms -= SocialEnvoyCard.SETTLE_MS
 	check.call(card.settled(), "the envoy card answers taps after its first moment")
+	check.call(card.needs_oath_confirm(offer) and not card.settled() and not card.needs_oath_confirm(offer), "an oath asks for a second tap, with its own settling time")
+	check.call(not card.needs_oath_confirm(truce), "a truce takes one tap")
 	check.call(SocialGuide.farm_plot_why(300, 126.7, "why") == "Needs 300 manpower. You have 126." and SocialGuide.farm_plot_why(300, 300.0, "why") == "why", "the guide names a Farm Plot's price only while it can't be paid")
 	card.free()
 	social.session.free()

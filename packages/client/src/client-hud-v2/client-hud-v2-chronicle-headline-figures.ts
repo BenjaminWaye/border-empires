@@ -7,12 +7,12 @@ import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleRowShowClick, showChronicleOnMap } from "./client-hud-v2-chronicle-show.js";
 import { startChronicleRun } from "./client-hud-v2-chronicle-viewer.js";
 
-export type HeadlineFigure = "built" | "waystations" | "gained" | "townsTaken" | "lost" | "townsLost" | "afcsLost" | "raided" | "newStart";
-/** A run of a headline line's text; one with a figure can be pressed. */
-export type HeadlinePart = { text: string; figure?: HeadlineFigure };
+export type HeadlineFigure = "camps" | "built" | "waystations" | "gained" | "townsTaken" | "lost" | "townsLost" | "afcsLost" | "raided" | "newStart";
+/** A run of a headline line's text; one with a figure, or a place of its own, can be pressed. */
+export type HeadlinePart = { text: string; figure?: HeadlineFigure; at?: { x: number; y: number } };
 
 /** What one card counts towards (cardGround, cardCoinRaided). */
-export type HeadlineCardCounts = { tilesLost: number; tilesGained: number; afcsLost: number; coinRaided: number };
+export type HeadlineCardCounts = { tilesLost: number; tilesGained: number; afcsLost: number; coinRaided: number; campsTaken: number };
 
 /** "23 tiles, 1 town and 2 AFCs" as parts. */
 export const joinedParts = (figures: readonly HeadlinePart[]): HeadlinePart[] =>
@@ -29,6 +29,7 @@ export const headlineFigureCards = (
   };
   for (const card of [...cards].sort((a, b) => b.occurredAt - a.occurredAt)) {
     const counts = countsOf(card);
+    if (counts.campsTaken > 0) add("camps", card);
     if (counts.tilesGained > 0) add("gained", card);
     if (counts.tilesLost > 0) add("lost", card);
     if (counts.afcsLost > 0) add("afcsLost", card);
@@ -50,9 +51,10 @@ export const headlineLineHtml = (
   cards: Partial<Record<HeadlineFigure, readonly string[]>>,
   start?: { x: number; y: number }
 ): string =>
-  parts.map(({ text, figure }) => {
+  parts.map(({ text, figure, at }) => {
     const button = (attrs: string): string => `<button type="button" class="v2c-headline-fig" ${attrs}>${esc(text)}</button>`;
-    if (figure === "newStart" && start) return button(`data-v2-headline-at data-x="${start.x}" data-y="${start.y}"`);
+    const place = at ?? (figure === "newStart" ? start : undefined);
+    if (place) return button(`data-v2-headline-at data-x="${place.x}" data-y="${place.y}"`);
     const ids = figure ? cards[figure] : undefined;
     return ids && ids.length > 0 ? button(`data-v2-headline-cards="${esc(JSON.stringify(ids))}"`) : esc(text);
   }).join("");

@@ -3,6 +3,8 @@
 import type { PersonalActivityCard, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 import { chronicleHeadlineHtml, chronicleHeadlineLines, chronicleHeadlineTally, type ChronicleHeadlineInput } from "./client-hud-v2-chronicle-headline.js";
+import type { Tile } from "../client-types.js";
+import { openMarches } from "./client-hud-v2-chronicle-open-marches.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
 
 const timeline = (cards: PersonalActivityCard[], extra: Partial<PersonalActivityTimeline> = {}, summary: Partial<PersonalActivityTimeline["summary"]> = {}): PersonalActivityTimeline => ({
@@ -150,5 +152,46 @@ describe("Chronicle headline", () => {
     expect(html.indexOf("v2c-list")).toBeGreaterThan(-1);
     expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-headline"));
     expect(html.indexOf("v2c-list")).toBeLessThan(html.indexOf("v2c-summary"));
+  });
+
+  // Fast playtest run 9: a taken camp was "1 tile" (pt-oldphone), and a march that stalled overnight was not mentioned (pt-predator).
+  it("leads with a camp taken, names the one town gained, and says which march fell short and what the attacks cost", () => {
+    const fight = { attackerId: "me", attackerWon: true, x: 6, y: 6, pillagedGold: 10, defenderGoldLoss: 0 };
+    const t = timeline([
+      { kind: "COMBAT", id: "camp", occurredAt: 600, defenderId: "barbarian-1", manpowerLoss: 240, targetWasSettled: true, ...fight },
+      { kind: "COMBAT", id: "camp-land", occurredAt: 590, defenderId: "barbarian-1", manpowerLoss: 20, targetWasSettled: false, ...fight },
+      { kind: "COMBAT_GROUP", id: "push", occurredAt: 620, role: "ATTACKER", counterpartyPlayerId: "konrad", attempts: 9, captures: 8, originsSeized: 0, manpowerLoss: 1_265, pillagedGold: 0, defenderGoldLoss: 0, x: 5, y: 5 },
+      { ...townLost("town", 640), kind: "TOWN_CAPTURED", townName: "Aelmere Rise" } as PersonalActivityCard,
+      { kind: "TERRITORY_FLIP_GROUP", id: "l", occurredAt: 630, direction: "LOST", counterpartyPlayerId: "konrad", tileCount: 2, x: 5, y: 5 }
+    ]);
+    const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 354, y: 230, name: "Thalanrielglen", tilesShort: 3 }] }));
+    expect([...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""))).toEqual([
+      "Took an Insurgent camp · gained 10 tiles and Aelmere Rise.",
+      "March on Thalanrielglen: 3 tiles short · 1,525 manpower spent on all attacks.",
+      "Lost 2 tiles."
+    ]);
+    expect(html).toContain("data-v2-headline-cards=\"[&quot;camp&quot;]\"");
+    expect(html).toContain('data-v2-headline-at data-x="354" data-y="230"');
+  });
+
+  it("lists only marches ordered before this visit whose target is not taken", () => {
+    const tile = (x: number, extra: Partial<Tile> = {}): Tile => ({ x, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", ...extra });
+    const march = (targetX: number, setAt: number, ownerId = "me"): NonNullable<Tile["muster"]> => ({ ownerId, amount: 0, mode: "MARCH", targetX, targetY: 5, setAt, updatedAt: setAt });
+    const map = (...tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((at) => [`${at.x},${at.y}`, at]));
+    const town = tile(20, { ownerId: "konrad", town: { name: "Aelmere Rise" } as NonNullable<Tile["town"]> });
+    const camp = tile(14, { ownerId: "barbarian-1" });
+    const found = openMarches(map(tile(10, { muster: march(20, 100) }), tile(11, { muster: march(14, 100) }), tile(12, { muster: march(40, 900) }), tile(9, { muster: march(12, 100) }), tile(30, { ownerId: "maren", muster: march(50, 100, "maren") }), town, camp), "me", 500, 200);
+    expect(found).toEqual([{ x: 14, y: 5, name: "the Insurgent camp", tilesShort: 2 }, { x: 20, y: 5, name: "Aelmere Rise", tilesShort: 8 }]);
+    // The simulation puts a march with no route left back on Hold: it is the one that did fall short.
+    const stopped = (at: number): Tile => tile(10, { muster: { ownerId: "me", amount: 0, mode: "HOLD", marchStopped: { x: 20, y: 5, at }, setAt: 100, updatedAt: at } });
+    expect(openMarches(map(stopped(300), town), "me", 500, 200)).toEqual([{ x: 20, y: 5, name: "Aelmere Rise", tilesShort: 10 }]);
+    expect(openMarches(map(stopped(150), town), "me", 500, 200)).toEqual([]);
+  });
+
+  it("keeps the alarm colour when a march is under way and the rest is loss", () => {
+    const t = timeline([townLost("a", 700)], {}, { tilesLost: 3, townsLost: 1 });
+    const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 1, y: 1, name: "Thalanrielglen", tilesShort: 3 }] }));
+    expect(html).toContain("March on");
+    expect(html).toContain("v2c-headline-loss");
   });
 });

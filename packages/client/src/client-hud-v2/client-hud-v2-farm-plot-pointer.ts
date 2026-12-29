@@ -31,6 +31,8 @@ export const setFarmPlotPointerState = (state: PointerState | undefined): void =
   source = state;
 };
 
+export const farmPlotPointerState = (): PointerState | undefined => source;
+
 const originOf = (state: PointerState): Point | undefined => {
   const [x, y] = state.tileActionMenu.currentTileKey.split(",").map(Number);
   return Number.isFinite(x) && Number.isFinite(y) && state.tileActionMenu.currentTileKey ? { x: x!, y: y! } : state.homeTile;

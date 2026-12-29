@@ -10,6 +10,7 @@ import { forecastInputForState } from "../client-visit-forecast/client-visit-for
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
+import { noteGuideGaugeTapped } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
 import { setOverMapCard } from "./client-hud-v2-over-map.js";
 import { openScreen } from "./client-hud-v2-screens.js";
@@ -30,6 +31,8 @@ type Sheet = "closed" | "todo" | "off";
 let sheet: Sheet = "closed";
 const setSheet = (next: Sheet): void => {
   sheet = next;
+  // The gauge and this sheet are one button: opening it is tapping the gauge (guide step "manpower-open").
+  if (next !== "closed") noteGuideGaugeTapped();
   setOverMapCard("done", next !== "closed"); // the drone report covered "This visit" (fast playtest run 3)
 };
 /** "I'm done anyway" was pressed: stay on the sign-off while things are still to do. */

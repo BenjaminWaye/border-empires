@@ -103,6 +103,8 @@ export type PersonalActivityCombatGroupCard = {
   defenderGoldLoss: number;
   x: number;
   y: number;
+  /** Insurgent camps among `captures`, when the player attacked; absent when none. */
+  campsTaken?: number;
   /** What stood on the tiles the group's attacks captured. */
   capturedFeatures?: PersonalActivityTileFeatureCount[];
   /** What stood on the launch tiles counted in `originsSeized`. */

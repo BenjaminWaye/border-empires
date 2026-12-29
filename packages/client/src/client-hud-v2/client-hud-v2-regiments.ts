@@ -147,7 +147,7 @@ export const regimentsScreenParts = (state: RegimentsScreenState, nowMs = Date.n
   const lead = all.capacity === 0
     ? `<p class="v2r-empty">Grow a Settlement to a Town to raise regiments.</p>`
     : all.total === 0
-      ? `<p class="v2r-empty">Train your first: ${REGIMENT_SIZE} manpower, one minute.</p>`
+      ? `<p class="v2r-empty">Regiments take camps, towns and forts. Train your first: ${REGIMENT_SIZE} manpower and one minute, then 1 coin a day.</p>`
       : all.flags.length === 0 && all.ready > 0
         ? `<p class="v2r-empty">To send them, tap your land near the enemy, then Raise flag.</p>`
         : "";
@@ -175,18 +175,34 @@ const pointOf = (key: string | undefined): { x: number; y: number } | undefined 
   return Number.isInteger(x) && Number.isInteger(y) ? { x: x!, y: y! } : undefined;
 };
 
+const PRESSED_MS = 4_000;
+/** Says a tap was taken until the server's answer redraws the page; a refused one gets its button back. */
+const showPressed = (button: HTMLButtonElement, text: string): void => {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = text;
+  setTimeout(() => {
+    button.disabled = false;
+    button.textContent = label;
+  }, PRESSED_MS);
+};
+
 /** Clicks on the screen; `close` goes back to the map. */
 export const regimentsClick = (deps: HudV2Deps, target: Element, close: () => void): boolean => {
   const send = target.closest<HTMLButtonElement>("[data-v2-regiments-send]");
   const to = pointOf(send?.dataset.targetKey);
   if (send && to) {
+    if (send.disabled) return true;
+    showPressed(send, "Sending…");
     for (const regimentId of (send.dataset.v2RegimentsSend ?? "").split(",").filter(Boolean)) deps.sendGameMessage({ type: "SEND_REGIMENT", regimentId, ...to }, "Finish sign-in before sending regiments.");
     return true;
   }
   const train = target.closest<HTMLButtonElement>("[data-v2-regiments-train]");
   const at = pointOf(train?.dataset.v2RegimentsTrain);
   if (train && at) {
-    if (!train.disabled) deps.sendGameMessage({ type: "TRAIN_REGIMENT", ...at }, "Finish sign-in before training regiments.");
+    if (train.disabled) return true;
+    showPressed(train, "Training…");
+    deps.sendGameMessage({ type: "TRAIN_REGIMENT", ...at }, "Finish sign-in before training regiments.");
     return true;
   }
   const show = pointOf(target.closest<HTMLElement>("[data-v2-regiments-show]")?.dataset.v2RegimentsShow);

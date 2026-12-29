@@ -143,4 +143,6 @@ export const syncBattleBanner = (doc: Document, canSee: boolean, nowMs = Date.no
     slot.dataset.html = html;
   }
   slot.hidden = html === "";
+  // The guide's card waits behind it (client-battle-banner.css): both sit under the top bar on a phone.
+  doc.body.classList.toggle("battle-banner-up", !slot.hidden);
 };

@@ -26,10 +26,16 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   const loss = typeof msg.manpowerDelta === "number" ? Math.round(-msg.manpowerDelta) : 0;
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
+  // A Settlement's people leave with their House, so taking one wins no town.
+  const town = targetTileBefore?.town && targetTileBefore.town.populationTier !== "SETTLEMENT" ? targetTileBefore.town : undefined;
   // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
   const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
-  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coinWonSuffix(msg)}`;
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `${town.name || "Town"} taken` : beacon ? "Relay Beacon destroyed" : "Victory"}${coinWonSuffix(msg)}`;
 };
+
+/** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
+const PRIZE_LABEL = /^(AFC captured|[^·]+ taken)( ·|$)/; // "Camp taken", "Lothlenvale taken · +10 coin"
+export const isPrizeLabel = (label: string): boolean => PRIZE_LABEL.test(label);
 
 /**
  * A lost fight with a "Beaten back" marker on its tile reports there, not on the alert card that covered the
@@ -113,7 +119,7 @@ export const firstShowingOfCombatResult = (state: object, commandId: unknown): b
 
 /** What the banner calls the ground fought over; "" for a plain garrisoned tile. */
 const battlePlace = (tile: Tile): string =>
-  isPlanetaryDefenseCampTile(tile) ? (tile.town?.name ?? "Insurgent camp") : tile.town ? tile.town.name ?? "The town" : tile.afc ? "The AFC" : tile.fort ? "The fort" : "";
+  isPlanetaryDefenseCampTile(tile) ? (tile.town?.name ?? "Insurgent camp") : tile.town?.populationTier === "SETTLEMENT" ? "The settlement" : tile.town ? tile.town.name || "The town" : tile.afc ? "The AFC" : tile.fort ? "The fort" : "";
 
 /** With regiments on, a fight over garrisoned ground ends on the battle banner (client-battle-banner.ts). */
 const noteBannerBattle = (state: ClientState, msg: Record<string, unknown>, tile: Tile | undefined, defenderOwnerId: string | undefined, odds: number | undefined): void => {
@@ -167,13 +173,16 @@ export const notifyCombatResult = (
         // comes second (the battle's report, as the server sends them) shows both.
         const battleLabel = recentBattleMarkerLabel(target.x, target.y);
         if (!battleLabel) noteBattleCoinWon(target.x, target.y, coinWonSuffix(msg));
-        showActionMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel);
+        showActionMarker(target.x, target.y, battleLabel ? `${battleLabel}${coinWonSuffix(msg)}` : markerLabel, undefined, 0, isPrizeLabel(markerLabel));
       }
     }
   }
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
-  recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  recordMarchStrike(state, flagKey, msg, context.targetTileBefore, (before) => {
+    const label = msg.attackerWon === true ? combatResultMarkerLabel(msg, defenderOwnerId, before) : undefined;
+    return label && isPrizeLabel(label) ? label : undefined;
+  });
   noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };

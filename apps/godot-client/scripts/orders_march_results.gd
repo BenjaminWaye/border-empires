@@ -110,7 +110,7 @@ func _on_raw(type: String, body: Dictionary) -> void:
 ## What a strike on `index` could take, as it stands now.
 func _prize(index: int) -> Dictionary:
 	var tile := session.tile(index)
-	return {"ownerId": String(tile.get("ownerId", "")), "town": tile.get("town"), "afc": tile.get("afc")}
+	return {"ownerId": String(tile.get("ownerId", "")), "town": tile.get("town"), "afc": tile.get("afc"), "tile": tile.duplicate()}
 
 
 ## marchFlagForStrike: the flag its start named, else its launch tile (a step
@@ -134,9 +134,11 @@ func _record(body: Dictionary) -> void:
 	var before := _prize(state.index_of(body.get("target")))
 	if start.has("before") and before["ownerId"] == session.self_id:
 		before = start["before"]
+	var won := OrdersBattle.won_label(body, before["tile"]) if bool(body.get("attackerWon", false)) and String(body.get("defenderOwnerId", "")) != "" else ""
+	var prize := won if OrdersBattle.is_prize(won) else ""
 	for held: Dictionary in _held:
 		if held["waiting"].has(id):
-			(held["tally"] as MarchTally).add(body, session.self_id, _point(held["index"]), before)
+			(held["tally"] as MarchTally).add(body, session.self_id, _point(held["index"]), before, prize)
 			held["waiting"].erase(id)
 			return
 	# Its march was reported without it: too late to count, and not the flag's next march's.
@@ -152,7 +154,7 @@ func _record(body: Dictionary) -> void:
 		tally = MarchTally.new()
 		tally.target = aim
 		_tallies[flag] = tally
-	tally.add(body, session.self_id, _point(flag), before)
+	tally.add(body, session.self_id, _point(flag), before, prize)
 
 
 ## marchEndFor: how the march recorded in `before` stands now.

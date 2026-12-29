@@ -29,6 +29,8 @@ export type GuideInput = {
   zoomed: boolean;
   /** The side panel (desktop) or mobile panel currently open, if any. */
   openPanel: string | null;
+  /** The manpower number has explained itself on this device (client-hud-explain.ts). */
+  manpowerExplained?: boolean;
   activityDashboardOpen: boolean;
   /** The new desktop HUD is active: the Activity dashboard is its Chronicle. */
   hudV2: boolean;

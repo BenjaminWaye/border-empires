@@ -10,6 +10,7 @@ import { activityCardCoordinates, activityCardCoordinatesLabel, activityCardText
 import { activityCardTone, ACTIVITY_TONE_GLYPH } from "../client-activity-dashboard/client-activity-dashboard-tone.js";
 import { clockLabel, localDayKey, shortDayTag } from "../client-activity-dashboard/client-activity-dashboard-time.js";
 import { chronicleHeadlineHtml, timelineSpanText, type ChronicleRespawn } from "./client-hud-v2-chronicle-headline.js";
+import type { OpenMarch } from "./client-hud-v2-chronicle-open-marches.js";
 import type { WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
@@ -43,6 +44,8 @@ export type ChronicleInput = {
   welcomeBack?: WelcomeBackSummary | undefined;
   /** Where your regiments are now, for the "since you left" block. */
   regiments?: string | undefined;
+  /** Marches ordered before this visit that have not reached their target. */
+  openMarches?: readonly OpenMarch[];
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
   /** Open resource survey clues (not yet researched); they outlive the timeline. */
@@ -228,7 +231,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? ""
-    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments })
+    : chronicleHeadlineHtml({ me: input.me, timeline, awaySince: input.awaySince, respawn: input.respawn, nameOf: input.nameOf, welcomeBack: input.welcomeBack, regiments: input.regiments, openMarches: input.openMarches })
       + awayDiplomacyHtml({ me: input.me, cards: timeline.cards, awaySince: input.awaySince, awayUntil: input.awayUntil, nameOf: input.nameOf });
   // The headline, tallies and rival filters scroll with the list: pinned above it they took half a phone sheet and
   // left the events a strip (playtest 2026-11-28). The filters stick to the top of the list once scrolled to.

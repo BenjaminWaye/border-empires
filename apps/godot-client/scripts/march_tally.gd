@@ -16,6 +16,8 @@ var lost := 0
 var spent := 0.0
 var towns := 0
 var afcs := 0
+## Where a strike took a camp or an AFC, and the words for it ("Camp taken · +35 coin").
+var prizes := {}
 ## A failed strike launched from the flag tile itself handed the flag over.
 var flag_lost := false
 var _strikes := {}
@@ -58,7 +60,7 @@ static func lost_origin(body: Dictionary) -> bool:
 
 
 ## recordMarchStrike: one COMBAT_RESULT; a resent one counts once. `before` is the target tile as it stood.
-func add(body: Dictionary, me: String, flag: Vector2i, before: Dictionary) -> void:
+func add(body: Dictionary, me: String, flag: Vector2i, before: Dictionary, prize := "") -> void:
 	var id := String(body.get("commandId", ""))
 	if _strikes.has(id):
 		return
@@ -67,6 +69,8 @@ func add(body: Dictionary, me: String, flag: Vector2i, before: Dictionary) -> vo
 		var took := tiles_won(body, me)
 		won += took.size()
 		won_spots.append_array(took)
+		if prize != "":
+			prizes[point(body.get("target"))] = prize
 		if before.get("town") is Dictionary and String(before.get("ownerId", "")) != me:
 			towns += 1
 		var afc: Variant = before.get("afc")
@@ -136,7 +140,10 @@ func summary(flag: Vector2i, aim: Vector2i, end: String, garrison := -1) -> Dict
 	var totals := ""
 	if saw_strikes():
 		totals = " · ".join(_parts(worth))
-		label = "March: +%s, −%d MP%s" % [_plural(won, "tile"), roundi(spent), " · " + _worth(worth) if worth > 0 else ""]
+		# What was won comes first: this marker replaces the last fight's own on that tile.
+		var prize := String(prizes.get(aim, "")) if end == "reached" else ""
+		var took := "+%s, −%d MP" % [_plural(won, "tile"), roundi(spent)]
+		label = "%s · %s" % [prize, took] if prize != "" else "March: %s%s" % [took, " · " + _worth(worth) if worth > 0 else ""]
 	return {
 		"title": title, "detail": " ".join([lead, totals].filter(func(part: String) -> bool: return part != "")),
 		"label": label, "bad": end in ["stopped", "flag_lost"] or lost > 0,

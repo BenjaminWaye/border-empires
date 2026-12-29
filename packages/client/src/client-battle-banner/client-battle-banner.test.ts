@@ -42,8 +42,10 @@ describe("the battle banner", () => {
     expect(shown()).toBeUndefined();
     syncBattleBanner(document, true, 3_000);
     expect(shown()).toContain("Insurgent camp taken");
+    expect(document.body.classList.contains("battle-banner-up")).toBe(true); // the guide's card waits: it covered the banner on a phone
     syncBattleBanner(document, true, 3_000 + BATTLE_BANNER_MS);
     expect(shown()).toBeUndefined();
+    expect(document.body.classList.contains("battle-banner-up")).toBe(false);
   });
 
   const result = (tile: Partial<Tile>, attackerWon = true): void => {

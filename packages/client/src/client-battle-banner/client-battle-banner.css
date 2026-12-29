@@ -4,9 +4,10 @@
 .battle-banner { display: grid; gap: 3px; box-sizing: border-box; width: 100%; padding: 10px 16px 11px; border: 1px solid var(--v2-gold, #d6a94a); background: rgba(15, 13, 10, 0.94); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); color: var(--v2-text, #f0e6d2); font: inherit; text-align: center; pointer-events: auto; animation: battle-banner-in 220ms ease-out; }
 .battle-banner-title { font-family: var(--v2-display, serif); font-size: 21px; line-height: 1.1; color: var(--v2-gold-hi, #f3d07a); }
 .battle-banner-line { font-size: 15px; overflow-wrap: anywhere; }
-.battle-banner-detail { font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-soft, #cbbd9d); }
+.battle-banner-detail { text-wrap: balance; font-family: var(--v2-mono, monospace); font-size: 12px; color: var(--v2-soft, #cbbd9d); }
 .battle-banner-lost { border-color: var(--v2-red, #b4513f); }
 .battle-banner-lost .battle-banner-title { color: var(--v2-red-hi, #e98a76); }
 body.hud-v2-compact #battle-banner { top: calc(var(--v2c-top) + 104px); }
 @keyframes battle-banner-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .battle-banner { animation: none; } }
+body.battle-banner-up .onb-root { visibility: hidden; }
