@@ -165,7 +165,7 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
     if (!dockKeys) return bridgeKeys;
     return bridgeKeys ? [...dockKeys, ...bridgeKeys] : dockKeys;
   };
-  const { distanceToTarget, flagReachedByFlood, pathBand, walkBand } = planMarchRoute({
+  const { distanceToTarget, flagReachedByFlood, path, pathBand, walkBand } = planMarchRoute({
     tiles: input.tiles,
     playerId,
     flag: musterTile,
@@ -190,12 +190,12 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   // estimate has to follow the traversal, not the map coordinates.
   const hopsFromFlag = new Map<string, number>([[originKey, 0]]);
 
-  // See the module doc comment for the ranking this encodes; offPath (the
-  // traced path's band, see muster-march-route.ts) ranks above all of it.
+  // See the module doc comment for the ranking this encodes; offPath (the band
+  // for a fight or a foothold beside the town, else the path itself) ranks above all of it.
   const scoreCandidate = (fromKey: string, candidate: DomainTileState): MarchRouteScore => {
     const remainingToTarget = distanceToTarget(candidate.x, candidate.y);
     return {
-      offPath: !pathBand.has(simulationTileKey(candidate.x, candidate.y)),
+      offPath: !(candidate.ownerId || (siegeTarget && touchesSiegeTarget(candidate, siegeTarget)) ? pathBand : path).has(simulationTileKey(candidate.x, candidate.y)),
       routeLength: hopsFromFlag.get(fromKey)! + 1 + remainingToTarget,
       hitsSettled: !!candidate.ownerId && candidate.ownershipState === "SETTLED",
       remainingToTarget,

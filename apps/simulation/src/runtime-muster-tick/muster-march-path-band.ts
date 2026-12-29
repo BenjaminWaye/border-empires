@@ -3,7 +3,10 @@ import { simulationTileKey } from "../seed-state/seed-state.js";
 import { deviationFromMarchLine } from "./muster-march-pathfinding.js";
 
 /**
- * How far either side of the traced march path a flag may expand or fight.
+ * How far either side of the traced march path a flag may fight. Empty land
+ * is claimed on the path itself only (and beside a town under attack): every tile costs manpower by distance,
+ * and a strip three wide tripled the price of getting anywhere (fast playtest
+ * run 8, pt-predator).
  * 1 gives a spear three tiles wide: wide enough to keep moving while the
  * tile on the path is locked in a fight, narrow enough that the march no
  * longer floods the whole area between the flag and its target.
