@@ -15,7 +15,9 @@ export type MarchRoutePlan = {
   distanceToTarget: (x: number, y: number) => number;
   /** False when the flood never reached the flag (no land route within the cap). */
   flagReachedByFlood: boolean;
-  /** Tiles within MARCH_PATH_BAND_RADIUS of the path: candidates here rank first. */
+  /** The traced path itself: the only empty land a march claims while a step on it is open. */
+  path: ReadonlySet<string>;
+  /** Tiles within MARCH_PATH_BAND_RADIUS of the path: enemy tiles here rank first. */
   pathBand: ReadonlySet<string>;
   /** Tiles within MARCH_WALK_BAND_RADIUS of the path: the owned-land walk may follow these past its local radius. */
   walkBand: ReadonlySet<string>;
@@ -127,5 +129,5 @@ export const planMarchRoute = (input: MarchRoutePlanInput): MarchRoutePlan => {
     route = { field, path, pathBand: bandAroundPath(path, MARCH_PATH_BAND_RADIUS), walkBand: bandAroundPath(path, MARCH_WALK_BAND_RADIUS) };
     storeRoute(cache, key, route, input.nowMs);
   }
-  return { distanceToTarget: distanceFrom(route.field), flagReachedByFlood: route.field.has(originKey), pathBand: route.pathBand, walkBand: route.walkBand };
+  return { distanceToTarget: distanceFrom(route.field), flagReachedByFlood: route.field.has(originKey), path: route.path, pathBand: route.pathBand, walkBand: route.walkBand };
 };

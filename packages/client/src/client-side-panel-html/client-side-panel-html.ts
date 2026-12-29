@@ -187,9 +187,10 @@ export const manpowerFullStatusText = (
   manpowerRegenPerMinute: number,
   formatDuration: (ms: number) => string,
   nextRefillAtMs: number = Date.now() + MANPOWER_REFILL_WINDOW_MS,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  nextBatchAmount?: number
 ): string => {
-  const msUntilFull = msUntilManpowerFull(manpower, manpowerCap, manpowerRegenPerMinute, nextRefillAtMs, nowMs);
+  const msUntilFull = msUntilManpowerFull(manpower, manpowerCap, manpowerRegenPerMinute, nextRefillAtMs, nowMs, nextBatchAmount);
   if (msUntilFull === 0) return "Manpower full.";
   if (msUntilFull === undefined) return "Regen paused.";
   return `Manpower full in ${formatDuration(msUntilFull)}.`;
@@ -219,7 +220,7 @@ export const renderManpowerPanelHtml = (args: {
   // Skipped until the refill schedule is known, like the callout, rather than guessing a full window away.
   const fullEtaText =
     args.nextRefillAtMs !== undefined && args.manpower < args.manpowerCap && regen > 0
-      ? manpowerFullStatusText(args.manpower, args.manpowerCap, regen, formatHoursMinutes, args.nextRefillAtMs)
+      ? manpowerFullStatusText(args.manpower, args.manpowerCap, regen, formatHoursMinutes, args.nextRefillAtMs, Date.now(), args.nextBatchAmount)
       : "";
   const sectionHtml = (
     title: string,

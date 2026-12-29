@@ -7,7 +7,7 @@ export const AFC_EXCHEQUER = [
     "branch": "exchequer",
     "name": "Founding Concession",
     "description": "Your first three towns become your fixed commercial core. They earn 50% more Coin and each needs 2 fewer FOOD slots. Support buildings still need FOOD; export contracts and coordinated provisioning fund the concession.",
-    "mechanicalSummary": "First 3 towns: +50% Coin | −2 FOOD slots each.",
+    "mechanicalSummary": "First 3 towns: +50% Coin | need 2 fewer FOOD slots each.",
     "category": "ongoing",
     "requiresTechId": "",
     "effects": {

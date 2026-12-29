@@ -97,3 +97,48 @@ export const marchRouteStepsFromTarget = (
   }
   return steps;
 };
+
+const wrappedDelta = (from: number, to: number, size: number): number => {
+  const raw = wrap(to - from, size);
+  return raw > size / 2 ? raw - size : raw;
+};
+
+/**
+ * The tiles a march walks from `origin` to `target`, the target included: each step the neighbour (or crossing) one
+ * step closer, the one nearest the straight line when several are, as the server traces it (traceMarchPath,
+ * muster-march-path-band.ts). Undefined when no land route exists within the march cap.
+ */
+export const marchRoutePath = (state: MarchRouteState, origin: { x: number; y: number }, target: { x: number; y: number }, nowMs = Date.now()): Array<{ x: number; y: number }> | undefined => {
+  const from = { x: wrap(origin.x, WORLD_WIDTH), y: wrap(origin.y, WORLD_HEIGHT) };
+  const originKey = keyOf(from.x, from.y);
+  let doneAt: number | undefined;
+  const steps = marchRouteStepsFromTarget(state, target, nowMs, MUSTER_MARCH_MAX_ROUTE_STEPS + 2, {
+    reached: (key, reachedSteps) => {
+      if (key === originKey) doneAt = reachedSteps;
+    },
+    doneAtSteps: () => doneAt
+  });
+  let left = steps.get(originKey);
+  if (left === undefined) return undefined;
+  const links = crossingLinks(state, nowMs);
+  const lineX = wrappedDelta(from.x, target.x, WORLD_WIDTH);
+  const lineY = wrappedDelta(from.y, target.y, WORLD_HEIGHT);
+  const offLine = (x: number, y: number): number => Math.abs(wrappedDelta(from.x, x, WORLD_WIDTH) * lineY - wrappedDelta(from.y, y, WORLD_HEIGHT) * lineX);
+  const path: Array<{ x: number; y: number }> = [];
+  let at = from;
+  while (left > 0) {
+    const around: Array<{ x: number; y: number }> = [];
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (dx || dy) around.push({ x: wrap(at.x + dx, WORLD_WIDTH), y: wrap(at.y + dy, WORLD_HEIGHT) });
+    for (const linked of links.get(keyOf(at.x, at.y)) ?? []) {
+      const [x, y] = linked.split(",").map(Number);
+      around.push({ x: x!, y: y! });
+    }
+    const closer = around.filter((p) => steps.get(keyOf(p.x, p.y)) === left! - 1);
+    const next = closer.reduce<{ x: number; y: number } | undefined>((best, p) => (!best || offLine(p.x, p.y) < offLine(best.x, best.y) ? p : best), undefined);
+    if (!next) return undefined;
+    path.push(next);
+    at = next;
+    left -= 1;
+  }
+  return path;
+};

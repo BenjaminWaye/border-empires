@@ -700,7 +700,7 @@ From `docs/visit-as-a-turn.md`:
      (`docs/visit-as-a-turn.md` §2.4).
    - Manpower is paid in 4-hour batches. "Full in" uses the server's figure
      for the next batch and a full window of regen for each batch after it
-     (`manpowerFullInMs`); without the server's figure it assumes full
+     (`client-manpower-refill.ts`); without the server's figure it assumes full
      batches and can be one batch optimistic.
    - Not included: ability cooldowns, and the client forecast is not shared
      with the notifier.

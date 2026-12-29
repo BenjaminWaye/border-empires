@@ -326,7 +326,7 @@ static func _route(check: Callable) -> void:
 	var no_tile := func(_x: int, _y: int) -> Dictionary: return {}
 	var sea := func(x: int, _y: int) -> bool: return x == 30
 	_expand_route(check, hub, session, from)
-	check.call(MarchNotes.claim_tiles(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H), no_tile, sea) == [Vector2i(29, 9), Vector2i(29, 10), Vector2i(29, 11), Vector2i(31, 9), Vector2i(31, 10), Vector2i(31, 11)], "a march claims three abreast, and unseen sea on the way is not a claim")
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H)), no_tile, sea) == [Vector2i(29, 10), Vector2i(31, 10), Vector2i(32, 10)], "a march claims one tile a step, and unseen sea on the way is not a claim")
 	_drop(hub)
 
 
@@ -349,7 +349,7 @@ static func _truth(check: Callable) -> void:
 	var session := _session()
 	_block(session)
 	var shape := HudPanelIntegrityShape.new(session)
-	check.call(MarchNotes.claim_tiles(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64), func(_x: int, _y: int) -> Dictionary: return {}).size() <= 30, "a diagonal march is three abreast too, not five")
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64)), func(_x: int, _y: int) -> Dictionary: return {}).size() == 10, "a diagonal march claims one tile a step too")
 	check.call(MarchTruth.open_sides_delta(shape, [Vector2i(14, 10)]) == 2, "one tile on the block's side opens three and closes one")
 	# 28 tiles, 40 open sides against an ideal 22: 0.55 / 0.64 = 85.9%.
 	var line := MarchTruth.integrity_line(session.player, shape, _tail())
@@ -380,9 +380,9 @@ static func _march_sheet(check: Callable) -> void:
 	_root().add_child(sheet)
 	_root().add_child(sheet._card)
 	sheet.open_march(_at(13, 10), _at(26, 10))
-	# 60 - 20 held, plus 36 claims (three abreast) at 10 each.
+	# 60 - 20 held, plus 12 claims (one a step) at 10 each.
 	var notes := sheet._march_note().split("\n")
-	check.call(notes[0] == "Needs ~400 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
+	check.call(notes[0] == "Needs ~160 MP · pool 100 · may stop short", "the March sheet says its whole draw: %s" % notes[0])
 	check.call(notes[1].begins_with("Integrity 100% → "), "the March sheet warns of the Integrity drop: %s" % notes[1])
 	check.call("ATTACK_PREVIEW" in session.types() and not sheet._go.is_null(), "a march with a route asks for its odds and may go")
 	session.out.clear()

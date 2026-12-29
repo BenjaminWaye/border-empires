@@ -135,6 +135,9 @@ describe("First battle: the guide's last chapter", () => {
     const scouting = evaluateGuide(stepInput({ camp: { ...noCamp, target: lead, inFog: true } }), beforeBattle());
     expect(scouting).toMatchObject({ kind: "step", step: { id: "camp-scout" }, title: "An Insurgent camp is near: tap the mark, then Go", highlightTiles: [lead], chapterTitle: "First battle" });
 
+    const away = evaluateGuide(stepInput({ scout: "out", camp: { ...noCamp, target: lead, inFog: true } }), beforeBattle());
+    expect(away).toMatchObject({ title: "Your drone is out: the Insurgent camp is next", highlightTiles: [] });
+
     const seen: GuideCamp = { ...noCamp, target: lead, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: true };
     const done = new Set([...beforeBattle(), "camp-scout"]);
     const muster = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true }), done);

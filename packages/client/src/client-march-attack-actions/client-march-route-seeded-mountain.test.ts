@@ -31,6 +31,6 @@ describe("march route over unscouted seeded terrain", () => {
 
   it("does not price unscouted sea on the line as a claim", () => {
     const claims = marchClaimTilesOnRoute(state(), { x: 20, y: 28 }, { x: 20, y: 33 }, keyFor);
-    expect(claims.map((p) => p.y)).toEqual([29, 29, 29, 32, 32, 32]);
+    expect(claims.map((p) => p.y)).toEqual([29, 32, 33]);
   });
 });
