@@ -60,3 +60,7 @@ export const swornLiegeIds = (state: Pick<RecordedFealtyState, "me" | "allies" |
   if (!me) return [];
   return state.allies.filter((id) => id !== except && recordedFealtyStanding(state.allianceFealty?.[id], me, id) === "SWEAR");
 };
+
+/** Your side of an oath that stands: unlike recordedFealtyLookupFor, an offer still waiting is none. */
+export const standingOathFor = (state: RecordedFealtyState): FealtyLookup => (otherPlayerId) =>
+  otherPlayerId && state.allies.includes(otherPlayerId) ? recordedFealtyLookupFor(state)(otherPlayerId) : undefined;

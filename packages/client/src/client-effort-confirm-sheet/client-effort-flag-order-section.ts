@@ -1,6 +1,6 @@
 // The "Then the flag" row of the effort confirm sheet: what the muster flag a Launch Attack raises does
 // once the attack has gone out (client-launch-flag-orders.ts). Shown only when the attack raises a new
-// flag. One segment per order; what each does sits in its tooltip and accessible label.
+// flag. One segment per order; the picked one says what it does underneath (a phone has no tooltips).
 import type { MusterOrderId } from "../client-muster-orders/client-muster-orders-sheet.js";
 
 export type EffortSheetFlagOrders = {
@@ -24,18 +24,21 @@ export const renderFlagOrderSection = (orders: EffortSheetFlagOrders): string =>
           )
           .join("")}
       </div>
+      <p class="effort-flag-order-hint" data-flag-order-hint></p>
     </div>`;
 
 /** Hooks up the segments rendered by renderFlagOrderSection inside `root`. */
 export const wireFlagOrderSection = (root: HTMLElement, orders: EffortSheetFlagOrders, onChange: () => void): void => {
   const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-flag-order]"));
   let selected = Math.min(Math.max(0, orders.selected), Math.max(0, orders.choices.length - 1));
+  const hint = root.querySelector<HTMLElement>("[data-flag-order-hint]");
   const paint = (): void => {
     for (const btn of buttons) {
       const isSelected = Number(btn.dataset.flagOrder) === selected;
       btn.setAttribute("aria-checked", String(isSelected));
       btn.classList.toggle("is-active", isSelected);
     }
+    if (hint) hint.textContent = orders.choices[selected]?.hint ?? "";
   };
   for (const btn of buttons) {
     btn.onclick = () => {

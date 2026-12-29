@@ -1,13 +1,14 @@
 // What the manpower orb's action button offers (docs/visit-as-a-turn.md §2.4): the next thing the
 // player can do right now. Once each has been looked at it says "I'm done", which lists what is left; with nothing
-// left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land: never where to explore, expand or attack (owner).
+// left (or "I'm done anyway") it signs the visit off. The suggestions stay on the player's own land, but for drones left to send: never where to explore,
+// expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
 
 import type { PersonalActivityCard } from "@border-empires/game-domain";
 import type { AgendaItem, AgendaKind } from "../client-visit-agenda/client-visit-agenda.js";
 
 export type DoneSuggestion = {
-  kind: "attack" | "flag" | "food" | "garrison" | "build" | AgendaKind;
+  kind: "attack" | "flag" | "food" | "garrison" | "build" | "explore" | AgendaKind;
   title: string;
   sub: string;
   /** A tile whose own menu (or town screen) has the action. */
@@ -31,12 +32,15 @@ export type DoneInput = {
   plots: ReadonlyArray<{ town: string; x: number; y: number; count: number }>;
   /** A town with an open plot and a building it can start now. */
   build?: { town: string; x: number; y: number } | undefined;
+  /** Scout drones a flight plan could send now. */
+  drones?: number | undefined;
 };
 
 /** Most rows the "I'm done" list shows. The button goes through every one. */
 export const DONE_SUGGESTION_CAP = 3;
 
 const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
+const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 
 /** The agenda's rows that are an action the player can take now. The rest say "wait" or repeat the manpower figure. */
 const DOABLE_AGENDA: ReadonlySet<AgendaKind> = new Set<AgendaKind>(["waystation", "town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]);
@@ -55,7 +59,7 @@ const garrisonSuggestion = (input: DoneInput): DoneSuggestion | undefined => {
   };
 };
 
-/** Danger first, then what is stalled, then things to buy, then ways to use manpower. */
+/** Danger first, then what is stalled, then things to buy, then ways to use manpower, then drones left to send. */
 export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   const out: DoneSuggestion[] = [];
   const attack = input.attacks[0];
@@ -75,11 +79,14 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
   if (input.build) out.push({ kind: "build", title: `Build at ${input.build.town}`, sub: "Open build plot", focus: { x: input.build.x, y: input.build.y } });
   const garrison = garrisonSuggestion(input);
   if (garrison) out.push(garrison);
+  // Only that there are drones left: "I'm done" with 8 unused was misleading (fast playtest run 10, pt-techtree).
+  const drones = Math.floor(input.drones ?? 0);
+  if (drones > 0) out.push({ kind: "explore", title: `${plural(drones, "drone")} ready`, sub: "Explore the map" });
   return out;
 };
 
 /** Two or three words for the round button: a verb, and what or where. */
-export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation"; word: string; sub: string };
+export type DoneFace = { icon: "attack" | "flag" | "food" | "garrison" | "build" | "upgrade" | "manifest" | "afc" | "waystation" | "explore"; word: string; sub: string };
 
 /** "Bromhall is not garrisoned" → "Bromhall"; "3 towns can grow" → "3 towns". */
 const subject = (title: string): string => /^(.+?) (?:is|are|can) /.exec(title)?.[1] ?? "";
@@ -93,6 +100,7 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
     case "food": return { icon: "food", word: "Food", sub: row.sub };
     case "garrison": return { icon: "garrison", word: "Garrison", sub: row.title.replace(/^Garrison (?:a plot|(\d+) plots) by /, (_, n?: string) => (n ? `${n} by ` : "by ")) };
     case "build": return { icon: "build", word: "Build", sub: row.title.replace(/^Build /, "") };
+    case "explore": return { icon: "explore", word: "Explore", sub: row.title.replace(/ ready$/, "") };
     case "manifest": return { icon: "manifest", word: "Manifest", sub: row.sub.split(" · ")[0] ?? "" };
     case "afc_upgrade": return { icon: "afc", word: "AFC", sub: "Upgrade ready" };
     case "waystation": return { icon: "waystation", word: "Activate", sub: "Waystation" };
@@ -101,7 +109,7 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
   }
 };
 
-/** Tells one suggestion from another. A garrison goes by its place: its plot count follows the pool up and down. */
+/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down. */
 export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.kind === "garrison" ? "" : row.title}|${place(row.focus)}`;
 
 /**
@@ -112,8 +120,6 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
   const current = new Set(rows.map(doneKey));
   return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison)\|/.test(key)));
 };
-
-const plural = (n: number, one: string, many = `${one}s`): string => `${count(n)} ${n === 1 ? one : many}`;
 
 /** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
 export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string): string[] => {

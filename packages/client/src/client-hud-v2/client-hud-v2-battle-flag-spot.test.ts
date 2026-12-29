@@ -71,6 +71,9 @@ describe("battle preview flag orders", () => {
       ]
     }));
     expect(html).toContain("Then the flag");
+    // A phone has no tooltips: the picked order says what it does (fast playtest run 10, pt-grandparent).
+    expect(html).toContain(`<p class="v2b-flag-hint">Digs in</p>`);
+    expect(html).not.toContain(`<p class="v2b-flag-hint">Stages`);
     expect(html).toMatch(/aria-checked="true"[^>]*data-v2-battle-flag-order="3"/);
   });
 
