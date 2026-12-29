@@ -58,7 +58,7 @@ describe("the guide's House charges step", () => {
     state.houseCharges = deal(["a", "c"]);
     state.houseChargesDraftKeep = undefined;
     seen.push(guideChargesStage(state, NOW));
-    expect(seen).toEqual(["sealed", "choosing", "choosing", "save", "settled"]);
+    expect(seen).toEqual(["sealed", "choosing", "picking", "save", "settled"]);
   });
 
   it("takes closing the cards as keeping the pair already marked, but not with an unsaved pick or a charge on the map", () => {
@@ -73,6 +73,30 @@ describe("the guide's House charges step", () => {
     expect(guideChargesStage(state, NOW)).toBe("away");
     state.houseChargesDraftKeep = ["b", "a"];
     expect(guideChargesStage(state, NOW)).toBe("settled");
+  });
+
+  // Regression (PR review): the charge stayed on the map after the cards were opened again, so every close said "Go back".
+  it("takes closing the cards again after Show on map as keeping the pair", () => {
+    const state = stateWith(deal(["a", "b"]));
+    state.activePanel = "charges";
+    guideChargesStage(state, NOW);
+    state.houseChargeFocusId = "a";
+    state.activePanel = null;
+    expect(guideChargesStage(state, NOW)).toBe("away");
+    state.activePanel = "charges";
+    expect(guideChargesStage(state, NOW)).toBe("choosing");
+    state.activePanel = null;
+    expect(guideChargesStage(state, NOW)).toBe("settled");
+  });
+
+  // Regression (PR review): it said closing keeps the marked cards while a half-made pick would be left unsaved.
+  it("only offers closing while nothing is changed", () => {
+    const state = stateWith(deal(["a", "b"]));
+    state.activePanel = "charges";
+    expect(viewOf(state)).toMatchObject({ title: "Pick 2 cards to keep, or close to keep the ones marked Kept" });
+    state.houseChargesDraftKeep = ["c"];
+    expect(viewOf(state)).toMatchObject({ title: "Pick 2 cards to keep" });
+    expect(viewOf(state)).not.toHaveProperty("anchor");
   });
 
   it("has nothing to ask with two charges or fewer, or once the day is over", () => {
@@ -97,7 +121,7 @@ describe("the guide's House charges step", () => {
   });
 
   it("keeps its title short enough for two lines on a phone", () => {
-    for (const chargesStage of ["sealed", "choosing", "save", "away"] as const) {
+    for (const chargesStage of ["sealed", "choosing", "picking", "save", "away"] as const) {
       expect(GUIDE_CHARGES_STEP.title({ ...buildGuideInput(stateWith()), chargesStage }).length).toBeLessThanOrEqual(64);
     }
   });

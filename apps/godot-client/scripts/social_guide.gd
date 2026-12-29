@@ -15,7 +15,7 @@ const CHOICE_ID := "turn-path"
 const CHARGES_ID := "charges-pick"
 ## The charges step's title by how far the keep choice has got (ChargeState.guide_stage).
 const CHARGES_TITLES := {"undealt": "Your House's sealed charges arrive once your AFC has landed.", "choosing": "Pick 2 cards to keep, or close to keep the ones marked Kept",
-	"save": "Press Keep these 2", "away": "Go back to your House charges"}
+	"picking": "Pick 2 cards to keep", "save": "Press Keep these 2", "away": "Go back to your House charges"}
 ## [id, chapter, title, why, path ("" for the shared run)].
 const STEPS := [
 	["look-pan", "look", "Drag the map to look around", "Towns, food and rivals are out there in the dark.", ""],
@@ -171,11 +171,12 @@ func charges_stage() -> String:
 	return ChargeState.of(state.session).guide_stage(state.screens != null and String(state.screens.get("_name")) == "Charges")
 
 
-## The first step still to do; the charges step is passed over until the charges are dealt.
+## The first step still to do; the charges step is passed over until the charges are dealt,
+## and once they are settled (its tick is saved up to three seconds later).
 func next_step() -> Array:
 	var done := done_ids()
 	var left := run().filter(func(step: Array) -> bool: return not (String(step[0]) in done))
-	if left.size() > 1 and String(left[0][0]) == CHARGES_ID and charges_stage() == "undealt":
+	if left.size() > 1 and String(left[0][0]) == CHARGES_ID and charges_stage() in ["undealt", "settled"]:
 		return left[1]
 	return [] if left.is_empty() else left[0]
 

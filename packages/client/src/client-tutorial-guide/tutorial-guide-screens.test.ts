@@ -154,6 +154,8 @@ describe("tutorial guide over panels and screens", () => {
     // Regression (local run at 1280x800): the card lay over the first charge card.
     expect(card()?.classList.contains("tg-over-charges")).toBe(true);
     expect(card()?.classList.contains("tg-over-manpower")).toBe(true);
+    // Regression (PR review): on a phone held sideways there is no foot strip, so the card lay over the first charge.
+    expect(styles()).toMatch(/orientation: landscape\) \{\s*body\.hud-v2-compact #tutorial-guide-root\.tg-over-charges \{ display: none !important; \}/);
     state.houseCharges.charges = [charge("a", true), charge("b", false), charge("c", true)];
     tickOnboardingUiGateForFrame(state, vi.fn());
     expect(cardTitle()).toBe("Open Manifests");

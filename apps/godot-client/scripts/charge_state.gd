@@ -26,6 +26,8 @@ var focus_id := ""
 var callout_until := 0.0
 ## dealtAt of the deal whose cards were opened in this session (the guide's charges step).
 var opened_deal := -1.0
+## The charge on the map when the cards were last seen open (focusWhileOpen, tutorial-guide-charges-step.ts).
+var _focus_while_open := ""
 var _handled := false
 var _handled_for := -1.0
 var _pointer_until := 0.0
@@ -264,6 +266,7 @@ func callout_active() -> bool:
 # ---- Show on map -----------------------------------------------------------
 
 func show_on_map(charge: Dictionary) -> void:
+	_focus_while_open = ""
 	focus_id = String(charge["id"])
 	_revision += 1
 	ChargeFit.frame(self, charge)
@@ -316,20 +319,25 @@ func mark_handled() -> void:
 func note_opened() -> void:
 	if has_payload():
 		opened_deal = float(payload["dealtAt"])
+		_focus_while_open = focus_id
 
 
 ## guideChargesStage (tutorial-guide-charges-step.ts): how far the keep choice has got, `open` while the cards are up.
-## Closing the cards with nothing unsaved accepts the pair the server keeps, unless Show on map closed them.
+## Closing the cards with nothing unsaved accepts the pair the server keeps, unless Show on map closed them;
+## opening them again and closing does.
 func guide_stage(open: bool) -> String:
 	if not has_payload():
 		return "undealt"
 	if not choosing() or keep_chosen():
 		return "settled"
 	if open:
-		return "save" if draft_changed() and current_draft().size() == wanted() else "choosing"
+		note_opened()  # also when the deal arrives with the screen already open
+		if not draft_changed():
+			return "choosing"
+		return "save" if current_draft().size() == wanted() else "picking"
 	if opened_deal != float(payload["dealtAt"]):
 		return "sealed"
-	return "away" if draft_changed() or focus_id != "" else "settled"
+	return "away" if draft_changed() or (focus_id != "" and focus_id != _focus_while_open) else "settled"
 
 
 func handled() -> bool:

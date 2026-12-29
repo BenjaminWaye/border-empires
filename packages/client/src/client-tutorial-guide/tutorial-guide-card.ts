@@ -254,6 +254,10 @@ body.hud-v2-compact #${ROOT_ID}.tg-side-end { right: calc(var(--v2c-safe-right, 
 .tg-btn-primary { background: rgba(126,224,138,0.18); }
 .tg-path-steps { font-weight: 500; opacity: 0.75; }
 .tg-skip-guide { margin-left: auto; padding: 4px 8px; font-size: 11px; border-color: rgba(240,224,200,0.4); color: #fbf3e6; }
+/* A phone on its side has no room for the foot strip, and the card lay on the first charge: it steps aside. */
+@media (orientation: landscape) {
+  body.hud-v2-compact #${ROOT_ID}.tg-over-charges { display: none !important; }
+}
 /* Over the desktop House Charges cards the card lay on the first one: it becomes a slim strip at the foot, and the cards end above it. */
 @media (min-width: 901px) {
   body:not(.hud-v2-compact) #${ROOT_ID}.tg-over-charges { left: 50% !important; right: auto; bottom: 12px !important; transform: translateX(-50%); }

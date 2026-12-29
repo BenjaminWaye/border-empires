@@ -407,8 +407,9 @@ func _stepped_aside() -> bool:
 	if _raised():
 		if screens._current is HudPanelDock:
 			return screens._name != "Manpower"
-		if screens._name == "Charges":  # only while the guide is about the cards
-			return String(state.guide.view().get("id", "")) != SocialGuide.CHARGES_ID
+		if screens._name == "Charges":  # only while the guide is about the cards, and upright (no room for the strip on its side)
+			var view := get_viewport_rect().size
+			return view.x >= view.y or String(state.guide.view().get("id", "")) != SocialGuide.CHARGES_ID
 		return not (hud._screen in ["manifest", "diplomacy"])
 	return hud._tile.visible or hud._tracker.is_visible_in_tree()
 

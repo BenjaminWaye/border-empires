@@ -446,16 +446,19 @@ static func _charges_step(check: Callable) -> void:
 	charges.apply(deal.call(["a", "b"]))
 	check.call(guide.view()["title"] == "Open your sealed House charges", "once dealt, the guide asks to open the charges")
 	check.call(charges.guide_stage(true) == "choosing", "with the cards open it asks for a pick")
-	charges.note_opened()
+	charges.draft = ["c"]
+	check.call(charges.guide_stage(true) == "picking", "a half-made pick no longer offers closing")
 	charges.draft = ["a", "c"]
 	check.call(charges.guide_stage(true) == "save" and charges.guide_stage(false) == "away", "a new pair asks for Keep, and leaving it unsaved asks to go back")
 	charges.apply(deal.call(["a", "c"]))
 	check.call(guide._observed(SocialGuide.CHARGES_ID), "the server keeping the new pair ticks the step")
 	charges.apply(deal.call(["a", "b"]))
+	check.call(charges.guide_stage(true) == "choosing", "the default pair is back")
 	charges.focus_id = "a"
 	check.call(charges.guide_stage(false) == "away", "Show on map closing the cards is not a decision")
-	charges.focus_id = ""
-	check.call(guide._observed(SocialGuide.CHARGES_ID), "closing the cards with the default pair keeps it")
+	charges.guide_stage(true)
+	check.call(guide._observed(SocialGuide.CHARGES_ID), "opening them again and closing keeps the default pair")
+	check.call(guide.next_step()[0] == "manifest-open" and guide.view()["title"] == "Open Manifests", "once settled the guide moves on at once, before the tick is saved")
 	guide.free()
 	state.session.free()
 	state.free()
