@@ -30,4 +30,30 @@ static func run(check: Callable) -> void:
 	check.call(HudScreenChronicleAway._next_manifest_cost(session) == -1.0, "return summary: none left, no price")
 	session.tech_catalog = [{"id": "c", "lockedReason": "Tier II", "requirements": {"gold": 90}}]
 	check.call(HudScreenChronicleAway._next_manifest_cost(session) == -1.0, "return summary: only locked ones left, no price")
+	# Regression (fast playtest run 10, pt-warlord): dropping from #18 to #21 overnight was told nowhere.
+	session.self_id = "me"
+	session.leaderboard = {"overall": [{"id": "me", "rank": 21}]}
+	session.init = {"config": {"season": {"seasonId": "rank-test"}}}
+	session.season_victory = [{"id": "TOWN_CONTROL", "leaderPlayerId": "x", "selfProgress": 0.2}]
+	var was: Dictionary = HudScreenChronicleAway._visit
+	var was_at := HudScreenChronicleAway._recorded_at
+	var stored := HudScreenChronicleAway._path(HudScreenChronicleAway._key(session))
+	var file := FileAccess.open(stored, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"key": HudScreenChronicleAway._key(session), "latest": {"at": 1000, "paths": {"TOWN_CONTROL": 0.2}, "rank": 18}}))
+	file.close()
+	HudScreenChronicleAway._visit = {}
+	session.leaderboard = {}
+	HudScreenChronicleAway.record(session)
+	session.leaderboard = {"overall": [{"id": "me", "rank": 21}]}
+	check.call(HudScreenChronicleAway.rank_move(session) == [18, 21], "return summary: says how the rank changed")
+	HudScreenChronicleAway.record(session)
+	check.call(int(HudScreenChronicleAway._load(HudScreenChronicleAway._key(session))["latest"].get("rank", 0)) == 21, "return summary: a rank that arrives late is remembered at once")
+	HudScreenChronicleAway._visit["baseline"]["rank"] = 21
+	check.call(HudScreenChronicleAway.rank_move(session).is_empty(), "return summary: an unchanged rank says nothing")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(stored))
+	HudScreenChronicleAway._visit = was
+	HudScreenChronicleAway._recorded_at = was_at
+	# Regression (same run): their vassal led the victory race and Ranks didn't say so.
+	session.social = {"allies": ["vassal", "liege"], "allianceRequests": [{"fromPlayerId": "asker", "fealty": {"liegePlayerId": "me"}}], "allianceFealty": {"vassal": {"liegePlayerId": "me"}, "liege": {"liegePlayerId": "liege"}}}
+	check.call(HudScreenRanks.oath_line(session, "vassal") == "Sworn to you" and HudScreenRanks.oath_line(session, "liege") == "Your liege" and HudScreenRanks.oath_line(session, "asker") == "", "ranks: a leader bound to you is marked")
 	session.free()
