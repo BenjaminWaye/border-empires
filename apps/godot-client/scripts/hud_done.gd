@@ -150,13 +150,19 @@ func _check() -> void:
 	var incoming: Dictionary = game.orders.state.incoming
 	var flags := HudDoneData.flag_totals(game.orders.state, float(session.player.get("manpower", 0)))
 	_hud()._orb.set_flags(flags.x, flags.y)
-	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false)
+	var cheap := HudDoneData.suggestions(session, towns, needs, incoming, fix, false, _drones())
 	if not _anyway and now - _builds_checked >= BUILD_CHECK_MS and (showing != "" or HudDoneData.build_check_due(cheap, _build_rows, _seen)):
 		_builds_checked = now
-		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true)
+		_build_rows = HudDoneData.suggestions(session, towns, needs, incoming, fix, true, _drones())
 	_rows = HudDoneData.with_build(cheap, _build_rows)
 	if not _hud()._pending():
 		_forget_seen()
+
+
+## Scout drones a flight plan could send now.
+func _drones() -> int:
+	var scout := game.orders.select.scout
+	return scout.plan.capacity(scout.flight, game.session.now_ms()) if scout.plan.can_plan() else 0
 
 
 func _press() -> void:
@@ -185,6 +191,10 @@ func _sign_off() -> void:
 func _go(item: Dictionary) -> void:
 	_seen[HudDoneData.key(item)] = true
 	close()
+	if item["kind"] == "explore":
+		_hud().hide_tile()
+		game.orders.select.scout.open_plan()
+		return
 	if item.has("open"):
 		game.open_screen(String(item["open"]))
 		return
@@ -315,7 +325,7 @@ func _row(item: Dictionary) -> Control:
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		words.add_child(label)
 	line.add_child(words)
-	var go := "Show" if item.has("focus") else String(GO.get(String(item.get("open", "")), "Open"))
+	var go := "Show" if item.has("focus") else "Explore" if item["kind"] == "explore" else String(GO.get(String(item.get("open", "")), "Open"))
 	line.add_child(K.text("%s ›" % go, HudKit.mono_font, 11, HudKit.GOLD_HI))
 	button.add_child(line)
 	button.pressed.connect(_go.bind(item))

@@ -153,10 +153,13 @@ return.
   - Pressed early, it shows the manpower left and up to three things the
     player can do now, each one tap away, with "I'm done anyway" always
     beside them. Attacks and stopped flags come first, then a FOOD fix, the
-    agenda's actions, a building to start and plots to garrison.
+    agenda's actions, a building to start, plots to garrison and, last,
+    scout drones left to send.
   - It only lists what the player can afford and has room for, on their own
-    land. It never says where to explore, expand or attack: that is the
-    player's to work out. A flag left on Hold is a choice, not a suggestion.
+    land. Drones left are the exception (owner 2026-12-29): the button says
+    "Explore" while any can still be sent, and opens an empty flight plan. It
+    never says where to explore, expand or attack: that is the player's to
+    work out. A flag left on Hold is a choice, not a suggestion.
   - With nothing left, or after "I'm done anyway", it signs the visit off:
     when to come back, what came of this visit and what happens while away.
   - Pressing it changes nothing in the game: no reward, no streak, and orders

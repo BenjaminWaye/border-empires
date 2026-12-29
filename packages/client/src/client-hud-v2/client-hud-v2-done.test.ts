@@ -41,6 +41,7 @@ const install = (setup: (s: typeof state) => void) => {
   forgetMyTowns();
   vi.clearAllMocks();
   state.tiles.clear();
+  state.tilesRevision += 1;
   state.incomingAttacksByTile.clear();
   state.activityDashboard.loading = false;
   state.activityDashboard.autoOpenedThisSession = false;
@@ -152,6 +153,27 @@ describe("the orb's action button", () => {
     later(10_000);
     hud.q("#side-panel button")!.click();
     expect(hud.sheet().textContent).toContain("You are under attack");
+  });
+
+  it("opens an empty flight plan while drones are left, and keeps the stops of one already open", () => {
+    const hud = install((s) => {
+      s.tiles.set("2,2", { x: 2, y: 2, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", afc: { ownerId: "me", status: "active" } } as Tile);
+      s.scoutDroneCharges = { max: 8, refillMs: 14_400_000, usedAt: [Date.now()] };
+    });
+    expect(face().textContent).toBe("Explore7 drones");
+    face().click();
+    expect(hud.state.scoutDronePicking).toMatchObject({ active: true, stops: [] });
+    later();
+    // Looked at, but drones are left: "I'm done" doesn't light up.
+    expect(face().textContent).toBe("I'm done");
+    expect(face().className).not.toContain("hud-v2-face-lit");
+    hud.state.scoutDronePicking.stops = [{ x: 9, y: 9 }];
+    hud.press();
+    expect(hud.sheet().textContent).toContain("7 drones ready");
+    hud.q(".hud-v2-done-row")!.click();
+    expect(hud.sheet().hidden).toBe(true);
+    expect(hud.state.scoutDronePicking.stops).toHaveLength(1);
+    Object.assign(hud.state, { scoutDroneCharges: undefined, scoutDronePicking: { ...hud.state.scoutDronePicking, active: false, stops: [] } });
   });
 
   it("closes on Esc without also opening Settings", () => {

@@ -22,6 +22,21 @@ describe("I'm done suggestions", () => {
     expect(rows[0]).toMatchObject({ title: "2 of your tiles are under attack", sub: "Konrad at (3, 4)", focus: { x: 3, y: 4 } });
   });
 
+  // Regression (fast playtest run 10, pt-techtree): the button said "I'm done" with 8 drones never sent.
+  it("offers the drones left last, without saying where to send them", () => {
+    const rows = doneSuggestions(input({ drones: 8, plots: [{ town: "Orikhall", x: 2, y: 2, count: 6 }] }));
+    expect(rows.map((row) => row.kind)).toEqual(["garrison", "explore"]);
+    expect(rows[1]).toEqual({ kind: "explore", title: "8 drones ready", sub: "Explore the map" });
+    expect(doneFace(rows[1]!)).toEqual({ icon: "explore", word: "Explore", sub: "8 drones" });
+    expect(kinds({ drones: 0 })).toEqual([]);
+  });
+
+  it("offers drones again after a flight that leaves some", () => {
+    const [before] = doneSuggestions(input({ drones: 8 }));
+    expect(stillSeen([doneKey(before!)], doneSuggestions(input({ drones: 8 })), false)).toHaveLength(1);
+    expect(stillSeen([doneKey(before!)], doneSuggestions(input({ drones: 5 })), false)).toEqual([]);
+  });
+
   it("offers only as many garrisons as the pool pays for, at the town with most plots", () => {
     const plots = [{ town: "Bromhall", x: 1, y: 1, count: 2 }, { town: "Orikhall", x: 2, y: 2, count: 6 }];
     expect(doneSuggestions(input({ plots }))[0]).toMatchObject({ title: "Garrison 6 plots by Orikhall", sub: "120 manpower", focus: { x: 2, y: 2 } });
