@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createInitialState } from "../client-state/client-state.js";
+import { expandToAction } from "../client-tile-action-logic/client-tile-action-neutral.js";
 import type { DockPair, Tile, TileMenuView } from "../client-types.js";
 import { connectedDockStops, crossDockTarget, dispatchDockCrossAction, findCrossTarget, injectDockCrossAction, injectDockNavigatorRow, stepDockNavigator } from "./client-dock-navigator.js";
 
@@ -198,22 +200,63 @@ describe("Cross the sea", () => {
   });
 
   // Regression (fast playtest run 8, pt-explorer): 13 minutes on an island whose dock was hidden under the town's name.
-  it("is offered on land no road reaches, by the dock that lands nearest it", () => {
-    const state = { ...withOwned([10, 10]), selected: undefined };
-    const far = { x: 12, y: 31, terrain: "LAND" } as Tile;
-    const blocked = { ...makeView(), actions: [{ id: "settle_land" as const, label: "Expand To", disabled: true, disabledReason: "No way there by land" }] };
-    injectDockCrossAction(blocked, far, state);
-    expect(blocked.actions.map((a) => a.id)).toEqual(["dock_cross_sea", "settle_land"]);
+  const land = (x: number, y: number, terrain: Tile["terrain"] = "LAND"): Tile => ({ x, y, terrain }) as Tile;
+  const ring = (state: { tiles: Map<string, Tile> }, x: number, y: number, terrain: Tile["terrain"]): void => {
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (dx || dy) state.tiles.set(`${x + dx},${y + dy}`, land(x + dx, y + dy, terrain));
+  };
+  /** Every dock on an isle of its own, so the planner's search ends (unknown ground is open to it without a seed). */
+  const isles = (state: ReturnType<typeof withOwned>): ReturnType<typeof withOwned> => {
+    for (const dock of [...state.tiles.values()]) {
+      const isle = { tiles: new Map<string, Tile>() };
+      ring(isle, dock.x, dock.y, "SEA");
+      for (const [key, sea] of isle.tiles) if (!state.tiles.get(key)?.dockId) state.tiles.set(key, sea);
+    }
+    return state;
+  };
+  /** The tapped tile's sheet, with Expand To as the real planner leaves it. */
+  const sheetOf = (state: ReturnType<typeof withOwned>, tile: Tile): TileMenuView => {
+    const full = Object.assign(createInitialState(), state);
+    full.tiles.set(`${tile.x},${tile.y}`, tile);
+    const expand = expandToAction(full, tile, { keyFor: (x, y) => `${x},${y}`, pickOriginForTarget: () => undefined });
+    const view = { ...makeView(), actions: expand ? [expand] : [] };
+    injectDockCrossAction(view, tile, full);
+    return view;
+  };
+
+  it("is offered on land across water, to the landing nearest it over every lane", () => {
+    const state = { ...isles(withOwned([10, 10])), selected: undefined };
+    const far = land(12, 34);
+    ring(state, 12, 34, "SEA");
+    const view = sheetOf(state, far);
+    expect(view.actions.map((a) => a.id)).toEqual(["dock_cross_sea", "settle_land"]);
+    expect(view.actions[0]).toMatchObject({ cost: "20 tiles" });
+    expect(view.actions[0]!.detail).toContain("landing nearest here, at (10, 30)");
+    // Pressing goes where the sheet said, wherever the camera has been moved since.
+    state.camX = 15;
+    state.camY = 12;
     const opened: Tile[] = [];
     dispatchDockCrossAction("dock_cross_sea", far, state, (tile) => opened.push(tile));
-    expect(opened).toHaveLength(1);
-    expect([state.camX, state.camY]).toEqual([opened[0]!.x, opened[0]!.y]);
+    expect(opened.map((t) => [t.x, t.y])).toEqual([[10, 30]]);
+    expect([state.camX, state.camY]).toEqual([10, 30]);
+  });
 
-    const reachable = makeView();
-    injectDockCrossAction(reachable, far, state);
-    expect(reachable.actions).toEqual([]);
-    const dockless = { ...makeView(), actions: [...blocked.actions.slice(1)] };
-    injectDockCrossAction(dockless, far, withOwned());
-    expect(dockless.actions).toHaveLength(1);
+  it("picks among the lanes of every garrisoned dock you hold", () => {
+    const pairs: DockPair[] = [...dockPairs, { ax: 60, ay: 60, bx: 60, by: 80, route: routeOfLength(25) }];
+    const state = { ...withOwned([10, 10], [60, 60]), dockPairs: pairs };
+    state.tiles.set("60,80", dockTile(60, 80));
+    isles(state);
+    ring(state, 60, 90, "SEA");
+    expect(sheetOf(state, land(60, 90)).actions[0]!.detail).toContain("(60, 80)");
+  });
+
+  // Review of PR 3420: a tile on your own land behind mountains said "No way there by land" too.
+  it("is not offered for land walled in by mountains on your own landmass, nor without a garrisoned dock", () => {
+    const walled = isles(withOwned([10, 10]));
+    ring(walled, 12, 12, "MOUNTAIN");
+    const sheet = sheetOf(walled, land(12, 12));
+    expect(sheet.actions.map((a) => a.disabledReason)).toEqual(["No way there by land"]);
+    const dockless = isles(withOwned());
+    ring(dockless, 12, 34, "SEA");
+    expect(sheetOf(dockless, land(12, 34)).actions.map((a) => a.id)).not.toContain("dock_cross_sea");
   });
 });

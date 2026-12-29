@@ -1,6 +1,7 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import { isDockRouteVisibleForPlayer } from "../client-dock-routes.js";
 import { NO_WAY_BY_LAND } from "../client-tile-action-logic/client-tile-action-neutral.js";
+import { acrossWater } from "./client-dock-across-water.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { DockPair, Tile, TileMenuView } from "../client-types.js";
 
@@ -174,17 +175,21 @@ export const stepDockNavigator = (state: DockNavigatorState, originX: number, or
 
 export const DOCK_CROSS_ACTION_ID = "dock_cross_sea" as const;
 
-/** The dock that crosses nearest to `tile`: over every garrisoned dock you hold, the landing (findCrossTarget) closest to it. */
+/** The landing nearest to `tile` over every lane out of a garrisoned dock you hold; `distance` is that lane's. */
 const crossingToward = (state: DockNavigatorState, tile: { x: number; y: number }): ConnectedDockStop | undefined => {
   const own = new Map<string, { x: number; y: number }>();
   for (const { ax, ay, bx, by } of state.dockPairs) {
     for (const end of [{ x: ax, y: ay }, { x: bx, y: by }]) if (isOwnSettledDockAt(state, end.x, end.y)) own.set(`${end.x},${end.y}`, end);
   }
+  const pairs = knownDockPairs(state);
   const away = (stop: ConnectedDockStop): number => toroidManhattan(stop.x, stop.y, tile.x, tile.y);
-  return [...own.values()].flatMap((dock) => findCrossTarget(state, dock.x, dock.y) ?? []).sort((a, b) => away(a) - away(b))[0];
+  return [...own.values()]
+    .flatMap((dock) => connectedDockStops(pairs, dock.x, dock.y))
+    .filter((stop) => isCrossableDockAt(state, stop.x, stop.y))
+    .sort((a, b) => away(a) - away(b) || a.distance - b.distance || a.x - b.x || a.y - b.y)[0];
 };
 
-/** Where Cross the sea goes from this tile's sheet: out of the dock itself, or, on land no road reaches, by the dock that lands nearest it. */
+/** Where Cross the sea goes from this tile's sheet: out of the dock itself, or, on land across water, to the landing nearest it. */
 const crossingFrom = (state: DockNavigatorState, tile: { x: number; y: number }): ConnectedDockStop | undefined =>
   isOwnSettledDockAt(state, tile.x, tile.y) ? findCrossTarget(state, tile.x, tile.y) : crossingToward(state, tile);
 
@@ -200,12 +205,14 @@ export const injectDockCrossAction = (view: TileMenuView, tile: Tile, state: Doc
   const ownDock = Boolean(tile.dockId) && tile.ownerId === state.me && tile.ownershipState === "SETTLED";
   if ((!ownDock && !view.actions.some((a) => a.disabledReason === NO_WAY_BY_LAND)) || view.actions.some((a) => a.id === DOCK_CROSS_ACTION_ID)) return;
   const target = ownDock ? findCrossTarget(state, tile.x, tile.y) : crossingToward(state, tile);
-  if (!target) return;
+  // "No way there by land" also means land walled in by mountains or an ally: no dock helps with that.
+  if (!target || (!ownDock && !acrossWater(state, tile))) return;
   view.actions.unshift({
     id: DOCK_CROSS_ACTION_ID,
     label: "Cross the sea",
     cost: `${target.distance} tiles`,
-    detail: `Go to the dock at (${target.x}, ${target.y}) across the sea lane. Expand To or Attack it from there to land.`
+    // No known lane may go all the way to the tapped land, so it says which landing this is.
+    detail: `Go to the ${ownDock ? "dock" : "landing nearest here,"} at (${target.x}, ${target.y}) across the sea lane. Expand To or Attack it from there to land.`
   });
 };
 
