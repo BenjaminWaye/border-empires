@@ -42,6 +42,32 @@
   text-align: center;
   text-wrap: balance;
 }
+/* A prize won in a fight: a gold plate that lands on the tile, over two wide rings. */
+.action-marker-win .action-marker-label {
+  padding: 7px 14px;
+  border: 2px solid #ffe9ad;
+  color: #2a1806;
+  background: linear-gradient(180deg, #ffdf8a, #d99a2e);
+  box-shadow: 0 0 22px #ffcf66b0, 0 4px 12px #000a;
+  font: 700 17px/1.2 var(--sp-font-display, "Cinzel", Georgia, serif);
+  animation: action-marker-land 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.action-marker-win .action-marker-ring, .action-marker-win .action-marker-ring::after {
+  left: -40px;
+  top: -40px;
+  width: 80px;
+  height: 80px;
+  border-color: #ffdf8a;
+}
+.action-marker-win .action-marker-ring::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  width: auto;
+  height: auto;
+  border: 3px solid #ffdf8a;
+  border-radius: 50%;
+}
 .action-marker-arrow {
   position: absolute;
   width: 34px;
@@ -75,10 +101,15 @@
   inset: -8px;
 }
 .action-marker-arrow:focus-visible { outline: 2px solid var(--sp-brass-100, #f4dfa6); outline-offset: 2px; }
+@keyframes action-marker-land {
+  0% { scale: 0.4; }
+  100% { scale: 1; }
+}
 @keyframes action-marker-pulse {
   0% { scale: 0.45; opacity: 1; }
   100% { scale: 1.25; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .action-marker-ring { animation: none; opacity: 0.8; }
+  .action-marker-win .action-marker-label { animation: none; }
 }

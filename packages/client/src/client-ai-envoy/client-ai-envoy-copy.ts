@@ -42,3 +42,5 @@ export const aiEnvoyLine = (voice: AiEnvoyVoice, targetPlayerId: string): string
 
 /** What supporting a claim means, under the speech (playtest 2026-12-28: "nothing says what fealty means"). */
 export const AI_ENVOY_FEALTY_NOTE = "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it.";
+/** The oath button after its first tap. */
+export const AI_ENVOY_OATH_CONFIRM = "Swear the oath?";

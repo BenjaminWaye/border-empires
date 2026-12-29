@@ -29,6 +29,8 @@ var flash := ""
 var focus_open := false
 var focus_pick := ""
 var _scrolls := {}
+## Set by a link that picked a building: its row, often far down the list, is scrolled into view once.
+var _show_pick := false
 var _actions: Array = []
 var _panels: Array = []
 
@@ -94,6 +96,7 @@ func opened() -> void:
 		focus = pending_focus if pending_focus >= 0 else town
 	if pending_pick != "":
 		picked = pending_pick
+		_show_pick = true
 		category = String(BuildCatalogState.action(pending_pick).get("category", ""))
 		pending_pick = ""
 	pending = -1
@@ -325,6 +328,20 @@ func _remember(scroll: ScrollContainer, key: String) -> void:
 	scroll.scroll_vertical = at
 	scroll.ready.connect(func() -> void: scroll.set_deferred("scroll_vertical", at))
 	scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: _scrolls[key] = int(value))
+	if key == "build" and _show_pick:
+		scroll.ready.connect(_scroll_to_pick.bind(scroll))
+
+
+func _scroll_to_pick(scroll: ScrollContainer) -> void:
+	# Two frames: the list has its row heights only once it has been laid out.
+	for _frame in 2:
+		await scroll.get_tree().process_frame
+		if not is_instance_valid(scroll) or not scroll.is_inside_tree():
+			return
+	_show_pick = false
+	var row := scroll.find_child(HudScreenTownBuild.PICKED_ROW, true, false) as Control
+	if row != null:
+		scroll.scroll_vertical += int(row.global_position.y - scroll.global_position.y)
 
 
 func _left(phone: bool) -> PanelContainer:

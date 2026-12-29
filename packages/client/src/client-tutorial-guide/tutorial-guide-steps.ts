@@ -176,7 +176,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     chapter: "manpower",
     title: () => "Tap your manpower gauge",
     why: "Manpower pays for taking land, garrisoning, building and attacking. It refills every 4 hours.",
-    isDone: (i) => i.openPanel === "manpower",
+    // The first tap on the number explains it instead of opening the panel, and that is what this step asks for.
+    isDone: (i) => i.openPanel === "manpower" || i.manpowerExplained === true,
     anchor: "manpower"
   },
   {

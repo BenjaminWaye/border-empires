@@ -5,6 +5,7 @@ import { pendingActionMarkers, resetActionMarkers } from "../client-action-marke
 import { handleTileDeltaBatchMessage, type TileDeltaBatchHandlerDeps } from "../client-tile-delta-batch-handler/client-tile-delta-batch-handler.js";
 import { createClientOptimisticStateController } from "../client-optimistic-state/client-optimistic-state.js";
 import { notifyCombatResult } from "../client-network/client-combat-result-notifications.js";
+import { trackMarchStrikeStart } from "./client-march-strike-flags.js";
 import { garrisonableWon, marchSummaryFor } from "./client-march-summary.js";
 
 const keyFor = (x: number, y: number): string => `${x},${y}`;
@@ -58,6 +59,26 @@ describe("a march's result", () => {
     expect(state.feed[0]?.feedOnly).toBeUndefined();
     // Good news stays off the card (owner, 2026-11-27).
     expect(state.captureAlert).toBeUndefined();
+  });
+
+  // Regression (fast playtest run 9, pt-predator): the march's marker replaced "Camp taken · +35 coin" on the camp's
+  // own tile, so a first victory read "March: +7 tiles, −285 MP".
+  it("leads with the camp it took, and keeps the prize when the tile update beat the result", () => {
+    for (const before of ["result first", "tile first"]) {
+      resetActionMarkers();
+      const state = createInitialState();
+      state.me = "p1";
+      state.tiles.set("4,5", flagTile(marching));
+      const camp = { x: 7, y: 5, terrain: "LAND", ownerId: "barbarian-1", ownershipState: "SETTLED" } as Tile;
+      notifyCombatResult(state, strike(1, 5), noContext, "4,5", notifyDeps());
+      state.tiles.set("7,5", camp);
+      trackMarchStrikeStart(state, { ...strike(2, 7), musterOrigin: { x: 4, y: 5 } });
+      const targetTileBefore = before === "tile first" ? ({ ...camp, ownerId: "p1" } as Tile) : camp;
+      notifyCombatResult(state, strike(2, 7, { pillagedGold: 35 }), { ...noContext, targetTileBefore }, "4,5", notifyDeps());
+      handleTileDeltaBatchMessage(endBatch({ ...marching, mode: "HOLD", awaitingOrders: { at: 99, x: 7, y: 5 } }), batchDeps(state));
+      const marker = pendingActionMarkers().find((m) => m.x === 7);
+      expect([before, marker?.label, marker?.win]).toEqual([before, "Camp taken · +35 coin · +2 tiles, −600 MP", true]);
+    }
   });
 
   it("puts a march that stopped short on the warn card, naming the target it missed", () => {

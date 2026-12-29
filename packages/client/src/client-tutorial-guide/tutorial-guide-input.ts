@@ -10,6 +10,7 @@ import type { Tile } from "../client-types.js";
 import { onboardingChecklistState, type OnboardingChecklistState } from "../client-onboarding-checklist/client-onboarding-checklist.js";
 import { isMusterUnlocked } from "../client-muster-unlock/client-muster-unlock-storage.js";
 import { guideInputSignals } from "./tutorial-guide-input-signals.js";
+import { hudExplainSeen } from "../client-hud-explain/client-hud-explain.js";
 import { GUIDE_STEPS, RECOMMENDED_FIRST_MANIFEST_ID, type GuideInput } from "./tutorial-guide-steps.js";
 import { readGuideProgress } from "./tutorial-guide-storage.js";
 import { structureSlotRequirements } from "@border-empires/shared";
@@ -364,6 +365,8 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
     panned: signals.panned,
     zoomed: signals.zoomed,
     openPanel,
+    // Above capacity the same number explains the bonus instead ("reserve").
+    manpowerExplained: signals.gaugeTapped || hudExplainSeen("manpower") || hudExplainSeen("reserve"),
     hudV2: bodyHasClass("hud-v2"),
     activityDashboardOpen: state.activityDashboard.open || state.activityDashboard.chronicleOpen,
     // A Waystation's free Manifest isn't one the player commissioned: it must not tick the Manifest steps.

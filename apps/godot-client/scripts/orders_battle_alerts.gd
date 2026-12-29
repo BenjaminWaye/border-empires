@@ -153,7 +153,7 @@ func _friendly(owner: String) -> bool:
 func _note_event(id: String, name: String, index: int) -> void:
 	var now := float(Time.get_ticks_msec())
 	if _batch.is_empty() or now - float(_batch["last"]) > HOLD_MS:
-		_batch = {"attackers": [], "lost": 0, "taken": 0, "focus": index, "last": now, "dismissed": false}
+		_batch = {"attackers": [], "lost": 0, "towns": {}, "taken": 0, "focus": index, "last": now, "dismissed": false}
 	var kept: Array = [[id, name]]
 	for entry: Array in _batch["attackers"]:
 		if entry[0] != id:
@@ -187,6 +187,8 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 			continue
 		var owner := String(session.tile(index).get("ownerId", ""))
 		if owner == session.self_id:
+			if not _mine.has(index) and not _batch.is_empty():
+				(_batch["towns"] as Dictionary).erase(index)
 			if not _mine.has(index) and not _batch.is_empty() and _is_attacker(String(_theirs.get(index, ""))):
 				_batch["taken"] = int(_batch["taken"]) + 1
 			_mine[index] = true
@@ -194,6 +196,10 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 			var name := session.name_of(owner)
 			_note_event(owner, name if name != "" else "Unknown", index)
 			_batch["lost"] = int(_batch["lost"]) + 1
+			# A town must not read as "1 tile". Taking a Settlement razes it, so it leaves no town to name.
+			var town: Variant = session.tile(index).get("town")
+			if town is Dictionary:
+				_batch["towns"][index] = String(town.get("name", "")) if String(town.get("name", "")) != "" else "a town"
 		if incoming.has(index) and owner != session.self_id:
 			incoming.erase(index)
 		if owner == "" or owner == session.self_id:
@@ -204,6 +210,17 @@ func _on_tiles(indices: PackedInt32Array) -> void:
 
 func _is_attacker(id: String) -> bool:
 	return id != "" and (_batch["attackers"] as Array).any(func(entry: Array) -> bool: return entry[0] == id)
+
+
+## lostText: "3 lost", "4 tiles lost", "Lothlenvale and 2 tiles lost" or "2 towns lost".
+func _lost_text() -> String:
+	var towns: Array = (_batch["towns"] as Dictionary).values()
+	var lost := int(_batch["lost"])
+	if towns.is_empty():
+		return "%d lost" % lost if int(_batch["taken"]) > 0 else "%d %s lost" % [lost, "tile" if lost == 1 else "tiles"]
+	var rest := lost - towns.size()
+	var named := String(towns[0]) if towns.size() == 1 else "%d towns" % towns.size()
+	return named + (" and %d %s" % [rest, "tile" if rest == 1 else "tiles"] if rest > 0 else "") + " lost"
 
 
 ## battleWarningView: "Under attack · <who> · N taken · N lost · N incoming".
@@ -229,10 +246,8 @@ func warning_text() -> String:
 	var parts: Array = [who]
 	if int(_batch["taken"]) > 0:
 		parts.append("%d taken" % int(_batch["taken"]))
-		if int(_batch["lost"]) > 0:
-			parts.append("%d lost" % int(_batch["lost"]))
-	elif int(_batch["lost"]) > 0:
-		parts.append("%d %s lost" % [int(_batch["lost"]), "tile" if int(_batch["lost"]) == 1 else "tiles"])
+	if int(_batch["lost"]) > 0:
+		parts.append(_lost_text())
 	if count > 0:
 		parts.append("%d incoming" % count)
 	return "Under attack · " + " · ".join(parts)

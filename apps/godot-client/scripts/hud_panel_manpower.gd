@@ -40,8 +40,13 @@ func interval() -> float:
 	return 1.0 if not _own_flags().is_empty() else 15.0
 
 
+## The guide's "Tap your manpower gauge" step is done once this has opened (social_guide.gd).
+static var ever_opened := false
+
+
 func opened() -> void:
 	super.opened()
+	ever_opened = true
 	if not _wired:
 		_wired = true
 		session.player_changed.connect(_stamp_batch)

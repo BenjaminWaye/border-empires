@@ -21,7 +21,12 @@ export type MarchTally = {
   /** A failed strike launched from the flag tile itself handed the flag to the defender. */
   flagLost: boolean;
   strikeIds: Set<string>;
+  /** The camp, town or AFC a strike took, by tile ("Camp taken · +35 coin"): the march's own marker must not hide it. */
+  prizes?: Map<string, string> | undefined;
 };
+
+/** The marker label of the prize a won strike took, given its target tile as it stood before; undefined for plain land. */
+export type PrizeLabelFor = (targetBefore: Tile | undefined) => string | undefined;
 
 export type TallyState = Pick<ClientState, "me" | "tiles">;
 const talliesByState = new WeakMap<object, Map<string, MarchTally>>();
@@ -77,13 +82,15 @@ export const newMarchTally = (targetX: number | undefined, targetY: number | und
   ({ targetX, targetY, won: 0, lost: 0, manpowerSpent: 0, towns: 0, afcs: 0, flagLost: false, strikeIds: new Set() });
 
 /** Each commandId counts once (a reconnect may resend it). */
-const addStrike = (state: TallyState, tally: MarchTally, flagKey: string, commandId: string, msg: Record<string, unknown>, targetBefore: Tile | undefined): void => {
+const addStrike = (state: TallyState, tally: MarchTally, flagKey: string, commandId: string, msg: Record<string, unknown>, targetBefore: Tile | undefined, prizeLabelFor?: PrizeLabelFor): void => {
   if (tally.strikeIds.has(commandId)) return;
   tally.strikeIds.add(commandId);
   if (msg.attackerWon === true) {
     const took = tilesWon(msg, state.me);
     tally.won += took.length;
     for (const at of took) if (at) (tally.wonKeys ??= new Set()).add(`${at.x},${at.y}`);
+    const at = point(msg.target), prize = prizeLabelFor?.(targetBefore);
+    if (at && prize) (tally.prizes ??= new Map()).set(`${at.x},${at.y}`, prize);
     if (targetBefore?.town && targetBefore.ownerId !== state.me) tally.towns += 1;
     if (targetBefore?.afc && targetBefore.afc.ownerId !== state.me) tally.afcs += 1;
   }
@@ -101,7 +108,8 @@ export const recordMarchStrike = (
   state: TallyState,
   knownFlagKey: string | undefined,
   msg: Record<string, unknown>,
-  targetTileBefore: Tile | undefined
+  targetTileBefore: Tile | undefined,
+  prizeLabelFor?: PrizeLabelFor
 ): void => {
   if (!isMarchStrikeCommandId(msg.commandId)) return;
   const start = takeMarchStrikeStart(state, msg.commandId);
@@ -109,7 +117,7 @@ export const recordMarchStrike = (
   const targetBefore = targetTileBefore && targetTileBefore.ownerId !== state.me ? targetTileBefore : start?.targetBefore ?? targetTileBefore;
   const held = heldMarchEndFor(state, msg.commandId);
   if (held) {
-    addStrike(state, held.tally, held.flagKey, msg.commandId, msg, targetBefore);
+    addStrike(state, held.tally, held.flagKey, msg.commandId, msg, targetBefore, prizeLabelFor);
     settleHeldStrike(held, msg.commandId);
     return;
   }
@@ -124,7 +132,7 @@ export const recordMarchStrike = (
   // A new order on the same flag starts a new march.
   if (tally && (tally.targetX !== muster?.targetX || tally.targetY !== muster?.targetY)) tally = undefined;
   if (!tally) tallies.set(flagKey, (tally = newMarchTally(muster?.targetX, muster?.targetY)));
-  addStrike(state, tally, flagKey, msg.commandId, msg, targetBefore);
+  addStrike(state, tally, flagKey, msg.commandId, msg, targetBefore, prizeLabelFor);
 };
 
 /**

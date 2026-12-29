@@ -14,7 +14,7 @@ import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fu
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
 import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
+import { AI_ENVOY_FEALTY_NOTE, AI_ENVOY_OATH_CONFIRM, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, envoyCounters, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
@@ -134,7 +134,9 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
   const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
   // The colour every other screen shows this House in, not the raw one (run 5: yellow here, red in Diplomacy).
   const color = createIdentityOwnerColor(cardDeps.state)(envoy.targetPlayerId);
-  const opensAt = Date.now() + (cardDeps.settleMs ?? AI_ENVOY_SETTLE_MS);
+  const settleMs = cardDeps.settleMs ?? AI_ENVOY_SETTLE_MS;
+  let opensAt = Date.now() + settleMs;
+  let oathAsked = false;
   const view = { color, crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId), color) };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
@@ -171,6 +173,14 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
       return;
     }
     if (!target.hasAttribute("data-ae-accept") || !proposal) return;
+    // An oath binds for a day, so it takes a second tap: one meant for the drone report under the card swore it unread
+    // (fast playtest run 9, pt-explorer). That second tap has its own settling time, so a double tap is not two answers.
+    if (proposal.kind === "fealty" && !oathAsked) {
+      oathAsked = true;
+      opensAt = Date.now() + settleMs;
+      if (target.firstChild) target.firstChild.textContent = AI_ENVOY_OATH_CONFIRM;
+      return;
+    }
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
       const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending fealty offers.";
       if (!cardDeps.sendGameMessage({ ...proposal.payload, ...envoyCounters(cardDeps.state, proposal.kind, envoy.targetPlayerId) }, notSignedIn)) return;

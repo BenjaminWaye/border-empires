@@ -4,7 +4,7 @@
 // Programmatic camera moves (Center, AFC drop, alert jumps) never set these:
 // only the player's own gestures do.
 
-const signals = { panned: false, zoomed: false };
+const signals = { panned: false, zoomed: false, gaugeTapped: false };
 
 export type GuideInputSignals = Readonly<typeof signals>;
 
@@ -16,10 +16,16 @@ export const noteGuideMapZoomed = (): void => {
   signals.zoomed = true;
 };
 
+/** The manpower gauge's "I'm done" sheet was opened. */
+export const noteGuideGaugeTapped = (): void => {
+  signals.gaugeTapped = true;
+};
+
 export const guideInputSignals = (): GuideInputSignals => signals;
 
 /** Clears the signals (account switch, and tests). */
 export const resetGuideInputSignalsForTests = (): void => {
   signals.panned = false;
   signals.zoomed = false;
+  signals.gaugeTapped = false;
 };
