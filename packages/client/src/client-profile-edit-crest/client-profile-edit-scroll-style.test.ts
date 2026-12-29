@@ -31,4 +31,9 @@ describe("Edit Name, Colour & Crest scrolls on a phone", () => {
     expect(picker).not.toMatch(/overflow/);
     expect(picker).not.toMatch(/max-height/);
   });
+
+  // Playtest 2026-12-28, 375 px: the guide card is on <body>, above everything inside #hud, and covered the form.
+  it("puts the guide card away while the dialog is open", () => {
+    expect(overlayCss).toMatch(/body:has\(#profile-edit-overlay:not\(:empty\)\) #tutorial-guide-root \{\s*display: none !important;\s*\}/);
+  });
 });

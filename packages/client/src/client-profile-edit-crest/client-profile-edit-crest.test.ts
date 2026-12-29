@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { CosmeticId, PlayerCosmeticSelection } from "@border-empires/shared";
+import type { CosmeticId, CrestCosmeticId, PlayerCosmeticSelection } from "@border-empires/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { BreakPactSheetOptions } from "../client-break-pact-sheet/client-break-pact-sheet.js";
@@ -22,14 +22,14 @@ const makeState = (selection?: PlayerCosmeticSelection) => ({
   authIsGuest: false
 });
 
-const mount = (state = makeState(), send = vi.fn((_payload: unknown, _message?: string) => true)) => {
+const mount = (state = makeState(), send = vi.fn((_payload: unknown, _message?: string) => true), wantedCrest?: CrestCosmeticId) => {
   const overlayEl = document.createElement("div");
   overlayEl.innerHTML = profileEditModalHtml(state);
   document.body.appendChild(overlayEl);
   const confirms: BreakPactSheetOptions[] = [];
   const onClose = vi.fn();
   bindProfileEditModal({
-    state, overlayEl, sendGameMessage: send, pushFeed: vi.fn(),
+    state, overlayEl, sendGameMessage: send, pushFeed: vi.fn(), wantedCrest,
     updateFirebaseDisplayName: vi.fn().mockResolvedValue(undefined),
     setPendingDisplayNameChange: vi.fn(), setPendingColorChange: vi.fn(), onClose,
     showConfirm: (options) => { confirms.push(options); options.onConfirm(); return true; },
@@ -138,6 +138,39 @@ describe("crest in the Edit Name, Colour & Crest dialog", () => {
     settleCrestSaveFromError("COSMETIC_RATE_LIMITED", "", "crest");
     await flush();
     expect(status()).toBe("Wait a moment, then save again.");
+    expect(q<HTMLButtonElement>("[data-profile-edit-save]").disabled).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  // Playtest 2026-12-28: Wear opened the dialog with the found crest not picked.
+  it("opens on the crest asked for, ready to save", async () => {
+    const { q, send, confirms } = mount({ ...makeState({ crest: "crest-cog" }), ownedCosmetics: ["crest-world-engine"] }, undefined, "crest-world-engine");
+    expect(q('[data-profile-edit-crest="crest-world-engine"]').getAttribute("aria-pressed")).toBe("true");
+    expect(q('[data-profile-edit-crest="crest-cog"]').getAttribute("aria-pressed")).toBe("false");
+    expect(send).not.toHaveBeenCalled();
+    q<HTMLButtonElement>("[data-profile-edit-save]").click();
+    await flush();
+    expect(confirms).toHaveLength(1);
+    expect(send.mock.calls[0]?.[0]).toEqual({ type: "SET_COSMETIC", slot: "crest", cosmeticId: "crest-world-engine" });
+  });
+
+  it("keeps the current crest when the one asked for can't be picked", () => {
+    const { q } = mount(makeState({ crest: "crest-cog" }), undefined, "crest-world-engine");
+    expect(q('[data-profile-edit-crest="crest-cog"]').getAttribute("aria-pressed")).toBe("true");
+  });
+
+  // Same playtest: the gateway refused the message itself, and the dialog said nothing.
+  it("says so at once when the gateway cannot read the crest it was sent", async () => {
+    const { q, onClose, status } = mount();
+    q<HTMLButtonElement>('[data-profile-edit-crest="crest-key"]').click();
+    q<HTMLButtonElement>("[data-profile-edit-save]").click();
+    await flush();
+    settleCrestSaveFromError("BAD_MSG", '[{"code":"too_small","path":["x"]}]', undefined);
+    await flush();
+    expect(status()).toBe("Saving…"); // another message's refusal
+    settleCrestSaveFromError("BAD_MSG", '[{"code":"too_big","maximum":24,"path":["cosmeticId"]}]', undefined);
+    await flush();
+    expect(status()).toBe("Crest not saved.");
     expect(q<HTMLButtonElement>("[data-profile-edit-save]").disabled).toBe(false);
     expect(onClose).not.toHaveBeenCalled();
   });

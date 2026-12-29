@@ -4,7 +4,7 @@
 // to the card when it is already open, or held for it while it waits its turn
 // (the popup gate, the full-screen card queue). With no card coming for that
 // tile, the waystation's tile gets a map marker instead.
-import { cosmeticDefinition, isCrestCosmeticId } from "@border-empires/shared";
+import { cosmeticDefinition, isCrestCosmeticId, type CrestCosmeticId } from "@border-empires/shared";
 
 import { cosmeticPictureHtml } from "../client-cosmetic-shop/client-cosmetic-shop-previews.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
@@ -21,12 +21,12 @@ export type CosmeticFind = { cosmeticId: string; label: string; isGuest: boolean
 let wear: ((cosmeticId: string) => void) | undefined;
 
 /**
- * A crest opens the crest dialog, since its one change per Sector Contest is saved there; a standard or an
+ * A crest opens the crest dialog with it picked, since its one change per Sector Contest is saved there; a standard or an
  * ancillary skin goes on at once.
  */
-export const installCosmeticWear = (deps: { openCrests: () => void; send: (payload: unknown) => void }): void => {
+export const installCosmeticWear = (deps: { openCrests: (crest: CrestCosmeticId) => void; send: (payload: unknown) => void }): void => {
   wear = (cosmeticId) => {
-    if (isCrestCosmeticId(cosmeticId)) deps.openCrests();
+    if (isCrestCosmeticId(cosmeticId)) deps.openCrests(cosmeticId);
     else deps.send({ type: "SET_COSMETIC", slot: cosmeticDefinition(cosmeticId)?.slot, cosmeticId });
   };
 };

@@ -13,3 +13,9 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
+
+/* The guide card lives on <body> and #hud is its own stacking context, so it drew over the form. The scout
+   drone's pill and cards step aside from state (client-scout-drone-panel-open.ts). */
+body:has(#profile-edit-overlay:not(:empty)) #tutorial-guide-root {
+  display: none !important;
+}

@@ -45,12 +45,14 @@ export type CrestEditor = {
   readonly refresh: (color: string, name: string) => void;
 };
 
-export const bindCrestEditor = (overlayEl: HTMLElement, state: CrestState, onChange: () => void): CrestEditor => {
+/** `wantedCrest`: picked from the start (a crest just found), when the picker offers it. */
+export const bindCrestEditor = (overlayEl: HTMLElement, state: CrestState, onChange: () => void, wantedCrest?: CrestCosmeticId): CrestEditor => {
   const current = crestFor(state, state.me) ?? null;
-  let chosen: CrestCosmeticId | null = current;
   let color = state.playerColors.get(state.me) ?? "#38b000";
   let initial = emblemInitial(state.meName || "?");
   const buttons = Array.from(overlayEl.querySelectorAll<HTMLButtonElement>(`[${ATTR}]`));
+  const offered = wantedCrest !== undefined && buttons.some((button) => !button.disabled && button.getAttribute(ATTR) === wantedCrest);
+  let chosen: CrestCosmeticId | null = offered ? wantedCrest : current;
   const draw = (): void => {
     const preview = overlayEl.querySelector<HTMLElement>("[data-profile-edit-preview]");
     if (preview) {
@@ -78,6 +80,7 @@ export const bindCrestEditor = (overlayEl: HTMLElement, state: CrestState, onCha
       onChange();
     };
   }
+  if (offered) draw();
   return {
     chosen: () => chosen,
     changed: () => chosen !== current,
@@ -138,10 +141,12 @@ export const settleCrestSaveFromState = (msg: Record<string, unknown>): void => 
 /**
  * An ERROR from the gateway: settles a waiting crest save only when it is a
  * cosmetics refusal for the crest slot (the gateway names the slot), so a
- * refusal of another slot's change cannot be taken for the crest's.
+ * refusal of another slot's change cannot be taken for the crest's. BAD_MSG
+ * (the gateway could not read the message) names no slot, only the bad field.
  */
 export const settleCrestSaveFromError = (code: string, message: string, slot: unknown): void => {
   if (code === "COSMETIC_LIMIT" && slot === "crest") markProfileChangeUsed("crest");
+  if (waiter && code === "BAD_MSG" && message.includes('"cosmeticId"')) finish({ ok: false, reason: "Crest not saved." });
   if (waiter && code.startsWith("COSMETIC_") && slot === "crest") finish({ ok: false, reason: REASONS[code] ?? (message || "Crest not saved.") });
 };
 
