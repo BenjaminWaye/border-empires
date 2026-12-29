@@ -8,7 +8,7 @@ import { buildPlayer } from "../runtime/runtime.test-helpers.js";
 import { SpawnPlacementIndex } from "./spawn-placement-index.js";
 import { simulationTileKey } from "../seed-state/seed-state.js";
 
-// Worldgen posts a Planetary Defense patrol 20 tiles out from each starting
+// Worldgen posts a Planetary Defense patrol 13 tiles out from each starting
 // site in its roster. Live spawns used to recompute the roster from live
 // tiles instead, and that recompute shifts once anything is owned, so about
 // half the sites players actually landed on had no patrol nearby. The worldgen

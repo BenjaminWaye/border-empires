@@ -152,6 +152,8 @@ func _observed(id: String) -> bool:
 			return attack_ordered() != ""
 		"grow-farm":
 			return _owns(["FARM_PLOT"])
+		"grow-expand":
+			return path() == "grow" and SocialGuideMarks.reach_claimed(session)
 	return false
 
 
@@ -255,8 +257,6 @@ func view() -> Dictionary:
 		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
 	if String(next[0]) == "grow-expand" and not (scan["marks"] as Array).is_empty():
 		title = "Tap the marked tile, then Expand To"
-		if SocialGuideMarks.expand_beyond_reach(state.session, scan["marks"]):
-			why = "Expand To claims every tile on the way. Take 2 or more. Land beyond your reach can be claimed, not garrisoned."
 	title += String(scan["food"])
 	var waiting := String(next[1]) == "diplomacy" and state.met.is_empty()
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,

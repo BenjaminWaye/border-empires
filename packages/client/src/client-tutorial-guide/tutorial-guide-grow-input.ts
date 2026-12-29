@@ -26,8 +26,8 @@ export type GuideGrow = {
   town?: Point;
   /** Neutral land GUIDE_GROW_EXPAND_DISTANCE tiles past the border, over known neutral land. */
   expandTargets: ReadonlyArray<Point>;
-  /** None lay inside reach: the targets are land to claim that can't be garrisoned yet. */
-  expandBeyondReach: boolean;
+  /** No land left to claim inside reach, only past it, where it can't be garrisoned. */
+  reachClaimed: boolean;
   /** An Expand To route claiming at least two tiles is queued. */
   expandQueued: boolean;
   /**
@@ -102,6 +102,14 @@ const expandTargetsAt = (tiles: ReadonlyMap<string, Tile>, me: string, home: Poi
   return [...found.values()].sort(byDistanceFrom(home)).slice(0, MAX_TARGETS);
 };
 
+/** Free land inside reach beside the player's own, which no line of two or three reaches: still land to claim. */
+const besideTargets = (tiles: ReadonlyMap<string, Tile>, me: string, home: Point | undefined, reach: ReadonlySet<string>): Point[] =>
+  [...tiles.values()]
+    .filter((tile) => isNeutralLand(tile) && !tile.fogged && reach.has(tileKey(tile.x, tile.y)) && touchesOwn(tiles, tile, me))
+    .sort(byDistanceFrom(home))
+    .slice(0, MAX_TARGETS)
+    .map(({ x, y }) => ({ x, y }));
+
 /** Tile keys with a garrison under way or queued. */
 const garrisonsUnderway = (state: GuideGrowState): Set<string> => {
   const keys = new Set<string>();
@@ -138,7 +146,7 @@ const scanRing = (state: GuideGrowState, town: Tile, reach: ReadonlySet<string> 
 const NO_RING: RingScan = { garrisonTargets: [], claimTargets: [], ringGarrisoned: false, farmPlotOwned: false };
 
 /** Nothing to point at and nothing done: no town, no targets. */
-export const EMPTY_GUIDE_GROW: GuideGrow = { expandTargets: [], expandBeyondReach: false, expandQueued: false, landGained: 0, ...NO_RING, townViewed: false };
+export const EMPTY_GUIDE_GROW: GuideGrow = { expandTargets: [], reachClaimed: false, expandQueued: false, landGained: 0, ...NO_RING, townViewed: false };
 
 /** Land tiles the player holds, frontier included. */
 export const ownLandCount = (tiles: ReadonlyMap<string, Tile>, me: string): number => {
@@ -148,20 +156,20 @@ export const ownLandCount = (tiles: ReadonlyMap<string, Tile>, me: string): numb
 };
 
 // Both scans walk every tile, so they are cached per tiles revision and chunk load.
-let expandCache: { revision: number; chunks: number; me: string; reach: ReadonlySet<string> | undefined; value: Point[]; beyondReach: boolean; land: number } | undefined;
+let expandCache: { revision: number; chunks: number; me: string; reach: ReadonlySet<string> | undefined; value: Point[]; reachClaimed: boolean; land: number } | undefined;
 
-const expandScanOf = (state: GuideGrowState, reach?: ReadonlySet<string>): { value: Point[]; beyondReach: boolean; land: number } => {
+const expandScanOf = (state: GuideGrowState, reach?: ReadonlySet<string>): { value: Point[]; reachClaimed: boolean; land: number } => {
   if (!expandCache || expandCache.revision !== state.tilesRevision || expandCache.chunks !== state.chunkFullCount || expandCache.me !== state.me || expandCache.reach !== reach) {
-    const inReach = guideGrowExpandTargets(state.tiles, state.me, state.homeTile, reach);
-    // All land in reach already claimed: the step still needs land to claim, or it can never be done (fast playtest run 7, pt-grandparent).
-    const value = inReach.length > 0 || !reach ? inReach : guideGrowExpandTargets(state.tiles, state.me, state.homeTile);
+    const straight = guideGrowExpandTargets(state.tiles, state.me, state.homeTile, reach);
+    const inReach = straight.length > 0 || !reach ? straight : besideTargets(state.tiles, state.me, state.homeTile, reach);
     expandCache = {
       revision: state.tilesRevision,
       chunks: state.chunkFullCount,
       me: state.me,
       reach,
-      value,
-      beyondReach: value.length > 0 && inReach.length === 0,
+      value: inReach,
+      // The reach border arrives after the first tiles: an empty one says nothing yet.
+      reachClaimed: inReach.length === 0 && reach !== undefined && reach.size > 0 && guideGrowExpandTargets(state.tiles, state.me, state.homeTile).length > 0,
       land: ownLandCount(state.tiles, state.me)
     };
   }
@@ -193,7 +201,7 @@ export const guideGrowOf = (state: GuideGrowState, towns: ReadonlyArray<Point>, 
   return {
     ...(first ? { town: first } : {}),
     expandTargets: expandScanOf(state, reach).value,
-    expandBeyondReach: expandScanOf(state, reach).beyondReach,
+    reachClaimed: expandScanOf(state, reach).reachClaimed,
     expandQueued: state.waypoint.some((entry) => entry.plan.expandCount >= 2),
     landGained: landBaseline?.me === state.me ? Math.max(0, expandScanOf(state, reach).land - landBaseline.land) : 0,
     ...(town ? scanRing(state, town, reach) : NO_RING),

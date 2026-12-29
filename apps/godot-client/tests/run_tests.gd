@@ -38,6 +38,7 @@ func _initialize() -> void:
 	preload("res://tests/win_loss_moments_test.gd").run(_check)
 	preload("res://tests/charge_found_test.gd").run(world, _check)
 	SocialParityTest.run(_check)
+	GuideShownSpotTest.run(_check)
 	preload("res://tests/worldbreaker_shot_test.gd").run(_check)
 	preload("res://tests/worldbreaker_gun_test.gd").run(_check)  # the gun kicks and the shell leaves its barrel (owner, 2026-12-26)
 	await SocialParityTest.run_live(self, _check)

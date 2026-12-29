@@ -33,6 +33,7 @@ import { GROW_EXPAND_STEP_ID } from "./tutorial-guide-grow-steps.js";
 import { guideGrowLandShown } from "./tutorial-guide-grow-input.js";
 import { manufactoryTowns } from "./tutorial-guide-manufactory-step.js";
 import { syncGuideCardPlacement, type GuideTileProjector } from "./tutorial-guide-placement.js";
+import { guideShownSpot } from "./tutorial-guide-shown-spot.js";
 import { noteGuideShowMe, resetGuideShowMeForTests, syncGuideShowMe } from "./tutorial-guide-show-me.js";
 import { debugAuthIdentityKeyForEmail } from "../client-debug/client-debug.js";
 import { centerCameraOnDiscoveryTarget } from "../client-discovery-tips/client-discovery-tip-overlay.js";
@@ -306,11 +307,12 @@ export const renderTutorialGuide = (state: GuideInputState, deferred: boolean): 
   return [...view.highlightTiles];
 };
 
-/** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles and off notifications (tutorial-guide-placement.ts). */
-export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number): void => {
+/** Every frame, after renderTutorialGuide: moves the card off the step's ringed tiles, the spot a Show button moved the `camera` to, and notifications (tutorial-guide-placement.ts). */
+export const syncTutorialGuidePlacement = (project: GuideTileProjector | undefined, nowMs: number, camera?: { camX?: number; camY?: number; camSubX?: number; camSubY?: number }): void => {
   if (!lastView) return;
   syncGuideCardAlertYield();
-  syncGuideCardPlacement(lastView.highlightTiles, project, nowMs);
+  const shown = camera?.camX !== undefined && camera.camY !== undefined ? guideShownSpot({ x: camera.camX, y: camera.camY, subX: camera.camSubX ?? 0, subY: camera.camSubY ?? 0 }) : undefined;
+  syncGuideCardPlacement(shown ? [...lastView.highlightTiles, shown] : lastView.highlightTiles, project, nowMs);
   if (syncGuideShowMe(project, guideCardRect(), nowMs)) {
     expanded = false;
     forceRerender();

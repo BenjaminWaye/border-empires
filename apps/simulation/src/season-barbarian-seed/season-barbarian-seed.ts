@@ -13,10 +13,14 @@ export const BARBARIAN_SEED_MIN_DISTANCE_FROM_SPAWN = 12;
 export const BARBARIAN_SEED_MIN_SEPARATION = 4;
 const BARBARIAN_SEED_MAX_TRIES = BARBARIAN_SEED_TARGET * 200;
 // One Planetary Defense patrol is posted this far (wrapped Chebyshev) from
-// every predetermined starting site, on top of the random scatter above.
-export const BARBARIAN_START_SITE_PATROL_DISTANCE = 20;
+// every predetermined starting site, on top of the random scatter above. Near
+// enough for a first fight on a new player's pool: each tile a march claims
+// costs 5 more manpower per tile from home past the third, so the land on the
+// way costs about 345 at 13 tiles and 870 at 20 (fast playtest run 8,
+// pt-predator, met the camp at 20 with marches claiming three tiles a step).
+export const BARBARIAN_START_SITE_PATROL_DISTANCE = 13;
 // When the ring at that distance has no usable tile (sea, towns, another
-// site's keep-out), the nearest usable ring is used instead, in three tiers so
+// site's keep-out), the nearest usable ring is used instead, in four tiers so
 // every map style gets a patrol at (almost) every site:
 //  1. 12-35 tiles out, at least 12 from every roster site (the normal case);
 //  2. crowded island clusters: 10-35 out, at least 10 from every site;
@@ -33,10 +37,16 @@ const PATROL_TIERS: ReadonlyArray<{ minRadius: number; maxRadius: number; siteKe
   { minRadius: 36, maxRadius: BARBARIAN_START_SITE_PATROL_MAX_DISTANCE, siteKeepOut: BARBARIAN_SEED_MIN_DISTANCE_FROM_SPAWN },
   { minRadius: 36, maxRadius: BARBARIAN_START_SITE_PATROL_MAX_DISTANCE, siteKeepOut: BARBARIAN_START_SITE_PATROL_MIN_DISTANCE }
 ];
+// A patrol also keeps this far from the towns and docks new players start beside (within
+// STARTER_PLACE_REACH of any start site): a camp takes the towns next to it first, so one four tiles from the starting
+// town could hold it before the player's first march (review of PR 3417). A site whose ring has no such tile
+// still gets its patrol.
+export const BARBARIAN_START_SITE_PATROL_TOWN_DISTANCE = 10;
+const STARTER_PLACE_REACH = 8;
 // A tile on the site's own landmass (reachable on foot) wins over one on other
 // land (reached by dock) unless it is this many more rings away from the
 // target distance.
-const OWN_LANDMASS_RING_SLACK = 5;
+const OWN_LANDMASS_RING_SLACK = 12;
 
 // Toroidal (wrapping) Chebyshev distance — inlined to keep this shared module
 // dependency-free of season-seed-world.ts (which imports back from here).
@@ -73,7 +83,7 @@ const ringTiles = (cx: number, cy: number, radius: number): Array<{ x: number; y
   return out.map((tile) => ({ x: wrap(tile.x, WORLD_WIDTH), y: wrap(tile.y, WORLD_HEIGHT) }));
 };
 
-/** Radii in [min, max], nearest the target distance first: 20, 21, 19, 22, 18, ... */
+/** Radii in [min, max], nearest the target distance first: 13, 14, 12, 15, 11, ... */
 const radiiNearestTarget = (minRadius: number, maxRadius: number): number[] => {
   const radii: number[] = [];
   for (let step = 0; step <= BARBARIAN_START_SITE_PATROL_MAX_DISTANCE; step += 1) {
@@ -127,13 +137,19 @@ export const seedBarbarianTiles = (input: BarbarianSeedInput): Set<TileKey> => {
   const startSites = input.startSites;
   const isFarFromAnyStartSite = (x: number, y: number, keepOut = BARBARIAN_SEED_MIN_DISTANCE_FROM_SPAWN): boolean =>
     startSites.every((site) => wrappedChebyshev(x, y, site.x, site.y) >= keepOut);
+  const starterPlaces = [...input.townsByTile.keys(), ...input.docksByTile.keys()]
+    .map((placeKey) => parseKey(placeKey))
+    .filter(([x, y]) => startSites.some((site) => wrappedChebyshev(x, y, site.x, site.y) <= STARTER_PLACE_REACH));
+  const isClearOfStarterPlaces = (tile: { x: number; y: number }): boolean =>
+    starterPlaces.every(([x, y]) => wrappedChebyshev(x, y, tile.x, tile.y) >= BARBARIAN_START_SITE_PATROL_TOWN_DISTANCE);
   // The usable tile nearest BARBARIAN_START_SITE_PATROL_DISTANCE out, trying
   // the tiers in order. A tile on the site's own landmass wins over a nearer
   // one on other land while it is within OWN_LANDMASS_RING_SLACK more rings of
   // the target distance.
   const patrolTileFor = (site: { x: number; y: number }, siteIndex: number): { x: number; y: number } | undefined => {
     const siteLandmass = input.landmassAt(site.x, site.y);
-    for (const tier of PATROL_TIER_RADII) {
+    // Each tier clear of the starter places first, then without.
+    for (const { tier, clear } of PATROL_TIER_RADII.flatMap((entry) => [{ tier: entry, clear: true }, { tier: entry, clear: false }])) {
       let offLandmass: { x: number; y: number; ringsFromTarget: number } | undefined;
       for (const radius of tier.radii) {
         const ringsFromTarget = Math.abs(radius - BARBARIAN_START_SITE_PATROL_DISTANCE);
@@ -143,6 +159,7 @@ export const seedBarbarianTiles = (input: BarbarianSeedInput): Set<TileKey> => {
         for (let index = 0; index < ring.length; index += 1) {
           const tile = ring[(offset + index) % ring.length]!;
           if (!canSeedAt(tile.x, tile.y, tier.siteKeepOut) || !isFarFromAnyStartSite(tile.x, tile.y, tier.siteKeepOut)) continue;
+          if (clear && !isClearOfStarterPlaces(tile)) continue;
           if (siteLandmass !== undefined && input.landmassAt(tile.x, tile.y) === siteLandmass) return tile;
           offLandmass ??= { ...tile, ringsFromTarget };
         }

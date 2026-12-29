@@ -41,11 +41,14 @@ describe("Grow your town: guide input", () => {
     expect(guideGrowExpandTargets(tiles, ME, { x: 0, y: 0 }, new Set([tileKey(1, 0), tileKey(2, 0)]))).toEqual([{ x: 2, y: 0 }]);
   });
 
-  // Regression (fast playtest run 7, pt-grandparent): all land in reach was claimed, so nothing was marked and the step stuck.
-  it("points beyond reach once no land inside it is free, and says so", () => {
+  // Regression (fast playtest runs 7 and 8, pt-grandparent): all land in reach was claimed, so the step stuck, then
+  // pointed past it into "Ends outside your reach. Can't garrison it."
+  it("is done, with nothing marked, once no land inside reach is free", () => {
     const state = stateOf([tile({ x: 0, y: 0, ownerId: ME, ownershipState: "SETTLED" }), tile({ x: 1, y: 0 }), tile({ x: 2, y: 0 }), tile({ x: 3, y: 0 })]);
-    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], expandBeyondReach: true });
-    expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], expandBeyondReach: false });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0)]))).toMatchObject({ expandTargets: [], reachClaimed: true });
+    // Review of PR 3417: a free rim one tile deep touches your land, so no line ends on it. It is still there to claim.
+    expect(guideGrowOf(state, [], false, new Set([tileKey(0, 0), tileKey(1, 0)]))).toMatchObject({ expandTargets: [{ x: 1, y: 0 }], reachClaimed: false });
+    expect(guideGrowOf(state, [], false, new Set([tileKey(3, 0)]))).toMatchObject({ expandTargets: [{ x: 3, y: 0 }], reachClaimed: false });
   });
 
   it("asks to Garrison the town's frontier plots, and to claim its neutral ones", () => {
