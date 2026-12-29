@@ -32,6 +32,20 @@ describe("a flag waiting for regiments", () => {
     expect(trackerNeeds(input)).toEqual([expect.objectContaining({ title: "Flag (5, 5) waiting for regiments", sub: "Needs 6–8 · Call Regiment" })]);
   });
 
+  // Six-player playtest 2026-12-29: "Needs you · Call Regiment" right after an attack had ordered all of them.
+  it("needs nothing from the player once enough regiments are coming", () => {
+    const input = { buildSlots: { busy: 0, limit: 1 }, afcReady: 0, flags: [waitingFlag], flagCap: 1, manpowerCap: 1_000, building: [], queue: [], slotsOpen: false } as unknown as TrackerInput;
+    const training = (count: number) =>
+      applyRegimentsMessage({
+        type: REGIMENTS_MESSAGE_TYPE, enabled: true, serverNow: 1_000,
+        regiments: Array.from({ length: count }, (_, i) => ({ id: `t${i}`, unitId: "LEVY" as const, homeX: 0, homeY: 0, size: 100, status: "TRAINING" as const, readyAt: 9_000, forFlagX: 5, forFlagY: 5 }))
+      }, 1_000);
+    training(5);
+    expect(trackerNeeds(input)).toHaveLength(1);
+    training(6);
+    expect(trackerNeeds(input)).toEqual([]);
+  });
+
   it("shows the effort presets as ratios with regiments on, manpower without", () => {
     expect(advanceEffortPresetNote("normal")).toBe("60 MP");
     regimentsOn();

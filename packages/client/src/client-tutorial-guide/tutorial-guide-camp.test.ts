@@ -144,13 +144,13 @@ describe("First battle: the guide's last chapter", () => {
     const seen: GuideCamp = { ...noCamp, target: lead, sighted: true, flagTiles: [{ x: 11, y: 10 }], landRoute: true };
     const done = new Set([...beforeBattle(), "camp-scout"]);
     const muster = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true }), done);
-    expect(muster).toMatchObject({ step: { id: "contest-muster" }, title: "Raise a muster flag on your marked land nearest the camp", highlightTiles: [{ x: 11, y: 10 }] });
+    expect(muster).toMatchObject({ step: { id: "contest-muster" }, title: "Tap your marked land nearest the camp, then Stage Muster", highlightTiles: [{ x: 11, y: 10 }] });
 
     done.add("contest-muster");
     expect(stepId(stepInput({ camp: seen, musterUnlocked: true, ownsMusterFlag: true }), done)).toBe("camp-odds");
     done.add("camp-odds");
     const attack = evaluateGuide(stepInput({ camp: { ...seen, selected: true }, musterUnlocked: true, ownsMusterFlag: true }), done);
-    expect(attack).toMatchObject({ step: { id: "contest-attack" }, title: "Tap the camp, then March Attack from your flag", highlightTiles: [lead] });
+    expect(attack).toMatchObject({ step: { id: "contest-attack" }, title: "Tap the camp, then Attack", highlightTiles: [lead] });
 
     done.add("contest-attack");
     const fighting = evaluateGuide(stepInput({ camp: seen, musterUnlocked: true, attackLaunched: true }), done);

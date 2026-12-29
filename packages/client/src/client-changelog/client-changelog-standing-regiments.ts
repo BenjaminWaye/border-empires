@@ -25,7 +25,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A flag that waits says why: \"Needs 6–8 regiments for (368, 161), defended. 3 here\". You see only roughly how strong the defence is",
     "A flag waiting for regiments shows in the Flags list",
     "A flag's next attack starts as soon as a fight gives its regiments back; it no longer waits, asking for more, while it has enough",
-    "Your own Attack sends whole regiments too: the Attack sheet offers 2:1, 3:1 and 4:1 on garrisoned land, and says how many regiments you need when your flag holds too few",
+    "Your own Attack sends whole regiments too: the Attack sheet offers 2:1, 3:1 and 4:1 on garrisoned land, and says how many regiments it sends",
     "Frontier tiles still cost their usual manpower, not a whole regiment, and the report says the 15 your flag really pays (it said 10)",
     "Each regiment shows its strength and what it lost in battle, as a health bar with the number beside a hurt one",
     "Train Regiment on a flag counts down on the button while regiments train: \"Ready in 45s\"",
@@ -104,6 +104,9 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Camps take 1 to 4 regiments, and each one more gives better odds",
     "The march window says what the way costs, and warns when you can't afford it",
     "The guide's First battle has a new step: train a regiment",
+    "A flag stops asking you to call regiments once enough are on their way or training: \"0 here, 3 coming\"",
+    "A marching flag names the tile it is on instead of \"Fighting nearby\"",
+    "The guide uses the words on the buttons: Stage Muster and Attack",
     "On the staging server only, to try it out"
   ]
 };

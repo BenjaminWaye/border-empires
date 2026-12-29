@@ -30,14 +30,15 @@ const campTile = (i: GuideInput): ReadonlyArray<{ x: number; y: number }> => (i.
 const scoutTitle = (i: GuideInput): string =>
   i.scout === "out" ? "Your drone is out: the Insurgent camp is next" : "An Insurgent camp is near: tap the mark, then Go";
 
+// The buttons' own words: "Raise a muster flag" and "March Attack" were on no button (six-player playtest 2026-12-29).
 const musterTitle = (i: GuideInput): string => {
-  if (!campStands(i)) return "Raise a muster flag on a marked border tile";
-  return i.camp.bordersMine ? "Raise a muster flag on a marked tile by the camp" : "Raise a muster flag on your marked land nearest the camp";
+  if (!campStands(i)) return "Tap a marked border tile, then Stage Muster";
+  return i.camp.bordersMine ? "Tap a marked tile by the camp, then Stage Muster" : "Tap your marked land nearest the camp, then Stage Muster";
 };
 
 const attackTitle = (i: GuideInput): string => {
   if (!campStands(i)) return "Tap a marked enemy tile, then Launch Attack";
-  return i.camp.bordersMine ? "Tap the camp, then Launch Attack" : "Tap the camp, then March Attack from your flag";
+  return i.camp.bordersMine ? "Tap the camp, then Launch Attack" : "Tap the camp, then Attack";
 };
 
 /** The regiments this fight sends are still on their way to a flag. */

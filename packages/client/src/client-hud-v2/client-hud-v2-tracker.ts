@@ -9,7 +9,7 @@ import { DEV_SLOTS_HINT } from "./client-hud-v2-hints.js";
 import { nextStepsHtml, type NextStep } from "./client-hud-v2-next-step.js";
 import { hudExplainAttr } from "../client-hud-explain/client-hud-explain.js";
 import { foodShortageHtml, type FoodShortage } from "./client-hud-v2-food-shortage.js";
-import { regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
+import { regimentsComing, regimentsOnTheWayNote } from "../client-regiments/client-regiments-flag-actions.js";
 import { waitingAttackNote, type WaitingAttack } from "../client-regiments/client-regiments-waiting-attack-note.js";
 import { emptyFlagNote } from "../client-regiments/client-regiments-empty-flag.js";
 import { regimentsAreUnpaid } from "../client-regiments/client-regiments-state.js";
@@ -116,7 +116,9 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
         ? { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) over its spending limit`, sub: `Target needs ${Math.ceil(required)} · raise it in Orders`, ...at }
         : { kind: "flag", title: `Flag (${flag.x}, ${flag.y}) needs higher capacity`, sub: `Target needs ${Math.ceil(required)} · Grow Flag`, ...at });
     } else if (flag.insufficientManpower && flag.regimentWait) {
-      // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them.
+      // Regiments on: a flag never fills from the pool, so one waiting on regiments needs you to call them, unless
+      // enough are already coming (six-player playtest 2026-12-29: four players opened the flag to find nothing to do).
+      if ((flag.regiments?.length ?? 0) + regimentsComing(flag) >= flag.regimentWait.regiments) continue;
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) waiting for regiments`, sub: `Needs ${regimentNeedText(flag.regimentWait)} · Call Regiment`, ...at });
     } else if (flag.routeBlockedBy) {
       needs.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) stopped`, sub: "Another House's land in the way", ...at });

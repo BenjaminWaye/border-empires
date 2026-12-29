@@ -27,6 +27,9 @@ describe("regiment flag sizing", () => {
   it("says what the flag needs and holds", () => {
     expect(regimentNeedText({ x: 0, y: 0, regiments: 20, defence: "HEAVY" })).toBe("20+");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 4, upTo: 8, defence: "LIGHT" }, 3)).toBe("Needs 4–8 regiments for (5, 6), lightly defended. 3 here — call more or lower the effort.");
+    // Six-player playtest 2026-12-29: "call more" while all three were already in training.
+    expect(regimentWaitText({ x: 5, y: 6, regiments: 3 }, 0, 3)).toBe("Needs 3 regiments for (5, 6). 0 here, 3 coming.");
+    expect(regimentWaitText({ x: 5, y: 6, regiments: 3 }, 0, 1)).toBe("Needs 3 regiments for (5, 6). 0 here, 1 coming — call more or lower the effort.");
     expect(regimentWaitText({ x: 5, y: 6, regiments: 1 }, 0)).toBe("Needs 1 regiment for (5, 6). 0 here — call more.");
   });
 });

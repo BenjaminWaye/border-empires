@@ -68,13 +68,15 @@ const DEFENCE_TEXT: Readonly<Record<RegimentDefence, string>> = { LIGHT: "lightl
 export const regimentNeedText = (wait: RegimentWait): string =>
   wait.upTo !== undefined && wait.upTo > wait.regiments ? `${wait.regiments}–${wait.upTo}` : wait.defence === "HEAVY" ? `${wait.regiments}+` : `${wait.regiments}`;
 
-/** `regimentsHere` is how many regiments the flag holds, hurt or not (a worn one still counts as one). */
-export const regimentWaitText = (wait: RegimentWait, regimentsHere: number): string => {
+/** `coming` is how many are on the way or in training: once they cover the need, there is nothing left to call. `regimentsHere` is how many regiments the flag holds, hurt or not (a worn one still counts as one). */
+export const regimentWaitText = (wait: RegimentWait, regimentsHere: number, coming = 0): string => {
   const need = regimentNeedText(wait);
   const noun = need === "1" ? "regiment" : "regiments";
   const here = Math.max(0, Math.floor(regimentsHere));
   const defence = wait.defence ? `, ${DEFENCE_TEXT[wait.defence]}` : "";
   // Effort changes what guarded land and camps need; one regiment is the least there is.
   const fix = wait.defence || wait.regiments > 1 ? "call more or lower the effort" : "call more";
-  return `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here — ${fix}.`;
+  const needs = `Needs ${need} ${noun} for (${wait.x}, ${wait.y})${defence}. ${here} here`;
+  if (coming <= 0) return `${needs} — ${fix}.`;
+  return here + coming >= wait.regiments ? `${needs}, ${coming} coming.` : `${needs}, ${coming} coming — ${fix}.`;
 };

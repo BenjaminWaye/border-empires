@@ -50,6 +50,9 @@ export const trainingFor = (flag: { x: number; y: number }): RegimentState[] =>
     .filter((regiment) => regiment.status === "TRAINING" && regiment.forFlagX === flag.x && regiment.forFlagY === flag.y)
     .sort((a, b) => (a.readyAt ?? 0) - (b.readyAt ?? 0));
 
+/** How many regiments are marching to `flag` or training for it. */
+export const regimentsComing = (flag: { x: number; y: number }): number => onTheWayTo(flag).length + trainingFor(flag).length;
+
 /** Your regiments `flag` sent home to refill: they come back by themselves (sim regiment-flag-supply.ts). */
 export const refillingFor = (flag: { x: number; y: number }): RegimentState[] =>
   (clientRegiments()?.regiments ?? []).filter((regiment) => regiment.status !== "TRAINING" && regiment.forFlagX === flag.x && regiment.forFlagY === flag.y);

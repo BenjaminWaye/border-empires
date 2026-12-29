@@ -125,12 +125,15 @@ export const syncMusterStatus = <TDelta>(
 ): void => {
   const muster = tile.muster;
   if (!muster) return;
+  // A cooldown or a wait reported while an action still runs doesn't know its tile: keep the one it started on. Without
+  // it a marching flag read "Fighting nearby" the whole way over empty land (six-player playtest 2026-12-29).
+  const fight = patch.inFlight && patch.fightX === undefined ? muster : patch;
   if (
     (muster.inFlight ?? false) === patch.inFlight &&
     (muster.inFlightCount ?? (muster.inFlight ? 1 : 0)) === (patch.inFlightCount ?? (patch.inFlight ? 1 : 0)) &&
     muster.nextActionAt === patch.nextActionAt &&
-    muster.fightX === patch.fightX &&
-    muster.fightY === patch.fightY &&
+    muster.fightX === fight.fightX &&
+    muster.fightY === fight.fightY &&
     (muster.noTargetInRange ?? false) === (patch.noTargetInRange ?? false) &&
     (muster.insufficientManpower ?? false) === (patch.insufficientManpower ?? false) &&
     muster.unfundableTarget?.x === patch.unfundableTarget?.x &&
@@ -153,8 +156,8 @@ export const syncMusterStatus = <TDelta>(
       inFlight: patch.inFlight || undefined,
       inFlightCount: patch.inFlightCount || undefined,
       nextActionAt: patch.nextActionAt,
-      fightX: patch.fightX,
-      fightY: patch.fightY,
+      fightX: fight.fightX,
+      fightY: fight.fightY,
       noTargetInRange: patch.noTargetInRange || undefined,
       insufficientManpower: patch.insufficientManpower || undefined,
       unfundableTarget: patch.unfundableTarget,
