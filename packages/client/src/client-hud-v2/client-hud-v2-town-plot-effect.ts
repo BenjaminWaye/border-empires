@@ -50,14 +50,14 @@ export const coinPerMinuteWithManufactories = (town: Town, count: number, cleari
 };
 
 /** The town's coin per minute once `linked` towns are joined to it by the network's first Trade Nexus. */
-const coinPerMinuteWithLinks = (town: Town, linked: number): number | undefined => {
+const coinPerMinuteWithLinks = (town: Town, linked: number, stepBonusAdd: number): number | undefined => {
   const now = town.goldPerMinute;
   if (typeof now !== "number" || !Number.isFinite(now)) return undefined;
   const owned = town.manufactoryCount ?? (town.hasManufactory ? undefined : 0);
   if (owned === undefined) return undefined;
   const focus = townFocusMultipliers(town).coin;
   const multiplied = Math.max(0, now / focus - MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * owned - sellOffCoinPerMinute(town));
-  return now + focus * multiplied * connectedTownCoinBonus(linked);
+  return now + focus * multiplied * connectedTownCoinBonus(linked, stepBonusAdd);
 };
 
 /** The town screen's coin per day now and once the town makes what `after` returns; undefined while its coin is unknown. */
@@ -86,7 +86,7 @@ const manufactoryCoinText = (tile: Tile, count: number, upliftMult: number): str
  * What a Trade Nexus pays: every town linked to this one earns more, this one included. A player paid for the
  * Manifest and never built it, as nothing said whether their towns were linked (fast playtest run 9, pt-oldphone).
  */
-const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile): string | undefined => {
+const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile, stepBonusAdd: number): string | undefined => {
   if ((tile.town?.connectedTownBonus ?? 0) > 0) return "A Trade Nexus already serves this town: no extra coin";
   const linked = linkedTowns(tiles, tile);
   if (linked.length === 0) return "No other town linked by garrisoned land: no extra coin yet";
@@ -96,7 +96,7 @@ const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile): strin
     // Served by another Nexus, or unfed: this one adds nothing there.
     if ((town.town?.connectedTownBonus ?? 0) > 0 || town.town?.isFed === false) continue;
     const links = town === tile ? linked.length : linkedTowns(tiles, town).length;
-    const change = coinPerDayChange(town, (summary) => coinPerMinuteWithLinks(summary, links));
+    const change = coinPerDayChange(town, (summary) => coinPerMinuteWithLinks(summary, links, stepBonusAdd));
     if (!change) return undefined;
     total += change.to - change.from;
     if (town === tile) own = change;
@@ -104,13 +104,20 @@ const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile): strin
   return `${own ? `${coinChangeText(own)} · ` : ""}${linked.length + 1} linked towns: +${fmt(total)} coin/day`;
 };
 
+/** What the player's AFC upgrades add to each linked town's step (Scholastic Exchanges, Imperial Roads), as the sim sums it. */
+const linkStepBonus = (state: Pick<ClientState, "domainIds"> & Partial<Pick<ClientState, "domainCatalog">>): number =>
+  (state.domainCatalog ?? []).reduce((sum, domain) => {
+    const add = state.domainIds.includes(domain.id) ? domain.effects?.connectedTownStepBonusAdd : undefined;
+    return sum + (typeof add === "number" ? add : 0);
+  }, 0);
+
 /** What `count` more of `type` add once built; "" for a building whose effect is not a plain town total. */
-export const plotBuildEffectText = (state: Pick<ClientState, "domainIds"> & Partial<Pick<ClientState, "tiles">>, tile: Tile, type: BuildableStructureType, count: number): string => {
+export const plotBuildEffectText = (state: Pick<ClientState, "domainIds"> & Partial<Pick<ClientState, "tiles" | "domainCatalog">>, tile: Tile, type: BuildableStructureType, count: number): string => {
   // Works start out refining; the totals below count them as selling off, which a new one is not.
   if ((CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES as readonly string[]).includes(type)) return "";
   const clearingHouseUpliftMult = afcEffectMultiplier(state.domainIds, "clearingHouseUpliftMult");
   const coin = type === "MANUFACTORY" ? manufactoryCoinText(tile, count, clearingHouseUpliftMult)
-    : type === "TRADE_NEXUS" && state.tiles ? tradeNexusCoinText(state.tiles, tile) : undefined;
+    : type === "TRADE_NEXUS" && state.tiles ? tradeNexusCoinText(state.tiles, tile, linkStepBonus(state)) : undefined;
   if (coin) return coin;
   const counts: Partial<Record<ModifierStructureType, number>> = { [type]: count };
   return townModifierTotalsFromCounts(counts, { clearingHouseActive: Boolean(tile.town?.clearingHouseActive), clearingHouseUpliftMult })

@@ -68,5 +68,9 @@ static func _camps_and_marches(check: Callable, screen: HudScreenChronicle, sess
 		{"kind": "COMBAT_GROUP", "id": "push", "occurredAt": 610, "role": "ATTACKER", "captures": 3, "campsTaken": 1, "manpowerLoss": 1285, "x": 5, "y": 5},
 		{"kind": "TOWN_CAPTURED", "id": "town", "occurredAt": 620, "townName": "Lothglen Crossing", "x": 7, "y": 7}]}
 	var said: Array = HudScreenChronicleAway.events(screen, timeline).map(HudScreenChronicleFigures.line_text)
-	check.call(said == ["Took 2 Insurgent camps · gained 4 tiles and Lothglen Crossing.", "March on Aelmere Rise: 8 tiles short · 1,525 manpower spent attacking."], "camps and the march that fell short lead the headline: %s" % str(said))
+	check.call(said == ["Took 2 Insurgent camps · gained 4 tiles and Lothglen Crossing.", "March on Aelmere Rise: 8 tiles short · 1,525 manpower spent on all attacks."], "camps and the march that fell short lead the headline: %s" % str(said))
+	# A march with no route left goes back on Hold: it is the one that did fall short.
+	session.tiles[at.call(10)]["muster"] = {"ownerId": "me", "mode": "HOLD", "setAt": 100, "marchStopped": {"x": 20, "y": 5, "at": 600}}
+	check.call(HudScreenChronicleMarches.open(session, 900.0, 500.0).map(func(march: Dictionary) -> int: return march["short"]) == [8], "a march that ended short is listed")
+	check.call(HudScreenChronicleMarches.open(session, 900.0, 700.0).is_empty(), "but not one that ended before the player last looked")
 	check.call(HudScreenChronicleFigures.cards_behind(timeline, "me", 500.0)["camps"].size() == 2, "the camps figure leads to both fights")

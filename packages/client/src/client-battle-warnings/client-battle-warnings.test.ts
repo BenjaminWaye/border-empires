@@ -81,6 +81,8 @@ describe("battle warning banner", () => {
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · Lothlenvale and 2 tiles lost");
     lose(4, "Silwatch");
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 2 towns and 2 tiles lost");
+    // A Settlement's people leave with their House: a tile, not a town.
+    expect(detectOwnTileLosses("me", [{ x: 9, y: 1 }], () => ({ ownerId: "me", town: { name: "Camp", populationTier: "SETTLEMENT" } }), () => "rival")).toEqual([{ x: 9, y: 1, newOwnerId: "rival" }]);
     for (const x of [1, 4]) recordTilesTakenBack(store, "me", [{ x, y: 1 }], () => ({ ownerId: "rival" }), () => "me");
     expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 2 taken · 4 lost");
   });

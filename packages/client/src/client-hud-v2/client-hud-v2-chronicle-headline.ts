@@ -226,9 +226,9 @@ export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => 
   const title = chronicleHeadlineTitle(input);
   const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
   if (lines.length === 0) return "";
-  // Nothing gained to open with: the block keeps its alarm colour.
+  // Nothing gained to open with (a march still short of its target is no gain): the block keeps its alarm colour.
   const land = away.length > 0 ? input.welcomeBack?.land : undefined;
-  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
+  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(news[0] ?? events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
   const cards = headlineFigureCards(
     input.timeline.cards.filter((card) => card.occurredAt > input.awaySince),
     (card) => ({ ...cardGround(card, input.me), coinRaided: cardCoinRaided(card, input.me), campsTaken: cardCampsTaken(card, input.me) })

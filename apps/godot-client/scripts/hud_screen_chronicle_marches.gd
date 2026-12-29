@@ -7,8 +7,9 @@ extends RefCounted
 const SHOWN := 2
 
 
-## The player's MARCH flags set before `since` whose target is not theirs, nearest to done first.
-static func open(session: LiveSession, since: float) -> Array:
+## The player's marches ordered before `since` whose target is not theirs, nearest to done first: flags still
+## marching, and flags whose march ended for want of a route after `stopped_after` (those are back on Hold).
+static func open(session: LiveSession, since: float, stopped_after: float) -> Array:
 	var world := session.world
 	if world == null:
 		return []
@@ -19,9 +20,12 @@ static func open(session: LiveSession, since: float) -> Array:
 		if String(tile.get("ownerId", "")) == session.self_id:
 			own.append(index)
 		var muster := HudScreenBase.as_dict(tile.get("muster"))
-		if String(muster.get("ownerId", "")) != session.self_id or String(muster.get("mode", "")) != "MARCH" or not muster.has("setAt") or float(muster["setAt"]) >= since:
+		if String(muster.get("ownerId", "")) != session.self_id or not muster.has("setAt") or float(muster["setAt"]) >= since:
 			continue
-		var target := MarchTally.march_target(muster)
+		var target := MarchTally.march_target(muster) if String(muster.get("mode", "")) == "MARCH" else MarchTally.NOWHERE
+		var stopped := HudScreenBase.as_dict(muster.get("marchStopped"))
+		if target == MarchTally.NOWHERE and float(stopped.get("at", 0)) > stopped_after:
+			target = Vector2i(int(stopped["x"]), int(stopped["y"]))
 		if target != MarchTally.NOWHERE and String(session.tile(world.index_of(target.x, target.y)).get("ownerId", "")) != session.self_id:
 			targets[target] = true
 	if own.is_empty():
@@ -45,12 +49,12 @@ static func _name(tile: Dictionary, at: Vector2i) -> String:
 	return "(%d, %d)" % [at.x, at.y]
 
 
-## "March on Aelmere Rise: 3 tiles short · 1,525 manpower spent attacking.", as [text, figure] parts.
+## "March on Aelmere Rise: 3 tiles short · 1,525 manpower spent on all attacks.", as [text, figure] parts.
 static func lines(marches: Array, attack_cost: float) -> Array:
 	var shown := marches.slice(0, SHOWN)
 	var out: Array = []
 	for at: int in shown.size():
 		var march: Dictionary = shown[at]
-		var cost := " · %s manpower spent attacking" % HudScreenBase.num(roundf(attack_cost)) if at == shown.size() - 1 and roundf(attack_cost) > 0.0 else ""
+		var cost := " · %s manpower spent on all attacks" % HudScreenBase.num(roundf(attack_cost)) if at == shown.size() - 1 and roundf(attack_cost) > 0.0 else ""
 		out.append([["March on ", ""], [march["name"], "at:%d,%d" % [march["x"], march["y"]]], [": %d tile%s short%s." % [march["short"], "" if march["short"] == 1 else "s", cost], ""]])
 	return out

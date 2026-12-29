@@ -68,6 +68,10 @@ describe("town plot pick effect", () => {
     const road = (...xs: number[]): Tile[] => xs.map((x) => ({ x, y: 5, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" }) as Tile);
     const told = (tiles: Tile[]): string => plotBuildEffectText({ domainIds: [], tiles: new Map(tiles.map((tile) => [`${tile.x},${tile.y}`, tile])) }, tiles[0]!, "TRADE_NEXUS", 1);
     expect(told([at(5), ...road(6, 7), at(8)])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +100 coin/day");
+    // Scholastic Exchanges adds 0.2 to every step, as in the simulation.
+    const linked = [at(5), ...road(6, 7), at(8)];
+    const upgraded = { domainIds: ["schools"], domainCatalog: [{ id: "schools", effects: { connectedTownStepBonusAdd: 0.2 } }, { id: "other", effects: { connectedTownStepBonusAdd: 9 } }] as never, tiles: new Map(linked.map((tile) => [`${tile.x},${tile.y}`, tile])) };
+    expect(plotBuildEffectText(upgraded, linked[0]!, "TRADE_NEXUS", 1)).toBe("Town coin 100 → 170/day (+70) · 2 linked towns: +140 coin/day");
     // The middle town ends the road: it links to both, they only to it.
     expect(told([at(5), ...road(6), at(7), ...road(8), at(9)])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +140 coin/day");
     expect(told([at(5), ...road(6, 7), at(8, { isFed: false })])).toBe("Town coin 100 → 150/day (+50) · 2 linked towns: +50 coin/day");

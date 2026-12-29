@@ -104,7 +104,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
-      openMarches: openMarches(state.tiles, state.me, chronicleSession.startedAt()),
+      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), screen.chronicleAwaySince),
       progress: chronicleProgressForState(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
     }, tabs));
