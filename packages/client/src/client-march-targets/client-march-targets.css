@@ -1,0 +1,5 @@
+/* The march banner's targets (client-march-targets.ts). */
+.march-targets { flex: 1 1 100%; display: grid; gap: 6px; }
+.march-targets:empty { display: none; }
+.march-target { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 44px; text-align: left; }
+.march-target small { white-space: nowrap; opacity: 0.8; }

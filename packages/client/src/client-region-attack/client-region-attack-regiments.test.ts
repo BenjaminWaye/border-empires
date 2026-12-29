@@ -11,7 +11,7 @@ import type { Tile } from "../client-types.js";
 import { resetParkedAttackCalls } from "../client-regiments/client-regiments-parked-attack.js";
 import { findFundedMusterWithinRange } from "../client-muster-attack-gate/client-muster-attack-gate.js";
 import { followRegionAttack, stopRegionAttacks, type RegionAttackDeps } from "./client-region-attack.js";
-import { regionRegimentsLine } from "./client-region-attack-regiments.js";
+import { plainTileRegimentLine, regionRegimentsLine } from "./client-region-attack-regiments.js";
 
 /** Garrisoned enemy tiles at (1,0) and (1,1) beside your flag of `regiments`, with a full manpower pool. */
 const world = (regiments: number, effort: number) => {
@@ -145,8 +145,20 @@ describe("region attack with regiments on", () => {
     const { state } = wornFront(5, 500);
     stopRegionAttacks(state);
     const costs = (count: number) => Array.from({ length: count }, () => ({ tile: state.tiles.get("1,0")!, commit: 15 }));
-    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(20))).toMatch(/^Takes about 3 regiments · trains 2 · at the flag in /);
+    expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(20))).toMatch(/^Takes about 3 regiments · trains 2 for 200 MP · at the flag in /);
     expect(regionRegimentsLine(state, state.tiles.get("0,0"), costs(51))).toBe("Takes about 8 regiments · enough for about 33 of 51 tiles");
+  });
+
+  // Six-player playtest 2026-12-29, pt-explorer: "Spends 15 MP", and Attack took 100 for a new regiment.
+  it("prices the regiment a plain tile needs first, and only its own cost once one stands on the flag", () => {
+    const { state } = wornFront(5, 500);
+    stopRegionAttacks(state);
+    const cost = { tile: state.tiles.get("1,0")!, commit: 15 };
+    expect(plainTileRegimentLine(state, state.tiles.get("0,0"), cost)).toBe("Takes 15 off a regiment · your flag has only 5 left");
+    delete state.tiles.get("0,0")!.muster;
+    expect(plainTileRegimentLine(state, state.tiles.get("0,0"), cost)).toMatch(/^Takes 15 off a regiment · trains 1 regiment for 100 MP · at the flag in /);
+    state.tiles.get("0,0")!.muster = { ownerId: "me", amount: 40, mode: "HOLD", updatedAt: 0, regiments: [{ id: "r0", homeX: 5, homeY: 5, size: 40 }] };
+    expect(plainTileRegimentLine(state, state.tiles.get("0,0"), cost)).toBe("Takes 15 off a regiment");
   });
 
   // The cause of "Attack blocked: needs 15 manpower mustered on a flag" for the attack's own tiles.

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyRegimentsMessage, resetClientRegiments } from "../client-regiments/client-regiments-state.js";
 import type { Tile } from "../client-types.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
-import { regimentsClick, regimentsEntryHtml, regimentsScreenParts } from "./client-hud-v2-regiments.js";
+import { regimentsClick, regimentsEntryHtml, regimentsLine, regimentsScreenParts } from "./client-hud-v2-regiments.js";
 
 const NOW = 5_000_000;
 const town = { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", town: { name: "Hobble", type: "MARKET", populationTier: "CITY" } } as unknown as Tile;
@@ -70,8 +70,20 @@ describe("the Regiments screen", () => {
     expect((elementOf(html, "[data-v2-regiments-train]") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  // Six-player playtest 2026-12-29: training swapped two rows under the next tap, and two regiments idled unnoticed.
+  it("keeps the homes in place as they fill, and names a flag with nothing to do", () => {
+    const places = (): string[] => [...regimentsScreenParts(state([town, afc, flag]), NOW).homes.matchAll(/data-v2-regiments-show="([^"]+)"/g)].map((m) => m[1]!);
+    push([]);
+    const before = places();
+    push([{ id: "a", homeX: 10, homeY: 10, size: 100, status: "STATIONED" }]);
+    expect(places()).toEqual(before);
+    expect(regimentsLine(state([town, afc, flag]))).toBe("1 ready · 1 on a flag · 1 idle at (14, 10)");
+  });
+
   it("opens from a row that is absent while regiments are off", () => {
     expect(regimentsEntryHtml(state([afc]), "x")).toBe("");
+    push([]);
+    expect(regimentsEntryHtml(state([afc]), "x")).toContain("guard towns and take camps");
     push([{ id: "a", homeX: 30, homeY: 30, size: 100, status: "STATIONED" }]);
     const row = regimentsEntryHtml(state([afc]), "x");
     expect(row).toContain('data-hud-v2-open="regiments"');

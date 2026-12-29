@@ -35,9 +35,9 @@ describe("muster flag in the new tile panel", () => {
   });
 
   it("says which order the flag is on", () => {
-    // A flag saved mid-hunt advances on everything now (the server dropped hunts), so it says Advance.
-    expect(musterFactsFor(flagTile("ADVANCE", { hunt: true }), state)[1]).toEqual({ label: "Order", value: "Advance" });
-    expect(musterFactsFor(flagTile("ADVANCE"), state)[1]).toEqual({ label: "Order", value: "Advance" });
+    // A flag saved mid-hunt advances on everything now (the server dropped hunts), so it says Clear nearby.
+    expect(musterFactsFor(flagTile("ADVANCE", { hunt: true }), state)[1]).toEqual({ label: "Order", value: "Clear nearby" });
+    expect(musterFactsFor(flagTile("ADVANCE"), state)[1]).toEqual({ label: "Order", value: "Clear nearby" });
     expect(musterFactsFor(flagTile("MARCH"), state)[1]).toEqual({ label: "Order", value: "March" });
   });
 

@@ -15,16 +15,20 @@ import type { ClientState } from "../client-state/client-state.js";
 import { supplyTradeAttackWarningText, type SupplyWarningState } from "../client-supply-trade-attack-warning/client-supply-trade-attack-warning.js";
 import { confirmSupplyTradeEnd, type SupplyTradeSheet } from "../client-flag-supply-trade-confirm/client-flag-supply-trade-confirm.js";
 import { findMarchOriginsForTarget } from "../client-muster-march-targeting.js";
+import { marchTargetsCached, marchTargetsHtml, type MarchTarget, type MarchTargetsState } from "../client-march-targets/client-march-targets.js";
+import "../client-march-targets/client-march-targets.css";
 import { musterSiegeReason, ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 
 type MarchState = Pick<ClientState, "tiles" | "me" | "hover" | "musterMarchTargeting" | "marchOriginPicking" | "scoutDronePicking" | "arrowGesture" | "pendingArrowGestureConfirm" | "incomingAttacksByTile"> &
-  SupplyWarningState;
+  SupplyWarningState & MarchTargetsState;
 type Point = { x: number; y: number };
 
 export type MarchInteractionDeps = {
   state: MarchState;
   sendGameMessage: (payload: unknown) => boolean;
   renderHud: () => void;
+  /** One of the banner's targets was tapped: the same as tapping its tile. */
+  pickTarget?: (x: number, y: number) => void;
   /** Test seam for the supply-trade confirm; defaults to the break-pact sheet. */
   showSupplyTradeSheet?: SupplyTradeSheet;
 };
@@ -43,6 +47,12 @@ let hintVisible = false;
 
 const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 
+/** Places the flag being sent could go; none while a tile is being dragged or confirmed. */
+const offeredTargets = (state: MarchState, nowMs: number): MarchTarget[] => {
+  const t = state.musterMarchTargeting;
+  return !drag && t.active && !state.pendingArrowGestureConfirm ? marchTargetsCached(state, { x: t.originX, y: t.originY }, nowMs) : [];
+};
+
 /** Banner text for the current targeting state, or undefined when nothing is being targeted. */
 export const marchHintText = (state: MarchState, nowMs: number, dragging = drag): string | undefined => {
   if (notice && notice.until > nowMs) return notice.text;
@@ -52,7 +62,9 @@ export const marchHintText = (state: MarchState, nowMs: number, dragging = drag)
   }
   const t = state.musterMarchTargeting;
   if (!t.active || state.pendingArrowGestureConfirm) return undefined;
-  const head = `Tap the tile the flag at (${t.originX}, ${t.originY}) should march to (up to ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles)`;
+  const targets = offeredTargets(state, nowMs);
+  if (targets.length > 0) return "Pick a target, or tap a tile";
+  const head = `No enemy in sight within ${MUSTER_MARCH_MAX_DISTANCE_TILES} tiles. Tap a tile to march the flag at (${t.originX}, ${t.originY}) there`;
   const hover = state.hover;
   if (!hover || (hover.x === t.originX && hover.y === t.originY)) return head;
   const tiles = musterMarchDistanceTiles(t.originX, t.originY, hover.x, hover.y);
@@ -67,14 +79,19 @@ const hintEl = (): HTMLElement | null => {
   el.id = MARCH_HINT_ID;
   el.setAttribute("role", "status");
   el.style.cssText =
-    "position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:12px;" +
+    "position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:60;display:none;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;" +
     "padding:10px 14px;border-radius:10px;background:rgba(20,18,12,0.92);border:1px solid #ffd54a;color:#fff3c4;" +
     "font:600 14px/1.3 var(--sp-font-body);box-shadow:0 6px 18px rgba(0,0,0,0.45);max-width:calc(100vw - 32px)" +
     // A fixed box at left:50% shrinks to fit the half of the screen right of its left edge, so on a 375px phone
     // the text wrapped one or two words a line (first-15 round 2). Size to the text, capped at the screen.
     ";width:max-content;box-sizing:border-box";
-  el.innerHTML = `<span data-march-hint-text></span><button type="button" data-march-hint-cancel class="v2s-btn">Cancel</button>`;
+  el.innerHTML = `<span data-march-hint-text></span><button type="button" data-march-hint-cancel class="v2s-btn">Cancel</button><div class="march-targets" data-march-targets></div>`;
   el.querySelector("[data-march-hint-cancel]")?.addEventListener("click", cancelMarchTargeting);
+  el.querySelector("[data-march-targets]")?.addEventListener("click", (event) => {
+    const key = (event.target as Element).closest<HTMLElement>("[data-march-target]")?.dataset.marchTarget;
+    const [x, y] = (key ?? "").split(",").map(Number);
+    if (key && Number.isInteger(x) && Number.isInteger(y)) deps?.pickTarget?.(x!, y!);
+  });
   document.body.appendChild(el);
   return el;
 };
@@ -118,6 +135,13 @@ export const syncMarchInteraction = (nowMs: number): void => {
   hintVisible = Boolean(text);
   const textEl = el.querySelector<HTMLElement>("[data-march-hint-text]");
   if (textEl && textEl.textContent !== (text ?? "")) textEl.textContent = text ?? "";
+  // Rewritten only when it changed, so a target never moves under a finger.
+  const list = el.querySelector<HTMLElement>("[data-march-targets]");
+  const html = marchTargetsHtml(offeredTargets(state, nowMs));
+  if (list && list.dataset.html !== html) {
+    list.dataset.html = html;
+    list.innerHTML = html;
+  }
   const cancel = el.querySelector<HTMLElement>("[data-march-hint-cancel]");
   if (cancel) cancel.style.display = t.active && !drag ? "" : "none";
   el.style.display = text ? "flex" : "none";

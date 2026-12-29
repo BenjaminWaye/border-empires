@@ -1,9 +1,13 @@
 // The regiments standing on a muster flag (owner 2026-12-23: "I want to see the health of each regiment on the
 // flag"). A regiment that reaches a flag used to dissolve into its manpower; now it stays a regiment on the flag
 // (MusterState.regiments), its strength still counted in the flag's `amount`. An attack sends whole regiments
-// (regiment-flag-sizing.ts), so its losses come off the ones it sent, front of the line first, in proportion to
-// their strength; a regiment worn below 1 is gone. Whatever else takes manpower off a flag takes it off the last
-// regiments, so the regiments never add up to more than the flag holds.
+// (regiment-flag-sizing.ts), the strongest first, so its losses come off the ones it sent, in proportion to
+// their strength; a regiment worn below 1 is gone. Open land (FRONTIER_ATTACK_MUSTER_COST a tile) is paid by the most
+// worn regiment. Both used to take the front of the line: an attack's own land wore the front two down to 105, they were
+// sent into its battle at 50%, and the sheet had promised 96% (six-player playtest 2026-12-29, pt-predator).
+// Whatever else takes manpower off a flag takes it off the last regiments, so the regiments never add up to more than
+// the flag holds.
+import { FRONTIER_ATTACK_MUSTER_COST } from "../config.js";
 
 export type FlagRegiment = {
   id: string;
@@ -21,46 +25,62 @@ const round = (value: number): number => Math.round(value * 10) / 10;
 export const flagRegimentsTotal = (regiments: readonly FlagRegiment[] | undefined): number =>
   round((regiments ?? []).reduce((sum, regiment) => sum + regiment.size, 0));
 
+/** Strongest first; equal ones keep their place in line. */
+const byStrength = (regiments: readonly FlagRegiment[]): FlagRegiment[] => [...regiments].sort((a, b) => b.size - a.size);
+
 /**
- * What an attack sending `count` of the flag's regiments commits: the strength of the first `count`, hurt or
+ * What an attack sending `count` of the flag's regiments commits: the strength of its strongest `count`, hurt or
  * not, so a worn regiment still counts as one (review 2026-12-25: an 85-strength regiment could never cover a
  * "1 regiment" need sized as 100). Undefined when the flag holds fewer than `count`.
  */
 export const flagRegimentsStrength = (regiments: readonly FlagRegiment[] | undefined, count: number): number | undefined =>
-  regiments && regiments.length >= count ? flagRegimentsTotal(regiments.slice(0, count)) : undefined;
+  regiments && regiments.length >= count ? flagRegimentsTotal(byStrength(regiments).slice(0, count)) : undefined;
 
-/** How many of the front regiments an attack that committed `committed` sent: until their strength covers it. */
+/** How many of the strongest regiments an attack that committed `committed` sent: until their strength covers it. */
 export const sentRegimentCount = (regiments: readonly FlagRegiment[], committed: number): number => {
+  const line = byStrength(regiments);
   let covered = 0;
-  for (let index = 0; index < regiments.length; index += 1) {
-    covered = round(covered + regiments[index]!.size);
+  for (let index = 0; index < line.length; index += 1) {
+    covered = round(covered + line[index]!.size);
     if (covered >= committed - 0.05) return index + 1;
   }
-  return regiments.length;
+  return line.length;
 };
 
 /** Drops regiments worn below 1. */
 const alive = (regiments: readonly FlagRegiment[]): FlagRegiment[] => regiments.filter((regiment) => regiment.size >= 1);
 
 /**
- * The flag's regiments after an attack that committed `committed` lost `loss`. It sent the front regiments
+ * The flag's regiments after an attack that committed `committed` lost `loss`. It sent the strongest regiments
  * whose strength covers the commitment (sentRegimentCount, at least one); they share the loss by strength.
  */
 export const flagRegimentsAfterLoss = (regiments: readonly FlagRegiment[], loss: number, committed: number | undefined): FlagRegiment[] => {
   if (loss <= 0 || regiments.length === 0) return [...regiments];
   const sentCount = Math.max(1, sentRegimentCount(regiments, committed ?? loss));
-  const sent = regiments.slice(0, sentCount);
+  const sent = byStrength(regiments).slice(0, sentCount);
   const sentTotal = sent.reduce((sum, regiment) => sum + regiment.size, 0);
   // The sent regiments share what they can take, by strength; the last of them takes the rounding.
   const sentLoss = Math.min(loss, sentTotal);
   let left = sentLoss;
-  const hurt = sent.map((regiment, index) => {
+  const hurt = new Map(sent.map((regiment, index) => {
     const share = index === sent.length - 1 ? left : Math.min(regiment.size, round((sentLoss * regiment.size) / sentTotal));
     left = round(left - share);
-    return { ...regiment, size: round(regiment.size - share) };
-  });
+    return [regiment, { ...regiment, size: round(regiment.size - share) }] as const;
+  }));
   // A loss beyond what was sent (it shouldn't happen) comes off the last regiments.
-  return fitFlagRegiments(alive([...hurt, ...regiments.slice(sentCount)]), flagRegimentsTotal(regiments) - loss);
+  return fitFlagRegiments(alive(regiments.map((regiment) => hurt.get(regiment) ?? regiment)), flagRegimentsTotal(regiments) - loss);
+};
+
+/** The flag's regiments after paying `cost` for open land: the most worn one pays, then the next. */
+const flagRegimentsAfterLand = (regiments: readonly FlagRegiment[], cost: number): FlagRegiment[] => {
+  let left = cost;
+  const paid = new Map<FlagRegiment, FlagRegiment>();
+  for (const regiment of byStrength(regiments).reverse()) {
+    const share = Math.min(regiment.size, left);
+    left = round(left - share);
+    paid.set(regiment, { ...regiment, size: round(regiment.size - share) });
+  }
+  return alive(regiments.map((regiment) => paid.get(regiment) ?? regiment));
 };
 
 /**
@@ -72,7 +92,9 @@ export const flagRegimentsAfterSpend = (regiments: readonly FlagRegiment[], amou
   const loose = Math.max(0, round(amount - flagRegimentsTotal(regiments)));
   const fromRegiments = round(Math.max(0, committed - loose));
   const share = committed > 0 ? round((Math.min(loss, committed) * fromRegiments) / committed) : 0;
-  return fitFlagRegiments(flagRegimentsAfterLoss(regiments, share, fromRegiments), amount - loss);
+  // Only open land commits this little: a battle or a camp takes whole regiments.
+  const after = committed <= FRONTIER_ATTACK_MUSTER_COST ? flagRegimentsAfterLand(regiments, share) : flagRegimentsAfterLoss(regiments, share, fromRegiments);
+  return fitFlagRegiments(after, amount - loss);
 };
 
 /** Trims the last regiments so their strength is at most `amount` (what the flag holds). */

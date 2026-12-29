@@ -541,8 +541,11 @@ whether the FOOD share should rise with count.
   regiment on the flag"; built in the MVP, shared
   `regiments/flag-regiments.ts`). A regiment that reaches a flag stays a
   regiment there (`MusterState.regiments`), its strength counted in the
-  flag's manpower. An attack's losses come off the regiments it sent, front
-  of the line first, by strength; one worn below 1 is gone. The flag and the
+  flag's manpower. A battle sends the strongest regiments on
+  the flag and its losses come off those, by strength; the most worn one pays
+  for open land (2026-12-29: an attack's own land wore down the regiments it
+  then fought with, 96% on the sheet and 50% in the battle). One worn below 1
+  is gone. The flag and the
   Flags list show each one's health. A flag that is lost takes its
   regiments with it.
 - **Disband** or **Send home** returns the regiments to their towns on foot,

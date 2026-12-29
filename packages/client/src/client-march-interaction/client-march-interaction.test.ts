@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResourceSupplyAgreementStatus } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
+import { resetMarchTargetsForTest } from "../client-march-targets/client-march-targets.js";
 import { installMarchInteraction, marchHintText, marchTargetDrag, MARCH_HINT_ID, resetMarchInteractionForTest, syncMarchInteraction } from "./client-march-interaction.js";
 
 const marchingFlag: Tile = {
@@ -27,17 +28,37 @@ const makeState = () => ({
 
 afterEach(() => {
   resetMarchInteractionForTest();
+  resetMarchTargetsForTest();
   document.body.innerHTML = "";
 });
 
 // Regression: after pressing March To nothing on screen said to tap where the flag should go.
 describe("March To targeting banner", () => {
-  it("tells the player to tap the destination, with distance under the pointer", () => {
+  // Six-player playtest 2026-12-29: "Attack…" asked for a tile when there was no enemy, and named none when there was.
+  it("says when no enemy is in sight, with distance under the pointer", () => {
     const state = makeState();
     state.musterMarchTargeting = { active: true, originX: 10, originY: 10 };
-    expect(marchHintText(state, 0)).toContain("Tap the tile the flag at (10, 10) should march to");
+    expect(marchHintText(state, 0)).toContain("No enemy in sight within 30 tiles. Tap a tile to march the flag at (10, 10) there");
     state.hover = { x: 50, y: 10 };
     expect(marchHintText(state, 0)).toContain("(50, 10) is 40 tiles, too far");
+  });
+
+  it("lists the targets in range, and sends the flag at the one tapped", () => {
+    const state = makeState();
+    for (let x = 11; x < 14; x += 1) state.tiles.set(`${x},10`, { x, y: 10, terrain: "LAND" });
+    state.tiles.set("14,10", { x: 14, y: 10, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED", town: { name: "Near", populationTier: "TOWN" } } as unknown as Tile);
+    const pickTarget = vi.fn();
+    installMarchInteraction({ state, sendGameMessage: vi.fn(), renderHud: vi.fn(), pickTarget });
+    state.musterMarchTargeting = { active: true, originX: 10, originY: 10 };
+    syncMarchInteraction(0);
+    const button = document.querySelector<HTMLButtonElement>("[data-march-target]");
+    expect(button?.textContent).toContain("Near · House Rival");
+    button!.click();
+    expect(pickTarget).toHaveBeenCalledWith(14, 10);
+    // The pick closes the picker: the list goes with it.
+    state.musterMarchTargeting.active = false;
+    syncMarchInteraction(1);
+    expect(document.querySelector("[data-march-target]")).toBeNull();
   });
 
   it("shows the banner and a pointer-following arrow while targeting, and clears both on Cancel", () => {

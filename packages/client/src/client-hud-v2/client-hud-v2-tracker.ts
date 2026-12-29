@@ -202,6 +202,8 @@ export const waypointsHtml = (waypoints: TrackerInput["waypoints"]): string => {
 export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
   const needs = trackerNeeds(input);
   const parts: string[] = [];
+  // First, so nothing that comes and goes above it moves it from under a finger (playtest 2026-12-29: two taps on it hit a garrison).
+  if (input.regimentsRow) parts.push(input.regimentsRow);
   // Needs you leads, so an unfolded slot list can never push it below the tracker's scroll fold.
   if (needs.length > 0) {
     parts.push(`<div class="hud-v2-tracker-head hud-v2-tracker-head-needs"><span>Needs you · ${needs.length}</span></div>`);
@@ -214,7 +216,6 @@ export const trackerHtml = (input: TrackerInput, slotsHint = false): string => {
   if (slotsHint) parts.push(`<div class="hud-v2-tracker-sub hud-v2-slots-hint">${DEV_SLOTS_HINT}</div>`);
   if (input.slotsOpen && (input.building.length > 0 || input.queue.length > 0)) parts.push(slotListHtml(input));
   if (needs.length === 0) parts.push(nextStepsHtml(input.nextSteps ?? [], input.food ? foodShortageHtml(input.food, Boolean(input.foodOpen)) : ""));
-  if (input.regimentsRow) parts.push(input.regimentsRow);
   if (input.flags.length > 0) {
     parts.push(`<div class="hud-v2-tracker-head"><span>Flags · ${input.flags.length}</span></div>`);
     parts.push(capped(input.flags, (f) => {

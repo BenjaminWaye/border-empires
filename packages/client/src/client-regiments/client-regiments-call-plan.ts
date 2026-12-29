@@ -86,7 +86,7 @@ export const regimentCallLine = (plan: RegimentCallPlan): string => {
   const parts = [
     plan.bound > 0 ? `${regimentsText(plan.bound)} on the way` : "",
     plan.call.length > 0 ? `calls ${plan.bound > 0 ? plan.call.length : regimentsText(plan.call.length)}` : "",
-    plan.train.length > 0 ? `trains ${plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)}` : ""
+    plan.train.length > 0 ? `trains ${plan.bound + plan.call.length > 0 ? plan.train.length : regimentsText(plan.train.length)} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : ""
   ].filter(Boolean).join(", ");
   return `${parts.charAt(0).toUpperCase()}${parts.slice(1)} · at the flag in ${regimentTimeLeft(plan.readyInMs)}`;
 };

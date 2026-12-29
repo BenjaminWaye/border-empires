@@ -18,13 +18,18 @@ import "./client-hud-v2-regiments.css";
 
 type RegimentsScreenState = Pick<ClientState, "me" | "tiles" | "manpower">;
 
+/**
+ * What the row says until there is one. Two of six players never raised any: "nothing on screen gave me a reason to"
+ * (playtest 2026-12-29).
+ */
+const NO_REGIMENTS_YET = "None yet · 100 Ancillaries each, guard towns and take camps";
 /** Send buttons per home: the nearest flags. */
 const FLAGS_OFFERED = 3;
 
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 type Home = { x: number; y: number; label: string; capacity: number; active: boolean; held: number; here: RegimentState[] };
-type OwnFlag = { x: number; y: number; order: string; regiments: readonly FlagRegiment[] };
+type OwnFlag = { x: number; y: number; order: string; idle: boolean; regiments: readonly FlagRegiment[] };
 type Overview = { homes: Home[]; flags: OwnFlag[]; onFlags: number; ready: number; refilling: number; training: RegimentState[]; marching: RegimentState[]; total: number; capacity: number };
 
 /** Everything the screen and the tracker's row say; undefined while regiments are off. */
@@ -35,13 +40,14 @@ export const regimentsOverview = (state: Pick<RegimentsScreenState, "me" | "tile
   const homes: Home[] = [];
   const flags: OwnFlag[] = [];
   for (const tile of state.tiles.values()) {
-    if (tile.muster?.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, order: musterOrderName(tile.muster.mode, tile.muster.focus), regiments: tile.muster.regiments ?? [] });
+    if (tile.muster?.ownerId === state.me) flags.push({ x: tile.x, y: tile.y, order: musterOrderName(tile.muster.mode, tile.muster.focus), idle: tile.muster.mode === "HOLD" && tile.muster.focus !== "BORDER", regiments: tile.muster.regiments ?? [] });
     const home = regimentHomeAt(tile, state.me);
     if (!home || home.capacity <= 0) continue;
     const label = home.kind === "town" ? tile.town?.name ?? "Town" : home.kind === "afc" ? "AFC" : "Fort";
     homes.push({ x: tile.x, y: tile.y, label, capacity: home.capacity, active: home.active, held: homedRegimentCount(store.regiments, onFlags, tile.x, tile.y), here: regimentsAtTown(store.regiments, tile.x, tile.y) });
   }
-  homes.sort((a, b) => b.here.length - a.here.length || b.capacity - a.capacity || a.x - b.x || a.y - b.y);
+  // Never by how many stand there: training one swapped two rows between a player's taps (playtest 2026-12-29).
+  homes.sort((a, b) => b.capacity - a.capacity || a.x - b.x || a.y - b.y);
   const waiting = store.regiments.filter((r) => r.status === "STATIONED");
   const ready = waiting.filter((r) => r.size >= REGIMENT_SIZE && r.forFlagX === undefined).length;
   return {
@@ -69,14 +75,17 @@ export const regimentsSummaryText = (all: Pick<Overview, "ready" | "refilling" |
 /** Where your regiments are, for the Chronicle's "since you left" block; undefined with none. */
 export const regimentsLine = (state: Pick<RegimentsScreenState, "me" | "tiles">): string | undefined => {
   const all = regimentsOverview(state);
-  return all && all.total > 0 ? regimentsSummaryText(all) : undefined;
+  if (!all || all.total === 0) return undefined;
+  // Two stood on a flag whose march was over for a day, unnoticed (playtest 2026-12-29).
+  const idle = all.flags.filter((flag) => flag.idle && flag.regiments.length > 0).map((flag) => `${flag.regiments.length} idle at (${flag.x}, ${flag.y})`);
+  return [regimentsSummaryText(all), ...idle].join(" · ");
 };
 
 /** The tracker's row and the Manpower panel's button that open the screen; "" while regiments are off or nowhere to train one. */
 export const regimentsEntryHtml = (state: Pick<RegimentsScreenState, "me" | "tiles">, className: string): string => {
   const all = regimentsOverview(state);
   if (!all || (all.capacity === 0 && all.total === 0)) return "";
-  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${regimentsSummaryText(all)}</span></button>`;
+  return `<button type="button" class="${className}" data-hud-v2-open="regiments"><span class="hud-v2-tracker-title">Regiments<span class="hud-v2-tracker-amt">${all.total} of ${all.capacity} ›</span></span><span class="hud-v2-tracker-sub">${all.total === 0 ? NO_REGIMENTS_YET : regimentsSummaryText(all)}</span></button>`;
 };
 
 /** A row that shows its tile on the map. */

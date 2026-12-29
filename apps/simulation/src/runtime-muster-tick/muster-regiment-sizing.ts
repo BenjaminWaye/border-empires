@@ -58,7 +58,7 @@ export const regimentTileNeed = (input: RegimentSizingDeps, target: DomainTileSt
 
 /**
  * What the attack commits from a flag holding `flagRegiments`: for a need in regiments, the strength of the
- * first N on the flag, so worn regiments still count as whole ones (review 2026-12-25: a flag whose regiment had
+ * strongest N on the flag, so worn regiments still count as whole ones (review 2026-12-25: a flag whose regiment had
  * lost 15 on a frontier tile waited forever on "Needs 1 regiment"). Undefined when the flag holds fewer than N.
  */
 export const commitFromFlag = (need: RegimentTileNeed, flagRegiments: readonly FlagRegiment[] | undefined): number | undefined =>

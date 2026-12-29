@@ -119,6 +119,12 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "A march takes its next tile as soon as the last one is taken; it used to stand still for up to 10 seconds and read \"stalled\"",
     "The Regiments row in the Manpower panel opens the Regiments page",
     "The battle banner waits up to 10 minutes for you to come back to the map",
+    "Attack… on a flag lists the nearest camps, towns and forts it can reach, with the distance and time; tap one to send the flag",
+    "An attack sends your strongest regiments into battle, and your most worn one pays for open land, so the odds you see are the odds you fight at",
+    "Attack windows say what training new regiments costs, also for a single tile of open land",
+    "The Regiments row stays at the top of the tracker, and the Regiments page keeps its rows in place",
+    "The Chronicle points out regiments standing idle on a flag",
+    "A flag told to Clear nearby is now called that everywhere, not Advance",
     "On the staging server only, to try it out"
   ]
 };

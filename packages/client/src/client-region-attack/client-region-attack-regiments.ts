@@ -58,9 +58,26 @@ export const regionRegimentsLine = (state: ClientState, origin: Tile | undefined
   }
   if (paid < costs.length) return `${takes} · enough for about ${paid} of ${costs.length} tiles`;
   const plan = regimentCallPlan(state, (origin && payingRegimentFlag(state, origin, need)) ?? origin ?? first, need);
-  if (plan.missing > 0) return `${takes} · ${need - plan.missing} at a time`;
+  if (plan.missing > 0) {
+    const price = plan.train.length > 0 ? ` · trains ${plan.train.length} for ${(plan.train.length * REGIMENT_SIZE).toLocaleString("en-US")} MP` : "";
+    return `${takes} · ${need - plan.missing} at a time${price}`;
+  }
   // "Takes about 8 regiments" has said what is counted.
   const line = regimentCallLine(plan).replace(/ regiments?\b/, "");
+  return `${takes} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
+};
+
+/**
+ * One plain tile: what it takes off a regiment, or the regiment called or trained first. The sheet said "Spends 15 MP"
+ * and Attack took 100, for the new flag's first regiment (six-player playtest 2026-12-29, pt-explorer).
+ */
+export const plainTileRegimentLine = (state: ClientState, origin: Tile | undefined, { tile, commit }: RegionCost): string => {
+  const flag = origin && payingRegimentFlag(state, origin, 1);
+  const takes = `Takes ${commit} off a regiment`;
+  if (flag && (flag.muster?.amount ?? 0) >= commit) return takes;
+  if (flag?.muster?.regiments?.length) return `${takes} · your flag has only ${Math.floor(flag.muster.amount)} left`;
+  const plan = regimentCallPlan(state, flag ?? origin ?? tile, 1);
+  const line = plan.missing > 0 ? `Needs a regiment${plan.shortOfManpower ? ` (${REGIMENT_SIZE} MP)` : ""}` : regimentCallLine(plan);
   return `${takes} · ${line.charAt(0).toLowerCase()}${line.slice(1)}`;
 };
 

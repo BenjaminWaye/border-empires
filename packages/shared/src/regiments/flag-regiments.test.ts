@@ -35,12 +35,22 @@ describe("a flag's regiments", () => {
   // Review 2026-12-25: an 85-strength regiment could never cover a "1 regiment" need sized as 100.
   it("commit a worn regiment at its own strength, and count it as the one sent", () => {
     const flag = [regiment("a", 85), regiment("b", 40), regiment("c")];
-    expect(flagRegimentsStrength(flag, 2)).toBe(125);
+    expect(flagRegimentsStrength(flag, 2)).toBe(185);
     expect(flagRegimentsStrength(flag, 4)).toBeUndefined();
-    expect(sentRegimentCount(flag, 85)).toBe(1);
-    expect(sentRegimentCount(flag, 125)).toBe(2);
-    expect(sentRegimentCount(flag, 15)).toBe(1);
-    // Two worn regiments sent (125), 25 lost: only they take it.
-    expect(flagRegimentsAfterLoss(flag, 25, 125).map((r) => r.size)).toEqual([68, 32, 100]);
+    expect(sentRegimentCount(flag, 100)).toBe(1);
+    expect(sentRegimentCount(flag, 185)).toBe(2);
+    expect(sentRegimentCount(flag, 225)).toBe(3);
+    // The two strongest sent (185), 37 lost: only they take it.
+    expect(flagRegimentsAfterLoss(flag, 37, 185).map((r) => r.size)).toEqual([68, 40, 80]);
+  });
+
+  // Six-player playtest 2026-12-29, pt-predator: 96% on the sheet, 50% in the fight. The attack's own land had worn
+  // the front two regiments to 105, and those two were sent while whole ones stood behind them.
+  it("pay for open land with the most worn regiment, so an attack's battle still gets whole ones", () => {
+    let flag = [regiment("a"), regiment("b"), regiment("c"), regiment("d")];
+    for (let tile = 0; tile < 7; tile += 1) flag = flagRegimentsAfterSpend(flag, flagRegimentsTotal(flag), 15, 15);
+    // 105 of land: one regiment used up, 5 off the next.
+    expect(flag.map((r) => r.size)).toEqual([100, 100, 95]);
+    expect(flagRegimentsStrength(flag, 2)).toBe(200);
   });
 });

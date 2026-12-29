@@ -193,7 +193,7 @@ describe("what a sheet says about the regiments it calls", () => {
     const { state } = world(1);
     const plan = regimentCallPlan(state, FLAG, 4, NOW);
     expect(plan).toMatchObject({ here: 1, bound: 1, missing: 0 });
-    expect(regimentCallLine(plan)).toMatch(/^1 regiment on the way, calls 1, trains 1 · at the flag in 1m \d+s$/);
+    expect(regimentCallLine(plan)).toMatch(/^1 regiment on the way, calls 1, trains 1 for 100 MP · at the flag in 1m \d+s$/);
     expect(regimentCallGate(plan)).toBeUndefined();
     expect(regimentCallLine(regimentCallPlan(state, FLAG, 1, NOW))).toBe("Sends 1 of 1 regiment");
   });

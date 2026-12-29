@@ -88,13 +88,13 @@ export const DISCOVERY_TIPS: Record<DiscoveryTipId, DiscoveryTipDef> = {
   FIRST_MUSTER: {
     id: "FIRST_MUSTER",
     title: "First Muster Flag Placed!",
-    body: "Muster Flags gather manpower to attack from. Distance to your target sets how long the strike takes. Cracking a garrisoned tile takes 60 manpower; a fort takes far more."
+    body: "Muster Flags gather your forces to attack from. Distance to your target sets how long the strike takes. Cracking a garrisoned tile takes 60 manpower; a fort takes far more."
   },
   ENEMY_EMPIRE: {
     id: "ENEMY_EMPIRE",
     title: "First Contact!",
     // Fires on the first sighting of anyone's land, a House you may want as a friend included: no "enemy".
-    body: "You've spotted land held by another power. Rival Houses can be offered a truce, or fealty, in Diplomacy. Mustering is now unlocked too: a Muster Flag on your border gathers manpower to attack."
+    body: "You've spotted land held by another power. Rival Houses can be offered a truce, or fealty, in Diplomacy. Mustering is now unlocked too: a Muster Flag on your border gathers your forces to attack."
   },
   OUT_OF_REACH_EXPAND: {
     id: "OUT_OF_REACH_EXPAND",

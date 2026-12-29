@@ -64,7 +64,7 @@ export const regimentSizedManualAttack = (deps: RegimentManualAttackDeps, comman
   const need = regimentTileNeed(deps, target, command.playerId, ratio);
   const originKey = simulationTileKey(payload.fromX, payload.fromY);
   const preferred = payload.musterSourceX != null && payload.musterSourceY != null ? simulationTileKey(payload.musterSourceX, payload.musterSourceY) : undefined;
-  // The flag in reach the attack would draw on, and what its first N regiments hold (worn ones count as whole).
+  // The flag in reach the attack would draw on, and what its strongest N regiments hold (worn ones count as whole).
   const source = deps.resolveMusterSource(command.playerId, originKey, 1, preferred);
   const sourceRegiments = source ? deps.tiles.get(source.sourceKey)?.muster?.regiments : undefined;
   const commitManpower = (source ? commitFromFlag(need, sourceRegiments) : undefined) ?? need.manpower;

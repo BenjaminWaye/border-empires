@@ -41,7 +41,7 @@ import { launchLandWatch, attackSheetNotes, marchingFlagDrainNote, rivalReachLan
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
-import { regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
+import { plainTileRegimentLine, regionRegimentsLine } from "../client-region-attack/client-region-attack-regiments.js";
 import { followRegionAttack } from "../client-region-attack/client-region-attack.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
@@ -419,7 +419,7 @@ const promptPlainAttackConfirm = (
     note: () => {
       if (flagsFillFromRegimentsOnly()) {
         const costs = targets.map((tile) => ({ tile, commit: attackEffortFloorForTarget(tile, state) }));
-        const line = only ? attackSpendLine(costs.map(({ commit }) => commit)) : regionRegimentsLine(state, origin, costs);
+        const line = only ? plainTileRegimentLine(state, origin, costs[0]!) : regionRegimentsLine(state, origin, costs);
         return attackSheetNotes({ lead: [line], warnings: [lostLaunchLand()], facts: [reachLine] });
       }
       const risky = odds().weakest;

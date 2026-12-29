@@ -1,0 +1,81 @@
+// What a flag can be sent at. "Attack…" only said "tap a tile up to 30 away": Mark spent five of his ten minutes and two
+// drone flights looking for an enemy he already had on the map, and Gerald was asked to tap one when there was none
+// (six-player playtest 2026-12-29). The march banner lists the nearest few by name, with the time to get there.
+import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterMarchDistanceTiles } from "@border-empires/shared";
+import { marchArrivalMs, aboutTimeText, type MarchArrivalState } from "../client-march-arrival/client-march-arrival.js";
+import { isPlanetaryDefenseCampTile } from "../client-planetary-defense-style.js";
+import type { ClientState } from "../client-state/client-state.js";
+import type { Tile } from "../client-types.js";
+
+type Point = { x: number; y: number };
+export type MarchTargetsState = MarchArrivalState & Pick<ClientState, "playerNames"> & Partial<Pick<ClientState, "allies" | "activeTruces" | "tilesRevision">>;
+export type MarchTarget = Point & { label: string; tiles: number; arrival: string };
+
+export const MARCH_TARGETS_SHOWN = 3;
+/** Each candidate's route is a search over the map, so only the nearest few are looked at. */
+const ROUTES_CHECKED = 8;
+const CACHE_MS = 3_000;
+
+/** What stands on the tile; undefined for plain land. */
+const prize = (tile: Tile): string | undefined => {
+  if (isPlanetaryDefenseCampTile(tile)) return "Insurgent camp";
+  if (tile.town) return tile.town.name ?? (tile.town.populationTier === "SETTLEMENT" ? "Settlement" : "Town");
+  if (tile.afc) return "AFC";
+  if (tile.fort) return "Fort";
+  return tile.dockId ? "Dock" : undefined;
+};
+
+const owned = (state: MarchTargetsState, tile: Tile, what: string): string => {
+  if (isPlanetaryDefenseCampTile(tile)) return what;
+  const house = tile.ownerId ? state.playerNames.get(tile.ownerId) : undefined;
+  return house ? `${what} · ${house}` : what;
+};
+
+const isEnemy = (state: MarchTargetsState, tile: Tile, nowMs: number): boolean =>
+  Boolean(tile.ownerId) && tile.ownerId !== state.me && tile.terrain === "LAND" && !state.allies?.includes(tile.ownerId!) &&
+  !state.activeTruces?.some((truce) => truce.otherPlayerId === tile.ownerId && truce.endsAt > nowMs);
+
+/**
+ * The nearest camps, towns, AFCs, forts and docks in march range that a route reaches, nearest first; with none of
+ * those, the nearest enemy land. Only what the player's own map shows.
+ */
+export const marchTargets = (state: MarchTargetsState, flag: Point, nowMs = Date.now()): MarchTarget[] => {
+  const prizes: Array<{ tile: Tile; label: string; tiles: number }> = [];
+  let land: { tile: Tile; label: string; tiles: number } | undefined;
+  for (const tile of state.tiles.values()) {
+    if (!isEnemy(state, tile, nowMs)) continue;
+    const tiles = musterMarchDistanceTiles(flag.x, flag.y, tile.x, tile.y);
+    if (tiles > MUSTER_MARCH_MAX_DISTANCE_TILES) continue;
+    const what = prize(tile);
+    if (what) prizes.push({ tile, label: owned(state, tile, what), tiles });
+    else if (!land || tiles < land.tiles) land = { tile, label: owned(state, tile, "Land"), tiles };
+  }
+  prizes.sort((a, b) => a.tiles - b.tiles || a.tile.x - b.tile.x || a.tile.y - b.tile.y);
+  const out: MarchTarget[] = [];
+  for (const { tile, label, tiles } of [...prizes.slice(0, ROUTES_CHECKED), ...(land ? [land] : [])]) {
+    if (out.length >= MARCH_TARGETS_SHOWN || (tile === land?.tile && out.length > 0)) break;
+    const ms = marchArrivalMs(state, flag, tile, nowMs);
+    if (ms !== undefined) out.push({ x: tile.x, y: tile.y, label, tiles, arrival: aboutTimeText(ms) });
+  }
+  return out;
+};
+
+let cached: { key: string; at: number; targets: MarchTarget[] } | undefined;
+
+/** The same for the banner, which is redrawn every frame. */
+export const marchTargetsCached = (state: MarchTargetsState, flag: Point, nowMs: number): MarchTarget[] => {
+  const key = `${flag.x},${flag.y}|${state.tilesRevision ?? 0}`;
+  const sameFlag = cached?.key.startsWith(`${flag.x},${flag.y}|`);
+  if (!cached || !sameFlag || (cached.key !== key && Math.abs(nowMs - cached.at) >= CACHE_MS)) cached = { key, at: nowMs, targets: marchTargets(state, flag, nowMs) };
+  return cached.targets;
+};
+
+const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export const marchTargetsHtml = (targets: readonly MarchTarget[]): string =>
+  targets.map((t) => `<button type="button" class="v2s-btn march-target" data-march-target="${t.x},${t.y}"><span>${esc(t.label)}</span><small>${t.tiles} tiles · ${t.arrival}</small></button>`).join("");
+
+/** Test seam. */
+export const resetMarchTargetsForTest = (): void => {
+  cached = undefined;
+};

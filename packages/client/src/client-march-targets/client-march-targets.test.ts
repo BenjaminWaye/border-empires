@@ -1,0 +1,39 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Tile } from "../client-types.js";
+import { marchTargets, marchTargetsHtml, resetMarchTargetsForTest, type MarchTargetsState } from "./client-march-targets.js";
+
+const NOW = 1_000_000;
+const world = (enemies: Array<Partial<Tile> & { x: number; y: number }>, more: Partial<MarchTargetsState> = {}): MarchTargetsState => {
+  const tiles = new Map<string, Tile>();
+  for (let x = 0; x < 45; x += 1) for (let y = 5; y < 16; y += 1) tiles.set(`${x},${y}`, { x, y, terrain: "LAND", ...(x <= 5 ? { ownerId: "me", ownershipState: "SETTLED" } : {}) } as Tile);
+  for (const e of enemies) tiles.set(`${e.x},${e.y}`, { terrain: "LAND", ownerId: "ai-1", ownershipState: "SETTLED", ...e } as Tile);
+  return { me: "me", tiles, playerNames: new Map([["ai-1", "House Saltmarsh"]]), allies: [], activeTruces: [], ...more } as MarchTargetsState;
+};
+const town = (name: string): Partial<Tile> => ({ town: { name, populationTier: "TOWN" } as unknown as NonNullable<Tile["town"]> });
+
+// Six-player playtest 2026-12-29, pt-warlord: "What do I attack?" with a neighbour 12 tiles away.
+describe("marchTargets", () => {
+  beforeEach(resetMarchTargetsForTest);
+
+  it("names the nearest places first, with the way there", () => {
+    const targets = marchTargets(world([{ x: 7, y: 10 }, { x: 20, y: 10, ...town("Far") }, { x: 12, y: 10, ...town("Near") }]), { x: 5, y: 10 }, NOW);
+    expect(targets.map((t) => t.label)).toEqual(["Near · House Saltmarsh", "Far · House Saltmarsh"]);
+    expect(targets[0]).toMatchObject({ x: 12, y: 10, tiles: 7 });
+    expect(targets[0]!.arrival).toMatch(/^~/);
+  });
+
+  it("falls back to the nearest enemy land when nothing stands on any", () => {
+    expect(marchTargets(world([{ x: 14, y: 10 }, { x: 9, y: 10 }]), { x: 5, y: 10 }, NOW)).toMatchObject([{ x: 9, y: 10, label: "Land · House Saltmarsh" }]);
+  });
+
+  it("leaves out friends, truces and what a march can't reach", () => {
+    const enemy = [{ x: 12, y: 10, ...town("Near") }];
+    expect(marchTargets(world(enemy, { allies: ["ai-1"] }), { x: 5, y: 10 }, NOW)).toEqual([]);
+    expect(marchTargets(world(enemy, { activeTruces: [{ otherPlayerId: "ai-1", endsAt: NOW + 1 }] as never }), { x: 5, y: 10 }, NOW)).toEqual([]);
+    expect(marchTargets(world([{ x: 40, y: 10, ...town("Too far") }]), { x: 5, y: 10 }, NOW)).toEqual([]);
+  });
+
+  it("escapes names", () => {
+    expect(marchTargetsHtml([{ x: 1, y: 2, label: "<b>", tiles: 3, arrival: "~5s" }])).toContain("&lt;b&gt;");
+  });
+});
