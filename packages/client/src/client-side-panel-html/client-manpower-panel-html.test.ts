@@ -122,6 +122,13 @@ describe("manpowerFullStatusText", () => {
     expect(manpowerFullStatusText(0, 450, 0.5, formatDuration, NOW + HOUR, NOW)).toBe("Manpower full in 13h 0m.");
   });
 
+  // Regression (fast playtest run 8, two players): this said 8h 55m while the Chronicle said 12h 55m.
+  it("counts the next batch at the server's figure, as the Chronicle does", () => {
+    // 450 missing, the next batch adds only 25: 425 left at 120 a refill is 4 more windows, not 3.
+    expect(manpowerFullStatusText(0, 450, 0.5, formatDuration, NOW + HOUR, NOW, 25)).toBe("Manpower full in 17h 0m.");
+    expect(manpowerFullStatusText(0, 20, 0.5, formatDuration, NOW + HOUR, NOW, 25)).toBe("Manpower full in 1h 0m.");
+  });
+
   it("reads as paused, not an infinite countdown, when regen is zero or negative", () => {
     expect(manpowerFullStatusText(20, 200, 0, formatDuration, NOW + HOUR, NOW)).toBe("Regen paused.");
     expect(manpowerFullStatusText(20, 200, -1, formatDuration, NOW + HOUR, NOW)).toBe("Regen paused.");

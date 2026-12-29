@@ -21,6 +21,8 @@ var _marks: Array = []
 ## On the right edge (the web client's tg-side-end).
 var _on_end := false
 var _side_clock := 0.0
+var _shown_spot := GuideShownSpot.new()
+var _shown_at := GuideShownSpot.NOWHERE
 ## The card on the map, for the screen host's foot cut.
 static var live: SocialGuideCard
 ## Cards on the map the guide keeps off (NOTIFICATION_SELECTORS, tutorial-guide-placement.ts).
@@ -98,6 +100,7 @@ func _process(_delta: float) -> void:
 	if cut != _last_cut:
 		_last_cut = cut
 		state.screens.call_deferred("_layout")  # the screen or panel ends above the docked strip
+	_watch_shown_spot()
 	_side_clock += _delta
 	if visible and _side_clock >= 0.2:
 		_side_clock = 0.0
@@ -320,6 +323,16 @@ func _end_drop(hud: Hud, top: float) -> float:
 	return maxf(0.0, ceilf(column.get_global_rect().end.y + 8.0 - top))
 
 
+## Where a Show button just moved the map to: the card keeps off it too.
+func _watch_shown_spot() -> void:
+	var game := _game()
+	var world: WorldData = state.session.world
+	if game == null or world == null or game.orders == null or game.orders.rig == null:
+		return
+	var goal: Vector3 = game.orders.rig._goal_focus
+	_shown_at = _shown_spot.at(Vector2(fposmod(goal.x, world.width), fposmod(goal.z, world.height)), Vector2(world.width, world.height))
+
+
 ## Moves the card to the other edge when its own covers more of the marked
 ## tiles or the notifications than the other would (guideCardOnEndSide).
 func _choose_side() -> void:
@@ -329,7 +342,9 @@ func _choose_side() -> void:
 	if hud == null or not shown.visible or _raised():
 		return
 	var avoid: Array[Rect2] = []
-	for index: Variant in _marks:
+	var world: WorldData = state.session.world
+	var marks := _marks if _shown_at == GuideShownSpot.NOWHERE or world == null else _marks + [world.index_of(int(_shown_at.x), int(_shown_at.y))]
+	for index: Variant in marks:
 		var at := _spot(int(index), 0.2)
 		if at.x >= 0.0:
 			avoid.append(Rect2(at - Vector2(28, 28), Vector2(56, 56)))

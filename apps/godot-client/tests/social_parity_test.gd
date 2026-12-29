@@ -94,9 +94,9 @@ static func _expand_marks(check: Callable) -> void:
 	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 3], "the guide marks land three tiles out")
 	session.reach.erase("8,5")
 	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 2], "with none in reach that far, two tiles out")
+	check.call(not SocialGuideMarks.reach_claimed(session), "land in reach is still free")
 	session.reach.erase("7,5")
-	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 3], "with none left in reach, land beyond it")
-	check.call(SocialGuideMarks.expand_beyond_reach(session, [home + 3]), "and the step can say it is beyond reach")
+	check.call(SocialGuideMarks.tiles(session, "grow-expand").is_empty() and SocialGuideMarks.reach_claimed(session), "with none left in reach nothing is marked, and the step is done")
 	session.free()
 
 

@@ -1,5 +1,6 @@
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
+import { FIRST_FIGHT_ENTRY } from "./client-changelog-first-fight.js";
 import { REGION_ATTACK_ENTRY } from "./client-changelog-region-attack.js";
 import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
@@ -218,5 +219,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
     ]
   },
   CHRONICLE_36_HOURS_ENTRY,
-  REGION_ATTACK_ENTRY
+  REGION_ATTACK_ENTRY,
+  FIRST_FIGHT_ENTRY
 ];

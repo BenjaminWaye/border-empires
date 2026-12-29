@@ -52,14 +52,13 @@ static func tiles(session: LiveSession, step_id: String) -> Array:
 
 ## guideGrowExpandTargets (tutorial-guide-grow-input.ts): neutral land inside reach three tiles straight out from
 ## our land over known neutral land, or two when nothing is that far out.
-## With none inside reach, land beyond it, which can be claimed but not garrisoned.
 static func expand_targets(session: LiveSession) -> Array:
-	var inside := _expand_targets(session, true)
-	return inside if not inside.is_empty() else _expand_targets(session, false)
+	return _expand_targets(session, true)
 
 
-static func expand_beyond_reach(session: LiveSession, marks: Array) -> bool:
-	return not marks.is_empty() and not TileActionCosts.in_reach(session, session.world, int(marks[0]))
+## No land left to claim inside reach, only past it, where it can't be garrisoned: the step is done.
+static func reach_claimed(session: LiveSession) -> bool:
+	return not session.reach.is_empty() and _expand_targets(session, true).is_empty() and not _expand_targets(session, false).is_empty()
 
 
 static func _expand_targets(session: LiveSession, inside: bool) -> Array:

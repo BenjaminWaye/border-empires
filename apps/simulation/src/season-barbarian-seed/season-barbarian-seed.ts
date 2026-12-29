@@ -13,8 +13,12 @@ export const BARBARIAN_SEED_MIN_DISTANCE_FROM_SPAWN = 12;
 export const BARBARIAN_SEED_MIN_SEPARATION = 4;
 const BARBARIAN_SEED_MAX_TRIES = BARBARIAN_SEED_TARGET * 200;
 // One Planetary Defense patrol is posted this far (wrapped Chebyshev) from
-// every predetermined starting site, on top of the random scatter above.
-export const BARBARIAN_START_SITE_PATROL_DISTANCE = 20;
+// every predetermined starting site, on top of the random scatter above. Near
+// enough for a first fight on a new player's pool: a march claims land three
+// tiles wide and each tile costs 5 more manpower per tile from home past the
+// third, so a camp 20 out cost about 2,600 for the land alone (fast playtest
+// run 8, pt-predator) and one 13 out about 1,000.
+export const BARBARIAN_START_SITE_PATROL_DISTANCE = 13;
 // When the ring at that distance has no usable tile (sea, towns, another
 // site's keep-out), the nearest usable ring is used instead, in three tiers so
 // every map style gets a patrol at (almost) every site:
@@ -36,7 +40,7 @@ const PATROL_TIERS: ReadonlyArray<{ minRadius: number; maxRadius: number; siteKe
 // A tile on the site's own landmass (reachable on foot) wins over one on other
 // land (reached by dock) unless it is this many more rings away from the
 // target distance.
-const OWN_LANDMASS_RING_SLACK = 5;
+const OWN_LANDMASS_RING_SLACK = 12;
 
 // Toroidal (wrapping) Chebyshev distance — inlined to keep this shared module
 // dependency-free of season-seed-world.ts (which imports back from here).
@@ -73,7 +77,7 @@ const ringTiles = (cx: number, cy: number, radius: number): Array<{ x: number; y
   return out.map((tile) => ({ x: wrap(tile.x, WORLD_WIDTH), y: wrap(tile.y, WORLD_HEIGHT) }));
 };
 
-/** Radii in [min, max], nearest the target distance first: 20, 21, 19, 22, 18, ... */
+/** Radii in [min, max], nearest the target distance first: 13, 14, 12, 15, 11, ... */
 const radiiNearestTarget = (minRadius: number, maxRadius: number): number[] => {
   const radii: number[] = [];
   for (let step = 0; step <= BARBARIAN_START_SITE_PATROL_MAX_DISTANCE; step += 1) {
