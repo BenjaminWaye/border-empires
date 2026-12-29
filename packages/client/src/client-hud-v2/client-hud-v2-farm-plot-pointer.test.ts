@@ -109,7 +109,7 @@ describe("the Farm Plot pointer on a build short of FOOD slots", () => {
   it("opens the town screen with Farm Plot picked", () => {
     document.body.innerHTML = `<div id="${SCREEN_HOST_ID}"></div>`;
     const state = stateWith([townAt(5, 5, "Alder"), ...ring(5, 5)], "9,9");
-    const view: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [], crystal: [] };
+    const view: TileMenuView = { title: "Alder", subtitle: "", tabs: ["overview"], overviewLines: [], actions: [], buildings: [{ id: "build_farm_plot", label: "Build Farm Plot" }], crystal: [] };
     const deps: HudV2Deps = {
       state, renderHud: vi.fn(), requestViewRefresh: vi.fn(), wrapX: (x) => x, wrapY: (y) => y,
       setActivePanel: vi.fn(), sendGameMessage: () => true, ownerColor: () => "#888",
@@ -119,9 +119,15 @@ describe("the Farm Plot pointer on a build short of FOOD slots", () => {
         openSingleTileActionMenu: (tile) => { townOnMenuView(deps, view, `${tile.x},${tile.y}`); }
       }
     };
+    // The picked row may sit far down the list (run 9's Condenser was 240px below the fold): it is scrolled to.
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { top: this.matches("[data-v2-build-pick]") ? 640 : 400, height: 0, bottom: 0, left: 0, right: 0, width: 0 } as DOMRect;
+    });
     openTownAt(deps, 5, 5, FARM_PLOT_POINTER_ACTION);
+    rect.mockRestore();
     expect(screen.id).toBe("town");
     expect(screen.townBuildSelection).toBe("build_farm_plot");
+    expect(document.querySelector("[data-v2-scroll='build-list']")!.scrollTop).toBe(240);
     // The pick is for that one opening: the next plain open starts with nothing picked.
     closeTownScreen();
     openTownAt(deps, 5, 5);

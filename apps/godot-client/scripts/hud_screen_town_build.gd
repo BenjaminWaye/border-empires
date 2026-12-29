@@ -15,6 +15,7 @@ const OFF_ALPHA := 0.6
 const GREY_SHADER := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV) * COLOR;\n\tCOLOR = vec4(vec3(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722))), c.a);\n}\n"
 static var _grey: ShaderMaterial
 
+const PICKED_ROW := "PickedRow"  # the picked row's node name (HudScreenTown._scroll_to_pick)
 var screen: HudScreenTown
 var session: LiveSession
 var index := -1
@@ -122,6 +123,8 @@ func _row(row: Dictionary) -> Control:
 	var locked := String(row.get("tech_id", "")) != ""
 	var on: bool = row["id"] == screen.picked
 	var item := VBoxContainer.new()
+	if on:
+		item.name = PICKED_ROW
 	item.add_theme_constant_override("separation", 0)
 	var fill := K.ROW_ON if on else Color.TRANSPARENT
 	var node := K.button(fill, Color.TRANSPARENT, Color.TRANSPARENT)
