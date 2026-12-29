@@ -102,11 +102,12 @@ const addFlash = (store: BattleWarningStore, x: number, y: number, nowMs: number
  * Picks the tiles of `me` that a tile-delta batch handed to another owner.
  * `previousOwnerAt` is the cached tile before the batch merged, `currentOwnerAt`
  * after. A tile still pending our own optimistic claim was never really ours.
+ * A Settlement counts as a tile: its people leave with their House, so no town changes hands.
  */
 export const detectOwnTileLosses = (
   me: string | undefined,
   updates: ReadonlyArray<{ x: number; y: number }>,
-  previousAt: (x: number, y: number) => { ownerId?: string | undefined; optimisticPending?: string | undefined; town?: { name?: string | undefined } | undefined } | undefined,
+  previousAt: (x: number, y: number) => { ownerId?: string | undefined; optimisticPending?: string | undefined; town?: { name?: string | undefined; populationTier?: string | undefined } | undefined } | undefined,
   currentOwnerAt: (x: number, y: number) => string | undefined
 ): OwnTileLoss[] => {
   if (!me) return [];
@@ -116,7 +117,7 @@ export const detectOwnTileLosses = (
     if (previous?.ownerId !== me || previous.optimisticPending === "expand") continue;
     const newOwnerId = currentOwnerAt(update.x, update.y);
     if (!newOwnerId || newOwnerId === me) continue;
-    losses.push({ x: update.x, y: update.y, newOwnerId, ...(previous.town ? { townName: previous.town.name || "a town" } : {}) });
+    losses.push({ x: update.x, y: update.y, newOwnerId, ...(previous.town && previous.town.populationTier !== "SETTLEMENT" ? { townName: previous.town.name || "a town" } : {}) });
   }
   return losses;
 };

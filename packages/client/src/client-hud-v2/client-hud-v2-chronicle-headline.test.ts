@@ -192,7 +192,7 @@ describe("Chronicle headline", () => {
     const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 354, y: 230, name: "Thalanrielglen", tilesShort: 3 }] }));
     expect([...html.matchAll(/v2c-headline-line">(.*?)<\/p>/g)].map((m) => m[1]!.replace(/<[^>]*>/g, ""))).toEqual([
       "Took an Insurgent camp · gained 10 tiles and Aelmere Rise.",
-      "March on Thalanrielglen: 3 tiles short · 1,525 manpower spent attacking.",
+      "March on Thalanrielglen: 3 tiles short · 1,525 manpower spent on all attacks.",
       "Lost 2 tiles."
     ]);
     expect(html).toContain("data-v2-headline-cards=\"[&quot;camp&quot;]\"");
@@ -205,7 +205,18 @@ describe("Chronicle headline", () => {
     const map = (...tiles: Tile[]): Map<string, Tile> => new Map(tiles.map((at) => [`${at.x},${at.y}`, at]));
     const town = tile(20, { ownerId: "konrad", town: { name: "Aelmere Rise" } as NonNullable<Tile["town"]> });
     const camp = tile(14, { ownerId: "barbarian-1" });
-    const found = openMarches(map(tile(10, { muster: march(20, 100) }), tile(11, { muster: march(14, 100) }), tile(12, { muster: march(40, 900) }), tile(9, { muster: march(12, 100) }), tile(30, { ownerId: "maren", muster: march(50, 100, "maren") }), town, camp), "me", 500);
+    const found = openMarches(map(tile(10, { muster: march(20, 100) }), tile(11, { muster: march(14, 100) }), tile(12, { muster: march(40, 900) }), tile(9, { muster: march(12, 100) }), tile(30, { ownerId: "maren", muster: march(50, 100, "maren") }), town, camp), "me", 500, 200);
     expect(found).toEqual([{ x: 14, y: 5, name: "the Insurgent camp", tilesShort: 2 }, { x: 20, y: 5, name: "Aelmere Rise", tilesShort: 8 }]);
+    // The simulation puts a march with no route left back on Hold: it is the one that did fall short.
+    const stopped = (at: number): Tile => tile(10, { muster: { ownerId: "me", amount: 0, mode: "HOLD", marchStopped: { x: 20, y: 5, at }, setAt: 100, updatedAt: at } });
+    expect(openMarches(map(stopped(300), town), "me", 500, 200)).toEqual([{ x: 20, y: 5, name: "Aelmere Rise", tilesShort: 10 }]);
+    expect(openMarches(map(stopped(150), town), "me", 500, 200)).toEqual([]);
+  });
+
+  it("keeps the alarm colour when a march is under way and the rest is loss", () => {
+    const t = timeline([townLost("a", 700)], {}, { tilesLost: 3, townsLost: 1 });
+    const html = chronicleHeadlineHtml(input(t, { openMarches: [{ x: 1, y: 1, name: "Thalanrielglen", tilesShort: 3 }] }));
+    expect(html).toContain("March on");
+    expect(html).toContain("v2c-headline-loss");
   });
 });

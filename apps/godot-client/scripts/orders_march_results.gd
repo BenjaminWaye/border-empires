@@ -134,7 +134,7 @@ func _record(body: Dictionary) -> void:
 	var before := _prize(state.index_of(body.get("target")))
 	if start.has("before") and before["ownerId"] == session.self_id:
 		before = start["before"]
-	var won := OrdersBattle.won_label(body, before["tile"]) if bool(body.get("attackerWon", false)) else ""
+	var won := OrdersBattle.won_label(body, before["tile"]) if bool(body.get("attackerWon", false)) and String(body.get("defenderOwnerId", "")) != "" else ""
 	var prize := won if OrdersBattle.is_prize(won) else ""
 	for held: Dictionary in _held:
 		if held["waiting"].has(id):

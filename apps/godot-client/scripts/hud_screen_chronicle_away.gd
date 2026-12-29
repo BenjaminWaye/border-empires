@@ -138,7 +138,7 @@ static func events(s: HudScreenChronicle, timeline: Dictionary) -> Array:
 		results.append_array(HudScreenChronicleFigures.joined(won))
 	if not results.is_empty():
 		lines.append(results + [[".", ""]])
-	lines.append_array(HudScreenChronicleMarches.lines(HudScreenChronicleMarches.open(s.session, s.started_at), attack_cost))
+	lines.append_array(HudScreenChronicleMarches.lines(HudScreenChronicleMarches.open(s.session, s.started_at, since), attack_cost))
 	var gone: Array = []
 	if lost > 0:
 		gone.append([_tiles(lost), "lost"])
@@ -279,7 +279,9 @@ static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	var lines := away + (["Last %s:" % span_text(timeline)] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
 	if lines.is_empty():
 		return null
-	var first := String(happened[0]) if not happened.is_empty() else ""
+	# A march still short of its target is no gain, so a night of losses keeps its alarm colour.
+	var news := happened.filter(func(line: String) -> bool: return not line.begins_with("March on "))
+	var first := String((happened if news.is_empty() else news)[0]) if not happened.is_empty() else ""
 	var land := HudScreenBase.as_dict(s.session.welcome_back.get("land")) if not away.is_empty() else {}
 	var loss_only := first.begins_with("Lost") or first.begins_with("Wiped") or (first == "" and float(land.get("tilesNow", 0)) < float(land.get("tilesBefore", 0)))
 	var column := HudKit.column(4)

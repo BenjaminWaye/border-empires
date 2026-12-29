@@ -3,7 +3,7 @@
 // activity dashboard, which never opens while the new HUD is on.
 
 import { crestFor } from "../client-house-crest/client-house-crest.js";
-import { latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
+import { awayNewsSince, latestWelcomeBack } from "../client-welcome-back/client-welcome-back.js";
 import { acknowledgeActivitySeen, requestPersonalActivity, requestWorldPulse } from "../client-activity-dashboard/client-activity-dashboard-network.js";
 import { activityPlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityDashboardUnreadCount } from "../client-activity-dashboard/client-activity-dashboard.js";
@@ -105,7 +105,7 @@ const renderChronicleTab = (deps: HudV2Deps): void => {
       awayUntil: chronicleSession.startedAt(),
       respawn: state.respawnNotice,
       welcomeBack: latestWelcomeBack(),
-      openMarches: openMarches(state.tiles, state.me, chronicleSession.startedAt()),
+      openMarches: screen.chronicleAwaySince === undefined ? [] : openMarches(state.tiles, state.me, chronicleSession.startedAt(), awayNewsSince(screen.chronicleAwaySince, latestWelcomeBack())),
       manifest: { gold: state.gold, cost: nextManifestCost(state.techCatalog, new Set(state.techIds ?? [])) },
       progress: chronicleProgressForState(state),
       surveys: occupationSurveyController.chronicleReports(state.techIds ?? [], (resource) => nearestKnownDeposit(state, resource === "GEMS" ? "CRYSTAL" : resource) !== undefined)
