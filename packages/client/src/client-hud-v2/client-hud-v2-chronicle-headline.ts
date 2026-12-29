@@ -8,7 +8,8 @@
 // the client already holds (state.respawnNotice).
 
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
-import { listNames, plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
+import { plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
+import { headlineFigureCards, headlineLineHtml, joinedParts, type HeadlinePart } from "./client-hud-v2-chronicle-headline-figures.js";
 import { awayDurationText, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
@@ -126,30 +127,36 @@ const count = (n: number): string => n.toLocaleString("en-US");
 const tiles = (n: number): string => `${count(n)} tile${n === 1 ? "" : "s"}`;
 
 /** Up to four short statements, the player's own results first; none when nothing headline-worthy happened. */
-export const chronicleHeadlineLines = (tally: ChronicleHeadlineTally): string[] => {
-  const lines: string[] = [];
-  const results: string[] = [];
-  if (tally.buildingsCompleted > 0) results.push(`Built ${plural(tally.buildingsCompleted, "structure")}`);
-  if (tally.waystationsActivated > 0) results.push(`${results.length > 0 ? "activated" : "Activated"} ${plural(tally.waystationsActivated, "waystation")}`);
-  const gained: string[] = [];
-  if (tally.tilesGained > 0) gained.push(tiles(tally.tilesGained));
-  if (tally.townsTaken > 0) gained.push(plural(tally.townsTaken, "town"));
-  if (gained.length > 0) results.push(`${results.length > 0 ? "gained" : "Gained"} ${listNames(gained)}`);
-  if (results.length > 0) lines.push(`${results.join(" · ")}.`);
-  const lost: string[] = [];
-  if (tally.tilesLost > 0) lost.push(tiles(tally.tilesLost));
-  if (tally.townsLost > 0) lost.push(plural(tally.townsLost, "town"));
+export const chronicleHeadlineParts = (tally: ChronicleHeadlineTally): HeadlinePart[][] => {
+  const lines: HeadlinePart[][] = [];
+  const results: HeadlinePart[] = [];
+  /** " · gained " after another result, "Gained " to open the line. */
+  const opens = (verb: string): HeadlinePart => ({ text: results.length > 0 ? ` · ${verb} ` : `${verb[0]!.toUpperCase()}${verb.slice(1)} ` });
+  if (tally.buildingsCompleted > 0) results.push(opens("built"), { text: plural(tally.buildingsCompleted, "structure"), figure: "built" });
+  if (tally.waystationsActivated > 0) results.push(opens("activated"), { text: plural(tally.waystationsActivated, "waystation"), figure: "waystations" });
+  const gained: HeadlinePart[] = [];
+  if (tally.tilesGained > 0) gained.push({ text: tiles(tally.tilesGained), figure: "gained" });
+  if (tally.townsTaken > 0) gained.push({ text: plural(tally.townsTaken, "town"), figure: "townsTaken" });
+  if (gained.length > 0) results.push(opens("gained"), ...joinedParts(gained));
+  if (results.length > 0) lines.push([...results, { text: "." }]);
+  const lost: HeadlinePart[] = [];
+  if (tally.tilesLost > 0) lost.push({ text: tiles(tally.tilesLost), figure: "lost" });
+  if (tally.townsLost > 0) lost.push({ text: plural(tally.townsLost, "town"), figure: "townsLost" });
   // Named as the AFC: playtesters read an AFC loss as a town's.
-  if (tally.afcsLost > 0) lost.push(tally.afcsLost === 1 ? "your AFC" : `${tally.afcsLost} AFCs`);
-  if (lost.length > 0) lines.push(`Lost ${listNames(lost)}.`);
+  if (tally.afcsLost > 0) lost.push({ text: tally.afcsLost === 1 ? "your AFC" : `${tally.afcsLost} AFCs`, figure: "afcsLost" });
+  if (lost.length > 0) lines.push([{ text: "Lost " }, ...joinedParts(lost), { text: "." }]);
   if (tally.newStart) {
-    lines.push(tally.newStart === "unknown" ? "Wiped out · new start given." : `Wiped out · new start at (${tally.newStart.x}, ${tally.newStart.y}).`);
+    lines.push(tally.newStart === "unknown"
+      ? [{ text: "Wiped out · new start given." }]
+      : [{ text: "Wiped out · " }, { text: `new start at (${tally.newStart.x}, ${tally.newStart.y})`, figure: "newStart" }, { text: "." }]);
   }
-  const other: string[] = [];
-  if (tally.coinRaided > 0) other.push(`${count(tally.coinRaided)} coin raided`);
-  if (other.length > 0) lines.push(`${other.join(" · ")}.`);
+  if (tally.coinRaided > 0) lines.push([{ text: `${count(tally.coinRaided)} coin raided`, figure: "raided" }, { text: "." }]);
   return lines;
 };
+
+const lineText = (parts: readonly HeadlinePart[]): string => parts.map((part) => part.text).join("");
+
+export const chronicleHeadlineLines = (tally: ChronicleHeadlineTally): string[] => chronicleHeadlineParts(tally).map(lineText);
 
 const FIGHT_KINDS: ReadonlySet<PersonalActivityCard["kind"]> = new Set(["COMBAT", "COMBAT_GROUP", "SIEGE", "TOWN_LOST"]);
 
@@ -187,14 +194,19 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
 /** The headline block, or "" when there is nothing to say. */
 export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
   const tally = chronicleHeadlineTally(input);
-  const events = [...chronicleHeadlineLines(tally), ...quietNightLine(input, tally)];
+  const events = [...chronicleHeadlineParts(tally), ...quietNightLine(input, tally).map((text): HeadlinePart[] => [{ text }])];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
-  const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : [];
+  const away = (input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : []).map((text): HeadlinePart[] => [{ text }]);
   const title = chronicleHeadlineTitle(input);
-  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, `Last ${timelineSpanText(input.timeline)}:`, ...events] : [...away, ...events];
+  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, [{ text: `Last ${timelineSpanText(input.timeline)}:` }], ...events] : [...away, ...events];
   if (lines.length === 0) return "";
   // Nothing gained to open with: the block keeps its alarm colour.
   const land = away.length > 0 ? input.welcomeBack?.land : undefined;
-  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(events[0]!) : land !== undefined && land.tilesNow < land.tilesBefore;
-  return `<div class="v2c-headline${lossOnly ? " v2c-headline-loss" : ""}" role="status"><span class="v2c-headline-h">${esc(title)}</span>${lines.map((line) => `<p class="v2c-headline-line">${esc(line)}</p>`).join("")}</div>`;
+  const lossOnly = events.length > 0 ? /^(Lost|Wiped)/.test(lineText(events[0]!)) : land !== undefined && land.tilesNow < land.tilesBefore;
+  const cards = headlineFigureCards(
+    input.timeline.cards.filter((card) => card.occurredAt > input.awaySince),
+    (card) => ({ ...cardGround(card, input.me), coinRaided: cardCoinRaided(card, input.me) })
+  );
+  const start = typeof tally.newStart === "object" ? tally.newStart : undefined;
+  return `<div class="v2c-headline${lossOnly ? " v2c-headline-loss" : ""}" role="status"><span class="v2c-headline-h">${esc(title)}</span>${lines.map((line) => `<p class="v2c-headline-line">${headlineLineHtml(line, cards, start)}</p>`).join("")}</div>`;
 };
