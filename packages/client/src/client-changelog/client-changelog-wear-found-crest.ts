@@ -8,7 +8,7 @@ export const WEAR_FOUND_CREST_ENTRY: ClientChangelogEntry = {
   changes: [
     "The World Engine crest now saves.",
     "Wear on a crest you found opens the form with that crest already picked.",
-    "If a crest can't be saved, the form says so at once.",
+    "If a change can't be saved, the form says so beside Save Changes, where you can see it.",
     "The guide card and Explore button no longer cover the form."
   ]
 };

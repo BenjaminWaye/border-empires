@@ -82,8 +82,8 @@ export const profileEditModalHtml = (state: Pick<ClientState, "meName" | "me" | 
       <div class="auth-color-clash" data-color-clash role="status" aria-live="polite" hidden></div>
     </div>
     ${crestEditorHtml(state)}
-    <div class="profile-edit-status" data-profile-edit-status role="status" aria-live="polite"></div>
     <div class="profile-edit-actions">
+      <div class="profile-edit-status" data-profile-edit-status role="status" aria-live="polite"></div>
       <button type="button" class="panel-btn" data-profile-edit-cancel>Cancel</button>
       <button type="button" class="panel-btn" data-profile-edit-save>Save Changes</button>
     </div>

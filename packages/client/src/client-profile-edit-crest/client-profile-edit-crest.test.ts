@@ -175,6 +175,12 @@ describe("crest in the Edit Name, Colour & Crest dialog", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  // The result line sat after the crests, under the pinned Save bar: off screen on a phone.
+  it("shows the result beside Save, in the bar that stays on screen", () => {
+    const { q } = mount();
+    expect(q("[data-profile-edit-status]").closest(".profile-edit-actions")).toBe(q("[data-profile-edit-save]").closest(".profile-edit-actions"));
+  });
+
   it("ignores other errors and says so when the server never answers", async () => {
     vi.useFakeTimers();
     const { q, onClose, status } = mount();
