@@ -325,7 +325,7 @@ export const renderBattle = (deps: HudV2Deps): void => {
     b.winPct = parseWinPct(info) ?? b.winPct;
     const value = Number(document.querySelector(`${SHEET} [data-effort-value]`)?.textContent ?? NaN);
     const efforts = sheetEfforts();
-    b.breakdown ??= previewBreakdownNow(deps, b.tileKey);
+    b.breakdown = previewBreakdownNow(deps, b.tileKey) ?? b.breakdown;
     b.oddsChance = previewOddsAtEffort(deps.state, deps.state.tiles.get(b.tileKey), b.breakdown, efforts);
     // Two rows, so a shield never hides inside the effort: the server's odds at the floor first (any gap is the
     // enemy's shield flag), then the chosen effort on top of them.

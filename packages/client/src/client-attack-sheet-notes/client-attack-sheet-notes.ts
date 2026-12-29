@@ -4,13 +4,14 @@
 //
 // Two of those costs were never said before Go (same run):
 // - A region attack emptied a flag that was saving up for a beacon (480 of 594 down to 49). The sim takes from a
-//   marching flag last (resolveMusterSource), so the warning shows only when the others can't cover the attack.
+//   marching flag last (resolveMusterSource), so the warning shows only when a strike has no other flag to pay for it.
 // - 61 fights won gave 2 tiles that count: land inside a rival's reach can't be garrisoned while an anchor of
 //   theirs there stands.
 import { flagSavesForStrike, garrisonExemptionTile, settleIgnoresReach } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { MUSTER_REMOTE_FUNDING_RADIUS_TILES } from "../client-muster-attack-gate/client-muster-attack-gate.js";
+import { ownTileSiegeAt } from "../client-muster-siege/client-muster-siege.js";
 import { musterAvailableAt } from "../client-muster-transit/client-muster-transit.js";
 import { chebyshevDistanceClient } from "../client-tile-action-support/client-tile-action-support.js";
 
@@ -40,28 +41,40 @@ export const launchLandWatch = (
   const reachable = targets.filter((tile) => pickOriginForTarget(tile.x, tile.y));
   return () =>
     reachable.length > 0 && !reachable.some((tile) => pickOriginForTarget(tile.x, tile.y))
-      ? "Out of reach: you lost the land you would attack from"
+      ? "Out of reach: no land of yours left to attack from"
       : "";
 };
 
-type DrainState = Pick<ClientState, "tiles" | "me" | "musterTransitByCommand">;
+type DrainState = Pick<ClientState, "tiles" | "me" | "musterTransitByCommand" | "incomingAttacksByTile">;
 type Strike = { target: Pick<Tile, "x" | "y">; origin: Pick<Tile, "x" | "y"> | undefined; commit: number };
 
-/** "May draw on your flag marching to (12, 40)" when the other flags in range can't pay for every strike; else "". */
-export const marchingFlagDrainNote = (state: DrainState, strikes: readonly Strike[]): string => {
-  const need = strikes.reduce((sum, strike) => sum + Math.max(0, strike.commit), 0);
-  let others = 0;
-  let saving: Tile | undefined;
-  for (const tile of state.tiles.values()) {
-    const muster = tile.muster;
-    if (!muster || muster.ownerId !== state.me) continue;
-    if (!strikes.some(({ origin }) => origin && chebyshevDistanceClient(tile.x, tile.y, origin.x, origin.y) <= MUSTER_REMOTE_FUNDING_RADIUS_TILES)) continue;
-    if (!flagSavesForStrike(muster)) others += musterAvailableAt(state, tile);
-    else if (musterAvailableAt(state, tile) >= 1 && !strikes.some(({ target }) => target.x === muster.targetX && target.y === muster.targetY)) saving ??= tile;
+/**
+ * "May draw on your flag marching to (12, 40)" when a strike would land on a flag saving for its march; else "".
+ * Paid strike by strike as the simulation does (resolveMusterSource): one unbesieged flag in range pays a whole
+ * strike, so two half-full flags don't cover it. A strike on the march's own target is what the flag saves for.
+ */
+export const marchingFlagDrainNote = (state: DrainState, strikes: readonly Strike[], nowMs = Date.now()): string => {
+  const flags = [...state.tiles.values()]
+    .filter((tile) => tile.muster?.ownerId === state.me && !ownTileSiegeAt(state, tile.x, tile.y, nowMs))
+    .map((tile) => ({ tile, left: musterAvailableAt(state, tile), saves: flagSavesForStrike(tile.muster!) }));
+  if (!flags.some((flag) => flag.saves)) return "";
+  for (const { target, origin, commit } of strikes) {
+    // A tile deeper in the region is reached in a later wave, from about where it stands.
+    const from = origin ?? target;
+    const inRange = flags
+      .map((flag) => ({ flag, dist: chebyshevDistanceClient(flag.tile.x, flag.tile.y, from.x, from.y) }))
+      .filter(({ dist }) => dist <= MUSTER_REMOTE_FUNDING_RADIUS_TILES)
+      .sort((a, b) => Number(a.flag.saves) - Number(b.flag.saves) || a.dist - b.dist)
+      .map(({ flag }) => flag);
+    // With none full enough, the attack waits on the first of them to fill.
+    const payer = inRange.find((flag) => flag.left >= commit) ?? inRange[0];
+    if (!payer) continue;
+    payer.left = Math.max(0, payer.left - commit);
+    const { targetX, targetY } = payer.tile.muster!;
+    if (!payer.saves || (target.x === targetX && target.y === targetY)) continue;
+    return `May draw on your flag marching${targetX === undefined || targetY === undefined ? "" : ` to (${targetX}, ${targetY})`}`;
   }
-  if (!saving || others >= need) return "";
-  const { targetX, targetY } = saving.muster!;
-  return `May draw on your flag marching${targetX === undefined || targetY === undefined ? "" : ` to (${targetX}, ${targetY})`}`;
+  return "";
 };
 
 /**

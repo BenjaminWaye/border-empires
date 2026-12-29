@@ -52,27 +52,35 @@ static func _lines(texts: Array) -> Array:
 	return out
 
 
-## marchingFlagDrainNote. `strikes`: [{target, from, commit}] in tile indices.
+## marchingFlagDrainNote: paid strike by strike, each from one unbesieged flag in range.
+## `strikes`: [{target, from, commit}] in tile indices.
 static func drain_line(gate: OrdersAttackGate, session: LiveSession, width: int, strikes: Array) -> String:
-	var need := 0
-	for strike: Dictionary in strikes:
-		need += maxi(0, int(strike["commit"]))
-	var others := 0
-	var saving := {}
-	for flag: int in gate.orders.state.own_flags():
-		if not strikes.any(func(s: Dictionary) -> bool: return int(s["from"]) >= 0 and gate.distance(flag, int(s["from"])) <= FUNDING_RADIUS):
-			continue
-		var muster: Dictionary = session.tile(flag).get("muster", {})
-		var aim := int(muster.get("targetY", -1)) * width + int(muster.get("targetX", -1))
-		if not gate._saves(flag):
-			others += gate.available_at(flag)
-		elif saving.is_empty() and gate.available_at(flag) >= 1 and not strikes.any(func(s: Dictionary) -> bool: return int(s["target"]) == aim):
-			saving = muster
-	if saving.is_empty() or others >= need:
+	var flags := gate.orders.state.own_flags().filter(func(flag: int) -> bool: return not gate.under_siege(flag))
+	if not flags.any(gate._saves):
 		return ""
-	if not (saving.has("targetX") and saving.has("targetY")):
-		return "May draw on your flag marching"
-	return "May draw on your flag marching to (%d, %d)" % [int(saving["targetX"]), int(saving["targetY"])]
+	var left := {}
+	for flag: int in flags:
+		left[flag] = gate.available_at(flag)
+	for strike: Dictionary in strikes:
+		# A tile deeper in the region is reached in a later wave, from about where it stands.
+		var from := int(strike["from"]) if int(strike["from"]) >= 0 else int(strike["target"])
+		var in_range := flags.filter(func(flag: int) -> bool: return gate.distance(flag, from) <= FUNDING_RADIUS)
+		if in_range.is_empty():
+			continue
+		in_range.sort_custom(func(a: int, b: int) -> bool:
+			return gate.distance(a, from) < gate.distance(b, from) if gate._saves(a) == gate._saves(b) else gate._saves(b))
+		var commit := int(strike["commit"])
+		var full := in_range.filter(func(flag: int) -> bool: return int(left[flag]) >= commit)
+		# With none full enough, the attack waits on the first of them to fill.
+		var payer := int((in_range if full.is_empty() else full)[0])
+		left[payer] = maxi(0, int(left[payer]) - commit)
+		var muster: Dictionary = session.tile(payer).get("muster", {})
+		if not gate._saves(payer) or int(muster.get("targetY", -1)) * width + int(muster.get("targetX", -1)) == int(strike["target"]):
+			continue
+		if not (muster.has("targetX") and muster.has("targetY")):
+			return "May draw on your flag marching"
+		return "May draw on your flag marching to (%d, %d)" % [int(muster["targetX"]), int(muster["targetY"])]
+	return ""
 
 
 ## rivalReachLandNote. `targets`: tile dictionaries.

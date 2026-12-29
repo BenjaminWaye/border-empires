@@ -43,6 +43,22 @@ describe("marchingFlagDrainNote", () => {
     expect(marchingFlagDrainNote(far, [{ target: { x: 30, y: 10 }, origin: { x: 11, y: 10 }, commit: 25 }])).toBe("");
   });
 
+  // Review of #3422: the flags are never pooled, and one far flag or one strike on the march's target hid the rest.
+  it("pays strike by strike, from one unbesieged flag in range of each", () => {
+    const halves = world([{ x: 10, y: 10, ownerId: "me", muster: marching(480) }, { x: 12, y: 10, ownerId: "me", muster: flag(20) }, { x: 13, y: 10, ownerId: "me", muster: flag(20) }]);
+    expect(marchingFlagDrainNote(halves, [strike(11, 30)])).toContain("May draw on");
+    const wide = world([{ x: 30, y: 12, ownerId: "me", muster: marching(480) }, { x: 10, y: 10, ownerId: "me", muster: flag(300) }]);
+    expect(marchingFlagDrainNote(wide, [strike(11, 25)])).toBe("");
+    expect(marchingFlagDrainNote(wide, [strike(11, 25), strike(29, 25)])).toContain("May draw on");
+    const lone = world([{ x: 10, y: 10, ownerId: "me", muster: marching(480) }]);
+    expect(marchingFlagDrainNote(lone, [{ target: { x: 30, y: 10 }, origin: { x: 11, y: 10 }, commit: 25 }, strike(12, 25)])).toContain("May draw on");
+    expect(marchingFlagDrainNote(lone, [{ target: { x: 13, y: 9 }, origin: undefined, commit: 25 }])).toContain("May draw on");
+    const besieged = world([{ x: 10, y: 10, ownerId: "me", muster: marching(480) }, { x: 12, y: 10, ownerId: "me", muster: flag(300) }]);
+    besieged.incomingAttacksByTile.set("12,10", { attackerName: "Rival", resolvesAt: 9_000 } as never);
+    expect(marchingFlagDrainNote(besieged, [strike(11, 25)], 1_000)).toContain("May draw on");
+    expect(marchingFlagDrainNote(besieged, [strike(11, 25)], 10_000)).toBe("");
+  });
+
   it("ignores a plain waiting flag", () => {
     const state = world([{ x: 10, y: 10, ownerId: "me", muster: flag(10) }]);
     expect(marchingFlagDrainNote(state, [strike(11, 25)])).toBe("");

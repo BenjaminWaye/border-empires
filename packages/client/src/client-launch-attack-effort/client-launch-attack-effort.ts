@@ -172,8 +172,7 @@ export const promptAttackEffortForTarget = (
       attackSheetNotes({
         lead: [attackSpendLine([{ commit: commitManpower, fixedLoss: true, canFail: true }]), rivalReachLandNote(state, [tile])],
         warnings: [
-          lostLaunchLand(),
-          launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
+          lostLaunchLand() || launchTileRiskNote(state.me, origin, tile, winChanceAt(commitManpower)),
           marchingFlagDrainNote(state, [{ target: tile, origin, commit: commitManpower }]),
           integrityAfterCaptureLine(state, [tile])
         ],
@@ -295,9 +294,8 @@ const promptBulkEffort = (
       return attackSheetNotes({
         lead: [attackSpendLine(spends), reachLine],
         warnings: [
-          lostLaunchLand(),
+          lostLaunchLand() || launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance),
           attackShortfallLine(state, spends),
-          launchTileRiskNote(state.me, riskOrigin, risky, weakest?.winChance),
           focus ? marchingFlagDrainNote(state, strikesFor(targets, spends, focus.deps)) : ""
         ],
         facts: [...fillNotes(preset ?? "normal"), growthLine]

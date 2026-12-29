@@ -92,6 +92,24 @@ describe("Launch Attack effort sheet", () => {
     expect(notes()[0]).toBe(`Spends ${floorOf(tile) * 2} MP win or lose`);
   });
 
+  // Fast playtest runs 9 and 10: the sheet never named the marching flag it would drain, nor the launch land lost under it.
+  it("warns in the open sheet about a marching flag and lost launch land, for one tile and for several", () => {
+    for (const keys of [["1,0"], ["1,0", "1,1"]]) {
+      const { state, deps } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }, { x: 1, y: 1, ownershipState: "SETTLED" }]);
+      Object.assign(state.tiles.get("0,1")!.muster!, { mode: "MARCH", commitManpower: 594, amount: 480, targetX: 30, targetY: 10 });
+      let origin = state.tiles.get("0,0");
+      launchAttacksWithEffort(state, { targetKeys: keys, scope: keys.length > 1 ? "bulk" : "single", selected: state.tiles.get("1,0") }, { ...deps, pickOriginForTarget: () => origin });
+      const notes = (): string => document.querySelector("[data-effort-fill]")?.textContent ?? "";
+      expect(notes()).toContain("⚠ May draw on your flag marching to (30, 10)");
+      expect(notes()).not.toContain("Out of reach");
+      origin = undefined;
+      click('[data-effort-preset="double"]');
+      expect(notes()).toContain("⚠ Out of reach");
+      expect(notes()).not.toContain("If beaten back");
+      hideEffortConfirmSheet();
+    }
+  });
+
   it("records nothing extra when the player keeps Normal", () => {
     const { state, deps, queueSpecificTargets } = setup([{ x: 1, y: 0, ownershipState: "SETTLED" }]);
     launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
