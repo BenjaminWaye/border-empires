@@ -310,6 +310,7 @@ func run(index: int, id: String) -> bool:
 			session.tile_command("UPGRADE_MUSTER_CAP", index)
 		"muster_clear":
 			session.tile_command("CLEAR_MUSTER", index)
+			orders.region.stop_near_flag(index)
 		"aether_wall":
 			orders.targeting.arm_wall(index)
 		"refinery_field":

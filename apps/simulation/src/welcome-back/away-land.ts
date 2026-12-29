@@ -1,15 +1,15 @@
 // A returning player's whole absence in two figures and a few names: the land and towns they held at their last
-// command, and who has taken tiles from them since. The activity log only reaches back 24h, so a player gone for
+// command, and who has taken tiles from them since. The activity log only reaches back so far, so a player gone for
 // three days came back to a report about the last one (playtest Run 7b: three players asked for the rest).
 //
 // Bounds (docs/agents/state-and-persistence-discipline.md): one small record per human player, replaced by every
 // command, naming at most AWAY_LAND_MAX_TAKERS Houses. Saved with the player, so a restart mid-absence keeps it.
 // A crash can lose the takers counted since the last snapshot; the land figures compare with what is held now.
-import type { AwayLand } from "@border-empires/game-domain";
+import { PERSONAL_ACTIVITY_WINDOW_MS, type AwayLand } from "@border-empires/game-domain";
 
 export const AWAY_LAND_MAX_TAKERS = 8;
 /** Below this the activity report already covers the whole absence. */
-export const AWAY_LAND_REPORT_AFTER_MS = 24 * 60 * 60_000;
+export const AWAY_LAND_REPORT_AFTER_MS = PERSONAL_ACTIVITY_WINDOW_MS;
 
 type AwayLandOwner = { isAi?: boolean | undefined; awayLand?: AwayLand };
 /** The part of a player's runtime summary read here (player-runtime-summary.ts). */

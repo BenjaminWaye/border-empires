@@ -23,7 +23,7 @@ type OfferDockState = Pick<ClientState, "me" | "incomingTruceRequests" | "incomi
   allies?: ClientState["allies"];
   allianceFealty?: ClientState["allianceFealty"];
   playerNames?: ReadonlyMap<string, string>;
-  /** The Chronicle's 24h timeline, read to flag offers from empires that just attacked you. */
+  /** The Chronicle's timeline, read to flag offers from empires that just attacked you. */
   activityDashboard?: { timeline?: PersonalActivityTimeline | undefined };
   /** Your coin and spare supply slots; unknown (undefined) never blocks an accept. */
   gold?: number;
@@ -51,7 +51,7 @@ export type OfferDockEntry = {
   pending: boolean;
   /** Accepting moves your own coin or commits your resource supply, so Accept asks for a second tap. */
   costsYou: boolean;
-  /** Set when the sender attacked you in the last day: what they did, said on the offer itself. */
+  /** Set when the sender attacked you in the last 36 hours: what they did, said on the offer itself. */
   attackerNote?: string;
   /** Set when accepting would add another liege: names who you already serve. Accept then asks for a second tap. */
   liegeNote?: string;

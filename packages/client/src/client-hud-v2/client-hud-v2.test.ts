@@ -116,7 +116,7 @@ describe("tracker", () => {
       ]
     });
     expect(needs).toEqual([
-      { kind: "flag", title: "Flag (5, 6) awaiting orders", sub: "Reached (7, 6) · New orders or Clear", x: 5, y: 6 },
+      { kind: "flag", title: "Flag (5, 6) awaiting orders", sub: "Took (7, 6) · New orders or Clear", x: 5, y: 6 },
       { kind: "flag", title: "Flag (8, 9) awaiting orders", sub: "New orders or Clear", x: 8, y: 9 }
     ]);
   });

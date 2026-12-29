@@ -20,7 +20,7 @@ const report: OccupationSurveyReport = {
   text: "Ferrous dust west of this town indicates likely Titanium-bearing territory."
 };
 const timeline: PersonalActivityTimeline = {
-  playerId: "me", from: 0, to: 1_000,
+  playerId: "me", from: 0, to: 36 * 3_600_000,
   summary: { tilesClaimed: 0, tilesLost: 0, waystationsActivated: 0, townsCaptured: 0, townsLost: 0, buildingsCompleted: 0 },
   goldPlundered: 0, goldRaidedFromYou: 0, manpowerSpentAttacking: 0, cards: [], rivals: [], truncated: false
 };
@@ -30,12 +30,12 @@ const html = (surveys: readonly OccupationSurveyReport[], t: PersonalActivityTim
 });
 
 describe("Chronicle resource surveys", () => {
-  it("lists an open survey clue with a View button, even with no activity in the last 24 hours", () => {
+  it("lists an open survey clue with a View button, even with no activity in the last 36 hours", () => {
     const out = html([report]);
     expect(out).toContain(RESOURCE_SURVEYS_HEADING);
     expect(out).toContain("Signs of Titanium nearby");
     expect(out).toContain('data-v2-chronicle-survey="survey-1" data-x="31" data-y="42"');
-    expect(out).toContain("No activity in the last 24 hours");
+    expect(out).toContain("No activity in the last 36 hours");
   });
 
   // Fast playtest run 7, pt-grandparent: paying 70 coin for the crystal Manifest took the clue away and showed nothing.

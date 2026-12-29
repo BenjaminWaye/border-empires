@@ -82,11 +82,11 @@ static func _coin_clock(check: Callable) -> void:
 
 static func _heading(check: Callable) -> void:
 	var now := 100.0 * HOUR
-	var timeline := {"from": now - 24.0 * HOUR, "to": now}
+	var timeline := {"from": now - 36.0 * HOUR, "to": now}
 	var back := {"at": now, "elapsedMs": 75.0 * HOUR}
 	check.call(HudScreenChronicleAway.headline_title(timeline, now - 76.0 * HOUR, back) == "You were away 3d 3h", "a long absence is named with what the report covers")
-	check.call(HudScreenChronicleAway.headline_title(timeline, now - 76.0 * HOUR, {}) == "Last 24 hours only · last looked 3d 4h ago", "playing on without looking is no absence")
-	check.call(HudScreenChronicleAway.headline_title(timeline, 0.0, {}) == "Last 24 hours only", "a first look has no last one")
+	check.call(HudScreenChronicleAway.headline_title(timeline, now - 76.0 * HOUR, {}) == "Last 36 hours only · last looked 3d 4h ago", "playing on without looking is no absence")
+	check.call(HudScreenChronicleAway.headline_title(timeline, 0.0, {}) == "Last 36 hours only", "a first look has no last one")
 	check.call(HudScreenChronicleAway.headline_title(timeline, now - 9.0 * HOUR, back) == "Since you last looked", "within a day the old heading stands")
 
 

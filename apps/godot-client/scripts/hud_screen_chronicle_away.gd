@@ -180,7 +180,7 @@ static func quiet_night(timeline: Dictionary, since: float, back: Dictionary, ha
 	return ["Nobody attacked you."]
 
 
-## awayLandLines: what the whole absence cost and who took it ({} until away for more than 24h).
+## awayLandLines: what the whole absence cost and who took it ({} until away for more than 36h).
 static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	if land.is_empty():
 		return []
@@ -201,7 +201,13 @@ static func land_lines(land: Dictionary, name_of: Callable) -> Array:
 	return lines
 
 
-## "Since you last looked", unless the 24h timeline starts later than that: then
+## timelineSpanText: "36 hours", how far back this timeline reaches.
+static func span_text(timeline: Dictionary) -> String:
+	var hours := maxi(1, roundi((float(timeline.get("to", 0)) - float(timeline.get("from", 0))) / 3600000.0))
+	return "%d hour%s" % [hours, "" if hours == 1 else "s"]
+
+
+## "Since you last looked", unless the timeline starts later than that: then
 ## how long the player was gone, or what it covers (chronicleHeadlineTitle).
 static func headline_title(timeline: Dictionary, since: float, back: Dictionary) -> String:
 	var from := float(timeline.get("from", 0))
@@ -211,7 +217,7 @@ static func headline_title(timeline: Dictionary, since: float, back: Dictionary)
 	var elapsed := float(back.get("elapsedMs", 0))
 	if float(back.get("at", 0)) > since and elapsed > to - from:
 		return "You were away %s" % away_text(elapsed)
-	return "Last 24 hours only · last looked %s ago" % away_text(to - since) if since > 0.0 else "Last 24 hours only"
+	return "Last %s only · last looked %s ago" % [span_text(timeline), away_text(to - since)] if since > 0.0 else "Last %s only" % span_text(timeline)
 
 
 ## .v2c-headline, or null when there is nothing to say.
@@ -220,7 +226,7 @@ static func headline(s: HudScreenChronicle, timeline: Dictionary) -> Control:
 	happened = happened + quiet_night(timeline, s.away_since, s.session.welcome_back, happened)
 	var away := welcome(s)
 	var title := headline_title(timeline, s.away_since, s.session.welcome_back)
-	var lines := away + (["Last 24 hours:"] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
+	var lines := away + (["Last %s:" % span_text(timeline)] if title.begins_with("You were away") and not happened.is_empty() else []) + happened
 	if lines.is_empty():
 		return null
 	var first := String(happened[0]) if not happened.is_empty() else ""

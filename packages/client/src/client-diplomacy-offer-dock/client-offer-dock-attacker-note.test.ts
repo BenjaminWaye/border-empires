@@ -42,14 +42,14 @@ describe("offers from an empire that just attacked you", () => {
   it("tallies who attacked you and what they took", () => {
     const tally = recentAttacksOnMe(raid, "me");
     expect([...tally.keys()]).toEqual(["rowan"]);
-    expect(attackerNoteText(tally.get("rowan"))).toBe("Attacked you in the last day · took 11 tiles and your Dock");
+    expect(attackerNoteText(tally.get("rowan"))).toBe("Attacked you in the last 36 hours · took 11 tiles and your Dock");
   });
 
   it("names towns lost and says when every attack was held", () => {
     const held = recentAttacksOnMe(timeline([{ kind: "SIEGE", id: "s", occurredAt: 1, startedAt: 0, x: 0, y: 0, outcome: "HOLDING", assaultsRepelled: 3, originsSeized: 0, attackerIds: ["kara"], manpowerSpentAgainst: 30 }]), "me");
-    expect(attackerNoteText(held.get("kara"))).toBe("Attacked you in the last day · you held your ground");
+    expect(attackerNoteText(held.get("kara"))).toBe("Attacked you in the last 36 hours · you held your ground");
     const town = recentAttacksOnMe(timeline([{ kind: "TOWN_LOST", id: "w", occurredAt: 1, x: 0, y: 0, townName: "Voltspire", townTier: "TOWN", townSurvived: true, populationBefore: 10, populationAfter: 8, capturedStructureTypes: [], counterpartyPlayerId: "astrid" }]), "me");
-    expect(attackerNoteText(town.get("astrid"))).toBe("Attacked you in the last day · took Voltspire");
+    expect(attackerNoteText(town.get("astrid"))).toBe("Attacked you in the last 36 hours · took Voltspire");
   });
 
   // Review of #2771: an attacker past the rival cap took tiles by combat, which the flip cards leave out,
@@ -59,13 +59,13 @@ describe("offers from an empire that just attacked you", () => {
       { kind: "COMBAT_GROUP", id: "g", occurredAt: 50, role: "DEFENDER", counterpartyPlayerId: "vess", attempts: 12, captures: 11, originsSeized: 0, manpowerLoss: 0, pillagedGold: 0, defenderGoldLoss: 0, x: 1, y: 1 },
       { kind: "COMBAT", id: "c", occurredAt: 40, attackerId: "", defenderId: "me", attackerWon: true, manpowerLoss: 5, x: 3, y: 3, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: false }
     ]), "me");
-    expect(attackerNoteText(tally.get("vess"))).toBe("Attacked you in the last day · took 11 tiles");
+    expect(attackerNoteText(tally.get("vess"))).toBe("Attacked you in the last 36 hours · took 11 tiles");
   });
 
   it("puts the warning on the attacker's truce offer and not on anyone else's", () => {
     const state = { me: "me", incomingTruceRequests: [truce("t1", "rowan"), truce("t2", "hugo")], incomingAllianceRequests: [], activityDashboard: { timeline: raid } };
     const entries = offerDockEntries(state, new Map(), new Set(), 0, () => undefined);
-    expect(entries.find((e) => e.id === "t1")?.attackerNote).toBe("Attacked you in the last day · took 11 tiles and your Dock");
+    expect(entries.find((e) => e.id === "t1")?.attackerNote).toBe("Attacked you in the last 36 hours · took 11 tiles and your Dock");
     expect(entries.find((e) => e.id === "t2")?.attackerNote).toBeUndefined();
   });
 });

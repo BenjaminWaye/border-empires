@@ -1,3 +1,4 @@
+import { stopRegionAttacks, stopRegionAttacksNearFlag } from "./client-region-attack/client-region-attack.js";
 import { MUSTER_MARCH_MAX_DISTANCE_TILES, musterFlagCap } from "@border-empires/shared";
 import { expectMusterConfirmation } from "./client-action-feedback/client-muster-confirm.js";
 import { clearAttackCommit } from "./client-attack-commit/client-attack-commit.js";
@@ -265,7 +266,10 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
     return true;
   }
   if (actionId === "muster_clear") {
-    if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
+    if (deps.sendGameMessage({ type: "CLEAR_MUSTER", x, y })) {
+      stopRegionAttacksNearFlag(deps.state, x, y);
+      expectMusterConfirmation(`${x},${y}`, "clear", tile, deps.state.me);
+    }
     return true;
   }
   if (actionId === "muster_expand_cap") {
@@ -275,6 +279,7 @@ export const dispatchMusterTileAction = (actionId: string, tile: Tile, deps: Mus
   if (actionId === "muster_cancel_queued_attack") {
     const flagKey = `${x},${y}`;
     const before = deps.state.pendingMusterAttacks.length;
+    if (before > 0) stopRegionAttacks(deps.state);
     // Drop each cancelled target's recorded effort too, or a later attack on
     // the same tile would silently re-send it (attackWireMessage).
     for (const entry of deps.state.pendingMusterAttacks) if (entry.musterTileKey === flagKey) clearAttackCommit(deps.state, entry.targetX, entry.targetY);

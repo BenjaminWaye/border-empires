@@ -84,7 +84,7 @@ export const recentAttacksOnMe = (timeline: PersonalActivityTimeline | undefined
 const listAnd = (items: string[]): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
-/** "Attacked you in the last day · took 11 tiles and your Dock", or undefined for an empire that did not. */
+/** "Attacked you in the last 36 hours · took 11 tiles and your Dock", or undefined for an empire that did not. */
 export const attackerNoteText = (entry: RecentAttackTally | undefined): string | undefined => {
   if (!entry) return undefined;
   const taken: string[] = [];
@@ -92,6 +92,6 @@ export const attackerNoteText = (entry: RecentAttackTally | undefined): string |
   taken.push(...entry.townsLost);
   if (entry.docksLost > 0) taken.push(entry.docksLost === 1 ? "your Dock" : `${entry.docksLost} Docks`);
   return taken.length > 0
-    ? `Attacked you in the last day · took ${listAnd(taken)}`
-    : "Attacked you in the last day · you held your ground";
+    ? `Attacked you in the last 36 hours · took ${listAnd(taken)}`
+    : "Attacked you in the last 36 hours · you held your ground";
 };

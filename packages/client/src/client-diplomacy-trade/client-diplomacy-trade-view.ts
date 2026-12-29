@@ -104,7 +104,7 @@ export const warTally = (reply: DiplomacyStanceReply | undefined): { youTook: nu
   return { youTook: tilesTakenFromAi, theyTook: tilesTakenByAi };
 };
 
-/** This empire's head-to-head row in your Chronicle (PersonalActivityRival): distinct tiles over the last 24 hours. */
+/** This empire's head-to-head row in your Chronicle (PersonalActivityRival): distinct tiles over the last 36 hours. */
 export type ChronicleWarCounts = { tilesTaken: number; tilesLost: number };
 
 const tilesWord = (count: number): string => (count === 1 ? "tile" : "tiles");
@@ -114,7 +114,7 @@ const escapeText = (value: string): string =>
 
 /**
  * The war tally block. With a Chronicle row for this empire, the tile counts
- * are the Chronicle's own (the same territory flip log, last 24 hours), so the
+ * are the Chronicle's own (the same territory flip log, last 36 hours), so the
  * two screens cannot disagree, and the AI's fading weighting is a separate,
  * labelled line. Without one it shows the AI's weighting, labelled as such.
  * "" when not at war with an AI.
@@ -128,7 +128,7 @@ export const warTallyHtml = (reply: DiplomacyStanceReply | undefined, targetName
   if (!chronicle) {
     return `<span class="diplomacy-trade-war-head">War tally · as ${name} weighs it, recent captures count most</span>${rows(tally.youTook, tally.theyTook)}`;
   }
-  return `<span class="diplomacy-trade-war-head">War tally · last 24 hours, as in your Chronicle</span>${rows(chronicle.tilesTaken, chronicle.tilesLost)}
+  return `<span class="diplomacy-trade-war-head">War tally · last 36 hours, as in your Chronicle</span>${rows(chronicle.tilesTaken, chronicle.tilesLost)}
     <p class="diplomacy-trade-war-weight">${name} weighs recent captures most: ${tally.youTook} taken by you, ${tally.theyTook} by them.</p>`;
 };
 

@@ -325,6 +325,7 @@ func parked_on(flag: int) -> Array:
 ## muster_cancel_queued_attack.
 func cancel_parked(flag: int) -> void:
 	var before := pending.size()
+	orders.region.stop()
 	for entry: Dictionary in parked_on(flag):
 		commits.erase(int(entry["target"]))
 	pending = pending.filter(func(entry: Dictionary) -> bool: return int(entry["flag"]) != flag)

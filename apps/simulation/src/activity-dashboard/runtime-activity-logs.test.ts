@@ -1,3 +1,4 @@
+import { PERSONAL_ACTIVITY_WINDOW_MS } from "@border-empires/game-domain";
 import { describe, expect, it } from "vitest";
 
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
@@ -54,5 +55,27 @@ describe("createRuntimeActivityLogs military builds", () => {
       fortifications: 1,
       siegeWorks: 1
     });
+  });
+});
+
+// Regression (fast playtest run 7, pt-oldphone): a player who came back at the same hour each day never saw the
+// march they won minutes after leaving. Their own timeline keeps it; the "last 24h" figures still don't.
+describe("activity older than a day", () => {
+  const HOUR = 60 * 60_000;
+  it("stays in the player's own timeline and out of the 24h figures", () => {
+    let now = 100 * HOUR;
+    const logs = createRuntimeActivityLogs(() => now);
+    logs.recordTileFlip({ tileId: "1,1", x: 1, y: 1, fromOwner: "p2", toOwner: "p1", at: now });
+    logs.recordCombatManpowerLoss({ attackerId: "p1", defenderId: "p2", attackerWon: true, manpowerLoss: 90, x: 1, y: 1, at: now, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: true });
+    now += 25 * HOUR;
+    const timeline = logs.personalTimeline("p1", now - PERSONAL_ACTIVITY_WINDOW_MS, now);
+    expect(timeline.summary.tilesClaimed).toBe(1);
+    expect(timeline.truncated).toBe(false);
+    expect(logs.topCaptorOf("p2")).toBeUndefined();
+    expect(logs.lostTilesOf("p2")).toEqual([]);
+    expect(logs.exportDashboardSnapshot(new Map(), new Map())).toMatchObject({ manpowerLost24h: 0, biggestBattle24h: null });
+    now += 12 * HOUR;
+    logs.exportDashboardSnapshot(new Map(), new Map());
+    expect(logs.gauges().territory.entryCount).toBe(0);
   });
 });

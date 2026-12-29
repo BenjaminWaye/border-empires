@@ -1,7 +1,6 @@
-import type { PersonalActivityDiplomacyCard, PersonalActivityTimeline } from "@border-empires/game-domain";
+import { PERSONAL_ACTIVITY_WINDOW_MS, type PersonalActivityDiplomacyCard, type PersonalActivityTimeline } from "@border-empires/game-domain";
 import { withTimeout } from "../promise-timeout.js";
 
-const ACTIVITY_TIMELINE_WINDOW_MS = 24 * 60 * 60_000;
 // The sim RPC has no gRPC deadline. Without a bound, a stalled simulation never
 // answers and the client's Chronicle "Yours" tab waits on "Loading…" forever;
 // timing out turns that into the recoverable ACTIVITY_TIMELINE_UNAVAILABLE error.
@@ -41,7 +40,7 @@ export const mergeDiplomacyCards = (timeline: PersonalActivityTimeline, diplomac
 export const handleRequestPersonalActivityMessage = async (deps: RequestPersonalActivityMessageDeps): Promise<void> => {
   const { playerId, now, getPersonalActivityTimeline, getDiplomacyCards, recordPayloadBytes, recordCardCount, recordTruncated, sendJson, timeoutMs = ACTIVITY_TIMELINE_RPC_TIMEOUT_MS } = deps;
   const to = now();
-  const from = to - ACTIVITY_TIMELINE_WINDOW_MS;
+  const from = to - PERSONAL_ACTIVITY_WINDOW_MS;
   try {
     const timeline = mergeDiplomacyCards(await withTimeout(getPersonalActivityTimeline(playerId, from, to), timeoutMs, "personal activity timeline"), getDiplomacyCards?.(playerId, from, to) ?? []);
     const response = { type: "PERSONAL_ACTIVITY_TIMELINE", timeline };

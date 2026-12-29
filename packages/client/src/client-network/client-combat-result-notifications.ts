@@ -5,6 +5,7 @@ import { isMusterAdvanceCommandId } from "../client-siege-tracking/client-siege-
 import { recordMusterCombatReport, type CombatReportAlert } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { isPlanetaryDefenseCampTile, planetaryDefenseCampKind } from "../client-planetary-defense-style.js";
+import { noteRegionAttackResult } from "../client-region-attack/client-region-attack.js";
 import { recordMarchStrike } from "../client-march-summary/client-march-summary.js";
 
 /**
@@ -143,5 +144,6 @@ export const notifyCombatResult = (
   // A march's strikes stay quiet above; its totals are announced once, when the march ends (client-march-summary.ts).
   // Last, because a march that waited for this result reports here, and its marker must be the one left showing.
   recordMarchStrike(state, flagKey, msg, context.targetTileBefore);
+  noteRegionAttackResult(state, resultTargetKey, msg.attackerWon === true);
   return { resultAlert, resultTargetKey };
 };
