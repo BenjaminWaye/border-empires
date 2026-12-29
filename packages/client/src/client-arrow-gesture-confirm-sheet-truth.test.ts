@@ -62,8 +62,8 @@ describe("March sheet: total over the pool", () => {
     const { sheet } = open((state) => {
       state.manpower = 150;
     });
-    // 4 claims on the way (one a step) at 10 each, plus a 120 commit: 160 against a pool of 150.
-    expect(sheet.note!(120, undefined)).toContain("Needs ~160 MP · pool 150 · may stop short");
+    // 5 claims (one a step, the empty target included) at 10 each, plus a 120 commit: 170 against a pool of 150.
+    expect(sheet.note!(120, undefined)).toContain("Needs ~170 MP · pool 150 · may stop short");
     expect(sheet.goGate!(120, undefined)).toBeUndefined();
     expect(sheet.note!(60, "normal")).not.toContain("may stop short");
   });

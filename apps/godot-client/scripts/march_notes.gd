@@ -152,23 +152,22 @@ static func claim_line(prices: Array, no_claim_price: float) -> String:
 	return " · about %d %s to claim on the way: ~%d more manpower (%s)" % [prices.size(), "tile" if prices.size() == 1 else "tiles", total, each_text]
 
 
-## marchClaimTilesOnRoute (JS Math.round: halves go up): unowned land between flag and target, one tile a step
-## along the straight line, as the march claims it. Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there.
-static func claim_tiles(origin: Vector2i, target: Vector2i, size: Vector2i, tile_at_xy: Callable, sea_at := Callable()) -> Array:
+## straightLine (JS Math.round: halves go up): the ruler line to a target no known land route reaches, the target included.
+static func straight_line(origin: Vector2i, target: Vector2i, size: Vector2i) -> Array:
 	var way := Vector2i(_delta(origin.x, target.x, size.x), _delta(origin.y, target.y, size.y))
 	var steps := maxi(absi(way.x), absi(way.y))
-	var claims: Array = []
-	for i in range(1, steps):
-		var offset := Vector2i(int(floor(float(way.x * i) / steps + 0.5)), int(floor(float(way.y * i) / steps + 0.5)))
-		var x := posmod(origin.x + offset.x, size.x)
-		var y := posmod(origin.y + offset.y, size.y)
-		var tile: Dictionary = tile_at_xy.call(x, y)
-		if not tile.is_empty() and (String(tile.get("ownerId", "")) != "" or String(tile.get("terrain", "LAND")) != "LAND"):
-			continue
-		if tile.is_empty() and sea_at.is_valid() and bool(sea_at.call(x, y)):
-			continue
-		claims.append(Vector2i(x, y))
-	return claims
+	return range(1, steps + 1).map(func(i: int) -> Vector2i:
+		return Vector2i(posmod(origin.x + int(floor(float(way.x * i) / steps + 0.5)), size.x), posmod(origin.y + int(floor(float(way.y * i) / steps + 0.5)), size.y)))
+
+
+## marchClaimTilesOnRoute: the unowned land of `way`, a march's route (an unowned target included), one tile a step.
+## Unseen ground counts as land unless `sea_at` (x, y) says the season's terrain is sea there.
+static func claim_tiles(way: Array, tile_at_xy: Callable, sea_at := Callable()) -> Array:
+	return way.filter(func(at: Vector2i) -> bool:
+		var tile: Dictionary = tile_at_xy.call(at.x, at.y)
+		if tile.is_empty():
+			return not (sea_at.is_valid() and bool(sea_at.call(at.x, at.y)))
+		return String(tile.get("ownerId", "")) == "" and String(tile.get("terrain", "LAND")) == "LAND")
 
 
 static func _delta(from: int, to: int, size: int) -> int:

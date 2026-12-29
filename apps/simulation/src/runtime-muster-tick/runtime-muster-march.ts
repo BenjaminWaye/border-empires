@@ -430,8 +430,9 @@ export const maybeMarchFire = (input: MusterTickInput, musterTile: DomainTileSta
   }
 
   // Straightest route wins whether it's fought or walked; an attack wins an
-  // exact tie.
-  const useAttack = !!best && (!bestExpand || !isStraighterRoute(bestExpand.score, best.score));
+  // exact tie. A sidestep onto empty land beside a blocked path competes with the fights beside it as an equal.
+  const step = bestExpand && { ...bestExpand.score, offPath: !pathBand.has(simulationTileKey(bestExpand.neutral.x, bestExpand.neutral.y)) };
+  const useAttack = !!best && (!step || !isStraighterRoute(step, best.score));
 
   const remainingRoadDist = 1 + (useAttack ? best!.score.remainingToTarget : bestExpand!.score.remainingToTarget);
   if (remainingRoadDist > ADVANCE_THROTTLE_DIST) {

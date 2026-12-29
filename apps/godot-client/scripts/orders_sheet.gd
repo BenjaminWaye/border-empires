@@ -132,10 +132,11 @@ func _refresh_march() -> void:
 
 ## The route, claims and Integrity change of the march (client-arrow-gesture-confirm-sheet.ts).
 func _read_march() -> void:
-	_route_steps = OrdersMarchRoute.steps_to(session, world, orders.state.bridges, _flag, _target)
+	var way := OrdersMarchRoute.path_to(session, world, orders.state.bridges, _flag, _target).map(_point)
+	_route_steps = way.size() if not way.is_empty() or _flag == _target else -1
 	var tile_at := func(x: int, y: int) -> Dictionary: return session.tile(y * world.width + x)
 	var sea_at := func(x: int, y: int) -> bool: return OrdersMarchRoute.unseen_sea(session, world, y * world.width + x)
-	_claims = MarchNotes.claim_tiles(_point(_flag), _point(_target), Vector2i(world.width, world.height), tile_at, sea_at)
+	_claims = MarchNotes.claim_tiles(way if not way.is_empty() else MarchNotes.straight_line(_point(_flag), _point(_target), Vector2i(world.width, world.height)), tile_at, sea_at)
 	_claim_prices = _claims.map(func(point: Vector2i) -> float: return float(orders.state.route.expand_cost(point.y * world.width + point.x)))
 	_integrity = MarchTruth.integrity_line(session.player, HudPanelIntegrityShape.new(session), _claims + _fights() + [_point(_target)])
 

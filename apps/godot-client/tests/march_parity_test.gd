@@ -326,7 +326,7 @@ static func _route(check: Callable) -> void:
 	var no_tile := func(_x: int, _y: int) -> Dictionary: return {}
 	var sea := func(x: int, _y: int) -> bool: return x == 30
 	_expand_route(check, hub, session, from)
-	check.call(MarchNotes.claim_tiles(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H), no_tile, sea) == [Vector2i(29, 10), Vector2i(31, 10)], "a march claims one tile a step, and unseen sea on the way is not a claim")
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H)), no_tile, sea) == [Vector2i(29, 10), Vector2i(31, 10), Vector2i(32, 10)], "a march claims one tile a step, and unseen sea on the way is not a claim")
 	_drop(hub)
 
 
@@ -349,7 +349,7 @@ static func _truth(check: Callable) -> void:
 	var session := _session()
 	_block(session)
 	var shape := HudPanelIntegrityShape.new(session)
-	check.call(MarchNotes.claim_tiles(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64), func(_x: int, _y: int) -> Dictionary: return {}).size() == 9, "a diagonal march claims one tile a step too")
+	check.call(MarchNotes.claim_tiles(MarchNotes.straight_line(Vector2i(10, 10), Vector2i(20, 20), Vector2i(64, 64)), func(_x: int, _y: int) -> Dictionary: return {}).size() == 10, "a diagonal march claims one tile a step too")
 	check.call(MarchTruth.open_sides_delta(shape, [Vector2i(14, 10)]) == 2, "one tile on the block's side opens three and closes one")
 	# 28 tiles, 40 open sides against an ideal 22: 0.55 / 0.64 = 85.9%.
 	var line := MarchTruth.integrity_line(session.player, shape, _tail())

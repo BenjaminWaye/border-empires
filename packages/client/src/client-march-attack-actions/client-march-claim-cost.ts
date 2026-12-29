@@ -4,10 +4,11 @@
 //   manpower pool, and
 // - the flag fills to its capacity (a step of the manpower cap, musterFlagCap), not just to the commitment;
 //   what it holds above the commitment stays in the flag for the fights on the way.
-// The tile count is an estimate along the straight line, as the march walks it (runtime-muster-march.ts);
+// The tile count follows the land route the march takes (marchRoutePath), the straight line when there is none;
 // fog counts as land to claim unless the season's seeded terrain says it is sea; known water and owned ground do not.
 import { WORLD_HEIGHT, WORLD_WIDTH, isSeaTerrain, musterCapLevelToFit, musterFlagCap, terrainAt, worldSeedWasSet } from "@border-empires/shared";
 import type { ClientState } from "../client-state/client-state.js";
+import { marchRoutePath, type MarchRouteState } from "./client-march-route.js";
 
 type Point = { x: number; y: number };
 
@@ -18,19 +19,26 @@ const delta = (from: number, to: number, size: number): number => {
   return d > size / 2 ? d - size : d;
 };
 
-/**
- * Unowned land the march claims between the flag and the target: one tile a step along the straight line,
- * as the march claims it (planMarchRoute's path, muster-march-route-plan.ts).
- */
-export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles">, origin: Point, target: Point, keyFor: (x: number, y: number) => string): Point[] => {
+/** The ruler-straight line, for a target no known land route reaches. */
+const straightLine = (origin: Point, target: Point): Point[] => {
   const dx = delta(origin.x, target.x, WORLD_WIDTH);
   const dy = delta(origin.y, target.y, WORLD_HEIGHT);
   const steps = Math.max(Math.abs(dx), Math.abs(dy));
+  return Array.from({ length: steps }, (_, i) => ({
+    x: wrap(origin.x + Math.round((dx * (i + 1)) / steps), WORLD_WIDTH),
+    y: wrap(origin.y + Math.round((dy * (i + 1)) / steps), WORLD_HEIGHT)
+  }));
+};
+
+/**
+ * Unowned land the march claims on its way, an unowned target included: one tile a step along its route,
+ * round mountains and water, as the march claims it (planMarchRoute's path, muster-march-route-plan.ts).
+ */
+export const marchClaimTilesOnRoute = (state: Pick<ClientState, "tiles"> & Partial<MarchRouteState>, origin: Point, target: Point, keyFor: (x: number, y: number) => string): Point[] => {
   const claims: Point[] = [];
   const seeded = worldSeedWasSet();
-  for (let i = 1; i < steps; i += 1) {
-    const x = wrap(origin.x + Math.round((dx * i) / steps), WORLD_WIDTH);
-    const y = wrap(origin.y + Math.round((dy * i) / steps), WORLD_HEIGHT);
+  const route = marchRoutePath({ me: state.me ?? "", tiles: state.tiles, dockPairs: state.dockPairs ?? [], activeAetherBridges: state.activeAetherBridges ?? [] }, origin, target);
+  for (const { x, y } of route ?? straightLine(origin, target)) {
     const tile = state.tiles.get(keyFor(x, y));
     if (tile && (tile.ownerId || tile.terrain !== "LAND")) continue;
     // Unscouted sea on the line is not a claim (the march walks round it): pricing it raised the pool need and
