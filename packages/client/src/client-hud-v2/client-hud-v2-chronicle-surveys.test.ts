@@ -38,6 +38,18 @@ describe("Chronicle resource surveys", () => {
     expect(out).toContain("No activity in the last 24 hours");
   });
 
+  // Fast playtest run 7, pt-grandparent: paying 70 coin for the crystal Manifest took the clue away and showed nothing.
+  it("keeps a researched clue, saying none is seen yet, until a deposit is known", () => {
+    occupationSurveyController.reconcile([{ ...report, type: "OCCUPATION_SURVEY", surveyResource: "TITANIUM", surveySignature: report.signature, surveyX: 31, surveyY: 42 }], ["masonry"], "run7", false);
+    const open = occupationSurveyController.chronicleReports(["masonry"], () => false);
+    expect(open).toMatchObject([{ id: "survey-1", researched: true }]);
+    expect(html(open)).toContain("None seen yet");
+    expect(html(open)).not.toContain("Research its Manifest");
+    expect(occupationSurveyController.pendingReports()).toEqual([]);
+    expect(occupationSurveyController.currentForResource("TITANIUM")).toBeUndefined();
+    expect(occupationSurveyController.chronicleReports(["masonry"], () => true)).toEqual([]);
+  });
+
   it("shows the clues while the timeline is still loading", () => {
     expect(html([report], undefined)).toContain("Signs of Titanium nearby");
   });
@@ -100,7 +112,9 @@ describe("Chronicle Yours tab wiring", () => {
   it("renders recorded clues, skips researched resources, and routes View to the camera", () => {
     occupationSurveyController.reconcile([surveyEntry("wired-titanium", "TITANIUM"), surveyEntry("wired-crystal", "GEMS")], [], "wiring:season", false);
     const state = createInitialState();
-    state.techIds = ["masonry"]; // Titanium's Manifest is researched: its clue is spent.
+    state.techIds = ["masonry"]; // Titanium's Manifest is researched and a deposit found: its clue is spent.
+    state.tiles.set("7,7", { x: 7, y: 7, terrain: "LAND", resource: "TITANIUM" });
+    state.discoveredTiles.add("7,7");
     const deps = { state, ownerColor: () => "#888", sendGameMessage: () => true, renderHud: vi.fn(),
       wrapX: (x: number) => x, wrapY: (y: number) => y, requestViewRefresh: vi.fn() } as unknown as HudV2Deps;
     document.body.innerHTML = `<aside id="v2c-drawer"></aside>`;

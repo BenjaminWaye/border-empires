@@ -75,6 +75,23 @@ export const edgeTabPoint = (
 };
 
 /**
+ * Top of a site's card (CSS px): above its plate where that clears the resource bar, else below it, and never
+ * under the buttons and nav bar at the foot. It opened under the top bar and the Victory race, unreadable and
+ * with nothing to close it by (fast playtest run 5, pt-warlord).
+ */
+export const relicCardTop = (
+  plate: { top: number; bottom: number; edge: boolean },
+  cardHeight: number,
+  height: number,
+  insets: ScreenInsets
+): number => {
+  const above = plate.top - cardHeight - 8;
+  // An edge tab in the upper half opens downwards: the Next strip and the Victory race sit below the resource bar.
+  const roomAbove = above >= insets.top && !(plate.edge && plate.top < height / 2);
+  return roomAbove ? above : Math.max(insets.top, Math.min(height - insets.bottom - cardHeight, plate.bottom + 8));
+};
+
+/**
  * While the player is picking a map point (scout waypoints, a march origin or
  * target), a tap on a relic is that pick, not the relic's card: plates let the
  * tap through to the map and the tile tap does not open the card.

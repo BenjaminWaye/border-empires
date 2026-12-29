@@ -33,11 +33,13 @@ func _initialize() -> void:
 	preload("res://tests/away_land_test.gd").run(_check)
 	preload("res://tests/landmark_tap_test.gd").run(_check)
 	preload("res://tests/win_loss_moments_test.gd").run(_check)
+	preload("res://tests/charge_found_test.gd").run(world, _check)
 	SocialParityTest.run(_check)
 	preload("res://tests/worldbreaker_shot_test.gd").run(_check)
 	preload("res://tests/worldbreaker_gun_test.gd").run(_check)  # the gun kicks and the shell leaves its barrel (owner, 2026-12-26)
 	await SocialParityTest.run_live(self, _check)
 	await GoalsInAheadTest.run_live(self, _check)
+	await preload("res://tests/waystation_card_test.gd").run_live(self, _check)
 	print("%d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

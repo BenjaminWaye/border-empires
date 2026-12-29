@@ -47,6 +47,7 @@ func _ready() -> void:
 	_orb.gui_input.connect(_orb_input)
 	add_child(_orb)
 	_build_note()
+	_note.add_to_group(SocialGuideCard.AVOID_GROUP)
 	_build_pointer()
 	_state.changed.connect(func() -> void: _key = "")
 	visible = false

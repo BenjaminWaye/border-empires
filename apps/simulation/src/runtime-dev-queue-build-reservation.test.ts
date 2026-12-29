@@ -52,6 +52,29 @@ describe("estimateDevQueueBuildReservation (via devQueueBuildReservationContext)
     expect(result).toMatchObject({ ok: false, code: "INSUFFICIENT_SLOT" });
   });
 
+  // Regression (fast playtest run 6, pt-techtree): Fortification Patterns' third free Fort was refused at the queue
+  // with "no free TITANIUM slot for fort", though the build itself would have accepted it.
+  it("takes an AFC's free Fort without a Titanium slot, up to its allowance", () => {
+    const player = makePlayer({ domainIds: new Set(["afc-bastion-2"]) });
+    const context = makeContext(player, makeTile());
+    const zero = { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 };
+    expect(devQueueBuildReservationContext(context).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toEqual({ ok: true, manpowerCost: 0, slotRequirements: [] });
+    const full = { ...context, ownedStructureCountForPlayer: () => 3 } as unknown as RuntimeStructureCommandContext;
+    expect(devQueueBuildReservationContext(full).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: false, code: "INSUFFICIENT_SLOT" });
+  });
+
+  // Regression (PR 3415 review): a free Fort reserves no slot, so the queue handed the last free place out twice.
+  it("counts Forts already queued against the free ones", () => {
+    const zero = { FOOD: 0, TITANIUM: 0, CRYSTAL: 0, UMBRITE: 0 };
+    const queueOf = (structureType: string) => ({
+      ...makeContext(makePlayer({ domainIds: new Set(["afc-bastion-2"]) }), makeTile()),
+      ownedStructureCountForPlayer: () => 2,
+      summaryForPlayer: () => ({ devQueue: [{ tileKey: "9,9", x: 9, y: 9, kind: "BUILD", structureType, queuedAt: 0 }] })
+    }) as unknown as RuntimeStructureCommandContext;
+    expect(devQueueBuildReservationContext(queueOf("FORT")).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: false, code: "INSUFFICIENT_SLOT" });
+    expect(devQueueBuildReservationContext(queueOf("OBSERVATORY")).estimateBuildReservation(PLAYER_ID, "FORT", 5, 5, zero, "FORT")).toMatchObject({ ok: true });
+  });
+
   it("applyManpowerReservation deducts and refundManpowerReservation restores, capped at the manpower cap", () => {
     const player = makePlayer({ manpower: 100 });
     const context = makeContext(player, makeTile());

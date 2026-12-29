@@ -31,6 +31,8 @@ type BattleAttacker = { id: string; name: string };
 export type BattleWarningBatch = {
   attackers: BattleAttacker[];
   lostCount: number;
+  /** Tiles the player took from these attackers since the warning began. */
+  takenCount: number;
   focusX: number;
   focusY: number;
   lastEventAt: number;
@@ -72,7 +74,7 @@ const resetForPlayer = (store: BattleWarningStore, me: string | undefined): void
 
 const noteEvent = (store: BattleWarningStore, attacker: BattleAttacker, x: number, y: number, nowMs: number): BattleWarningBatch => {
   const current = store.batch && nowMs - store.batch.lastEventAt <= BATTLE_WARNING_HOLD_MS ? store.batch : undefined;
-  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
+  const batch: BattleWarningBatch = current ?? { attackers: [], lostCount: 0, takenCount: 0, focusX: x, focusY: y, lastEventAt: nowMs, dismissed: false };
   // Latest attacker first, so the banner names whoever is hitting you now.
   batch.attackers = [attacker, ...batch.attackers.filter((entry) => entry.id !== attacker.id)];
   batch.focusX = x;
@@ -132,6 +134,26 @@ export const recordOwnTileLosses = (
   }
 };
 
+/**
+ * Counts tiles of `me` that were an attacker's before the batch, while the warning is up: the banner told only the
+ * losing half of a fight the player was winning (fast playtest run 4, pt-predator: took 10, lost 4). Taking land is
+ * not an attack on the player, so it neither raises the banner nor keeps it up.
+ */
+export const recordTilesTakenBack = (
+  store: BattleWarningStore,
+  me: string | undefined,
+  updates: ReadonlyArray<{ x: number; y: number }>,
+  previousAt: (x: number, y: number) => { ownerId?: string | undefined } | undefined,
+  currentOwnerAt: (x: number, y: number) => string | undefined
+): void => {
+  const batch = store.batch;
+  if (!batch || !me || store.me !== me) return;
+  for (const { x, y } of updates) {
+    const from = previousAt(x, y)?.ownerId;
+    if (from !== me && currentOwnerAt(x, y) === me && batch.attackers.some((entry) => entry.id === from)) batch.takenCount += 1;
+  }
+};
+
 const parseTileKey = (key: string): { x: number; y: number } | undefined => {
   const [xs, ys] = key.split(",");
   const x = Number(xs);
@@ -162,7 +184,7 @@ const activeIncomingCount = (state: IncomingAttackState, nowMs: number): number 
   return count;
 };
 
-/** Terse banner text, e.g. "Insurgents · 3 tiles lost · 1 incoming"; undefined when nothing to show. */
+/** Terse banner text, e.g. "Insurgents · 5 taken · 3 lost · 1 incoming"; undefined when nothing to show. */
 export const battleWarningView = (store: BattleWarningStore, state: IncomingAttackState, nowMs: number): BattleWarningView | undefined => {
   const batch = store.batch;
   if (!batch) return undefined;
@@ -175,7 +197,8 @@ export const battleWarningView = (store: BattleWarningStore, state: IncomingAtta
   const [latest] = batch.attackers;
   const who = latest ? (batch.attackers.length > 1 ? `${latest.name} +${batch.attackers.length - 1}` : latest.name) : "Unknown";
   const parts = [who];
-  if (batch.lostCount > 0) parts.push(`${batch.lostCount} ${batch.lostCount === 1 ? "tile" : "tiles"} lost`);
+  if (batch.takenCount > 0) parts.push(`${batch.takenCount} taken`);
+  if (batch.lostCount > 0) parts.push(batch.takenCount > 0 ? `${batch.lostCount} lost` : `${batch.lostCount} ${batch.lostCount === 1 ? "tile" : "tiles"} lost`);
   if (incoming > 0) parts.push(`${incoming} incoming`);
   return { title: "Under attack", detail: parts.join(" · "), focusX: batch.focusX, focusY: batch.focusY };
 };

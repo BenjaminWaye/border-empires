@@ -5,18 +5,50 @@ extends RefCounted
 
 static func run(check: Callable) -> void:
 	_house_fallen(check)
+	_taken_in_banner(check)
 	_afc_taken(check)
 	_rank(check)
 	_badge(check)
 	_next_manifest(check)
 	_bridge(check)
 	_later_tiers(check)
+	_marker_label(check)
+
+
+## client-action-marker-layer.test.ts: a march's result line stays on screen and up long enough to read.
+static func _marker_label(check: Callable) -> void:
+	check.call(OrdersBattle.pill_left(200, 100, 400) == 150.0 and OrdersBattle.pill_left(380, 200, 400) == 194.0 and OrdersBattle.pill_left(10, 200, 400) == 6.0, "a marker's label near the edge moves back on screen")
+	check.call(OrdersBattle.marker_life("+1 tile") < OrdersBattle.marker_life("March: +17 tiles, −690 MP · +17 score once garrisoned"), "a long line stays up longer")
 
 
 static func _battle(session: LiveSession) -> OrdersBattle:
 	var battle := OrdersBattle.new()
 	battle.session = session
 	return battle
+
+
+## client-battle-warnings.test.ts: a won fight read "4 tiles lost".
+static func _taken_in_banner(check: Callable) -> void:
+	var session := TownParityTest._session()
+	session.self_id = "me"
+	var alerts := OrdersBattleAlerts.new()
+	alerts.session = session
+	var mine := TownParityTest._at(4, 5)
+	var theirs := TownParityTest._at(5, 5)
+	var other := TownParityTest._at(6, 5)
+	var set_owner := func(index: int, id: String) -> void:
+		session.tiles[index] = {"ownerId": id}
+		alerts._on_tiles(PackedInt32Array([index]))
+	set_owner.call(mine, "me")
+	set_owner.call(theirs, "p2")
+	set_owner.call(other, "p3")
+	set_owner.call(mine, "p2")
+	check.call(alerts.warning_text().ends_with("1 tile lost"), "the banner counts a lost tile")
+	set_owner.call(theirs, "me")
+	set_owner.call(other, "me")
+	check.call(alerts.warning_text().ends_with("1 taken · 1 lost"), "the banner counts what we take from the attacker, and only from it")
+	alerts.strike.free()
+	alerts.free()
 
 
 static func _house_fallen(check: Callable) -> void:
@@ -48,6 +80,12 @@ static func _afc_taken(check: Callable) -> void:
 	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "barbarian-1", "ownershipState": "SETTLED"}
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0, "manpowerDelta": -60.0}, true)
 	check.call(OrdersBattle.result_label(session, body) == "Camp taken · +35 coin", "a taken camp says so on its tile, with the coin")
+	var camp: Dictionary = session.tiles[TownParityTest._at(6, 5)]
+	session.tiles[TownParityTest._at(6, 5)] = {"ownerId": "p2", "economicStructure": {"type": "RELAY_BEACON", "status": "active"}}
+	body.merge({"defenderOwnerId": "p2", "pillagedGold": 0.0}, true)
+	check.call(OrdersBattle.result_label(session, body) == "Relay Beacon destroyed", "a destroyed Relay Beacon is named")
+	session.tiles[TownParityTest._at(6, 5)] = camp
+	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0}, true)
 	session.tiles[TownParityTest._at(6, 5)]["dockId"] = "d1"
 	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a dock Insurgents held is no camp")
 	session.tiles[TownParityTest._at(6, 5)].erase("dockId")
@@ -90,9 +128,11 @@ static func _rank(check: Callable) -> void:
 	check.call(notice.text(120000) == "", "rank: a drop is quiet")
 	notice.take("GLOBAL_STATUS_UPDATE", _standings(33), "me", 121000)
 	check.call(notice.text(140000) == "", "rank: two Houses trading places stay quiet")
-	notice.take("INIT", {}, "me", 150000)
-	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 151000)
-	check.call(notice.text(170000) == "", "rank: a reconnect starts over")
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(35), "me", 141000)
+	check.call(notice.text(200000) == "" and notice.text(201000) == "#33 → #35", "rank: a rank we announced is corrected once it is lost")
+	notice.take("INIT", {}, "me", 202000)
+	notice.take("GLOBAL_STATUS_UPDATE", _standings(20), "me", 203000)
+	check.call(notice.text(220000) == "", "rank: a reconnect starts over")
 
 
 	var board := func(order: Array) -> Dictionary:
@@ -100,10 +140,10 @@ static func _rank(check: Callable) -> void:
 		for i in order.size():
 			rows.append({"id": order[i], "name": "House " + String(order[i]), "rank": i + 1})
 		return {"leaderboard": {"overall": rows}}
-	notice.take("INIT", {}, "me", 200000)
-	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 201000)
-	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 202000)
-	check.call(notice.text(214000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
+	notice.take("INIT", {}, "me", 230000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "Umberly", "Gearwick", "me"]), "me", 231000)
+	notice.take("GLOBAL_STATUS_UPDATE", board.call(["Tinmarch", "me", "Umberly", "Gearwick"]), "me", 232000)
+	check.call(notice.text(244000) == "#4 → #2 · past Umberly", "rank: names the best-placed House passed")
 
 
 static func _badge(check: Callable) -> void:

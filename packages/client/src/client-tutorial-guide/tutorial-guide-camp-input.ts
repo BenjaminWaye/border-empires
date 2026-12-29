@@ -43,6 +43,8 @@ export type GuideCamp = {
    * "March Attack from your flag" (round 2, pt-oldphone).
    */
   landRoute: boolean;
+  /** One of the player's flags is already on its way to the camp. */
+  marching: boolean;
 };
 
 export type GuideCampState = Pick<
@@ -115,6 +117,14 @@ export const flagTilesToward = (tiles: Iterable<Tile>, me: string, camp: Point):
     .map(({ x, y }) => ({ x, y }));
 };
 
+/** One of the player's flags marches on `camp`. */
+export const flagMarchingOn = (tiles: Iterable<Tile>, me: string, camp: Point): boolean => {
+  for (const { muster } of tiles) {
+    if (muster?.ownerId === me && muster.mode === "MARCH" && muster.targetX === camp.x && muster.targetY === camp.y) return true;
+  }
+  return false;
+};
+
 const bordersMine = (tiles: ReadonlyMap<string, Tile>, camp: Point, me: string): boolean =>
   NEIGHBOURS.some(([dx, dy]) => tiles.get(tileKey(wrapX(camp.x + dx, WORLD_WIDTH), wrapY(camp.y + dy, WORLD_HEIGHT)))?.ownerId === me);
 
@@ -123,7 +133,7 @@ let remembered: { me: string; camp: Point } | undefined;
 // Both scans walk every known tile: cached per tiles revision (and per target for the flag tiles).
 let scanCache: {
   tiles: ReadonlyMap<string, Tile>; revision: number; chunks: number; me: string; known: Point | undefined;
-  flags?: { key: string; tiles: Point[] }; routes: Map<string, boolean>;
+  flags?: { key: string; tiles: Point[]; marching: boolean }; routes: Map<string, boolean>;
 } | undefined;
 
 const freshScan = (state: GuideCampState): NonNullable<typeof scanCache> => {
@@ -146,11 +156,13 @@ const landRouteOf = (state: GuideCampState, camp: Point): boolean => {
   return result;
 };
 
-const flagTilesOf = (state: GuideCampState, camp: Point): Point[] => {
+const flagsOf = (state: GuideCampState, camp: Point): { tiles: Point[]; marching: boolean } => {
   const scan = freshScan(state);
   const key = tileKey(camp.x, camp.y);
-  if (scan.flags?.key !== key) scan.flags = { key, tiles: flagTilesToward(state.tiles.values(), state.me, camp) };
-  return scan.flags.tiles;
+  if (scan.flags?.key !== key) {
+    scan.flags = { key, tiles: flagTilesToward(state.tiles.values(), state.me, camp), marching: flagMarchingOn(state.tiles.values(), state.me, camp) };
+  }
+  return scan.flags;
 };
 
 const leadInFog = (state: GuideCampState): Point | undefined => {
@@ -172,7 +184,7 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
     !landRouteOf(state, standing) && landRouteOf(state, scan.known) ? scan.known : undefined;
   const keep = switchTo ? undefined : standing;
   const target = switchTo ?? keep ?? fog ?? scan.known;
-  if (!target) return { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
+  if (!target) return { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false };
   remembered = { me: state.me, camp: target };
   const tile = state.tiles.get(tileKey(target.x, target.y));
   const won = tile?.ownerId === state.me;
@@ -183,7 +195,8 @@ export const guideCampOf = (state: GuideCampState): GuideCamp => {
     won,
     bordersMine: bordersMine(state.tiles, target, state.me),
     selected: state.selected?.x === target.x && state.selected.y === target.y,
-    flagTiles: won ? [] : flagTilesOf(state, target),
+    flagTiles: won ? [] : flagsOf(state, target).tiles,
+    marching: !won && flagsOf(state, target).marching,
     landRoute: won || landRouteOf(state, target)
   };
 };

@@ -15,7 +15,12 @@ var _inbound_label: Label
 var _dismissed_key := ""
 var _rendered := ""
 var _confirming := false
+const NO_SITE := "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy."
+const SITE_CHECK_MS := 1000
 var _note := ""
+## No site can take the landing: said before the button is pressed (recoverySiteKnown).
+var _no_site := false
+var _site_checked := -SITE_CHECK_MS
 
 
 func _frame() -> void:
@@ -120,7 +125,11 @@ func _process(_delta: float) -> void:
 		_pill.reset_size()
 		_place(_pill, view, phone)
 	if is_open:
-		var key := "%s|%s|%s|%s|%s|%s" % [_state_key(), _loss(), gold() >= COST, _confirming, _note, view.x <= 480.0]
+		if Time.get_ticks_msec() - _site_checked >= SITE_CHECK_MS:
+			_site_checked = Time.get_ticks_msec()
+			var place: Variant = _landing_bar()
+			_no_site = place != null and place.has_method("recovery_site") and int(place.call("recovery_site")) < 0
+		var key := "%s|%s|%s|%s|%s|%s|%s" % [_no_site, _state_key(), _loss(), gold() >= COST, _confirming, _note, view.x <= 480.0]
 		if key != _rendered:
 			_rendered = key
 			_render(view.x <= 480.0)
@@ -213,12 +222,14 @@ func _render(narrow: bool) -> void:
 	text.add_child(FlowKit.pad(quote, 0, 4, 0, 0))
 	if gold() < COST:
 		text.add_child(FlowKit.wrap(FlowKit.text("Requires %d coin. Earn income from surviving holdings, continue fighting, or withdraw and redeploy." % COST, FlowKit.spectral, 15, WARNING)))
-	if _note != "":
+	if _no_site:
+		text.add_child(FlowKit.wrap(FlowKit.text(NO_SITE, FlowKit.spectral, 15, WARNING)))
+	elif _note != "":
 		text.add_child(FlowKit.wrap(FlowKit.text(_note, FlowKit.spectral, 15, WARNING)))
 	body.add_child(FlowKit.pad(text, side, 16, side, 16))
 	var foot := FlowKit.column(8)
 	var choose := _button("Choose landing site", "primary", _choose)
-	choose.disabled = gold() < COST
+	choose.disabled = gold() < COST or _no_site
 	choose.modulate.a = 0.4 if choose.disabled else 1.0
 	foot.add_child(choose)
 	var pair := FlowKit.row(8)
@@ -243,17 +254,21 @@ func _render(narrow: bool) -> void:
 	modal.footer.add_child(foot_box)
 
 
+## The landing placement bar, or null before the orders are up.
+func _landing_bar() -> Object:
+	var select: Variant = flow.game.orders.get("select")
+	var place: Variant = select.get("place") if select is Object and select != null else null
+	return place if place is Object else null
+
+
 ## Hands over to the landing placement bar (OrdersPlace.begin_recovery).
 func _choose() -> void:
-	var place: Variant = null
-	var select: Variant = flow.game.orders.get("select")
-	if select is Object and select != null:
-		place = select.get("place")
-	if place is Object and place != null and place.has_method("begin_recovery"):
+	var place: Variant = _landing_bar()
+	if place != null and place.has_method("begin_recovery"):
 		if place.call("begin_recovery"):
 			_dismiss()
 		else:
-			_note = "No clear landing site is visible. Scout or clear owned land, or withdraw and redeploy."
+			_note = NO_SITE
 		return
 	_dismiss()
 	flow.toast("Call down AFC · %d coin · choose a tile, then confirm" % COST)

@@ -364,6 +364,16 @@ describe("Fortify row: Palisade always sits beside the Fort tiers", () => {
     expect(tierOption(row, "Titanium Bastion")?.disabled).toBe(true);
   });
 
+  // Regression (fast playtest run 6, pt-techtree): the card promises no Titanium slot, the row said "Upkeep: 1 TITANIUM slot".
+  it("lists no Titanium upkeep on a Fort whose slot Fortification Patterns waives", () => {
+    const row = fortifyRow(undefined, (state) => {
+      state.domainIds = ["afc-bastion-2"];
+      state.domainCatalog = [{ id: "afc-bastion-2", effects: { fortTitaniumSlotWaiverCount: 3 } }] as unknown as typeof state.domainCatalog;
+    });
+    expect(tierOption(row, "Fort")?.cost).toContain("free (Fortification Patterns)");
+    expect(tierOption(row, "Fort")?.cost).not.toContain("TITANIUM");
+  });
+
   it("reports a missing TITANIUM slot on the Fort tier only", () => {
     const row = fortifyRow(afcAt8({ ownerId: "me", status: "active", modules: ["masonry"] }), (state) => { state.resourceSlots.supply.TITANIUM = 0; });
     expect(tierOption(row, "Palisade")?.disabled).toBe(false);

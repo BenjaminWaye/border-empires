@@ -47,3 +47,15 @@ it("picks a quiet recovery site first and warns when only a strike site is left"
   state.tiles.set("30,30", { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
   expect(pickAfcRecoverySite(state)).toMatchObject({ tile: { x: 30, y: 30 }, warning: "" });
 });
+
+// Fast playtest run 4 (pt-techtree): the suggested site destroyed two of the player's own Manufactories.
+it("suggests the crowded site that costs you least, not the first one", () => {
+  const state = createInitialState();
+  state.me = "me";
+  state.playerNames.set("rival", "Rival");
+  state.tiles.set("10,10", { x: 10, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+  state.tiles.set("11,10", { x: 11, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED", economicStructure: { ownerId: "me", type: "MANUFACTORY", status: "active" } });
+  state.tiles.set("30,30", { x: 30, y: 30, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" });
+  state.tiles.set("31,30", { x: 31, y: 30, terrain: "LAND", ownerId: "rival", ownershipState: "SETTLED" });
+  expect(pickAfcRecoverySite(state)).toMatchObject({ tile: { x: 30, y: 30 }, warning: "Takes 1 tile from Rival" });
+});

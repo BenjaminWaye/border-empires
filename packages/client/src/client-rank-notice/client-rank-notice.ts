@@ -1,4 +1,4 @@
-// "#36 → #33 · past Umberly" on the Ranks bubble after the player's rank improves during a visit. One notice per run of
+// "#36 → #33 · past Umberly" on the Ranks bubble after the player's rank improves during a visit, and "#33 → #35" if it then falls back. One notice per run of
 // captures: a new rank has to hold before it counts. The first rank seen after an INIT (sign-in or
 // reconnect) is only the starting point, so loading the game never shows one.
 import type { ClientState } from "../client-state/client-state.js";
@@ -11,7 +11,7 @@ export const RANK_NOTICE_MS = 10_000;
 
 type RankState = Pick<ClientState, "me" | "leaderboard">;
 /** `ahead`: the Houses above ours at the settled rank. `passed`: the best-placed of them that is below us now. */
-type RankTrack = { settled: number; latest: number; latestSince: number; ahead: ReadonlySet<string>; aheadNow: ReadonlySet<string>; passed?: string | undefined; notice?: { text: string; until: number } };
+type RankTrack = { settled: number; latest: number; latestSince: number; ahead: ReadonlySet<string>; aheadNow: ReadonlySet<string>; passed?: string | undefined; announced?: boolean; notice?: { text: string; until: number } };
 
 const tracks = new WeakMap<object, RankTrack>();
 
@@ -54,8 +54,10 @@ export const rankNoticeText = (state: object, nowMs: number): string | undefined
   const held = nowMs - track.latestSince;
   if (track.latest < track.settled && held >= RANK_GAIN_SETTLE_MS) {
     track.notice = { text: `#${track.settled} → #${track.latest}${track.passed ? ` · past ${track.passed}` : ""}`, until: nowMs + RANK_NOTICE_MS };
-    Object.assign(track, { settled: track.latest, ahead: track.aheadNow });
+    Object.assign(track, { settled: track.latest, ahead: track.aheadNow, announced: true });
   } else if (track.latest > track.settled && held >= RANK_DROP_SETTLE_MS) {
+    // Told "#19 → #15", then found #22 on Ranks (fast playtest run 6, pt-warlord): a rank we announced is corrected.
+    if (track.announced) track.notice = { text: `#${track.settled} → #${track.latest}`, until: nowMs + RANK_NOTICE_MS };
     Object.assign(track, { settled: track.latest, ahead: track.aheadNow });
   }
   return track.notice && nowMs < track.notice.until ? track.notice.text : undefined;

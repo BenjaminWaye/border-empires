@@ -60,6 +60,13 @@ describe("Economy rows (new HUD)", () => {
     expect(food.querySelector('[data-economy-lens="FOOD"]')?.textContent).toBe("Find on map");
   });
 
+  // Fast playtest run 4 (pt-oldphone): "Find on map" closed the screen onto a map with no umbrite marked, and never said so.
+  it("says when no deposit has been explored instead of offering to find it", () => {
+    const titanium = render(input({ knowsDeposit: () => false })).querySelector<HTMLElement>("[data-v2e-row='TITANIUM']")!;
+    expect(titanium.textContent).toContain("Garrison a titanium deposit · none explored yet");
+    expect(titanium.querySelector("[data-economy-lens]")).toBeNull();
+  });
+
   it("gives used / supply, where supply comes from and what uses it", () => {
     const food = render(input()).querySelector("[data-v2e-row='FOOD']")!;
     expect(food.textContent).toContain("9 / 10 used"); // labelled: the top bar shows the same row as "1 free" (playtest 2026-11-27)

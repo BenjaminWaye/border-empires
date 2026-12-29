@@ -1,4 +1,4 @@
-import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
+import { screen, screenJustOpened, type HudV2Deps } from "./client-hud-v2-context.js";
 
 /**
  * Clicks on the Manifest screen: lane folds, node picks, building/ability info chips, the Reveal
@@ -48,6 +48,9 @@ export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => 
   }
   const commission = target.closest<HTMLButtonElement>("[data-v2-manifest-commission]");
   if (commission && !commission.disabled) {
+    // Nothing asks before the Coin is spent, so the second tap of a double tap that opened the screen must not buy
+    // (fast playtest run 4, pt-techtree: "Open" and Commission sit in the same place).
+    if (screenJustOpened()) return true;
     // Keep the card on this Manifest: with nothing picked it shows the first available one, which this no longer is.
     screen.manifestSelectedId = commission.dataset.v2ManifestCommission ?? "";
     deps.actionFlow.chooseTech(commission.dataset.v2ManifestCommission);

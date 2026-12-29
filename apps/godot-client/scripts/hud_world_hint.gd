@@ -6,7 +6,7 @@ extends PanelContainer
 ## shows at the top centre for 6 s, then stays quiet for 90 s.
 ## Watches wheel and trackpad-pinch zoom-outs; no camera code is changed.
 
-const SHOW_MS := 6000
+const SHOW_MS := 15000
 const COOLDOWN_MS := 90000
 
 var lens: HudLens

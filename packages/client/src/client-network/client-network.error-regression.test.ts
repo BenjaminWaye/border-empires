@@ -517,8 +517,8 @@ describe("client network regression guards", () => {
     });
 
     expect(showCaptureAlert).toHaveBeenCalledWith(
-      "Frontier sync mismatch",
-      "Server says that tile is already owned. Download the debug log from this popup and refresh nearby tiles to resync.",
+      "Tile already taken",
+      "Someone already holds that tile.",
       "warn",
       undefined
     );

@@ -12,6 +12,7 @@ import type { ClientState } from "./client-state/client-state.js";
 import type { FeedSeverity, FeedType } from "./client-types.js";
 import { describeMarchWinChance, enemyTilesAlongLine, triggerWinChancePaintOnMarchArm } from "./client-win-chance-paint-trigger.js";
 import { createMarchWinChancePreviewPoller, marchPreviewServerOdds } from "./client-march-win-chance-preview/client-march-win-chance-preview.js";
+import { marchBudget, marchBudgetLine } from "./client-march-budget/client-march-budget.js";
 import { expandManpowerCostForTarget } from "./client-expand-price/client-expand-price.js";
 import { marchClaimCostNote, marchClaimTilesOnRoute, marchFlagFillNote } from "./client-march-attack-actions/client-march-claim-cost.js";
 import { integrityAfterCaptureLine, marchGoGate, marchPoolLine, marchPoolNeed, marchRouteSteps } from "./client-march-sheet-truth/client-march-sheet-truth.js";
@@ -117,6 +118,18 @@ export const showArrowGestureConfirmSheet = (
   // Integrity counts every tile the march would own: claims, the enemy tiles it fights through, and the target.
   const enemyOnLine = enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor);
   const integrityLine = integrityAfterCaptureLine(state, [...claimTiles, ...enemyOnLine.map(({ x, y }) => ({ x, y })), target]);
+  // What the fights on the way take and what is left for the target, by the server's rule.
+  const budgetFor = (commitManpower: number) =>
+    marchBudget(state, {
+      fights: enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor),
+      target,
+      targetTile: state.tiles.get(keyFor(target.x, target.y)),
+      commit: commitManpower,
+      held: heldInFlag,
+      pool: state.manpower === undefined ? undefined : state.manpower - claimPrices.reduce((sum, price) => sum + Math.ceil(price), 0),
+      nowMs: Date.now()
+    });
+  const targetIsFight = enemyOnLine.some((tile) => tile.x === target.x && tile.y === target.y);
   const noClaimPrice = expandManpowerCostForTarget(state, target);
   // The march ends in an ATTACK on the target's owner, which ends supply trades with them.
   const marchSupplyWarning = supplyTradeAttackWarningText(state, state.tiles.get(keyFor(target.x, target.y))?.ownerId);
@@ -131,11 +144,14 @@ export const showArrowGestureConfirmSheet = (
   const serverOdds = () => marchPreviewServerOdds(state, origin, target, keyFor);
   const serverWinChance = (): number | undefined => serverOdds()?.winChance;
   const serverWinChanceAt = (x: number, y: number): number | undefined => marchPreviewServerOdds(state, origin, { x, y }, keyFor)?.winChance;
-  const paint = (commitManpower: number): void =>
+  const paint = (commitManpower: number): void => {
+    const budget = budgetFor(commitManpower);
     triggerWinChancePaintOnMarchArm(state, origin.x, origin.y, target.x, target.y, "visible", keyFor, performance.now(), {
-      committedManpower: commitManpower,
-      baseMusterCost: floor
+      committedManpower: budget.leftForTarget,
+      baseMusterCost: floor,
+      byTile: budget.byTile
     }, serverWinChanceAt);
+  };
   let handle: EffortConfirmSheetHandle | undefined;
   const clearPending = (): void => {
     if (activeHandle === handle) activeHandle = undefined;
@@ -154,7 +170,7 @@ export const showArrowGestureConfirmSheet = (
       // repaint the arrow labels once they land, not only on slider moves.
       preview.poll();
       paint(commitManpower);
-      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: commitManpower, baseMusterCost: floor }, serverOdds())}${claimCostNote(claimPrices, noClaimPrice)}`;
+      return `${describeMarchWinChance(state, target, keyFor, { committedManpower: budgetFor(commitManpower).leftForTarget, baseMusterCost: floor }, serverOdds())}${claimCostNote(claimPrices, noClaimPrice)}`;
     },
     // Before Go, not after (2026-11-28 playtest): the flag fills before it marches, and every fight on the way
     // that is beaten back costs the tile it was launched from.
@@ -162,6 +178,7 @@ export const showArrowGestureConfirmSheet = (
       routeSteps === undefined
         ? ""
         : sheetNoteLines(
+            marchBudgetLine(budgetFor(commitManpower), targetIsFight),
             marchPoolLine(poolNeed(commitManpower), state.manpower),
             integrityLine,
             marchSheetNote(state, origin, target, keyFor, commitManpower, serverWinChance(), enemyTilesAlongLine(state, origin.x, origin.y, target.x, target.y, keyFor))

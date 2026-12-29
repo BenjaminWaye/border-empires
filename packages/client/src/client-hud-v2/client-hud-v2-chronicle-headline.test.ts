@@ -107,6 +107,21 @@ describe("Chronicle headline", () => {
     expect(heading({ awaySince: now - 9 * hour, welcomeBack: { ...back, elapsedMs: 9 * hour } })).toBe("Since you last looked");
   });
 
+  // Fast playtest run 6, pt-grandparent: nothing said that a quiet night had been quiet.
+  it("says nobody attacked after a quiet night away, never after a fight or a loss", () => {
+    const hour = 3_600_000;
+    const now = 100 * hour;
+    const back = { elapsedMs: 22 * hour, goldEarned: 92, manpowerRefilled: 0, flagsDrawn: 0, incomeCapped: false, at: now };
+    const said = (cards: PersonalActivityCard[], elapsedMs = back.elapsedMs): string =>
+      chronicleHeadlineHtml(input(timeline(cards, { from: now - 24 * hour, to: now }), { awaySince: now - 23 * hour, welcomeBack: { ...back, elapsedMs } }));
+    expect(said([])).toContain("Away 22h: +92 coin.");
+    expect(said([])).toContain("Nobody attacked you.");
+    expect(said([townLost("t", now - hour)])).not.toContain("Nobody attacked");
+    expect(said([{ kind: "COMBAT", id: "c", occurredAt: now - hour, attackerId: "konrad", defenderId: "me", attackerWon: false, manpowerLoss: 5, x: 6, y: 6, pillagedGold: 0, defenderGoldLoss: 0, targetWasSettled: true }])).not.toContain("Nobody attacked");
+    expect(said([], 2 * hour)).not.toContain("Nobody attacked");
+    expect(said([], 30 * hour)).not.toContain("Nobody attacked");
+  });
+
   // Truce endings moved to the "While you were away" block (client-hud-v2-chronicle-away-diplomacy.ts).
   it("leaves truce news to the away block, and says gains alone", () => {
     const t = timeline([

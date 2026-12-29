@@ -305,6 +305,10 @@ body.hud-v2-compact #targeting-overlay {
   top: auto;
   bottom: calc(var(--v2c-bottom) + 8px);
 }
+/* The magnifier and drone pill covered its Cancel, the round Build button its text (fast playtest run 7, pt-techtree). */
+body.hud-v2-compact.targeting-armed :is(#hud-v2-tile, .hud-v2-orb-slot, .hud-v2-lens-btn, #mini-map-wrap, #tutorial-guide-root, #scout-drone-pill, #scout-drone-dock) {
+  display: none !important;
+}
 body.hud-v2-compact .targeting-detail { font-size: 12px; }
 body.hud-v2-compact .targeting-kicker { display: none; }
 

@@ -11,6 +11,7 @@ import {
   detectOwnTileLosses,
   dismissBattleWarning,
   recordOwnTileLosses,
+  recordTilesTakenBack,
   syncIncomingAttacks
 } from "./client-battle-warnings.js";
 
@@ -52,6 +53,22 @@ describe("detectOwnTileLosses", () => {
 });
 
 describe("battle warning banner", () => {
+  // Regression (fast playtest run 4, pt-predator): a won fight read "4 tiles lost".
+  it("counts what you take from the attackers, and only from them", () => {
+    const store = createBattleWarningStore();
+    const state = stateFor();
+    const taken = (from: string | undefined, n: number) => recordTilesTakenBack(store, "me", Array.from({ length: n }, (_, x) => ({ x, y: 0 })), () => ({ ownerId: from }), () => "me");
+    taken("rival", 2);
+    expect(battleWarningView(store, state, NOW)).toBeUndefined();
+    recordOwnTileLosses(store, state, [{ x: 1, y: 1, newOwnerId: "rival" }], NOW);
+    taken("rival", 3);
+    taken("someone-else", 5);
+    taken(undefined, 5);
+    taken("me", 5);
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 3 taken · 1 lost");
+    expect(battleWarningView(store, state, NOW + BATTLE_WARNING_HOLD_MS + 1)).toBeUndefined();
+  });
+
   it("batches a burst of Planetary Defense captures into one terse alert focused on the latest tile", () => {
     const store = createBattleWarningStore();
     const state = stateFor();

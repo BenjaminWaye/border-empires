@@ -16,12 +16,22 @@
   color: #ffe3dc;
   font: 700 14px/1.3 system-ui, sans-serif;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   cursor: pointer;
   pointer-events: auto;
   animation: battle-warning-pulse 1.2s ease-in-out infinite;
+}
+
+/* On a phone "Under attack · 1 taken · 1 lost · 1 incoming" ran off its end: it takes a second line there
+   (fast playtest run 7, pt-predator). */
+@media (max-width: 520px) {
+  #battle-warning-banner {
+    width: max-content;
+    border-radius: 16px;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
 }
 
 #battle-warning-banner:hover {

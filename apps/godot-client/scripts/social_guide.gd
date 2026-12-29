@@ -37,7 +37,7 @@ const STEPS := [
 	["contest-attack", "contest", "Tap a marked enemy tile, then Launch Attack", "Your flag's manpower pays for the attack. Win and the tile is yours.", "battle"],
 	["camp-win", "contest", "Attack the marked camp again", "Take the camp tile and the rest of its land goes neutral.", "battle"],
 	["turn-finish", "turn", "That's the basics.", "Manpower refills every 4 hours.", "battle"],
-	["grow-expand", "grow", "Tap land a few tiles out, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
+	["grow-expand", "grow", "Tap land inside your reach, then Expand To", "Expand To claims every tile on the way. Take 2 tiles or more.", "grow"],
 	["grow-garrison", "grow", "Garrison the land around your town", "Garrisoned land around a town feeds it. Fed towns grow.", "grow"],
 	["grow-farm", "grow", "Garrison land by your town for a Farm Plot", "A Farm Plot adds food. It costs manpower, no coin.", "grow"],
 	["grow-watch", "grow", "Tap your town to see it grow toward City", "Fed towns grow while you're away. Cities earn more.", "grow"],
@@ -148,9 +148,29 @@ func _observed(id: String) -> bool:
 			return screen == "Chronicle"
 		"contest-muster":
 			return _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") != null)
+		"camp-odds", "contest-attack":
+			return attack_ordered() != ""
 		"grow-farm":
 			return _owns(["FARM_PLOT"])
 	return false
+
+
+## The attack the player ordered: "fight" under way, "march" on its way there, or "" (guideAttackLaunched and
+## camp.marching, client-tutorial-guide).
+func attack_ordered() -> String:
+	for action: Dictionary in state.session.actions.values():
+		if String(action.get("type", "ATTACK")) == "ATTACK":
+			return "fight"
+	return "march" if _own_tile(func(tile: Dictionary) -> bool: return tile.get("muster") is Dictionary and _marches_on_camp(tile["muster"])) else ""
+
+
+## A march on Insurgent land: one across neutral land or at a House is not the camp the step asks for.
+func _marches_on_camp(muster: Dictionary) -> bool:
+	var target := MarchTally.march_target(muster)
+	if String(muster.get("mode", "")) != "MARCH" or target == MarchTally.NOWHERE:
+		return false
+	var world: WorldData = state.session.world
+	return world != null and String(state.session.tile(world.index_of(target.x, target.y)).get("ownerId", "")).begins_with("barbarian")
 
 
 ## Whether we hold a tile that `test` accepts (a scan: only for a pending step).
@@ -228,7 +248,15 @@ func view() -> Dictionary:
 		elif not (state.session.social.get("outgoingTruceRequests", []) as Array).is_empty():
 			title = "Truce offered: waiting for their answer"
 			why = "They answer in a moment."
+	if String(next[0]) == "grow-farm":
+		why = farm_plot_why(BuildCatalogState.new(state.session).manpower_cost("FARM_PLOT"), float(state.session.player.get("manpower", 0.0)), why)
 	var scan := _scan(String(next[0]))
+	if String(next[0]) == "camp-win" and String(scan["attack"]) != "":
+		title = "Your troops are fighting for the camp" if String(scan["attack"]) == "fight" else "Your troops are marching to the camp"
+	if String(next[0]) == "grow-expand" and not (scan["marks"] as Array).is_empty():
+		title = "Tap the marked tile, then Expand To"
+		if SocialGuideMarks.expand_beyond_reach(state.session, scan["marks"]):
+			why = "Expand To claims every tile on the way. Take 2 or more. Land beyond your reach can be claimed, not garrisoned."
 	title += String(scan["food"])
 	var waiting := String(next[1]) == "diplomacy" and state.met.is_empty()
 	return {"kind": "step", "id": String(next[0]), "chapter": String(CHAPTERS[next[1]]), "title": "Explore to find a rival House: this starts when you meet one." if waiting else title,
@@ -236,11 +264,17 @@ func view() -> Dictionary:
 		"marks": [] if waiting else scan["marks"], "look_for": String(next[0]) in SocialGuideMarks.FOOD_STEPS}
 
 
+## farmPlotWhy (tutorial-guide-farm-plot.ts): the price while the player can't pay it yet.
+static func farm_plot_why(cost: int, have: float, affordable: String) -> String:
+	return affordable if have >= cost else "Needs %d manpower. You have %d." % [cost, int(have)]
+
+
 ## The step's marked tiles and food count, rescanned at most every three seconds.
 func _scan(id: String) -> Dictionary:
 	var now := Time.get_ticks_msec()
 	if String(_scanned.get("id", "")) != id or now - int(_scanned.get("at", 0)) > 3000:
-		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id)}
+		_scanned = {"id": id, "at": now, "marks": SocialGuideMarks.tiles(state.session, id), "food": SocialGuideMarks.food_progress(state.session, id),
+			"attack": attack_ordered() if id == "camp-win" else ""}
 	return _scanned
 
 

@@ -274,6 +274,7 @@
     0.935938,
     0.932813
    ],
+   "gain": "Cultivation Estate: Supplies 2 biota slots.",
    "where": "Cultivation Estate: build on a garrisoned sedative biota tile",
    "slots": []
   },
@@ -287,6 +288,7 @@
     0.84375,
     0.935938
    ],
+   "gain": "Reclamation Works: +1% attack and defense while it holds loads (up to +10%).",
    "where": "Reclamation Works: build on a garrisoned precursor salvage tile",
    "slots": []
   },
@@ -300,6 +302,7 @@
     0.969,
     0.969
    ],
+   "gain": "Fort: Defense 2.5x",
    "where": "Fort: build on a garrisoned tile",
    "slots": [
     {
@@ -318,6 +321,7 @@
     0.969,
     0.969
    ],
+   "gain": "Titanium Bastion: Defense 4x",
    "where": "Titanium Bastion: build on a garrisoned tile",
    "slots": [
     {
@@ -336,6 +340,7 @@
     0.969,
     0.969
    ],
+   "gain": "Thunder Bastion: Defense 6.5x",
    "where": "Thunder Bastion: build on a garrisoned tile",
    "slots": [
     {
@@ -354,6 +359,7 @@
     0.346875,
     0.890625
    ],
+   "gain": "Aether Tower: local vision, protection of owned nearby territory and access to Crystal abilities.",
    "where": "Aether Tower: build on a garrisoned tile",
    "slots": [
     {
@@ -372,6 +378,7 @@
     0.656,
     0.676
    ],
+   "gain": "Hydrogarden: FOOD slot +2",
    "where": "Hydrogarden: build on a garrisoned grain tile",
    "slots": []
   },
@@ -385,6 +392,7 @@
     0.9125,
     0.760938
    ],
+   "gain": "Hydroworks: FOOD slots per boosted Hydrogarden +2",
    "where": "Hydroworks: build on a garrisoned tile",
    "slots": []
   },
@@ -398,6 +406,7 @@
     0.9125,
     0.947656
    ],
+   "gain": "Titanium Refinery: Titanium slots per garrisoned field tile +2",
    "where": "Titanium Refinery: build from a town's Build tab",
    "slots": [
     {
@@ -416,6 +425,7 @@
     0.9125,
     0.900781
    ],
+   "gain": "Umbrite Refinery: Umbrite slots per garrisoned field tile +2",
    "where": "Umbrite Refinery: build from a town's Build tab",
    "slots": [
     {
@@ -434,6 +444,7 @@
     0.9125,
     0.765625
    ],
+   "gain": "Crystal Refinery: Crystal slots per garrisoned field tile +2",
    "where": "Crystal Refinery: build from a town's Build tab",
    "slots": [
     {
@@ -452,6 +463,7 @@
     0.9125,
     0.963281
    ],
+   "gain": "Manufactory: Instant coin +40 (once, on completion) · Coin +8/day · +10% town coin production per Manufactory",
    "where": "Manufactory: build from a town's Build tab",
    "slots": [
     {
@@ -470,6 +482,7 @@
     0.9125,
     0.883594
    ],
+   "gain": "Incubation Engine: Population +50,000 (once, on completion) · Population growth +10%",
    "where": "Incubation Engine: build from a town's Build tab",
    "slots": [
     {
@@ -488,6 +501,7 @@
     0.9125,
     0.903125
    ],
+   "gain": "Census Hall: Population per connected Incubation Engine +40,000 · Town-tier upgrade cost -50%",
    "where": "Census Hall: build from a town's Build tab",
    "slots": [
     {
@@ -506,6 +520,7 @@
     0.9125,
     0.872656
    ],
+   "gain": "Clearing House: Manufactory coin bonus per copy +10% → +35%",
    "where": "Clearing House: build from a town's Build tab",
    "slots": [
     {
@@ -524,6 +539,7 @@
     0.9125,
     0.917188
    ],
+   "gain": "Trade Nexus: Connected-town coin bonus +50% / +40% / +30% (1st–3rd connected town)",
    "where": "Trade Nexus: build from a town's Build tab",
    "slots": [
     {
@@ -542,6 +558,7 @@
     0.9125,
     0.938281
    ],
+   "gain": "Umbrite Works: Refine mode supplies +1 UMBRITE slot",
    "where": "Umbrite Works: build from a town's Build tab",
    "slots": []
   },
@@ -555,6 +572,7 @@
     0.9125,
     0.853125
    ],
+   "gain": "Titanium Works: Refine mode supplies +1 TITANIUM slot",
    "where": "Titanium Works: build from a town's Build tab",
    "slots": []
   },
@@ -568,6 +586,7 @@
     0.9125,
     0.951563
    ],
+   "gain": "Aether Condenser: Refine mode supplies +1 CRYSTAL slot",
    "where": "Aether Condenser: build from a town's Build tab",
    "slots": []
   },
@@ -581,6 +600,7 @@
     0.9125,
     0.928125
    ],
+   "gain": "High-Yield Umbrite Works: Refine mode supplies +1 UMBRITE slot",
    "where": "High-Yield Umbrite Works: build from a town's Build tab",
    "slots": []
   },
@@ -594,6 +614,7 @@
     0.9125,
     0.805469
    ],
+   "gain": "High-Yield Titanium Works: Refine mode supplies +1 TITANIUM slot",
    "where": "High-Yield Titanium Works: build from a town's Build tab",
    "slots": []
   },
@@ -607,6 +628,7 @@
     0.9125,
     0.995313
    ],
+   "gain": "High-Yield Aether Condenser: Refine mode supplies +1 CRYSTAL slot",
    "where": "High-Yield Aether Condenser: build from a town's Build tab",
    "slots": []
   },
@@ -620,6 +642,7 @@
     0.9125,
     0.794531
    ],
+   "gain": "Titanium Smelter: Titanium slots per processed field tile +1",
    "where": "Titanium Smelter: build from a town's Build tab",
    "slots": [
     {
@@ -638,6 +661,7 @@
     0.9125,
     0.78125
    ],
+   "gain": "Umbrite Distillery: Umbrite slots per processed field tile +1",
    "where": "Umbrite Distillery: build from a town's Build tab",
    "slots": [
     {
@@ -656,6 +680,7 @@
     0.9125,
     0.845313
    ],
+   "gain": "Crystal Cutter: Crystal slots per processed field tile +1",
    "where": "Crystal Cutter: build from a town's Build tab",
    "slots": [
     {
@@ -674,6 +699,7 @@
     0.9125,
     0.864063
    ],
+   "gain": "Ambaric Transformer: Supplies advanced structures and monuments within a 30-tile radius; other Transformers extend the power chain.",
    "where": "Ambaric Transformer: build on a garrisoned tile",
    "slots": [
     {
@@ -696,6 +722,7 @@
     0.890625,
     0.74375
    ],
+   "gain": "Harbor Exchange: Coin / day per connected owned dock +5 coin/day",
    "where": "Harbor Exchange: build on a dock you hold",
    "slots": [
     {
@@ -714,6 +741,7 @@
     0.9125,
     0.885156
    ],
+   "gain": "Ministry Hall: Reduces nearby towns' FOOD-slot demand through provincial provisioning.",
    "where": "Ministry Hall: build on a garrisoned tile",
    "slots": [
     {
@@ -732,6 +760,7 @@
     0.9125,
     0.804688
    ],
+   "gain": "Ancillary Depot: Manpower cap +600",
    "where": "Ancillary Depot: build from a town's Build tab",
    "slots": [
     {
@@ -750,6 +779,7 @@
     0.9125,
     0.813281
    ],
+   "gain": "Vivarium: Sedative biota slots covered +1",
    "where": "Vivarium: build from a town's Build tab",
    "slots": [
     {
@@ -768,6 +798,7 @@
     0.9125,
     0.91875
    ],
+   "gain": "Sky Dock: Launches aerial bombardment that strips hostile ownership in an area and destroys Relay Beacons, siege structures and unfinished builds there; requires Ambaric power.",
    "where": "Sky Dock: build on a garrisoned tile",
    "slots": [
     {
@@ -786,6 +817,7 @@
     0.9125,
     0.800781
    ],
+   "gain": "Launch Cradle: curved berth holding the satellite before launch.",
    "where": "Launch Cradle: build from a town's Build tab",
    "slots": [
     {
@@ -804,6 +836,7 @@
     0.9125,
     0.90625
    ],
+   "gain": "Orbital Array: mast-mounted dish tracking the launched satellite.",
    "where": "Orbital Array: build from a town's Build tab",
    "slots": [
     {
@@ -822,6 +855,7 @@
     0.9125,
     0.995313
    ],
+   "gain": "Aether Sail: crystal-threaded sail panel for the satellite's flight.",
    "where": "Aether Sail: build from a town's Build tab",
    "slots": [
     {
@@ -840,6 +874,7 @@
     0.873438,
     0.890625
    ],
+   "gain": "Astral Dock: Unique completed Great Project that launches a satellite for temporary full-map vision; requires Ambaric power.",
    "where": "Astral Dock: build on a garrisoned tile",
    "slots": [
     {
@@ -858,6 +893,7 @@
     0.9125,
     0.80625
    ],
+   "gain": "Resonance Grid: Blocks hostile aerial bombardment and reveals its origin; requires Ambaric power.",
    "where": "Resonance Grid: build on a garrisoned tile",
    "slots": [
     {
@@ -880,6 +916,7 @@
     0.9125,
     0.785938
    ],
+   "gain": "Golden Ledger: account-record component commissioned for the Imperial Exchange.",
    "where": "Golden Ledger: build from a town's Build tab",
    "slots": [
     {
@@ -898,6 +935,7 @@
     0.9125,
     0.742188
    ],
+   "gain": "Counting Engine: tallying drum commissioned to reconcile the Imperial Exchange's treasuries.",
    "where": "Counting Engine: build from a town's Build tab",
    "slots": [
     {
@@ -916,6 +954,7 @@
     0.9125,
     0.858594
    ],
+   "gain": "Sovereign Seal: authority stamp commissioned for the Imperial Exchange's levy.",
    "where": "Sovereign Seal: build from a town's Build tab",
    "slots": [
     {
@@ -934,6 +973,7 @@
     0.890625,
     0.853125
    ],
+   "gain": "Imperial Exchange: Rival coin levy (every 24h) 100%",
    "where": "Imperial Exchange: build on a garrisoned tile",
    "slots": [
     {
@@ -952,6 +992,7 @@
     0.9125,
     0.744531
    ],
+   "gain": "The Long Barrel: the finished Siege Engine's firing tube.",
    "where": "The Long Barrel: build from a town's Build tab",
    "slots": [
     {
@@ -970,6 +1011,7 @@
     0.9125,
     0.9375
    ],
+   "gain": "Fracture Core: crystalline heart powering Worldbreaker shots.",
    "where": "Fracture Core: build from a town's Build tab",
    "slots": [
     {
@@ -988,6 +1030,7 @@
     0.9125,
     0.915625
    ],
+   "gain": "Sky-Marking Array: the Siege Engine's targeting instrument.",
    "where": "Sky-Marking Array: build from a town's Build tab",
    "slots": [
     {
@@ -1006,6 +1049,7 @@
     0.890625,
     0.865625
    ],
+   "gain": "Sovereign Siege Engine: Worldbreaker Shot, 3x3 crater (every 24h) −5M pop per town, buildings destroyed",
    "where": "Sovereign Siege Engine: build on a garrisoned tile",
    "slots": [
     {
@@ -1024,6 +1068,7 @@
     0.9125,
     0.741406
    ],
+   "gain": "Shield Lattice: a hexagonal grid-panel fragment of the future protective dome.",
    "where": "Shield Lattice: build from a town's Build tab",
    "slots": [
     {
@@ -1042,6 +1087,7 @@
     0.9125,
     0.898438
    ],
+   "gain": "Ward Anchor: grounding spike that anchors the dome's protective field.",
    "where": "Ward Anchor: build from a town's Build tab",
    "slots": [
     {
@@ -1060,6 +1106,7 @@
     0.9125,
     0.821094
    ],
+   "gain": "Aegis Crown: crest that caps the completed dome and triggers its lock.",
    "where": "Aegis Crown: build from a town's Build tab",
    "slots": [
     {
@@ -1078,6 +1125,7 @@
     0.890625,
     0.7625
    ],
+   "gain": "Aegis Dome: Aegis Lock duration 15m",
    "where": "Aegis Dome: build on a garrisoned tile",
    "slots": [
     {
@@ -1096,6 +1144,7 @@
     0.9125,
     0.885156
    ],
+   "gain": "Neural Works: Manpower per batch per Ancillary Factory in network +24",
    "where": "Neural Works: build from a town's Build tab",
    "slots": [
     {
@@ -1118,6 +1167,7 @@
     0.9125,
     0.760156
    ],
+   "gain": "Ancillary Factory: Manpower per batch empire-wide +50",
    "where": "Ancillary Factory: build from a town's Build tab",
    "slots": [
     {
@@ -1136,6 +1186,7 @@
     0.9125,
     0.864063
    ],
+   "gain": "Reserve Lattice: Ancillary Factory local capacity rate +600 cap +35% terrain-adjusted base capacity",
    "where": "Reserve Lattice: build from a town's Build tab",
    "slots": [
     {
@@ -1158,6 +1209,7 @@
     0.9125,
     0.858594
    ],
+   "gain": "Titanium Weapons Factory: Empire attack +2% per copy · Empire defense +3% per copy",
    "where": "Titanium Weapons Factory: build from a town's Build tab",
    "slots": [
     {
@@ -1176,6 +1228,7 @@
     0.9125,
     0.851563
    ],
+   "gain": "Umbrite Weapons Factory: Empire attack +3% per copy · Empire defense +2% per copy",
    "where": "Umbrite Weapons Factory: build from a town's Build tab",
    "slots": [
     {
@@ -1194,6 +1247,7 @@
     0.9125,
     0.824219
    ],
+   "gain": "Census Engine: rotary citizen index commissioned for the Directorate.",
    "where": "Census Engine: build from a town's Build tab",
    "slots": [
     {
@@ -1212,6 +1266,7 @@
     0.9125,
     0.810938
    ],
+   "gain": "Registry Vault: strongbox for the empire's population records.",
    "where": "Registry Vault: build from a town's Build tab",
    "slots": [
     {
@@ -1230,6 +1285,7 @@
     0.9125,
     0.907031
    ],
+   "gain": "Levy Charter: founding authorization for the Directorate's manpower benefit.",
    "where": "Levy Charter: build from a town's Build tab",
    "slots": [
     {
@@ -1248,6 +1304,7 @@
     0.784375,
     0.890625
    ],
+   "gain": "Census Directorate: Manpower per batch per Manpower-branch building owned +24",
    "where": "Census Directorate: build on a garrisoned tile",
    "slots": [
     {
@@ -1266,6 +1323,7 @@
     0.9125,
     0.798438
    ],
+   "gain": "Muster Klaxon: horn that sounds the Levy's call to arms.",
    "where": "Muster Klaxon: build from a town's Build tab",
    "slots": [
     {
@@ -1284,6 +1342,7 @@
     0.9125,
     0.920313
    ],
+   "gain": "Titanium Standard: battle standard for the finished monument's muster.",
    "where": "Titanium Standard: build from a town's Build tab",
    "slots": [
     {
@@ -1302,6 +1361,7 @@
     0.9125,
     0.786719
    ],
+   "gain": "Levy Writ: conscription authority for the monument's one-time army.",
    "where": "Levy Writ: build from a town's Build tab",
    "slots": [
     {
@@ -1320,6 +1380,7 @@
     0.829687,
     0.890625
    ],
+   "gain": "The Titanium Levy: Banked manpower converted to army (once) +50%",
    "where": "The Titanium Levy: build on a garrisoned tile",
    "slots": [
     {
@@ -1338,6 +1399,7 @@
     0.890625,
     0.751562
    ],
+   "gain": "Siege Battery: Offense +60%",
    "where": "Siege Battery: build on a tile you hold",
    "slots": [
     {
@@ -1356,6 +1418,7 @@
     0.520312,
     0.890625
    ],
+   "gain": "Siege Tower: Offense +80%",
    "where": "Siege Tower: build on a tile you hold",
    "slots": [
     {
@@ -1374,6 +1437,7 @@
     0.55,
     0.890625
    ],
+   "gain": "Dread Tower: Offense +100%",
    "where": "Dread Tower: build on a tile you hold",
    "slots": [
     {
@@ -1397,63 +1461,78 @@
  "abilityInfo": {
   "reveal_empire": {
    "name": "Reveal Empire",
-   "art": "abilities/reveal-empire.svg"
+   "art": "abilities/reveal-empire.svg",
+   "gain": "Reveal Empire: Shows every tile one hostile empire owns, live, until you cancel it."
   },
   "reveal_empire_stats": {
    "name": "Reveal Empire Stats",
-   "art": "abilities/reveal-empire-stats.svg"
+   "art": "abilities/reveal-empire-stats.svg",
+   "gain": "Reveal Empire Stats: Extracts a one-time intelligence snapshot of a hostile empire's economy, stockpiles, manpower, and territory totals."
   },
   "aether_wall": {
    "name": "Aether Wall",
-   "art": "abilities/aether-wall.svg"
+   "art": "abilities/aether-wall.svg",
+   "gain": "Aether Wall: Projects a temporary crystal wall along up to 3 border edges."
   },
   "survey_sweep": {
    "name": "Survey Sweep",
-   "art": "abilities/survey-sweep.svg"
+   "art": "abilities/survey-sweep.svg",
+   "gain": "Survey Sweep: Pulses one of your active Aether Towers to mark hidden resource sites and towns without revealing tile details."
   },
   "aether_lance": {
    "name": "Aether Purge",
-   "art": "abilities/aether-purge.svg"
+   "art": "abilities/aether-purge.svg",
+   "gain": "Aether Purge: Purge enemy control from a tile, turning it neutral."
   },
   "retort_recasting": {
    "name": "Retort Transmutation",
-   "art": "abilities/retort-transmutation.svg"
+   "art": "abilities/retort-transmutation.svg",
+   "gain": "Retort Transmutation: Rewrites one exposed resource vein into a different industrial class, turning food, umbrite, titanium, or crystal ground into whatever your empire needs next."
   },
   "siphon": {
    "name": "Siphon",
-   "art": "abilities/siphon.svg"
+   "art": "abilities/siphon.svg",
+   "gain": "Siphon: Locks one of your Aether Towers into siphon mode on an enemy town or resource tile and its enemy town/resource neighbours."
   },
   "aether_emp": {
    "name": "Aether EMP",
-   "art": "abilities/aether-emp.svg"
+   "art": "abilities/aether-emp.svg",
+   "gain": "Aether EMP: Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby, and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them."
   },
   "city_overclock": {
    "name": "City Overclock",
-   "art": "abilities/city-overclock.svg"
+   "art": "abilities/city-overclock.svg",
+   "gain": "City Overclock: Drives one of your major cities into a short industrial frenzy, boosting its linked urban network for 15 minutes."
   },
   "aether_bridge": {
    "name": "Aether Bridge",
-   "art": "abilities/aether-bridge.svg"
+   "art": "abilities/aether-bridge.svg",
+   "gain": "Aether Bridge: Opens a temporary assault route from one of your garrisoned coastal tiles to a coastal land target across up to 10 sea tiles."
   },
   "stormfront": {
    "name": "Stormfront",
-   "art": "abilities/stormfront.svg"
+   "art": "abilities/stormfront.svg",
+   "gain": "Stormfront: Drops an aether storm over a region, blinding vision and shutting down hostile bombardment and Aether Tower pressure inside it."
   },
   "aegis_lock": {
    "name": "Aegis Lock",
-   "art": "abilities/aegis-lock.svg"
+   "art": "abilities/aegis-lock.svg",
+   "gain": "Aegis Lock: Hardens the Aegis Dome into a temporary untouchable core."
   },
   "astral_dock_launch": {
    "name": "Launch Satellite",
-   "art": "abilities/launch-satellite.svg"
+   "art": "abilities/launch-satellite.svg",
+   "gain": "Launch Satellite: Launches an aether satellite into orbit from a powered Astral Dock."
   },
   "create_mountain": {
    "name": "Create Mountain",
-   "art": "abilities/create-mountain.svg"
+   "art": "abilities/create-mountain.svg",
+   "gain": "Create Mountain: Raises impassable mountain terrain to block routes and reshape the frontline."
   },
   "remove_mountain": {
    "name": "Remove Mountain",
-   "art": "abilities/remove-mountain.svg"
+   "art": "abilities/remove-mountain.svg",
+   "gain": "Remove Mountain: Clears a mountain to reopen a pass near your territory."
   }
  },
  "manufactoryPointerLabel": "Manufactory +10 each",

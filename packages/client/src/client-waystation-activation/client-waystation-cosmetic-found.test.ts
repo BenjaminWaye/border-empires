@@ -8,17 +8,17 @@ import { resetFullscreenCardQueueForTests } from "../client-fullscreen-card-queu
 import { showWaystationActivationOverlay, type WaystationActivationInfo } from "./client-waystation-activation.js";
 import {
   COSMETIC_FOUND_CARD_WAIT_MS,
-  cosmeticFoundCopy,
-  cosmeticFoundStyles,
   expectWaystationCard,
   handleCosmeticFoundMessage,
+  installCosmeticWear,
   resetCosmeticFoundForTests
 } from "./client-waystation-cosmetic-found.js";
 
 const LABEL = cosmeticDefinition("flag-aether-circuit")?.label ?? "";
 const found = (x: number, y: number) => ({ type: "COSMETIC_FOUND", cosmeticId: "flag-aether-circuit", x, y });
 const gold = (x: number, y: number): WaystationActivationInfo => ({ x, y, grantedEffect: "GOLD", revealedTown: false, grantedGold: 40, grantedGoldTier: "SMALL", onJumpToLocation: () => {} });
-const foundLine = (): string | undefined => document.getElementById("waystation-activation-cosmetic-found")?.textContent ?? undefined;
+const foundLine = (): string | undefined => document.querySelector("#waystation-activation-cosmetic-found .wsr-about")?.textContent?.replace(/\s+/g, " ").trim();
+const medal = (): HTMLElement | null => document.querySelector<HTMLElement>("#waystation-activation-cosmetic-found .wsr-medal");
 const markerLabels = (): string[] => liveActionMarkers(Date.now(), false).map((marker) => marker.label);
 
 beforeEach(() => {
@@ -33,15 +33,38 @@ afterEach(() => {
 });
 
 describe("COSMETIC_FOUND", () => {
-  it("says what was found, that it is kept, and where to wear it", () => {
-    expect(cosmeticFoundCopy(LABEL, false)).toBe(`Found in the waystation: ${LABEL}. It's yours to keep. Wear it from Settings.`);
-    expect(cosmeticFoundCopy(LABEL, true)).toBe(`Found in the waystation: ${LABEL}. Save your empire to keep it.`);
+  // Owner, 2026-12-28: "I hate text": a picture first, words only once it is pressed.
+  it("shows the find as a picture, and its name and Wear once pressed", () => {
+    const send = vi.fn();
+    installCosmeticWear({ openCrests: vi.fn(), send });
+    showWaystationActivationOverlay(gold(3, 4));
+    handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
+    const about = document.querySelector<HTMLElement>("#waystation-activation-cosmetic-found .wsr-about")!;
+    expect(medal()?.querySelector("img")?.getAttribute("src")).toContain("flag-aether-circuit");
+    expect(about.hidden).toBe(true);
+    medal()?.click();
+    expect(about.hidden).toBe(false);
+    about.querySelector<HTMLButtonElement>(".wsr-action")?.click();
+    expect(send).toHaveBeenCalledWith({ type: "SET_COSMETIC", slot: "musterFlag", cosmeticId: "flag-aether-circuit" });
+    expect(document.getElementById("waystation-activation-overlay")).toBeNull();
+  });
+
+  it("draws a crest in the House colour, and Wear opens the crests rather than spend the one change", () => {
+    const openCrests = vi.fn();
+    const send = vi.fn();
+    installCosmeticWear({ openCrests, send });
+    showWaystationActivationOverlay(gold(3, 4));
+    handleCosmeticFoundMessage({ type: "COSMETIC_FOUND", cosmeticId: "crest-aether-lance", x: 3, y: 4 }, { isGuest: false, color: "#123456" });
+    expect(medal()?.querySelector("svg")?.outerHTML).toContain("#123456");
+    document.getElementById("waystation-activation-wear")?.click();
+    expect(openCrests).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("adds the find to the open Activated card of the same waystation", () => {
     showWaystationActivationOverlay(gold(3, 4));
     handleCosmeticFoundMessage(found(3, 4), { isGuest: false });
-    expect(foundLine()).toBe(cosmeticFoundCopy(LABEL, false));
+    expect(foundLine()).toBe(`${LABEL} Yours to keep.`);
   });
 
   it("holds the find for a card that is on its way and shows it when the card opens", () => {
@@ -49,7 +72,7 @@ describe("COSMETIC_FOUND", () => {
     handleCosmeticFoundMessage(found(3, 4), { isGuest: true });
     expect(foundLine()).toBeUndefined();
     showWaystationActivationOverlay(gold(3, 4));
-    expect(foundLine()).toBe(cosmeticFoundCopy(LABEL, true));
+    expect(foundLine()).toBe(`${LABEL} Save your empire to keep it.`);
   });
 
   it("does not put the find on another waystation's card; with no card coming it goes up as a map marker", () => {
@@ -75,14 +98,10 @@ describe("COSMETIC_FOUND", () => {
     expect(foundLine()).toBeUndefined();
   });
 
-  it("turns its highlight off for reduced motion", () => {
-    expect(cosmeticFoundStyles).toMatch(/prefers-reduced-motion: reduce\)[^}]*animation: none/);
-  });
-
   it("is routed through the player appearance handler, guest-aware", () => {
     showWaystationActivationOverlay(gold(3, 4));
     const deps = { state: { authIsGuest: true }, authProfileNameEl: { value: "" }, authProfileColorEl: { value: "" }, syncAuthOverlay: () => {}, renderHud: () => {} } as unknown as Parameters<typeof applyPlayerAppearanceMessage>[1];
     expect(applyPlayerAppearanceMessage(found(3, 4), deps)).toBe(true);
-    expect(foundLine()).toBe(cosmeticFoundCopy(LABEL, true));
+    expect(foundLine()).toBe(`${LABEL} Save your empire to keep it.`);
   });
 });

@@ -29,6 +29,13 @@ describe("the guide's free camp flight", () => {
     expect(scoutDockChargesLeft(state, 0)).toBe(0);
   });
 
+  it("takes a tap right beside the mark as the mark", () => {
+    const state = spentState();
+    expect(handleScoutPlanTap(state, 41, 9, 0)).toBe(true);
+    expect(state.scoutDronePicking.stops.at(-1)).toEqual({ x: 40, y: 10 });
+    expect(scoutPlanIsFreeCampFlight(state, 0)).toBe(true);
+  });
+
   it("any other fog tap with no charge left adds nothing", () => {
     const state = spentState();
     expect(handleScoutPlanTap(state, 30, 30, 0)).toBe(true);

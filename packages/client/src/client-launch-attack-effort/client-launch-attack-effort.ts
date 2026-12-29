@@ -32,7 +32,7 @@ import { launchFlagPlacement, placementSheetOptions, type LaunchFlagPlacement } 
 import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-eta/client-muster-fill-eta.js";
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
-import { attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLines, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
@@ -135,6 +135,7 @@ export const promptAttackEffortForTarget = (
     onConfirm: (commitManpower: number | undefined) => void;
     placement?: LaunchFlagPlacement | undefined;
     targetScope?: EffortSheetScope | undefined;
+    preset?: MusterCommitPreset | undefined;
   },
   deps: PreviewDeps
 ): boolean => {
@@ -151,6 +152,7 @@ export const promptAttackEffortForTarget = (
     // stopped at Double (45%) while the flag sheet's slider reached 88%.
     mode: "slider",
     ...(options.targetScope ? { targetScope: options.targetScope } : {}),
+    preset: options.preset,
     ...placementSheetOptions(options.placement),
     confirmLabel: options.confirmLabel,
     describe: (commitManpower) => {
@@ -227,7 +229,8 @@ const promptBulkEffort = (
   onConfirm: (preset: MusterCommitPreset) => void,
   focus?: { tile: Tile | undefined; deps: PreviewDeps; targets: Tile[] },
   placement?: LaunchFlagPlacement,
-  targetScope?: EffortSheetScope
+  targetScope?: EffortSheetScope,
+  initialPreset?: MusterCommitPreset
 ): boolean => {
   const focusTile = focus?.tile && eligible.includes(focus.tile) ? focus.tile : undefined;
   const targets = focus?.targets ?? eligible;
@@ -239,11 +242,13 @@ const promptBulkEffort = (
   const weakestAt = (preset: MusterCommitPreset): WeakestOdds => focus
     ? weakestAttackOdds(state, targets, (tile) => (eligible.includes(tile) ? musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)) : undefined), focus.deps, lastBase)
     : { pending: 0 };
-  const spendFor = (preset: MusterCommitPreset): string =>
-    attackSpendLine(targets.map((tile) =>
+  const spendFor = (preset: MusterCommitPreset): string => {
+    const spends = targets.map((tile) =>
       eligible.includes(tile)
         ? { commit: musterCommitPresetAmount(preset, attackEffortFloorForTarget(tile, state)), fixedLoss: true, canFail: true }
-        : plainSpendTarget(state, tile, focus?.deps)));
+        : plainSpendTarget(state, tile, focus?.deps));
+    return sheetNoteLines(attackSpendLine(spends), attackShortfallLine(state, spends));
+  };
   const growthLine = focus ? nearbyWarGrowthLine(state, fightPoints(targets, focus.deps), focus.deps.keyFor) : "";
   const minFloor = Math.min(...eligible.map(tile => attackEffortFloorForTarget(tile, state)));
   // The fill line follows one flag: the tapped tile's when it is one of the targets, else the first.
@@ -260,6 +265,7 @@ const promptBulkEffort = (
     floor: minFloor,
     cap: Math.max(minFloor, state.manpowerCap),
     mode: "presets",
+    preset: initialPreset,
     ...(targetScope ? { targetScope } : {}),
     ...placementSheetOptions(placement),
     confirmLabel: "Attack",
@@ -305,7 +311,8 @@ const launchWithEffort = (
   state: ClientState,
   request: { targetKeys: string[]; scope: AttackLaunchScope; selected: Tile | undefined },
   enemyKeys: string[],
-  deps: AttackLaunchDeps
+  deps: AttackLaunchDeps,
+  preset?: MusterCommitPreset
 ): void => {
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
@@ -338,6 +345,7 @@ const launchWithEffort = (
         confirmLabel: "Attack",
         placement,
         targetScope,
+        preset,
         onConfirm: (commitManpower) => {
           recordCommit(state, tile, commitManpower ?? attackEffortFloorForTarget(tile, state));
           launch();
@@ -353,7 +361,7 @@ const launchWithEffort = (
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
     launch();
-  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope);
+  }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope, preset);
   if (!shown) launch();
 };
 
@@ -390,8 +398,10 @@ const promptPlainAttackConfirm = (
     note: () => {
       const risky = odds().weakest;
       const riskOrigin = risky ? deps.pickOriginForTarget(risky.tile.x, risky.tile.y) : origin;
+      const spends = targets.map((tile) => plainSpendTarget(state, tile, deps));
       return sheetNoteLines(
-        attackSpendLine(targets.map((tile) => plainSpendTarget(state, tile, deps))),
+        attackSpendLine(spends),
+        targets.length > 1 ? attackShortfallLine(state, spends) : "",
         growthLine,
         launchTileRiskNote(state.me, riskOrigin, risky?.tile ?? first, risky?.winChance),
         first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
@@ -437,12 +447,12 @@ const scopeSwitch = (
   return {
     choices,
     selected: request.scope === "region" ? 1 : 0,
-    onSelect: (index) => {
+    onSelect: (index, preset) => {
       const choice = choices[index];
       if (!choice) return;
       // The other choice may attack at once with no sheet (nothing to choose): this one must not stay open.
       hideEffortConfirmSheet();
-      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps);
+      launchWithEffort(state, { targetKeys: choice.keys, scope: choice.scope, selected: focus }, choice.keys, deps, preset);
     }
   };
 };

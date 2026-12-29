@@ -63,3 +63,37 @@ export const ownershipPaint3D = (
   if (lensColor === null || !visibleLand) return undefined;
   return { ownerId: resourceLensOwnerId(tile?.resource), ownershipState: "SETTLED", color: lensColor };
 };
+
+/**
+ * The dim tint of explored LAND out of sight, or undefined for none: its last known owner's colour, or on the
+ * Resources lens the resource last seen there. A deposit doesn't move, and what drones chart is out of sight as soon
+ * as they fly on (fast playtest run 7, pt-explorer: the crystals just charted weren't on the resource map).
+ */
+export const exploredLandTint = (
+  state: ResourceLensState,
+  tile: Pick<Tile, "resource" | "ownerId"> | undefined,
+  ownerColor: (ownerId: string) => string
+): string | undefined => {
+  const lensColor = resourceLensTileColor(state, tile);
+  if (lensColor !== undefined) return lensColor ?? undefined;
+  return tile?.ownerId ? ownerColor(tile.ownerId) : undefined;
+};
+
+/** The 2D map's explored LAND out of sight, tinted by exploredLandTint. */
+export const drawExploredLandTint2D = (
+  ctx: CanvasRenderingContext2D,
+  state: ResourceLensState,
+  tile: Pick<Tile, "resource" | "ownerId" | "ownershipState">,
+  ownerColor: (ownerId: string) => string,
+  px: number,
+  py: number,
+  size: number
+): void => {
+  const tint = exploredLandTint(state, tile, ownerColor);
+  if (!tint) return;
+  const whole = tile.ownershipState === "SETTLED" || state.showResourceOverlay === true;
+  ctx.fillStyle = tint;
+  ctx.globalAlpha = whole ? 0.4 : 0.12;
+  ctx.fillRect(px, py, whole ? size : size - 1, whole ? size : size - 1);
+  ctx.globalAlpha = 1;
+};

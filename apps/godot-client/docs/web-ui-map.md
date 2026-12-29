@@ -344,7 +344,7 @@ Step titles from code: "Drag the map to look around", "Zoom in and out (scroll o
 | Bottom right, above orb | Confirm cards T6, capture toasts O5 | - | - |
 | Right edge | Docked panels P1 to P3, Chronicle drawer S8 | - | - |
 | Over map | Town nameplates ("Silwatch Weald 1k ▲"), waystation toast, tip pins, construction countdowns, resource corner badges | - | tile select |
-| Resource lens | Legend: "Grain", "Fish", "Titanium", "Crystal", "Umbrite", "Sedative biota", "Precursor salvage", "Tiles in sight only" | - | - |
+| Resource lens | Legend: "Grain", "Fish", "Titanium", "Crystal", "Umbrite", "Sedative biota", "Precursor salvage", "Explored land" | - | - |
 Keyboard: Esc closes the top layer; Esc with nothing open opens Settings; Ctrl+P photo mode; shift+drag multi-select.
 
 ### Phone (390x844)

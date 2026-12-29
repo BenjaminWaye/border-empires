@@ -63,6 +63,17 @@ describe("rank notice", () => {
     expect(f.shown(300_000 + RANK_GAIN_SETTLE_MS)).toBe("#40 → #38");
   });
 
+  // Regression (fast playtest run 6, pt-warlord): "#21 → #15" on screen, then #22 on Ranks with nothing said.
+  it("corrects a rank it announced once that rank is lost", () => {
+    const f = fixture();
+    f.push(21, 0);
+    f.push(15, 1_000);
+    expect(f.shown(1_000 + RANK_GAIN_SETTLE_MS)).toBe("#21 → #15");
+    f.push(22, 100_000);
+    expect(f.shown(100_000 + RANK_DROP_SETTLE_MS - 1)).toBeUndefined();
+    expect(f.shown(100_000 + RANK_DROP_SETTLE_MS)).toBe("#15 → #22");
+  });
+
   it("starts over at a new season", () => {
     const f = fixture();
     f.push(36, 0);

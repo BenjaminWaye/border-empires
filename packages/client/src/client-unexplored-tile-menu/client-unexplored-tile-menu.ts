@@ -1,6 +1,7 @@
 import { injectWaypointActions } from "../client-waypoint-menu-actions/client-waypoint-menu-actions.js";
 import { buildExploreAction } from "../client-scout-drone/client-scout-drone-explore-action.js";
 import { scoutChargeCount, scoutChargeRefillIn } from "../client-scout-drone/client-scout-drone-charge-status.js";
+import { flyingScoutDrone } from "../client-scout-drone/client-scout-drone-plan.js";
 import { expandToAction } from "../client-tile-action-logic/client-tile-action-neutral.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile, TileActionDef, TileMenuView } from "../client-types.js";
@@ -33,7 +34,10 @@ const unexploredActions = (state: ClientState, placeholder: Tile, deps: Unexplor
   const refill = scoutChargeRefillIn(state, nowMs);
   // "Explore 3/8": the ready charges ride on the button (owner, First-15 round 1).
   const ready: TileActionDef = { ...buildExploreAction(), cost: scoutChargeCount(state, nowMs) };
-  const explore = refill === undefined ? ready : { ...ready, disabled: true, disabledReason: `+1 in ${refill}` };
+  // The guide's camp flight costs no charge: it waits for the drone, not for a refill (fast playtest run 4, pt-warlord).
+  const camp = state.guideCampLead;
+  const waitsForDrone = camp?.x === placeholder.x && camp.y === placeholder.y && flyingScoutDrone(state, nowMs) !== undefined;
+  const explore = refill === undefined ? ready : { ...ready, disabled: true, disabledReason: waitsForDrone ? "Free when your drone is back" : `+1 in ${refill}` };
   if (state.afcRecovery?.requiredSince === undefined) return [explore];
   const expand = expandToAction(state, placeholder, { keyFor: deps.keyFor, pickOriginForTarget: deps.pickOriginForTarget });
   const noDrone: TileActionDef = { ...explore, disabled: true, disabledReason: "Scout drones launch from an AFC, and you have none right now" };

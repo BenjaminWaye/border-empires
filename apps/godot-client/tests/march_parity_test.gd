@@ -34,6 +34,8 @@ static func _session() -> FakeSession:
 	world.terrain.resize(W * H)
 	world.terrain.fill(WorldData.TERRAIN_LAND)
 	world.hills.resize(W * H)
+	world.shade.resize(W * H)
+	world.biome.resize(W * H)
 	session.world = world
 	session.self_id = "me"
 	session.player = {"id": "me", "manpower": 1000.0, "manpowerCap": 1000.0, "musterFlagLimit": 2}
@@ -224,7 +226,10 @@ static func _march_results(check: Callable) -> void:
 	tally.add(_strike(3, 6, {"attackerWon": false, "changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me", Vector2i(4, 5), {})
 	var said := tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached")
 	check.call(String(said["detail"]) == "Took (7, 5). +2 tiles · 1 town taken · 1 AFC taken · 1 tile lost · −613 manpower · +1 score once garrisoned" and bool(said["bad"]), "towns, AFCs and lost ground are counted: %s" % said["detail"])
-	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me") == 0, "a won strike whose changes hand us nothing counts no tile")
+	var open := tally.garrisonable(func(spot: Vector2i) -> bool: return spot == tally.won_spots[0])
+	check.call(open == 0 and tally.garrisonable(func(_spot: Vector2i) -> bool: return false) == 1, "land a rival's reach still holds, or lost on the way, promises no score")
+	check.call(not String(tally.summary(Vector2i(4, 5), Vector2i(7, 5), "reached", 0)["detail"]).contains("score"), "with none to garrison no score is promised")
+	check.call(MarchTally.tiles_won(_strike(1, 5, {"changes": [{"x": 5, "y": 5, "ownerId": "foe"}]}), "me").is_empty(), "a won strike whose changes hand us nothing counts no tile")
 
 
 static func _strike_matching(check: Callable) -> void:
@@ -280,6 +285,19 @@ static func _strait(session: LiveSession) -> void:
 		session.world.terrain[_at(60, y)] = WorldData.TERRAIN_COASTAL_SEA
 
 
+## Expand To plans round unexplored sea, as marches do (client-remembered-terrain.test.ts).
+static func _expand_route(check: Callable, hub: Orders, session: LiveSession, from: int) -> void:
+	var docks: Variant = session.init
+	session.init = {}
+	var beyond := _at(33, 14)
+	check.call(not bool(hub.state.route.plan(beyond)["reachable"]) and hub.state.route.last_block == "NO_PATH", "Expand To finds no way across unseen sea")
+	var guess := hub.state.route.plan(_at(30, 14))
+	check.call(bool(guess["reachable"]), "an unseen sea tile itself is not given away")
+	var near := hub.state.route.plan(_at(28, 14))
+	check.call(bool(near["reachable"]) and hub.state.route.last_block == "" and int(near.get("unexploredCount", 0)) > 0, "a route over unseen land counts it")
+	session.init = docks
+
+
 static func _route(check: Callable) -> void:
 	var session := _session()
 	_own(session, 25, 10)
@@ -307,6 +325,7 @@ static func _route(check: Callable) -> void:
 	check.call(OrdersMarchRoute.steps_to(session, session.world, [], from, to) == 9, "a dock pair crosses in one step")
 	var no_tile := func(_x: int, _y: int) -> Dictionary: return {}
 	var sea := func(x: int, _y: int) -> bool: return x == 30
+	_expand_route(check, hub, session, from)
 	check.call(MarchNotes.claim_tiles(Vector2i(28, 10), Vector2i(32, 10), Vector2i(W, H), no_tile, sea) == [Vector2i(29, 9), Vector2i(29, 10), Vector2i(29, 11), Vector2i(31, 9), Vector2i(31, 10), Vector2i(31, 11)], "a march claims three abreast, and unseen sea on the way is not a claim")
 	_drop(hub)
 
@@ -442,7 +461,9 @@ static func _gate(check: Callable) -> void:
 		hub.gate._on_raw("ERROR", {"commandId": "cmd-1", "code": "INSUFFICIENT_MUSTER", "message": refusal})
 		var said := hub.gate.explain(refusal)
 		check.call(said == "Attack blocked: needs 120 manpower mustered on a flag within 10 tiles." + String(case[2]), "a blocked attack says when its flag has enough: %s" % said)
+		check.call(hub.gate.requeued_last() and hub.gate.pending.size() == 1 and int(hub.gate.pending[0]["target"]) == _at(6, 5), "a refused attack waits on its flag again")
 		hub.gate._on_raw("ERROR", {"code": "LOCKED", "message": "tile locked"})
+		check.call(not hub.gate.requeued_last(), "another refusal is shown")
 		check.call(hub.gate.explain("tile locked") == "tile locked", "other refusals keep the server's words")
 		hub.gate._on_raw("ERROR", {"commandId": "cmd-2", "code": "MUSTER_UNDER_SIEGE", "message": "muster under siege"})
 		check.call(hub.gate.explain("muster under siege").begins_with("Your muster is under attack"), "a besieged flag's refusal says why its troops can't move")

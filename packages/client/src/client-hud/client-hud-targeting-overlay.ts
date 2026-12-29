@@ -31,6 +31,8 @@ export const renderTargetingOverlay = (state: ClientState, overlayEl: HTMLElemen
     focusCameraOnTile(state, x, y, camera);
     if (options?.select === false) state.selected = selected;
   } });
+  // The card takes the phone's bottom slot: whatever else stands there steps aside (client-steampunk-settings-style.css).
+  overlayEl.ownerDocument.body.classList.toggle("targeting-armed", state.aetherWallTargeting.active || state.crystalTargeting.active);
   const { crystalTargetingTone, crystalTargetingTitle, clearCrystalTargeting, keyFor, parseKey } = deps;
   if (state.aetherWallTargeting.active) {
     const status = state.selected ? `Origin ${state.selected.x}, ${state.selected.y}` : `Valid origins in view: ${state.aetherWallTargeting.validOrigins.size}`;

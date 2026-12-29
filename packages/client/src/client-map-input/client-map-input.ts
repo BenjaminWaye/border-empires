@@ -1,3 +1,4 @@
+import { townAtPlate } from "../client-town-nameplates/client-town-nameplate-tap.js";
 import { noteMapPress } from "../client-scout-drone/client-scout-drone-closing-press.js";
 import { noteGuideMapPanned, noteGuideMapZoomed } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { DOUBLE_TAP_ZOOM_STEP, MAX_ZOOM, MIN_ZOOM } from "../client-constants.js";
@@ -131,7 +132,7 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
     }
     const focusedAlert = focusPersistentAlertAtPointer(offsetX, offsetY, clientX, clientY, tapInput);
     if (!focusedAlert) {
-      const { wx, wy } = worldTileFromPointer(offsetX, offsetY);
+      const { wx, wy } = townAtPlate(state, document, clientX, clientY) ?? worldTileFromPointer(offsetX, offsetY);
       deps.handleTileSelection(wx, wy, clientX, clientY, tapInput);
     }
     deps.interactionFlags.suppressNextClick = true;
@@ -155,7 +156,7 @@ export const bindClientMapInput = (state: ClientState, deps: BindClientMapInputD
     }
     if (pickTownPlotAtPointer(ev.offsetX, ev.offsetY)) return;
     if (focusPersistentAlertAtPointer(ev.offsetX, ev.offsetY, ev.clientX, ev.clientY, "mouse")) return;
-    const { wx, wy } = worldTileFromPointer(ev.offsetX, ev.offsetY);
+    const { wx, wy } = townAtPlate(state, document, ev.clientX, ev.clientY) ?? worldTileFromPointer(ev.offsetX, ev.offsetY);
     deps.handleTileSelection(wx, wy, ev.clientX, ev.clientY, "mouse");
   });
 

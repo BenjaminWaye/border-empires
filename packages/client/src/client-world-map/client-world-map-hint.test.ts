@@ -24,6 +24,16 @@ describe("the world map nudge", () => {
     expect(worldMapHintDiagnostics.shown).toBe(0);
   });
 
+  // Regression (fast playtest run 7, pt-explorer): it was gone before a slow tap landed.
+  it("waits for a slow tap, anywhere on the pill", () => {
+    vi.useFakeTimers();
+    noteZoomOutAttempt(10, true, 10, 1_000);
+    vi.advanceTimersByTime(12_000);
+    expect(hint()).not.toBeNull();
+    hint()?.querySelector("span")?.click();
+    expect(hint()).toBeNull();
+  });
+
   it("goes after a few seconds and does not come back straight away", () => {
     vi.useFakeTimers();
     noteZoomOutAttempt(10, true, 10, 1_000);

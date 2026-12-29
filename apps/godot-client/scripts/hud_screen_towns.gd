@@ -14,7 +14,7 @@ const COLUMNS := [
 const TABLE_FILL := Color(0.059, 0.051, 0.039, 0.94)
 const ROW_HOVER := Color("221c13")
 const ITEM_HOVER := Color("1b1610")
-const CONFIRM_ALL_MS := 4000.0
+const CONFIRM_ALL_MS := 10000.0
 
 static var _sort_key := "gold"
 static var _sort_desc := true

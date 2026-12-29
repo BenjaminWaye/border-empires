@@ -27,7 +27,7 @@ describe("first fog ring loads its natural terrain in 3D", () => {
     expect(flag).toBeGreaterThan(fogBranchStart);
     // A full-colour ring beside faded remembered land read as a bright strip
     // (and before that, a darkened ring beside live land read as a hole).
-    expect(source).toContain("if (printAsFogged) addFoggedOverlayTile(fogDarkenOverlay, fogTile, fogWash);");
+    expect(source).toContain("wash: printAsFogged ? fogWash : undefined");
   });
 
   it("fits both fog overlays, on the ground, to the fogged mist's edge", () => {

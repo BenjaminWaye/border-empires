@@ -62,11 +62,11 @@ describe("Expand To keeps to the price agreed", () => {
     tick(state, feed);
     expect(state.actionQueue).toEqual([]);
     expect(feed).toHaveBeenCalledTimes(1);
-    expect(feed).toHaveBeenCalledWith(expect.stringContaining(`not ${quoted}. Approve or cancel it on its tile.`), "info", "warn");
+    expect(feed).toHaveBeenCalledWith(expect.stringContaining(`is now ${state.waypoint[0]!.plan.steps.length} tiles and costs ${state.waypoint[0]!.plan.totalManpower} manpower, not ${quoted}. Approve or cancel it on its tile.`), "info", "warn");
     expect(waypointEnqueueFor(state.waypoint[0]!, state).steps).toEqual([]);
     const view = { actions: [], tabs: [] } as unknown as TileMenuView;
     injectWaypointActions(view, { ...TARGET, terrain: "LAND" } as Tile, state);
-    expect(view.actions.slice(0, 2).map((action) => action.label)).toEqual(["Approve new route", "Cancel Waypoint"]);
+    expect(view.actions.slice(0, 2).map((action) => action.label)).toEqual([`Approve new route · ${state.waypoint[0]!.plan.totalManpower.toLocaleString("en-US")} manpower`, "Cancel Waypoint"]);
   });
 
   it("goes the long way once approved", () => {

@@ -24,6 +24,18 @@ const layerDeps = (tiles: Map<string, Tile>) => ({
 });
 
 describe("minimap tile layer", () => {
+  // Regression (fast playtest run 5, pt-explorer): ground charted before a reload was black on the Map screen.
+  it("paints explored ground it holds no tile for, dimmed", () => {
+    const ctx = makeFakeCtx();
+    const fills: string[] = [];
+    ctx.fillRect = ((x: number, y: number) => { if (x === 50 && y === 50) fills.push(String(ctx.fillStyle)); }) as never;
+    drawMiniMapTileLayer(ctx as never, BOX, 100, 100, {
+      ...layerDeps(new Map()),
+      rememberedTerrainAt: (x: number, y: number) => (x === 5 && y === 5 ? "SEA" : undefined)
+    });
+    expect(fills).toEqual(["#228822", "rgba(0,0,0,0.62)"]);
+  });
+
   it("snaps tiles to whole-pixel squares that meet without gaps", () => {
     const a = miniMapTileRect(0, 0, { x0: 0, y0: 0, w: 3, h: 3 }, 100, 100);
     const b = miniMapTileRect(1, 0, { x0: 0, y0: 0, w: 3, h: 3 }, 100, 100);

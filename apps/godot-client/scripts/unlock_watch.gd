@@ -14,6 +14,7 @@ var _achievements: Variant = null
 var _charges: Variant = null
 ## UnlockCelebration dictionaries waiting for the slot, oldest first.
 var pending: Array = []
+var _look_again := true
 
 
 func _init(owner: FullscreenCards) -> void:
@@ -37,6 +38,52 @@ func take(type: String, body: Dictionary) -> void:
 		if _charges is Dictionary:
 			_new_charges(_charges, body)
 		_charges = body
+		_look_again = true
+
+
+## celebrateFoundRegions (client-house-charges-found.ts): the first tile seen of the desert or tundra a kept charge
+## names. Land already in view when the charge was dealt is not a find. Called each frame; looks only after news.
+func look() -> void:
+	if not _look_again or not (_charges is Dictionary):
+		return
+	_look_again = false
+	for entry: Variant in _charges.get("charges", []):
+		if not (entry is Dictionary) or not (String(entry.get("kind", "")) in ["DESERT", "TUNDRA"]) or not (entry.get("areaTileKeys") is Array):
+			continue
+		var key := "found:%d:%s" % [int(_charges.get("dealtAt", 0)), String(entry.get("id", ""))]
+		if _seen(key) or not (entry["areaTileKeys"] as Array).any(func(tile: Variant) -> bool: return ChargeGuide.explored_key(cards.session, String(tile))):
+			continue
+		_mark(key)
+		if entry.get("kept") == true:
+			queue(found(entry))
+
+
+func tiles_changed(_indices: PackedInt32Array) -> void:
+	_look_again = true
+
+
+## foundCelebration.
+static func found(charge: Dictionary) -> Dictionary:
+	var size := int(charge.get("areaTiles", (charge.get("areaTileKeys", []) as Array).size()))
+	return {"kind": "charge", "eyebrow": "Found", "title": region_name(charge), "emblem": String(charge.get("kind", "")),
+		"line": "%d tiles · your charge asks for %d garrisoned" % [size, ceili(size * ChargeText.GARRISON_SHARE)]}
+
+
+static func region_name(charge: Dictionary) -> String:
+	var targets: Variant = charge.get("targets")
+	return String(targets[0].get("name", "")) if targets is Array and not targets.is_empty() else String(charge.get("title", ""))
+
+
+## chargeRegionNameAt: what open ground in a kept charge's desert or tundra is called, or "".
+static func place_name(charges: Array, world: WorldData, state: Dictionary, index: int) -> String:
+	for own: String in ["town", "townName", "dockId", "resource", "waystation", "afc", "naturalWonder"]:
+		if state.has(own):
+			return ""
+	var key := "%d,%d" % [index % world.width, index / world.width]
+	for charge: Dictionary in charges:
+		if charge.get("kept") == true and String(charge.get("kind", "")) in ["DESERT", "TUNDRA"] and charge.get("areaTileKeys") is Array and key in charge["areaTileKeys"]:
+			return region_name(charge)
+	return ""
 
 
 func _new_achievements(prev: Dictionary, next: Dictionary) -> void:

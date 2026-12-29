@@ -1,6 +1,9 @@
 import type { Color } from "three";
 import type { HillNeighborFlags, RoadCutDirections } from "../client-map-3d-hill-shape.js";
+import { normalizeColorForThree } from "../client-three-color/client-three-color.js";
 import type { OwnershipOverlay } from "../client-map-3d-ownership-overlay.js";
+import { exploredLandTint, type ResourceLensState } from "../client-resource-lens/client-resource-lens.js";
+import type { Tile } from "../client-types.js";
 
 // One remembered ("fogged") tile's footprint for the fog overlays in
 // client-map-3d.ts (the slate wash and the last-known owner tint): flat
@@ -49,3 +52,26 @@ export const foggedOverlayTileAt = (deps: FoggedOverlayTileDeps, x: number, z: n
   corner11Y: deps.cornerYAt(wxNext, wyNext) + deps.rise,
   isHill: deps.isHillsAt(wx, wy), hillNeighbors: deps.hillNeighborsAt(wx, wy), wx, wy, roadDirs: deps.hillCutAt(wx, wy)
 });
+
+export type ExploredLandOverlayDeps = FoggedOverlayTileDeps & {
+  readonly state: ResourceLensState;
+  readonly fogDarkenOverlay: OwnershipOverlay;
+  readonly fogOwnershipOverlay: OwnershipOverlay;
+  readonly ownerColor: (ownerId: string) => string;
+  readonly scratch: Color;
+};
+
+/** Explored ground out of sight: its slate wash, then on land the last known owner's tint, or on the Resources lens the resource's. */
+export const addExploredLandOverlays = (
+  deps: ExploredLandOverlayDeps,
+  at: { readonly tile: Tile | undefined; readonly terrain: Tile["terrain"] | undefined; readonly x: number; readonly z: number; readonly wx: number; readonly wy: number; readonly wxNext: number; readonly wyNext: number; readonly wash: Color | undefined }
+): void => {
+  const footprint = foggedOverlayTileAt(deps, at.x, at.z, at.wx, at.wy, at.wxNext, at.wyNext);
+  if (at.wash) addFoggedOverlayTile(deps.fogDarkenOverlay, footprint, at.wash);
+  if (at.terrain !== "LAND") return;
+  // An owner's FRONTIER is excluded: an ephemeral claim, so tinting stale fog data as "still his" is misleading --
+  // stacked on the fog darkening it just read as a dark disconnected box.
+  if (!deps.state.showResourceOverlay && at.tile?.ownershipState === "FRONTIER") return;
+  const tint = exploredLandTint(deps.state, at.tile, deps.ownerColor);
+  if (tint) addFoggedOverlayTile(deps.fogOwnershipOverlay, footprint, deps.scratch.set(normalizeColorForThree(tint)));
+};

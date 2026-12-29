@@ -7,7 +7,7 @@ extends RefCounted
 ## key, +128 garrisoned) built here:
 ## - Diplomacy: every empire's land in your stance colour (your own in a fixed
 ##   blue); borders and fill follow, as the web swaps the owner colour itself.
-## - Resources: no territory at all; each resource tile in sight is painted
+## - Resources: no territory at all; each explored resource tile is painted
 ##   settled-style in its resource's colour under a per-resource key.
 ## Cost: a full rebuild only when the lens or a stance changes; tile updates
 ## repaint just the changed tiles, one texture upload per batch.
@@ -144,7 +144,7 @@ func _paint(index: int) -> void:
 		return
 	var state: Variant = session.tiles.get(index)
 	var slot := -1
-	if state is Dictionary and not bool(state.get("fogged", false)) and String(state.get("terrain", "LAND")) == "LAND":
+	if state is Dictionary and String(state.get("terrain", "LAND")) == "LAND":
 		slot = int(_resource_keys.get(String(state.get("resource", "")), -1))
 	if slot < 0:
 		image.set_pixelv(at, Color(0, 0, 0, 0))

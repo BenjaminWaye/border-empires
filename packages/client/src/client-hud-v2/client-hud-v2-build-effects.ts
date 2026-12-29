@@ -99,7 +99,7 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
   build_fortification: () => [fx("defense", `Up to ${Math.max(...Object.values(FORT_TIER_LADDER).map((t) => t.defenseMult))}x defense here`)],
   build_siege_camp: () => [fx("attack", `Up to ${Math.max(...Object.values(SIEGE_TIER_LADDER).map((t) => t.attackMult))}x attack from here`)],
   build_relay_beacon: () => [fx("attack", "Small attack bonus")],
-  build_observatory: () => [fx("defense", `Blocks Aether abilities within ${OBSERVATORY_PROTECTION_RADIUS}`), fx("other", `+${OBSERVATORY_VISION_BONUS} vision`)],
+  build_observatory: () => [fx("other", "Casts your Aether abilities"), fx("defense", `Blocks Aether abilities within ${OBSERVATORY_PROTECTION_RADIUS}`), fx("other", `+${OBSERVATORY_VISION_BONUS} vision`)],
   build_sky_dock: () => [fx("attack", "Bombards within 30 tiles")],
   build_resonance_grid: () => [fx("defense", "Blocks bombardment within 30 tiles")],
   build_ambaric_transformer: () => [fx("other", "Powers sky and monument structures nearby")]

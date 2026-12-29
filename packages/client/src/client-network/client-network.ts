@@ -9,7 +9,7 @@ import { notifyCombatResult } from "./client-combat-result-notifications.js";
 import { musterReportFlagKey, trackMusterReportStart } from "../client-muster-combat-reports/client-muster-combat-reports.js";
 import { applyPlayerUpdateManpowerFields } from "../client-player-update-manpower/client-player-update-manpower.js";
 import { COMBAT_LOCK_MS, OUT_OF_REACH_LABEL, SCORCH_MARKS_MESSAGE_TYPE, spendableCoin, type FrontierCombatSideBreakdown, type FrontierDecayKind } from "@border-empires/shared";
-import { resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
+import { ownFightHoldsTile, resetFrontierActionStateAfterError } from "./client-frontier-error-reset.js";
 import { triggerTechUnlockFx } from "../client-tech-unlock-fx/client-tech-unlock-fx.js";
 import { startAuthProgressLogger } from "../client-auth-progress-log/client-auth-progress-log.js";
 import { parseServerMessage } from "../client-server-clock/client-server-clock.js";
@@ -71,7 +71,7 @@ import { applyInitMessage } from "../client-network-init-message/client-network-
 import { tileDeltaTouchesOpenTileMenu } from "../client-tile-menu-delta-refresh/client-tile-menu-delta-refresh.js"; import { applySeasonFullError } from "../client-season-full-error.js"; import { applyPlayerUpdateColorChange, applyProfileSaveRejection } from "../client-profile-edit-outcome/client-profile-edit-outcome.js";
 import { applyNameTakenError } from "../client-display-name-taken/client-display-name-taken.js"; import { applyGuestRejection } from "../client-guest-play/client-guest-play.js"; import { openGuestSavePanel } from "../client-guest-save/client-guest-save-panel.js"; import { applyNextContestMessage } from "../client-next-contest/client-next-contest.js";
 import { maybeRequestTileDetail as maybeRequestTileDetailImpl } from "./client-network-tile-detail-gate.js";
-import { applyServerErrorSideEffects } from "./client-network-error-side-effects.js";
+import { applyServerErrorSideEffects, requeueUnfundedAttack } from "./client-network-error-side-effects.js";
 import { handleSilentServerError } from "../client-command-pacer/client-command-pacer.js"; import { clearMetPlayersForNewWorld, hydrateMetPlayersFromServer } from "../client-alliance/client-met-players.js";
 
 type NetworkDeps = Record<string, any> & {
@@ -1789,7 +1789,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
       // COLOR_TAKEN / limits / a generic error during a profile save: clears both pending changes and tells the waiting modal.
       if (applyProfileSaveRejection({ state, authProfileColorEl, setAuthStatus, syncAuthOverlay, pushFeed }, errorCode, msg as { message?: unknown; suggestion?: unknown })) return;
       // Queue-mirror dedup and rate-limit backoff: handled silently, never a popup.
-      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>)) return;
+      if (handleSilentServerError(ws, errorCode, msg as Record<string, unknown>) || requeueUnfundedAttack(state, errorCode, { refusedCommandId: msg.commandId, keyFor, sendGameMessage, pushFeed, clearLateFrontierAck, clearOptimisticTileState: clearOptimisticTileStateSafely, processActionQueue: processActionQueueSafely, renderHud })) return;
       const namedTileKey = typeof msg.x === "number" && typeof msg.y === "number" ? keyFor(Number(msg.x), Number(msg.y)) : undefined;
       // The server names no tile when it refuses a build: take the build last sent, so its ghost is cleared too.
       const errorTileKey = refusedDevelopmentTileKey(state, { code: errorCode, tileKey: namedTileKey });
@@ -2021,8 +2021,8 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         showCaptureAlertSafely(OUT_OF_REACH_LABEL, actionFailureExplanation, "warn");
       } else if (errorCode === "EXPAND_TARGET_OWNED" && failedTargetKey) {
         showCaptureAlertSafely(
-          "Frontier sync mismatch",
-          "Server says that tile is already owned. Download the debug log from this popup and refresh nearby tiles to resync.",
+          "Tile already taken",
+          "Someone already holds that tile.",
           "warn"
         );
       } else if (
@@ -2035,7 +2035,7 @@ export const bindClientNetwork = (deps: NetworkDeps): void => {
         errorCode === "BARRIER" ||
         errorCode === "ORIGIN_CUT_OFF"
       ) {
-        showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
+        if (!ownFightHoldsTile(state, errorCode, failedTargetKey)) showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "NOT_OWNER") {
         showCaptureAlertSafely("Action blocked", actionFailureExplanation, "warn");
       } else if (errorCode === "DOCK_COOLDOWN" || errorCode === "INSUFFICIENT_MANPOWER") {

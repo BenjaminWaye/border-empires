@@ -195,6 +195,8 @@ describe("aiEnvoyPayload", () => {
   it("speaks by temperament and carries the AI's refusals", () => {
     const anchor = { x: 1, y: 2 };
     expect(aiEnvoyPayload({ targetPlayerId: "ai-2", houseName: "House Cinderfell", anchor, stance: aiStance() }).voice).toBe("TRADE"); // Merchant
+    // Fast playtest run 7, pt-grandparent: "Open trade" from a House that can't take another supply agreement.
+    expect(aiEnvoyPayload({ targetPlayerId: "ai-2", houseName: "House Cinderfell", anchor, stance: aiStance({ supplyAgreementsFull: true }) }).voice).toBe("TRUCE");
     expect(aiEnvoyPayload({ targetPlayerId: "ai-1", houseName: "House Brassmoor", anchor, stance: aiStance() }).voice).toBe("TRUCE"); // Measured
     expect(aiEnvoyPayload({ targetPlayerId: "ai-4", houseName: "House Emberwick", anchor, stance: aiStance() }).voice).toBe("TRUCE"); // Conciliatory
     expect(aiEnvoyPayload({ targetPlayerId: "ai-5", houseName: "House Galewright", anchor, stance: aiStance() }).voice).toBe("DEMAND"); // Vengeful

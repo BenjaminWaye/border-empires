@@ -13,6 +13,10 @@
 
 /** How long a marker is on screen once shown: a pulse, the label, then a fade. */
 export const ACTION_MARKER_MS = 4_000;
+/** A longer line (a march's result) takes longer to read; players never reached its end (fast playtest run 7, pt-warlord). */
+export const LONG_ACTION_MARKER_MS = 8_000;
+const LONG_LABEL_CHARS = 28;
+export const actionMarkerLifeMs = (label: string): number => (label.length > LONG_LABEL_CHARS ? LONG_ACTION_MARKER_MS : ACTION_MARKER_MS);
 /** A marker held back by the notice gate longer than this is dropped unseen (stale news). */
 export const ACTION_MARKER_WAIT_MS = 60_000;
 /** At most this many markers at once; the oldest goes first. */
@@ -68,7 +72,7 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
   for (let i = markers.length - 1; i >= 0; i -= 1) {
     const marker = markers[i];
     if (!marker) continue;
-    const done = marker.startedAt === undefined ? nowMs - marker.queuedAt > ACTION_MARKER_WAIT_MS : nowMs - marker.startedAt >= ACTION_MARKER_MS;
+    const done = marker.startedAt === undefined ? nowMs - marker.queuedAt > ACTION_MARKER_WAIT_MS : nowMs - marker.startedAt >= actionMarkerLifeMs(marker.label);
     if (done) markers.splice(i, 1);
   }
   for (const marker of [...markers]) {
@@ -85,10 +89,11 @@ export const liveActionMarkers = (nowMs: number, held: boolean): ShownActionMark
 /** 0..1 opacity: a quick fade in, full strength, then a fade over the last part of its life. */
 export const actionMarkerOpacity = (marker: ShownActionMarker, nowMs: number): number => {
   const age = nowMs - marker.startedAt;
-  if (age < 0 || age >= ACTION_MARKER_MS) return 0;
+  const life = actionMarkerLifeMs(marker.label);
+  if (age < 0 || age >= life) return 0;
   const fadeInto = Math.min(1, age / FADE_IN_MS);
-  const fadeStart = ACTION_MARKER_MS * (1 - FADE_OUT_SHARE);
-  const fadeOut = age <= fadeStart ? 1 : 1 - (age - fadeStart) / (ACTION_MARKER_MS - fadeStart);
+  const fadeStart = life * (1 - FADE_OUT_SHARE);
+  const fadeOut = age <= fadeStart ? 1 : 1 - (age - fadeStart) / (life - fadeStart);
   return Math.max(0, Math.min(1, fadeInto * fadeOut));
 };
 
