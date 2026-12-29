@@ -108,5 +108,11 @@ describe("commissioning on the Manifest screen", () => {
     closeScreen(deps, { toMap: true });
     show();
     expect(revealed).toEqual(["c", "c"]);
+    // Nothing picked yet, as after a reload: the card shows a default, and the tree goes to that one.
+    screen.manifestSelectedId = "";
+    closeScreen(deps, { toMap: true });
+    show();
+    expect(revealed.at(-1)).toBe("a");
+    expect(revealed).toHaveLength(3);
   });
 });

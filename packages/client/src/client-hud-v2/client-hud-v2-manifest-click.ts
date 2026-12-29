@@ -19,9 +19,11 @@ export const revealPickedCard = (doc: Document = document): void => {
  * tree came back at its top left while the card still showed one further right (fast playtest run 10, pt-techtree).
  */
 export const revealManifestSelection = (doc: Document = document): void => {
-  if (!screen.manifestSelectedId) return;
+  // With nothing picked yet the card shows its own default (manifestDetailHtml).
+  const shown = screen.manifestSelectedId || doc.querySelector<HTMLElement>("[data-v2m-shown]")?.dataset.v2mShown;
+  if (!shown) return;
   doc.getElementById("v2m-scroll")?.querySelectorAll<HTMLElement>("[data-v2-manifest-select]").forEach((node) => {
-    if (node.dataset.v2ManifestSelect === screen.manifestSelectedId) node.scrollIntoView?.({ block: "nearest", inline: "center" });
+    if (node.dataset.v2ManifestSelect === shown) node.scrollIntoView?.({ block: "nearest", inline: "center" });
   });
 };
 

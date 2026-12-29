@@ -370,12 +370,13 @@ static func _food_garden(check: Callable) -> void:
 	session.player["techIds"] = (session.player.get("techIds", []) as Array) + ["agriculture"]
 	var garden := HudScreenTownFoodGarden.new(session, 3)
 	check.call(int(garden.fix().get("index", -1)) == grain and String(garden.fix()["label"]).begins_with("Build Hydrogarden · ") and garden.left == 3, "grain you garrison takes a Hydrogarden (%s)" % garden.fix())
-	check.call(garden.step().get("title", "") == "Build a Hydrogarden", "and the FOOD list says so")
+	check.call(garden.steps()[0]["title"] == "Build a Hydrogarden" and garden.steps()[0]["index"] == grain, "and the FOOD list says so")
 	session.player["manpower"] = 1
-	check.call(HudScreenTownFoodGarden.new(session, 3).fix().is_empty(), "no button without the manpower")
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.fix().is_empty() and garden.steps()[0]["index"] == -1, "no button and nothing to tap without the manpower")
 	session.tiles[grain]["economicStructure"] = {"type": "HYDROGARDEN", "status": "under_construction", "ownerId": ME}
 	garden = HudScreenTownFoodGarden.new(session, 3)
-	check.call(garden.left == 1 and garden.fix().is_empty() and garden.step()["title"] == "1 Hydrogarden on the way", "one going up covers 2 FOOD")
+	check.call(garden.left == 1 and garden.fix().is_empty() and garden.steps()[0]["title"] == "1 Hydrogarden on the way", "one going up covers 2 FOOD")
 	session.free()
 
 

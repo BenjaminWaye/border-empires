@@ -51,13 +51,15 @@ func fix() -> Dictionary:
 	return {"label": "Build Hydrogarden · %d MP" % cost, "kind": "garden", "index": site, "run": order.bind(session, site)}
 
 
-## The unfolded FOOD list's row (foodShortageSteps), or {}.
-func step() -> Dictionary:
-	if site >= 0:
-		return {"title": "Build a Hydrogarden", "sub": "%s%d MP · +%d FOOD on your grain" % ["" if float(session.player.get("manpower", 0)) >= cost else "Need ", cost, BOOST], "index": site}
+## The unfolded FOOD list's rows (foodShortageSteps); short of the manpower, nothing to tap.
+func steps() -> Array:
+	var out: Array = []
 	if coming > 0:
-		return {"title": "%d Hydrogarden%s on the way" % [coming, "" if coming == 1 else "s"], "sub": "+%d FOOD each" % BOOST, "index": -1}
-	return {}
+		out.append({"title": "%d Hydrogarden%s on the way" % [coming, "" if coming == 1 else "s"], "sub": "+%d FOOD each" % BOOST, "index": -1})
+	if site >= 0:
+		var ready := float(session.player.get("manpower", 0)) >= cost
+		out.append({"title": "Build a Hydrogarden", "sub": "%s%d MP · +%d FOOD on your grain" % ["" if ready else "Need ", cost, BOOST], "index": site if ready else -1})
+	return out
 
 
 static func order(live: LiveSession, index: int) -> bool:

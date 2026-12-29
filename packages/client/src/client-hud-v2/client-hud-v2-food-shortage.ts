@@ -236,6 +236,14 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
   if (expand) {
     steps.push({ title: `Expand to ${FOOD_NAME[expand.resource]}`, sub: `${yieldText(expand.resource, food.hyperfeed)} · then garrison`, focus: { x: expand.x, y: expand.y } });
   }
+  // Before a beacon or a drone, as in primaryFoodFix: the phone's "Next ›" runs the first step that can be tapped.
+  if (food.gardensComing > 0) steps.push({ title: `${plural(food.gardensComing, "Hydrogarden")} on the way`, sub: `+${HYDROGARDEN_BOOST} FOOD each` });
+  if (gardenOffered(food)) {
+    // Short of its manpower: say what it costs, with nothing to tap.
+    steps.push(food.gardenReady
+      ? { title: "Build a Hydrogarden", sub: `${food.gardenCost} MP · +${HYDROGARDEN_BOOST} FOOD on your grain`, focus: { x: food.gardenSite.x, y: food.gardenSite.y } }
+      : { title: "Build a Hydrogarden", sub: `Need ${food.gardenCost} MP · +${HYDROGARDEN_BOOST} FOOD on your grain` });
+  }
   if (outside && !expand) {
     const out = `${yieldText(outside.resource, food.hyperfeed)} · ${plural(outside.distance, "tile")} out`;
     // No beacon can go down (short of its MP, no build tile, or no FOOD slot for it): show where the food is, with nothing to start.
@@ -244,20 +252,14 @@ export const foodShortageSteps = (food: FoodShortage): FoodStep[] => {
       : { title: `${FOOD_TITLE[outside.resource]} outside reach`, sub: `${out} · needs a Relay Beacon`, focus: { x: outside.x, y: outside.y } });
   }
   if (!garrison && !expand && !outside && afc) steps.push({ title: "Scout for food", sub: "No grain or fish nearby · drone from AFC", focus: afc });
-  if (gardenOffered(food)) {
-    steps.push({ title: "Build a Hydrogarden", sub: `${food.gardenReady ? "" : "Need "}${food.gardenCost} MP · +${HYDROGARDEN_BOOST} FOOD on your grain`, focus: { x: food.gardenSite.x, y: food.gardenSite.y } });
-  } else if (food.gardensComing > 0) {
-    steps.push({ title: `${plural(food.gardensComing, "Hydrogarden")} on the way`, sub: `+${HYDROGARDEN_BOOST} FOOD each` });
-  }
   if (plotTown) {
     // Only what the shortage still needs: plots queued or going up already count toward it.
     const n = Math.min(food.plotsToQueue, stillShort(food));
     const each = food.hyperfeed ? `+1 FOOD each, ${HYDROGARDEN_YIELD} upgraded` : "+1 FOOD each";
-    if (food.plotsComing >= food.short) {
-      steps.push({ title: `${plural(food.plotsComing, "Farm Plot")} on the way`, sub: each });
+    if (stillShort(food) === 0) {
+      if (food.plotsComing > 0) steps.push({ title: `${plural(food.plotsComing, "Farm Plot")} on the way`, sub: each });
       return steps;
     }
-    if (stillShort(food) === 0) return steps;
     // Not even one plot's manpower: say what it costs, with nothing to tap (the build would be refused).
     if (n <= 0) {
       steps.push({ title: `Farm Plots (${plural(plotTown.free, "plot")} free)`, sub: `Need ${food.plotCost} MP · ${each}` });
@@ -300,7 +302,7 @@ export const primaryFoodFix = (food: FoodShortage | undefined): FoodFix | undefi
   if (!food) return undefined;
   if (food.garrison) return { kind: "garrison", x: food.garrison.x, y: food.garrison.y, count: 1, label: `Garrison ${FOOD_NAME[food.garrison.resource]}` };
   if (food.expand) return { kind: "expand", x: food.expand.x, y: food.expand.y, count: 1, label: `Expand to ${FOOD_NAME[food.expand.resource]}` };
-  // Plots on their way cover their share: a tap must not pay again for a shortage already being fixed.
+  // What is on its way covers its share: a tap must not pay again for a shortage already being fixed.
   if (gardenOffered(food) && food.gardenReady) return { kind: "garden", x: food.gardenSite.x, y: food.gardenSite.y, count: 1, label: `Build Hydrogarden · ${food.gardenCost} MP` };
   const count = Math.min(stillShort(food), food.plotsToQueue);
   if (food.plotTown && count > 0) return { kind: "plots", x: food.plotTown.x, y: food.plotTown.y, count, label: `Build ${plural(count, "Farm Plot")} · ${count * food.plotCost} MP` };

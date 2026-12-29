@@ -20,7 +20,7 @@ export type FoodFixOutcome = "garrison" | "expand" | "garden" | "plots" | "shown
 export const runFoodFix = (deps: HudV2Deps): FoodFixOutcome => {
   const fix = currentFoodFix(deps.state);
   if (!fix) {
-    pushFeed(deps.state, "No grain, fish or Farm Plot in reach", "info", "warn");
+    pushFeed(deps.state, "Nothing you can build or take for FOOD right now", "info", "warn");
     deps.renderHud();
     return "none";
   }
