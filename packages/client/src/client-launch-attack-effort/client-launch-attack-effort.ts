@@ -36,6 +36,7 @@ import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, sheetNoteLin
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
 import type { Tile } from "../client-types.js";
+import { followRegionAttack } from "../client-region-attack/client-region-attack.js";
 import { hasOwnAttackEnRoute, type AttackEnRouteState } from "../client-attack-en-route-gate/client-attack-en-route-gate.js";
 
 export type AttackLaunchScope = "single" | "bulk" | "region";
@@ -50,6 +51,7 @@ export type AttackLaunchDeps = {
   pushFeed: (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
   showCaptureAlert: (title: string, detail: string, tone?: "error" | "success" | "warn") => void;
   hideTileActionMenu: () => void;
+  renderHud?: () => void;
   /** The visible connected enemy region of a tapped tile (client-connected-region.ts); without it there is no scope switch. */
   regionKeysFor?: (tile: Tile) => string[];
   /** Test seam for the supply-trade confirm; defaults to the break-pact sheet. */
@@ -193,15 +195,18 @@ const enemyTargetKeys = (state: EffortState & AttackEnRouteState, targetKeys: st
   });
 
 const queueAndReport = (
+  state: ClientState,
   enemyKeys: string[],
   request: { scope: AttackLaunchScope; selected: Tile | undefined },
-  deps: AttackLaunchDeps
+  deps: AttackLaunchDeps,
+  effort: number
 ): void => {
   const out = deps.queueSpecificTargets(enemyKeys);
   if (out.queued > 0) {
     deps.processActionQueue();
+    followRegionAttack(state, { targetKeys: enemyKeys, queuedKeys: out.queuedKeys, effort }, deps);
     const where = request.scope === "region" ? " across the connected region" : "";
-    deps.pushFeed(`Queued ${out.queued} attacks${where}${out.skipped > 0 ? ` (${out.skipped} unreachable)` : ""}.`, "combat", "info");
+    deps.pushFeed(`Queued ${out.queued} attacks${where}${out.skipped > 0 ? ` (${out.skipped} more once you reach them)` : ""}.`, "combat", "info");
     return;
   }
   const failureMessage =
@@ -316,7 +321,7 @@ const launchWithEffort = (
 ): void => {
   const enemyTiles = enemyKeys.map((k) => state.tiles.get(k)).filter((tile): tile is Tile => tile !== undefined);
   const eligible = enemyTiles.filter((tile) => isAttackEffortEligibleTarget(tile));
-  const launch = (): void => queueAndReport(enemyKeys, request, deps);
+  const launch = (effort = 1): void => queueAndReport(state, enemyKeys, request, deps, effort);
   const focus = request.selected ? state.tiles.get(deps.keyFor(request.selected.x, request.selected.y)) : undefined;
   const placement = launchFlagPlacement(state, enemyTiles, focus, deps.pickOriginForTarget);
   const targetScope = scopeSwitch(state, request, focus, deps);
@@ -360,7 +365,7 @@ const launchWithEffort = (
   const shown = promptBulkEffort(state, eligible, title, (preset) => {
     const multiplier = MUSTER_COMMIT_PRESET_MULTIPLIERS[preset];
     for (const tile of eligible) recordCommit(state, tile, Math.ceil(attackEffortFloorForTarget(tile, state) * multiplier));
-    launch();
+    launch(multiplier);
   }, { tile: focus, deps, targets: enemyTiles }, placement, targetScope, preset);
   if (!shown) launch();
 };

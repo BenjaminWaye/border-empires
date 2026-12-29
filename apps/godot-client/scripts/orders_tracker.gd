@@ -133,7 +133,7 @@ func needs() -> Array:
 		if mode == "HOLD" and stopped is Dictionary:
 			out.append([head + " march stopped", "No land route to (%d, %d)" % [int(stopped.get("x", 0)), int(stopped.get("y", 0))], index])
 		elif mode == "HOLD" and orders_done is Dictionary:
-			var reached := "Reached (%d, %d) · " % [int(orders_done["x"]), int(orders_done["y"])] if orders_done.has("x") and orders_done.has("y") else ""
+			var reached := "Took (%d, %d) · " % [int(orders_done["x"]), int(orders_done["y"])] if orders_done.has("x") and orders_done.has("y") else ""
 			awaiting.append([head + " awaiting orders", reached + "New orders or Clear", index])
 		elif (mode == "HOLD" and focus != "BORDER") or bool(flag.get("inFlight", false)):
 			continue

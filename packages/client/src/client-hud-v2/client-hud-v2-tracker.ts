@@ -78,7 +78,7 @@ export const trackerNeeds = (input: Pick<TrackerInput, "afcReady" | "flags" | "m
     // Done with its orders but still drawing from the pool: it needs new orders or Clear.
     // Listed after the other flag rows (below), so a stalled flag isn't pushed out of the capped group.
     if (flag.mode === "HOLD" && flag.awaitingOrders) {
-      const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Reached (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
+      const reached = flag.awaitingOrders.x !== undefined && flag.awaitingOrders.y !== undefined ? `Took (${flag.awaitingOrders.x}, ${flag.awaitingOrders.y}) · ` : "";
       awaiting.push({ kind: "flag", title: `Flag (${flag.x}, ${flag.y}) awaiting orders`, sub: `${reached}New orders or Clear`, ...at });
       continue;
     }

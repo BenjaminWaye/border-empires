@@ -175,6 +175,7 @@ static func live(screen: OrdersBattleScreen, pct: int, left: int, total: int, ph
 	back.pressed.connect(func() -> void: screen.close())
 	var abort := _danger("Cancel attack")
 	abort.pressed.connect(func() -> void:
+		screen.orders.region.stop()
 		screen.session.send("CANCEL_CAPTURE")
 		screen.close())
 	column.add_child(_actions(phone, back, abort))

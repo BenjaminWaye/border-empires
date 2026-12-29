@@ -22,6 +22,7 @@ var reports := OrdersReports.new()
 var alerts := OrdersBattleAlerts.new()
 var select := OrdersSelect.new()
 var gate := OrdersAttackGate.new()
+var region := OrdersRegionAttack.new()
 var effort := OrdersEffort.new()
 var launch := OrdersLaunch.new()
 var battle_screen := OrdersBattleScreen.new()
@@ -49,7 +50,7 @@ func setup(live_game: LiveGame) -> void:
 	game.actions.more = more
 	add_child(select)
 	select.setup(self)
-	for part: Object in [gate, effort, launch, battle_screen]:
+	for part: Object in [gate, region, effort, launch, battle_screen]:
 		part.setup(self)
 	add_child(results)
 	results.setup(session, state, battle.mark, func(text: String, title: String, tone: String) -> void:
@@ -143,4 +144,5 @@ func _unhandled_input(event: InputEvent) -> void:
 	if targeting.active():
 		targeting.clear()
 	elif not state.captures.is_empty():
+		region.stop()
 		session.send("CANCEL_CAPTURE")

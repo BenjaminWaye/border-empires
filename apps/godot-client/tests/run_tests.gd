@@ -25,6 +25,7 @@ func _initialize() -> void:
 	MarchApprovalTest.run(_check)
 	SurveySweepTest.run(_check)
 	MarchLateResultTest.run(_check)
+	preload("res://tests/region_attack_test.gd").run(_check)
 	GoalsInAheadTest.run(_check)
 	FlagMenuTest.run(_check)
 	TownParityTest.run(_check)

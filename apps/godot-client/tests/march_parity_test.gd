@@ -89,7 +89,7 @@ static func _drop(hub: Orders) -> void:
 
 
 static func _free_shared() -> void:
-	for part: Node in [_shared.state, _shared.targeting, _shared.map, _shared.battle, _shared.tracker, _shared.sheet._card, _shared.sheet, _shared.reports, _shared.alerts, _shared.select, _shared.gate, _shared.effort, _shared.launch, _shared.battle_screen, _shared.results]:
+	for part: Node in [_shared.state, _shared.targeting, _shared.map, _shared.battle, _shared.tracker, _shared.sheet._card, _shared.sheet, _shared.reports, _shared.alerts, _shared.select, _shared.gate, _shared.region, _shared.effort, _shared.launch, _shared.battle_screen, _shared.results]:
 		part.free()
 	_shared.free()
 	_shared = null

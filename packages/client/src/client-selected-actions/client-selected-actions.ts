@@ -1,3 +1,4 @@
+import { stopRegionAttacks } from "../client-region-attack/client-region-attack.js";
 import { cancelUnsentMusterTransits } from "../client-muster-transit/client-muster-transit.js";
 import { gatewayBuildWirePayload } from "../client-queue-logic/client-queue-logic.js";
 import { showVisibleActionWarning, type VisibleActionWarningDeps } from "../client-visible-action-warning.js";
@@ -144,6 +145,7 @@ export const cancelOngoingCapture = (
   // badge), so say so -- Esc also closes menus, and a silent cancel there
   // reads as the attack vanishing.
   if (!state.capture && state.pendingMusterAttacks.length > 0) {
+    stopRegionAttacks(state);
     const dropped = state.pendingMusterAttacks[state.pendingMusterAttacks.length - 1]!;
     state.pendingMusterAttacks = state.pendingMusterAttacks.slice(0, -1);
     // processPendingMusterAttacks only unwatches when it empties the list
@@ -162,6 +164,8 @@ export const cancelOngoingCapture = (
   // on every press (closing a menu included), so counting them would cancel
   // all of a player's running attacks whenever they closed a menu.
   const serverMayHoldCapture = state.capture !== undefined || state.actionInFlight || state.actionCurrent !== undefined;
+  // Esc also closes menus: only a press that cancels something calls off a region attack's follow-ups.
+  if (serverMayHoldCapture || state.actionQueue.length > 0 || state.musterTransitByCommand.size > 0) stopRegionAttacks(state);
   state.actionQueue.length = 0;
   state.queuedTargetKeys.clear();
   // Flag spots and orders chosen for the cancelled attacks go with them.

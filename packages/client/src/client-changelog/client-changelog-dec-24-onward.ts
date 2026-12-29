@@ -1,5 +1,6 @@
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
+import { REGION_ATTACK_ENTRY } from "./client-changelog-region-attack.js";
 import { CHRONICLE_36_HOURS_ENTRY } from "./client-changelog-chronicle-36-hours.js";
 import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-reach.js";
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
@@ -216,5 +217,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "After losing your AFC, the suggested landing site spares your own buildings when it can."
     ]
   },
-  CHRONICLE_36_HOURS_ENTRY
+  CHRONICLE_36_HOURS_ENTRY,
+  REGION_ATTACK_ENTRY
 ];
