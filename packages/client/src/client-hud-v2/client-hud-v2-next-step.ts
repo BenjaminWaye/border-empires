@@ -11,7 +11,7 @@ import type { ClientState } from "../client-state/client-state.js";
 import { empireCoinIncome } from "../client-coin-income/client-coin-income.js";
 import { relayBeaconManpowerCostForState } from "../client-relay-beacon-build-time/client-relay-beacon-build-time.js";
 import { coinReadyClock } from "./client-hud-v2-coin-clock.js";
-import { manifestNodeState } from "./client-hud-v2-manifest.js";
+import { commissionableManifestCost } from "./client-hud-v2-manifest.js";
 import { structureManpowerCostForState } from "../client-structure-manpower-cost/client-structure-manpower-cost.js";
 import { scanNextStepSources, type NextStepSite, type NextStepSources } from "./client-hud-v2-next-step-sources.js";
 import { foodShortBy, scanFoodSources, type FoodScan } from "./client-hud-v2-food-shortage.js";
@@ -162,8 +162,7 @@ export const nextStepsForState = (state: ClientState, scan: NextStepScan = nextS
   const owned = new Set(state.techIds);
   const choices = new Set(state.techChoices);
   // Every Manifest shares one price, but only count it while one can be commissioned (not all locked).
-  const canCommission = state.techCatalog.some((t) => manifestNodeState(t, owned, choices) === "available");
-  const nextManifestCost = canCommission ? state.techCatalog.find((t) => !owned.has(t.id))?.requirements.gold : undefined;
+  const nextManifestCost = commissionableManifestCost(state.techCatalog, owned, choices);
   const netPerMinute = empireCoinIncome(state).netPerMinute;
   const levels = { manpower: state.manpower, manpowerCap: state.manpowerCap, beaconCost: scan.beaconCost, gold: state.gold, nextManifestCost, netPerMinute };
   if (!isManpowerLow(levels) && !isCoinLow(levels)) return [];
