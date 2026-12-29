@@ -93,4 +93,20 @@ describe("commissioning on the Manifest screen", () => {
     markTechCommissionPending(state, "a", Date.now());
     expect(show()).toContain("Confirming last order…");
   });
+
+  // Regression (fast playtest run 10, pt-techtree): the tree reopened at its top left, away from the item on the card.
+  it("reopens with the tree at the item its card shows, and leaves the tree alone on later redraws", () => {
+    const { deps, state, show } = setup();
+    const revealed: string[] = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { revealed.push((this as HTMLElement).dataset.v2ManifestSelect ?? ""); });
+    screen.manifestSelectedId = "c";
+    show();
+    expect(revealed).toEqual(["c"]);
+    state.gold += 5;
+    renderScreen(deps);
+    expect(revealed).toEqual(["c"]);
+    closeScreen(deps, { toMap: true });
+    show();
+    expect(revealed).toEqual(["c", "c"]);
+  });
 });

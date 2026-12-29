@@ -14,6 +14,17 @@ export const revealPickedCard = (doc: Document = document): void => {
   doc.getElementById("v2m-detail")?.scrollIntoView({ block: "start" });
 };
 
+/**
+ * Scrolls the tree to the item its card shows. Also on every opening: a phone shows about two items at a time, and the
+ * tree came back at its top left while the card still showed one further right (fast playtest run 10, pt-techtree).
+ */
+export const revealManifestSelection = (doc: Document = document): void => {
+  if (!screen.manifestSelectedId) return;
+  doc.getElementById("v2m-scroll")?.querySelectorAll<HTMLElement>("[data-v2-manifest-select]").forEach((node) => {
+    if (node.dataset.v2ManifestSelect === screen.manifestSelectedId) node.scrollIntoView?.({ block: "nearest", inline: "center" });
+  });
+};
+
 export const manifestClick = (deps: HudV2Deps, target: Element, rerender: () => void, closeToMap: () => void): boolean => {
   const lane = target.closest<HTMLElement>("[data-v2-manifest-lane]");
   if (lane) {

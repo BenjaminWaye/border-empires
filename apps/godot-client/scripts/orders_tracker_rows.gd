@@ -289,7 +289,10 @@ func food() -> Dictionary:
 		steps.append({"title": "%s outside reach" % FOOD_TITLE[kind], "sub": "%s · %d tile%s out · needs a Relay Beacon" % [_yield(kind, hyperfeed), tiles, "" if tiles == 1 else "s"], "index": at})
 	if not found.has("garrison") and not found.has("expand") and not found.has("outside") and found.has("afc"):
 		steps.append({"title": "Scout for food", "sub": "No grain or fish nearby · drone from AFC", "index": found["afc"]})
-	var plots := HudScreenTownFoodPlots.step(session, hyperfeed, short)  # "Build N Farm Plots (k plots free)"
+	var garden := HudScreenTownFoodGarden.new(session, short)
+	if not garden.step().is_empty():
+		steps.append(garden.step())
+	var plots := HudScreenTownFoodPlots.step(session, hyperfeed, garden.left) if garden.left > 0 else {}  # "Build N Farm Plots (k plots free)"
 	if not plots.is_empty():
 		steps.append(plots)
 	var fix := {}
@@ -297,8 +300,10 @@ func food() -> Dictionary:
 		fix = {"label": "Garrison %s" % FOOD_NAME[String(session.tile(found["garrison"]).get("resource", ""))], "index": found["garrison"]}
 	elif found.has("expand"):
 		fix = {"label": "Expand to %s" % FOOD_NAME[String(session.tile(found["expand"]).get("resource", ""))], "index": found["expand"]}
+	elif not garden.fix().is_empty():
+		fix = garden.fix()  # "Build Hydrogarden" (primaryFoodFix "garden")
 	else:
-		fix = HudScreenTownFoodPlots.fix(session, short)  # "Build N Farm Plots" (primaryFoodFix "plots")
+		fix = HudScreenTownFoodPlots.fix(session, garden.left)  # "Build N Farm Plots" (primaryFoodFix "plots")
 	return {"short": short, "steps": steps, "fix": fix}
 
 

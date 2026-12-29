@@ -53,7 +53,6 @@ func interval() -> float:
 
 func opened() -> void:
 	_opened_at = Time.get_ticks_msec()
-	_scroll_at = Vector2.ZERO
 	_scroll = null
 	if not _wired:
 		_wired = true
@@ -62,6 +61,13 @@ func opened() -> void:
 			if type == "ERROR" and _pending != "" and String(body.get("code", "")).begins_with("TECH_"):
 				_pending = ""
 				host.refresh())
+
+
+## Where the player left the tree, for the next rebuild and the next opening (revealManifestSelection: it came back
+## at its top left while the card showed an item further right, fast playtest run 10).
+func _keep_place(scroll: ScrollContainer) -> void:
+	scroll.get_h_scroll_bar().value_changed.connect(func(value: float) -> void: _scroll_at.x = value)
+	scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: _scroll_at.y = value)
 
 
 func _techs() -> Array:
@@ -80,8 +86,6 @@ func _pending_id() -> String:
 
 
 func build(body: VBoxContainer) -> void:
-	if _scroll != null and is_instance_valid(_scroll):
-		_scroll_at = Vector2(_scroll.scroll_horizontal, _scroll.scroll_vertical)
 	var techs := _techs()
 	var column := HudKit.column(0)
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -120,7 +124,8 @@ func build(body: VBoxContainer) -> void:
 		(func() -> void:
 			if is_instance_valid(scroll):
 				scroll.scroll_horizontal = int(at.x)
-				scroll.scroll_vertical = int(at.y)).call_deferred()
+				scroll.scroll_vertical = int(at.y)
+				_keep_place(scroll)).call_deferred()
 	column.add_child(HudScreenManifestDetail.legend())
 	var tech := _shown(techs)
 	if tech.is_empty():

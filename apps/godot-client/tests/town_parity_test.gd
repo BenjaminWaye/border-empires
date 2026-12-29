@@ -24,6 +24,7 @@ static func run(check: Callable) -> void:
 	_queued_slots(check)
 	_queue_order(check)
 	_farm_plots(check)
+	_food_garden(check)
 	_slot_target(check)
 	_agenda(check)
 
@@ -355,6 +356,26 @@ static func _farm_plots(check: Callable) -> void:
 	check.call(HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN) == [["1 Hydrogarden Plot", "FOOD slots +5"]], "and 5 near a Hydroworks")
 	session.tiles[_at(9, 9)]["economicStructure"]["inactiveReason"] = "manual"
 	check.call(HudScreenTownFarmPlotsBuilt.rows(BuildCatalogState.new(session), TOWN) == [["1 Hydrogarden Plot", "1 off"]], "one switched off gives none")
+	session.free()
+
+
+## Fast playtest run 10 (pt-oldphone): Farm Plots (+1) were offered while grain they held took a cheaper Hydrogarden (+2).
+static func _food_garden(check: Callable) -> void:
+	var session := _session()
+	session.player["manpower"] = 2000
+	var grain := _at(14, 10)
+	session.tiles[grain] = _mine({"resource": "FARM"})
+	LiveTileBooks.take(session, grain, session.tiles[grain], true)
+	check.call(HudScreenTownFoodGarden.new(session, 3).fix().is_empty(), "no Hydrogarden offered before Hyperfeed Seedstock")
+	session.player["techIds"] = (session.player.get("techIds", []) as Array) + ["agriculture"]
+	var garden := HudScreenTownFoodGarden.new(session, 3)
+	check.call(int(garden.fix().get("index", -1)) == grain and String(garden.fix()["label"]).begins_with("Build Hydrogarden · ") and garden.left == 3, "grain you garrison takes a Hydrogarden (%s)" % garden.fix())
+	check.call(garden.step().get("title", "") == "Build a Hydrogarden", "and the FOOD list says so")
+	session.player["manpower"] = 1
+	check.call(HudScreenTownFoodGarden.new(session, 3).fix().is_empty(), "no button without the manpower")
+	session.tiles[grain]["economicStructure"] = {"type": "HYDROGARDEN", "status": "under_construction", "ownerId": ME}
+	garden = HudScreenTownFoodGarden.new(session, 3)
+	check.call(garden.left == 1 and garden.fix().is_empty() and garden.step()["title"] == "1 Hydrogarden on the way", "one going up covers 2 FOOD")
 	session.free()
 
 
