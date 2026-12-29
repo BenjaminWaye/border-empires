@@ -74,19 +74,39 @@ static func line(s: HudScreenChronicle, parts: Array, behind: Dictionary) -> Con
 	label.add_theme_color_override("default_color", HudKit.TEXT)
 	label.add_theme_constant_override("line_separation", 0)
 	label.text = "".join(words)
-	label.meta_clicked.connect(func(meta: Variant) -> void: (links[String(meta)] as Callable).call())
+	label.meta_clicked.connect(func(meta: Variant) -> void: (links[String(meta)] as Callable).call_deferred())
 	return label
 
 
-## chronicleHeadlineClick: the first of `cards`, or, beside the map, the one after the row shown now.
+## chronicleHeadlineClick: the first of the figure's rows as the list has them, or, pressed again beside the map, the next.
 static func press(s: HudScreenChronicle, cards: Array) -> void:
 	var ids: Array = cards.map(func(card: Dictionary) -> String: return String(card.get("id", "")))
-	var at := 0 if s.host.is_phone() else (ids.find(s.selected_id) + 1) % ids.size()
-	# The figures count every House, so a House filter that hides their rows comes off.
-	s.rival = ""
+	# The figures count every House, so a House filter that hides their rows comes off; the arrows need the rows back now.
+	if s.rival != "":
+		s.rival = ""
+		s.host.call("_rebuild")
+	press_in_run(s, pick(s, ids, not s.host.is_phone()), ids)
+
+
+## The stop to show: the first of `ids` in the list, or the one after the last shown when `cycle` and this figure showed it.
+static func pick(s: HudScreenChronicle, ids: Array, cycle: bool) -> Variant:
+	var again := cycle and s.only == ids and s.shown_kind == "show" and s.shown_key == s.selected_id
 	s.shown_kind = "show"
-	s.shown_key = ids[at]
 	s.only = ids
-	var card: Dictionary = cards[at]
-	var where := HudScreenChronicleText.coordinates(card)
-	s.show_place(int(where[0]), int(where[1]), ids[at], "%s (%d, %d)" % [s.teller.text(card, s.session.now_ms()), where[0], where[1]])
+	var list := s.run_stops()
+	if list.is_empty():
+		return null
+	return list[(s.shown_index() + 1) % list.size() if again else 0]
+
+
+## Shows `stop`, keeping the arrows to `run` (a stop pressed on its own ends the run).
+static func press_in_run(s: HudScreenChronicle, stop: Variant, run: Array) -> void:
+	if not (stop is Dictionary):
+		return
+	(stop["press"] as Callable).call()
+	if run.is_empty():
+		return
+	s.only = run
+	s._shown_at = s.shown_index()
+	if s._viewer != null and is_instance_valid(s._viewer):
+		s._viewer.sync(String(stop["label"]))

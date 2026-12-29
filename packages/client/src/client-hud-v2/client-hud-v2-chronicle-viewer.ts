@@ -127,8 +127,11 @@ export const chronicleViewerClick = (
   if (step) {
     const stop = neighbourChronicleStop(step.dataset.v2ChronicleStep === "-1" ? -1 : 1, doc);
     if (stop) {
-      remember(stop, doc, current?.only);
+      const run = current?.only;
+      remember(stop, doc, run);
       actions.press(stop);
+      // The press comes back here as a tap on the row (screenClick), which forgets the run: take it up again.
+      if (run && current) current = { ...current, only: run, index: currentIndex(stopsOf(current.kind, doc, run)) };
     }
     syncChronicleViewer(doc);
     // Showing moves focus to List; a step keeps it on the arrows, so pressing again steps again.

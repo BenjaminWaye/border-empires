@@ -8,6 +8,7 @@ import { chronicleHeadlineClick, headlineLineHtml } from "./client-hud-v2-chroni
 import { CHRONICLE_SHOWING_BAR_HTML } from "./client-hud-v2-chronicle-show.js";
 import { chronicleViewerClick, forgetChronicleStop, syncChronicleViewer } from "./client-hud-v2-chronicle-viewer.js";
 import { screen } from "./client-hud-v2-context.js";
+import { chronicleRowShowClick } from "./client-hud-v2-chronicle-show.js";
 
 const flip = (id: string, at: number, direction: "GAINED" | "LOST", tileCount: number, x: number): PersonalActivityCard =>
   ({ kind: "TERRITORY_FLIP_GROUP", id, occurredAt: at, direction, counterpartyPlayerId: direction === "LOST" ? "konrad" : undefined, tileCount, x, y: 7 });
@@ -33,9 +34,10 @@ const setUp = (phone: boolean, respawn?: { at: number; reasonCode: string; spawn
   draw();
   const deps = { state, wrapX: (x: number) => x, wrapY: (y: number) => y, requestViewRefresh: vi.fn(), renderHud: vi.fn() };
   const figure = (text: string): HTMLElement => Array.from(document.querySelectorAll<HTMLElement>(".v2c-headline-fig")).find((el) => el.textContent === text)!;
+  // As screenClick does it: an arrow's press comes back in here as a tap on the row's own Show (review of PR 3418).
   const press = (el: Element): void => {
-    const actions = { press: (stop: HTMLElement) => stop.click(), back: () => undefined, close: () => undefined };
-    if (!chronicleViewerClick(el, actions)) expect(chronicleHeadlineClick(deps as never, el, draw)).toBe(true);
+    if (chronicleViewerClick(el, { press: (stop) => press(stop), back: vi.fn(), close: vi.fn() })) return;
+    expect(chronicleHeadlineClick(deps as never, el, draw) || chronicleRowShowClick(deps as never, el, draw)).toBe(true);
     syncChronicleViewer();
   };
   return { state, figure, press };

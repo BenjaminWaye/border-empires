@@ -57,26 +57,34 @@ export const headlineLineHtml = (
     return ids && ids.length > 0 ? button(`data-v2-headline-cards="${esc(JSON.stringify(ids))}"`) : esc(text);
   }).join("");
 
+/** The figure pressed last and the event it showed. */
+let last: { figure: string; card: string | undefined } | undefined;
+
 /** A press on a figure. `rerender` redraws the list. True when handled. */
 export const chronicleHeadlineClick = (deps: HudV2Deps, target: Element, rerender: () => void, doc: Document = document): boolean => {
   const at = target.closest<HTMLElement>("[data-v2-headline-at]");
   if (at) {
     showChronicleOnMap(deps, [{ x: Number(at.dataset.x), y: Number(at.dataset.y) }], at.textContent ?? "");
+    screen.chronicleSelectedId = undefined;
+    rerender();
     deps.renderHud();
     return true;
   }
   const figure = target.closest<HTMLElement>("[data-v2-headline-cards]");
   if (!figure) return false;
   const ids = JSON.parse(figure.dataset.v2HeadlineCards ?? "[]") as string[];
+  const pressed = `${figure.dataset.v2HeadlineCards}|${figure.textContent}`;
   // The figures count every House, so a House filter that hides their rows comes off.
   if (screen.chronicleRival) {
     screen.chronicleRival = "";
     rerender();
   }
-  const phone = doc.body.classList.contains("hud-v2-compact");
-  const stop = startChronicleRun(new Set(ids), phone ? undefined : screen.chronicleSelectedId, doc);
+  // Pressed again beside the map: the next one. A row's own Show in between, or another figure, starts over.
+  const again = !doc.body.classList.contains("hud-v2-compact") && last?.figure === pressed && last.card === screen.chronicleSelectedId;
+  const stop = startChronicleRun(new Set(ids), again ? last?.card : undefined, doc);
   if (!stop) return true;
   chronicleRowShowClick(deps, stop, rerender);
-  if (!phone) doc.querySelector("#v2c-drawer .v2c-row-sel")?.scrollIntoView({ block: "nearest" });
+  // The list is not scrolled to the row: the figure would leave the pointer, and the next press hit something else.
+  last = { figure: pressed, card: screen.chronicleSelectedId };
   return true;
 };

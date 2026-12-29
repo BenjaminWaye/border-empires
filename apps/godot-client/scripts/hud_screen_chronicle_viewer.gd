@@ -100,14 +100,7 @@ func sync(label: String) -> void:
 
 
 func step(dir: int) -> void:
-	var stop_entry: Variant = screen.neighbour(dir)
-	if stop_entry is Dictionary:
-		var run: Array = screen.only
-		(stop_entry["press"] as Callable).call()
-		if not run.is_empty():
-			screen.only = run
-			screen._shown_at = screen.shown_index()
-			sync(_what.text)
+	HudScreenChronicleFigures.press_in_run(screen, screen.neighbour(dir), screen.only)
 
 
 func back() -> void:

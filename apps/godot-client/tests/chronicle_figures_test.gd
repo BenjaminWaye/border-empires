@@ -32,4 +32,19 @@ static func run(check: Callable) -> void:
 	screen.shown_key = "l1"
 	screen.only = ["l2", "l1"]
 	check.call(screen.shown_index() == 0 and String(screen.neighbour(1)["key"]) == "l2" and screen.neighbour(-1) == null, "the arrows keep to the figure's events")
+	screen.back_to_list(false)
+	screen.stops = {}
+	# The list's own order: a loss while away before a newer one from this visit.
+	for id: String in ["g2", "g1", "l1", "l2"]:
+		screen.stop("show", id, id, func() -> void: screen.selected_id = id)
+	var losses := ["l2", "l1"]
+	var shown := []
+	for press: int in 3:
+		HudScreenChronicleFigures.press_in_run(screen, HudScreenChronicleFigures.pick(screen, losses, true), losses)
+		shown.append(screen.shown_key)
+	check.call(shown == ["l1", "l2", "l1"], "a figure starts at its first listed event; pressed again, the next: %s" % str(shown))
+	HudScreenChronicleFigures.press_in_run(screen, screen.neighbour(1), screen.only)
+	check.call(screen.shown_key == "l2" and screen.only == losses and screen.neighbour(1) == null, "an arrow keeps the run")
+	(screen.stops["show"][0]["press"] as Callable).call()
+	check.call(screen.only.is_empty(), "a row's own Show ends it")
 	session.free()
