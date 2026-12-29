@@ -33,6 +33,7 @@ export const approveWaypointAttack = (
     waypoint.pausedForAttack = false;
     waypoint.pausedForPrice = false;
     waypoint.quotedManpower = plan.totalManpower;
+    waypoint.agreedSteps = plan.steps;
     waypoint.plan = plan;
     delete waypoint.sentAttackKey;
     delete waypoint.queuedAttackKey;

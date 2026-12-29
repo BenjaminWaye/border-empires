@@ -44,6 +44,9 @@ export type ClientWaypoint = {
   pausedForAttack?: boolean;
   // Manpower the player agreed to for what is left of the route (client-waypoint-price-pause.ts).
   quotedManpower?: number;
+  // The route that price was for: what changed on it is the reason given when the price jumps (client-waypoint-route-change.ts).
+  // This visit only; after a reload the price is asked without a reason.
+  agreedSteps?: WaypointPlan["steps"];
   // Parked because the route now costs clearly more than that; resumes when it is cheap again or the player approves.
   pausedForPrice?: boolean;
   // The planner found no way there this turn (e.g. NO_PATH: beyond your reach). Only the head waypoint runs, so
