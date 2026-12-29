@@ -8,12 +8,13 @@ import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-
 import { doneKey, stillSeen, visitResults, type DoneInput, type DoneSuggestion } from "../client-visit-done/client-visit-done.js";
 import { forecastInputForState } from "../client-visit-forecast/client-visit-forecast-state.js";
 import { visitForecast, type VisitForecast } from "../client-visit-forecast/client-visit-forecast.js";
+import { AFC_SCOUT_ACTION_ID, dispatchAfcScoutAction } from "../client-scout-drone/client-scout-drone-picking.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { townOffersPlotBuild, visitStartedAt } from "./client-hud-v2-chronicle-runtime.js";
 import { noteGuideGaugeTapped } from "../client-tutorial-guide/tutorial-guide-input-signals.js";
 import { doneFaceHtml, doneSuggestionsHtml, signOffHtml } from "./client-hud-v2-done.js";
 import { setOverMapCard } from "./client-hud-v2-over-map.js";
-import { openScreen } from "./client-hud-v2-screens.js";
+import { closeScreen, openScreen } from "./client-hud-v2-screens.js";
 import { myTowns } from "./client-hud-v2-town-runtime.js";
 import { trackerNeeds, type TrackerInput } from "./client-hud-v2-tracker.js";
 import "./client-hud-v2-done.css";
@@ -68,8 +69,9 @@ const stale = (cache: { at: number } | undefined, maxAge: number, nowMs: number)
 
 /** Only the building comes from the last slow check: its other rows may be done by now. */
 const withBuild = (rows: readonly DoneSuggestion[], slow: readonly DoneSuggestion[] = []): DoneSuggestion[] => {
-  const last = rows.filter((row) => row.kind === "garrison");
-  return [...rows.filter((row) => row.kind !== "garrison"), ...slow.filter((row) => row.kind === "build"), ...last];
+  const isLast = (row: DoneSuggestion): boolean => row.kind === "garrison" || row.kind === "explore";
+  const last = rows.filter(isLast);
+  return [...rows.filter((row) => !isLast(row)), ...slow.filter((row) => row.kind === "build"), ...last];
 };
 
 const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: number): DoneSuggestion[] => {
@@ -80,8 +82,8 @@ const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: n
     const cheap = doneSuggestionsForState(deps.state, towns, flags, nowMs);
     const hasBuild = builds?.rows.some((row) => row.kind === "build") ?? false;
     // The slow town check waits until the player has been through everything else; a building already found is offered
-    // ahead of a garrison, so it is checked again before that.
-    const due = sheet !== "closed" || cheap.every((row) => seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
+    // ahead of a garrison, so it is checked again before that. Drones come after both.
+    const due = sheet !== "closed" || cheap.every((row) => row.kind === "explore" || seen.has(doneKey(row)) || (hasBuild && row.kind === "garrison"));
     if (due && !anyway && stale(builds, BUILD_CHECK_MAX_AGE_MS, nowMs)) {
       builds = { at: nowMs, rows: doneSuggestionsForState(deps.state, towns, flags, nowMs, (town) => townOffersPlotBuild(deps, town)) };
     }
@@ -121,6 +123,24 @@ const signOff = (deps: HudV2Deps): void => {
   deps.state.activityDashboard.autoOpenedThisSession = true;
   deps.state.activityDashboard.updatesAutoOpenedThisSession = true;
   requestPersonalActivity(deps.state, deps);
+};
+
+/** Drones left: a flight plan with no stops yet. Where to send them is the player's to work out. */
+const openFlightPlan = (deps: HudV2Deps): void => {
+  const { state } = deps;
+  // The flight plan's dock hides under a screen or panel, so the tap would seem to do nothing.
+  if (screen.id) closeScreen(deps, { toMap: true });
+  if (state.activePanel) deps.setActivePanel(null);
+  // One map pick at a time: these would take the next tap. Each one's own sheet goes with it.
+  state.garrisonMany.active = false;
+  if (state.buildingPlacement.active) {
+    state.buildingPlacement.active = false;
+    state.buildingPlacement.structureType = "";
+    deps.actionFlow.renderPlacementOverlay?.();
+  }
+  if (!state.scoutDronePicking.active) dispatchAfcScoutAction(AFC_SCOUT_ACTION_ID, state);
+  deps.actionFlow.hideTileActionMenu();
+  deps.renderHud();
 };
 
 const forgetSeen = (rows: readonly DoneSuggestion[], busy: number): void => {
@@ -166,14 +186,17 @@ export const renderDone = (deps: HudV2Deps, flags: TrackerInput["flags"], covere
 /** A click on the button or in its sheet; true when handled. A suggestion is left to the HUD, which goes there. */
 export const doneClick = (deps: HudV2Deps, target: Element, repaint: () => void): boolean => {
   const action = target.closest<HTMLElement>("[data-hud-v2-done]")?.dataset.hudV2Done;
-  if (!action) {
+  if (!action || action === "explore") {
     const next = target.closest<HTMLElement>("[data-hud-v2-done-next]")?.dataset.hudV2DoneNext;
     if (next) seen.add(next);
     // The button is the middle of the gauge: pressed while it says Manifest or Build, it goes there, and the guide's
     // "Tap your manpower gauge" stayed on for minutes (fast playtest run 10, pt-warlord).
     if (target.closest(".hud-v2-face")) noteGuideGaugeTapped();
     if (target.closest(".hud-v2-done-row")) closeDoneSheet();
-    return false;
+    if (action !== "explore") return false;
+    openFlightPlan(deps);
+    repaint();
+    return true;
   }
   if (action === "press" && sheet === "closed") {
     noteGuideGaugeTapped(); // even while reconnecting, when no sheet opens

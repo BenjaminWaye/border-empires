@@ -150,8 +150,22 @@ func pill_pressed() -> void:
 	if not air.is_empty() and map.drone.pose_at(air, now):
 		select.orders.fly_to(select.world.index_of(posmod(roundi(map.drone.pose["x"]), select.world.width), posmod(roundi(map.drone.pose["y"]), select.world.height)))
 		return
-	plan.active = true
-	plan.stops.clear()
+	open_plan()
+
+
+## One map pick at a time: a building being placed would take the next tap.
+func _end_other_picks() -> void:
+	select.place.escape()
+	select.many.escape()
+	select.orders.targeting.clear()
+
+
+## A flight plan with no stops yet. One already open keeps its stops.
+func open_plan() -> void:
+	if not plan.active:
+		_end_other_picks()
+		plan.active = true
+		plan.stops.clear()
 	_refresh()
 
 
