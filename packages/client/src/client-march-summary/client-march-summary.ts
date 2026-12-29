@@ -53,7 +53,7 @@ export type MarchSummary = {
   detail: string;
   /** The short marker label on the map. */
   label: string;
-  /** The march ended by taking a camp or an AFC, and the label leads with it. */
+  /** The march ended by taking a camp, a town or an AFC, and the label leads with it. */
   prize?: boolean;
   tone: "success" | "warn";
   manpowerSpent: number;

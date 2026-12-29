@@ -19,13 +19,15 @@ export const combatResultMarkerLabel = (msg: Record<string, unknown>, defenderOw
   if (!msg.attackerWon) return `Beaten back${loss > 0 ? ` · −${loss} MP` : ""}`;
   const coin = typeof msg.pillagedGold === "number" ? Math.round(msg.pillagedGold) : 0;
   const camp = targetTileBefore !== undefined && isPlanetaryDefenseCampTile(targetTileBefore) && planetaryDefenseCampKind(targetTileBefore) === "outpost";
+  // A Settlement's people leave with their House, so taking one wins no town.
+  const town = targetTileBefore?.town && targetTileBefore.town.populationTier !== "SETTLEMENT" ? targetTileBefore.town : undefined;
   // Razed on capture (simulation captured-structures rule): the land beyond it leaves its owner's reach.
   const beacon = targetTileBefore?.economicStructure?.type === "RELAY_BEACON" && targetTileBefore.economicStructure.status !== "under_construction";
-  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
+  return `${targetTileBefore?.afc ? "AFC captured" : camp ? "Camp taken" : town ? `Town taken${town.name ? ` · ${town.name}` : ""}` : beacon ? "Relay Beacon destroyed" : "Victory"}${coin > 0 ? ` · +${coin} coin` : ""}`;
 };
 
 /** The prizes worth more than a tile: their marker looks like a win (fast playtest run 9, pt-predator). */
-const PRIZE_LABELS = ["Camp taken", "AFC captured"];
+const PRIZE_LABELS = ["Camp taken", "Town taken", "AFC captured"];
 export const isPrizeLabel = (label: string): boolean => PRIZE_LABELS.some((prize) => label.startsWith(prize));
 
 /**

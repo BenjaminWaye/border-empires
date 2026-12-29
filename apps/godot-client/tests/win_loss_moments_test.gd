@@ -47,6 +47,16 @@ static func _taken_in_banner(check: Callable) -> void:
 	set_owner.call(theirs, "me")
 	set_owner.call(other, "me")
 	check.call(alerts.warning_text().ends_with("1 taken · 1 lost"), "the banner counts what we take from the attacker, and only from it")
+	# Run 9, pt-explorer: a town won and lost again was "1 tile lost".
+	var town := TownParityTest._at(7, 5)
+	session.tiles[town] = {"ownerId": "me", "town": {"name": "Lothlenvale"}}
+	alerts._on_tiles(PackedInt32Array([town]))
+	session.tiles[town]["ownerId"] = "p2"
+	alerts._on_tiles(PackedInt32Array([town]))
+	check.call(alerts.warning_text().ends_with("Lothlenvale and 1 tile lost"), "a lost town is named (%s)" % alerts.warning_text())
+	session.tiles[town]["ownerId"] = "me"
+	alerts._on_tiles(PackedInt32Array([town]))
+	check.call(alerts.warning_text().ends_with("2 lost"), "until it is taken back (%s)" % alerts.warning_text())
 	alerts.strike.free()
 	alerts.free()
 
@@ -91,6 +101,12 @@ static func _afc_taken(check: Callable) -> void:
 	check.call(OrdersBattle.result_label(session, body) == "Relay Beacon destroyed", "a destroyed Relay Beacon is named")
 	session.tiles[TownParityTest._at(6, 5)] = camp
 	body.merge({"defenderOwnerId": "barbarian-1", "pillagedGold": 35.0}, true)
+	camp["town"] = {"name": "Lothlenvale", "populationTier": "TOWN"}
+	var town_won := OrdersBattle.result_label(session, body)
+	check.call(town_won == "Town taken · Lothlenvale · +35 coin" and OrdersBattle.is_prize(town_won), "a taken town is named (%s)" % town_won)
+	camp["town"]["populationTier"] = "SETTLEMENT"
+	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a razed Settlement wins no town")
+	camp.erase("town")
 	session.tiles[TownParityTest._at(6, 5)]["dockId"] = "d1"
 	check.call(OrdersBattle.result_label(session, body) == "Victory · +35 coin", "a dock Insurgents held is no camp")
 	session.tiles[TownParityTest._at(6, 5)].erase("dockId")

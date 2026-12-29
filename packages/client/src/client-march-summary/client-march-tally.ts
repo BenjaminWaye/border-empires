@@ -21,7 +21,7 @@ export type MarchTally = {
   /** A failed strike launched from the flag tile itself handed the flag to the defender. */
   flagLost: boolean;
   strikeIds: Set<string>;
-  /** The camp or AFC a strike took, by tile ("Camp taken · +35 coin"): the march's own marker must not hide it. */
+  /** The camp, town or AFC a strike took, by tile ("Camp taken · +35 coin"): the march's own marker must not hide it. */
   prizes?: Map<string, string> | undefined;
 };
 

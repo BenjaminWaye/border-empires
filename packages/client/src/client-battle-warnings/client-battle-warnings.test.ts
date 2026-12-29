@@ -69,6 +69,22 @@ describe("battle warning banner", () => {
     expect(battleWarningView(store, state, NOW + BATTLE_WARNING_HOLD_MS + 1)).toBeUndefined();
   });
 
+  // Fast playtest run 9, pt-explorer: a town won and retaken 21 seconds later was "1 tile lost".
+  it("names a lost town until it is taken back", () => {
+    const store = createBattleWarningStore();
+    const state = stateFor();
+    const lose = (x: number, name?: string): void => recordOwnTileLosses(store, state, detectOwnTileLosses("me", [{ x, y: 1 }], () => ({ ownerId: "me", ...(name ? { town: { name } } : {}) }), () => "rival"), NOW);
+    lose(1, "Lothlenvale");
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · Lothlenvale lost");
+    lose(2);
+    lose(3);
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · Lothlenvale and 2 tiles lost");
+    lose(4, "Silwatch");
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 2 towns and 2 tiles lost");
+    for (const x of [1, 4]) recordTilesTakenBack(store, "me", [{ x, y: 1 }], () => ({ ownerId: "rival" }), () => "me");
+    expect(battleWarningView(store, state, NOW)?.detail).toBe("House Vale · 2 taken · 4 lost");
+  });
+
   it("batches a burst of Planetary Defense captures into one terse alert focused on the latest tile", () => {
     const store = createBattleWarningStore();
     const state = stateFor();
