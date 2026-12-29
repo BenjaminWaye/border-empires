@@ -164,7 +164,7 @@ export const crystalAbilityInfoForKey = (
     return {
       title: "Siphon",
       detail:
-        `Drains an enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower, and those on the 8 tiles around it: their resource slots power your structures, and their towns produce nothing. You get no coin from the towns. It lasts until you cancel it, one of their Aether Towers covers the tiles again, your tower is lost or switched off, or a tile changes hands. Your tower can't cast anything else meanwhile.`,
+        `Drains an enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of your Aether Tower (farther with range upgrades), and those on the 8 tiles around it: working resource sites power your structures instead of theirs, and the towns produce nothing. Their structures may go dormant, yours may wake up. You get no coin from the towns. Tiles their Aether Towers shield are skipped. It ends when you cancel it, when one of their Aether Towers shields any drained tile again, when a drained tile changes hands, or when you lose your tower, switch it off or lose Siphon. Your tower can't cast anything else meanwhile.`,
       target: `Enemy town or resource tile within ${OBSERVATORY_CAST_RADIUS} tiles of one of your ready Aether Towers (farther with range upgrades), not shielded by one of theirs. A tower out of shots or unpowered shields nothing.`,
       costBits: [],
       towerShotLabel: `${TOWER_SHOT_LABEL}, spent when the siphon starts`,

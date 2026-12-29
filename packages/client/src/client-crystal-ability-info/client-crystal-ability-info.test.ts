@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { abilityGainLine } from "../client-hud-v2/client-hud-v2-manifest-where.js";
 import { manifestGainRows } from "../client-manifest-detail/client-manifest-gains.js";
@@ -83,6 +84,10 @@ describe("crystal ability tech previews", () => {
   it("says what Siphon takes and how far it reaches in its first sentence, on the Manifest row too", () => {
     const first = abilityGainLine("siphon");
     expect(first).toContain("within 20 tiles");
+    expect(first).toContain("farther with range upgrades");
+    // Godot reads its copy of this line from an exported file.
+    const exported = readFileSync(new URL("../../../../apps/godot-client/data/manifest.json", import.meta.url), "utf8");
+    expect(exported).toContain(JSON.stringify(first));
     expect(first).toContain("8 tiles around it");
     expect(first).toContain("towns produce nothing");
     const tech = { id: "logistics", name: "", description: "", tier: 2, effects: { unlockSabotage: true } } as unknown as TechInfo;

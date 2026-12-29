@@ -9,6 +9,6 @@ export const RUN10_CLARITY_ENTRY: ClientChangelogEntry = {
     "The Chronicle shows how your rank changed since your last visit.",
     "Ranks marks a leader who is sworn to you, or who is your liege.",
     "The attack screen says what the order you pick for a new flag does.",
-    "Siphon says what it takes and how far it reaches."
+    "The Manifest says what each ability does, and Siphon says what it takes and how far it reaches."
   ]
 };

@@ -135,6 +135,11 @@ describe("victory path progress since the last visit", () => {
     expect(chronicleProgressHtml(chronicleProgressForState(back), chronicleRankMove(back))).toContain(`Rank</span><b class="v2c-loss">#18 → #21</b>`);
     expect(chronicleProgressHtml([], { before: 21, now: 18 })).toContain(`<b class="v2c-gain">#21 → #18</b>`);
     expect(chronicleRankMove(state)).toBeUndefined();
+    // The standings land seconds later and the player leaves at once: the next visit compares with #21, not #18 again.
+    recordVisitProgress(back, 10 * 3_600_000 + 5_000);
+    resetVisitProgressForTests();
+    recordVisitProgress(back, 30 * 3_600_000);
+    expect(chronicleRankMove(back)).toBeUndefined();
   });
 
   // On a 375x667 phone the blocks above the list left it one row; progress scrolls with the list instead.

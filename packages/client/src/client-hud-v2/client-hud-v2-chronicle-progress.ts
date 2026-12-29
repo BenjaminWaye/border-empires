@@ -119,13 +119,14 @@ export const resetVisitProgressForTests = (): void => { visit = undefined; recor
 export const recordVisitProgress = (state: ProgressState, nowMs: number, visible = true): void => {
   const key = visitKey(state);
   if (!key || !visible) return;
-  if (visit?.key === key && nowMs >= recordedAt && nowMs - recordedAt < RECORD_EVERY_MS) return;
+  const rank = ownRank(state);
+  // The standings can arrive after the victory race: a rank just learned is remembered at once.
+  const rankIsNews = rank !== undefined && visit?.latest?.rank === undefined;
+  if (visit?.key === key && !rankIsNews && nowMs >= recordedAt && nowMs - recordedAt < RECORD_EVERY_MS) return;
   const current = progressSnapshot(state.seasonVictory, state.me, nowMs);
   // The victory race arrives after INIT: an empty snapshot must not overwrite remembered figures.
   if (Object.keys(current.paths).length === 0) return;
   const held = visit?.key === key ? visit : parseStoredVisitProgress(storageGet(storageKeyFor(key)));
-  // The standings can arrive after the victory race: keep the last known rank rather than losing it.
-  const rank = ownRank(state) ?? (held?.key === key ? held.latest?.rank : undefined);
   visit = { ...rotateVisitProgress(held, key, nowMs), latest: rank === undefined ? current : { ...current, rank } };
   recordedAt = nowMs;
   storageSet(storageKeyFor(key), JSON.stringify(visit));

@@ -1492,7 +1492,7 @@
   "siphon": {
    "name": "Siphon",
    "art": "abilities/siphon.svg",
-   "gain": "Siphon: Drains an enemy town or resource tile within 20 tiles of your Aether Tower, and those on the 8 tiles around it: their resource slots power your structures, and their towns produce nothing."
+   "gain": "Siphon: Drains an enemy town or resource tile within 20 tiles of your Aether Tower (farther with range upgrades), and those on the 8 tiles around it: working resource sites power your structures instead of theirs, and the towns produce nothing."
   },
   "aether_emp": {
    "name": "Aether EMP",

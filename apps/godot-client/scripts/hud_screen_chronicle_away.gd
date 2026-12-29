@@ -369,7 +369,9 @@ static func _path(key: String) -> String:
 static func record(session: LiveSession) -> void:
 	var key := _key(session)
 	var now := session.now_ms()
-	if key == "" or (String(_visit.get("key", "")) == key and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
+	# The standings can arrive after the victory race: a rank just learned is remembered at once.
+	var rank_is_news := HudRankNotice.own_rank(session.leaderboard, session.self_id) > 0 and not HudScreenBase.as_dict(_visit.get("latest")).has("rank")
+	if key == "" or (String(_visit.get("key", "")) == key and not rank_is_news and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
 		return
 	var current := _snapshot(session, now)
 	if (current["paths"] as Dictionary).is_empty():
@@ -378,9 +380,6 @@ static func record(session: LiveSession) -> void:
 	if String(held.get("key", "")) != key:
 		held = {"key": key}
 	var latest: Variant = held.get("latest")
-	# The standings can arrive after the victory race: keep the last known rank.
-	if latest is Dictionary and latest.has("rank") and not current.has("rank"):
-		current["rank"] = latest["rank"]
 	if latest is Dictionary and now - float(latest.get("at", 0)) > VISIT_GAP_MS:
 		held = {"key": key, "baseline": latest}
 	held["latest"] = current
