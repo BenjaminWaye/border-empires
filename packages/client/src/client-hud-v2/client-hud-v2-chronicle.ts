@@ -1,4 +1,4 @@
-// Chronicle for the new HUD: a drawer over the live map built from the 24h
+// Chronicle for the new HUD: a drawer over the live map built from the
 // personal activity timeline. Every event that happened somewhere has a Show
 // button that flies the camera there; rivals filter one timeline.
 
@@ -9,13 +9,13 @@ import type { PersonalActivityCard, PersonalActivityTimeline } from "@border-emp
 import { activityCardCoordinates, activityCardCoordinatesLabel, activityCardText } from "../client-activity-dashboard/client-activity-dashboard-format.js";
 import { activityCardTone, ACTIVITY_TONE_GLYPH } from "../client-activity-dashboard/client-activity-dashboard-tone.js";
 import { clockLabel, localDayKey, shortDayTag } from "../client-activity-dashboard/client-activity-dashboard-time.js";
-import { chronicleHeadlineHtml, type ChronicleRespawn } from "./client-hud-v2-chronicle-headline.js";
+import { chronicleHeadlineHtml, timelineSpanText, type ChronicleRespawn } from "./client-hud-v2-chronicle-headline.js";
 import type { WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 import { chronicleSurveysHtml } from "./client-hud-v2-chronicle-surveys.js";
 import { scoutReportFindsHtml } from "./client-hud-v2-chronicle-scout-chips.js";
 import { chronicleProgressHtml, type ProgressDelta } from "./client-hud-v2-chronicle-progress.js";
 import { awayDiplomacyHtml } from "./client-hud-v2-chronicle-away-diplomacy.js";
-import type { OccupationSurveyReport } from "../client-occupation-survey.js";
+import type { ChronicleSurvey } from "../client-occupation-survey.js";
 import type { TruceRequest } from "../client-types.js";
 
 export type ChronicleInput = {
@@ -43,8 +43,8 @@ export type ChronicleInput = {
   welcomeBack?: WelcomeBackSummary | undefined;
   /** Victory-path progress since the last visit (client-hud-v2-chronicle-progress.ts); none on a first visit. */
   progress?: readonly ProgressDelta[];
-  /** Open resource survey clues (not yet researched); they outlive the 24h timeline. */
-  surveys?: readonly OccupationSurveyReport[];
+  /** Open resource survey clues (not yet researched); they outlive the timeline. */
+  surveys?: readonly ChronicleSurvey[];
 };
 
 const esc = (text: string): string =>
@@ -187,7 +187,7 @@ const summaryHtml = (timeline: PersonalActivityTimeline, input: ChronicleInput):
     const name = input.nameOf(r.playerId) ?? "Empire";
     return `<span class="v2c-rival">${crest(name, input.colorOf(r.playerId), input.crestOf?.(r.playerId))}<b>${esc(name)}</b><span>${esc(rivalTallyText(r))}</span></span>`;
   }).join("");
-  return `<div class="v2c-summary"><span class="v2c-summary-h">Last 24 hours</span><div class="v2c-chips">${chips}</div>${rivals}</div>`;
+  return `<div class="v2c-summary"><span class="v2c-summary-h">Last ${timelineSpanText(timeline)}</span><div class="v2c-chips">${chips}</div>${rivals}</div>`;
 };
 
 const filtersHtml = (timeline: PersonalActivityTimeline, input: ChronicleInput): string => {
@@ -222,7 +222,7 @@ export const chronicleHtml = (input: ChronicleInput, tabs = ""): string => {
   const days = groups.filter((g) => !isLifted(g));
   const list = groups.length > 0 || progress
     ? `${groups.filter(isLifted).map(groupHtml).join("")}${progress}${days.map(groupHtml).join("")}`
-    : `<div class="v2s-empty">No activity in the last 24 hours</div>`;
+    : `<div class="v2s-empty">No activity in the last ${timelineSpanText(timeline)}</div>`;
   // A returning player gets a short "since you left" headline above everything else, then truces and offers that lapsed.
   const headline = input.awaySince === undefined
     ? ""

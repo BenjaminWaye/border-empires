@@ -63,6 +63,22 @@ const settleAxis = (min: number, size: number, worldSize: number): { min: number
   return { min: wrap(min, worldSize), size };
 };
 
+// The explored set can hold most of the world and the frame is measured on every drag step: one pass per change of size.
+const discoveredAxesCache = new WeakMap<ReadonlySet<string>, { size: number; columns: Uint8Array; rows: Uint8Array }>();
+
+const discoveredAxes = (discovered: ReadonlySet<string>): { columns: Uint8Array; rows: Uint8Array } => {
+  const cached = discoveredAxesCache.get(discovered);
+  if (cached?.size === discovered.size) return cached;
+  const axes = { size: discovered.size, columns: new Uint8Array(WORLD_WIDTH), rows: new Uint8Array(WORLD_HEIGHT) };
+  for (const key of discovered) {
+    const comma = key.indexOf(",");
+    axes.columns[wrap(Number(key.slice(0, comma)), WORLD_WIDTH)] = 1;
+    axes.rows[wrap(Number(key.slice(comma + 1)), WORLD_HEIGHT)] = 1;
+  }
+  discoveredAxesCache.set(discovered, axes);
+  return axes;
+};
+
 /**
  * The part of the world the minimap frames: the explored tiles plus padding, matched to the canvas aspect.
  * Measured around the wrapped world, so land on both sides of the world's edge is framed together instead of
@@ -71,14 +87,17 @@ const settleAxis = (min: number, size: number, worldSize: number): { min: number
  */
 export const computeMiniMapViewBox = (args: {
   tiles: Map<string, Tile>;
+  /** Explored ground ("x,y"), framed even when this session holds no tile for it. */
+  discovered?: ReadonlySet<string> | undefined;
   fogDisabled: boolean;
   canvasW: number;
   canvasH: number;
 }): { x0: number; y0: number; w: number; h: number } => {
   const fullBox = { x0: 0, y0: 0, w: WORLD_WIDTH, h: WORLD_HEIGHT };
   if (args.fogDisabled || args.tiles.size === 0) return fullBox;
-  const columns = new Uint8Array(WORLD_WIDTH);
-  const rows = new Uint8Array(WORLD_HEIGHT);
+  const explored = args.discovered ? discoveredAxes(args.discovered) : undefined;
+  const columns = explored ? explored.columns.slice() : new Uint8Array(WORLD_WIDTH);
+  const rows = explored ? explored.rows.slice() : new Uint8Array(WORLD_HEIGHT);
   for (const tile of args.tiles.values()) {
     columns[wrap(Math.floor(tile.x), WORLD_WIDTH)] = 1;
     rows[wrap(Math.floor(tile.y), WORLD_HEIGHT)] = 1;

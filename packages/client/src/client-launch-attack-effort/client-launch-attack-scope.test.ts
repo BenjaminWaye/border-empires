@@ -62,6 +62,18 @@ describe("Launch Attack sheet: This tile / All N connected", () => {
     expect(queueSpecificTargets).toHaveBeenCalledWith(["1,0", "2,0", "3,0"]);
   });
 
+  // Regression (fast playtest run 3, pt-predator): Double fell back to Normal when the switch reopened the sheet.
+  it("keeps the picked effort when the choice changes", () => {
+    const { state, deps } = setup();
+    launchAttacksWithEffort(state, { targetKeys: ["1,0"], scope: "single", selected: state.tiles.get("1,0") }, deps);
+    click('[data-effort-preset="double"]');
+    click('[data-target-scope="1"]');
+    expect(document.querySelector('[data-effort-preset="double"]')?.classList.contains("is-active")).toBe(true);
+    click('[data-target-scope="0"]');
+    expect(document.querySelector('[data-effort-preset="double"]')?.classList.contains("is-active")).toBe(true);
+    expect(document.querySelector("[data-effort-value]")?.textContent).toBe("120");
+  });
+
   it("switches back to the tapped tile alone", () => {
     const { state, deps, queueSpecificTargets } = setup();
     launchAttacksWithEffort(state, { targetKeys: ["1,0", "2,0", "3,0"], scope: "region", selected: state.tiles.get("1,0") }, deps);

@@ -75,6 +75,7 @@ func _process(_delta: float) -> void:
 		var toast: PanelContainer = _toasts.get(index)
 		if toast == null:
 			toast = _make(index)
+			toast.add_to_group(SocialGuideCard.AVOID_GROUP)
 			_toasts[index] = toast
 			add_child(toast)
 		var cx := clampf(anchor.x, 88.0, view.x - 88.0)

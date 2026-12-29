@@ -261,7 +261,7 @@ describe("HUD v2 Towns screen", () => {
       const allButton = (): HTMLElement => document.querySelector<HTMLElement>('[data-v2-towns-focus-all="LEVY"]')!;
       screenClick(deps, allButton());
       expect(allButton().textContent).toContain("Again");
-      vi.advanceTimersByTime(5_000);
+      vi.advanceTimersByTime(11_000);
       expect(allButton().textContent).not.toContain("Again");
       screenClick(deps, allButton());
       expect(send).not.toHaveBeenCalled();

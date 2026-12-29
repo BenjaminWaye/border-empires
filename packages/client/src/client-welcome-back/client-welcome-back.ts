@@ -25,7 +25,7 @@ export type WelcomeBackSummary = {
   manpowerRefilled: number;
   flagsDrawn: number;
   incomeCapped: boolean;
-  /** Only after more than 24h away: the activity list below it reaches no further back. */
+  /** Only after more than 36h away: the activity list below it reaches no further back. */
   land?: AwayLandReport;
   /** Server time the summary was made; a replayed copy carries the same value. */
   at: number;
@@ -70,6 +70,13 @@ export const resetWelcomeBack = (): void => {
   latest = undefined;
 };
 
+/** An absence this long is a night away: the Chronicle opens for it even when nothing happened. */
+export const LONG_ABSENCE_MS = 8 * 60 * 60_000;
+
+/** True when the summary is news (made after `seenAt`), covers a night and has something that came in. */
+export const longAbsenceUnseen = (summary: WelcomeBackSummary | undefined, seenAt: number): boolean =>
+  summary !== undefined && summary.at > seenAt && summary.elapsedMs >= LONG_ABSENCE_MS && (summary.goldEarned >= 1 || summary.manpowerRefilled >= 1);
+
 /** "45m", "9h", "2d 3h". */
 export const awayDurationText = (ms: number): string => {
   const minutes = Math.max(1, Math.round(ms / 60_000));
@@ -85,7 +92,7 @@ const count = (n: number): string => Math.floor(n).toLocaleString("en-US");
 
 /**
  * "Since you left: land 140 → 96 tiles · towns 5 → 4." and "Taken since you left by Varn (31) and Oska (9)."; none when
- * nothing changed. Each names its period: the lines around them can cover the last 24 hours only.
+ * nothing changed. Each names its period: the lines around them can cover the last 36 hours only.
  */
 export const awayLandLines = (land: AwayLandReport | undefined, nameOf: (playerId: string) => string | undefined): string[] => {
   if (!land) return [];

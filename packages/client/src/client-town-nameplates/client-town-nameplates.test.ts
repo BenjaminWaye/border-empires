@@ -17,13 +17,13 @@ const townTile = (x: number, overrides: Partial<NonNullable<Tile["town"]>> = {})
   town: { name: `Town${x}`, type: "FARMING", isFed: true, goldPerMinute: 1, population: 20_000, maxPopulation: 100_000, populationGrowthPerMinute: 5, populationTier: "TOWN", ...overrides }
 }) as Tile;
 
-const mount = (profileSetupRequired = false, biotaTowns?: BiotaTownStatus[]) => {
+const mount = (profileSetupRequired = false, biotaTowns?: BiotaTownStatus[], onboardingHighlightTiles: { x: number; y: number }[] = []) => {
   const host = document.createElement("div");
   const canvas = document.createElement("canvas");
   canvas.width = 800; canvas.height = 600;
   host.append(canvas); document.body.append(host);
   canvas.getBoundingClientRect = () => ({ width: 800, height: 600, left: 0, top: 0, right: 800, bottom: 600, x: 0, y: 0, toJSON: () => ({}) });
-  return { host, plates: createTownNameplates(canvas, { me: "me", authSessionReady: true, profileSetupRequired, playerColors: new Map([["me", "#e3b92b"]]), manpowerBreakdown: { biotaTowns } }) };
+  return { host, plates: createTownNameplates(canvas, { me: "me", authSessionReady: true, profileSetupRequired, playerColors: new Map([["me", "#e3b92b"]]), manpowerBreakdown: { biotaTowns }, onboardingHighlightTiles }) };
 };
 const at = (t: Tile, px: number, py: number) => ({ wx: t.x, wy: t.y, wk: `${t.x},${t.y}`, px, py, vis: "visible", t });
 const project = () => ({ sx: 0, sy: 0 });
@@ -332,5 +332,22 @@ describe("unread capture mark", () => {
     plates.render([at({ ...townTile(8), ownerId: "rival" } as Tile, 100, 200)], { size: 40, project });
     expect(host.querySelector("[data-town-plate-capture]")).toBeNull();
     expect(hasUnreadTownCapture("8,0")).toBe(false);
+  });
+});
+
+// Regression (fast playtest runs 5 and 6, pt-grandparent): "Tap the marked plot" -- under the town's own name.
+describe("a plate over a tile the guide marks", () => {
+  const plot = (x: number): Tile => ({ x, y: 1, terrain: "LAND" }) as Tile;
+  it("steps aside, and only then", () => {
+    const marked = mount(false, undefined, [{ x: 7, y: 1 }]);
+    marked.plates.render([at(townTile(1), 100, 200), at(plot(7), 100, 160)], { size: 40, project });
+    expect(marked.host.querySelector(".town-plate")?.classList.contains("town-plate-aside")).toBe(true);
+    marked.plates.render([at(townTile(1), 100, 200), at(plot(7), 100, 260)], { size: 40, project });
+    expect(marked.host.querySelector(".town-plate")?.classList.contains("town-plate-aside")).toBe(false);
+  });
+  it("stays when the mark is its own town", () => {
+    const own = mount(false, undefined, [{ x: 1, y: 0 }]);
+    own.plates.render([at(townTile(1), 100, 200)], { size: 40, project });
+    expect(own.host.querySelector(".town-plate")?.classList.contains("town-plate-aside")).toBe(false);
   });
 });

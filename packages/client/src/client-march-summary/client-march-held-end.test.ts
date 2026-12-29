@@ -69,8 +69,8 @@ describe("a march whose end overtakes its last strike's result", () => {
     tiles(captured, flagWith(reached));
     expect(state.feed).toHaveLength(0);
     result(1);
-    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower" });
-    expect(labels()).toEqual(["March: +1 tile, −300 MP@6,5"]);
+    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower · +1 score once garrisoned" });
+    expect(labels()).toEqual(["March: +1 tile, −300 MP · +1 score once garrisoned@6,5"]);
     vi.advanceTimersByTime(MARCH_END_HOLD_MS);
     expect(state.feed).toHaveLength(1);
   });
@@ -81,7 +81,7 @@ describe("a march whose end overtakes its last strike's result", () => {
     tiles(captured);
     result(1);
     tiles(flagWith(reached));
-    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower · +1 score once garrisoned" });
   });
 
   it("counts the tile lost when the flag's capture came first", () => {
@@ -149,7 +149,7 @@ describe("a march whose end overtakes its last strike's result", () => {
     tiles(flagWith(reached));
     tiles(flagWith({ ...marching, targetX: 9 }));
     result(1);
-    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · 1 town taken · −300 manpower · +1 score once garrisoned" });
     tiles(flagWith({ ...marching, targetX: 9, mode: "HOLD", awaitingOrders: { at: 200, x: 9, y: 5 } }));
     expect(state.feed.map((entry) => entry.text)).toContain("Took (9, 5).");
   });

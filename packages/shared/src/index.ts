@@ -84,6 +84,7 @@ export * from "./longest-road/longest-road-message.js";
 export * from "./expand-manpower-cost/expand-manpower-cost.js";
 export * from "./frontier-combat/frontier-combat.js";
 export * from "./capture-hold/capture-hold.js";
+export * from "./march-budget/march-budget.js";
 export * from "./war-scars/war-scars.js";
 export * from "./razed-wreck/razed-wreck.js";
 export * from "./frontier-combat/frontier-combat-win-chance-paint.js";

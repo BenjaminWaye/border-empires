@@ -18,7 +18,7 @@ import { guideCardHtml } from "./tutorial-guide-card.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
 import type { GuideCamp } from "./tutorial-guide-camp-input.js";
 
-const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false };
+const noCamp: GuideCamp = { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false };
 
 const input = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   checklist: { step: "DONE", townFound: true, townExpanded: true, foodFound: true, foodExpanded: true, foodSlotsFound: 4, foodSlotsClaimed: 4, foodSlotsTarget: 4, highlightTiles: [] },

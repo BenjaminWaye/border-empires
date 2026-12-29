@@ -27,6 +27,9 @@ static func run(check: Callable) -> void:
 	_seen_first(check)
 	_report_opens(check)
 	_demand_words(check)
+	_plates_aside(check)
+	_expand_marks(check)
+	_quiet_night(check)
 
 
 ## client-activity-dashboard-network.test.ts: overnight news opens the Chronicle, but never on a season's first login.
@@ -47,6 +50,56 @@ static func _report_opens(check: Callable) -> void:
 
 
 ## client-ai-envoy.test.ts: the demand names what it wants, and the button matches.
+static func _plates_aside(check: Callable) -> void:
+	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
+	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
+	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+
+
+## A quiet night away opens the Chronicle and says nobody attacked (client-hud-v2-chronicle-headline.test.ts).
+static func _quiet_night(check: Callable) -> void:
+	var back := {"at": 100.0 * HOUR, "elapsedMs": 22.0 * HOUR, "goldEarned": 92}
+	var timeline := {"from": 76.0 * HOUR, "to": 100.0 * HOUR, "cards": []}
+	var since := 77.0 * HOUR
+	check.call(HudScreenChronicleAway.quiet_night(timeline, since, back, []) == ["Nobody attacked you."], "a quiet night says nobody attacked")
+	check.call(HudScreenChronicleAway.quiet_night(timeline, since, back, ["Lost 3 tiles."]).is_empty() and HudScreenChronicleAway.quiet_night(timeline, 100.0 * HOUR, back, []).is_empty(), "never after a loss, nor twice")
+	check.call(HudScreenChronicleAway.quiet_night({"from": 0.0, "to": 24.0 * HOUR, "cards": [{"kind": "COMBAT", "occurredAt": 90.0 * HOUR}]}, since, back, []).is_empty(), "nor after a fight")
+	for hours: float in [22.0, 2.0]:
+		var session := LiveSession.new()
+		session.init = {"config": {"season": {"seasonId": "season-1"}}, "player": {"dashboardQuietedSeasonId": "season-1"}, "activitySeen": {"lastActivitySeenAt": 500}}
+		session.welcome_back = {"at": 900.0, "elapsedMs": hours * HOUR, "goldEarned": 92}
+		var badge := HudChronicleBadge.new()
+		badge.start(session)
+		badge._on_raw("PERSONAL_ACTIVITY_TIMELINE", {"timeline": {"cards": []}})
+		check.call(badge.opens == (hours > 8.0), "the Chronicle opens after %d quiet hours: %s" % [int(hours), str(hours > 8.0)])
+		badge.take_open()
+		session.free()
+
+
+## tutorial-guide-grow-input.test.ts: three tiles out, or two when nothing three tiles out will do.
+static func _expand_marks(check: Callable) -> void:
+	var session := LiveSession.new()
+	session.world = WorldData.new()
+	session.world.width = 20
+	session.world.height = 20
+	session.world.terrain.resize(400)
+	session.world.terrain.fill(WorldData.TERRAIN_SEA)
+	session.self_id = "me"
+	var home := 5 * 20 + 5
+	session.tiles[home] = {"ownerId": "me"}
+	for n in range(1, 4):
+		session.world.terrain[home + n] = WorldData.TERRAIN_LAND
+		session.explored[home + n] = true
+		session.reach["%d,5" % (5 + n)] = true
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 3], "the guide marks land three tiles out")
+	session.reach.erase("8,5")
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 2], "with none in reach that far, two tiles out")
+	session.reach.erase("7,5")
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 3], "with none left in reach, land beyond it")
+	check.call(SocialGuideMarks.expand_beyond_reach(session, [home + 3]), "and the step can say it is beyond reach")
+	session.free()
+
+
 static func _demand_words(check: Callable) -> void:
 	var social := SocialState.new()
 	social.session = LiveSession.new()
@@ -55,8 +108,18 @@ static func _demand_words(check: Callable) -> void:
 	card.state = social
 	var offer := card.proposal({"voice": "DEMAND", "houseName": "House Coppergate", "targetPlayerId": "ai-3", "prices": {"alliance": 40, "truce12": 14}})
 	check.call(offer["kind"] == "fealty" and offer["label"] == "Support their claim" and offer["send"]["fealtyStanding"] == "SWEAR", "a demand asks for support of its claim")
+	var truce := card.proposal({"voice": "TRUCE", "houseName": "House Coppergate", "targetPlayerId": "ai-3", "prices": {"alliance": 40, "truce12": 14}})
+	check.call(truce["label"] == "Accept 12h truce" and truce["send"]["durationHours"] == 12, "a truce says how long it lasts (%s)" % truce["label"])
+	check.call(not card.with_counter(truce, "ai-3").has("counters"), "terms answer no offer when none is waiting")
+	social.session.social = {"truceRequests": [{"id": "t-9", "fromPlayerId": "ai-9"}, {"id": "t-1", "fromPlayerId": "ai-3"}]}
+	check.call(card.with_counter(truce, "ai-3").get("counters") == {"kind": "truce", "requestId": "t-1"}, "accepting an envoy's truce replaces that House's waiting offer")
 	for line: String in SocialState.data()["envoyLines"]["DEMAND"]:
 		check.call(line.contains("Support our claim") and line.contains("gift"), "every demand says what it wants: %s" % line)
+	card._opened_ms = Time.get_ticks_msec()
+	check.call(not card.settled(), "a tap as the envoy card opens answers nothing")
+	card._opened_ms -= SocialEnvoyCard.SETTLE_MS
+	check.call(card.settled(), "the envoy card answers taps after its first moment")
+	check.call(SocialGuide.farm_plot_why(300, 126.7, "why") == "Needs 300 manpower. You have 126." and SocialGuide.farm_plot_why(300, 300.0, "why") == "why", "the guide names a Farm Plot's price only while it can't be paid")
 	card.free()
 	social.session.free()
 	social.free()
@@ -80,6 +143,31 @@ static func _seen_first(check: Callable) -> void:
 	check.call(envoy._next_house() == "", "at most three cards a session from Houses that saw us first")
 	envoy.seen_owners["ai-5"] = 7
 	check.call(envoy._next_house() == "ai-5", "a House we see ourselves is still asked about")
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-1", "the first envoy is up")
+	envoy.answer("LATER")
+	check.call(envoy.current().is_empty() and envoy.cards.size() == 2, "after one envoy the next waits")
+	envoy._quiet_until = Time.get_ticks_msec()
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-2", "and comes once the quiet time is over")
+	envoy.answer("LATER")
+	envoy._quiet_until = Time.get_ticks_msec()
+	envoy._on_raw("COMBAT_START", {"commandId": MarchTally.STRIKE_PREFIX + "1", "resolvesAt": social.session.now_ms() + 60000.0})
+	check.call(envoy.current().is_empty(), "an envoy waits while our own strike is under way")
+	envoy._held_since -= SocialEnvoy.FIGHT_HOLD_MS
+	check.call(String(envoy.current().get("targetPlayerId", "")) == "ai-3", "but not for ever")
+	var log := {"type": "OCCUPATION_SURVEY", "surveyResource": "GEMS", "surveySignature": "REFRACTIVE_GROUND", "surveyX": 3, "surveyY": 4, "bearing": "west", "distanceBand": "NEAR", "confidence": "LOW"}
+	social.session.player = {"techIds": ["crystal-lattices"], "eventLog": [log]}
+	var clues := HudScreenChronicleFinds.surveys(social.session)
+	check.call(clues.size() == 1 and HudScreenChronicleFinds.survey_note(clues[0]).contains("None seen yet"), "a researched clue stays while no deposit is known")
+	social.session.tiles[5] = {"resource": "GEMS"}
+	social.session.explored[5] = true
+	check.call(HudScreenChronicleFinds.surveys(social.session).is_empty(), "and goes once one is")
+	var sent := {"targetName": "House Bray", "request": {"toPlayerId": "ai-2"}}
+	social.note_envoy_truce("ai-2")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce answer sent to House Bray.", "an envoy's truce we took says our answer went out")
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "a truce of our own says offered")
+	social.note_envoy_truce("ai-2")
+	social._envoy_truce_at -= SocialState.ACCEPT_NOTE_MS
+	check.call(SocialNotices.text_for(social, "TRUCE_REQUESTED", sent) == "Truce offered to House Bray.", "an answer that never went out does not name a later offer")
 	envoy.free()
 	social.session.free()
 	if social is Node:
@@ -124,6 +212,15 @@ static func _second_liege(check: Callable) -> void:
 static func _truce_offers(check: Callable) -> void:
 	var offer := {"id": "t1", "fromPlayerId": "bo", "toPlayerId": "me", "createdAt": NOW, "expiresAt": NOW + 24 * HOUR, "durationHours": 12}
 	var later := NOW + 8 * HOUR + 10 * 60000.0
+	var fighting := LiveSession.new()
+	fighting.tiles[3] = {"terrain": "LAND", "ownerId": "ai-1"}
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]).ends_with("offers a truce. Attacking ends the offer."), "the attack sheet names the truce offer it would end")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-2"}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "not another House's offer")
+	fighting.social = {"truceRequests": [{"id": "t1", "fromPlayerId": "ai-1", "expiresAt": fighting.now_ms() - 1.0}]}
+	check.call(SocialTruceOffers.attack_ends(fighting, [3]) == "", "nor one that ran out")
+	fighting.free()
 	check.call(SocialTruceOffers.left(offer, later) == "3h 50m", "a 12h offer has 3h 50m left after 8h 10m")
 	check.call(SocialTruceOffers.accept_label(offer, later) == "Accept 3h 50m truce", "Accept says the truce we'd get, unrounded")
 	check.call(SocialOfferDock.countdown_for({"kind": "truce", "request": offer, "left": SocialTruceOffers.remaining_ms(offer, later)}, later) == "3h 50m", "the dock counts a new truce the same way")
@@ -158,6 +255,7 @@ static func _lapsed(check: Callable) -> void:
 	HudScreenChronicleLapsed.beat(60000.0, false)
 	HudScreenChronicleLapsed.beat(95000.0, true)
 	check.call(HudScreenChronicleLapsed.visit_started() == 95000.0, "a minute minimised or stopped starts a new visit")
+	check.call(HudScreenChronicleLapsed.sitting_started() == 1000.0, "the goodbye card still counts the same sitting")
 	HudScreenChronicleLapsed.reset_for_tests()
 	# A device an hour fast must not date the visit before INIT brings the server's clock.
 	var early := LiveSession.new()

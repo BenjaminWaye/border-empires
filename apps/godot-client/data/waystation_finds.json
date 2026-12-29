@@ -1,0 +1,58 @@
+{
+ "flag-aether-circuit": {
+  "slot": "musterFlag",
+  "label": "Aether circuit standard"
+ },
+ "flag-warp-chevron": {
+  "slot": "musterFlag",
+  "label": "Warp chevron standard"
+ },
+ "ancillaries-void-plate": {
+  "slot": "ancillaries",
+  "label": "Void plate"
+ },
+ "crest-world-engine": {
+  "slot": "crest",
+  "label": "World Engine",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-world-engine\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M9 24A15 15 0 1 0 39 24A15 15 0 1 0 9 24M19 24A5 5 0 1 0 29 24A5 5 0 1 0 19 24M24 2V9M24 39V46M2 24H9M39 24H46\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-world-engine\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M9 24A15 15 0 1 0 39 24A15 15 0 1 0 9 24M19 24A5 5 0 1 0 29 24A5 5 0 1 0 19 24M24 2V9M24 39V46M2 24H9M39 24H46\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "crest-aether-lance": {
+  "slot": "crest",
+  "label": "Aether lance",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-aether-lance\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4L28 12V30H20V12ZM14 30H34M24 30V44M18 38H30M10 10L14 14M38 10L34 14\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-aether-lance\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4L28 12V30H20V12ZM14 30H34M24 30V44M18 38H30M10 10L14 14M38 10L34 14\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "crest-starship": {
+  "slot": "crest",
+  "label": "Starship",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-starship\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4C28 10 30 18 30 26L38 34V40L30 36L28 42H20L18 36L10 40V34L18 26C18 18 20 10 24 4ZM24 16V24\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-starship\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4C28 10 30 18 30 26L38 34V40L30 36L28 42H20L18 36L10 40V34L18 26C18 18 20 10 24 4ZM24 16V24\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "crest-comet": {
+  "slot": "crest",
+  "label": "Comet",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-comet\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M26 16A6 6 0 1 0 38 16A6 6 0 1 0 26 16M27 21L8 40M23 15L10 28M33 25L20 38\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-comet\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M26 16A6 6 0 1 0 38 16A6 6 0 1 0 26 16M27 21L8 40M23 15L10 28M33 25L20 38\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "crest-reactor": {
+  "slot": "crest",
+  "label": "Reactor core",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-reactor\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 5L40.5 14.5V33.5L24 43L7.5 33.5V14.5ZM18 24A6 6 0 1 0 30 24A6 6 0 1 0 18 24\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-reactor\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 5L40.5 14.5V33.5L24 43L7.5 33.5V14.5ZM18 24A6 6 0 1 0 30 24A6 6 0 1 0 18 24\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "crest-nova": {
+  "slot": "crest",
+  "label": "Nova",
+  "dark": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-nova\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4L29.8 17.2L44 18.6L33.2 28L36.4 42L24 34.6L11.6 42L14.8 28L4 18.6L18.2 17.2Z\" fill=\"none\" stroke=\"#ffffff\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>",
+  "light": "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"house-insignia is-found\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\" data-crest=\"crest-nova\"><path d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"FIELD\"/><path class=\"house-insignia-keyline\" d=\"M17 7H47L57 17V47L47 57H17L7 47V17Z\" fill=\"none\" stroke=\"#7fe6ff\" stroke-opacity=\"0.85\" stroke-width=\"1.4\" stroke-dasharray=\"6 3\"/><g transform=\"translate(12.8 12.8) scale(0.8)\"><path stroke-width=\"2.4\" d=\"M24 4L29.8 17.2L44 18.6L33.2 28L36.4 42L24 34.6L11.6 42L14.8 28L4 18.6L18.2 17.2Z\" fill=\"none\" stroke=\"#10161e\" stroke-linejoin=\"miter\" stroke-linecap=\"square\"/></g><path class=\"house-insignia-edge\" d=\"M15 2H49L62 15V49L49 62H15L2 49V15Z\" fill=\"none\"/></svg>"
+ },
+ "flag-void-legion": {
+  "slot": "musterFlag",
+  "label": "Void Legion standard"
+ },
+ "buildings-void-legion": {
+  "slot": "buildings",
+  "label": "Void Legion buildings"
+ }
+}

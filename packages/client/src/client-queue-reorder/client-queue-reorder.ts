@@ -5,6 +5,7 @@
 // client-queue-logic.ts so existing imports of these names don't need to
 // change (see that file's own re-export block for the same pattern applied
 // to client-attack-preview-logic.ts).
+import { stopRegionAttacks } from "../client-region-attack/client-region-attack.js";
 import {
   devQueueCancelWirePayload,
   devQueueMoveToFrontWirePayload,
@@ -156,6 +157,7 @@ export const cancelQueuedExpandEntry = (
   const [entry] = state.actionQueue.splice(index, 1);
   if (!entry) return false;
   const targetKey = deps.keyFor(x, y);
+  stopRegionAttacks(state);
   state.queuedTargetKeys.delete(targetKey);
   // If this hop was auto-enqueued by the active waypoint, clear its
   // lastEnqueuedKey/retry bookkeeping so the next top-up cleanly re-plans

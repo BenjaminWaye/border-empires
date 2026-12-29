@@ -49,6 +49,8 @@ import {
 // ~30-field TileActionLogicDeps) so callers with a much smaller deps object
 // -- e.g. openUnexploredTileActionMenu's UnexploredTileMenuDeps -- can call
 // this directly without fabricating the rest of that interface.
+export const NO_WAY_BY_LAND = "No way there by land";
+
 export const expandToAction = (
   state: ClientState,
   tile: Tile,
@@ -86,6 +88,8 @@ export const expandToAction = (
     };
   }
   const plan = planWaypoint({ x: tile.x, y: tile.y }, { state, keyFor: deps.keyFor, isInReach });
+  // Nothing leads there: say so, instead of a price for a road over water that isn't there (fast playtest run 6, pt-explorer).
+  if (plan.blockReason === "NO_PATH" && !plan.searchCapped) return { id, label: "Expand To", disabled: true, disabledReason: NO_WAY_BY_LAND };
   if (!plan.reachable) return undefined;
   return {
     id,
@@ -113,7 +117,7 @@ export const foggedTileActions = (state: ClientState, tile: Tile, deps: TileActi
   if (tile.terrain !== "LAND" || tile.ownerId) return [];
   const action = expandToAction(state, tile, deps);
   // Only beside Expand To: a fogged tile with no path from your land offers nothing.
-  const toward = action ? relayBeaconTowardAction(state, tile) : undefined;
+  const toward = action && action.disabledReason !== NO_WAY_BY_LAND ? relayBeaconTowardAction(state, tile) : undefined;
   const callDown = callDownAfcActionForTile(state, tile);
   return [...(action ? [action] : []), ...(toward ? [toward] : []), ...(callDown ? [callDown] : [])];
 };

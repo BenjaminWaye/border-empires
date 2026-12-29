@@ -2,14 +2,14 @@
 // since they last looked, in up to four short statements. What the player's own
 // orders produced comes first, then what was taken from them (visit loop report,
 // docs/visit-as-a-turn.md §2.1). Labelled "Since you
-// last looked", or "Last 24 hours only" after a longer absence: "Since you left" read wrong mid-session (Playtest Run 4).
+// last looked", or "Last 36 hours only" after a longer absence: "Since you left" read wrong mid-session (Playtest Run 4).
 // Playtesters had to piece "lost 129 tiles, all 4 towns, respawned" together from ~15 rows.
 // Built only from the timeline the rows already use, plus the respawn notice
 // the client already holds (state.respawnNotice).
 
 import type { PersonalActivityCard, PersonalActivityTileFeatureCount, PersonalActivityTimeline } from "@border-empires/game-domain";
 import { listNames, plural, roundedAmount, type PlayerNameLookup } from "../client-activity-dashboard/client-activity-dashboard-names.js";
-import { awayDurationText, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
+import { awayDurationText, longAbsenceUnseen, welcomeBackLines, type WelcomeBackSummary } from "../client-welcome-back/client-welcome-back.js";
 
 /** The parts of a respawn notice the headline reads (client-types.ts PlayerRespawnNotice). */
 export type ChronicleRespawn = { at: number; reasonCode: string; spawnTileKey?: string | undefined };
@@ -151,12 +151,26 @@ export const chronicleHeadlineLines = (tally: ChronicleHeadlineTally): string[] 
   return lines;
 };
 
+const FIGHT_KINDS: ReadonlySet<PersonalActivityCard["kind"]> = new Set(["COMBAT", "COMBAT_GROUP", "SIEGE", "TOWN_LOST"]);
+
+/** "Nobody attacked you." after a night away with no fight and nothing lost, while the timeline covers all of it. */
+const quietNightLine = (input: ChronicleHeadlineInput, tally: ChronicleHeadlineTally): string[] => {
+  const { timeline, awaySince, welcomeBack } = input;
+  if (!welcomeBack || !longAbsenceUnseen(welcomeBack, awaySince) || welcomeBack.elapsedMs > timeline.to - timeline.from) return [];
+  if (tally.tilesLost > 0 || tally.townsLost > 0 || tally.afcsLost > 0 || tally.coinRaided > 0 || tally.newStart) return [];
+  return timeline.cards.some((card) => card.occurredAt > awaySince && FIGHT_KINDS.has(card.kind)) ? [] : ["Nobody attacked you."];
+};
+
+/** "36 hours": how far back this timeline reaches (PERSONAL_ACTIVITY_WINDOW_MS, as the server sent it). */
+export const timelineSpanText = (timeline: Pick<PersonalActivityTimeline, "from" | "to">): string =>
+  plural(Math.max(1, Math.round((timeline.to - timeline.from) / 3_600_000)), "hour");
+
 const esc = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /**
- * "Since you last looked", unless the 24h timeline starts later than that: then the heading says how long the
- * player was gone, and "Last 24 hours:" opens the lines that reach no further back (docs/activity-dashboard-plan.md §4.2). The server's absence is used when it is the
+ * "Since you last looked", unless the timeline starts later than that: then the heading says how long the
+ * player was gone, and "Last 36 hours:" opens the lines that reach no further back (docs/activity-dashboard-plan.md §4.2). The server's absence is used when it is the
  * long one; a player who kept playing without opening the Chronicle was not away, so they get when they last looked.
  */
 export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "timeline" | "awaySince" | "welcomeBack">): string => {
@@ -167,16 +181,17 @@ export const chronicleHeadlineTitle = (input: Pick<ChronicleHeadlineInput, "time
     return `You were away ${awayDurationText(welcomeBack.elapsedMs)}`;
   }
   // 0: never looked (a first visit), so there is no time to give.
-  return awaySince > 0 ? `Last 24 hours only · last looked ${awayDurationText(timeline.to - awaySince)} ago` : "Last 24 hours only";
+  return awaySince > 0 ? `Last ${timelineSpanText(timeline)} only · last looked ${awayDurationText(timeline.to - awaySince)} ago` : `Last ${timelineSpanText(timeline)} only`;
 };
 
 /** The headline block, or "" when there is nothing to say. */
 export const chronicleHeadlineHtml = (input: ChronicleHeadlineInput): string => {
-  const events = chronicleHeadlineLines(chronicleHeadlineTally(input));
+  const tally = chronicleHeadlineTally(input);
+  const events = [...chronicleHeadlineLines(tally), ...quietNightLine(input, tally)];
   // What came in while away goes first: it explains a treasury that jumped past the listed rate.
   const away = input.welcomeBack && input.welcomeBack.at > input.awaySince ? welcomeBackLines(input.welcomeBack, input.nameOf) : [];
   const title = chronicleHeadlineTitle(input);
-  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, "Last 24 hours:", ...events] : [...away, ...events];
+  const lines = events.length > 0 && title.startsWith("You were away") ? [...away, `Last ${timelineSpanText(input.timeline)}:`, ...events] : [...away, ...events];
   if (lines.length === 0) return "";
   // Nothing gained to open with: the block keeps its alarm colour.
   const land = away.length > 0 ? input.welcomeBack?.land : undefined;

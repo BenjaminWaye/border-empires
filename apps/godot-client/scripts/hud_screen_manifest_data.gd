@@ -150,7 +150,7 @@ static func unlocks(tech: Dictionary) -> Array:
 			if seen.has(type) or row.get("monumentPart") == true:
 				continue
 			seen[type] = true
-			out.append({"kind": "structure", "key": type, "label": String(row.get("name", type)), "art": row.get("art"), "crop": row.get("crop"), "where": row.get("where"), "slots": row.get("slots", [])})
+			out.append({"kind": "structure", "key": type, "label": String(row.get("name", type)), "art": row.get("art"), "crop": row.get("crop"), "gain": row.get("gain"), "where": row.get("where"), "slots": row.get("slots", [])})
 	for key: String in effects:
 		if not (effects[key] is bool and effects[key]):
 			continue
@@ -159,7 +159,7 @@ static func unlocks(tech: Dictionary) -> Array:
 				continue
 			seen[ability] = true
 			var row: Dictionary = data["abilityInfo"].get(ability, {})
-			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null})
+			out.append({"kind": "ability", "key": ability, "label": String(row.get("name", ability)), "art": row.get("art"), "crop": null, "gain": row.get("gain")})
 	var revealed: Variant = effects.get("revealResource")
 	if revealed is String and data["resources"].has(revealed.to_upper()):
 		var resource: String = revealed.to_upper()

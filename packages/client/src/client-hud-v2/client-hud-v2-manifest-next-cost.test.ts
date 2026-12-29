@@ -47,4 +47,12 @@ describe("Manifest price escalation is shown before you commission", () => {
     expect(manifestDetailHtml({ ...input, netPerMinute: 0 })).toContain("Need 30 more Coin · +0.0/day · feed a town for Coin");
     expect(manifestDetailHtml({ ...input, gold: 50, netPerMinute: 1 })).not.toContain("v2m-coin-short");
   });
+
+  // Fast playtest run 3, pt-oldphone: the guide named Industrial Tooling, the Commission button another Manifest.
+  it("opens on the guide's pick, else the first one open", () => {
+    const at = (ids: string[], selectedId = "") => manifestDetailHtml({ techs: ids.map((id) => tech(id, 10)), owned: new Set(), selectedId, closedLanes: new Set(), gold: 10, choices: new Set(ids), afcTier: 0 });
+    expect(at(["seed", "trade"])).toContain('data-v2-manifest-commission="trade"');
+    expect(at(["seed", "trade"], "seed")).toContain('data-v2-manifest-commission="seed"');
+    expect(at(["seed", "other"])).toContain('data-v2-manifest-commission="seed"');
+  });
 });

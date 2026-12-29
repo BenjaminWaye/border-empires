@@ -7,25 +7,31 @@
 // to Diplomacy. Show on map closes the card the same way and moves the camera
 // to where the player met the House. Every answer is reported
 // (AI_ENVOY_ANSWER): counted, and a refused demand costs that AI's goodwill.
+import { noteEnvoyTruceAccepted } from "./client-ai-envoy-accepted.js";
 import type { AiEnvoyAiPayload, AiEnvoyAnswer, AiEnvoyHousePayload, AiEnvoyPayload } from "@border-empires/shared";
 
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { AI_ENVOY_FEALTY_NOTE, aiEnvoyLine } from "./client-ai-envoy-copy.js";
-import { aiEnvoyProposal, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
+import { aiEnvoyProposal, envoyCounters, type AiEnvoyProposal } from "./client-ai-envoy-proposal.js";
 import "./client-ai-envoy.css";
 
 export const AI_ENVOY_CARD_CLASS = "ai-envoy";
 
 export type AiEnvoyCardDeps = {
-  state: Pick<ClientState, "gold" | "playerColors" | "playerCosmetics">;
+  state: Pick<ClientState, "gold" | "me" | "playerColors" | "playerCosmetics" | "incomingTruceRequests" | "incomingAllianceRequests">;
   sendGameMessage: (payload: unknown, message?: string) => boolean;
   /** Opens the deal screen with this House ("trade" for a Merchant's offer, "truce" for open talks). */
   openDeal: (envoy: AiEnvoyPayload, kind: "trade" | "truce") => void;
   /** "Write to them" on a human House's card. */
   writeTo: (envoy: AiEnvoyHousePayload) => void;
   showOnMap: (x: number, y: number) => void;
+  /** The player's own attacks are under way: the card waits for them (AI_ENVOY_FIGHT_HOLD_MS at most). */
+  fighting?: () => boolean;
+  /** Test override of AI_ENVOY_SETTLE_MS. */
+  settleMs?: number;
 };
 
 const esc = (text: string): string =>
@@ -34,6 +40,39 @@ const esc = (text: string): string =>
 /** Envoys waiting for their turn, oldest first; at most one per House, and the gateway sends each House once. */
 const pending: AiEnvoyPayload[] = [];
 let deps: AiEnvoyCardDeps | undefined;
+
+/** Quiet time after one envoy before the next: two in a row stood between the player and their own map (fast playtest run 2). */
+export const AI_ENVOY_GAP_MS = 120_000;
+/**
+ * The card opens over whatever the player was about to tap. A tap in its first moment was meant for what was there
+ * before, and answered an envoy nobody had read: a truce offered, coin gone (fast playtest run 5, pt-grandparent).
+ */
+export const AI_ENVOY_SETTLE_MS = 700;
+let gapTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * A card over a fight hid how it ended: the winning strike landed under a fourth House's envoy (fast playtest run 7,
+ * pt-warlord). It waits for the fight, but not for ever: a long march would keep every House away.
+ */
+export const AI_ENVOY_FIGHT_HOLD_MS = 180_000;
+export const AI_ENVOY_FIGHT_RECHECK_MS = 5_000;
+let fightTimer: ReturnType<typeof setTimeout> | undefined;
+let heldSince: number | undefined;
+
+/** True while a fight holds the next card back; it is asked for again by itself. */
+const heldByFight = (cardDeps: AiEnvoyCardDeps): boolean => {
+  if (fightTimer !== undefined) return true;
+  const now = Date.now();
+  if (!cardDeps.fighting?.() || (heldSince !== undefined && now - heldSince >= AI_ENVOY_FIGHT_HOLD_MS)) {
+    heldSince = undefined;
+    return false;
+  }
+  heldSince ??= now;
+  fightTimer = setTimeout(() => {
+    fightTimer = undefined;
+    requestSlot();
+  }, AI_ENVOY_FIGHT_RECHECK_MS);
+  return true;
+};
 
 const acceptButtonHtml = (proposal: AiEnvoyProposal): string => {
   if (proposal.kind === "none") return "";
@@ -93,7 +132,9 @@ const SWALLOWED_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "t
 
 const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () => void): HTMLElement => {
   const proposal = envoy.kind === "AI" ? aiEnvoyProposal(envoy, cardDeps.state.gold) : undefined;
-  const color = cardDeps.state.playerColors.get(envoy.targetPlayerId) ?? "#5a4828";
+  // The colour every other screen shows this House in, not the raw one (run 5: yellow here, red in Diplomacy).
+  const color = createIdentityOwnerColor(cardDeps.state)(envoy.targetPlayerId);
+  const opensAt = Date.now() + (cardDeps.settleMs ?? AI_ENVOY_SETTLE_MS);
   const view = { color, crestHtml: emblemFaceHtml(emblemInitial(envoy.houseName), crestFor(cardDeps.state, envoy.targetPlayerId), color) };
   const overlay = document.createElement("div");
   overlay.className = AI_ENVOY_CARD_CLASS;
@@ -114,6 +155,7 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
   for (const type of SWALLOWED_EVENTS) overlay.addEventListener(type, (event) => event.stopPropagation(), { passive: true });
   overlay.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (Date.now() < opensAt) return;
     const target = event.target instanceof Element ? event.target.closest("button") : null;
     if (!target || target.disabled) return;
     if (target.hasAttribute("data-ae-refuse")) return close("REFUSED");
@@ -131,7 +173,8 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
     if (!target.hasAttribute("data-ae-accept") || !proposal) return;
     if (proposal.kind === "truce" || proposal.kind === "fealty") {
       const notSignedIn = proposal.kind === "truce" ? "Finish sign-in before sending truce offers." : "Finish sign-in before sending fealty offers.";
-      if (!cardDeps.sendGameMessage(proposal.payload, notSignedIn)) return;
+      if (!cardDeps.sendGameMessage({ ...proposal.payload, ...envoyCounters(cardDeps.state, proposal.kind, envoy.targetPlayerId) }, notSignedIn)) return;
+      if (proposal.kind === "truce" && envoy.kind === "AI") noteEnvoyTruceAccepted(envoy.targetPlayerId);
     } else if (proposal.kind === "trade" || proposal.kind === "talks") {
       close("ACCEPTED");
       cardDeps.openDeal(envoy, proposal.kind === "trade" ? "trade" : "truce");
@@ -146,16 +189,20 @@ const mountCard = (envoy: AiEnvoyPayload, cardDeps: AiEnvoyCardDeps, done: () =>
 };
 
 const requestSlot = (): void => {
-  if (pending.length === 0 || !deps) return;
+  if (pending.length === 0 || !deps || gapTimer !== undefined) return;
   const cardDeps = deps;
+  if (heldByFight(cardDeps)) return;
   enqueueFullscreenCard({
     key: "ai-envoy",
     show: (close) => {
-      const next = pending.shift();
+      const next = gapTimer === undefined ? pending.shift() : undefined;
       if (!next) return undefined;
       return mountCard(next, cardDeps, () => {
+        gapTimer = setTimeout(() => {
+          gapTimer = undefined;
+          requestSlot();
+        }, AI_ENVOY_GAP_MS);
         close();
-        requestSlot();
       });
     }
   });
@@ -180,5 +227,10 @@ export const pendingAiEnvoyCardCount = (): number => pending.length;
 /** Test-only. */
 export const resetAiEnvoyCardsForTests = (): void => {
   pending.length = 0;
+  if (gapTimer !== undefined) clearTimeout(gapTimer);
+  gapTimer = undefined;
+  if (fightTimer !== undefined) clearTimeout(fightTimer);
+  fightTimer = undefined;
+  heldSince = undefined;
   deps = undefined;
 };

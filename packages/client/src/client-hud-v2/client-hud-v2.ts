@@ -17,6 +17,7 @@ import { deriveDevelopmentPanelData } from "../client-development-panel/client-d
 import { busyDevelopmentProcessCount } from "../client-development-queue/client-development-queue.js";
 import { buildManpowerPanelMusterFlags } from "../client-muster-flags-panel/client-muster-flags-panel.js";
 import { battleOnBarAction, battleOnMenuView, battleRowPlan, installBattleWatch, liveBattleTarget, reopenLiveBattle, shownBattleTileKey } from "./client-hud-v2-battle-runtime.js";
+import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { focusCamera, screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
 import { escapeOpensSettings } from "./client-hud-v2-escape.js";
 import { hudV2GameOnScreen } from "./client-hud-v2-ready.js";
@@ -50,13 +51,14 @@ import { handleFoodShortageClick } from "./client-hud-v2-food-plots.js";
 import { startRelayBeaconPlacement } from "./client-hud-v2-beacon-start.js";
 import { RELAY_BEACON_TOWARD_ACTION_ID } from "../client-relay-beacon-toward/client-relay-beacon-toward.js";
 import { syncHouseChargesBubble } from "../client-house-charges/client-house-charges-bubble.js";
+import { celebrateFoundRegions } from "../client-house-charges/client-house-charges-found.js";
 import { houseChargesBubbleCovered } from "../client-house-charges/client-house-charges-bubble-cover.js";
 import { takeHouseChargeMapShowRequest } from "../client-house-charges/client-house-charges-panel.js";
 import { closeScreenKeepingView } from "./client-hud-v2-camera.js";
 import { applyHudV2MapReveal } from "./client-hud-v2-map-reveal.js";
 import { focusTileAndOpenMenu } from "./client-hud-v2-focus-tile.js";
 import { manufactoryPointerSourceForState, setManufactoryPointerSource } from "./client-hud-v2-manufactory-pointer.js";
-import { hudPointerClick } from "./client-hud-v2-pointer-clicks.js";
+import { hudPointerClick, installAlertCenterToMap } from "./client-hud-v2-pointer-clicks.js";
 import { captureIsBattle, createSlotPulse, handleSlotsToggle, tickSlots, trackerHtml, type TrackerInput } from "./client-hud-v2-tracker.js";
 import { closeTreasury, compactLayerClick, compactTrackerHtml, syncBackEntry, syncTreasury, treasuryOpen } from "./client-hud-v2-compact.js";
 import { refreshMetPlayerIds } from "../client-alliance/client-met-players.js";
@@ -222,7 +224,11 @@ const onLayerClick = (deps: HudV2Deps, event: MouseEvent): void => {
     const x = Number(focus.dataset.hudV2FocusX);
     const y = Number(focus.dataset.hudV2FocusY);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      focusTileAndOpenMenu(deps, x, y);
+      // No order can be given on a tile under attack, and its menu covered the fight: show the place only.
+      if ("hudV2FocusAttack" in focus.dataset) {
+        focusCamera(deps, x, y);
+        showActionMarker(x, y, "Under attack");
+      } else focusTileAndOpenMenu(deps, x, y);
       deps.renderHud();
     }
   }
@@ -405,6 +411,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
   layer.innerHTML = shellHtml;
   (document.getElementById("hud") ?? document.body).appendChild(layer);
   layer.addEventListener("click", (event) => onLayerClick(deps, event));
+  installAlertCenterToMap(deps);
   // Before onEscape, so Esc folds an open lens list first.
   installLens(deps, () => renderLens(deps.state));
   window.addEventListener("keydown", (event) => onEscape(deps, event), true);
@@ -457,6 +464,7 @@ export const installHudV2 = (deps: HudV2Deps): void => {
     // Before the off-screen return, so the bubble also goes away on sign-out, the lobby and other waits.
     // The tile sheet, Build list and popups also hide it: the cards drew over their titles and buttons.
     const bubbleHidden = !onScreen || !deps.state.me || screen.id !== null || Boolean(deps.state.activePlayerProfileId) || doneSheetOpen() || houseChargesBubbleCovered(document);
+    if (onScreen && deps.state.me) celebrateFoundRegions(deps.state);
     syncHouseChargesBubble(deps.state, nowMs, bubbleHidden, () => {
       deps.setActivePanel("charges");
       deps.renderHud();

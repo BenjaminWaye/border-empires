@@ -58,8 +58,8 @@ describe("a march's summary over the real network path", () => {
     expandStep(ws, flag, { x: 7, y: 5 }, { x: 8, y: 5 });
     resetActionMarkers();
     flagUpdate(ws, flag, reached(8, 5));
-    expect(labels()).toEqual(["March: +3 tiles, −320 MP@8,5"]);
-    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (8, 5). +3 tiles · −320 manpower", severity: "success" });
+    expect(labels()).toEqual(["March: +3 tiles, −320 MP · +3 score once garrisoned@8,5"]);
+    expect(state.feed[0]).toMatchObject({ title: "March complete", text: "Took (8, 5). +3 tiles · −320 manpower · +3 score once garrisoned", severity: "success" });
   });
 
   it("doesn't hold up a march whose last claim has landed", () => {
@@ -69,7 +69,7 @@ describe("a march's summary over the real network path", () => {
     send(ws, { type: "ACTION_ACCEPTED", commandId, actionType: "EXPAND", origin: { x: 5, y: 5 }, target: { x: 6, y: 5 }, resolvesAt: Date.now(), musterOrigin: { x: 4, y: 5 } });
     claimed(ws, commandId, { x: 5, y: 5 }, { x: 6, y: 5 });
     flagUpdate(ws, { x: 4, y: 5 }, reached(6, 5));
-    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · −10 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (6, 5). +1 tile · −10 manpower · +1 score once garrisoned" });
   });
 
   it("credits two flags marching on the same target only with their own steps", () => {
@@ -80,9 +80,9 @@ describe("a march's summary over the real network path", () => {
     expandStep(ws, { x: 4, y: 7 }, { x: 5, y: 7 }, { x: 6, y: 7 }, 20);
     expandStep(ws, { x: 4, y: 7 }, { x: 6, y: 7 }, { x: 7, y: 7 }, 20);
     flagUpdate(ws, { x: 4, y: 5 }, reached(9, 5));
-    expect(state.feed[0]).toMatchObject({ text: "Took (9, 5). +1 tile · −10 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (9, 5). +1 tile · −10 manpower · +1 score once garrisoned" });
     flagUpdate(ws, { x: 4, y: 7 }, reached(9, 5));
-    expect(state.feed[0]).toMatchObject({ text: "Took (9, 5). +2 tiles · −40 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (9, 5). +2 tiles · −40 manpower · +2 score once garrisoned" });
   });
 
   it("never counts an ADVANCE flag's approach step toward a marching flag", () => {
@@ -93,7 +93,7 @@ describe("a march's summary over the real network path", () => {
     expandStep(ws, { x: 20, y: 20 }, { x: 21, y: 20 }, { x: 22, y: 20 }, 50);
     expandStep(ws, { x: 4, y: 5 }, { x: 5, y: 5 }, { x: 6, y: 5 }, 10);
     flagUpdate(ws, { x: 4, y: 5 }, reached(8, 5));
-    expect(state.feed[0]).toMatchObject({ text: "Took (8, 5). +1 tile · −10 manpower" });
+    expect(state.feed[0]).toMatchObject({ text: "Took (8, 5). +1 tile · −10 manpower · +1 score once garrisoned" });
   });
 
   it("never guesses the march of a claim launched from its own flag tile, which names no flag", () => {

@@ -8,6 +8,8 @@ extends Control
 
 const CREAM := Color("fbf3e6")
 const AMBER := Color("ffd68f")
+## ENVOY_TRUCE_HOURS.
+const TRUCE_HOURS := 12
 ## AI_ENVOY_FEALTY_NOTE.
 const FEALTY_NOTE := "An oath of fealty: no attacks between you, and your land helps them win. Either side can end it."
 
@@ -15,6 +17,9 @@ var state: SocialState
 var _card := PanelContainer.new()
 var _box := HudKit.column(10)
 var _shown := ""
+## A tap in the card's first moment was meant for what it covered (AI_ENVOY_SETTLE_MS).
+const SETTLE_MS := 700
+var _opened_ms := -SETTLE_MS
 
 
 func setup(social: SocialState) -> void:
@@ -52,9 +57,14 @@ func _process(_delta: float) -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	if visible:
+		_opened_ms = Time.get_ticks_msec()
 		_build(card)
 		_place.call_deferred()
 		get_tree().process_frame.connect(_place, CONNECT_ONE_SHOT | CONNECT_DEFERRED)  # again once the wrapped lines have their width
+
+
+func settled() -> bool:
+	return Time.get_ticks_msec() - _opened_ms >= SETTLE_MS
 
 
 func _place() -> void:
@@ -110,7 +120,9 @@ func _action(label: String, cost: String, primary: bool, on_press: Callable, dis
 		cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cost_label)
 	button.add_child(row)
-	button.pressed.connect(on_press)
+	button.pressed.connect(func() -> void:
+		if settled():
+			on_press.call())
 	return button
 
 
@@ -144,9 +156,9 @@ func proposal(card: Dictionary) -> Dictionary:
 	if pick == "fealty":
 		fields["fealtyStanding"] = "SWEAR"
 	else:
-		fields["durationHours"] = 12
+		fields["durationHours"] = TRUCE_HOURS
 	var gold := int(floor(float(state.session.player.get("gold", 0))))
-	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept truce", "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
+	var out := {"kind": pick, "label": "Support their claim" if pick == "fealty" else "Accept %dh truce" % TRUCE_HOURS, "type": "ALLIANCE_REQUEST" if pick == "fealty" else "TRUCE_REQUEST", "send": fields,
 		"cost": "Free" if price == 0 else ("They pay %s coin" % HudScreenBase.num(-price) if price < 0 else "%s coin" % HudScreenBase.num(price))}
 	if price > gold:
 		out["blocked"] = "Needs %s coin · you have %s coin" % [HudScreenBase.num(price), HudScreenBase.num(gold)]
@@ -220,6 +232,7 @@ func _build(card: Dictionary) -> void:
 		var anchor: Dictionary = card.get("anchor", {}) if card.get("anchor") is Dictionary else {}
 		state.envoy.answer("LATER")
 		if session.world != null and anchor.has("x") and state.screens != null and state.screens.get("game") != null:
+			state.screens.get("game").host.hud.hide_tile()  # the open tile sheet covered the place this shows
 			state.screens.get("game").call("fly_to", session.world.index_of(int(anchor["x"]), int(anchor["y"]))))
 	map.add_theme_font_override("font", HudKit.body_font)
 	map.add_theme_font_size_override("font_size", 13)
@@ -237,12 +250,26 @@ func _accept(card: Dictionary, offer: Dictionary) -> void:
 	var id := String(card.get("targetPlayerId", ""))
 	match String(offer["kind"]):
 		"truce", "fealty":
-			state.session.send(String(offer["type"]), offer["send"])
+			if offer["kind"] == "truce":
+				state.note_envoy_truce(id)
+			state.session.send(String(offer["type"]), with_counter(offer, id))
 			state.envoy.answer("ACCEPTED")
 		_:
 			state.envoy.answer("ACCEPTED")
 			state.draft = {"treaty": "truce", "hours": 12} if offer["kind"] == "talks" else {"treaty": ""}
 			_open(id, "Deal")
+
+
+## envoyCounters (client-ai-envoy-proposal.ts): the House's own offer still waiting is replaced by these terms;
+## without it the server refuses with "a truce offer is already pending".
+func with_counter(offer: Dictionary, id: String) -> Dictionary:
+	var fields: Dictionary = offer["send"].duplicate(true)
+	var kind := "truce" if offer["kind"] == "truce" else "alliance"
+	var waiting: Variant = state.session.social.get("%sRequests" % kind, [])
+	for request: Variant in waiting if waiting is Array else []:
+		if request is Dictionary and String(request.get("fromPlayerId", "")) == id:
+			fields["counters"] = {"kind": kind, "requestId": String(request.get("id", ""))}
+	return fields
 
 
 func _open(id: String, screen: String) -> void:

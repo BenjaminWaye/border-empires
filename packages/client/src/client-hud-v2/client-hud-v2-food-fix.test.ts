@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile, TileMenuView } from "../client-types.js";
 import { foodShortageForState, foodShortageHtml, primaryFoodFix, scanFoodSources } from "./client-hud-v2-food-shortage.js";
+import { queueFarmPlotsAndReport } from "./client-hud-v2-food-plots.js";
 import { runFoodFix } from "./client-hud-v2-food-fix.js";
 import { townScreenRegions } from "./client-hud-v2-town.js";
 import type { HudV2Deps } from "./client-hud-v2-context.js";
@@ -108,6 +109,22 @@ describe("one-tap FOOD fix", () => {
     expect(runFoodFix(deps)).toBe("shown");
     expect(actionFlow.handleTileAction).not.toHaveBeenCalled();
     expect(actionFlow.openSingleTileActionMenu).toHaveBeenCalled();
+  });
+
+  // Fast playtest run 2, pt-explorer: a tap meant for the map hit "Build 4 Farm Plots" and spent 1,200 manpower.
+  it("asks before several Farm Plots, queues them on Build, and queues one straight away", () => {
+    const s = state([town, ...ring()]);
+    const { deps, actionFlow } = depsFor(s, true);
+    queueFarmPlotsAndReport(deps, "10,10", 4);
+    expect(document.body.textContent).toContain("Build 4 Farm Plots?");
+    expect(document.body.textContent).toContain("1,200 manpower");
+    expect(s.feed).toHaveLength(0);
+    document.querySelector<HTMLButtonElement>("[data-pact-go]")!.click();
+    expect(s.feed).toHaveLength(1);
+    expect(actionFlow.hideTileActionMenu).toHaveBeenCalledTimes(1);
+    queueFarmPlotsAndReport(deps, "10,10", 1);
+    expect(document.querySelector("[data-pact-go]")).toBeNull();
+    expect(s.feed).toHaveLength(2);
   });
 
   it("says so when nothing fixes it", () => {

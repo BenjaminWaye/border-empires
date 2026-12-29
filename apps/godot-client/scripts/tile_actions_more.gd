@@ -64,8 +64,9 @@ func _waypoint(index: int) -> bool:
 
 
 func _tower_in_range(index: int) -> bool:
-	for tower: int in orders.state.towers:
-		if orders.state.march_distance(tower, index) <= TOWER_RANGE:
+	var ranges := AmbientRangeRings.cast_ranges(session, orders.state.towers)
+	for tower: int in ranges:
+		if orders.state.march_distance(tower, index) <= int(ranges[tower]):
 			return true
 	return false
 
@@ -116,7 +117,7 @@ func amend(index: int, rows: Array) -> Array:
 			out.append(_row("queue_front", "Jump to front of queue", "", "muster"))
 	if _waypoint(index):
 		if orders.state.expansions.needs_route_approval(index):
-			out.append(_row("waypoint_approve", "Approve new route", "", "muster"))
+			out.append(_row("waypoint_approve", "Approve new route · %s manpower" % HudFigures.grouped(orders.state.expansions.route_approval_price(index)), "", "muster"))
 		elif orders.state.expansions.needs_approval(index):
 			out.append(_row("waypoint_approve", "Approve attack", "", "attack"))
 		out.append(_row("waypoint_cancel", "Cancel waypoint", "", "muster"))
@@ -155,7 +156,10 @@ func _muster_rows(index: int, state: Dictionary) -> Array:
 	if not (muster is Dictionary):
 		# Hidden until this season's first enemy contact (client-muster-unlock/).
 		if gate.unlocked():
-			out.append(_row("muster_hold", "Stage Muster", "", "muster"))
+			# Said here, not after the confirm card (client-muster-tile-actions.ts flagsFullReason).
+			var used := orders.state.own_flags().size()
+			var limit := orders.state.flag_limit()
+			out.append(_row("muster_hold", "Stage Muster", "", "muster", "Muster flags full (%d/%d)" % [used, limit] if used >= limit else ""))
 		return out
 	var staged := int(floor(float(muster.get("amount", 0))))
 	var cap := orders.state.flag_cap(int(muster.get("capLevel", 0)))
@@ -306,6 +310,7 @@ func run(index: int, id: String) -> bool:
 			session.tile_command("UPGRADE_MUSTER_CAP", index)
 		"muster_clear":
 			session.tile_command("CLEAR_MUSTER", index)
+			orders.region.stop_near_flag(index)
 		"aether_wall":
 			orders.targeting.arm_wall(index)
 		"refinery_field":

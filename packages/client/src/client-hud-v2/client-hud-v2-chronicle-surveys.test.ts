@@ -2,6 +2,7 @@
 import type { PersonalActivityTimeline } from "@border-empires/game-domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
+import { PLANETARY_DEFENSE_DISPLAY_NAME } from "@border-empires/shared";
 import { createInitialState } from "../client-state/client-state.js";
 import { screen, type HudV2Deps } from "./client-hud-v2-context.js";
 import { chronicleHtml } from "./client-hud-v2-chronicle.js";
@@ -19,7 +20,7 @@ const report: OccupationSurveyReport = {
   text: "Ferrous dust west of this town indicates likely Titanium-bearing territory."
 };
 const timeline: PersonalActivityTimeline = {
-  playerId: "me", from: 0, to: 1_000,
+  playerId: "me", from: 0, to: 36 * 3_600_000,
   summary: { tilesClaimed: 0, tilesLost: 0, waystationsActivated: 0, townsCaptured: 0, townsLost: 0, buildingsCompleted: 0 },
   goldPlundered: 0, goldRaidedFromYou: 0, manpowerSpentAttacking: 0, cards: [], rivals: [], truncated: false
 };
@@ -29,12 +30,24 @@ const html = (surveys: readonly OccupationSurveyReport[], t: PersonalActivityTim
 });
 
 describe("Chronicle resource surveys", () => {
-  it("lists an open survey clue with a View button, even with no activity in the last 24 hours", () => {
+  it("lists an open survey clue with a View button, even with no activity in the last 36 hours", () => {
     const out = html([report]);
     expect(out).toContain(RESOURCE_SURVEYS_HEADING);
     expect(out).toContain("Signs of Titanium nearby");
     expect(out).toContain('data-v2-chronicle-survey="survey-1" data-x="31" data-y="42"');
-    expect(out).toContain("No activity in the last 24 hours");
+    expect(out).toContain("No activity in the last 36 hours");
+  });
+
+  // Fast playtest run 7, pt-grandparent: paying 70 coin for the crystal Manifest took the clue away and showed nothing.
+  it("keeps a researched clue, saying none is seen yet, until a deposit is known", () => {
+    occupationSurveyController.reconcile([{ ...report, type: "OCCUPATION_SURVEY", surveyResource: "TITANIUM", surveySignature: report.signature, surveyX: 31, surveyY: 42 }], ["masonry"], "run7", false);
+    const open = occupationSurveyController.chronicleReports(["masonry"], () => false);
+    expect(open).toMatchObject([{ id: "survey-1", researched: true }]);
+    expect(html(open)).toContain("None seen yet");
+    expect(html(open)).not.toContain("Research its Manifest");
+    expect(occupationSurveyController.pendingReports()).toEqual([]);
+    expect(occupationSurveyController.currentForResource("TITANIUM")).toBeUndefined();
+    expect(occupationSurveyController.chronicleReports(["masonry"], () => true)).toEqual([]);
   });
 
   it("shows the clues while the timeline is still loading", () => {
@@ -99,7 +112,9 @@ describe("Chronicle Yours tab wiring", () => {
   it("renders recorded clues, skips researched resources, and routes View to the camera", () => {
     occupationSurveyController.reconcile([surveyEntry("wired-titanium", "TITANIUM"), surveyEntry("wired-crystal", "GEMS")], [], "wiring:season", false);
     const state = createInitialState();
-    state.techIds = ["masonry"]; // Titanium's Manifest is researched: its clue is spent.
+    state.techIds = ["masonry"]; // Titanium's Manifest is researched and a deposit found: its clue is spent.
+    state.tiles.set("7,7", { x: 7, y: 7, terrain: "LAND", resource: "TITANIUM" });
+    state.discoveredTiles.add("7,7");
     const deps = { state, ownerColor: () => "#888", sendGameMessage: () => true, renderHud: vi.fn(),
       wrapX: (x: number) => x, wrapY: (y: number) => y, requestViewRefresh: vi.fn() } as unknown as HudV2Deps;
     document.body.innerHTML = `<aside id="v2c-drawer"></aside>`;
@@ -110,5 +125,16 @@ describe("Chronicle Yours tab wiring", () => {
     expect(drawer.textContent).not.toContain("Signs of Titanium nearby");
     expect(chronicleTabClick(deps, drawer.querySelector("[data-v2-chronicle-survey]")!)).toBe(true);
     expect(state.camX).toBe(31);
+  });
+
+  // Fast playtest run 2, pt-warlord: "beat barbarian-1", where every other screen says Insurgents.
+  it("names Planetary Defense instead of showing its id", () => {
+    const state = createInitialState();
+    state.activityDashboard.timeline = { ...timeline, rivals: ["barbarian-1", "ai-1"].map((playerId) => ({ playerId, tilesTaken: 1, tilesLost: 0, attacksRepelled: 0, attacksFailed: 0 })) };
+    const deps = { state, ownerColor: () => "#888", sendGameMessage: () => true, renderHud: vi.fn() } as unknown as HudV2Deps;
+    document.body.innerHTML = `<aside id="v2c-drawer"></aside>`;
+    screen.chronicleTab = "yours";
+    renderChronicle(deps);
+    expect(document.getElementById("v2c-drawer")!.textContent).toContain(PLANETARY_DEFENSE_DISPLAY_NAME);
   });
 });

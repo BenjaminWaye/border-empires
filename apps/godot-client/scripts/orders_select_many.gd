@@ -114,7 +114,8 @@ func reason(index: int) -> String:
 		if int(orders_state.captures[id]["target"]) == index:
 			return "Waiting for combat or tile sync"
 	if not select.rows.in_reach(index) and not select.rows.ignores_reach(state):
-		return "Outside your reach"
+		var held := TileActionCosts.rival_reach_reason(session, state)
+		return held if held != "" else "Outside your reach"
 	return ""
 
 

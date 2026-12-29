@@ -10,6 +10,7 @@ import { freshNextBatchAmount, nextManpowerRefillForPlayer } from "../client-man
 import type { ClientState } from "../client-state/client-state.js";
 import { displayTownPopulationTierLabel, garrisonPlannedTileKeys, isOwnTownUngarrisoned, shouldShowTownUnfedWarning, shouldShowTownUpgradeReadyBadge } from "../client-town-growth/client-town-growth.js";
 import type { Tile } from "../client-types.js";
+import { waystationActivationReason } from "../client-waystation-site/client-waystation-site.js";
 import { slotTargetForTowns, type SlotTargetState } from "./client-visit-agenda-slot-target.js";
 import type { AgendaInput, AgendaTown } from "./client-visit-agenda.js";
 
@@ -32,6 +33,14 @@ export const agendaTown = (tile: Tile, me: string, garrisoning?: { has(key: stri
     name: town.name ?? tile.townName ?? `Town ${tile.x}, ${tile.y}`, x: tile.x, y: tile.y, ungarrisoned, unfed,
     ...(upgrade ? { upgrade: { tier: displayTownPopulationTierLabel(upgrade.targetTier), goldCost: upgrade.goldCost } } : {})
   };
+};
+
+const unopenedWaystations = (state: Pick<ClientState, "tiles" | "me">): Array<{ x: number; y: number }> => {
+  const out: Array<{ x: number; y: number }> = [];
+  for (const tile of state.tiles.values()) {
+    if (tile.waystation && !tile.waystation.activated && waystationActivationReason(state.me, tile) === "") out.push({ x: tile.x, y: tile.y });
+  }
+  return out;
 };
 
 /**
@@ -79,6 +88,7 @@ export const agendaInputForState = (state: AgendaState, towns: Iterable<Tile>, n
     towns: rows,
     gold: spendableCoin(state.gold),
     manifestCost,
-    afcUpgradesReady: readyAfcUpgradeCount(state)
+    afcUpgradesReady: readyAfcUpgradeCount(state),
+    waystations: unopenedWaystations(state)
   };
 };

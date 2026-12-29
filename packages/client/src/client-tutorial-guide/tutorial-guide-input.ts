@@ -28,7 +28,7 @@ import { leadRouteLegs } from "../client-scout-drone/client-scout-drone-lead-rou
 import { guideAllianceSeen, guideAllianceStanding, guideAttackLaunched, guideAttackTargets, guideTruceStage, type GuideAttackCandidate, type GuideContestState } from "./tutorial-guide-contest-input.js";
 import { guideCampOf, resetGuideCampForTests, type GuideCampState } from "./tutorial-guide-camp-input.js";
 import { fealtyLookupFor } from "../client-fealty/client-fealty.js";
-import { guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import { farmPlotManpowerCost, guideFarmPlot, isFarmPlotTile, type GuideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { guideFoodMarkValid } from "./tutorial-guide-food-marks.js";
 import { guideFoodExploreStatus, resetGuideFoodExploreMemoryForTests } from "./tutorial-guide-food-explore.js";
 import { guideGrowOf, resetGuideGrowForTests, type GuideGrow } from "./tutorial-guide-grow-input.js";
@@ -383,7 +383,7 @@ export const buildGuideInput = (state: GuideInputState): GuideInput => {
       return current.beaconSite.value;
     },
     buildTargetTiles: cached.scan.buildTargetTiles,
-    farmPlot: () => (farmPlot ??= guideFarmPlot(state, current.scan.buildTargetTiles, current.reach)),
+    farmPlot: () => (farmPlot ??= { ...guideFarmPlot(state, current.scan.buildTargetTiles, current.reach), cost: farmPlotManpowerCost(state) }),
     foodMarkValid: (action, at) => guideFoodMarkValid({ tiles: state.tiles, me: state.me, reach: current.reach, discovered: state.discoveredTiles }, action, at),
     foodExplore: (stepId) => guideFoodExploreStatus(state.authEmail, state.me, stepId, Date.now(), state.scoutDroneFlight),
     buildPlots: () => (buildPlots ??= guideBuildPlots(state, current.scan.buildTargetTiles)),

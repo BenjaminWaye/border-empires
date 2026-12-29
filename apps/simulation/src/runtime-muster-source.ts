@@ -1,4 +1,4 @@
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { flagSavesForStrike, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { DomainTileState } from "@border-empires/game-domain";
 import type { CombatLockTileReader } from "./combat-lock-index/combat-lock-index.js";
 import { besiegingLockAt, MUSTER_FUNDING_RANGE } from "./muster-siege-guard/muster-siege-guard.js";
@@ -17,6 +17,8 @@ export type RuntimeMusterSourceContext = {
  * manpower, preferring (in order): the origin tile itself, `preferredKey`
  * (already distance-verified by the advance-system BFS), then the nearest
  * eligible muster tile within Chebyshev distance 10 (world-wrapped).
+ * A flag saving for its own march (flagSavesForStrike) comes last, even on the
+ * origin tile, unless it is `preferredKey`: that is the march itself firing.
  * A flag under siege (its tile is the target of an enemy fight) never funds:
  * its troops are pinned until that fight resolves.
  */
@@ -33,7 +35,8 @@ export function resolveMusterSource(
   const besieged = (tileKey: string): boolean => locksByTile !== undefined && besiegingLockAt(locksByTile, tileKey, actorId) !== undefined;
 
   // Fast path: origin tile's own muster suffices.
-  if (origin.muster?.ownerId === actorId && !besieged(originKey)) {
+  const originSaves = originKey !== preferredKey && flagSavesForStrike(origin.muster);
+  if (!originSaves && origin.muster?.ownerId === actorId && !besieged(originKey)) {
     const reserved = musterReservedByKey.get(originKey) ?? 0;
     const available = origin.muster.amount - reserved;
     if (available >= requiredMuster) return { sourceKey: originKey, available };
@@ -55,9 +58,10 @@ export function resolveMusterSource(
 
   let bestKey: string | undefined;
   let bestDist = Infinity;
+  let bestSaves = true;
 
   for (const tileKey of musterKeys) {
-    if (tileKey === originKey) continue; // already checked above
+    if (tileKey === originKey && !originSaves) continue; // already checked above
     if (tileKey === preferredKey) continue; // already checked above
     const tile = tiles.get(tileKey);
     if (!tile?.muster || tile.muster.ownerId !== actorId) continue;
@@ -70,8 +74,10 @@ export function resolveMusterSource(
     const dx = Math.min(Math.abs(tile.x - origin.x), WORLD_WIDTH - Math.abs(tile.x - origin.x));
     const dy = Math.min(Math.abs(tile.y - origin.y), WORLD_HEIGHT - Math.abs(tile.y - origin.y));
     const dist = Math.max(dx, dy);
-    if (dist <= MUSTER_FUNDING_RANGE && dist < bestDist) {
+    const saves = flagSavesForStrike(tile.muster);
+    if (dist <= MUSTER_FUNDING_RANGE && (saves === bestSaves ? dist < bestDist : bestSaves)) {
       bestDist = dist;
+      bestSaves = saves;
       bestKey = tileKey;
     }
   }

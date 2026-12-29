@@ -3,7 +3,7 @@ import { SETTLEMENT_BASE_GOLD_PER_MIN, TOWN_BASE_GOLD_PER_MIN, townPopulationMul
 import { occupationSurveyController, type OccupationSurveyReport } from "../client-occupation-survey.js";
 import { townCharacterLabelForProfile } from "../client-town-terrain-modifiers/client-town-terrain-modifiers.js";
 import { enqueueFullscreenCard } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
-import { garrisonCapturedTown, townCaptureGarrisonStatus, type TownCaptureGarrisonStatus } from "./client-town-capture-garrison.js";
+import { capturedTownFoodText, garrisonCapturedTown, townCaptureGarrisonStatus, type TownCaptureGarrisonStatus } from "./client-town-capture-garrison.js";
 import { firstSightAttr } from "../client-hud-explain/client-hud-explain-terms.js";
 
 type TownPopulationTier = "SETTLEMENT" | "TOWN" | "CITY" | "GREAT_CITY" | "METROPOLIS";
@@ -195,7 +195,7 @@ const overlayHtml = (info: TownCaptureInfo, garrison: TownCaptureGarrisonStatus 
             <div class="town-capture-stat-detail">${terrainPercent(terrain.manpowerRegenerationMultiplier)} terrain</div>
           </div>
         </div>
-        ${garrisonNoteHtml(garrison)}`;
+        ${garrisonNoteHtml(garrison, capturedTownFoodText(info.x, info.y))}`;
       })();
   const surveyHtml = !info.destroyed && surveyReports.length > 0
     ? `<section id="town-capture-survey"><div class="town-capture-survey-kicker">Occupation intelligence secured</div><p>Local records and coerced guides identified strategic extraction prospects near this town.</p>${surveyReports.map((report) => `<div class="town-capture-survey-report">${escapeHtml(report.text)}</div>`).join("")}</section>`
@@ -231,11 +231,11 @@ const OUTPUT_NOTE = "These are the town's terrain-adjusted base outputs. Support
 const BASE_OUTPUT_NOTE = "These are the town's terrain-adjusted base outputs. Coin production and manpower gains begin once the town is garrisoned; support tiles and structures can then improve the coin rate further.";
 
 /** Ungarrisoned is the state that costs the player: it gets a warning, not the closing footnote. */
-const garrisonNoteHtml = (garrison: TownCaptureGarrisonStatus | undefined): string => {
+const garrisonNoteHtml = (garrison: TownCaptureGarrisonStatus | undefined, food: string | undefined): string => {
   if (garrison?.status === "ungarrisoned") {
     // Auto-garrison still waits on coin and manpower, so the warning and button stay; the line says it's on.
     const detail = garrison.auto ? "Auto-garrison picks it up once you can afford it." : "No coin or manpower until you garrison it.";
-    return `<div id="town-capture-garrison-warning" role="status"><strong>Not garrisoned</strong><span>${detail}</span></div>`;
+    return `<div id="town-capture-garrison-warning" role="status"><strong>Not garrisoned</strong><span>${detail}</span>${food ? `<span>${food}</span>` : ""}</div>`;
   }
   if (garrison?.status === "on_its_way") return `<div id="town-capture-note">Garrison on its way: coin and manpower start once it lands.</div>`;
   return `<div id="town-capture-note">${garrison?.status === "garrisoned" ? OUTPUT_NOTE : BASE_OUTPUT_NOTE}</div>`;

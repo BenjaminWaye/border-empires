@@ -7,8 +7,8 @@
 import { openWorldMap } from "./client-world-map.js";
 
 export const WORLD_MAP_HINT_ID = "world-map-hint";
-/** How long the hint stays up. */
-export const WORLD_MAP_HINT_MS = 6_000;
+/** How long the hint stays up: at 6 s it went as the player reached for it, twice, and the tap hit the map (fast playtest run 7, pt-explorer). */
+export const WORLD_MAP_HINT_MS = 15_000;
 /** After showing, further zoom-outs at the limit stay quiet this long. */
 export const WORLD_MAP_HINT_COOLDOWN_MS = 90_000;
 
@@ -42,7 +42,8 @@ export const showWorldMapHint = (nowMs = Date.now()): void => {
   el.className = "world-map-nudge";
   el.setAttribute("role", "status");
   el.innerHTML = `<span>Zoomed out all the way</span><button type="button" class="world-map-nudge-btn" data-world-map-hint-open>See the whole world</button>`;
-  el.querySelector("[data-world-map-hint-open]")?.addEventListener("click", () => {
+  // Anywhere on the pill, not only its button.
+  el.addEventListener("click", () => {
     hide();
     openWorldMap();
   });

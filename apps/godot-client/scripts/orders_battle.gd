@@ -7,6 +7,9 @@ extends Control
 ## (client-muster-capture.ts), and the flash on a tile where a fight resolved.
 
 const MARKER_MS := 4000.0
+const LONG_MARKER_MS := 8000.0  # a march's result line: longer to read
+const LONG_LABEL_CHARS := 28
+const PILL_WIDTH := 212.0  # the web label's 230 px, less its padding
 const MARKER_CAP := 8
 const FLOAT_MS := 5000.0
 const FALLEN := " has fallen"
@@ -61,11 +64,35 @@ static func result_line(live: LiveSession, body: Dictionary) -> String:
 	return "Attack Beaten Back · Attack on %s's territory was beaten back.%s" % [who, lost]
 
 
+## Marker words for something still going: the ring of the finished fight replaces them.
+const UNDER_WAY := ["", "Attack sent", "Expanding"]
+
+
+## combatResultMarkerLabel: what our fight came to, on its tile.
+static func result_label(live: LiveSession, body: Dictionary) -> String:
+	var defender := String(body.get("defenderOwnerId", ""))
+	if defender == "" or defender == live.self_id or String(body.get("attackType", "")) == "SETTLE":
+		return ""
+	var loss := roundi(-float(body.get("manpowerDelta", 0)))
+	if not bool(body.get("attackerWon", false)):
+		return "Beaten back" + (" · −%d MP" % loss if loss > 0 else "")
+	var before: Dictionary = live.tiles.get(live._spot(body), {})
+	var won := "Victory"
+	if before.get("afc") is Dictionary:
+		won = "AFC captured"
+	elif defender.begins_with("barbarian") and String(before.get("ownershipState", "")) == "SETTLED" and not (before.has("town") or before.has("townType") or before.has("dockId")):
+		won = "Camp taken"
+	elif before.get("economicStructure") is Dictionary and before["economicStructure"].get("type") == "RELAY_BEACON" and before["economicStructure"].get("status") != "under_construction":
+		won = "Relay Beacon destroyed"
+	var coin := roundi(float(body.get("pillagedGold", 0)))
+	return won + (" · +%d coin" % coin if coin > 0 else "")
+
+
 func mark(index: int, label: String) -> void:
 	if index < 0:
 		return
-	# The bare ring of the same fight may come after the word that its House fell.
-	if label == "" and _markers.any(func(marker: Dictionary) -> bool: return int(marker["index"]) == index and String(marker["label"]).ends_with(FALLEN)):
+	# The bare ring of the same fight comes after the word on what it came to: that word stays.
+	if label == "" and _markers.any(func(marker: Dictionary) -> bool: return int(marker["index"]) == index and String(marker["label"]) not in UNDER_WAY):
 		return
 	for marker: Dictionary in _markers.duplicate():
 		if int(marker["index"]) == index:
@@ -92,6 +119,10 @@ func _on_raw(type: String, body: Dictionary) -> void:
 				mark(orders.state.index_of(body.get("target")), "Expanding")
 		"COMBAT_START":
 			mark(orders.state.index_of(body.get("target")), "Attack sent")
+		"COMBAT_RESULT":
+			var label := result_label(session, body)
+			if label != "":
+				mark(orders.state.index_of(body.get("target")), label)
 		"FRONTIER_RESULT":
 			mark(orders.state.index_of(body.get("target")), "+1 tile")
 		"HOUSE_FALLEN":
@@ -123,11 +154,12 @@ func _draw() -> void:
 	var view := get_viewport_rect().size
 	for marker: Dictionary in _markers.duplicate():
 		var age := float(now - int(marker["at"]))
-		if age >= MARKER_MS:
+		var life := marker_life(String(marker["label"]))
+		if age >= life:
 			_markers.erase(marker)
 			continue
-		var fade_start := MARKER_MS * 0.6
-		var alpha := minf(1.0, age / 150.0) * (1.0 if age <= fade_start else 1.0 - (age - fade_start) / (MARKER_MS - fade_start))
+		var fade_start := life * 0.6
+		var alpha := minf(1.0, age / 150.0) * (1.0 if age <= fade_start else 1.0 - (age - fade_start) / (life - fade_start))
 		var world_at: Vector3 = orders.map.ground(int(marker["index"]), 0.2)
 		var at := camera.unproject_position(world_at)
 		var behind := camera.is_position_behind(world_at)
@@ -151,13 +183,23 @@ func _draw() -> void:
 		_draw_text(camera.unproject_position(world_at) + Vector2(0, -40.0 * t), String(entry["text"]), Color(entry["color"], 1.0 - t * t), 16)
 
 
+static func marker_life(label: String) -> float:
+	return LONG_MARKER_MS if label.length() > LONG_LABEL_CHARS else MARKER_MS
+
+
+## Where a pill `width` wide centred on `x` starts, so all of it is on screen (labelShift).
+static func pill_left(x: float, width: float, view_width: float) -> float:
+	return clampf(x - width * 0.5, 6.0, maxf(6.0, view_width - width - 6.0))
+
+
 func _draw_pill(anchor: Vector2, text: String, ink: Color, alpha: float) -> void:
 	var font: Font = HudKit.body_font
-	var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-	var box := Rect2(anchor - Vector2(size.x * 0.5 + 9, size.y + 6), size + Vector2(18, 6))
+	var wrap := minf(PILL_WIDTH, ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 1.0)
+	var size := Vector2(wrap, font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wrap, 13).y)
+	var box := Rect2(Vector2(pill_left(anchor.x, size.x + 18, get_viewport_rect().size.x), anchor.y - size.y - 6), size + Vector2(18, 6))
 	var style := HudKit.box(Color(PILL, PILL.a * alpha), Color(BRASS, alpha), 0, 10)
 	draw_style_box(style, box)
-	draw_string(font, Vector2(box.position.x + 9, box.end.y - 3 - font.get_descent(13)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(ink, alpha))
+	draw_multiline_string(font, box.position + Vector2(9, 3 + font.get_ascent(13)), text, HORIZONTAL_ALIGNMENT_CENTER, wrap, 13, -1, Color(ink, alpha))
 
 
 func _draw_text(at: Vector2, text: String, color: Color, size: int) -> void:

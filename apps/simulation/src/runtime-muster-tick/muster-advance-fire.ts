@@ -76,7 +76,8 @@ export const maybeAdvanceFire = (input: MusterTickInput, musterTile: DomainTileS
     // stuck flag. The client already ignores a nextActionAt in the past.
     const nextLock = inFlightLocks.reduce((soonest, lock) => lock.resolvesAt < soonest.resolvesAt ? lock : soonest);
     const resolvesAt = nextLock.resolvesAt;
-    input.advanceCooldowns.set(originKey, resolvesAt);
+    // Never shorter than a hold for the player's own attack (muster-own-order-hold.ts).
+    input.advanceCooldowns.set(originKey, Math.max(input.advanceCooldowns.get(originKey) ?? 0, resolvesAt));
     syncMusterStatus(input, musterTile, originKey, playerId, input.nowMs, {
       inFlight: true,
       nextActionAt: resolvesAt,

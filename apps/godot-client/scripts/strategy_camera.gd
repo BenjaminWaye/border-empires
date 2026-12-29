@@ -29,6 +29,13 @@ var _mouse_rotate := false
 var lap := Vector2.ZERO
 ## Returns true when a screen point is covered by HUD, so map gestures skip it.
 var ui_blocker := func(_point: Vector2) -> bool: return false
+## The town whose name plate covers a screen point, or (-1, -1): a tap on a plate means its town (map_labels.gd).
+var plate_at := func(_point: Vector2) -> Vector2i: return Vector2i(-1, -1)
+
+
+func _tapped(point: Vector2) -> void:
+	var town: Vector2i = plate_at.call(point)
+	tile_tapped.emit(town if town.x >= 0 else tile_at(point))
 
 
 func setup(world_data: WorldData, start_tile: Vector2i) -> void:
@@ -172,7 +179,7 @@ func _mouse_button(event: InputEventMouseButton) -> void:
 			if event.pressed:
 				_begin_press(event.position)
 			elif _is_tap():
-				tile_tapped.emit(tile_at(event.position))
+				_tapped(event.position)
 		MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 			_mouse_rotate = event.pressed
 		MOUSE_BUTTON_WHEEL_UP:
@@ -202,7 +209,7 @@ func _screen_touch(event: InputEventScreenTouch) -> void:
 			_moved = TAP_MAX_PIXELS + 1.0
 	else:
 		if _touches.size() == 1 and _touches.has(event.index) and _is_tap():
-			tile_tapped.emit(tile_at(event.position))
+			_tapped(event.position)
 		_touches.erase(event.index)
 
 

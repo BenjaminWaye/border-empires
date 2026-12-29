@@ -97,6 +97,17 @@ describe("owned FRONTIER tile outside reach — disabled with reason, not hidden
     expect(settleLand?.disabledReason).toBe("Outside your reach");
   });
 
+  // Fast playtest run 5 (pt-warlord): on land won inside a rival's reach the row said "Relay Beacon extends reach",
+  // and he paid for a beacon that could not help.
+  it("names the rival whose reach holds the land, and offers no beacon toward it", () => {
+    const { state, target } = stateWithTownAndFrontierTile(50, 50);
+    target.reachOwnerId = "rival";
+    state.playerNames.set("rival", "House Saltmarsh");
+    const actions = menuActionsForSingleTile(state, target, baseDeps as never);
+    expect(findAction(actions, "settle_land")).toMatchObject({ disabled: true, disabledReason: "Inside House Saltmarsh Reach · theirs until their towns and beacons there fall" });
+    expect(findAction(actions, "relay_beacon_toward")).toBeUndefined();
+  });
+
   it("leaves settle_land enabled (by normal cost rules) on a FRONTIER tile inside reach", () => {
     const { state, target } = stateWithTownAndFrontierTile(2, 2); // inside TOWN_REACH_RADIUS = 3
 

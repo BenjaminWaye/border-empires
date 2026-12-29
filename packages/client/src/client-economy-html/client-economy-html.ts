@@ -62,6 +62,8 @@ export type EconomyPanelArgs = {
   // until the viewing player has researched the tech that reveals them.
   // GOLD/FOOD are never gated by this.
   isRevealed?: (key: "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE") => boolean;
+  /** Whether the player has explored a deposit of it (client-economy-rows.ts). */
+  knowsDeposit?: (key: "FOOD" | "TITANIUM" | "CRYSTAL" | "UMBRITE") => boolean;
 };
 
 

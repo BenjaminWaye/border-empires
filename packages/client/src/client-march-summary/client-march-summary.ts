@@ -7,6 +7,8 @@
 // saw no strikes (a reload, a missed connection) reports no numbers.
 import type { ClientState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { settleIgnoresReach } from "@border-empires/shared";
+import { rivalReachOverMyTile } from "../client-reach-incursion/client-reach-incursion.js";
 import { pushFeedEntry, showCaptureAlert, type FeedMutableState } from "../client-alerts/client-alerts.js";
 import { showActionMarker } from "../client-action-markers/client-action-markers.js";
 import { holdMarchEnd } from "./client-march-held-end.js";
@@ -58,21 +60,38 @@ export type MarchSummary = {
 
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
+/** What taken land does for the standings: one point a tile, but only once garrisoned (leaderboard-score.ts). */
+const worthText = (tiles: number): string => `+${tiles} score once garrisoned`;
+
+/**
+ * How many of the tiles won can be garrisoned: those a rival's reach still holds can't, and promising their score
+ * sent a player round every tile he had won (fast playtest run 5, pt-warlord). Land lost on the way counts against it.
+ */
+export const garrisonableWon = (state: TallyState, tally: MarchTally | undefined): number => {
+  if (!tally) return 0;
+  const held = [...(tally.wonKeys ?? [])].filter((key) => {
+    const tile = state.tiles.get(key);
+    return tile !== undefined && !settleIgnoresReach(tile) && rivalReachOverMyTile(tile, state.me) !== undefined;
+  });
+  return Math.max(0, tally.won - held.length - tally.lost);
+};
+
 /** Totals of a tally that saw strikes; undefined when it saw none (a reload or a missed connection). */
-const tallyParts = (tally: MarchTally | undefined): string[] | undefined => {
+const tallyParts = (tally: MarchTally | undefined, garrisonable: number): string[] | undefined => {
   if (!tally?.strikeIds.size) return undefined;
   const parts = [`+${plural(tally.won, "tile")}`];
   if (tally.towns) parts.push(`${plural(tally.towns, "town")} taken`);
   if (tally.afcs) parts.push(`${plural(tally.afcs, "AFC")} taken`);
   if (tally.lost > 0) parts.push(`${plural(tally.lost, "tile")} lost`);
   parts.push(`−${Math.round(tally.manpowerSpent)} manpower`);
+  if (garrisonable > 0) parts.push(worthText(garrisonable));
   return parts;
 };
 
 /** The text for a finished march. Pure, for tests and copy review. */
-export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd): MarchSummary => {
+export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, garrisonable = Math.max(0, (tally?.won ?? 0) - (tally?.lost ?? 0))): MarchSummary => {
   const target = flag.targetX !== undefined && flag.targetY !== undefined ? `(${flag.targetX}, ${flag.targetY})` : "its target";
-  const parts = tallyParts(tally);
+  const parts = tallyParts(tally, garrisonable);
   const spent = parts ? Math.round(tally?.manpowerSpent ?? 0) : 0;
   const flagAt = `(${flag.x}, ${flag.y})`;
   const title = end === "reached" ? "March complete" : end === "stopped" ? "March stopped short" : end === "flagLost" ? `Lost your flag at ${flagAt}` : "March ended";
@@ -83,7 +102,7 @@ export const marchSummaryFor = (flag: MarchingFlag, tally: MarchTally | undefine
   return {
     title,
     detail: [lead, totals].filter(Boolean).join(" "),
-    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP` : plainLabel,
+    label: parts ? `March: +${plural(tally?.won ?? 0, "tile")}, −${spent} MP${garrisonable > 0 ? ` · ${worthText(garrisonable)}` : ""}` : plainLabel,
     tone: end === "stopped" || end === "flagLost" || (tally?.lost ?? 0) > 0 ? "warn" : "success",
     manpowerSpent: spent,
     focus
@@ -111,7 +130,7 @@ type AnnounceState = TallyState & FeedMutableState & Pick<ClientState, "captureA
 /** Writes an ended march's feed line and marker; returns its summary, or undefined when it has nothing to say. */
 const reportMarch = (state: AnnounceState, flag: MarchingFlag, tally: MarchTally | undefined, end: MarchEnd, nowMs: number): MarchSummary | undefined => {
   if (end === "ended" && !tally?.strikeIds.size) return undefined;
-  const summary = marchSummaryFor(flag, tally, end);
+  const summary = marchSummaryFor(flag, tally, end, garrisonableWon(state, tally));
   pushFeedEntry(state, {
     title: summary.title, text: summary.detail, type: "combat", severity: summary.tone, at: nowMs,
     focusX: summary.focus.x, focusY: summary.focus.y, actionLabel: "Center", ...(summary.tone === "warn" ? { feedOnly: true } : {})

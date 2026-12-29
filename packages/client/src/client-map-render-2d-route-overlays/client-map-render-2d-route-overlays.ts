@@ -1,6 +1,7 @@
 import { WORLD_WIDTH, WORLD_HEIGHT } from "@border-empires/shared";
 import { drawArrowGesture2D } from "../client-map-render-2d-combat-overlays.js";
 import { drawScoutDrone2D } from "../client-map-render-2d-scout-drone/client-map-render-2d-scout-drone.js";
+import { drawScoutPlan2D } from "../client-map-render-2d-scout-plan/client-map-render-2d-scout-plan.js";
 import { isTrue3DRendererActive } from "../client-renderer-mode.js";
 import { drawSurveySweepPings2D } from "../client-survey-sweep-pings/client-survey-sweep-pings.js";
 import { drawMusterCaptureLabels2D } from "../client-muster-capture/client-map-2d-muster-capture-labels.js";
@@ -27,6 +28,7 @@ export const drawRouteOverlays2D = (
   if (state.arrowGesture) drawArrowGesture2D(ctx, state.arrowGesture, tileCenterOnScreen, size);
   // While planning, the dotted ring where the next leg reaches its range limit (parity with the true-3D beads).
   drawScoutRange2D(ctx, state, tileCenterOnScreen, size, nowMs);
+  drawScoutPlan2D(ctx, state, tileCenterOnScreen, size, nowMs);
   drawScoutDrone2D(ctx, state.scoutDroneFlight, nowMs, { width: WORLD_WIDTH, height: WORLD_HEIGHT }, tileCenterOnScreen, size, state);
   // What a Survey Sweep found (parity with client-map-3d-survey-sweep-ping-overlay.ts).
   drawSurveySweepPings2D(ctx, state.surveySweepPings, tileCenterOnScreen, size, nowMs);

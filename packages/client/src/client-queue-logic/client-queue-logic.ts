@@ -1,3 +1,4 @@
+import { showSentOrder } from "./client-select-unless-aiming.js";
 import { dropUncoveredAttackOrders } from "../client-waypoint-attack-approval/client-waypoint-server-sync.js";
 import { frontierClaimDurationMsForTile } from "../client-constants.js";
 import { attackSyncLog, debugTileLog, debugTileTimeline, tileMatchesDebugKey } from "../client-debug/client-debug.js";
@@ -860,8 +861,7 @@ export const processActionQueue = (
       dispatchMusterFundedAttack(state, { entry: next, from, to, targetKey, commandId, clientSeq }, deps);
       continue;
     }
-    state.selected = { x: to.x, y: to.y };
-    deps.renderHud();
+    showSentOrder(state, to, deps);
     return true;
   }
   return false;

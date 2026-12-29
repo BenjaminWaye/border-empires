@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // The Manifest screen around a commission in flight, through the real screen and click handler.
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import { clearTechCommissionOnError, markTechCommissionPending } from "../client-tech-commission/client-tech-commission.js";
 import type { TechInfo } from "../client-types.js";
-import { screen, SCREEN_HOST_ID, type HudV2Deps } from "./client-hud-v2-context.js";
+import { screen, SCREEN_HOST_ID, SCREEN_OPENED_GRACE_MS, type HudV2Deps } from "./client-hud-v2-context.js";
 import { manifestClick } from "./client-hud-v2-manifest-click.js";
 import { closeScreen, openScreen, renderScreen } from "./client-hud-v2-screens.js";
 
@@ -12,6 +12,8 @@ const tech = (id: string, name: string, prereqIds: string[] = []): TechInfo => (
   id, name, tier: prereqIds.length + 1, branch: "economy", prereqIds, description: "", mods: {},
   requirements: { gold: 40, resources: {}, canResearch: prereqIds.length === 0 }
 });
+
+let clock = 10_000;
 
 const setup = () => {
   document.body.innerHTML = `<div id="${SCREEN_HOST_ID}"></div>`;
@@ -33,6 +35,7 @@ const setup = () => {
   const show = (): string => {
     // Then a tick, as in the live HUD: it moves the redraw key on, so the next open (or test) draws again.
     openScreen(deps, "manifest");
+    clock += SCREEN_OPENED_GRACE_MS;
     renderScreen(deps);
     return document.getElementById("v2m-detail")!.innerHTML;
   };
@@ -41,12 +44,27 @@ const setup = () => {
 
 describe("commissioning on the Manifest screen", () => {
   beforeEach(() => {
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
     screen.manifestSelectedId = "";
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     closeScreen(setup().deps, { toMap: true });
     screen.manifestSelectedId = "";
     document.body.innerHTML = "";
+  });
+
+  // Regression (fast playtest run 4, pt-techtree): a double tap on the Manifest tab bought a Manifest.
+  it("ignores the second tap of the double tap that opened the screen", () => {
+    const { deps, state, show } = setup();
+    show();
+    clock -= SCREEN_OPENED_GRACE_MS - 200;
+    const tap = () => manifestClick(deps, document.querySelector("[data-v2-manifest-commission]")!, () => undefined, () => undefined);
+    tap();
+    expect(state.pendingTechUnlockId).toBeFalsy();
+    clock += SCREEN_OPENED_GRACE_MS;
+    tap();
+    expect(state.pendingTechUnlockId).toBe("a");
   });
 
   it("keeps the card on the commissioned Manifest when nothing was picked first", () => {

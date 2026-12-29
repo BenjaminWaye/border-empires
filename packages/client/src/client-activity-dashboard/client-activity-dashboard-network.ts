@@ -3,6 +3,7 @@ import { isFirstTimeVisitor, latestClientChangelogTimestamp, markClientChangelog
 import { changelogAutoOpenPending, recordChangelogAutoOpened } from "../client-changelog/client-changelog-auto-open.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { storageSet } from "../client-state/client-storage.js";
+import { latestWelcomeBack, longAbsenceUnseen } from "../client-welcome-back/client-welcome-back.js";
 import { sendHintStateUpdate } from "../client-discovery-tips/client-hint-server-sync.js";
 
 type ActivityDashboardState = Pick<ClientState, "activityDashboard" | "activitySeen" | "changelog" | "authSessionReady" | "profileSetupRequired" | "bridgeDebugSeasonId" | "authEmail">;
@@ -27,7 +28,7 @@ let personalActivityRequestSeq = 0;
 let worldPulseRequestSeq = 0;
 
 /**
- * Fetches the trailing-24h personal timeline. The server always scopes it to
+ * Fetches the trailing personal timeline. The server always scopes it to
  * the session player and "now" (packages/shared/src/messages/messages.ts) --
  * REQUEST_PERSONAL_ACTIVITY takes no payload. In-flight guarded the same way
  * REQUEST_TILE_DETAIL is (client-action-flow.ts) so repeated opens/refreshes
@@ -100,7 +101,10 @@ export const applyPersonalActivityTimelineMessage = (msg: Record<string, unknown
   // reconnect/refresh within the same session, even though this handler
   // fires again on every INIT -- autoOpenedThisSession only resets on a
   // fresh page load.
-  const hasUnseenPersonalActivity = newestCardAt(timeline) > state.activitySeen.lastActivitySeenAt;
+  // A quiet night is news too: with no cards to show, a returning player landed on the bare map and was told neither
+  // what came in nor that nobody attacked (fast playtest run 6, pt-grandparent).
+  const seenAt = state.activitySeen.lastActivitySeenAt;
+  const hasUnseenPersonalActivity = newestCardAt(timeline) > seenAt || longAbsenceUnseen(latestWelcomeBack(), seenAt);
   // A season's first login never auto-opens the dashboard (What's New or Yours):
   // a fresh season has nothing to brief and the login is already crowded. The
   // season is recorded on the server (SET_HINT_STATE) so later logins -- on any

@@ -25,6 +25,8 @@ import { installTownCaptureGarrison } from "../client-town-capture/client-town-c
 import { installRelicCaptureGarrison } from "../client-relic-dialog/relic-capture-garrison.js";
 import { isAfcModuleLandingPlaying } from "../client-afc-module-delivery/client-afc-module-delivery-detect.js";
 import { createBriefingPendingCheck } from "../client-map-unobstructed/client-popup-gate.js";
+import { installCosmeticWear } from "../client-waystation-activation/client-waystation-cosmetic-found.js";
+import { setProfileEditOpen } from "../client-hud/client-hud-profile-edit-overlay.js";
 import { installNoticeGate } from "../client-notice-gate/client-notice-gate.js";
 import { installAiEnvoy } from "../client-ai-envoy/client-ai-envoy.js";
 
@@ -60,6 +62,10 @@ export const installPostBootstrapHooks = ({ state, renderHud, sendGameMessage, s
   installAutoSettleSettingsBinding((payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installAutoSettleTileOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-garrison."));
   installTownCaptureGarrison(state, actionFlow.settleSelected); // the capture card's Garrison now
+  installCosmeticWear({ // the Waystation card's Wear
+    openCrests: () => { setProfileEditOpen(true); renderHud(); },
+    send: (payload) => { sendGameMessage(payload, "Finish sign-in before changing a cosmetic."); }
+  });
   installRelicCaptureGarrison(state, actionFlow.settleSelected, requestViewRefresh); // the relic card's Garrison now
   installAutoImproveOptionBinding(state, (payload) => sendGameMessage(payload, "Finish sign-in before changing auto-improve."));
   // One-time "name this landmass" prompt once the player garrisons a whole landmass (throttled inside).

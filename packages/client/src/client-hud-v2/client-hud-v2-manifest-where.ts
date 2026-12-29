@@ -4,7 +4,8 @@
 // town (2026-11-14 playtest). And "Reveal Titanium" showed nothing, because it
 // only marks deposits on tiles in sight.
 import { structurePlacementMetadata, type StructurePlacementMetadata, type StructurePlacementType } from "@border-empires/shared";
-import { resourceLabel, STRUCTURE_DISPLAY_NAMES } from "../client-map-display.js";
+import { crystalAbilityInfoForKey, type CrystalAbilityInfoKey } from "../client-crystal-ability-info/client-crystal-ability-info.js";
+import { resourceLabel, structureInfoForKey, STRUCTURE_DISPLAY_NAMES } from "../client-map-display.js";
 
 const resourceNames = (resources: readonly string[]): string =>
   resources.map((r) => resourceLabel(r).toLowerCase()).join(" or ");
@@ -22,6 +23,31 @@ export const structureBuildWhere = (type: string): string | undefined => {
   // Siege outposts go up on frontier tiles too, not only garrisoned ones.
   if (showOn.includes("frontier")) return `${name}: build on a tile you hold`;
   return `${name}: build on a garrisoned tile`;
+};
+
+/** Numbers that say how far a building works, not what it does: its description says more. */
+const REACH_STAT = /range|radius|vision|shields/i;
+
+/**
+ * "Manufactory: Instant coin +40 (once, on completion) · Coin +8/day". The card named buildings without saying what
+ * they do, so testers picked Manifests blind (fast playtest run 6: pt-techtree, pt-oldphone, pt-grandparent).
+ * The building's own figures, else the sentence of its description that has some, else its first.
+ */
+export const structureGainLine = (type: string): string | undefined => {
+  if (!(type in STRUCTURE_DISPLAY_NAMES)) return undefined;
+  const name = STRUCTURE_DISPLAY_NAMES[type as keyof typeof STRUCTURE_DISPLAY_NAMES] ?? type;
+  const info = structureInfoForKey(type, { formatCooldownShort: String, prettyToken: String });
+  const gains = (info.modifiers ?? []).filter((m) => !REACH_STAT.test(m.statLabel));
+  if (gains.length > 0) return `${name}: ${gains.map((m) => (m.valueText.toLowerCase().includes(m.statLabel.toLowerCase()) ? m.valueText : `${m.statLabel} ${m.valueText}`)).join(" · ")}`;
+  const sentences = info.detail.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+  const sentence = sentences.find((text) => /\d/.test(text)) ?? sentences[0];
+  return sentence === undefined ? undefined : sentence.startsWith(`${name}:`) ? sentence : `${name}: ${sentence}`;
+};
+
+/** "Survey Sweep: Pulses one of…": the card named abilities without saying what they do (fast playtest run 7, pt-techtree). */
+export const abilityGainLine = (key: CrystalAbilityInfoKey): string => {
+  const info = crystalAbilityInfoForKey(key, { formatCooldownShort: String });
+  return `${info.title}: ${info.detail.trim().split(/(?<=[.!?])\s+/)[0]}`;
 };
 
 /** The reveal line: what Reveal does and where to look. */

@@ -7,7 +7,7 @@ extends RefCounted
 ## Most rows the "I'm done" list shows. The button goes through every one.
 const CAP := 3
 ## The agenda's rows that are an action now; the rest say "wait" or repeat the manpower figure.
-const DOABLE := ["town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
+const DOABLE := ["waystation", "town_ungarrisoned", "town_upgrade", "manifest", "afc_upgrade"]
 
 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
@@ -81,6 +81,7 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 		"garrison": return {"icon": "garrison", "word": "Garrison", "sub": title.trim_prefix("Garrison ").replace("a plot by ", "by ").replace(" plots by ", " by ")}
 		"manifest": return {"icon": "manifest", "word": "Manifest", "sub": String(row["sub"]).get_slice(" · ", 0)}
 		"afc_upgrade": return {"icon": "afc", "word": "AFC", "sub": "Upgrade ready"}
+		"waystation": return {"icon": "waystation", "word": "Activate", "sub": "Waystation"}
 		"town_upgrade": return {"icon": "upgrade", "word": "Upgrade", "sub": subject}
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 
@@ -135,8 +136,9 @@ static func _plural(count: int, one: String) -> String:
 
 
 ## visitResults: "+12 tiles", "3 built" from the activity cards since the visit began.
-static func results(cards: Array, since: float) -> Array:
+static func results(cards: Array, since: float, me: String) -> Array:
 	var tally := {}
+	var coin := 0.0
 	for card: Variant in cards:
 		if not (card is Dictionary) or float(card.get("occurredAt", 0)) < since:
 			continue
@@ -144,12 +146,19 @@ static func results(cards: Array, since: float) -> Array:
 		if kind == "TERRITORY_FLIP_GROUP":
 			var way := String(card.get("direction", ""))
 			tally[way] = int(tally.get(way, 0)) + int(card.get("tileCount", 0))
+		elif kind == "COMBAT" or kind == "COMBAT_GROUP":
+			var ours: bool = String(card.get("attackerId", "")) == me and bool(card.get("attackerWon", false)) if kind == "COMBAT" else String(card.get("role", "")) == "ATTACKER"
+			if ours:
+				tally["WON"] = int(tally.get("WON", 0)) + (1 if kind == "COMBAT" else int(card.get("captures", 0)))
+				coin += float(card.get("pillagedGold", 0))
 		else:
 			tally[kind] = int(tally.get(kind, 0)) + 1
 	var out: Array = []
-	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
+	for entry: Array in [["GAINED", "+%s", "tile"], ["LOST", "−%s", "tile"], ["WON", "%s won", "attack"], ["TOWN_CAPTURED", "%s taken", "town"], ["TOWN_LOST", "%s lost", "town"], ["TOWN_UPGRADED", "%s upgraded", "town"]]:
 		if int(tally.get(entry[0], 0)) > 0:
 			out.append(String(entry[1]) % _plural(tally[entry[0]], entry[2]))
+	if roundi(coin) > 0:
+		out.append("+%s coin plundered" % HudScreenBase.num(roundi(coin)))
 	if tally.has("BUILDING_COMPLETED"):
 		out.append("%s built" % HudScreenBase.num(tally["BUILDING_COMPLETED"]))
 	if tally.has("WAYSTATION_ACTIVATED"):

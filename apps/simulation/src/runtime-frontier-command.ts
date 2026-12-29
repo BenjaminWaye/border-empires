@@ -1,4 +1,5 @@
 import { attackFundingRefusal } from "./muster-siege-guard/muster-siege-guard.js";
+import { noteUnfundedAttack } from "./muster-own-order-hold/muster-own-order-hold.js";
 import { isAlliedFlagLaunchOrigin, isBlockedByHostTreaty } from "./allied-flag-supply/allied-flag-supply.js";
 import { activeRelicTiles, consumeBattleRelics, type RelicMutationContext } from "./runtime-relics.js";
 import type { CommandEnvelope, SimulationEvent } from "@border-empires/sim-protocol";
@@ -72,6 +73,8 @@ export type RuntimeFrontierCommandContext = {
   onMusterRemoteBlocked: (() => void) | undefined;
   onMusterRemoteAttack: (() => void) | undefined;
   onMusterRemoteBlockedBarbarian: (() => void) | undefined;
+  musterTilesByOwner: ReadonlyMap<string, ReadonlySet<string>>;
+  musterAdvanceCooldowns: Map<string, number>;
   scheduleLockResolution: (lock: LockRecord) => void;
   // Freezes the target tile's development (cancels a pending SETTLE, pauses
   // an under_construction build) for the life of an accepted ATTACK lock; see
@@ -270,10 +273,7 @@ export const handleFrontierCommandImpl = (
   if (!validation.ok) {
     const refusal = attackFundingRefusal(validation, ctx, { playerId: actor.id, from, needed: musterNeeded });
     if (validation.code === "INSUFFICIENT_MUSTER" && actionType === "ATTACK") {
-      ctx.onMusterRemoteBlocked?.();
-      if (actor.id.startsWith("barbarian-") && !to.ownerId?.startsWith("barbarian-")) {
-        ctx.onMusterRemoteBlockedBarbarian?.();
-      }
+      noteUnfundedAttack(ctx, command, { player: actor, from, targetOwnerId: to.ownerId });
     }
     ctx.commandTrace?.({
       phase: "frontier_reject",

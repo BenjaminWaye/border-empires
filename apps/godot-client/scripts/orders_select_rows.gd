@@ -131,9 +131,8 @@ func auto_category(state: Dictionary) -> String:
 
 
 func auto_label(category: String) -> String:
-	if category == "towns":
-		return "Garrison towns, docks and the tiles around them automatically from now on"
-	return "Garrison %s tiles automatically from now on" % String(CATEGORY_LABELS[category]).to_lower()
+	var what := "towns, docks and the tiles around them" if category == "towns" else "%s tiles" % String(CATEGORY_LABELS[category]).to_lower()
+	return "Garrison %s automatically from now on (%d manpower each)" % [what, int(session.player.get("settleManpowerCost", 20))]
 
 
 func amend(index: int, rows: Array) -> Array:
@@ -239,7 +238,8 @@ func run(index: int, id: String) -> bool:
 			select.place.cancel()
 			select.many.begin(index)
 		"abandon":
-			select.confirm.abandon(index)
+			if not select.hud._tile.just_moved():
+				select.confirm.abandon(index)
 		"remove":
 			return select.confirm.remove(index)
 		"expand_to":

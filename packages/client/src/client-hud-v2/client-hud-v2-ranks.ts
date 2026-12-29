@@ -162,12 +162,25 @@ export const ownStandingBelowTop = (input: Pick<RanksInput, "me" | "overall" | "
   return input.selfOverall?.id === input.me ? input.selfOverall : input.overall.find((e) => e.id === input.me);
 };
 
+/**
+ * Your row with the House right above and the one right below it (fast playtest run 3, pt-predator and pt-warlord:
+ * "I still can't see who is just above or below me").
+ */
+const aroundOwn = (overall: readonly LeaderboardOverallEntry[], own: LeaderboardOverallEntry): LeaderboardOverallEntry[] => {
+  const at = overall.findIndex((e) => e.id === own.id);
+  if (at < 0) return [own];
+  const above = at - 1 >= STANDINGS_CAP ? overall[at - 1] : undefined;
+  const under = overall[at + 1];
+  return [...(above ? [above] : []), own, ...(under ? [under] : [])];
+};
+
 const standingsHtml = (input: RanksInput, letters: CrestLetters): string => {
   const top = input.overall.slice(0, STANDINGS_CAP);
   const own = ownStandingBelowTop(input);
-  const rows = own ? [...top, own] : top;
+  const below = own ? aroundOwn(input.overall, own) : [];
+  const rows = [...top, ...below];
   const best = Math.max(1, ...rows.map((e) => e.score));
-  return rows.map((e) => `${e === own && top.length > 0 ? `<span class="v2r-stand-gap" aria-hidden="true">⋯</span>` : ""}<button type="button" class="v2r-stand${e.id === input.me ? " v2r-stand-you" : ""}" data-hud-v2-profile="${esc(e.id)}">
+  return rows.map((e) => `${e === below[0] && top.length > 0 && e.rank > top[top.length - 1]!.rank + 1 ? `<span class="v2r-stand-gap" aria-hidden="true">⋯</span>` : ""}<button type="button" class="v2r-stand${e.id === input.me ? " v2r-stand-you" : ""}" data-hud-v2-profile="${esc(e.id)}">
       <span class="v2r-rank">${e.rank}</span>${crest(e.name, input.colorOf(e.id), "", letters, input.crestOf?.(e.id))}<span class="v2r-stand-name">${e.id === input.me ? "You" : esc(e.name)}</span>
       <span class="v2r-stand-bar"><span style="width:${((e.score / best) * 100).toFixed(1)}%"></span></span><span class="v2r-stand-val">${e.score.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
     </button>`).join("");

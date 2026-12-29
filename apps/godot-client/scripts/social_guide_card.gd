@@ -23,6 +23,8 @@ var _on_end := false
 var _side_clock := 0.0
 ## The card on the map, for the screen host's foot cut.
 static var live: SocialGuideCard
+## Cards on the map the guide keeps off (NOTIFICATION_SELECTORS, tutorial-guide-placement.ts).
+const AVOID_GROUP := "guide_avoids"
 ## The strip's height (--v2c-guide-dock) that Manifest, Diplomacy and the Manpower panel end above.
 const DOCK_CUT := 88.0
 var _last_cut := 0.0
@@ -333,6 +335,10 @@ func _choose_side() -> void:
 			avoid.append(Rect2(at - Vector2(28, 28), Vector2(56, 56)))
 	for control: Control in [hud._tracker, hud._tracker_line, hud._right_column, hud._toast, _tip]:
 		if control.is_visible_in_tree() and control.size != Vector2.ZERO:
+			avoid.append(control.get_global_rect())
+	for node: Node in get_tree().get_nodes_in_group(AVOID_GROUP):
+		var control := node as Control
+		if control != null and control.is_visible_in_tree() and control.size != Vector2.ZERO:
 			avoid.append(control.get_global_rect())
 	var phone := view.x <= HudScreens.PHONE_WIDTH
 	var here := Rect2(_spot_for(view, hud, phone, shown.size, _on_end), shown.size)

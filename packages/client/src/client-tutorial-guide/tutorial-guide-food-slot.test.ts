@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { tileKey } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { guideExploreTarget } from "./tutorial-guide-explore-target.js";
-import { guideFarmPlot } from "./tutorial-guide-farm-plot.js";
+import { farmPlotWhy, guideFarmPlot } from "./tutorial-guide-farm-plot.js";
 import { scanGuideTiles } from "./tutorial-guide-input.js";
 import { evaluateGuide, GUIDE_STEPS, guideBeaconSite, type GuideInput } from "./tutorial-guide-steps.js";
 import { EMPTY_GUIDE_GROW } from "./tutorial-guide-grow-input.js";
@@ -44,7 +44,7 @@ const stepInput = (overrides: Partial<GuideInput> = {}): GuideInput => ({
   attackLaunched: false,
   attackTargetTiles: () => [],
   truceStage: "none",
-  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false },
+  camp: { inFog: false, sighted: false, won: false, bordersMine: false, selected: false, flagTiles: [], landRoute: false, marching: false },
   grow: () => EMPTY_GUIDE_GROW,
   allianceStanding: "SWEAR",
   allianceSeen: false,
@@ -155,5 +155,15 @@ describe("explore target on a coast", () => {
     const target = guideExploreTarget(discovered, HOME, (x, y) => land.has(tileKey(x, y)));
     expect(target).toBeDefined();
     expect(target!.y).toBeGreaterThanOrEqual(HOME.y);
+  });
+});
+
+// Regression (fast playtest run 5, pt-grandparent): "build a Farm Plot" stayed up with 126 manpower against its 300.
+describe("a Farm Plot the player can't pay for yet", () => {
+  const plot = () => ({ site: { x: 1, y: 1 }, underway: false, cost: 300 });
+  it("names the price and what is in hand, and only then", () => {
+    expect(farmPlotWhy({ manpower: { current: 126.7 }, farmPlot: plot }, "why")).toBe("Needs 300 manpower. You have 126.");
+    expect(farmPlotWhy({ manpower: { current: 300 }, farmPlot: plot }, "why")).toBe("why");
+    expect(farmPlotWhy({ manpower: { current: 10 }, farmPlot: () => ({ underway: false, cost: 300 }) }, "why")).toBe("why");
   });
 });

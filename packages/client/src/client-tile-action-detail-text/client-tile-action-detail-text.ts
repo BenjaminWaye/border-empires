@@ -46,7 +46,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   }
   if (actionId === "build_palisade") return "Build a lighter fortification on this border or dock tile. Weaker than a full fort, but coin-only.";
   if (actionId === "build_observatory")
-    return `Extends local vision by ${OBSERVATORY_VISION_BONUS} and protects your own tiles within ${OBSERVATORY_PROTECTION_RADIUS} tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its 3 shots per 24h. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.`;
+    return `Casts the Aether abilities you have unlocked, and shields you from others'. Extends local vision by ${OBSERVATORY_VISION_BONUS} and protects your own tiles within ${OBSERVATORY_PROTECTION_RADIUS} tiles from hostile Aether abilities (Purge, EMP, Siphon, terrain shaping, Aether Bridge landings) — it never covers unclaimed land or other players' tiles. Each Aether ability cast from this tower spends one of its shots, which comes back 24h later. Protection pauses while it is out of shots or unpowered; a Siphon cast during that gap ends as soon as the tower is back online.`;
   if (actionId === "build_siege_camp") {
     if (tile.siegeBattery) {
       return `Upgrade this ${SIEGE_VARIANT_LABELS[tile.siegeBattery.variant ?? "SIEGE_BATTERY"]} to a stronger tier — pick which one. Stronger tiers attack harder but take more UMBRITE slots.`;
@@ -94,10 +94,10 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_clearing_house") {
     return `Build on this support tile for ${supportedTownLabel}. Raises the coin bonus of every connected Manufactory from +${Math.round(MANUFACTORY_GOLD_PRODUCTION_BONUS * 100)}% to +${Math.round(MANUFACTORY_GOLD_PRODUCTION_BONUS_CLEARING_HOUSE * 100)}% per copy.`;
   }
-  // §Cap removal: build as many of these as affordable; each occupies 1 slot and can be flipped between Refine/Sell off later.
-  if (actionId === "build_umbrite_works") return "Occupies 1 Umbrite slot on this support tile. Refine (default): 30 coin/day upkeep for 18 umbrite/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.";
-  if (actionId === "build_titanium_works") return "Occupies 1 Titanium slot on this support tile. Refine (default): 30 coin/day upkeep for 18 titanium/day. Can be flipped to Sell off later: 8 coin/day from the slot instead.";
-  if (actionId === "build_aether_condenser") return "Occupies 1 Crystal slot on this support tile. Refine (default): 40 coin/day upkeep for 12 crystal/day. Can be flipped to Sell off later: 10 coin/day from the slot instead.";
+  // §Cap removal: build as many of these as affordable; each supplies 1 slot and can be flipped between Refine/Sell off later.
+  if (actionId === "build_umbrite_works") return "Refine (default): supplies 1 Umbrite slot for 30 coin/day. Can be switched to Sell off later: uses 1 Umbrite slot and pays 8 coin/day.";
+  if (actionId === "build_titanium_works") return "Refine (default): supplies 1 Titanium slot for 30 coin/day. Can be switched to Sell off later: uses 1 Titanium slot and pays 8 coin/day.";
+  if (actionId === "build_aether_condenser") return "Refine (default): supplies 1 Crystal slot for 40 coin/day. Can be switched to Sell off later: uses 1 Crystal slot and pays 10 coin/day.";
   if (actionId === "upgrade_umbrite_works" || actionId === "upgrade_titanium_works" || actionId === "upgrade_aether_condenser" || actionId === "enable_converter_structure" || actionId === "disable_converter_structure" || actionId === "set_converter_structure_mode")
     return converterStructureDetailText(actionId, tile);
   if (actionId === "enable_observatory" || actionId === "disable_observatory" || actionId === "cancel_siphon") return observatoryToggleDetailText(actionId);

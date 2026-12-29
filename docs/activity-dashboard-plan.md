@@ -442,6 +442,12 @@ at the gateway boundary.
 
 ### 4.2 Interval semantics
 
+> **2026-12-29:** a player's own timeline reaches back 36 hours
+> (`PERSONAL_ACTIVITY_WINDOW_MS`), and the logs keep entries that long, so a
+> daily player sees what landed just after they left. Read "24 hours" for the
+> personal timeline in this plan as 36. Public "last 24h" figures, the fog
+> memory of lost land and the elimination captor still use 24 (`lastDayEntries`).
+
 The normal dashboard always queries the trailing 24 hours. The automatic
 return briefing queries:
 

@@ -183,6 +183,7 @@ static func build(plate: Dictionary, owner_color: Color, on_fix := Callable(), o
 		# box-shadow: inset 0 -2px 0 owner colour, inside the 1 px edge.
 		body.draw_rect(Rect2(1.0, body.size.y - 3.0, body.size.x - 2.0, 2.0), owner_color))
 	row.add_child(body)
+	root.set_meta("body", body)
 	var inner := HBoxContainer.new()
 	inner.add_theme_constant_override("separation", 7)
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE

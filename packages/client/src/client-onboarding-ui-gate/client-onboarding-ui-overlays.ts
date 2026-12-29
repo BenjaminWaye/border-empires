@@ -1,3 +1,4 @@
+import { scoutFindingRingTiles } from "../client-scout-drone/client-scout-finding-highlight.js";
 import type { ClientState } from "../client-state/client-state.js";
 import type { DiscoveryTipId, DiscoveryTipTarget } from "../client-discovery-tips/client-discovery-tips.js";
 import { announceDiscoveryTip, renderDiscoveryTipOverlay } from "../client-discovery-tips/client-discovery-tip-overlay.js";
@@ -15,7 +16,7 @@ import { firstSightExplainEligible } from "../client-hud-explain/client-hud-expl
 // onboarding checklist bubble, so every caller applies the same
 // client-onboarding-ui-gate.ts deferral instead of each re-deriving it.
 
-export type DiscoveryTipUiState = OnboardingUiGateState & FeedMutableState & Pick<ClientState, "discoveryTipQueue" | "authEmail">;
+export type DiscoveryTipUiState = OnboardingUiGateState & FeedMutableState & Pick<ClientState, "discoveryTipQueue" | "authEmail"> & Partial<Pick<ClientState, "scoutFindingHighlight">>;
 export type OnboardingChecklistUiState = OnboardingUiGateState & GuideInputState & Pick<ClientState, "onboardingHighlightTiles" | "firstChunkAt">;
 
 /** Tips the tutorial guide's "Find a town" / "Find food" steps already teach: retired while it holds tips. */
@@ -41,16 +42,28 @@ const holdDiscoveryTipsForGuide = (state: DiscoveryTipUiState): ((id: DiscoveryT
   return HELD_UNLESS_URGENT;
 };
 
+/** How long a closed tip's place stays ringed. Its pin is gone, and a camp found that way took minutes to find again (fast playtest run 3, pt-predator). */
+export const CLOSED_TIP_RING_MS = 30_000;
+const ringClosedTip = (state: DiscoveryTipUiState, renderHud: () => void) => (target?: DiscoveryTipTarget): void => {
+  if (target) {
+    // Rings already up (a drone's finds, a Chronicle entry's places) stay, for as long as they had.
+    const now = Date.now();
+    const until = Math.max(now + CLOSED_TIP_RING_MS, state.scoutFindingHighlight?.until ?? 0);
+    state.scoutFindingHighlight = { tiles: [...scoutFindingRingTiles(state, now), { x: target.x, y: target.y }], until };
+  }
+  renderHud();
+};
+
 /** Re-syncs the tip pins with the queue: none while deferred, only urgent ones while the tutorial guide holds tips. */
 export const renderDiscoveryTipOverlayForState = (state: DiscoveryTipUiState, renderHud: () => void): void => {
   const held = holdDiscoveryTipsForGuide(state);
-  renderDiscoveryTipOverlay(state.discoveryTipQueue, state.authEmail, renderHud, (def) => pushDiscoveryTipFeedEntry(state, def), isOnboardingUiDeferred(state), held);
+  renderDiscoveryTipOverlay(state.discoveryTipQueue, state.authEmail, ringClosedTip(state, renderHud), (def) => pushDiscoveryTipFeedEntry(state, def), isOnboardingUiDeferred(state), held);
 };
 
 /** Enqueues a player-action tip (first Muster Flag, out-of-reach expand) and pins it at `target` unless deferred or held; a deferred tip stays queued. */
 export const announceDiscoveryTipForState = (state: DiscoveryTipUiState, id: DiscoveryTipId, renderHud: () => void, target?: DiscoveryTipTarget): void => {
   const held = holdDiscoveryTipsForGuide(state);
-  announceDiscoveryTip(state.discoveryTipQueue, id, state.authEmail, renderHud, (def) => pushDiscoveryTipFeedEntry(state, def), isOnboardingUiDeferred(state), target, held);
+  announceDiscoveryTip(state.discoveryTipQueue, id, state.authEmail, ringClosedTip(state, renderHud), (def) => pushDiscoveryTipFeedEntry(state, def), isOnboardingUiDeferred(state), target, held);
 };
 
 /** Recomputes the onboarding checklist state/highlights from `state.tiles` and stores the result. Shared by the tile-delta-batch path and the spawn/initial-snapshot path in client-network.ts, so a fresh empire sees the checklist immediately instead of only after its first tile delta. */

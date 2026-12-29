@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The manpower orb's action button and its "I'm done", through the HUD's own click handler.
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { clearScreen, screen, type HudV2Deps } from "./client-hud-v2-context.js";
@@ -75,7 +76,10 @@ describe("the orb's action button", () => {
     const hud = install(underAttack);
     expect(face().textContent).toBe("Attacked(4, 4)");
     face().click();
-    expect(openSingleTileActionMenu).toHaveBeenCalledWith(expect.objectContaining({ x: 4, y: 4 }), expect.any(Number), expect.any(Number));
+    // Its menu has no order to give under attack and hid the fight (fast playtest run 3): the place only.
+    expect(openSingleTileActionMenu).not.toHaveBeenCalled();
+    expect(hud.state.camX).toBe(4);
+    expect(pendingActionMarkers().at(-1)).toMatchObject({ x: 4, y: 4, label: "Under attack" });
     later();
     expect(hud.sheet().hidden).toBe(true);
     expect(face().textContent).toBe("I'm done");

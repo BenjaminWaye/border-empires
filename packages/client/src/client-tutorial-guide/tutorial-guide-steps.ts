@@ -26,7 +26,7 @@ import { allianceTreatyLabel } from "../client-fealty/client-fealty.js";
 import { GUIDE_CAMP_STEPS } from "./tutorial-guide-camp-steps.js";
 import { GUIDE_CHOICE_STEP, GUIDE_GROW_STEPS } from "./tutorial-guide-grow-steps.js";
 import { activeGuidePath, GUIDE_CHOICE_STEP_ID, guideRunSteps, recommendedGuidePath, type GuidePath } from "./tutorial-guide-paths.js";
-import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
+import { foodSlotExhausted, foodSlotTitle, foodSlotWhy, footholdFoodAvailable, footholdFoodDone, footholdFoodTitle, footholdFoodWhy, guideFoodStepHighlights } from "./tutorial-guide-food-fallback.js";
 import { buildFirstHighlight, buildFirstTitle, buildFirstWhy } from "./tutorial-guide-manufactory-step.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
 import { exploreHighlight, targetHighlights, TOWN_STEP, townAction, townBeforeBeacon, townTitle, townWhy } from "./tutorial-guide-foothold-copy.js";
@@ -35,8 +35,7 @@ export { guideBeaconSite, needsTownForBuild } from "./tutorial-guide-foothold-co
 
 export type GuideAnchorId = "manpower" | "manifest" | "afc" | "manufactory" | "muster" | "attack" | "activity" | "diplomacy" | "truce" | "truceAccept";
 
-/** The Manifest the guide recommends first: Industrial Tooling Module, which unlocks the Manufactory (tech id "trade"). */
-export const RECOMMENDED_FIRST_MANIFEST_ID = "trade";
+export { RECOMMENDED_FIRST_MANIFEST_ID } from "./tutorial-guide-first-manifest.js";
 
 /** The AFC upgrade the guide recommends first: Founding Concession (first three towns +50% Coin, 2 fewer FOOD slots each). */
 export const RECOMMENDED_FIRST_AFC_UPGRADE_ID = "afc-exchequer-1";
@@ -151,6 +150,8 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     why: footholdFoodWhy,
     // Or a Farm Plot answers it, or nothing is left to ask for: food steps never loop (tutorial-guide-food-fallback.ts).
     isDone: footholdFoodDone,
+    isAvailable: footholdFoodAvailable,
+    waitingNote: "Build the Relay Beacon first: it brings food into reach.",
     highlight: (i) => guideFoodStepHighlights(i, "foothold-take-food"),
     lookFor: FOOD_ICONS
   },

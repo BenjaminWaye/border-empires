@@ -7,7 +7,9 @@ import { AI_ENVOY_VOICES, type AiEnvoyAiPayload } from "@border-empires/shared";
 import { activeFullscreenCard, resetFullscreenCardQueueForTests, setFullscreenCardHold } from "../client-fullscreen-card-queue/client-fullscreen-card-queue.js";
 import { AI_ENVOY_LINE_MAX, AI_ENVOY_FEALTY_NOTE, AI_ENVOY_LINES, aiEnvoyLine } from "./client-ai-envoy-copy.js";
 import { aiEnvoyProposal, termsForPrice } from "./client-ai-envoy-proposal.js";
-import { AI_ENVOY_CARD_CLASS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
+import { crestFor, emblemFaceHtml, emblemInitial } from "../client-house-crest/client-house-crest.js";
+import { createIdentityOwnerColor } from "../client-owner-colors/client-identity-owner-color.js";
+import { AI_ENVOY_CARD_CLASS, AI_ENVOY_FIGHT_HOLD_MS, AI_ENVOY_FIGHT_RECHECK_MS, AI_ENVOY_GAP_MS, AI_ENVOY_SETTLE_MS, pendingAiEnvoyCardCount, resetAiEnvoyCardsForTests, setAiEnvoyCardDeps, type AiEnvoyCardDeps } from "./client-ai-envoy-card.js";
 import {
   AI_ENVOY_REPLY_TIMEOUT_MS,
   noteInitialMapLoaded,
@@ -54,7 +56,7 @@ describe("envoy copy", () => {
 describe("envoy proposal", () => {
   it("offers a truce at the quoted price, through the existing truce request", () => {
     const proposal = aiEnvoyProposal(envoy(), 100);
-    expect(proposal).toMatchObject({ kind: "truce", label: "Accept truce", cost: "14 coin", price: 14 });
+    expect(proposal).toMatchObject({ kind: "truce", label: "Accept 12h truce", cost: "14 coin", price: 14 });
     expect(proposal.kind === "truce" && proposal.payload).toEqual({
       type: "TRUCE_REQUEST", targetPlayerName: "House Coppergate", targetPlayerId: "ai-3", durationHours: 12, terms: termsForPrice(14)
     });
@@ -196,11 +198,12 @@ describe("envoy card", () => {
   const written: string[] = [];
   const centred: Array<[number, number]> = [];
   const cardDeps = (gold = 100): AiEnvoyCardDeps => ({
-    state: { gold, playerColors: new Map([["ai-3", "#336699"]]), playerCosmetics: new Map() } as unknown as AiEnvoyCardDeps["state"],
+    state: { gold, playerColors: new Map([["ai-3", "#336699"]]), playerCosmetics: new Map(), incomingTruceRequests: [], incomingAllianceRequests: [] } as unknown as AiEnvoyCardDeps["state"],
     sendGameMessage: (payload) => { sent.push(payload); return true; },
     openDeal: (_envoy, kind) => { opened.push(kind); },
     writeTo: (house) => { written.push(house.targetPlayerId); },
-    showOnMap: (x, y) => { centred.push([x, y]); }
+    showOnMap: (x, y) => { centred.push([x, y]); },
+    settleMs: 0
   });
   const card = (): HTMLElement | null => document.querySelector(`.${AI_ENVOY_CARD_CLASS}`);
   const press = (selector: string): void => card()?.querySelector<HTMLButtonElement>(selector)?.click();
@@ -212,6 +215,7 @@ describe("envoy card", () => {
     centred.length = 0;
   });
   afterEach(() => {
+    vi.useRealTimers();
     resetAiEnvoyCardsForTests();
     resetAiEnvoyContactForTests();
     resetFullscreenCardQueueForTests();
@@ -232,6 +236,59 @@ describe("envoy card", () => {
       { type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-3", answer: "ACCEPTED" }
     ]);
     expect(card()).toBeNull();
+  });
+
+  // Regression (fast playtest run 5, pt-explorer): the House's shorter offer was still waiting, and Accept was refused.
+  it("replaces that House's waiting truce offer when its terms are accepted", () => {
+    const deps = cardDeps();
+    deps.state.incomingTruceRequests = [{ id: "t-other", fromPlayerId: "ai-9" }, { id: "t-1", fromPlayerId: "ai-3" }] as AiEnvoyCardDeps["state"]["incomingTruceRequests"];
+    setAiEnvoyCardDeps(deps);
+    receiveAiEnvoyMessage({ ...envoy() });
+    press("[data-ae-accept]");
+    expect(sent[0]).toMatchObject({ type: "TRUCE_REQUEST", counters: { kind: "truce", requestId: "t-1" } });
+  });
+
+  // Regression (fast playtest run 6, pt-explorer): the open tile sheet stayed over the place shown.
+  it("Show on map puts away an open tile sheet", () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<div id="tile-action-menu">Forest</div>';
+    const state = createInitialState();
+    state.selected = { x: 1, y: 1 };
+    state.tileActionMenu.visible = true;
+    installAiEnvoy({ state, sendGameMessage: () => true, renderHud: () => undefined });
+    receiveAiEnvoyMessage({ ...envoy() });
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-map]");
+    expect(state.tileActionMenu.visible).toBe(false);
+    expect(state.selected).toBeUndefined();
+    expect(document.getElementById("tile-action-menu")?.style.display).toBe("none");
+  });
+
+  // Regression (fast playtest run 5, pt-grandparent): the card opened under a finger and the tap offered a truce.
+  it("ignores a tap that lands as the card opens", () => {
+    vi.useFakeTimers();
+    const { settleMs: _settleMs, ...real } = cardDeps();
+    setAiEnvoyCardDeps(real);
+    receiveAiEnvoyMessage({ ...envoy() });
+    press("[data-ae-accept]");
+    expect(sent).toEqual([]);
+    expect(card()).not.toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
+    press("[data-ae-accept]");
+    expect(sent).toHaveLength(2);
+  });
+
+  // Regression (fast playtest run 5, pt-oldphone): a rival close to your own colour was yellow here, red elsewhere.
+  it("shows the House in the colour the map and Diplomacy use", () => {
+    const deps = cardDeps();
+    const state = { ...deps.state, me: "me", playerColors: new Map([["me", "#ffd54a"], ["ai-3", "#ffd24f"]]) };
+    setAiEnvoyCardDeps({ ...deps, state });
+    receiveAiEnvoyMessage({ ...envoy() });
+    const elsewhere = createIdentityOwnerColor(state)("ai-3");
+    expect(elsewhere).not.toBe("#ffd24f");
+    const expected = document.createElement("span");
+    expected.innerHTML = emblemFaceHtml(emblemInitial("House Coppergate"), crestFor(state, "ai-3"), elsewhere);
+    expect(card()?.querySelector(".ae-crest")?.innerHTML).toBe(expected.innerHTML);
   });
 
   it("a demand says in plain words what supporting the claim means", () => {
@@ -270,13 +327,40 @@ describe("envoy card", () => {
     expect(sent).toEqual([]);
   });
 
+  // Fast playtest run 7, pt-warlord: the assault he had waited for was won under a fourth House's card.
+  it("waits for the player's own fight, but never longer than its limit", () => {
+    vi.useFakeTimers();
+    let fighting = true;
+    setAiEnvoyCardDeps({ ...cardDeps(), fighting: () => fighting });
+    receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-1" }) });
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).toBeNull();
+    fighting = false;
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).not.toBeNull();
+    press("[data-ae-later]");
+    fighting = true;
+    receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-2" }) });
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS + AI_ENVOY_FIGHT_HOLD_MS - AI_ENVOY_FIGHT_RECHECK_MS);
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_FIGHT_RECHECK_MS * 2);
+    expect(card()).not.toBeNull();
+  });
+
   it("Refuse, Decide later and Show on map close it and report the answer; Show on map moves the camera", () => {
+    vi.useFakeTimers();
     setAiEnvoyCardDeps(cardDeps());
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-1" }) });
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-2" }) });
     receiveAiEnvoyMessage({ ...envoy({ targetPlayerId: "ai-4" }) });
     press("[data-ae-refuse]");
+    // Two in a row stood between the player and their map (fast playtest run 2): the next one waits.
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS - 1);
+    expect(card()).toBeNull();
+    vi.advanceTimersByTime(1);
     press("[data-ae-later]");
+    vi.advanceTimersByTime(AI_ENVOY_GAP_MS);
     press("[data-ae-map]");
     expect(sent).toEqual([
       { type: "AI_ENVOY_ANSWER", targetPlayerId: "ai-1", answer: "REFUSED" },
@@ -319,10 +403,12 @@ describe("envoy card", () => {
   });
 
   it("Write to them opens that House's deal in Diplomacy on its Messages tab", () => {
+    vi.useFakeTimers();
     const renderHud = vi.fn();
     const state = createInitialState();
     installAiEnvoy({ state, sendGameMessage: () => true, renderHud });
     receiveAiEnvoyMessage({ type: "AI_ENVOY", kind: "HOUSE", targetPlayerId: "h-2", houseName: "Nauticus", title: "Head of House Nauticus", anchor: { x: 3, y: 4 } });
+    vi.advanceTimersByTime(AI_ENVOY_SETTLE_MS);
     press("[data-ae-write]");
     expect(state.requestedDiplomacyTargetId).toBe("h-2");
     expect(renderHud).toHaveBeenCalled();

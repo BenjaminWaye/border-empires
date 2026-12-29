@@ -74,7 +74,7 @@ describe("activity log persistence", () => {
     expect(restoredMilitary.entries()).toEqual([{ playerId: "player-1", structureType: "FORT", kind: "FORTIFICATION", at: NOW - HOUR_MS }]);
   });
 
-  it("drops entries already outside the 24h window on restore", () => {
+  it("drops entries already outside the 36h window on restore", () => {
     const flipLog = createTerritoryFlipLog({ now: () => NOW });
     const combatLog = createCombatManpowerLog({ now: () => NOW });
     const personalImpactLog = createPersonalImpactLog({ now: () => NOW });
@@ -83,7 +83,7 @@ describe("activity log persistence", () => {
     // down overnight. Stale entries must not come back as "today".
     restoreActivityLogs(
       logSet(flipLog, combatLog, personalImpactLog),
-      { flips: [flip(NOW - 30 * HOUR_MS)], combat: [loss(NOW - 30 * HOUR_MS, 999)], personalImpacts: [impact(NOW - 30 * HOUR_MS)] },
+      { flips: [flip(NOW - 40 * HOUR_MS)], combat: [loss(NOW - 40 * HOUR_MS, 999)], personalImpacts: [impact(NOW - 40 * HOUR_MS)] },
       NOW
     );
 
@@ -97,7 +97,7 @@ describe("activity log persistence", () => {
 
     restoreActivityLogs(logSet(undefined, combatLog, personalImpactLog), {
       flips: [],
-      combat: [loss(NOW - 30 * HOUR_MS, 999), loss(NOW - HOUR_MS, 20)],
+      combat: [loss(NOW - 40 * HOUR_MS, 999), loss(NOW - HOUR_MS, 20)],
       personalImpacts: []
     }, NOW);
 

@@ -174,7 +174,7 @@ export const crystalAbilityInfoForKey = (
   if (key === "aether_emp") {
     return {
       title: "Aether EMP",
-      detail: "Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby -- and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them.",
+      detail: "Blasts an enemy tile with a crystal surge, knocking out every Ambaric Transformer that empire holds nearby, and everything those Transformers power (Sky Docks, Resonance Grids, monuments) with them.",
       target: "Enemy owned tile within Aether Tower range, near one or more Ambaric Transformers.",
       costBits: [],
       towerShotLabel: TOWER_SHOT_LABEL,

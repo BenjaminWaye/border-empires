@@ -27,7 +27,7 @@ export const pauseWaypointForHigherPrice = (waypoint: PricedWaypoint, pushFeed: 
   if (quoted !== undefined && waypointPriceJumped(quoted, needed)) {
     if (!waypoint.pausedForPrice) {
       const { x, y } = waypoint.target;
-      pushFeed(`Expansion to (${x}, ${y}) is waiting: the way there now costs ${needed} manpower, not ${quoted}. Approve or cancel it on its tile.`, "info", "warn");
+      pushFeed(`Expansion to (${x}, ${y}) is waiting: the way there is now ${waypoint.plan.steps.length} tiles and costs ${needed} manpower, not ${quoted}. Approve or cancel it on its tile.`, "info", "warn");
     }
     waypoint.pausedForPrice = true;
     return true;

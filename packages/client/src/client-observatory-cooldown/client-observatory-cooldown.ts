@@ -1,4 +1,4 @@
-import { aetherTowerNextShotAt, relicCastRadius, isAetherTowerSuppressed, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
+import { aetherTowerNextShotAt, aetherTowerShotsRemaining, relicCastRadius, isAetherTowerSuppressed, WORLD_HEIGHT, WORLD_WIDTH } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 import { ownObservatoryMaxShots, ownObservatoryRange, type ObservatoryProgressionState } from "../client-observatory-rules/client-observatory-rules.js";
 
@@ -49,6 +49,25 @@ export const ownTowerReadyInMs = (
   target: Tile,
   nowMs: number
 ): number => readyOwnedObservatoryCooldownRemainingMs(state.tiles.values(), state.me, target, nowMs, ownObservatoryRange(state), ownObservatoryMaxShots(state));
+
+/**
+ * Shots left across the local player's working towers in range of `target`, as "5 of 6 shots"; undefined with none
+ * in range. Each cast spends one, and only the tower's own tile said how many were left (fast playtest run 3, pt-techtree).
+ */
+export const ownTowerShotsLeftText = (state: Parameters<typeof ownTowerReadyInMs>[0], target: Tile, nowMs: number): string | undefined => {
+  const max = ownObservatoryMaxShots(state);
+  const radius = ownObservatoryRange(state);
+  let left = 0;
+  let total = 0;
+  for (const tile of state.tiles.values()) {
+    const tower = tile.observatory;
+    if (!tower || tower.status !== "active" || tile.ownerId !== state.me || tile.fogged || tower.siphon || isAetherTowerSuppressed(tower, nowMs)) continue;
+    if (chebyshevDistanceWrapped(tile.x, tile.y, target.x, target.y) > relicCastRadius(tile.naturalWonder, radius)) continue;
+    left += aetherTowerShotsRemaining(tower, max, nowMs);
+    total += max;
+  }
+  return total > 0 ? `${left} of ${total} shots` : undefined;
+};
 
 /** Ms until the local player's own tower on `tower` has a shot again (0 when it has one). */
 export const ownTowerShotReadyInMs = (state: Parameters<typeof ownObservatoryMaxShots>[0], tower: Tile, nowMs: number): number =>

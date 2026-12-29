@@ -4,10 +4,16 @@ extends HudScreenBase
 ## of lanes by tier, the state legend, and a fixed detail panel for the picked
 ## Manifest with its Commission button.
 
+## RECOMMENDED_FIRST_MANIFEST_ID: the guide's pick opens first.
+const FIRST_PICK := "trade"
+## Long enough to drop the second tap of a double tap (SCREEN_OPENED_GRACE_MS).
+const OPENED_GRACE_MS := 800.0
+
 var _selected := ""
 var _closed: Array = []
 var _pending := ""
 var _pending_at := 0.0
+var _opened_at := -OPENED_GRACE_MS
 var _scroll: ScrollContainer
 var _scroll_at := Vector2.ZERO
 var _wired := false
@@ -46,6 +52,7 @@ func interval() -> float:
 
 
 func opened() -> void:
+	_opened_at = Time.get_ticks_msec()
 	_scroll_at = Vector2.ZERO
 	_scroll = null
 	if not _wired:
@@ -143,14 +150,16 @@ func _shown(techs: Array) -> Dictionary:
 	for tech: Dictionary in techs:
 		if String(tech.get("id", "")) == _selected:
 			return tech
-	for tech: Dictionary in techs:
-		if HudScreenManifestData.state_of(tech, _owned(), session.tech_choices) == "available":
+	var open: Array = techs.filter(func(tech: Dictionary) -> bool: return HudScreenManifestData.state_of(tech, _owned(), session.tech_choices) == "available")
+	for tech: Dictionary in open:
+		if String(tech.get("id", "")) == FIRST_PICK:
 			return tech
-	return {}
+	return open[0] if not open.is_empty() else {}
 
 
 func _commission(id: String) -> void:
-	if _pending_id() != "":
+	# Nothing asks before the Coin is spent, so the second tap of a double tap that opened the screen must not buy.
+	if _pending_id() != "" or Time.get_ticks_msec() - _opened_at < OPENED_GRACE_MS:
 		return
 	_selected = id
 	_pending = id

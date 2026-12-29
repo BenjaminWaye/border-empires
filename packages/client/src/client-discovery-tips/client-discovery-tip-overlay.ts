@@ -14,7 +14,7 @@ const OVERLAY_ID = "discovery-tip-overlay";
 /** A queued tip on the map: tapping its pin opens the card. */
 export type DiscoveryTipPin = { id: DiscoveryTipId; x: number; y: number };
 
-type PinSource = { queue: DiscoveryTipId[]; authEmail: string | null | undefined; onDismiss: () => void; held: (id: DiscoveryTipId) => boolean };
+type PinSource = { queue: DiscoveryTipId[]; authEmail: string | null | undefined; onDismiss: (target?: DiscoveryTipTarget) => void; held: (id: DiscoveryTipId) => boolean };
 
 let pins: DiscoveryTipPin[] = [];
 let source: PinSource | undefined;
@@ -73,12 +73,13 @@ const showDiscoveryTipCard = (def: DiscoveryTipDef, onDismiss: (mute: boolean) =
 export const openDiscoveryTipPin = (id: DiscoveryTipId): void => {
   const from = source;
   if (!from || !from.queue.includes(id)) return;
+  const target = getDiscoveryTipTarget(id);
   showDiscoveryTipCard(DISCOVERY_TIPS[id], (mute) => {
     dismissDiscoveryTip(from.queue, id, from.authEmail, mute);
     announced.delete(id);
     // "Don't show tips" takes every other pin off the map at once, not on the next tile batch.
     refreshPins(from, from.held, isDiscoveryTipsMuted(from.authEmail));
-    from.onDismiss();
+    from.onDismiss(target);
   });
 };
 
@@ -101,7 +102,7 @@ const refreshPins = (from: PinSource, held: (id: DiscoveryTipId) => boolean, hid
 export const renderDiscoveryTipOverlay = (
   queue: DiscoveryTipId[],
   authEmail: string | null | undefined,
-  onDismiss: () => void,
+  onDismiss: (target?: DiscoveryTipTarget) => void,
   onShow?: (def: DiscoveryTipDef) => void,
   deferred = false,
   held: (id: DiscoveryTipId) => boolean = () => false
@@ -133,7 +134,7 @@ export const announceDiscoveryTip = (
   queue: DiscoveryTipId[],
   id: DiscoveryTipId,
   authEmail: string | null | undefined,
-  onDismiss: () => void,
+  onDismiss: (target?: DiscoveryTipTarget) => void,
   onShow?: (def: DiscoveryTipDef) => void,
   deferred = false,
   target?: DiscoveryTipTarget,

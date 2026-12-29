@@ -1,3 +1,4 @@
+import { pressAetherWall } from "./client-aether-wall-press/client-aether-wall-press.js";
 import { processAutoBuilds } from "./client-structure-build-trigger/client-process-auto-builds.js"; import { blockOfflineGameCommand } from "./client-offline-command-guard/client-offline-command-guard.js";
 import { dispatchTileAetherAction } from "./client-afc-upgrades/client-afc-tower-action.js";
 import { createGarrisonManyFlow } from "./client-garrison-many/client-garrison-many.js";
@@ -1097,7 +1098,7 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
     openBulkTileActionMenuFromModule(state, targetKeys, clientX, clientY, tileActionMenuUiDeps());
 
   const attackLaunchDeps = (): AttackLaunchDeps => ({
-    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu,
+    keyFor, pickOriginForTarget, isTileOwnedByAlly, queueSpecificTargets, processActionQueue, attackQueueFailureReason, pushFeed, showCaptureAlert, hideTileActionMenu, renderHud,
     regionKeysFor: (tile) => connectedEnemyRegionKeys(state, tile, { keyFor, wrapX, wrapY }) });
 
   const garrisonMany = createGarrisonManyFlow(state, {
@@ -1255,17 +1256,12 @@ export const createClientActionFlow = (deps: ActionFlowDeps) => {
       }
     }
     if (actionId === "aether_wall") {
-      const selectedDirections = validAetherWallDirectionsForTile(selected);
-      if (selectedDirections.length === 1) {
-        const direction = selectedDirections[0]!;
-        const length = preferredAetherWallLength(selected.x, selected.y, direction);
-        if (length !== undefined) sendGameMessage({ type: "CAST_AETHER_WALL", x: selected.x, y: selected.y, direction, length });
-        else pushFeed("Aether Wall cannot extend from that selected tile.", "combat", "warn");
-      } else if (selectedDirections.length > 1) {
-        beginCrystalTargeting("aether_wall");
-      } else {
-        pushFeed("Select one of your garrisoned border tiles before casting Aether Wall.", "combat", "warn");
-      }
+      pressAetherWall({
+        directions: validAetherWallDirectionsForTile(selected),
+        lengthFor: (direction) => preferredAetherWallLength(selected.x, selected.y, direction),
+        cast: (direction, length) => void sendGameMessage({ type: "CAST_AETHER_WALL", x: selected.x, y: selected.y, direction, length }),
+        arm: () => beginCrystalTargeting("aether_wall")
+      });
     }
     if (actionId === "aether_bridge") beginCrystalTargeting("aether_bridge");
     if (actionId === "aether_emp") beginCrystalTargeting("aether_emp");

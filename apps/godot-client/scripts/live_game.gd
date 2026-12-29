@@ -44,7 +44,7 @@ func setup(main: Node) -> void:
 		if host._args.has("snap"):  # scripted test runs log what the server refused
 			print("server refused: ", text)
 		# Logged in as an AI-run empire (tests), its own planner's refusals arrive too.
-		if not session.self_id.begins_with("ai-"):
+		if not session.self_id.begins_with("ai-") and not orders.gate.requeued_last():
 			host.hud.toast(orders.gate.explain(text), "Action failed", "warn"))
 	session.notice.connect(func(text: String, kind: String, _tile: int) -> void:
 		if host._args.has("snap"):  # scripted test runs log the chronicle
@@ -293,7 +293,7 @@ func select(index: int) -> void:
 		title = "AFC"
 	elif state.has("dockId"):
 		title = "Dock"
-	title = TileTitle.title_label(world, state, index)
+	title = TileTitle.place_or_label(session, world, state, index)
 	var standing := actions.structure_on(state)
 	if not standing.is_empty():
 		var status := String(standing[2].get("status", ""))

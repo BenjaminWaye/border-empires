@@ -10,7 +10,7 @@ const esc = (text: string): string =>
 
 /** Where a suggestion goes, for the HUD's own click handler, and which one it is, so it counts as looked at. */
 const goAttrs = (row: DoneSuggestion): string =>
-  (row.focus ? ` data-hud-v2-focus-x="${row.focus.x}" data-hud-v2-focus-y="${row.focus.y}"`
+  (row.focus ? ` data-hud-v2-focus-x="${row.focus.x}" data-hud-v2-focus-y="${row.focus.y}"${row.kind === "attack" ? " data-hud-v2-focus-attack" : ""}`
     : row.open ? ` data-hud-v2-open="${esc(row.open)}"` : "") + ` data-hud-v2-done-next="${esc(doneKey(row))}"`;
 
 /**
@@ -55,8 +55,9 @@ export const signOffHtml = (input: SignOffInput): string => {
   return [
     headHtml(back ? `See you in ${formatAhead(back.inMs)}` : "See you soon"),
     back ? `<p class="hud-v2-done-left">When ${esc(back.reason)}</p>` : "",
+    // Above the rest: at the foot of the card a full pool was easy to miss (fast playtest run 4, pt-predator).
+    left > 0 ? `<p class="hud-v2-done-left"><b>${left.toLocaleString("en-US")}</b> manpower unspent</p>` : "",
     results && results.length > 0 ? `<div class="hud-v2-done-h">This visit</div><p class="hud-v2-done-results">${results.map(esc).join(" · ")}</p>` : "",
-    ahead ? `<div class="hud-v2-done-h">While you are away</div><ul class="hud-v2-done-ahead">${ahead}</ul>${more > 0 ? `<button type="button" class="hud-v2-done-more" data-hud-v2-done="ahead">+${more} more ›</button>` : ""}` : "",
-    left > 0 ? `<p class="hud-v2-done-unspent">${left.toLocaleString("en-US")} manpower unspent</p>` : ""
+    ahead ? `<div class="hud-v2-done-h">While you are away</div><ul class="hud-v2-done-ahead">${ahead}</ul>${more > 0 ? `<button type="button" class="hud-v2-done-more" data-hud-v2-done="ahead">+${more} more ›</button>` : ""}` : ""
   ].join("");
 };

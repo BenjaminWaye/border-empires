@@ -336,7 +336,7 @@ func tap(index: int, flight: Dictionary, now: float) -> bool:
 	# The guide's flight to its camp lead is free, so it is laid even with no charge left.
 	var still := flying(flight, now).is_empty()
 	var camp := guide_lead("guideCampLead")
-	if stops.is_empty() and camp == index and still and launch_afc(camp) >= 0:
+	if stops.is_empty() and camp >= 0 and _beside(camp, index) and still and launch_afc(camp) >= 0:
 		stops = lead_route(launch_afc(camp), camp, MAX_STOPS)
 		bump_at = now
 		return true
@@ -350,6 +350,11 @@ func tap(index: int, flight: Dictionary, now: float) -> bool:
 		stops.append(index)
 	bump_at = now
 	return true
+
+
+## A finger that lands on or right beside the guide's camp mark means the mark.
+func _beside(a: int, b: int) -> bool:
+	return absi(_shortest(a % world.width, b % world.width, world.width)) <= 1 and absi(_shortest(a / world.width, b / world.width, world.height)) <= 1
 
 
 ## The guide's lead from PLAYER_UPDATE (`guideTownLead` / `guideCampLead`) as a tile, or -1.

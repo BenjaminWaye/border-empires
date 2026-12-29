@@ -15,6 +15,7 @@ import { drawResourceOverlay2D } from "./client-resource-overlay-2d/client-resou
 import { drawDockEndpoint2D } from "./client-dock-endpoint-2d/client-dock-endpoint-2d.js";
 import { drawLoopFrameDue, isPhoneViewport, renderTileSize, startGuardedDrawLoop } from "./client-runtime-loop-frame-gap.js";
 import { drawVisibleTerrain2D } from "./client-map-render/client-map-render-visible-terrain.js";
+import { drawExploredLandTint2D } from "./client-resource-lens/client-resource-lens.js";
 import { drawSelectedDockSeaRoute2D } from "./client-dock-route-draw.js";
 import { drawEconomicStructureOverlay2D } from "./client-resource-overlay-2d/client-economic-overlay-2d.js";
 import { getCurrentFps, hasSustainedLowFps, recordFrame as recordFpsFrame } from "./client-fps-monitor/client-fps-monitor.js";
@@ -473,13 +474,7 @@ export const startClientRuntimeLoop = (state: ClientState, deps: StartClientRunt
         // flip, then it fogs": the delta already updated t.ownerId to the
         // new owner before freezing, so a captured-then-fogged tile reads
         // as the new owner's color, not the player's own.
-        if (!isTrue3DRendererActive() && t && vis === "fogged" && t.terrain === "LAND" && t.ownerId && !state.showResourceOverlay) { // the Resources lens hides territory (client-resource-lens.ts)
-          deps.ctx.fillStyle = deps.effectiveOverlayColor(t.ownerId);
-          deps.ctx.globalAlpha = t.ownershipState === "SETTLED" ? 0.4 : 0.12;
-          if (t.ownershipState === "SETTLED") deps.ctx.fillRect(px, py, size, size);
-          else deps.ctx.fillRect(px, py, size - 1, size - 1);
-          deps.ctx.globalAlpha = 1;
-        }
+        if (!isTrue3DRendererActive() && t && vis === "fogged" && t.terrain === "LAND") drawExploredLandTint2D(deps.ctx, state, t, deps.effectiveOverlayColor, px, py, size);
 
         overlayTiles.push({ wx, wy, wk, px, py, vis, t, settlementProgress });
         if (

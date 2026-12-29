@@ -2,6 +2,7 @@
 // sent straight away or held in the dev queue until a slot -- or, for a
 // garrison, manpower -- frees up. Extracted from client-queue-logic.ts
 // (oversized), which re-exports everything here.
+import { selectUnlessAiming } from "./client-select-unless-aiming.js";
 import { announceBuildPlaced } from "./client-build-placed-feedback.js";
 import { expectBuildConfirmation } from "../client-action-markers/client-build-confirm.js";
 import { SETTLE_COST, captureHoldSettleFloorMs, type ChosenStructureTier } from "@border-empires/shared";
@@ -182,7 +183,7 @@ export const requestSettlement = (
   state.settleProgressByTile.set(tileKey, progress);
   state.latestSettleTargetKey = tileKey;
   deps.syncOptimisticSettlementTile(x, y, false);
-  state.selected = { x, y };
+  selectUnlessAiming(state, { x, y });
   resetAttackPreviewState(state);
   deps.renderHud();
   return true;

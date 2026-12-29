@@ -12,6 +12,8 @@ import { createPersonalImpactLog, type PersonalImpactEvent } from "../personal-i
 import { createTerritoryFlipLog, isBarbarianRoamingFlip, type TerritoryFlip } from "../territory-flip-log/territory-flip-log.js";
 import { BARBARIAN_PLAYER_ID } from "../ai/system-job-barbarian-planner.js";
 import { topCaptorOf } from "../elimination-captor/elimination-captor.js";
+import { lastDayEntries } from "./last-day-entries.js";
+import { reachClaimImpacts } from "../reach-claim-impact/reach-claim-impact.js";
 import { lostTilesOf, type LostTile } from "../lost-tile-memory/lost-tile-memory.js";
 import { createMilitaryBuildLog, militaryWorkKindOf } from "../military-build-log/military-build-log.js";
 
@@ -38,14 +40,17 @@ export const createRuntimeActivityLogs = (now: () => number) => {
     recordTileFlip: (flip: TerritoryFlip): void => territory.record(flip),
     recordCombatManpowerLoss: (loss: CombatManpowerLoss): void => combat.record(loss),
     recordPersonalImpact,
+    recordReachClaim: (tiles: ReadonlyMap<string, DomainTileState>, claimedTileKeys: readonly string[], playerId: string, claimCommandId: string): void => {
+      for (const impact of reachClaimImpacts(tiles, claimedTileKeys, playerId, claimCommandId, now())) recordPersonalImpact(impact);
+    },
     exportDashboardSnapshot: (tiles: ReadonlyMap<string, DomainTileState>, players: ReadonlyMap<string, DomainPlayer>) =>
       exportActivityDashboardSnapshotFrom(logs, tiles, players, now()),
     export: (): PersistedActivityLogs => exportActivityLogs(logs),
     restore: (persisted: PersistedActivityLogs | undefined): void => restoreActivityLogs(logs, persisted, now()),
     /** Who took the most of this player's land in the last 24h (elimination notice). */
-    topCaptorOf: (playerId: string): string | undefined => topCaptorOf(playerId, territory.entries()),
+    topCaptorOf: (playerId: string): string | undefined => topCaptorOf(playerId, lastDayEntries(territory.entries(), now())),
     /** Land this player lost in the last 24h and who took it, for their fog memory (lost-tile-memory.ts). */
-    lostTilesOf: (playerId: string): LostTile[] => lostTilesOf(playerId, territory.entries()),
+    lostTilesOf: (playerId: string): LostTile[] => lostTilesOf(playerId, lastDayEntries(territory.entries(), now())),
     /** Size/cap gauges of every log, sampled into sim metrics (simulation-service-activity-log-metrics.ts). */
     gauges: () => ({
       territory: territory.gauge(),
@@ -53,7 +58,7 @@ export const createRuntimeActivityLogs = (now: () => number) => {
       personalImpact: personalImpacts.gauge(),
       militaryBuild: militaryBuilds.gauge()
     }),
-    /** The durable 24h impact tail, oldest first: who captured which town (diplomacy-town-return/). */
+    /** The durable impact tail, oldest first: who captured which town (diplomacy-town-return/). */
     personalImpactEntries: (): readonly PersonalImpactEvent[] => personalImpacts.entries(),
     personalTimeline: (playerId: string, from: number, to: number): PersonalActivityTimeline =>
       aggregatePersonalActivity(playerId, { from, to }, territory.entries(), combat.entries(), personalImpacts.entries())

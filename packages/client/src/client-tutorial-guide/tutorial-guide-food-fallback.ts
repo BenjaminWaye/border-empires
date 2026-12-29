@@ -15,6 +15,7 @@
 import { recordClientDebugEvent } from "../client-debug/client-debug.js";
 import { exploreHighlight, needsTownForBuild } from "./tutorial-guide-foothold-copy.js";
 import { guideFoodStepSeen, isGuideFoodStepId, noteGuideFoodStep, type GuideFoodExploreState, type GuideFoodExploreStatus, type GuideFoodStepId } from "./tutorial-guide-food-explore.js";
+import { farmPlotWhy } from "./tutorial-guide-farm-plot.js";
 import type { GuideFoodMarkAction } from "./tutorial-guide-food-marks.js";
 import type { GuideInput } from "./tutorial-guide-input-types.js";
 
@@ -102,7 +103,18 @@ export const footholdFoodTitle = (input: GuideInput): string => {
   return FOOD_COPY[action].title + progress;
 };
 
-export const footholdFoodWhy = (input: GuideInput): string => FOOD_COPY[guideFoodStepAction(input, "foothold-take-food")].why;
+export const footholdFoodWhy = (input: GuideInput): string => {
+  const action = guideFoodStepAction(input, "foothold-take-food");
+  return action === "plot" ? farmPlotWhy(input, FOOD_COPY.plot.why) : FOOD_COPY[action].why;
+};
+
+/**
+ * False while the step would ask for a Farm Plot though a Relay Beacon, the next step, would bring known grain or
+ * fish into reach: garrisoning that costs a fraction of the plot's manpower for the same slot (fast playtest run 4,
+ * pt-grandparent: 300 manpower, then 20). The step comes back once the beacon stands, so it can't loop.
+ */
+export const footholdFoodAvailable = (input: GuideInput): boolean =>
+  input.ownsRelayBeacon || input.footholdTargets.food.outOfReach === 0 || !input.beaconSite() || guideFoodStepAction(input, "foothold-take-food") !== "plot";
 
 /** Food garrisoned, a Farm Plot standing or going up, or nothing left to ask for: never a loop. */
 export const footholdFoodDone = (input: GuideInput): boolean => {

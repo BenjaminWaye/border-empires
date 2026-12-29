@@ -5,7 +5,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
+import { closeDiplomacyTradeScreen, openDiplomacyTradeScreen } from "../client-diplomacy-trade/client-diplomacy-trade.js";
 import { screen } from "../client-hud-v2/client-hud-v2-context.js";
+import { setOverMapCard } from "../client-hud-v2/client-hud-v2-over-map.js";
 import { createHudV2Sheet } from "../client-hud-v2/client-hud-v2-sheet.js";
 import { renderScoutDroneHud } from "./client-scout-drone-hud.js";
 
@@ -39,6 +41,46 @@ describe("Explore pill never covers an open panel", () => {
     screen.id = null;
     renderScoutDroneHud(state, deps());
     expect(pillShown()).toBe(true);
+  });
+
+  // Fast playtest run 3: the drone's report covered "This visit" on the goodbye card, its clock the Offer button.
+  it.each(["done", "deal"] as const)("hides under the %s card, and comes back when it closes", (card) => {
+    const state = baseState();
+    setOverMapCard(card, true);
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    setOverMapCard(card, false);
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+  });
+
+  // Fast playtest run 4 (pt-explorer): after one look at a House in Diplomacy, no Explore pill and no drone report
+  // for the rest of the session. Leaving the screen takes the deal's element away without closing the deal.
+  it("comes back when Diplomacy takes its deal screen off the page", () => {
+    const state = baseState();
+    openDiplomacyTradeScreen({ targetName: "Elin", targetPlayerId: "ai-2", kind: "truce", durationHours: 12 }, { send: vi.fn(() => true), ownHoldings: () => ({ gold: 100 }) });
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    document.querySelector(".diplomacy-trade-overlay")!.remove();
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(true);
+    closeDiplomacyTradeScreen();
+  });
+
+  // Fast playtest run 4 (pt-explorer): closing a tile's sheet redraws nothing, so the pill stayed away until something else did.
+  it("comes back by itself after a tile's sheet closes", () => {
+    const empty = baseState();
+    empty.tiles.clear();
+    renderScoutDroneHud(empty, deps()); // nothing to show: stops the timer an earlier test left running
+    vi.useFakeTimers();
+    const state = baseState();
+    state.tileActionMenu.visible = true;
+    renderScoutDroneHud(state, deps());
+    expect(pillShown()).toBe(false);
+    state.tileActionMenu.visible = false;
+    vi.advanceTimersByTime(1_100);
+    expect(pillShown()).toBe(true);
+    vi.useRealTimers();
   });
 
   it("hides while Space View replaces the map, and comes back on return (player report 2026-12-11)", () => {

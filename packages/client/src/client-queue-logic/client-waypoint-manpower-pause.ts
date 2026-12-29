@@ -7,7 +7,7 @@ import type { ClientState, ClientWaypoint } from "../client-state/client-state.j
 type PushFeed = (message: string, type?: "combat" | "mission" | "error" | "info" | "alliance" | "tech", severity?: "info" | "success" | "warn" | "error") => void;
 
 /** The next leg's target as the player sees it, and whether this very leg was just sent (it may have won: the tile update can trail the result). */
-export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; alreadySent?: boolean; pricesKnown?: boolean };
+export type WaypointStepTarget = { ownerId?: string | undefined; ownerName?: string; townName?: string | undefined; alreadySent?: boolean; pricesKnown?: boolean };
 
 export const waypointStepTarget = (
   state: Pick<ClientState, "tiles" | "me" | "meName" | "playerNames" | "leaderboard" | "expandPriceAnchors">,
@@ -15,7 +15,7 @@ export const waypointStepTarget = (
   stepKey: string
 ): WaypointStepTarget => {
   const ownerId = state.tiles.get(stepKey)?.ownerId;
-  return { pricesKnown: state.expandPriceAnchors.length > 0, ownerId, ownerName: attackedOwnerName(state, ownerId), alreadySent: waypoint.lastEnqueuedKey === stepKey && (waypoint.consecutiveRetries ?? 0) < MAX_CONSECUTIVE_WAYPOINT_RETRIES };
+  return { pricesKnown: state.expandPriceAnchors.length > 0, ownerId, ownerName: attackedOwnerName(state, ownerId), townName: state.tiles.get(stepKey)?.town?.name, alreadySent: waypoint.lastEnqueuedKey === stepKey && (waypoint.consecutiveRetries ?? 0) < MAX_CONSECUTIVE_WAYPOINT_RETRIES };
 };
 
 /**
@@ -88,7 +88,7 @@ const pauseWaypointForUnapprovedAttack = (
   const blocked = !target.alreadySent && !waypointStepApproved(waypoint, firstStep, target.ownerId);
   if (blocked && !waypoint.pausedForAttack) {
     const whose = target.ownerName ? ` on ${target.ownerName}` : "";
-    pushFeed(`Waypoint waiting at (${firstStep.target.x}, ${firstStep.target.y}): it needs another attack${whose}. Approve or cancel it on its tile.`, "combat", "warn");
+    pushFeed(`Waypoint waiting at ${target.townName ? `${target.townName} ` : ""}(${firstStep.target.x}, ${firstStep.target.y}): it needs another attack${whose}. Approve or cancel it on its tile.`, "combat", "warn");
   }
   if (blocked) waypoint.pausedForAttack = true;
   else if (waypoint.pausedForAttack) waypoint.pausedForAttack = false;

@@ -20,6 +20,8 @@ export type BreakPactSheetOptions = {
   consequences: string[];
   confirmLabel: string;
   onConfirm: () => void;
+  /** Gives something away for good: the confirm button is plain red-edged, not the gold every "go ahead" button has. */
+  danger?: boolean;
   /** Runs when the player backs out (Cancel or Escape), not when another sheet replaces this one. */
   onCancel?: () => void;
   /** Set as the card's `data-sheet`, so other UI (the tutorial guide's outline) can find this sheet. */
@@ -86,7 +88,7 @@ export const createConfirmSheet = (settings: { closeOthersOnShow?: boolean } = {
       <ul class="break-pact-consequences">${options.consequences.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
       <div class="effort-confirm-actions">
         <button type="button" class="effort-confirm-cancel" data-pact-cancel>Cancel</button>
-        <button type="button" class="effort-confirm-go" data-pact-go>${escapeHtml(options.confirmLabel)}</button>
+        <button type="button" class="effort-confirm-go${options.danger ? " break-pact-danger" : ""}" data-pact-go>${escapeHtml(options.confirmLabel)}</button>
       </div>
     `;
     overlay.appendChild(card);

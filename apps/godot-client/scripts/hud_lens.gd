@@ -281,7 +281,7 @@ static func legend_panel(grid: bool, width := 0.0) -> PanelContainer:
 		keys.add_child(row)
 	var column := HudKit.column(0)
 	column.add_child(keys)
-	column.add_child(HudKit.label("Tiles in sight only", HudKit.body_font, 9, HudKit.MUTED))
+	column.add_child(HudKit.label("Explored land", HudKit.body_font, 9, HudKit.MUTED))
 	panel.add_child(column)
 	panel.visible = false
 	return panel

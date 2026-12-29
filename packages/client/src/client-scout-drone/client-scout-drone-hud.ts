@@ -361,11 +361,15 @@ export const renderScoutDroneHud = (state: ClientState, deps: ScoutHudDeps): voi
   // back once the card closes; a report that timed out before the card opened does not keep it going.
   const reportWaiting = Boolean(shown && (shown.viewed === false || (coveredSince !== undefined && coveredSince - shown.at < SCOUT_REPORT_CARD_MS)));
   const waiting = cardOver && (Boolean(state.scoutDroneFlight && nowMs < state.scoutDroneFlight.landsAt) || reportWaiting);
-  if ((pill || card || waiting) && !ticker) {
+  // Closing a tile's sheet draws no HUD of its own, so the pill came back only when something else did, seconds
+  // later (fast playtest run 4, pt-explorer): keep looking while a sheet or screen is all that hides it.
+  const covered = state.authSessionReady && (state.tileActionMenu.visible || hudPanelOpen(state));
+  const keepLooking = Boolean(pill || card || waiting || covered);
+  if (keepLooking && !ticker) {
     ticker = setInterval(() => {
       if (current) renderScoutDroneHud(current.state, current.deps);
     }, 1000);
-  } else if (!pill && !card && !waiting && ticker) {
+  } else if (!keepLooking && ticker) {
     clearInterval(ticker);
     ticker = undefined;
   }
