@@ -63,6 +63,8 @@ static func step(session: LiveSession, hyperfeed: bool, short: int) -> Dictionar
 	var each := "+1 FOOD each, %d upgraded" % HYDROGARDEN_YIELD if hyperfeed else "+1 FOOD each"
 	var free := _plural(int(found["free"]), "plot")
 	var coming := pending(BuildCatalogState.new(session))
+	if short <= 0 and coming == 0:
+		return {}  # Hydrogardens on their way cover it
 	if coming >= short:
 		return {"title": "%s on the way" % _plural(coming, "Farm Plot"), "sub": each, "index": -1}
 	var count := mini(short - coming, int(found["count"]))

@@ -1,3 +1,4 @@
+import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
 import { SINCE_LOOKED_TAPS_ENTRY } from "./client-changelog-since-looked-taps.js";
@@ -232,6 +233,7 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
   FIRST_FIGHT_ENTRY,
   FIRST_WIN_ENTRY,
   WHILE_AWAY_ENTRY,
+  HYDROGARDEN_FIRST_ENTRY,
   CLEAR_ATTACK_WINDOW_ENTRY,
   FIRST_WIN_ENTRY
 ];

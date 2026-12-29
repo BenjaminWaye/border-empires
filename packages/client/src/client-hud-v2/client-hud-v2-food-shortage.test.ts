@@ -37,6 +37,15 @@ const shortage = (s: ReturnType<typeof state>) => foodShortageForState(s, scanFo
 
 // Playtest 2026-11-19: 8 FOOD used against 3 produced, and the player couldn't tell what to do.
 describe("tracker FOOD shortage", () => {
+  // Review of #3423: the phone's "Next ›" runs the first step that can be tapped, and went for a drone or a beacon.
+  it("lists a Hydrogarden before a beacon, tappable only with its manpower", () => {
+    const base = { short: 3, plotCost: 300, plotsToQueue: 0, plotsComing: 0, gardensComing: 1, gardenCost: 160, hyperfeed: true, beaconReady: true, gardenSite: { x: 1, y: 1 }, outside: { x: 9, y: 9, resource: "FARM" as const, distance: 8 } };
+    const ready = foodShortageSteps({ ...base, gardenReady: true });
+    expect(ready.map((step) => step.title)).toEqual(["1 Hydrogarden on the way", "Build a Hydrogarden", "Relay Beacon to grain"]);
+    expect(ready[1]!.focus).toEqual({ x: 1, y: 1 });
+    expect(foodShortageSteps({ ...base, gardenReady: false })[1]).toEqual({ title: "Build a Hydrogarden", sub: "Need 160 MP · +2 FOOD on your grain" });
+  });
+
   it("is hidden when FOOD supply covers demand", () => {
     const s = state([town, ...ring(), afc], { supply: 8, demand: 8 });
     expect(foodShortageForState(s, scanFoodSources(s))).toBeUndefined();
@@ -118,6 +127,8 @@ describe("tracker FOOD shortage", () => {
   it("leaves plots already on the way out of the count, and sells none once they cover the shortage", () => {
     const food = shortage(state([town, ...ring(), afc], short))!;
     expect(foodShortageSteps({ ...food, plotsComing: 3 }).at(-1)).toMatchObject({ sub: "600 MP · +1 FOOD each · Bryn", plots: { count: 2 } });
+    // Hydrogardens and plots on their way are both listed, and cover the shortage together.
+    expect(foodShortageSteps({ ...food, short: 3, gardensComing: 1, plotsComing: 1 }).map((step) => step.title).filter((title) => title.endsWith("on the way"))).toEqual(["1 Hydrogarden on the way", "1 Farm Plot on the way"]);
     expect(foodShortageSteps({ ...food, plotsComing: 5 }).at(-1)).toEqual({ title: "5 Farm Plots on the way", sub: "+1 FOOD each" });
   });
 
