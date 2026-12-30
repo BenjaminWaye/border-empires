@@ -29,6 +29,7 @@ import { emitSalvageDeliveries } from "../client-salvage-delivery-fx/client-salv
 import { battleWarnings, detectOwnTileLosses, recordOwnTileLosses, recordTilesTakenBack } from "../client-battle-warnings/client-battle-warnings.js";
 import { snapshotSalvageLoadsShipped } from "../client-salvage-delivery-fx/client-salvage-delivery-fx.js";
 import { confirmMusterOrdersFromTiles } from "../client-action-feedback/client-muster-confirm.js";
+import { opensNewFlag } from "../client-regiments/client-regiments-new-flag.js";
 import { announceAfcModulesDocked, announceColonialCharterEngines } from "../client-action-feedback/client-unlock-notices.js";
 import { confirmBuildsFromTiles } from "../client-action-markers/client-build-confirm.js";
 
@@ -163,7 +164,8 @@ export const handleTileDeltaBatchMessage = (msg: Record<string, unknown>, deps: 
   if (Array.isArray(tileUpdates)) {
     const keys = tileUpdates.map((u) => keyFor(u.x, u.y));
     confirmBuildsFromTiles(keys, (key) => state.tiles.get(key), state.me);
-    confirmMusterOrdersFromTiles(keys, (key) => state.tiles.get(key), state.me);
+    const raised = confirmMusterOrdersFromTiles(keys, (key) => state.tiles.get(key), state.me);
+    if (raised && opensNewFlag(state, raised)) deps.openSingleTileActionMenu(raised, state.tileActionMenu.x, state.tileActionMenu.y, { requestAttackPreview: false });
   }
   // F5: dismiss a stale arrow-gesture confirm sheet if this batch reveals the
   // armed origin flag is no longer ours (see client-arrow-gesture-confirm-invalidate.ts).

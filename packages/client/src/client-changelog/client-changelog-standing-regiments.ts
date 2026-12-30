@@ -129,6 +129,7 @@ export const STANDING_REGIMENTS_ENTRY: ClientChangelogEntry = {
     "Attack region fights its battles first and waits for fresh regiments, so they are fought at the odds you agreed to",
     "A march on a town or building counts all the land it takes on the way",
     "A flag says how many regiments it keeps, and that it trains replacements for its losses",
+    "A flag you raise opens its panel, with Train Regiment and Call Regiment first until one stands there",
     "On the staging server only, to try it out"
   ]
 };

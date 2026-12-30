@@ -54,7 +54,7 @@ describe("Build ▸ Military ▸ Regiment", () => {
     const plot = { x: 11, y: 10, terrain: "LAND", ownerId: "me", ownershipState: "SETTLED" };
     const tiles = new Map([["10,10", { ...city, terrain: "LAND" }], ["11,10", plot]]) as never;
     const [row] = regimentBuildActions(plot, { me: "me", manpower: 500, tiles });
-    expect(row).toMatchObject({ targetKey: "10,10", detail: "0 of 2 here. Trains in the town (orders queue). Waiting here, it defends your garrisoned land within 3 tiles" });
+    expect(row).toMatchObject({ targetKey: "10,10", detail: "0 of 2 here in the town. Defends garrisoned land within 3 tiles." });
     expect(regimentBuildActions({ ...plot, ownershipState: "FRONTIER" }, { me: "me", manpower: 500, tiles })).toEqual([]);
   });
 
@@ -62,7 +62,7 @@ describe("Build ▸ Military ▸ Regiment", () => {
   it("trains on your forts, and says when a fort is full", () => {
     const fort = { x: 20, y: 20, ownerId: "me", ownershipState: "SETTLED", fort: { ownerId: "me", status: "active", variant: "FORT" as const } };
     push([]);
-    expect(regimentBuildActions(fort, { me: "me", manpower: 500 })[0]).toMatchObject({ detail: expect.stringContaining("0 of 3 here. Trains in this fort") });
+    expect(regimentBuildActions(fort, { me: "me", manpower: 500 })[0]).toMatchObject({ detail: expect.stringContaining("0 of 3 here. Defends") });
     push([0, 1, 2].map((i) => ({ id: `f${i}`, homeX: 20, homeY: 20, size: 100, status: "STATIONED" as const })));
     expect(regimentBuildActions(fort, { me: "me", manpower: 500 })[0]).toMatchObject({ disabled: true, disabledReason: "Fort is full · 3 of 3" });
     expect(regimentBuildActions({ ...fort, fort: { ...fort.fort, variant: "PALISADE" as const } }, { me: "me", manpower: 500 })).toEqual([]);

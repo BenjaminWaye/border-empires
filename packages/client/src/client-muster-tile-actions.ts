@@ -157,6 +157,11 @@ export const buildMusterActions = (
     // change its standing orders, cancel a queued attack, disband it. Set Hold / Set Advance / Cancel
     // March moved into Orders (client-muster-orders/), and the Attack commitment tab's effort is chosen
     // on each attack instead.
+    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby. An empty flag can't
+    // attack, so there they come first.
+    const regimentRows = regimentFlagActions(tile, state);
+    const empty = (muster.regiments?.length ?? 0) === 0;
+    if (empty) out.push(...regimentRows);
     out.push({
       id: "muster_march",
       label: muster.mode === "MARCH" ? "Change Target…" : "Attack…",
@@ -174,8 +179,7 @@ export const buildMusterActions = (
       flagMenu: true,
       ...avail()
     });
-    // With regiments on, the flag fills only from them: call waiting ones, or train more nearby.
-    out.push(...regimentFlagActions(tile, state));
+    if (!empty) out.push(...regimentRows);
     // Grow Flag (Expand Capacity) only while a flag without standing orders (plain Clear nearby, or a
     // march) is skipping a target it can't hold: a flag on orders grows itself to fit its target
     // (apps/simulation/src/runtime-muster-tick/muster-auto-grow.ts) up to its spending limit, and a

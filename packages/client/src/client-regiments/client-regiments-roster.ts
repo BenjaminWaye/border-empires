@@ -30,7 +30,8 @@ const strengthLabel = (regiment: Sized): string => {
 export const regimentBarHtml = (regiment: Sized): string =>
   `<span class="regiment-bar regiment-${regimentHealthTone(regiment)}" role="img" aria-label="${strengthLabel(regiment)}" title="${strengthLabel(regiment)}"><span style="width:${(wholeSize(regiment) / REGIMENT_SIZE) * 100}%"></span></span>`;
 
-const PENNANT = `<svg class="regiment-pennant" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 3h10l-3 3.5 3 3.5h-10z" fill="currentColor"/></svg>`;
+/** The mark a regiment goes by: in the roster and on the Build list. */
+export const PENNANT = `<svg class="regiment-pennant" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 3h10l-3 3.5 3 3.5h-10z" fill="currentColor"/></svg>`;
 
 const tileHtml = (regiment: Sized): string => {
   const hurt = wholeSize(regiment) < REGIMENT_SIZE;

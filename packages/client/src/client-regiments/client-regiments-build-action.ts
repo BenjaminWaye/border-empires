@@ -42,7 +42,7 @@ export const regimentBuildActions = (clicked: RegimentRowTile, state: { me: stri
     id: TRAIN_REGIMENT_ACTION,
     label: "Regiment",
     cost: `${REGIMENT_SIZE} manpower · ${trainLabel} · ${home.kind === "fort" ? "no Coin in a fort" : `${REGIMENT_COIN_PER_DAY} Coin/day`}`,
-    detail: `${here} of ${home.capacity} here. Trains in ${town ? "the town" : `this ${place}`} (orders queue). Waiting here, it defends your garrisoned land within ${REGIMENT_GARRISON_RADIUS_TILES} tiles`,
+    detail: `${here} of ${home.capacity} here${town ? " in the town" : ""}. Defends garrisoned land within ${REGIMENT_GARRISON_RADIUS_TILES} tiles.`,
     targetKey: `${tile.x},${tile.y}`,
     ...(why ? { disabled: true, disabledReason: why } : {})
   }];

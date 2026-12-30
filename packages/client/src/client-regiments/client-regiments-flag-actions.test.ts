@@ -4,7 +4,7 @@ import { createInitialState } from "../client-state/client-state.js";
 import type { Tile } from "../client-types.js";
 import { applyRegimentsMessage, resetClientRegiments } from "./client-regiments-state.js";
 import { dispatchRegimentFlagAction, openTrainHomes, regimentFlagActions, regimentsOnTheWayNote } from "./client-regiments-flag-actions.js";
-import { keepsFlagMenuOpen } from "../client-muster-tile-actions.js";
+import { keepsFlagMenuOpen, buildMusterActions } from "../client-muster-tile-actions.js";
 import { flagHasNoRegiments } from "./client-regiments-empty-flag.js";
 
 // Owner 2026-12-23: with flags filling only from regiments, the flag had no way to get them.
@@ -30,6 +30,16 @@ describe("a flag's regiment actions", () => {
   it("shows nothing while regiments are off", () => {
     const { state, flag } = setup();
     expect(regimentFlagActions(flag, state)).toEqual([]);
+  });
+
+  // Six-player playtest 2026-12-29 (pt-techtree): an empty flag led with Attack, which it can't do.
+  it("puts Train and Call first on an empty flag, and Attack first once regiments stand there", () => {
+    const { state, flag } = setup();
+    push([]);
+    const ids = (tile: Tile): string[] => buildMusterActions(tile, state).map((action) => action.id);
+    expect(ids(flag).indexOf("muster_train_regiment")).toBeLessThan(ids(flag).indexOf("muster_march"));
+    const manned = { ...flag, muster: { ...flag.muster!, amount: 100, regiments: [{ id: "r", homeX: 8, homeY: 0, size: 100 }] } };
+    expect(ids(manned).indexOf("muster_march")).toBeLessThan(ids(manned).indexOf("muster_train_regiment"));
   });
 
   it("calls the nearest waiting regiment, or all of them", () => {

@@ -1,3 +1,5 @@
+import { TRAIN_REGIMENT_ACTION } from "../client-regiments/client-regiments-build-action.js";
+import { PENNANT } from "../client-regiments/client-regiments-roster.js";
 import { autoImproveOptionHtml, isResourceImprovementAction, type AutoImproveOption } from "./client-resource-improvement-action.js";
 import type { BuildPlacedOutcome } from "../client-queue-logic/client-build-placed-feedback.js";
 // The build list shared by the town screen and the map's Build ▸ sidebar:
@@ -77,7 +79,7 @@ const buildRowHtml = (b: TileActionDef, on: boolean, effects: BuildEffectContext
   const locked = Boolean(b.disabled && b.techLinkId);
   const note = locked ? "" : `<span class="v2t-build-cost${b.disabled ? " v2t-warn" : ""}">${esc(b.disabled ? b.disabledReason ?? "Unavailable" : b.cost ?? "")}</span>`;
   const row = `<button type="button" class="v2t-build${on ? " v2t-build-on" : ""}${b.recommended ? " v2t-build-rec" : ""}${b.disabled ? " v2t-build-off" : ""}${locked ? " v2t-build-locked" : ""}" data-v2-build-pick="${esc(b.id)}" aria-pressed="${on}">
-      <span class="v2t-build-ico">${buildActionIconHtml(b.id) ?? ""}</span>
+      <span class="v2t-build-ico">${b.id === TRAIN_REGIMENT_ACTION ? PENNANT : buildActionIconHtml(b.id) ?? ""}</span>
       <span class="v2t-build-text"><span class="v2t-build-name">${esc(b.label)}${b.recommended ? RECOMMENDED_BADGE : ""}</span>${chips}${detail}${note}</span>
     </button>`;
   // Greyed for coin, with a Manufactory buildable: "Short 30 · Manufactory +10 each", tapping to that town (owner 2026-11-30).
@@ -117,6 +119,9 @@ export const buildListHtml = (input: BuildListInput): string => {
 const PLACED_LABELS: Record<BuildPlacedOutcome, string> = { started: "✓ Placed", queued: "✓ Queued" };
 
 /** The picked building's Place button: a box of its own, or `docked` at the foot of the build panel (the town screen). */
+/** A regiment is trained, not placed; a screen with words of its own ("Train in town") keeps them. */
+const placeWord = (id: TileActionDef["id"], label: string): string => (id === TRAIN_REGIMENT_ACTION && label === "Place" ? "Train" : label);
+
 export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "selection" | "targetKey" | "placeLabel"> & {
   docked?: boolean;
   placed?: BuildPlacedOutcome | undefined;
@@ -130,5 +135,5 @@ export const buildPlaceHtml = (input: Pick<BuildListInput, "buildings" | "select
   const target = ` data-target-key="${esc(sel.targetKey ?? input.targetKey)}"${sel.originKey ? ` data-origin-key="${esc(sel.originKey)}"` : ""}`;
   const fill = input.placeMany?.(sel.id) ? `<button type="button" class="v2s-btn v2t-place-all" data-v2-place-many="${esc(sel.id)}">Place several…</button>` : "";
   const bulk = (input.autoImprove && isResourceImprovementAction(sel.id) ? autoImproveOptionHtml(input.autoImprove) : "") + fill;
-  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : input.placeLabel)}</button>${bulk}</div>`;
+  return `<div class="v2t-place${input.docked ? " v2t-place-docked" : ""}"><span class="v2t-place-name">${esc(sel.label)}${sel.cost ? `<span class="v2t-place-cost">${esc(sel.cost)}</span>` : ""}</span><button type="button" class="v2s-btn v2s-btn-primary${input.placed ? " v2t-place-done" : ""}" data-hud-v2-action="${esc(sel.id)}"${target}>${esc(input.placed ? PLACED_LABELS[input.placed] : placeWord(sel.id, input.placeLabel))}</button>${bulk}</div>`;
 };
