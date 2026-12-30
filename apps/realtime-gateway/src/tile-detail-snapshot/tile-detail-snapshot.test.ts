@@ -592,8 +592,7 @@ describe("buildSnapshotTileDetail", () => {
           townType: "MARKET",
           townPopulationTier: "TOWN"
         },
-        // Five neighbor settled tiles so supportSummary reads 5/5.
-        // One holds a Trade Nexus: a town makes coin once it has a working coin building.
+        // Five neighbor settled tiles so supportSummary reads 5/5; the Trade Nexus starts the town's coin.
         { x: 240, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructureJson: JSON.stringify({ ownerId: "player-1", type: "TRADE_NEXUS", status: "active" }) },
         { x: 241, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
         { x: 242, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
