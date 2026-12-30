@@ -15,6 +15,7 @@ import { foldHouseChargeCards } from "./client-house-charges-fold.js";
 import { houseChargePickAfterTap, houseChargesDealing } from "./client-house-charges-pick.js";
 import { houseChargeGuideCentre } from "./client-house-charges-search-guide.js";
 import { houseChargesWithLiveNames } from "./client-house-charges-live-names.js";
+import { charterRoadGapHint } from "./client-house-charges-road-gap.js";
 import { correctionFramePoints, correctionGarrisonHint } from "./client-house-charges-correction-afcs.js";
 import {
   dismissHouseChargesProfileTip,
@@ -152,6 +153,7 @@ export const houseChargesPanelHtml = (state: PanelState, nowMs: number): string 
   const scoutHintFor = (charge: HouseChargeView): string | undefined =>
     !charge.held && tiles
       ? (me ? correctionGarrisonHint(charge, { tiles, me, ...(revision !== undefined ? { tilesRevision: revision } : {}) }) : undefined) ??
+        (me ? charterRoadGapHint(charge, { tiles, me, ...(revision !== undefined ? { tilesRevision: revision } : {}) }) : undefined) ??
         houseChargeUnscoutedHint(charge, (x, y) => tiles.has(`${x},${y}`), WORLD_WIDTH, WORLD_HEIGHT)
       : undefined;
   // While choosing, the cards stay in dealt order so a card does not jump when it is kept or set aside.

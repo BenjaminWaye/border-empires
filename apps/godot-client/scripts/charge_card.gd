@@ -220,6 +220,8 @@ static func _text_panel(st: ChargeState, charge: Dictionary, choosing: bool, tic
 	var hint := ChargeGuide.correction_hint(st, charge)
 	if hint == "":
 		hint = ChargeGuide.unscouted_hint(st, charge)
+	if hint == "":
+		hint = ChargeRoadGap.hint(st, charge)
 	if hint != "" and charge["held"] != true:
 		column.add_child(_wrap("◇ " + hint, _italic, size, INK_DARK))
 	var tip := ChargeText.garrison_tip(charge)

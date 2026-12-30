@@ -21,6 +21,8 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "Full-screen cards wait until you have read a flight report, and the \"Zoomed out all the way\" hint no longer lies over other cards.",
     "A Manifest that brings the Ambaric Transformer along now shows the right price for the next one.",
     "Attack odds load while an expansion runs elsewhere, and \"From\" names the tile the attack leaves from.",
-    "A town's name fades out of the way of a fight's result beside it, and an attack that could not be sent is marked on the map."
+    "A town's name fades out of the way of a fight's result beside it, and an attack that could not be sent is marked on the map.",
+    "Placing a Relay Beacon or a free AFC on a phone no longer covers the land you are placing it on.",
+    "A Charter of Passage says how many tiles of its road are not garrisoned yet."
   ]
 };

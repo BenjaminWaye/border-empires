@@ -5,6 +5,7 @@ import type { OptimisticStructureKind, Tile } from "../client-types.js";
 import { isValidAfcLandingTile } from "../client-afc-actions.js";
 import { afcLandingBlockerText, afcLandingWarningText, clientAfcLandingPlan } from "../client-afc-landing-plan/client-afc-landing-plan.js";
 import { afcCallDownChargesForState, afcCallDownPlacementCopy, afcCallDownProblemForTile } from "../client-afc-call-down/client-afc-call-down.js";
+import { offerBesideTileSheet } from "../client-tile-interaction/client-tile-interaction.js";
 import type { TapConfirmButton } from "../client-tap-confirm-button/client-tap-confirm-button.js";
 import { isRelayBeaconPlacementTarget, relayBeaconPlacementCostLabel } from "../client-relay-beacon-placement/client-relay-beacon-placement.js";
 import { firstSightCostKey, setFirstSight } from "../client-hud-explain/client-hud-explain-terms.js";
@@ -117,10 +118,12 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     if (st === "AFC_CALL_DOWN") {
       const copy = afcCallDownPlacementCopy(state, state.buildingPlacement.x, state.buildingPlacement.y);
       setFirstSight(deps.placementLabelEl, undefined);
-      deps.placementLabelEl.textContent = copy.label;
+      const prompt = offerBesideTileSheet(copy.prompt);
+      // Without the prompt (phones) the bar says why this tile can't take it.
+      deps.placementLabelEl.textContent = !prompt && copy.prompt.disabled ? copy.prompt.label : copy.label;
       deps.placementOverlayEl.style.display = "flex";
       if (anchor) deps.confirmPrompt?.notePoint?.(anchor.x, anchor.y);
-      deps.confirmPrompt?.offer(copy.prompt, confirmBuildingPlacement);
+      deps.confirmPrompt?.offer(prompt, confirmBuildingPlacement);
       return;
     }
     const name = st === "AFC" ? "Automated Fabrication Complex" : structureDisplayName(st);
@@ -138,7 +141,9 @@ export const createBuildingPlacementFlow = (state: ClientState, deps: BuildingPl
     deps.placementOverlayEl.style.display = "flex";
     if (st !== "RELAY_BEACON") return;
     if (anchor) deps.confirmPrompt?.notePoint?.(anchor.x, anchor.y);
-    deps.confirmPrompt?.offer(valid ? { label: "Build Relay Beacon", cost: `${cost} · ${reach}` } : { label: "Pick a highlighted tile", disabled: true }, confirmBuildingPlacement);
+    // On phones the bar at the foot has the same words and its own Confirm; the prompt lay over the very land the
+    // player was judging (fast playtest run 14, pt-oldphone and pt-explorer).
+    deps.confirmPrompt?.offer(offerBesideTileSheet(valid ? { label: "Build Relay Beacon", cost: `${cost} · ${reach}` } : { label: "Pick a highlighted tile", disabled: true }), confirmBuildingPlacement);
   };
 
   return {
