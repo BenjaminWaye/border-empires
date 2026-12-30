@@ -59,6 +59,7 @@ static func _taken_in_banner(check: Callable) -> void:
 	session.tiles[town]["ownerId"] = "me"
 	alerts._on_tiles(PackedInt32Array([town]))
 	check.call(alerts.warning_text().ends_with("2 lost"), "until it is taken back (%s)" % alerts.warning_text())
+	check.call(alerts.warning_text().contains("Lothlenvale and 1 tile taken"), "and then it is named as taken (%s)" % alerts.warning_text())
 	alerts.strike.free()
 	alerts.free()
 

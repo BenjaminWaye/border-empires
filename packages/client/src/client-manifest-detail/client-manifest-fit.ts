@@ -173,7 +173,10 @@ const TOWER_ABILITIES: ReadonlyArray<readonly [effect: string, name: string]> = 
 const towerNote = (tech: Pick<TechInfo, "effects">, input: ManifestFitInput): string | undefined => {
   if (input.ownsAetherTower !== false) return undefined;
   const ability = TOWER_ABILITIES.find(([effect]) => tech.effects?.[effect] === true);
-  return ability ? `${ability[1]} is cast from an Aether Tower, and you hold none yet` : undefined;
+  if (!ability) return undefined;
+  // The tower was only half the way: it takes a Crystal slot too (fast playtest run 14, pt-explorer).
+  const slot = structureSlotRequirements("OBSERVATORY").find((requirement) => freeSlots(input, requirement.resource) < requirement.count);
+  return `${ability[1]} is cast from an Aether Tower, and you hold none yet${slot ? `. A tower takes ${slot.count} ${RESOURCE_LABEL[slot.resource]} slot${slot.count === 1 ? "" : "s"}, and you have ${Math.max(0, freeSlots(input, slot.resource))} free` : ""}`;
 };
 
 const freeSlots = (input: ManifestFitInput, resource: SlotResource): number =>

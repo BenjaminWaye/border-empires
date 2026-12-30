@@ -6,6 +6,8 @@
 // cap a captured town or dock becomes plain FRONTIER. There is no cap on the
 // total number of Planetary Defense tiles, only per camp (below).
 export const MAX_PLANETARY_DEFENSE_CAMPS = 100;
+// Coin a House gets for each camp it takes (previewSettledCapturePlunder), before Pacification Routines' bounty.
+export const BARBARIAN_CAPTURE_PLUNDER_GOLD = 10;
 // A camp rests this long after a REFUSED command before it may act again: it did
 // nothing, so it only waits briefly. Rests count from settle, not issue: combat
 // locks for COMBAT_LOCK_MS, so counting from issue leaves no rest at all between fights.

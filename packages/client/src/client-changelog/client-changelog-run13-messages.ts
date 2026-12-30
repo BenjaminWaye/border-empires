@@ -23,6 +23,13 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "Attack odds load while an expansion runs elsewhere, and \"From\" names the tile the attack leaves from.",
     "A town's name fades out of the way of a fight's result beside it, and an attack that could not be sent is marked on the map.",
     "Placing a Relay Beacon or a free AFC on a phone no longer covers the land you are placing it on.",
-    "A Charter of Passage says how many tiles of its road are not garrisoned yet."
+    "A Charter of Passage says how many tiles of its road are not garrisoned yet.",
+    "Attacks and marches on an Insurgent camp say how much coin it pays.",
+    "An attack whose flag is busy with other fights waits its turn and says \"Attack Waiting\", instead of failing after a minute of \"troops on the way\".",
+    "On a phone, Show on map no longer puts its note on top of the place it shows.",
+    "The 2D map notice shows once per device, and the Towns list says how many upgrades you can afford.",
+    "The Under attack banner names a town you win back, wherever you are.",
+    "Asking for a town back says when your own attack on it has to end first.",
+    "Aether Bridge and the other tower abilities say when the tower itself lacks a Crystal slot."
   ]
 };

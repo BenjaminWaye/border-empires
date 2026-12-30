@@ -5,6 +5,7 @@ import { breakthroughTileCount, pickBreakthroughTargets } from "./afc-specializa
 import type { CommandEnvelope, LockedFrontierCombatResult, SimulationEvent } from "@border-empires/sim-protocol";
 import type { DomainPlayer, DomainTileState } from "@border-empires/game-domain";
 import {
+  BARBARIAN_CAPTURE_PLUNDER_GOLD,
   BREAKTHROUGH_DURATION_MS,
   attackManpowerLoss,
   defendingFortVariant,
@@ -324,7 +325,7 @@ const capturedOwnershipState = (
     ? planetaryDefenseCaptureFields({ targetKey: tileKey, previousTarget: previous, sourceCampId: undefined, campCount: ctx.planetaryDefenseCampCount() }).ownershipState
     : "FRONTIER";
 
-export const BARBARIAN_CAPTURE_PLUNDER_GOLD = 10;
+export { BARBARIAN_CAPTURE_PLUNDER_GOLD };
 
 // Plunder is gold-only by design (see AGENTS.md-adjacent design discussion): capturing a
 // resource tile does not steal strategic resources, only a share of the defender's gold.

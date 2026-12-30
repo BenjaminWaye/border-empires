@@ -25,6 +25,7 @@ const STALL_MS := 5.0 * 60.0 * 1000.0
 ## FRONTIER_ATTACK_MUSTER_COST.
 const FRONTIER_ATTACK_COST := 15
 ## client-attack-requeue.ts.
+const BUSY_MAX_MS := 60000.0
 const MAX_REQUEUES := 3
 const REQUEUE_WINDOW_MS := 5.0 * 60.0 * 1000.0
 const ATTACK_COMMIT_TTL_MS := 10.0 * 60.0 * 1000.0
@@ -49,6 +50,8 @@ var _refused := {}
 ## commandId -> launch tile of the attacks sent; target -> {count, at} of refusals put back in line.
 var _sent_from := {}
 var _requeues := {}
+## client-flag-busy.ts: {flag: {needed, fights, at}}, what a refusal said is not free yet.
+var _busy := {}
 var _clock := 0.0
 
 
@@ -99,6 +102,7 @@ func _requeue(code: String, id: String) -> bool:
 		_requeues.erase(target)
 		return false
 	_requeues[target] = {"count": count, "at": now}
+	_note_busy(funded_near(from, required_for(target)), required_for(target), now)
 	_park(from, target, {})
 	return true
 
@@ -175,7 +179,28 @@ func available_at(flag: int) -> int:
 	for transit: Dictionary in transits:
 		if int(transit["flag"]) == flag:
 			reserved += int(transit["commit"])
-	return maxi(0, int(float(muster.get("amount", 0))) - reserved)
+	return mini(_busy_limit(flag, muster), maxi(0, int(float(muster.get("amount", 0))) - reserved))
+
+
+## noteFlagBusy: the strikes of a flag's own march hold part of its manpower, and only the server knows how much.
+func _note_busy(funded: Dictionary, needed: int, now: float) -> void:
+	if funded.is_empty():
+		return
+	var flag := int(funded["flag"])
+	var fights := int(session.tile(flag).get("muster", {}).get("inFlightCount", 0))
+	if fights > 0 and needed > 0:
+		_busy[flag] = {"needed": needed, "fights": fights, "at": now}
+
+
+## busyFlagLimit: until one of the flag's fights ends, it can't give what was just refused.
+func _busy_limit(flag: int, muster: Dictionary) -> int:
+	if not _busy.has(flag):
+		return 1 << 30
+	var busy: Dictionary = _busy[flag]
+	if int(muster.get("inFlightCount", 0)) >= int(busy["fights"]) and session.now_ms() - float(busy["at"]) < BUSY_MAX_MS:
+		return int(busy["needed"]) - 1
+	_busy.erase(flag)
+	return 1 << 30
 
 
 func distance(a: int, b: int) -> int:

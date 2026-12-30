@@ -416,6 +416,11 @@ static func _frames(tree: SceneTree) -> void:
 
 ## client-diplomacy-gift-view.test.ts: refusing only as liege doesn't stop gifts winning the AI's own oath.
 static func _gift_oath(check: Callable) -> void:
+	var ask := {"name": "Milo", "reply": {"found": true, "ai": true, "pricing": {"required": {"truce12": 40, "truce24": 60}, "aiHoldings": {"gold": 30, "towns": [{"x": 4, "y": 4}]}}}, "kind": "truce", "hours": 12, "extension": false, "fealty": "SWEAR",
+		"terms": {"give": {"gold": 90}, "ask": {"gold": 0, "towns": [{"x": 4, "y": 4}]}}, "own": {"gold": 100}, "cooldown_ms": 0.0, "agreements": 0, "now": 0.0, "attacking": false}
+	check.call(SocialVerdict.judge(ask)["tone"] == "good", "a town asked back can be agreed (%s)" % SocialVerdict.judge(ask))
+	ask["attacking"] = true
+	check.call(SocialVerdict.judge(ask)["text"] == "Milo would accept, but your attack on the town has to end first.", "not while our attack is on it")
 	var reply := {"found": true, "ai": true, "attitude": {"level": "CAUTIOUS", "score": -10}, "gift": {"coinPerPoint": 10.0, "goodwillPoints": 0.0, "maxPoints": 25},
 		"allianceRefusal": "Elin is at war with Kara and won't take the oath of a friend of theirs.",
 		"pricing": {"required": {"alliance": null, "aiSworn": 196}}}

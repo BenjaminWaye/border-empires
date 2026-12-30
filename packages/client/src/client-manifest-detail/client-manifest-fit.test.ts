@@ -69,7 +69,8 @@ describe("manifestFit", () => {
   // Regression (fast playtest run 13, pt-explorer): 70 coin for Aether Bridge, then no bridge and no reason.
   it("says an Aether ability needs a tower while you hold none", () => {
     const bridge = tech({ unlockNavalInfiltration: true });
-    expect(manifestFit(bridge, input({ ownsAetherTower: false })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet");
+    expect(manifestFit(bridge, input({ ownsAetherTower: false })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet. A tower takes 1 Crystal slot, and you have 0 free");
+    expect(manifestFit(bridge, input({ ownsAetherTower: false, resourceSlots: { supply: slots({ CRYSTAL: 2 }), demand: slots() } })).notUsefulYet).toBe("Aether Bridge is cast from an Aether Tower, and you hold none yet");
     expect(manifestFit(bridge, input({ ownsAetherTower: true })).notUsefulYet).toBeUndefined();
     expect(manifestFit(tech({ unlockForts: true }), input({ ownsAetherTower: false })).notUsefulYet ?? "").not.toContain("Aether Tower");
   });

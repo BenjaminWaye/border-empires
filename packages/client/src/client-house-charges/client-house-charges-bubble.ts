@@ -263,6 +263,9 @@ export const syncHouseChargesBubble = (
     lastHtml = "";
   }
   root.classList.toggle("is-docked", !unhandled);
+  // Show on map centres the charge, so on a phone the cards and their note move to the bottom, off it (fast playtest
+  // run 14, pt-oldphone: the note hid the very desert it named). The guide's card stands there while it is open.
+  root.classList.toggle("is-below-map", !unhandled && !guideCardOpen(document));
   // A separate name: `unhandled` narrows `payload` itself to never in the docked branch.
   const deal: HouseChargesPayload = payload;
   const html = unhandled ? houseChargesBubbleHtml(deal, !guideCardOpen(document)) : houseChargesDockHtml(deal, state.houseChargeFocusId);

@@ -11,3 +11,6 @@ static func run(world: WorldData, check: Callable) -> void:
 	check.call(UnlockWatch.place_name([charge], world, {"resource": "FARM"}, inside) == "", "a resource there keeps its own name")
 	charge["kept"] = false
 	check.call(UnlockWatch.place_name([charge], world, {}, inside) == "", "an unkept charge names nothing")
+	var shown := ChargeBubble.phone_spot(true, 667.0)
+	check.call(shown.y > 667.0 * 0.6 and shown.y + 46.0 < 667.0 - 58.0, "Show on map's note stands below the middle of a phone, above the tab bar")
+	check.call(ChargeBubble.phone_spot(false, 667.0).y == 282.0, "the new-charges note keeps its place")
