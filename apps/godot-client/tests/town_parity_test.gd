@@ -409,6 +409,9 @@ static func _agenda(check: Callable) -> void:
 	check.call(idle.call().is_empty(), "and is left out with nowhere to build")
 	# Regression (fast playtest run 11): the agenda recommended an upgrade its own card warned against.
 	session.tiles[TOWN]["town"]["nextPopulationTierUpgrade"] = {"targetTier": "CITY", "goldCost": 500, "available": true}
+	# Regression (run 12, pt-grandparent): the need first showed once the wait for the City was over.
+	var note := func(population: float) -> String: return HudScreenTownUpgradeRules.growth_note(BuildCatalogState.new(session), TOWN, population, 100000.0, "City")
+	check.call(note.call(20000.0) == "City needs sedative biota: 0 of 1" and note.call(100000.0) == "", "a growing town says what its next tier will be short of (%s)" % note.call(20000.0))
 	var upgrade := func() -> Dictionary: return HudScreenChronicleAhead.agenda(session, HudScreenTownsData.rows(session)).filter(func(item: Dictionary) -> bool: return String(item["kind"]).begins_with("town_upgrade"))[0]
 	check.call(upgrade.call()["kind"] == "town_upgrade_saving" and upgrade.call()["sub"] == "Will be Unruly: needs sedative biota (0 of 1)", "an upgrade that would turn the town Unruly is not worth doing now (%s)" % upgrade.call())
 	session.player["resourceSlots"]["bonusSupply"] = {"supply": {"LUXURY_BIOTA": 1}}

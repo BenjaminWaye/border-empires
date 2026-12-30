@@ -142,6 +142,11 @@ func _growth(town: Dictionary, food_fix: Control) -> Control:
 		var now := session.now_ms()
 		var stalled := T.paused(town, now)
 		box.add_child(_row(T.eta(town, now), T.rate(town, now), HudKit.AMBER if stalled else HudKit.TAN))
+	var biota_note := HudScreenTownUpgradeRules.growth_note(BuildCatalogState.new(session), index, population, target, String(next[0]) if not next.is_empty() else "")
+	if biota_note != "":
+		var line := K.spectral("❋ " + biota_note, 13, HudKit.AMBER)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(line)
 	if food_fix != null:
 		box.add_child(food_fix)
 	return K.pad(box, [6, 12, 6, 12] if phone else [10, 18, 10, 18])

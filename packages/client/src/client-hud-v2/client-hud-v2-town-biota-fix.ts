@@ -73,6 +73,13 @@ export const upgradeBiotaNote = (current: PopulationTier, target: PopulationTier
   return `${shareOf(currentSupply) < 1 ? "Stays" : "Turns"} Unruly · ${outlook.received} of ${outlook.needed} biota · ${text}`;
 };
 
+/**
+ * What the next tier will ask for, under the growth bar while the town is still growing: the need first showed once the
+ * day's wait for a City was over (fast playtest run 12, pt-grandparent).
+ */
+export const growthBiotaNote = (tierLabel: string, outlook: NextTierBiotaShortfall): string =>
+  outlook.kind === "town" ? `${tierLabel} needs sedative biota: ${outlook.received} of ${outlook.needed}` : `Biota will be ${outlook.shortBy} short at ${tierLabel}`;
+
 export type BiotaFix = { label: string; attrs: string; vivarium?: true };
 
 /**

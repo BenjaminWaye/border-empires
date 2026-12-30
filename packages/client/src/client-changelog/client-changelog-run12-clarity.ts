@@ -20,6 +20,7 @@ export const RUN12_CLARITY_ENTRY: ClientChangelogEntry = {
     "A group attack says when some tiles' win chances are not known yet.",
     "A build short of a slot links to the Manifest for the building that gives one.",
     "The march window says when it strikes, the way there included, and a marching flag says how many tiles are left.",
+    "A growing town says ahead of time how much sedative biota its next size needs.",
     "A House keeps to the truce price on its envoy's card, unless you attack it first.",
     "The Chronicle shows your score beside a rank change, and says when other Houses grew faster.",
     "Skip guide waits longer for the second tap."
