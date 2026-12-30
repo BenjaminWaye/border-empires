@@ -128,6 +128,8 @@ export type PlayerSubscriptionSnapshot = {
     // Fraction off every Manifest's Coin price (the Calculating Engine: 0.1);
     // prices the gateway's init catalog with the simulation's own discount.
     manifestGoldDiscount?: number;
+    /** Manifests a waystation gave; they do not raise the next price. */
+    manifestsGifted?: number;
     /** The House holds no land (knocked out, waiting for Redeploy). Same live rule as PLAYER_UPDATE `landless`, stamped on each subscribe reply so INIT says so before any update. */
     landless?: boolean;
     /** With landless: who took the land and when, or the House's own withdrawal (runtime-player-state-update.ts landlessCause). */

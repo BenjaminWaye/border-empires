@@ -12,7 +12,7 @@ import { resourceIconHtml } from "../client-resource-icons/client-resource-icons
 import { relatedStructureTypesForTech } from "../client-tech-detail-ui/client-tech-structure-unlocks.js";
 import type { TechInfo } from "../client-types.js";
 import type { ManifestSlotNeed } from "../client-manifest-detail/client-manifest-slot-needs.js";
-import { manifestGoldCost, NATURAL_WONDER_LABELS, researchedCountAfter } from "@border-empires/shared";
+import { manifestGoldCost, NATURAL_WONDER_LABELS, pricedManifestCountForPrice, researchedCountAfter } from "@border-empires/shared";
 import { abilityGainLine, revealWhere, structureBuildWhere, structureGainLine } from "./client-hud-v2-manifest-where.js";
 import { RECOMMENDED_FIRST_MANIFEST_ID } from "../client-tutorial-guide/tutorial-guide-first-manifest.js";
 import { coinShortText } from "./client-hud-v2-next-step.js";
@@ -223,8 +223,13 @@ export const commissionableManifestCost = (techs: readonly TechInfo[], owned: Re
  * commission raises the shared price (manifestGoldCost, the same function the
  * server charges with, less the House's Calculating Engine discount), so
  * players see 40 → 70 coming. One that brings the Ambaric Transformer along raises it two steps.
+ * `pricedCount` is how many the price now counts: fewer than are held when a waystation gave one.
  */
-export const manifestCostAfterCommission = (owned: ReadonlySet<string>, techId: string, discountFraction = 0): number => manifestGoldCost(researchedCountAfter(owned, techId), discountFraction);
+export const manifestCostAfterCommission = (owned: ReadonlySet<string>, techId: string, discountFraction = 0, pricedCount = owned.size): number =>
+  manifestGoldCost(pricedCount + researchedCountAfter(owned, techId) - owned.size, discountFraction);
+
+/** How many Manifests the catalog's current price counts. */
+const pricedCountOf = (tech: Pick<TechInfo, "requirements">): number => pricedManifestCountForPrice(tech.requirements.goldBeforeDiscount ?? tech.requirements.gold);
 
 /** "70 − 10% Calculating Engine": why a Manifest costs less than the shared price, or undefined at full price. */
 export const manifestDiscountNote = (tech: Pick<TechInfo, "requirements">): string | undefined => {
@@ -238,7 +243,7 @@ export const manifestHeadRightHtml = (input: Pick<ManifestInput, "techs" | "owne
   const next = input.techs.find((t) => !input.owned.has(t.id));
   const raised = input.pendingId !== undefined && input.owned.has(input.pendingId);
   // The catalog still holds the old price until the server confirms, so work out the raised one here.
-  const cost = next && raised ? manifestGoldCost(input.owned.size, next.requirements.goldDiscountFraction ?? 0) : nextManifestCost(input.techs, input.owned);
+  const cost = next && raised ? manifestCostAfterCommission(new Set([...input.owned].filter((id) => id !== input.pendingId)), input.pendingId ?? "", next.requirements.goldDiscountFraction ?? 0, pricedCountOf(next)) : nextManifestCost(input.techs, input.owned);
   const note = next && !raised ? manifestDiscountNote(next) : undefined;
   const count = input.techs.filter((t) => input.owned.has(t.id)).length;
   return `<span class="v2s-meta">${cost !== undefined ? `Next <b>${cost.toLocaleString("en-US")} Coin</b>${note ? ` (${esc(note)})` : ""} · ` : ""}${count} / ${input.techs.length}</span>`;
@@ -355,7 +360,7 @@ export const manifestDetailHtml = (input: ManifestInput): string => {
   const priced = state === "available" && !input.pendingId;
   // Locked: what's missing comes first. Below the chips it scrolled out of the phone's short card.
   return `<div class="v2m-detail-name" data-v2m-shown="${esc(tech.id)}"><span class="v2m-detail-title">${esc(tech.name)}</span><span class="v2m-detail-meta">${meta}</span></div>
-    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0).toLocaleString("en-US")} Coin</span>` : ""}</div>
+    <div class="v2m-detail-mid">${state === "locked" ? reqLine : ""}<div class="v2m-chips">${chips}</div>${needs}${gains}${where}${state === "locked" ? "" : reqLine}${priced && discountNote ? `<span class="v2m-req v2m-next-cost">Price ${cost.toLocaleString("en-US")} Coin (${esc(discountNote)})</span>` : ""}${priced ? manifestCoinShortHtml(input, cost) : ""}${priced ? `<span class="v2m-req v2m-next-cost">Next after this: ${manifestCostAfterCommission(input.owned, tech.id, tech.requirements.goldDiscountFraction ?? 0, pricedCountOf(tech)).toLocaleString("en-US")} Coin</span>` : ""}</div>
     ${button}`;
 };
 

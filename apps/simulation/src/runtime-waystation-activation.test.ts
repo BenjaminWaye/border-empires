@@ -221,6 +221,7 @@ describe("activateWaystationAt", () => {
     const player = players.get(PLAYER_ID)!;
     expect(player.techIds.size).toBe(1);
     const waystation = tiles.get(WAYSTATION_KEY)?.waystation;
+    expect(players.get("player-1")?.manifestsGifted).toBe(1);
     expect(waystation?.grantedEffect).toBe("TECH");
     expect(waystation?.grantedTechId).toBeDefined();
     expect(player.techIds.has(waystation!.grantedTechId!)).toBe(true);

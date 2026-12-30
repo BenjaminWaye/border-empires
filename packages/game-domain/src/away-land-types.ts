@@ -7,4 +7,6 @@ export type PlayerVisitState = {
   awayLand?: AwayLand;
   /** Houses that have seen this player's land; each may owe a first-contact card (apps/simulation scout-drone/house-sightings.ts). */
   seenByHouseIds?: string[];
+  /** Manifests a waystation gave this House; they do not raise the next one's price (pricedManifestCount). */
+  manifestsGifted?: number;
 };
