@@ -9,6 +9,7 @@ extends RefCounted
 
 const PLOT_NEEDS_GARRISON := "Garrison a tile next to this town first"
 const PLOTS_TAKEN := "No open build plot next to this town"
+const PLOTS_FULL := "Plots full. Remove a building first"
 const NO_PLOT := "No open plot can take this"
 const NO_PLOT_RESOURCE := "No open plot can take this: all are resource tiles"
 ## [action, structure, label, one-per-town types (empty: stacks), slot-gated, cost effect key]
@@ -71,7 +72,28 @@ static func open_plot_reason(state: BuildCatalogState, town: int) -> String:
 	for plot: Dictionary in found:
 		if plot["state"] == "locked":
 			return PLOT_NEEDS_GARRISON
-	return PLOTS_TAKEN
+	return PLOTS_FULL if _removal_frees_plot(state, found) else PLOTS_TAKEN
+
+
+## removalWouldFreePlot: a finished building stands on one of these plots, and no removal is queued or running.
+static func _removal_frees_plot(state: BuildCatalogState, found: Array) -> bool:
+	var leaving := {}
+	for entry: Variant in BuildCatalogSlots.queued(state.session):
+		if entry is Dictionary and String(entry.get("structureType", "")) == "REMOVE_STRUCTURE":
+			leaving[BuildCatalogSlots.entry_index(state, entry)] = true
+	var removable := false
+	for plot: Dictionary in found:
+		var tile := state.tile(plot["index"])
+		for key: String in ["economicStructure", "observatory", "siegeBattery"]:
+			if not (tile.get(key) is Dictionary):
+				continue
+			var status := String(tile[key].get("status", "active"))
+			if status == "removing" or leaving.has(plot["index"]):
+				return false
+			if status != "under_construction" and String(tile.get("ownershipState", "")) == "SETTLED":
+				removable = true
+			break
+	return removable
 
 
 ## Why no plot of `town` can take a building of `type` (gateTownPlotBuilds).
