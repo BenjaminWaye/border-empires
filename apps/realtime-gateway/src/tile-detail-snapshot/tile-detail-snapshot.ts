@@ -235,7 +235,7 @@ export const buildSnapshotTileDetail = (
           connectedTownBonus:
             typeof parsedTown?.connectedTownBonus === "number" ? parsedTown.connectedTownBonus : 0,
           manufactoryCount: supportStructures.manufactoryCount,
-          hasTradeNexus: (supportStructures.aggregateCounts.TRADE_NEXUS ?? 0) > 0,
+          hasTradeNexus: supportStructures.hasTradeNexus,
           clearingHouseActive: supportStructures.clearingHouseActive,
           converterGoldPerMinute: supportStructures.converterGoldPerMinute,
           firstThreeTownGoldMult,

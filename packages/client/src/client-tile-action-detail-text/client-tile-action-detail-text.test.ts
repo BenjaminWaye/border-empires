@@ -38,9 +38,9 @@ describe("buildDetailTextForAction — build_observatory", () => {
 describe("buildDetailTextForAction — build_manufactory", () => {
   it("describes the flat income, production bonus, and completion reward", () => {
     const text = buildDetailTextForAction("build_manufactory", baseTile);
-    expect(text).toContain("+4 coin/day");
+    expect(text).toContain("+2 coin/day");
     expect(text).toContain("+10% base town coin");
-    expect(text).toContain("+40 coin at once");
+    expect(text).toContain("+20 coin at once");
   });
 });
 

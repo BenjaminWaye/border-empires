@@ -593,7 +593,8 @@ describe("buildSnapshotTileDetail", () => {
           townPopulationTier: "TOWN"
         },
         // Five neighbor settled tiles so supportSummary reads 5/5.
-        { x: 240, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
+        // One holds a Trade Nexus: a town makes coin once it has a working coin building.
+        { x: 240, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED", economicStructureJson: JSON.stringify({ ownerId: "player-1", type: "TRADE_NEXUS", status: "active" }) },
         { x: 241, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
         { x: 242, y: 149, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
         { x: 240, y: 150, terrain: "LAND", ownerId: "player-1", ownershipState: "SETTLED" },
@@ -655,13 +656,13 @@ describe("buildSnapshotTileDetail", () => {
       : undefined;
 
     expect(town?.townModifierTotals).toBeDefined();
-    // 3 active Manufactory, grouped under one heading: flat +1 gold/day each
-    // (Coin: +24) plus the nonlinear stacked gold-production percentage
+    // 3 active Manufactory, grouped under one heading: flat +2 coin/day each
+    // (Coin: +6) plus the nonlinear stacked gold-production percentage
     // (Coin production: +30%).
     expect(town?.townModifierTotals).toContainEqual({
       heading: "3 Manufactories",
       modifiers: [
-        { statLabel: "Coin", valueText: "+12", tone: "positive" },
+        { statLabel: "Coin", valueText: "+6", tone: "positive" },
         { statLabel: "Coin production", valueText: "+30%", tone: "positive" }
       ]
     });

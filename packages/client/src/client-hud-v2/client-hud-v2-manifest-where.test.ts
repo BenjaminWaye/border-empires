@@ -60,7 +60,7 @@ describe("Manifest detail says where its unlocks are used", () => {
 // Regression (fast playtest run 6, three testers): the card named buildings without saying what they do.
 describe("what an unlocked building gives", () => {
   it("gives its own figures", () => {
-    expect(structureGainLine("MANUFACTORY")).toMatch(/^Manufactory: Instant coin \+40 .*Coin \+4\/day/);
+    expect(structureGainLine("MANUFACTORY")).toMatch(/^Manufactory: Instant coin \+20 .*Coin \+2\/day/);
     expect(structureGainLine("ANCILLARY_DEPOT")).toBe("Ancillary Depot: Manpower cap +600");
   });
   // Regression (fast playtest run 8, pt-techtree): the running cost was only in the town's Build list.

@@ -86,6 +86,9 @@ const COIN_SCORE_RANGE = 96;
 // A gain of 1.0 = one extra base-town's worth of coin; anything above that is
 // already the best coin move available.
 const COIN_GAIN_REFERENCE = 1;
+// Builds that start a town's own coin all pass that reference: the rest of the gain only orders them, so the richer
+// town goes first. Under 5, to stay below the food-crisis Incubation Engine even at the focus ceiling.
+const COIN_TOP_TIE_BREAK = 4;
 const DEPOT_SCORE_MAX = 150;
 const DEPOT_GAIN_REFERENCE = 300;
 const FACTORY_SCORE_MAX = 160;
@@ -129,7 +132,8 @@ export const ECONOMIC_FOCUS_COIN_CEILING = 155;
 
 const coinScore = (gain: number, ctx: SynergyContext): number => {
   const score = COIN_SCORE_FLOOR + COIN_SCORE_RANGE * clamp01(gain / COIN_GAIN_REFERENCE) * (0.5 + 0.5 * (ctx.needVector?.GOLD ?? 0));
-  return ctx.economicFocus ? Math.max(score, Math.min(ECONOMIC_FOCUS_COIN_CEILING, score + ECONOMIC_FOCUS_COIN_BONUS)) : score;
+  const scored = ctx.economicFocus ? Math.max(score, Math.min(ECONOMIC_FOCUS_COIN_CEILING, score + ECONOMIC_FOCUS_COIN_BONUS)) : score;
+  return scored + Math.min(COIN_TOP_TIE_BREAK, Math.max(0, gain - COIN_GAIN_REFERENCE));
 };
 
 const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCandidate[] => {
@@ -137,8 +141,8 @@ const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCan
   // Coin bonuses add up on a town's plain coin (town-coin.ts), so one build's gain does not grow with the others.
 
   // The first one also starts the town's own coin (townEarnsCoin).
-  const startsCoin = town.manufactories === 0 ? 1 + town.connectedTownBonus : 0;
-  const manufactoryGain = (startsCoin + manufactoryPerCopy(town.clearingHouseInReach)) * town.baseGoldWeight;
+  const startsCoin = town.manufactories === 0 ? 1 : 0;
+  const manufactoryGain = (startsCoin * (1 + town.connectedTownBonus) + manufactoryPerCopy(town.clearingHouseInReach)) * town.baseGoldWeight;
   out.push({ type: "MANUFACTORY", score: coinScore(manufactoryGain, ctx), gain: manufactoryGain });
 
   const manufactoriesInReach = town.manufactories + town.connectedTownCount * ctx.averageManufactoriesPerTown;
@@ -151,7 +155,7 @@ const coinCandidates = (town: TownEconomyEntry, ctx: SynergyContext): SynergyCan
   // A Trade Nexus in an isolated town, or in a neighbourhood that already has
   // one, adds nothing — the old need-only catalog score built it anyway.
   if (!town.tradeNexusInReach && town.connectedTownCount >= 1) {
-    const gain = connectedTownBonusFor(town.connectedTownCount) * town.baseGoldWeight * (1 + town.connectedTownCount);
+    const gain = connectedTownBonusFor(town.connectedTownCount) * town.baseGoldWeight * (1 + town.connectedTownCount) + startsCoin * town.baseGoldWeight;
     out.push({ type: "TRADE_NEXUS", score: coinScore(gain, ctx), gain });
   }
   return out;
