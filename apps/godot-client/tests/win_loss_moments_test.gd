@@ -136,11 +136,13 @@ static func _standings(rank: int) -> Dictionary:
 
 static func _rank(check: Callable) -> void:
 	var board_rows: Array = []
-	for i in 14:
+	var cap := HudScreenRanksAside.STANDINGS_CAP
+	for i in cap + 4:
 		board_rows.append({"id": "p%d" % (i + 1), "rank": i + 1})
+	check.call(cap >= 24, "rank: every House of a 24-House world is listed")
 	var ranks_of := func(at: int) -> Array: return HudScreenRanksAside.around_own(board_rows, board_rows[at]).map(func(row: Dictionary) -> int: return int(row["rank"]))
-	check.call(ranks_of.call(12) == [12, 13, 14], "rank: the Houses right above and below you are listed")
-	check.call(ranks_of.call(10) == [11, 12] and ranks_of.call(13) == [13, 14], "rank: nobody is listed twice, and last place has nobody below")
+	check.call(ranks_of.call(cap + 2) == [cap + 2, cap + 3, cap + 4], "rank: the Houses right above and below you are listed")
+	check.call(ranks_of.call(cap) == [cap + 1, cap + 2] and ranks_of.call(cap + 3) == [cap + 3, cap + 4], "rank: nobody is listed twice, and last place has nobody below")
 	var notice := HudRankNotice.new()
 	for step: Array in [[36, 0], [35, 5000], [33, 10000]]:
 		notice.take("GLOBAL_STATUS_UPDATE", _standings(step[0]), "me", step[1])

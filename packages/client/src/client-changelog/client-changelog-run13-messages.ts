@@ -10,6 +10,7 @@ export const RUN13_MESSAGES_ENTRY: ClientChangelogEntry = {
     "The Town Captured card counts the FOOD slots Founding Concession saves on your first three towns.",
     "Scarcity Consignment's current delivery follows the deposits you garrison.",
     "A lost attack stays marked on the map as long as a win, and the \"I'm done\" summary counts attacks beaten back.",
-    "A Manifest that reveals a resource says when there are no signs of it near your land."
+    "A Manifest that reveals a resource says when there are no signs of it near your land.",
+    "Standings lists every House, not only the top ten and your neighbours."
   ]
 };

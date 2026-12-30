@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LeaderboardOverallEntry, SeasonVictoryObjectiveView } from "../client-types.js";
-import { formatHold, nonLeaderShare, ranksBannerHtml, ranksBodyHtml } from "./client-hud-v2-ranks.js";
+import { STANDINGS_CAP, formatHold, nonLeaderShare, ranksBannerHtml, ranksBodyHtml } from "./client-hud-v2-ranks.js";
 import { assignLanes } from "./client-hud-v2-ranks-lanes.js";
 
 const objective = (patch: Partial<SeasonVictoryObjectiveView>): SeasonVictoryObjectiveView => ({
@@ -170,37 +170,44 @@ describe("ranks crests for empires sharing an initial (playtest 2026-11-12: Alde
 
 // First-15 playtest r1 (pt-warlord): "10th place 107, and I'm not in the list any more". The row below the
 // top ten relied on selfOverall alone; a leaderboard without it (a cached summary's board) dropped you.
-describe("your own standing below the top ten", () => {
-  const entry = (id: string, rank: number): LeaderboardOverallEntry => ({ id, name: id, rank, score: 200 - rank, tiles: 1, incomePerMinute: 0, techs: 0, manpowerCap: 0 });
-  const overall = Array.from({ length: 14 }, (_, i) => entry(i === 12 ? "me" : `p${i + 1}`, i + 1));
+describe("your own standing below the listed rows", () => {
+  const entry = (id: string, rank: number): LeaderboardOverallEntry => ({ id, name: id, rank, score: 500 - rank, tiles: 1, incomePerMinute: 0, techs: 0, manpowerCap: 0 });
+  const overall = Array.from({ length: STANDINGS_CAP + 4 }, (_, i) => entry(i === STANDINGS_CAP + 2 ? "me" : `p${i + 1}`, i + 1));
   const rows = (html: string): string[] => html.match(/<button[^>]*class="v2r-stand[^>]*>[\s\S]*?<\/button>/g) ?? [];
 
   it("shows your row with its rank under the list even without selfOverall", () => {
     const html = ranksBodyHtml({ me: "me", objectives: [], overall, selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
     const shown = rows(html);
     // With the House right above and right below.
-    expect(shown).toHaveLength(13);
-    expect(shown[10]).toContain('class="v2r-rank">12</span>');
-    expect(shown[11]).toContain("v2r-stand-you");
-    expect(shown[11]).toContain('class="v2r-rank">13</span>');
-    expect(shown[12]).toContain('class="v2r-rank">14</span>');
+    expect(shown).toHaveLength(STANDINGS_CAP + 3);
+    expect(shown[STANDINGS_CAP]).toContain(`class="v2r-rank">${STANDINGS_CAP + 2}</span>`);
+    expect(shown[STANDINGS_CAP + 1]).toContain("v2r-stand-you");
+    expect(shown[STANDINGS_CAP + 1]).toContain(`class="v2r-rank">${STANDINGS_CAP + 3}</span>`);
+    expect(shown[STANDINGS_CAP + 2]).toContain(`class="v2r-rank">${STANDINGS_CAP + 4}</span>`);
     expect(html).toContain("v2r-stand-gap");
   });
 
   it("ignores a selfOverall that is someone else's entry", () => {
     const html = ranksBodyHtml({ me: "me", objectives: [], overall, selfOverall: entry("p2", 2), nameOf: (id) => id, colorOf: () => undefined });
-    expect(rows(html)[11]).toContain('class="v2r-rank">13</span>');
+    expect(rows(html)[STANDINGS_CAP + 1]).toContain(`class="v2r-rank">${STANDINGS_CAP + 3}</span>`);
   });
 
-  it("lists nobody twice, and no gap, right under the top ten", () => {
-    const html = ranksBodyHtml({ me: "p11", objectives: [], overall, selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
-    expect(rows(html)).toHaveLength(12);
+  it("lists nobody twice, and no gap, right under the listed rows", () => {
+    const html = ranksBodyHtml({ me: `p${STANDINGS_CAP + 1}`, objectives: [], overall, selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
+    expect(rows(html)).toHaveLength(STANDINGS_CAP + 2);
     expect(html).not.toContain("v2r-stand-gap");
   });
 
-  it("adds nothing when you are already in the top ten", () => {
+  it("adds nothing when you are already in the listed rows", () => {
     const html = ranksBodyHtml({ me: "p3", objectives: [], overall, selfOverall: entry("p3", 3), nameOf: (id) => id, colorOf: () => undefined });
-    expect(rows(html)).toHaveLength(10);
+    expect(rows(html)).toHaveLength(STANDINGS_CAP);
+    expect(html).not.toContain("v2r-stand-gap");
+  });
+
+  // Regression (fast playtest run 13, pt-predator): ranks 11-22 were cut out of a world of 24 Houses.
+  it("lists every House of a 24-House world", () => {
+    const html = ranksBodyHtml({ me: "p24", objectives: [], overall: overall.slice(0, 24), selfOverall: undefined, nameOf: (id) => id, colorOf: () => undefined });
+    expect(rows(html)).toHaveLength(24);
     expect(html).not.toContain("v2r-stand-gap");
   });
 });
