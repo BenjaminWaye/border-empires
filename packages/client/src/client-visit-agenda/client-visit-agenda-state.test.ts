@@ -57,6 +57,9 @@ describe("agenda input from client state", () => {
     }), [upgradable], 1_000_000, () => false)).filter((item) => item.kind === "town_upgrade");
     expect(rows(0)).toMatchObject([{ title: "Rivergate can become a City", sub: "500 Coin · Will be Unruly: needs sedative biota (0 of 1)" }]);
     expect(rows(1)).toMatchObject([{ sub: "500 Coin · you have 900" }]);
+    const two = [upgradable, { ...upgradable, x: upgradable.x + 9 }];
+    expect(visitAgenda(agendaInputForState(state({ gold: 900, resourceSlots: { supply: { FOOD: 3 }, demand: { FOOD: 1 } } }), two, 1_000_000, () => false)).find((item) => item.kind === "town_upgrade")?.sub)
+      .toBe("Rivergate, Rivergate · 2 will be Unruly");
   });
 
   it("leaves a town with a queued garrison out", () => {

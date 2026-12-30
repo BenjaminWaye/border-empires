@@ -192,13 +192,22 @@ const nearestTargetDistance = (x: number, y: number, targets: readonly { x: numb
 /**
  * The candidates worth a disk walk, at most MAX_EVALUATED_CANDIDATES: those nearest a target, else an even spread.
  * Taking the first ones in map order never looked at land the client learned of last, so a big empire was sent to the
- * same tile on its far side whichever way it pointed (fast playtest run 11, pt-explorer).
+ * same tile on its far side whichever way it pointed (fast playtest run 11, pt-explorer). `worth` is the dearer test,
+ * so with a target it runs on the nearest ones only.
  */
-const evaluatedCandidates = <T extends { distance: number }>(candidates: readonly T[], nearestFirst: boolean): readonly T[] => {
-  if (candidates.length <= MAX_EVALUATED_CANDIDATES) return candidates;
-  if (nearestFirst) return [...candidates].sort((a, b) => a.distance - b.distance).slice(0, MAX_EVALUATED_CANDIDATES);
-  const step = candidates.length / MAX_EVALUATED_CANDIDATES;
-  return Array.from({ length: MAX_EVALUATED_CANDIDATES }, (_, i) => candidates[Math.floor(i * step)]!);
+const evaluatedCandidates = <T extends { distance: number }>(candidates: T[], nearestFirst: boolean, worth: (candidate: T) => boolean): readonly T[] => {
+  if (nearestFirst) {
+    const nearest: T[] = [];
+    for (const candidate of candidates.sort((a, b) => a.distance - b.distance)) {
+      if (worth(candidate)) nearest.push(candidate);
+      if (nearest.length >= MAX_EVALUATED_CANDIDATES) break;
+    }
+    return nearest;
+  }
+  const useful = candidates.filter(worth);
+  if (useful.length <= MAX_EVALUATED_CANDIDATES) return useful;
+  const step = useful.length / MAX_EVALUATED_CANDIDATES;
+  return Array.from({ length: MAX_EVALUATED_CANDIDATES }, (_, i) => useful[Math.floor(i * step)]!);
 };
 
 /**
@@ -216,11 +225,11 @@ export const bestRelayBeaconSites = (
   const reach = reachWithPendingBeacons(tiles, playerId, options.reach);
   const candidates: Array<{ tile: Tile; distance: number }> = [];
   for (const tile of tiles.values()) {
-    if (!isRelayBeaconSiteCandidate(tile, playerId, options.reach) || !mayAddReach(tile.x, tile.y, reach)) continue;
+    if (!isRelayBeaconSiteCandidate(tile, playerId, options.reach)) continue;
     candidates.push({ tile, distance: targets.length > 0 ? nearestTargetDistance(tile.x, tile.y, targets) : 0 });
   }
   const scored: Array<RelayBeaconSite & { distance: number }> = [];
-  for (const { tile, distance } of evaluatedCandidates(candidates, targets.length > 0)) {
+  for (const { tile, distance } of evaluatedCandidates(candidates, targets.length > 0, ({ tile }) => mayAddReach(tile.x, tile.y, reach))) {
     const { score, coversTarget } = scoreSite(tiles, playerId, tile.x, tile.y, reach, targetKeys);
     if (score <= 0) continue;
     scored.push({ x: tile.x, y: tile.y, score, coversTarget, distance });

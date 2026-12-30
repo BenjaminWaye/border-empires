@@ -7,11 +7,12 @@
 //
 // Held here rather than on ClientState (at its 500-line budget): one summary,
 // replaced by each newer one, so nothing grows. The server sends it once, so
-// this browser keeps the newest for each House: a page reloaded a moment after
+// this browser keeps the newest for each House and contest: a page reloaded a moment after
 // opening lost the night, and the report opened with the player's own work
 // from the evening before (fast playtest run 11, pt-oldphone and pt-explorer).
 
 import { listNames } from "../client-activity-dashboard/client-activity-dashboard-names.js";
+import type { ClientState } from "../client-state/client-state.js";
 import { storageGet, storageSet } from "../client-state/client-storage.js";
 
 /** Land and towns when the player left and now, and who took the most tiles (server: welcome-back/away-land.ts). */
@@ -36,12 +37,13 @@ export type WelcomeBackSummary = {
 };
 
 let latest: WelcomeBackSummary | undefined;
-/** Whose summary is held; the stored copy is read once, when a House is first asked about. */
+/** Whose summary is held (welcomeBackKey); the stored copy is read once, when a House is first asked about. */
 let heldFor = "";
 
 const STORAGE_KEY = "border-empires-welcome-back-v1";
-/** A summary of a short absence this soon after a night's is the same visit, reloaded: it must not replace the night. */
+/** A few minutes' absence this soon after a night's is the same visit, reloaded: it must not replace the night. */
 const SAME_VISIT_MS = 30 * 60_000;
+const RELOAD_ABSENCE_MS = 5 * 60_000;
 
 const num = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0);
 
@@ -70,37 +72,55 @@ const parseSummary = (msg: Record<string, unknown>, receivedAt: number): Welcome
   };
 };
 
-const readStored = (playerId: string): WelcomeBackSummary | undefined => {
+/** One record per contest and House; undefined until INIT has named both. */
+export const welcomeBackKey = (state: Pick<ClientState, "me" | "bridgeDebugSeasonId">): string | undefined =>
+  state.me && state.bridgeDebugSeasonId ? `${state.bridgeDebugSeasonId}|${state.me}` : undefined;
+
+const readStored = (key: string): WelcomeBackSummary | undefined => {
   try {
-    const raw: unknown = JSON.parse(storageGet(`${STORAGE_KEY}:${playerId}`) ?? "null");
+    const raw: unknown = JSON.parse(storageGet(`${STORAGE_KEY}:${key}`) ?? "null");
     return raw && typeof raw === "object" ? parseSummary(raw as Record<string, unknown>, 0) : undefined;
   } catch {
     return undefined;
   }
 };
 
-/** Switches to `playerId`'s summary. One received before the player was known is theirs, and stays. */
-const holdFor = (playerId: string | undefined): void => {
-  if (!playerId || playerId === heldFor) return;
-  if (heldFor || !latest) latest = readStored(playerId);
-  heldFor = playerId;
+const replaces = (held: WelcomeBackSummary | undefined, next: WelcomeBackSummary): boolean =>
+  !held || (next.at > held.at && !(held.elapsedMs >= LONG_ABSENCE_MS && next.elapsedMs < RELOAD_ABSENCE_MS && next.at - held.at < SAME_VISIT_MS));
+
+const store = (summary: WelcomeBackSummary): void => {
+  if (heldFor) storageSet(`${STORAGE_KEY}:${heldFor}`, JSON.stringify(summary));
+};
+
+/**
+ * Switches to `key`'s summary. The bulk socket's copy comes before INIT says who we are: once that is known, the one
+ * already here meets the stored one under the same rule, and is saved if it stays.
+ */
+const holdFor = (key: string | undefined): void => {
+  if (!key || key === heldFor) return;
+  const early = heldFor ? undefined : latest;
+  heldFor = key;
+  latest = readStored(key);
+  if (early && replaces(latest, early)) {
+    latest = early;
+    store(early);
+  }
 };
 
 /** Parses and keeps a WELCOME_BACK message. False when it is malformed, not newer than the one held, or only a reload. */
-export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now(), playerId?: string): boolean => {
+export const applyWelcomeBackMessage = (msg: Record<string, unknown>, receivedAt = Date.now(), key?: string): boolean => {
   if (msg.type !== "WELCOME_BACK") return false;
   const next = parseSummary(msg, receivedAt);
   if (!next) return false;
-  holdFor(playerId);
-  if (latest && next.at <= latest.at) return false;
-  if (latest && latest.elapsedMs >= LONG_ABSENCE_MS && next.elapsedMs < LONG_ABSENCE_MS && next.at - latest.at < SAME_VISIT_MS) return false;
+  holdFor(key);
+  if (!replaces(latest, next)) return false;
   latest = next;
-  if (heldFor) storageSet(`${STORAGE_KEY}:${heldFor}`, JSON.stringify(next));
+  store(next);
   return true;
 };
 
-export const latestWelcomeBack = (playerId?: string): WelcomeBackSummary | undefined => {
-  holdFor(playerId);
+export const latestWelcomeBack = (key?: string): WelcomeBackSummary | undefined => {
+  holdFor(key);
   return latest;
 };
 

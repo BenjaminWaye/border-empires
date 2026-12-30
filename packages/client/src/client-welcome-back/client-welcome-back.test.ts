@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyMapPushMessage } from "../client-network/client-map-push-messages.js";
 import { chronicleHeadlineHtml } from "../client-hud-v2/client-hud-v2-chronicle-headline.js";
 import type { ClientState } from "../client-state/client-state.js";
-import { awayLandLines, applyWelcomeBackMessage, awayDurationText, latestWelcomeBack, resetWelcomeBack, welcomeBackLines } from "./client-welcome-back.js";
+import { awayLandLines, applyWelcomeBackMessage, awayDurationText, latestWelcomeBack, resetWelcomeBack, welcomeBackKey, welcomeBackLines } from "./client-welcome-back.js";
 
 const emptyTimeline = (): PersonalActivityTimeline => ({
   playerId: "me", from: 0, to: 1_000,
@@ -67,6 +67,27 @@ describe("welcome-back summary", () => {
     expect(applyWelcomeBackMessage(message({ at: 7_202_000, elapsedMs: 3_600_000 }), 0, "me")).toBe(true);
     expect(latestWelcomeBack("other")).toBeUndefined();
     vi.unstubAllGlobals();
+  });
+
+  // The bulk socket gets its copy at once, the control socket after INIT with the same `at`.
+  it("is saved when it came before INIT named the House, and then still yields to a stored night", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", { localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) } });
+    applyWelcomeBackMessage(message(), 2_000, undefined);
+    applyWelcomeBackMessage(message(), 2_000, "me");
+    resetWelcomeBack();
+    expect(latestWelcomeBack("me")?.at).toBe(2_000);
+    resetWelcomeBack();
+    applyWelcomeBackMessage(message({ at: 182_000, elapsedMs: 180_000 }), 182_000, undefined);
+    expect(latestWelcomeBack("me")?.at).toBe(2_000);
+    // Away a quarter of an hour is a break of its own, with its own news.
+    expect(applyWelcomeBackMessage(message({ at: 1_202_000, elapsedMs: 900_000 }), 0, "me")).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("is kept for each contest", () => {
+    expect(welcomeBackKey({ me: "me", bridgeDebugSeasonId: "s2" })).toBe("s2|me");
+    expect(welcomeBackKey({ me: "", bridgeDebugSeasonId: "s2" })).toBeUndefined();
   });
 
   it("is not shown again once the player has read past it", () => {

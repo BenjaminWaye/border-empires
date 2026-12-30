@@ -111,9 +111,11 @@ export const RECORD_EVERY_MS = 60_000;
 
 let visit: StoredVisitProgress | undefined;
 let recordedAt = 0;
+/** The last record was made before the victory race arrived. */
+let recordedWithoutRace = false;
 
 /** Test-only: forget the visit held in memory (as a page reload does). */
-export const resetVisitProgressForTests = (): void => { visit = undefined; recordedAt = 0; };
+export const resetVisitProgressForTests = (): void => { visit = undefined; recordedAt = 0; recordedWithoutRace = false; };
 
 /**
  * Called from the HUD's frame loop while the game is on screen, whether or not the Chronicle is open:
@@ -126,9 +128,10 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
   const key = visitKey(state);
   if (!key || !visible) return;
   const rank = ownRank(state);
-  // The standings can arrive after the victory race: a rank just learned is remembered at once.
+  // The standings can arrive after the victory race: whichever comes second is remembered at once.
   const rankIsNews = rank !== undefined && visit?.latest?.rank === undefined;
-  if (visit?.key === key && !rankIsNews && nowMs >= recordedAt && nowMs - recordedAt < RECORD_EVERY_MS) return;
+  const raceIsNews = recordedWithoutRace && state.seasonVictory.length > 0;
+  if (visit?.key === key && !rankIsNews && !raceIsNews && nowMs >= recordedAt && nowMs - recordedAt < RECORD_EVERY_MS) return;
   const current = progressSnapshot(state.seasonVictory, state.me, nowMs);
   const noPaths = Object.keys(current.paths).length === 0;
   // A House on no victory path still has a rank to remember (fast playtest run 11, pt-oldphone).
@@ -139,6 +142,7 @@ export const recordVisitProgress = (state: ProgressState, nowMs: number, visible
   if (noPaths && rotated.latest) current.paths = rotated.latest.paths;
   visit = { ...rotated, latest: rank === undefined ? current : { ...current, rank } };
   recordedAt = nowMs;
+  recordedWithoutRace = state.seasonVictory.length === 0;
   storageSet(storageKeyFor(key), JSON.stringify(visit));
 };
 

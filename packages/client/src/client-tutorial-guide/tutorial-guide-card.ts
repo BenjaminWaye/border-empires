@@ -176,6 +176,8 @@ export const syncGuideCardLayer = (raised: boolean, overManpower = false, overUi
 
 /** Skip guide's second tap. */
 export const END_GUIDE_CONFIRM = "End guide?";
+const END_GUIDE_SETTLE_MS = 700;
+const END_GUIDE_LAPSE_MS = 6_000;
 
 /** Re-renders the card (cheap; callers only call it when the view's signature changes). */
 export const renderGuideCard = (view: StepView, expanded: boolean, handlers: GuideCardHandlers): void => {
@@ -199,9 +201,14 @@ export const renderGuideCard = (view: StepView, expanded: boolean, handlers: Gui
       else if (action === "finish") handlers.onFinish();
       else if (action === "hide" && button) {
         // It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap.
-        if (button.dataset.guideSure) return handlers.onHide();
-        button.dataset.guideSure = "1";
+        // A double tap is one tap, and the question lapses.
+        const asked = Date.now() - Number(button.dataset.guideAskedAt ?? 0);
+        if (asked < END_GUIDE_SETTLE_MS) return;
+        if (asked < END_GUIDE_LAPSE_MS) return handlers.onHide();
+        const label = button.textContent;
+        button.dataset.guideAskedAt = String(Date.now());
         button.textContent = END_GUIDE_CONFIRM;
+        setTimeout(() => { button.textContent = label; }, END_GUIDE_LAPSE_MS);
       }
       else if (action === "toggle") handlers.onToggle();
       else if (action === "path-battle") handlers.onChoosePath("battle");

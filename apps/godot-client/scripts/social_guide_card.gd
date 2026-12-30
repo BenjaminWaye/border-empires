@@ -31,6 +31,7 @@ const AVOID_GROUP := "guide_avoids"
 const DOCK_CUT := 88.0
 ## Skip guide's second tap.
 const END_GUIDE_CONFIRM := "End guide?"
+const END_GUIDE_LAPSE_MS := 6000
 var _last_cut := 0.0
 
 
@@ -69,14 +70,6 @@ func _clear(box: Control) -> void:
 
 ## .tg-btn (12px bold, padding 5px 10px, radius 8, green hairline; primary
 ## tinted) and .tg-skip-guide (11px, padding 4px 8px, parchment hairline).
-## It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap.
-func _skip_guide(button: Button) -> void:
-	if button.text == END_GUIDE_CONFIRM:
-		state.guide.hide_guide()
-	else:
-		button.text = END_GUIDE_CONFIRM
-
-
 func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -98,6 +91,22 @@ func _small(text: String, primary: bool, on_press: Callable, quiet := false) -> 
 	if on_press.is_valid():
 		button.pressed.connect(on_press)
 	return button
+
+
+## It ends the guide for the season, beside a Skip that only passes one step: it takes a second tap. A double tap is
+## one tap, and the question lapses.
+func _skip_guide(button: Button) -> void:
+	var asked := Time.get_ticks_msec() - int(button.get_meta("asked_at", -END_GUIDE_LAPSE_MS))
+	if asked < SocialEnvoyCard.SETTLE_MS:
+		return
+	if asked < END_GUIDE_LAPSE_MS:
+		state.guide.hide_guide()
+		return
+	button.set_meta("asked_at", Time.get_ticks_msec())
+	button.text = END_GUIDE_CONFIRM
+	get_tree().create_timer(END_GUIDE_LAPSE_MS / 1000.0).timeout.connect(func() -> void:
+		if is_instance_valid(button):
+			button.text = "Skip guide")
 
 
 func _process(_delta: float) -> void:

@@ -9,8 +9,8 @@ const plan = (tiles: number, totalManpower: number, viaDock = false) =>
 
 describe("a route you can't pay for", () => {
   it("says how long the way is when it costs more than the pool can hold", () => {
-    expect(routeManpowerReason(plan(87, 10_000), 1_410)).toBe("87 tiles by land · 10,000 manpower");
-    expect(routeManpowerReason(plan(40, 2_000, true), 1_410)).toBe("40 tiles · 2,000 manpower");
+    expect(routeManpowerReason(plan(87, 10_000), 1_410)).toBe("87 tiles by land · needs 10,000 manpower");
+    expect(routeManpowerReason(plan(40, 2_000, true), 1_410)).toBe("40 tiles · needs 2,000 manpower");
   });
 
   it("keeps the plain need when the next refills cover it", () => {

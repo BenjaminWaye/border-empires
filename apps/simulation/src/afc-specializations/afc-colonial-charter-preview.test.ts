@@ -26,6 +26,7 @@ describe("Colonial Charter preview", () => {
       town(40, 40, {}, { ownershipState: "FRONTIER" }), mine(41, 40),
       town(50, 50, {}, { ownerId: "rival" }), mine(51, 50)
     ];
+    passed.push(town(60, 60), mine(61, 60), mine(62, 60, { ownerId: "rival", naturalWonder: { type: "x" } } as unknown as Partial<DomainTileState>)); // only plot beside a rival's relic
     expect(charter(passed)).toBe("Current delivery: none. Each town you add takes 1 FOOD slot more.");
   });
 

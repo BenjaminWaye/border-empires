@@ -14,6 +14,7 @@ const STORE := "user://visit-progress-%s.json"
 
 static var _visit := {}
 static var _recorded_at := 0.0
+static var _recorded_without_race := false
 
 
 # ---- headline ----
@@ -369,9 +370,10 @@ static func _path(key: String) -> String:
 static func record(session: LiveSession) -> void:
 	var key := _key(session)
 	var now := session.now_ms()
-	# The standings can arrive after the victory race: a rank just learned is remembered at once.
+	# The standings can arrive after the victory race: whichever comes second is remembered at once.
 	var rank_is_news := HudRankNotice.own_rank(session.leaderboard, session.self_id) > 0 and not HudScreenBase.as_dict(_visit.get("latest")).has("rank")
-	if key == "" or (String(_visit.get("key", "")) == key and not rank_is_news and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
+	var race_is_news := _recorded_without_race and not session.season_victory.is_empty()
+	if key == "" or (String(_visit.get("key", "")) == key and not rank_is_news and not race_is_news and now >= _recorded_at and now - _recorded_at < RECORD_EVERY_MS):
 		return
 	var current := _snapshot(session, now)
 	# A House on no victory path still has a rank to remember.
@@ -390,6 +392,7 @@ static func record(session: LiveSession) -> void:
 	held["latest"] = current
 	_visit = held
 	_recorded_at = now
+	_recorded_without_race = session.season_victory.is_empty()
 	var file := FileAccess.open(_path(key), FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(held))

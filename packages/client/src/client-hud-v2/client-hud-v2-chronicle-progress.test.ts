@@ -160,6 +160,15 @@ describe("victory path progress since the last visit", () => {
     const later = { ...other, seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.3)] };
     recordVisitProgress(later, 20 * 3_600_000);
     expect(chronicleProgressForState(later)).toMatchObject([{ beforePct: 10, nowPct: 30 }]);
+    // On a first visit the race is remembered the moment it arrives, not a minute later.
+    resetVisitProgressForTests();
+    const first = { ...other, bridgeDebugSeasonId: "s9" };
+    recordVisitProgress({ ...first, seasonVictory: [] }, 0);
+    recordVisitProgress(first, 2_000);
+    resetVisitProgressForTests();
+    const next = { ...first, seasonVictory: [path("TOWN_CONTROL", "Town Control", 0.3)] };
+    recordVisitProgress(next, 10 * 3_600_000);
+    expect(chronicleProgressForState(next)).toMatchObject([{ beforePct: 10, nowPct: 30 }]);
   });
 
   // On a 375x667 phone the blocks above the list left it one row; progress scrolls with the list instead.

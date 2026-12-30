@@ -7,8 +7,9 @@ extends RefCounted
 
 const STORE := "user://welcome_back_%s.json"
 const LONG_ABSENCE_MS := 8.0 * 3600000.0
-## A summary of a short absence this soon after a night's is the same visit: it must not replace the night.
+## A few minutes' absence this soon after a night's is the same visit: it must not replace the night.
 const SAME_VISIT_MS := 30.0 * 60000.0
+const RELOAD_ABSENCE_MS := 5.0 * 60000.0
 
 var _key := ""
 var _unsaved := false
@@ -33,7 +34,7 @@ static func replaces(held: Dictionary, next: Dictionary) -> bool:
 	var gap := float(next["at"]) - float(held.get("at", -1.0))
 	if gap <= 0.0:
 		return false
-	return not (float(held.get("elapsedMs", 0)) >= LONG_ABSENCE_MS and float(next.get("elapsedMs", 0)) < LONG_ABSENCE_MS and gap < SAME_VISIT_MS)
+	return not (float(held.get("elapsedMs", 0)) >= LONG_ABSENCE_MS and float(next.get("elapsedMs", 0)) < RELOAD_ABSENCE_MS and gap < SAME_VISIT_MS)
 
 
 ## Once the contest and House are known: this House's kept summary, unless a newer one is already here.

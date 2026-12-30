@@ -59,7 +59,7 @@ export const NO_WAY_BY_LAND = "No way there by land";
 export const routeManpowerReason = (plan: Pick<WaypointPlan, "steps" | "totalManpower">, manpowerCap: number): string => {
   if (manpowerCap <= 0 || plan.totalManpower <= manpowerCap) return `Need ${plan.totalManpower} manpower`;
   const way = plan.steps.some((step) => step.viaDock) ? "" : " by land";
-  return `${plan.steps.length} tiles${way} · ${plan.totalManpower.toLocaleString("en-US")} manpower`;
+  return `${plan.steps.length} tiles${way} · needs ${plan.totalManpower.toLocaleString("en-US")} manpower`;
 };
 
 export const expandToAction = (

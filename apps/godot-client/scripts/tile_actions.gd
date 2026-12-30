@@ -233,7 +233,7 @@ func _expand_row(index: int) -> Dictionary:
 	var total := 0
 	for step in route:
 		total += TileActionCosts.expand_cost(session, world, step) if String(session.tile(step).get("ownerId", "")) == "" else int(OrdersState.ATTACK_COST)
-	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", TileActionCosts.route_short(session, route, total) if have < total else "")
+	return _row("expand_to", "Expand To", more.orders.select.pill._route_summary(index), "act", TileActionCosts.route_short(session, route, total, _own_neighbor(route[0]) < 0) if have < total else "")
 
 
 ## build_relay_beacon_frontier: claim, garrison and build a Relay Beacon in one go.
