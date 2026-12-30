@@ -2,7 +2,6 @@
 // (distance 1) carries the base coin, and a City's or bigger town's tier bonus scales with its garrisoned outer
 // ring. One source for the town stats and the tile overview, so both name the same effect.
 import { townPopulationMultiplier } from "@border-empires/game-domain";
-import { townSupportCoinMultiplier } from "@border-empires/shared";
 import type { Tile } from "../client-types.js";
 
 type TownSupport = Pick<NonNullable<Tile["town"]>, "supportCurrent" | "supportMax" | "supportInnerCurrent" | "supportInnerMax" | "populationTier">;
@@ -13,7 +12,7 @@ const finite = (value: number | undefined): value is number => typeof value === 
 
 /**
  * One line per ring that is short of garrisoned plots, with its effect on coin in percent: the inner ring scales
- * the whole coin; the outer ring trims the tier bonus. An older payload without inner counts gets one line for
+ * the plain coin and every bonus on it; the outer ring trims the tier bonus. An older payload without inner counts gets one line for
  * the whole ring, as the coin used to work.
  */
 export const townSupportCoinLines = (town: TownSupport): TownSupportCoinLine[] => {
@@ -27,11 +26,10 @@ export const townSupportCoinLines = (town: TownSupport): TownSupportCoinLine[] =
   const outer = { current: town.supportCurrent - inner.current, max: town.supportMax - inner.max };
   if (inner.max > 0 && inner.current < inner.max) lines.push({ label: `Inner plots ${inner.current}/${inner.max}`, effectPct: (inner.current / inner.max - 1) * 100 });
   if (outer.max > 0 && outer.current < outer.max) {
-    // Measured against the same town with every outer plot held (its full tier bonus), inner ring as it is.
-    const tier = townPopulationMultiplier(town.populationTier);
-    const withOuter = townSupportCoinMultiplier({ supportCurrent: inner.max + outer.current, supportMax: town.supportMax, innerCurrent: inner.max, innerMax: inner.max }, 1, tier);
-    const allHeld = townSupportCoinMultiplier({ supportCurrent: town.supportMax, supportMax: town.supportMax, innerCurrent: inner.max, innerMax: inner.max }, 1, tier);
-    lines.push({ label: `Outer plots ${outer.current}/${outer.max}`, effectPct: (withOuter / allHeld - 1) * 100 });
+    // Bonuses add up on the plain coin (town-coin.ts), so what is missing is that share of the tier bonus itself:
+    // it cancels the tier line's "+110%" exactly when no outer plot is held.
+    const missing = 1 - outer.current / outer.max;
+    lines.push({ label: `Outer plots ${outer.current}/${outer.max}`, effectPct: -(townPopulationMultiplier(town.populationTier) - 1) * missing * 100 });
   }
   return lines;
 };

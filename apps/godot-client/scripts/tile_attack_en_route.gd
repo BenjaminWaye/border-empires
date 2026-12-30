@@ -9,10 +9,18 @@ extends RefCounted
 
 const LABEL := "Attack En Route"
 const REASON := "Your troops are already on the way"
+## Still held here until its flag has the manpower: nobody has left yet.
+const WAITING_LABEL := "Attack Waiting"
+const WAITING_REASON := "Goes when its flag has the manpower"
 
 
 ## hasOwnAttackEnRoute.
 static func en_route(session: LiveSession, orders: Orders, index: int) -> bool:
+	return under_way(session, orders, index) or waiting(orders, index)
+
+
+## ownAttackUnderWay: it has left, or is being fought there.
+static func under_way(session: LiveSession, orders: Orders, index: int) -> bool:
 	var now := session.now_ms()
 	for id: String in session.actions:
 		var action: Dictionary = session.actions[id]
@@ -30,10 +38,12 @@ static func en_route(session: LiveSession, orders: Orders, index: int) -> bool:
 	for transit: Dictionary in gate.transits:
 		if int(transit.get("target", -1)) == index:
 			return true
-	for parked: Dictionary in gate.pending:
-		if int(parked.get("target", -1)) == index:
-			return true
 	return false
+
+
+static func waiting(orders: Orders, index: int) -> bool:
+	var gate: OrdersAttackGate = orders.launch.gate if orders != null and orders.launch != null else null
+	return gate != null and gate.pending.any(func(parked: Dictionary) -> bool: return int(parked.get("target", -1)) == index)
 
 
 static func gate(session: LiveSession, orders: Orders, index: int, rows: Array) -> void:
@@ -42,6 +52,7 @@ static func gate(session: LiveSession, orders: Orders, index: int, rows: Array) 
 			continue
 		if not en_route(session, orders, index):
 			return
+		var held := waiting(orders, index)
 		row.clear()
-		row.merge({"id": "attack", "label": LABEL, "detail": "", "group": "act", "disabled": true, "reason": REASON, "en_route": true})
+		row.merge({"id": "attack", "label": WAITING_LABEL if held else LABEL, "detail": "", "group": "act", "disabled": true, "reason": WAITING_REASON if held else REASON, "en_route": true})
 		return

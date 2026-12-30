@@ -229,7 +229,7 @@ describe("Cross the sea", () => {
     ring(state, 12, 34, "SEA");
     const view = sheetOf(state, far);
     expect(view.actions.map((a) => a.id)).toEqual(["dock_cross_sea", "settle_land"]);
-    expect(view.actions[0]).toMatchObject({ cost: "20 tiles" });
+    expect(view.actions[0]).toMatchObject({ cost: "20 tiles · lands 6 from here" });
     expect(view.actions[0]!.detail).toContain("landing nearest here, at (10, 30)");
     // Pressing goes where the sheet said, wherever the camera has been moved since.
     state.camX = 15;

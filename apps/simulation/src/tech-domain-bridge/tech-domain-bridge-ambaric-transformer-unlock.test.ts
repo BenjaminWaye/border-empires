@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { buildTechUpdatePayload, chooseTechForPlayer, TECH_TREE_PATH } from "./tech-domain-bridge.js";
-import { TECHS_THAT_ALSO_UNLOCK_AMBARIC_TRANSFORMER } from "./tech-ambaric-transformer-unlock.js";
+import { TECHS_THAT_ALSO_UNLOCK_AMBARIC_TRANSFORMER } from "@border-empires/shared";
 import type { DomainPlayer } from "@border-empires/game-domain";
 
 // Techs that unlock a structure/ability gated on isStructurePowered (a

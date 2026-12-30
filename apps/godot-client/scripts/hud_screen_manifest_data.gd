@@ -80,6 +80,14 @@ static func affordable(tech: Dictionary, gold: float) -> bool:
 	return can if can is bool else gold >= float(needs(tech).get("gold", 0))
 
 
+## researchedCountAfter (tech-ambaric-transformer.ts): these bring the Ambaric Transformer along, which counts too.
+const BRINGS_TRANSFORMER := ["urban-mintworks", "grand-levy-doctrine", "world-engine", "aegis-dome", "astral-dock", "aeronautics", "radar"]
+
+
+static func count_after(owned: Variant, tech_id: String) -> int:
+	return owned.size() + 1 + (1 if BRINGS_TRANSFORMER.has(tech_id) and not owned.has("plastics") else 0)
+
+
 ## The shared price after `researched` Manifests (techGoldCostForResearchedCount).
 static func gold_cost(researched: int, discount := 0.0) -> int:
 	var cost := 10

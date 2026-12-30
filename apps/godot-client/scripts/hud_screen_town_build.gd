@@ -24,6 +24,12 @@ var rows: Array = []
 var pointers: HudScreenTownPointers
 
 
+## disabledNote (client-hud-v2-build-list.ts): a row short of a slot says its price too.
+static func off_note(row: Dictionary) -> String:
+	var reason := String(row["reason"])
+	return "%s · %s" % [reason, row["cost"]] if reason.begins_with("Need ") and reason.contains(" free ") and reason.contains(" slot") and String(row.get("cost", "")) != "" else reason
+
+
 func _init(owner: HudScreenTown, at: int, compact: bool, list: Array) -> void:
 	screen = owner
 	session = owner.session
@@ -154,7 +160,7 @@ func _row(row: Dictionary) -> Control:
 	if String(row["detail"]) != "":
 		text.add_child(K.spectral(String(row["detail"]), 13, HudKit.TAN, true))
 	if not locked:
-		var cost := K.mono(String(row["reason"]) if row["disabled"] else String(row["cost"]), 11, HudKit.TAN)
+		var cost := K.mono(off_note(row) if row["disabled"] else String(row["cost"]), 11, HudKit.TAN)
 		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_child(cost)

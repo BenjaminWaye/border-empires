@@ -5,6 +5,7 @@ import { SHORTER_WAITS_ENTRY } from "./client-changelog-shorter-waits.js";
 import { HYDROGARDEN_FIRST_ENTRY } from "./client-changelog-hydrogarden-first.js";
 import { AI_ARMS_AND_ODDS_ENTRY } from "./client-changelog-ai-arms-and-odds.js";
 import { BOMBARD_RAZES_BEACON_ENTRY } from "./client-changelog-bombard-razes-beacon.js";
+import { COIN_INCOME_LIMITS_ENTRY } from "./client-changelog-coin-income-limits.js";
 import { SINCE_LOOKED_TAPS_ENTRY } from "./client-changelog-since-looked-taps.js";
 import { CROSS_FROM_AFAR_ENTRY } from "./client-changelog-cross-from-afar.js";
 import { LEAN_MARCHES_ENTRY } from "./client-changelog-lean-marches.js";
@@ -24,6 +25,7 @@ import { CAPTURED_BEACON_REACH_ENTRY } from "./client-changelog-captured-beacon-
 import { LAST_SHOT_LABEL_ENTRY } from "./client-changelog-last-shot-label.js";
 import type { ClientChangelogEntry } from "./client-changelog-data.js";
 import { PLOTS_FULL_ENTRY } from "./client-changelog-plots-full.js";
+import { RUN13_MESSAGES_ENTRY } from "./client-changelog-run13-messages.js";
 import { FOUND_TOWNS_ENTRY } from "./client-changelog-found-towns.js";
 import { GOALS_IN_AHEAD_ENTRY } from "./client-changelog-goals-in-ahead.js";
 import { GREAT_PROJECT_PART_REPEATS_ENTRY } from "./client-changelog-great-project-part-repeats.js";
@@ -42,6 +44,7 @@ import { WIN_LOSS_MOMENTS_ENTRY } from "./client-changelog-win-loss-moments.js";
 
 /** Entries from 2026-12-24 on, oldest first (kept out of client-changelog-data.ts for its line limit). */
 export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
+  COIN_INCOME_LIMITS_ENTRY,
   MARCH_APPROVAL_ENTRY,
   SWORN_HOUSES_MAY_FIGHT_ENTRY,
   CAPTURED_BEACON_REACH_ENTRY,
@@ -267,5 +270,6 @@ export const DEC_24_ONWARD_CHANGELOG: ClientChangelogEntry[] = [
       "Finding a desert or tundra your House asked about shows its name and size."
     ]
   },
-  VISIT_RECAP_ENTRY
+  VISIT_RECAP_ENTRY,
+  RUN13_MESSAGES_ENTRY
 ];

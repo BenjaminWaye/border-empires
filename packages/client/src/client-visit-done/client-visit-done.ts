@@ -4,6 +4,7 @@
 // expand or attack (owner).
 // Pure; client-visit-done-state.ts reads ClientState into the input.
 
+import { AMBARIC_TRANSFORMER_TECH_ID } from "@border-empires/shared";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
 import type { AgendaItem, AgendaKind } from "../client-visit-agenda/client-visit-agenda.js";
 
@@ -139,9 +140,21 @@ export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[
   return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison|expand)\|/.test(key)));
 };
 
-/** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
-export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string): string[] => {
-  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0, won = 0, coin = 0;
+/** Manifests held. The Ambaric Transformer that some of them bring along is no Manifest of its own. */
+export const manifestCount = (techIds: readonly string[]): number => techIds.filter((id) => id !== AMBARIC_TRANSFORMER_TECH_ID).length;
+
+let heldAtStart: { visit: number; count: number } | undefined;
+
+/** Manifests gained since the visit that began at `visit`; call it while the game runs, so the visit's first count is known. */
+export const manifestsThisVisit = (visit: number, held: number): number => {
+  if (heldAtStart?.visit !== visit || held < heldAtStart.count) heldAtStart = { visit, count: held };
+  return held - heldAtStart.count;
+};
+
+/** `manifests`: commissioned this visit; the activity has no card for them, and the recap left them out (fast playtest run 15, pt-techtree).
+ * What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */
+export const visitResults = (cards: readonly PersonalActivityCard[], since: number, me: string, manifests = 0): string[] => {
+  let gained = 0, lost = 0, built = 0, taken = 0, townsLost = 0, grown = 0, caches = 0, won = 0, beaten = 0, coin = 0;
   for (const card of cards) {
     if (card.occurredAt < since) continue;
     if (card.kind === "TERRITORY_FLIP_GROUP") {
@@ -152,11 +165,13 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
     else if (card.kind === "TOWN_LOST") townsLost += 1;
     else if (card.kind === "TOWN_UPGRADED") grown += 1;
     else if (card.kind === "WAYSTATION_ACTIVATED") caches += 1;
-    else if (card.kind === "COMBAT" && card.attackerId === me && card.attackerWon) {
-      won += 1;
+    else if (card.kind === "COMBAT" && card.attackerId === me) {
+      if (card.attackerWon) won += 1;
+      else beaten += 1;
       coin += card.pillagedGold;
     } else if (card.kind === "COMBAT_GROUP" && card.role === "ATTACKER") {
       won += card.captures;
+      beaten += Math.max(0, card.attempts - card.captures);
       coin += card.pillagedGold;
     }
   }
@@ -164,10 +179,13 @@ export const visitResults = (cards: readonly PersonalActivityCard[], since: numb
     ...(gained > 0 ? [`+${plural(gained, "tile")}`] : []),
     ...(lost > 0 ? [`−${plural(lost, "tile")}`] : []),
     ...(won > 0 ? [`${plural(won, "attack")} won`] : []),
+    // Left out, a visit that ended on a lost battle read "1 attack won" (fast playtest run 13, pt-oldphone).
+    ...(beaten > 0 ? [`${plural(beaten, "attack")} beaten back`] : []),
     ...(Math.round(coin) > 0 ? [`+${count(Math.round(coin))} coin plundered`] : []),
     ...(taken > 0 ? [`${plural(taken, "town")} taken`] : []),
     ...(townsLost > 0 ? [`${plural(townsLost, "town")} lost`] : []),
     ...(grown > 0 ? [`${plural(grown, "town")} upgraded`] : []),
+    ...(manifests > 0 ? [plural(manifests, "Manifest")] : []),
     ...(built > 0 ? [`${count(built)} built`] : []),
     ...(caches > 0 ? [plural(caches, "waystation")] : [])
   ];

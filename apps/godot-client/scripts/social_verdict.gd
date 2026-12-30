@@ -103,6 +103,8 @@ static func judge(input: Dictionary) -> Dictionary:
 	if pledged > spare:
 		tribute += " It counts Coin per day only up to your spare income (%d/day)." % (spare * 24)
 	var what := offer_label(kind, hours, extension, fealty)
+	if bool(verdict["accepts"]) and bool(input.get("attacking", false)):  # the server hands over no town that is being fought over
+		return _out("bad", "%s would accept, but your attack on the town has to end first." % named, true, label)
 	if bool(verdict["accepts"]):
 		return _out("good", "%s would accept %s on these terms.%s%s" % [named, what, tribute, binds], true, label)
 	match String(verdict["reason"]):

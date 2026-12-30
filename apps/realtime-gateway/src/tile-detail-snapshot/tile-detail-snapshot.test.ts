@@ -661,7 +661,7 @@ describe("buildSnapshotTileDetail", () => {
     expect(town?.townModifierTotals).toContainEqual({
       heading: "3 Manufactories",
       modifiers: [
-        { statLabel: "Coin", valueText: "+24", tone: "positive" },
+        { statLabel: "Coin", valueText: "+12", tone: "positive" },
         { statLabel: "Coin production", valueText: "+30%", tone: "positive" }
       ]
     });

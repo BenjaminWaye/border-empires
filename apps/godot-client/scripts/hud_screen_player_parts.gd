@@ -12,7 +12,7 @@ const INSURGENT_SECTIONS := [
 	["Who they are", "The planet's own defenders. They make no deals."],
 	["Camps and their land", "Their land depends on the camp. Cut a tile off and it goes neutral."],
 	["How they fight", "One move at a time. You see them march before they strike."],
-	["Beating them", "Take the camp and its land falls. A town or harbour they seize becomes a new camp."],
+	["Beating them", "Each camp taken pays 10 coin or more, and its land falls. A town or harbour they seize becomes a new camp."],
 ]
 
 

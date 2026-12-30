@@ -4,6 +4,7 @@
 // holds the flag's own search meanwhile (apps/simulation muster-own-order-hold.ts). After MAX_REQUEUES in a row the
 // refusal is shown as before.
 import { resetFrontierActionStateAfterError } from "../client-network/client-frontier-error-reset.js";
+import { noteFlagBusy } from "../client-muster-transit/client-flag-busy.js";
 import type { ClientState } from "../client-state/client-state.js";
 
 export const MAX_REQUEUES = 3;
@@ -32,7 +33,9 @@ export const requeueUnfundedAttack = (state: ClientState, errorCode: string, dep
   const transit = state.musterTransitByCommand.get(refused.commandId);
   if (!transit) return false;
   const flagKey = deps.keyFor(transit.musterX, transit.musterY);
-  if (state.tiles.get(flagKey)?.muster?.ownerId !== state.me) return false;
+  const flag = state.tiles.get(flagKey);
+  if (flag?.muster?.ownerId !== state.me) return false;
+  noteFlagBusy(flag, transit.manpower, nowMs);
   const targetKey = deps.keyFor(refused.x, refused.y);
   for (const [key, entry] of requeuesByTarget) if (nowMs - entry.at > REQUEUE_WINDOW_MS) requeuesByTarget.delete(key);
   const count = (requeuesByTarget.get(targetKey)?.count ?? 0) + 1;

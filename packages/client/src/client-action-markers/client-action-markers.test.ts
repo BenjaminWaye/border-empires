@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
+  actionMarkerLifeMs, ACTION_MARKER_CAP, ACTION_MARKER_MS, ACTION_MARKER_WAIT_MS, LONG_ACTION_MARKER_MS,
   actionMarkerOpacity, liveActionMarkers, pendingActionMarkers, resetActionMarkers, showActionMarker, showQueuePlaceMarker
 } from "./client-action-markers.js";
 
@@ -12,6 +12,12 @@ describe("action markers", () => {
     liveActionMarkers(100, false);
     expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS - 1, false)).toHaveLength(1);
     expect(liveActionMarkers(100 + LONG_ACTION_MARKER_MS, false)).toHaveLength(0);
+  });
+
+  // Regression (fast playtest run 13, pt-oldphone): the only word of a lost battle was gone in 4 s.
+  it("keep a lost fight up as long as a win", () => {
+    expect(actionMarkerLifeMs("Beaten back · −335 MP")).toBe(LONG_ACTION_MARKER_MS);
+    expect(actionMarkerLifeMs("+1 tile")).toBe(ACTION_MARKER_MS);
   });
 
   it("start their clock when shown and are gone once they have faded", () => {

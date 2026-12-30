@@ -33,6 +33,7 @@ import { attackFlagFillNote, attackFlagHoldsNote } from "../client-muster-fill-e
 import { attackMayFail, watchAttackOdds, weakestAttackOdds, weakestOddsText, type WeakestOdds } from "../client-attack-odds/client-attack-odds.js";
 import { CERTAIN_WIN_CHANCE, launchTileRiskNote, targetCanHoldOut } from "../client-launch-tile-risk/client-launch-tile-risk.js";
 import { attackShortfallLine, attackSpendLine, nearbyWarGrowthLine, type AttackSpendTarget } from "../client-attack-cost-lines/client-attack-cost-lines.js";
+import { campRewardNote } from "../client-attack-sheet-notes/client-camp-reward-note.js";
 import { launchLandWatch, attackSheetNotes, marchingFlagDrainNote, rivalReachLandNote } from "../client-attack-sheet-notes/client-attack-sheet-notes.js";
 import type { ClientState } from "../client-state/client-state.js";
 import { integrityAfterCaptureLine } from "../client-march-sheet-truth/client-march-sheet-truth.js";
@@ -177,6 +178,7 @@ export const promptAttackEffortForTarget = (
           integrityAfterCaptureLine(state, [tile])
         ],
         facts: [
+          campRewardNote(state, [tile]),
           attackFlagFillNote(state, origin, tile, commitManpower),
           attackFlagHoldsNote(state, origin, tile, commitManpower),
           nearbyWarGrowthLine(state, fightPoints([tile], deps), deps.keyFor)
@@ -298,7 +300,7 @@ const promptBulkEffort = (
           attackShortfallLine(state, spends),
           focus ? marchingFlagDrainNote(state, strikesFor(targets, spends, focus.deps)) : ""
         ],
-        facts: [...fillNotes(preset ?? "normal"), growthLine]
+        facts: [...fillNotes(preset ?? "normal"), campRewardNote(state, targets), growthLine]
       });
     },
     onConfirm: (_commit, preset) => {
@@ -435,6 +437,7 @@ const promptPlainAttackConfirm = (
           marchingFlagDrainNote(state, strikesFor(targets, spends, deps))
         ],
         facts: [
+          campRewardNote(state, targets),
           first ? attackFlagFillNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
           first ? attackFlagHoldsNote(state, origin, first, attackEffortFloorForTarget(first, state)) : "",
           growthLine

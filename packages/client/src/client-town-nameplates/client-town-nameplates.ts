@@ -8,6 +8,7 @@ import type { BiotaTownStatus } from "@border-empires/sim-protocol";
 import { formatPlatePopulation, STATUS_LABEL, townNameplateFor, type TownNameplate, type TownNameplateGrowth, type TownNameplateStatus } from "./client-town-nameplate-model.js";
 import { foodFixLabel, requestFoodFix } from "../client-food-fix/client-food-fix-store.js";
 import { forgetUnreadTownCapture, hasUnreadTownCapture, openUnreadTownCapture } from "../client-town-capture/client-town-capture-pending.js";
+import { pendingActionMarkers } from "../client-action-markers/client-action-markers.js";
 import "./client-town-nameplates.css";
 
 interface NameplateTile { readonly wx: number; readonly wy: number; readonly wk: string; readonly px: number; readonly py: number; readonly vis: string; readonly t?: Tile | undefined }
@@ -94,9 +95,19 @@ const overlaps = (a: Placed, b: Placed): boolean =>
   a.y - PLATE_H * a.scale < b.y && b.y - PLATE_H * b.scale < a.y;
 
 /** Whether a plate lies over a marked tile other than its own town's: "Tap the marked plot" was hidden under the town's name (fast playtest runs 5 and 6, pt-grandparent). */
-const coversMark = (plate: Placed, marks: ReadonlyArray<{ key: string; x: number; y: number }>): boolean =>
-  marks.some((mark) => mark.key !== plate.key && Math.abs(mark.x - plate.x) * 2 < plateWidth(plate.plate, plate.unreadCapture) * plate.scale &&
-    mark.y < plate.y && mark.y > plate.y - PLATE_H * plate.scale);
+const coversMark = (plate: Placed, marks: readonly Mark[]): boolean =>
+  marks.some((mark) => mark.key !== plate.key && (Math.abs(mark.x - plate.x) - (mark.halfWidth ?? 0)) * 2 < plateWidth(plate.plate, plate.unreadCapture) * plate.scale &&
+    mark.y - (mark.halfHeight ?? 0) < plate.y && mark.y + (mark.halfHeight ?? 0) > plate.y - PLATE_H * plate.scale);
+
+type Mark = { key: string; x: number; y: number; halfWidth?: number; halfHeight?: number };
+/** The box of an action marker's label ("Beaten back · -60 MP"), above its tile, estimated from its text: client-action-markers.css wraps it at 230px, and a win's plate is larger. */
+export const markerLabelBox = (label: string, win = false): { lift: number; halfWidth: number; halfHeight: number } => {
+  const style = win ? { charPx: 10.5, linePx: 21, padX: 32, padY: 18 } : { charPx: 7.2, linePx: 16, padX: 20, padY: 8 };
+  const natural = label.length * style.charPx + style.padX;
+  const lines = Math.max(1, Math.ceil((natural - style.padX) / (230 - style.padX)));
+  const halfHeight = (lines * style.linePx + style.padY) / 2;
+  return { lift: 18 + halfHeight, halfWidth: Math.min(230, natural) / 2, halfHeight };
+};
 
 /** Pick which plates to draw: highest rank first (ties by tile key, so panning doesn't flip them), dropping any that would overlap one already placed. */
 export const placeNameplates = (candidates: readonly Placed[]): Placed[] => {
@@ -176,11 +187,18 @@ export function createTownNameplates(
       const hasPlots = plotsToGarrison?.();
       const candidates: Placed[] = [];
       const marked = new Set((state.onboardingHighlightTiles ?? []).map((tile) => `${tile.x},${tile.y}`));
-      const marks: { key: string; x: number; y: number }[] = [];
+      const marks: Mark[] = [];
+      // What happened in a fight beside a town lay behind the town's name (fast playtest run 14, pt-warlord).
+      const labelled = new Map(pendingActionMarkers().filter((marker) => marker.startedAt !== undefined).map((marker) => [`${marker.x},${marker.y}`, markerLabelBox(marker.label, marker.win)]));
       for (const { wx, wy, wk, px, py, vis, t } of state.authSessionReady && !state.profileSetupRequired ? tiles : []) {
         if (marked.has(wk)) {
           const spot = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
           marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY });
+        }
+        const label = labelled.get(wk);
+        if (label) {
+          const spot = three ? project(wx, wy) : { sx: px + size / 2, sy: py + size / 2 };
+          marks.push({ key: wk, x: spot.sx * scaleX, y: spot.sy * scaleY - label.lift, halfWidth: label.halfWidth, halfHeight: label.halfHeight });
         }
         if (vis !== "visible") continue;
         const plate = townNameplateFor(t, state.me, nowMs, unruly, garrisoning, hasPlots);

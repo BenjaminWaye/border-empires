@@ -227,6 +227,8 @@ describe("sealed charges bubble", () => {
     syncHouseChargesBubble({ ...state, activePanel: "charges" }, 2_000, false, open);
     syncHouseChargesBubble(state, 3_000, false, open, refresh);
     expect(root()?.querySelector(".hcb-focus")?.textContent).toContain("Showing: Survey a");
+    // Off the charge the map has just centred on (fast playtest run 14, pt-oldphone).
+    expect(root()?.classList.contains("is-below-map")).toBe(true);
     root()!.querySelector<HTMLButtonElement>(".hcb-focus .hcb-speech-open")!.click();
     expect(open).toHaveBeenCalledOnce();
     syncHouseChargesBubble(state, 3_250, false, open, refresh);

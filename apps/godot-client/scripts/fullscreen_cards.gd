@@ -143,11 +143,12 @@ func queued() -> int:
 
 ## noticesHeld (client-notice-gate.ts): a press now or within 700 ms, a
 ## screen (Manifest, Diplomacy, a deal being drafted, Chronicle...), a side
-## panel, or a sheet or dialog (confirm, profile edit, settings).
+## panel, or a sheet or dialog (confirm, profile edit, settings). The flight
+## report is read first too (client-post-bootstrap-installs.ts).
 func held() -> bool:
 	if _pressing or Time.get_ticks_msec() - _pressed_at < QUIET_MS:
 		return true
-	if hud._screen != "" or HudChronicleBadge.briefing_due():
+	if hud._screen != "" or HudChronicleBadge.briefing_due() or report_up(game):
 		return true
 	if game.screens != null and game.screens.has_method("is_open") and game.screens.call("is_open"):
 		return true
@@ -160,6 +161,15 @@ func held() -> bool:
 		if node is FlowDialog and (node as FlowDialog).is_open:
 			return true
 	return _modal_up(flow.found)
+
+
+## The scout drone's report card is on the map.
+static func report_up(live_game: LiveGame) -> bool:
+	return report_on(live_game.orders.select.scout if live_game != null and live_game.orders != null and live_game.orders.select != null else null)
+
+
+static func report_on(scout: OrdersScout) -> bool:
+	return scout != null and scout.card_up()
 
 
 ## isPopupBlocked (client-popup-gate.ts, isMapUnobstructed): an auto-opening

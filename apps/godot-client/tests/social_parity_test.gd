@@ -55,6 +55,10 @@ static func _plates_aside(check: Callable) -> void:
 	var entry := [5, {"name": "Tazyrharbor", "status": "", "population": -1, "growth": ""}, 100.0, 200.0, 1.0, "5,0"]
 	check.call(MapLabels.covers_mark(entry, {9: Vector2(110, 190)}), "a plate over a tile the guide marks steps aside")
 	check.call(not MapLabels.covers_mark(entry, {9: Vector2(110, 230)}) and not MapLabels.covers_mark(entry, {5: Vector2(100, 190)}), "it stays beside a mark, and over its own town's")
+	check.call(MapLabels.covers_mark(entry, {9: MapLabels.result_box(Vector2(130, 220), "Beaten back · -60 MP")}) and not MapLabels.covers_mark(entry, {9: MapLabels.result_box(Vector2(130, 320), "Beaten back · -60 MP")}), "a plate steps aside for the result of a fight beside its town")
+
+
+	check.call(MapLabels.result_box(Vector2.ZERO, "Attack not sent · launch tile under attack").size.x > MapLabels.result_box(Vector2.ZERO, "Lost").size.x + 60.0, "a longer word on a fight clears more of the map")
 
 
 ## A quiet night away opens the Chronicle and says nobody attacked (client-hud-v2-chronicle-headline.test.ts).
@@ -101,6 +105,12 @@ static func _expand_marks(check: Callable) -> void:
 	session.reach.erase("6,5")
 	session.reach["5,5"] = true
 	check.call(SocialGuideMarks.tiles(session, "grow-expand").is_empty() and SocialGuideMarks.reach_claimed(session), "with none left in reach nothing is marked, and the step is done")
+	# Regression (fast playtest run 15, pt-grandparent): on a narrow coast with only a dock beside us the step never ended.
+	session.world.terrain[home + 2] = WorldData.TERRAIN_SEA
+	session.tiles[home + 1] = {"dockId": "d1"}
+	check.call(SocialGuideMarks.reach_claimed(session), "a dock out of reach on a narrow coast ends the step too")
+	session.reach["6,5"] = true
+	check.call(SocialGuideMarks.tiles(session, "grow-expand") == [home + 1], "a free dock in reach is marked")
 	session.free()
 
 
@@ -416,6 +426,11 @@ static func _frames(tree: SceneTree) -> void:
 
 ## client-diplomacy-gift-view.test.ts: refusing only as liege doesn't stop gifts winning the AI's own oath.
 static func _gift_oath(check: Callable) -> void:
+	var ask := {"name": "Milo", "reply": {"found": true, "ai": true, "pricing": {"required": {"truce12": 40, "truce24": 60}, "aiHoldings": {"gold": 30, "towns": [{"x": 4, "y": 4}]}}}, "kind": "truce", "hours": 12, "extension": false, "fealty": "SWEAR",
+		"terms": {"give": {"gold": 90}, "ask": {"gold": 0, "towns": [{"x": 4, "y": 4}]}}, "own": {"gold": 100}, "cooldown_ms": 0.0, "agreements": 0, "now": 0.0, "attacking": false}
+	check.call(SocialVerdict.judge(ask)["tone"] == "good", "a town asked back can be agreed (%s)" % SocialVerdict.judge(ask))
+	ask["attacking"] = true
+	check.call(SocialVerdict.judge(ask)["text"] == "Milo would accept, but your attack on the town has to end first.", "not while our attack is on it")
 	var reply := {"found": true, "ai": true, "attitude": {"level": "CAUTIOUS", "score": -10}, "gift": {"coinPerPoint": 10.0, "goodwillPoints": 0.0, "maxPoints": 25},
 		"allianceRefusal": "Elin is at war with Kara and won't take the oath of a friend of theirs.",
 		"pricing": {"required": {"alliance": null, "aiSworn": 196}}}

@@ -19,6 +19,8 @@ body.hud-v2-compact .hcb-root {
   left: calc(var(--v2c-safe-left, 0px) + 14px);
   top: calc(var(--v2c-top, 60px) + 230px);
 }
+/* Show on map puts its charge mid-screen: the note stands above the lens button instead of over it. */
+body.hud-v2-compact .hcb-root.is-below-map { top: auto; bottom: calc(var(--v2c-bottom, 58px) + 68px); }
 .hcb-orb,
 .hcb-speech { pointer-events: auto; }
 .hcb-orb {

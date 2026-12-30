@@ -2425,7 +2425,7 @@ export class SimulationRuntime {
       pendingRespawnNoticeFor: (id) => this.pendingRespawnNoticeByPlayerId.get(id), lastRespawnNoticeFor: (id) => this.lastRespawnNoticeByPlayerId.get(id),
       topCaptorOf: (id) => this.activityLogs.topCaptorOf(id),
       hasActiveOwnedAfc: id => [...this.summaryForPlayer(id).ownedAfcTileKeys].some(key => this.state.tiles.get(key)?.afc?.status === "active"),
-      applyManpowerRegen: (player) => this.applyManpowerRegen(player),
+      applyManpowerRegen: (player) => this.applyManpowerRegen(player), tiles: this.state.tiles, settledTilesForPlayer: (id) => this.settledTilesForPlayer(id),
       summaryForPlayer: (playerId) => this.summaryForPlayer(playerId),
       expandPriceAnchorsForPlayer: (playerId) => this.expandPriceAnchorsForPlayer(playerId),
       cachedDefensibilityMetrics: (playerId, summary) => this.cachedDefensibilityMetrics(playerId, summary),

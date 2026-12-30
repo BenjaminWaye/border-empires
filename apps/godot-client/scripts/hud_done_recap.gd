@@ -70,7 +70,7 @@ static func title(list: Array) -> String:
 	if towns > 0:
 		return "Conqueror"
 	for rule: Array in [[["attack won", "attacks won"], "Victorious"], [["tile", "tiles"] if tiles > 0 else [], "A bigger empire"],
-			[["built", "town upgraded", "towns upgraded"], "A stronger empire"]]:
+			[["built", "town upgraded", "towns upgraded", "Manifest", "Manifests"], "A stronger empire"]]:
 		if labels.any(func(label: String) -> bool: return label in rule[0]):
 			return rule[1]
 	return "Until next time" if labels.is_empty() else "Well played"

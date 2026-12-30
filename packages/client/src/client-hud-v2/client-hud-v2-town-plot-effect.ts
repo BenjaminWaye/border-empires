@@ -3,12 +3,13 @@
 // The pick bar hides the town screen, so without this a player chose how many to build with no sight of what
 // they would get (2026-12-25 playtest).
 import type { BuildableStructureType } from "@border-empires/shared";
-import { townFocusMultipliers } from "@border-empires/shared";
+import { resolvedTownCoastal, resolvedTownTerrainProfileId, townFocusMultipliers, townTerrainModifiers } from "@border-empires/shared";
 import {
   CONVERTER_TOWN_MODIFIER_AGGREGATE_TYPES,
   connectedTownCoinBonus,
-  MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN,
   manufactoryGoldProductionMultiplier,
+  plainTownCoinPerMinute,
+  townFlatCoinPerMinute,
   townModifierTotalsFromCounts,
   type ModifierStructureType
 } from "@border-empires/game-domain";
@@ -24,40 +25,34 @@ const fmt = (value: number): string => value.toLocaleString("en-US");
 
 type Town = NonNullable<Tile["town"]>;
 
-/** Coin per minute from works selling off their slot: in the town's figure, but Manufactories don't multiply it. */
-const sellOffCoinPerMinute = (town: Town): number => {
-  let perDay = 0;
-  for (const group of town.townModifierTotals ?? []) {
-    for (const modifier of group.modifiers) if (modifier.statLabel === "Sell Off coin") perDay += Number(modifier.valueText) || 0;
-  }
-  return perDay / MINUTES_PER_DAY;
+/** The town's plain coin per minute, which every percentage bonus is measured on (town-coin.ts in game-domain). */
+const plainCoinPerMinute = (town: Town, landBiome: Tile["landBiome"]): number => {
+  const terrain = townTerrainModifiers(
+    resolvedTownTerrainProfileId(town.terrainProfile, landBiome),
+    resolvedTownCoastal(town.terrainProfile, landBiome, town.coastal)
+  );
+  // An older payload has no inner-ring counts: the whole ring's share stands in for it.
+  const held = town.supportInnerCurrent ?? town.supportCurrent;
+  const max = town.supportInnerMax ?? town.supportMax;
+  return plainTownCoinPerMinute(terrain.goldMultiplier, max > 0 ? held / max : 1);
 };
 
 /**
  * The town's coin per minute with `count` more working Manufactories: townGoldPerMinuteForPlayer
- * (player-update-economy.ts) run from the figure the server sent. Undefined while that figure is unknown.
+ * (player-update-economy.ts) run from the figure the server sent, since each copy adds its own share of the plain coin. Undefined while that figure is unknown.
  */
-export const coinPerMinuteWithManufactories = (town: Town, count: number, clearingHouseUpliftMult: number): number | undefined => {
+export const coinPerMinuteWithManufactories = (town: Town, count: number, clearingHouseUpliftMult: number, landBiome?: Tile["landBiome"]): number | undefined => {
   const now = town.goldPerMinute;
   if (typeof now !== "number" || !Number.isFinite(now)) return undefined;
-  const owned = town.manufactoryCount ?? (town.hasManufactory ? undefined : 0);
-  if (owned === undefined) return undefined;
-  const multiplier = (copies: number): number => manufactoryGoldProductionMultiplier(copies, Boolean(town.clearingHouseActive), clearingHouseUpliftMult);
-  const focus = townFocusMultipliers(town).coin;
-  const flat = MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * owned;
-  const base = Math.max(0, now / focus - flat - sellOffCoinPerMinute(town)) / multiplier(owned);
-  return now + focus * (base * (multiplier(owned + count) - multiplier(owned)) + MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * count);
+  const share = manufactoryGoldProductionMultiplier(count, Boolean(town.clearingHouseActive), clearingHouseUpliftMult) - 1;
+  return now + townFocusMultipliers(town).coin * (plainCoinPerMinute(town, landBiome) * share + townFlatCoinPerMinute(count));
 };
 
-/** The town's coin per minute once `linked` towns are joined to it by the network's first Trade Nexus. */
-const coinPerMinuteWithLinks = (town: Town, linked: number, stepBonusAdd: number): number | undefined => {
+/** The town's coin per minute once `linked` towns are joined to it by the network's first Trade Nexus: like every bonus, a share of the plain coin. */
+const coinPerMinuteWithLinks = (town: Town, linked: number, stepBonusAdd: number, landBiome: Tile["landBiome"]): number | undefined => {
   const now = town.goldPerMinute;
   if (typeof now !== "number" || !Number.isFinite(now)) return undefined;
-  const owned = town.manufactoryCount ?? (town.hasManufactory ? undefined : 0);
-  if (owned === undefined) return undefined;
-  const focus = townFocusMultipliers(town).coin;
-  const multiplied = Math.max(0, now / focus - MANUFACTORY_FLAT_GOLD_BONUS_PER_MIN * owned - sellOffCoinPerMinute(town));
-  return now + focus * multiplied * connectedTownCoinBonus(linked, stepBonusAdd);
+  return now + townFocusMultipliers(town).coin * plainCoinPerMinute(town, landBiome) * connectedTownCoinBonus(linked, stepBonusAdd);
 };
 
 /** The town screen's coin per day now and once the town makes what `after` returns; undefined while its coin is unknown. */
@@ -87,7 +82,7 @@ export const plotEffectIsWarning = (text: string): boolean => (Object.values(NO_
 
 const manufactoryCoinText = (tile: Tile, count: number, upliftMult: number): string | undefined => {
   if (tile.town?.isFed === false) return NO_GAIN.unfed;
-  const change = coinPerDayChange(tile, (town) => coinPerMinuteWithManufactories(town, count, upliftMult));
+  const change = coinPerDayChange(tile, (town) => coinPerMinuteWithManufactories(town, count, upliftMult, tile.landBiome));
   return change && coinChangeText(change);
 };
 
@@ -105,7 +100,7 @@ const tradeNexusCoinText = (tiles: ReadonlyMap<string, Tile>, tile: Tile, stepBo
     // Served by another Nexus, or unfed: this one adds nothing there.
     if ((town.town?.connectedTownBonus ?? 0) > 0 || town.town?.isFed === false) continue;
     const links = town === tile ? linked.length : linkedTowns(tiles, town).length;
-    const change = coinPerDayChange(town, (summary) => coinPerMinuteWithLinks(summary, links, stepBonusAdd));
+    const change = coinPerDayChange(town, (summary) => coinPerMinuteWithLinks(summary, links, stepBonusAdd, town.landBiome));
     if (!change) return undefined;
     total += change.to - change.from;
     if (town === tile) own = change;
@@ -132,4 +127,11 @@ export const plotBuildEffectText = (state: Pick<ClientState, "domainIds"> & Part
   return townModifierTotalsFromCounts(counts, { clearingHouseActive: Boolean(tile.town?.clearingHouseActive), clearingHouseUpliftMult })
     .flatMap((group) => group.modifiers.map((modifier) => `${modifier.statLabel} ${modifier.valueText}`))
     .join(" · ");
+};
+
+/** A Trade Nexus that would pay nothing here, said on its build row: a player spent 60 coin towards one first (fast playtest run 13, pt-techtree). */
+export const buildNoGainText = (state: Parameters<typeof plotBuildEffectText>[0], town: Tile, actionId: string): string | undefined => {
+  if (actionId !== "build_trade_nexus") return undefined;
+  const text = plotBuildEffectText(state, town, "TRADE_NEXUS", 1);
+  return plotEffectIsWarning(text) ? text : undefined;
 };

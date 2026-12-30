@@ -53,7 +53,9 @@ describe("town screen: Unruly is seen first", () => {
   // Regression (fast playtest run 12, pt-grandparent): the need first showed once the wait for the City was over.
   it("says under the growth bar what the next tier will be short of", () => {
     const { left } = regions({ growthBiota: { kind: "town", received: 3, needed: 6 } });
-    expect(left).toContain('<div class="v2t-growth-biota">❋ Monumental City needs sedative biota: 3 of 6</div>');
+    expect(left).toContain("<summary>❋ Monumental City needs sedative biota: 3 of 6</summary>");
+    // Tapping it says what biota is (fast playtest run 15, pt-grandparent: it did nothing).
+    expect(left).toContain("Sedative biota (❋): a");
     expect(regions().left).not.toContain("v2t-growth-biota");
   });
 
@@ -150,7 +152,7 @@ describe("town screen: what to build for each goal", () => {
 describe("build list: what each building gives", () => {
   it("shows chips instead of the paragraph, picked or not", () => {
     const { build } = regions({ category: "town_support" });
-    expect(build).toContain("+8 coin/day");
+    expect(build).toContain("+4 coin/day");
     expect(build).toContain("+10% town coin");
     expect(build).not.toContain("Long text about");
     const picked = regions({ category: "town_support", buildSelection: "build_manufactory" }).build;

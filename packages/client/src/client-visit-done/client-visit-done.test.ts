@@ -1,7 +1,7 @@
 // The "I'm done" lamp's suggestions: danger first, only what can be done now, none dropped.
 import { describe, expect, it } from "vitest";
 import type { PersonalActivityCard } from "@border-empires/game-domain";
-import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, type DoneInput } from "./client-visit-done.js";
+import { doneFace, doneKey, stillSeen, doneSuggestions, visitResults, manifestCount, manifestsThisVisit, type DoneInput } from "./client-visit-done.js";
 
 const input = (extra: Partial<DoneInput> = {}): DoneInput => ({ attacks: [], flags: [], agenda: [], manpower: 692, garrisonCost: 20, plots: [], ...extra });
 const kinds = (extra: Partial<DoneInput>): string[] => doneSuggestions(input(extra)).map((row) => row.kind);
@@ -94,7 +94,12 @@ describe("this visit's results", () => {
 
   it("counts only what happened since the visit began", () => {
     expect(visitResults(cards, 100, "me")).toEqual(["+12 tiles", "−1 tile", "1 town taken", "1 built"]);
+    expect(visitResults(cards, 100, "me", 4)).toEqual(["+12 tiles", "−1 tile", "1 town taken", "4 Manifests", "1 built"]);
     expect(visitResults(cards, 1_000, "me")).toEqual([]);
+    // One commission that brings the Transformer along is one Manifest.
+    expect(manifestCount(["trade", "urban-mintworks", "plastics"])).toBe(2);
+    // Counted from what the visit began with; the next visit, or a new season's empty tree, starts over.
+    expect([manifestsThisVisit(1, 3), manifestsThisVisit(1, 5), manifestsThisVisit(2, 5), manifestsThisVisit(2, 6), manifestsThisVisit(2, 0), manifestsThisVisit(2, 1)]).toEqual([0, 2, 0, 1, 0, 1]);
   });
 });
 
@@ -126,14 +131,14 @@ describe("what the round button has already offered", () => {
   });
 
   // Fast playtest run 3, pt-warlord: took a camp for 35 coin, and the card said only "+9 tiles, 1 built".
-  it("counts the fights this player won and their plunder", () => {
+  it("counts the fights this player won and lost, and their plunder", () => {
     const fights = [
       { kind: "COMBAT", occurredAt: 200, attackerId: "me", attackerWon: true, pillagedGold: 35 },
       { kind: "COMBAT", occurredAt: 201, attackerId: "me", attackerWon: false, pillagedGold: 0 },
       { kind: "COMBAT", occurredAt: 202, attackerId: "ai-1", attackerWon: true, pillagedGold: 9 },
-      { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", captures: 2, pillagedGold: 0 },
-      { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", captures: 4, pillagedGold: 7 }
+      { kind: "COMBAT_GROUP", occurredAt: 203, role: "ATTACKER", attempts: 5, captures: 2, pillagedGold: 0 },
+      { kind: "COMBAT_GROUP", occurredAt: 204, role: "DEFENDER", attempts: 6, captures: 4, pillagedGold: 7 }
     ] as unknown as PersonalActivityCard[];
-    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "+35 coin plundered"]);
+    expect(visitResults(fights, 100, "me")).toEqual(["3 attacks won", "4 attacks beaten back", "+35 coin plundered"]);
   });
 });

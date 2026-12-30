@@ -24,4 +24,16 @@ describe("Colonial Charter preview", () => {
     expect(Object.keys(afcInstallationPreviews(player(["afc-dominion-1"]), tiles)).sort()).toEqual(["afc-dominion-2", "afc-exchequer-2"]);
     expect(afcInstallationPreviews(player(["afc-dominion-1", "afc-dominion-2"]), tiles)["afc-dominion-2"]).toBeUndefined();
   });
+
+  // Review of PR 3437: every player update collected the whole territory, with no upgrade open that reads it.
+  it("collects the player's land only for an upgrade that reads it", () => {
+    let asked = 0;
+    const land = (): DomainTileState[] => { asked += 1; return []; };
+    afcInstallationPreviews(player(["afc-dominion-1"]), land);
+    expect(asked).toBe(1);
+    // Installed: nothing at this tier is open any more.
+    expect(afcInstallationPreviews(player(["afc-dominion-1", "afc-dominion-2"]), land)["afc-exchequer-2"]).toBeUndefined();
+    expect(afcInstallationPreviews(player([]), land)).toEqual({});
+    expect(asked).toBe(1);
+  });
 });

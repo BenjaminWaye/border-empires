@@ -22,6 +22,7 @@ export * from "./muster-config.js";
 export * from "./manpower-refill.js";
 export * from "./landing-manpower-reserve.js";
 export * from "./tech-economy.js";
+export * from "./tech-ambaric-transformer.js";
 export * from "./afc-build-cost.js";
 export * from "./afc-landing-site/afc-landing-site.js";
 export * from "./afc-landing-site/afc-landing-plan.js";
@@ -127,6 +128,7 @@ export { TECH_REQUIREMENTS_BY_STRUCTURE } from "./structure-registry-economic.js
 export * from "./monument-tech-unlocks.js";
 export * from "./empire-integrity.js";
 export * from "./coin-income/coin-income.js";
+export * from "./town-administration/town-administration.js";
 export * from "./waypoint-planner/waypoint-planner.js";
 export * from "./init-transfer/init-transfer.js";
 export * from "./season-rollover-close/season-rollover-close.js";
