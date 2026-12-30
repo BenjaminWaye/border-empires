@@ -236,7 +236,10 @@ describe("the orb's action button", () => {
     const hud = install((s) => { openGround(s); s.activeDevelopmentProcessCount = 0; });
     expect(face().textContent).toBe("BuildRelay Beacon");
     hud.state.activePanel = "manpower";
+    // An open flight plan would take the tap that moves the beacon.
+    hud.state.scoutDronePicking.active = true;
     face().click();
+    expect(hud.state.scoutDronePicking.active).toBe(false);
     expect(hud.deps.setActivePanel).toHaveBeenCalledWith(null);
     expect(hud.state.buildingPlacement).toMatchObject({ active: true, structureType: "RELAY_BEACON" });
     expect(hud.deps.sendGameMessage).not.toHaveBeenCalled();

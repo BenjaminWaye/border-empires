@@ -24,7 +24,7 @@ const STEPS := [
 	["foothold-take-town", "foothold", "Tap the marked town, then Expand To", "Expand To takes the land on the way to it.", ""],
 	["foothold-take-food", "foothold", "Tap a marked food tile, then Expand To", "Expand To takes the land on the way to it.", ""],
 	["reach-beacon", "reach", "Build a Relay Beacon on garrisoned land at your edge", "A beacon widens your reach and shows more of the map.", ""],
-	["manpower-open", "manpower", "Tap your manpower gauge", "It pays for everything you do. Refills every 4 hours.", ""],
+	["manpower-open", "manpower", "Tap your manpower gauge", "It pays for claims, garrisons, builds and attacks. Refills every 4 hours.", ""],
 	[CHARGES_ID, "charges", "Open your sealed House charges", "Secret goals only you can see. Hold them when the season ends to earn Domain score.", ""],
 	["manifest-open", "manifest", "Open Manifests", "Manifests unlock buildings. Only Relay Beacons work without one.", ""],
 	["manifest-commission", "manifest", "Commission the Industrial Tooling Module", "It unlocks the Manufactory, which earns coin from your town.", ""],

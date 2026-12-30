@@ -154,7 +154,7 @@ func remove(index: int) -> bool:
 	var target := removal_target(state)
 	if target.is_empty():
 		return false
-	var lines: Array = ["Takes %s. With full build slots it waits in the queue." % ("instant" if float(target[2]) <= 0.0 else K.short_span(target[2]))]
+	var lines: Array = ["Stops working at once. Takes %s. With full build slots it waits in the queue." % ("instant" if float(target[2]) <= 0.0 else K.short_span(target[2]))]
 	var works: Variant = state.get("economicStructure")
 	if target[0] == "RECLAMATION_WORKS" and works is Dictionary and int(works.get("salvageLoadsShipped", 0)) > 0:
 		lines.append("This ruins the salvage field for good.")

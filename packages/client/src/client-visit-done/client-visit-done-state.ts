@@ -58,5 +58,5 @@ export const doneSuggestionsForState = (
   const { busy, limit, queued, canStart } = agendaInput.slots;
   if (!canBuildOnPlot || !canStart || busy >= limit || queued > 0) return doneSuggestions(base);
   const target = slotTargetForTowns(state, towns, canBuildOnPlot);
-  return doneSuggestions({ ...base, build: target?.kind === "build" ? target : undefined, beaconManpower: beaconManpowerForState(state) });
+  return doneSuggestions({ ...base, build: target?.kind === "build" ? target : undefined, beacon: beaconManpowerForState(state) });
 };

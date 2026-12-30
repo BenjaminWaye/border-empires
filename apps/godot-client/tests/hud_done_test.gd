@@ -232,6 +232,24 @@ static func _spend(check: Callable) -> void:
 	if rows.size() == 3:
 		check.call(rows[1]["title"] == "Garrison your grain" and rows[1]["focus"] == grain and rows[2]["title"] == "1 open tile in reach" and not rows[2].has("focus"), "I'm done: open land is counted, never pointed at")
 		check.call(HudDoneData.face(rows[2], 100)["sub"] == "1 open tile" and HudDoneData.face(rows[1], 100)["sub"] == "grain", "orb button: expand and a deposit")
+	var next: Dictionary = rows[0].duplicate()
+	next["owned"] = 1
+	check.call(HudDoneData.key(rows[0]) != HudDoneData.key(next), "I'm done: the next beacon is offered once one more stands")
+	var fewer: Dictionary = rows[2].duplicate()
+	fewer["title"] = "9 open tiles in reach"
+	check.call(HudDoneData.key(rows[2]) == HudDoneData.key(fewer), "I'm done: the count of open land alone is nothing new")
+	session.tiles[grain] = {"ownerId": ME, "ownershipState": "SETTLED", "terrain": "LAND"}
+	session.tiles[TownParityTest._at(30, 30)] = {"ownerId": ME, "ownershipState": "FRONTIER", "terrain": "LAND", "dockId": "d"}
+	check.call(HudDoneData.open_land(session, 100.0, 20.0).get("name", "") == "dock", "I'm done: a held dock outside reach garrisons too")
+	session.player["developmentProcessLimit"] = 3
+	check.call(HudDone.can_build_beacon(session), "I'm done: a beacon can be built")
+	session.player["afcRecovery"] = {"requiredSince": 1}
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon without an AFC")
+	session.player.erase("afcRecovery")
+	session.player["activeDevelopmentProcessCount"] = 3
+	check.call(not HudDone.can_build_beacon(session), "I'm done: no beacon with every slot busy")
+	session.player["activeDevelopmentProcessCount"] = 0
+	session.tiles.erase(TownParityTest._at(30, 30))
 	session.player["manpower"] = 5
 	check.call(_ask(session).is_empty(), "I'm done: nothing the pool can't pay for")
 	session.free()

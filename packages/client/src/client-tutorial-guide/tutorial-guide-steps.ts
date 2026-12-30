@@ -178,7 +178,7 @@ export const GUIDE_STEPS: readonly GuideStepDef[] = [
     id: "manpower-open",
     chapter: "manpower",
     title: () => "Tap your manpower gauge",
-    why: "It pays for everything you do. Refills every 4 hours.",
+    why: "It pays for claims, garrisons, builds and attacks. Refills every 4 hours.",
     // The first tap on the number explains it instead of opening the panel, and that is what this step asks for.
     isDone: (i) => i.openPanel === "manpower" || i.manpowerExplained === true,
     anchor: "manpower"

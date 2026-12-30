@@ -13,7 +13,7 @@ const DOABLE := ["waystation", "town_ungarrisoned", "town_upgrade", "manifest", 
 ## Rows {kind, title, sub, focus (tile index) | open (screen)}. `needs` are OrdersTracker.needs rows,
 ## `incoming` OrdersState.incoming, `fix` the tracker's FOOD fix: the button only goes there. `builds`: also ask towns for a building to start
 ## (slow: a town's whole build list). `drones`: how many a flight plan could send now; never where to.
-## `beacon`: {index, manpower} of a Relay Beacon that adds reach, or {}; offered with `builds` only.
+## `beacon`: {index, manpower, owned} of a Relay Beacon that adds reach, or {}; offered with `builds` only.
 static func suggestions(session: LiveSession, rows: Array, needs: Array, incoming: Dictionary, fix: Dictionary, builds: bool, drones := 0, beacon := {}) -> Array:
 	var player := session.player
 	var now := session.now_ms()
@@ -38,14 +38,13 @@ static func suggestions(session: LiveSession, rows: Array, needs: Array, incomin
 		if item["kind"] in DOABLE and (item["kind"] != "town_ungarrisoned" or manpower >= each):
 			out.append(item)
 	var garrison := _garrison(session, rows, manpower, each)
-	var idle := int(player.get("activeDevelopmentProcessCount", 0)) < int(player.get("developmentProcessLimit", 3)) \
-		and HudScreenBase.as_array(player.get("devQueue")).is_empty() and HudScreenBase.as_array(player.get("autoSettlementQueue")).is_empty()
+	var idle := slot_open(player)
 	if builds and idle and manpower >= each:
 		var target := BuildCatalogSlotTarget.find(session, rows)
 		if target.get("kind", "") == "build":
 			out.append({"kind": "build", "title": "Build at %s" % target["town"], "sub": "Open build plot", "focus": target["focus"]})
 	if builds and idle and not beacon.is_empty() and int(beacon["manpower"]) <= manpower:
-		out.append({"kind": "beacon", "title": "Build a Relay Beacon", "sub": "%s manpower" % HudScreenBase.num(int(beacon["manpower"])), "at": int(beacon["index"])})
+		out.append({"kind": "beacon", "title": "Build a Relay Beacon", "sub": "%s manpower" % HudScreenBase.num(int(beacon["manpower"])), "at": int(beacon["index"]), "owned": int(beacon.get("owned", 0))})
 	if not garrison.is_empty():
 		out.append(garrison)
 	var land := open_land(session, manpower, each)
@@ -58,8 +57,14 @@ static func suggestions(session: LiveSession, rows: Array, needs: Array, incomin
 	return out
 
 
+## A development slot is free and nothing waits for it.
+static func slot_open(player: Dictionary) -> bool:
+	return int(player.get("activeDevelopmentProcessCount", 0)) < int(player.get("developmentProcessLimit", 3)) \
+		and HudScreenBase.as_array(player.get("devQueue")).is_empty() and HudScreenBase.as_array(player.get("autoSettlementQueue")).is_empty()
+
+
 ## openLandForState (client-visit-done-spend.ts): {expand: unclaimed tiles in reach the pool can claim and garrison,
-## site, name: a held deposit or dock in reach without a garrison}. Walks our reach, not every known tile.
+## site, name: a held deposit in reach, or a dock, relic or AFC anywhere, without a garrison}.
 static func open_land(session: LiveSession, manpower: float, each: float) -> Dictionary:
 	var out := {"expand": 0}
 	if manpower < each:
@@ -77,18 +82,37 @@ static func open_land(session: LiveSession, manpower: float, each: float) -> Dic
 		if owner == "":
 			if String(state.get("reachOwnerId", "")) in ["", session.self_id] and manpower >= TileActionCosts.expand_cost(session, world, index) + each:
 				out["expand"] += 1
-		elif not out.has("site") and owner == session.self_id and String(state.get("ownershipState", "")) == "FRONTIER" \
-				and not state.has("town") and not state.has("townName") and not planned.has(spot):
-			var name := _site_name(state)
-			if name != "":
-				out["site"] = index
-				out["name"] = name
+		else:
+			_offer_site(session, out, index, planned)
+	# These garrison outside reach too (settleIgnoresReach).
+	for index: int in session.tiles:
+		if out.has("site"):
+			break
+		var state: Dictionary = session.tiles[index]
+		if state.has("dockId") or state.has("afc") or state.get("naturalWonder") is Dictionary:
+			_offer_site(session, out, index, planned)
 	return out
 
 
+static func _offer_site(session: LiveSession, out: Dictionary, index: int, planned: Dictionary) -> void:
+	var state := session.tile(index)
+	var width := session.world.width
+	if out.has("site") or String(state.get("ownerId", "")) != session.self_id or String(state.get("ownershipState", "")) != "FRONTIER" \
+			or state.has("town") or state.has("townName") or planned.has("%d,%d" % [index % width, index / width]):
+		return
+	var name := _site_name(state)
+	if name != "":
+		out["site"] = index
+		out["name"] = name
+
+
 static func _site_name(state: Dictionary) -> String:
+	if state.has("afc"):
+		return "AFC"
 	if state.has("dockId"):
 		return "dock"
+	if state.get("naturalWonder") is Dictionary:
+		return "relic"
 	var resource := String(state.get("resource", ""))
 	return {"FARM": "grain", "GEMS": "crystal"}.get(resource, resource.to_lower().replace("_", " "))
 
@@ -134,18 +158,20 @@ static func face(row: Dictionary, width: int) -> Dictionary:
 	return {"icon": "garrison", "word": "Garrison", "sub": subject}
 
 
-## doneKey. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down.
+## doneKey. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down, and so does the count of open land.
+## A beacon goes by how many stand: the first ones are up at once, so nothing is ever seen to start.
 static func key(row: Dictionary) -> String:
-	return "%s|%s|%s" % [row["kind"], "" if row["kind"] == "garrison" else row["title"], row.get("focus", "")]
+	var kind := String(row["kind"])
+	return "%s|%s|%s" % [kind, "" if kind in ["garrison", "expand"] else str(row.get("owned", 0)) if kind == "beacon" else row["title"], row.get("focus", "")]
 
 
-## stillSeen: one that went away is new when it returns; once something has `started` there may be more to build or
-## garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+## stillSeen: one that went away is new when it returns; once something has `started` there may be more to build,
+## garrison or claim. Spending alone says nothing: flags draw on the pool too.
 static func still_seen(seen: Dictionary, rows: Array, started: bool) -> Dictionary:
 	var current := rows.map(key)
 	var out := {}
 	for one: String in seen:
-		if one in current and not (started and (one.begins_with("build|") or one.begins_with("beacon|") or one.begins_with("garrison|"))):
+		if one in current and not (started and (one.begins_with("build|") or one.begins_with("expand|") or one.begins_with("garrison|"))):
 			out[one] = true
 	return out
 

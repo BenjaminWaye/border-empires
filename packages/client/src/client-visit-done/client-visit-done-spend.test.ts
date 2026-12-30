@@ -42,13 +42,29 @@ describe("what the pool can still buy", () => {
     put(52, 50, mine("FRONTIER", { resource: "FARM" }));
     expect(openLandForState(state).site).toEqual({ x: 52, y: 50, name: "grain" });
   });
+
+  it("finds a dock or relic outside reach, which garrisons anywhere, but not a deposit there", () => {
+    put(59, 50, mine("FRONTIER", { resource: "FARM" }));
+    expect(openLandForState(state).site).toBeUndefined();
+    put(58, 50, mine("FRONTIER", { dockId: "d1" }));
+    expect(openLandForState(state).site).toEqual({ x: 58, y: 50, name: "dock" });
+    put(58, 50, mine("SETTLED", { dockId: "d1" }));
+    put(57, 50, mine("FRONTIER", { naturalWonder: { type: "X" } as unknown as NonNullable<Tile["naturalWonder"]> }));
+    expect(openLandForState(state).site?.name).toBe("relic");
+  });
 });
 
 describe("a Relay Beacon to build", () => {
   // Owner, 2026-12-29: the first five need no FOOD slot.
   it("is offered with no FOOD slot free while fewer than five stand", () => {
     state.resourceSlots = undefined as never;
-    expect(beaconManpowerForState(state)).toBeGreaterThan(0);
+    expect(beaconManpowerForState(state)).toMatchObject({ owned: 0 });
+    expect(beaconManpowerForState(state)?.manpower).toBeGreaterThan(0);
+  });
+
+  it("is not offered with no AFC: the server refuses every build", () => {
+    state.afcRecovery = { requiredSince: 1 } as NonNullable<ClientState["afcRecovery"]>;
+    expect(beaconManpowerForState(state)).toBeUndefined();
   });
 
   it("is not offered to a pool that can't pay, or where it adds no reach", () => {

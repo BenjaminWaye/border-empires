@@ -711,7 +711,7 @@
    "tech": "global-trade-networks",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "+24 manpower per batch per linked Ancillary Factory. Faster mustering within 50 tiles.",
+   "detail": "+24 manpower per batch per linked Ancillary Factory. Faster mustering within 50 tiles. One per linked town network.",
    "art": {
     "url": "/overlays/town-district/neural-works.svg",
     "crop": [
@@ -1204,7 +1204,7 @@
    "tech": "conveyor-networks",
    "category": "town_support",
    "sortRank": 0,
-   "detail": "Linked Ancillary Depots give 35% of their town's base instead of 10%.",
+   "detail": "Linked Ancillary Depots give 35% of their town's base instead of 10%. One per linked town network.",
    "art": {
     "url": "/overlays/town-district/reserve-lattice.svg",
     "crop": [

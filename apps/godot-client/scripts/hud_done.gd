@@ -24,6 +24,8 @@ var _anyway := false
 var _seen := {}
 ## Buildings and garrisons under way at the last look.
 var _last_busy := -1
+## Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them.
+var _last_beacons := -1
 var _rows: Array = []
 var _build_rows: Array = []
 var _checked := -CHECK_MS
@@ -146,6 +148,11 @@ func _check() -> void:
 	_checked = now
 	_shown_key = ""
 	var session := game.session
+	var beacons := TileActionCosts.beacon_count(session)
+	if beacons != _last_beacons:
+		_last_beacons = beacons
+		_builds_checked = -BUILD_CHECK_MS
+		_build_rows = []
 	var towns := HudScreenTownsData.rows(session)
 	var needs: Array = game.orders.tracker.needs()
 	var fix: Dictionary = game.orders.tracker.rows.food().get("fix", {})
@@ -161,13 +168,20 @@ func _check() -> void:
 		_forget_seen()
 
 
-## Where a Relay Beacon would add reach and what it takes: {index, manpower}, or {} when none can be built.
+## Where a Relay Beacon would add most reach: {index, manpower, owned}, or {} when none can be built. Scoring sites is
+## slow, so what rules every site out is asked first. With no AFC the server refuses every build.
 func _beacon() -> Dictionary:
-	if TileActionCosts.beacon_slot_reason(game.session) != "":
+	if not can_build_beacon(game.session):
 		return {}
 	var beacon := game.orders.select.place.beacon_rules()
-	var site := beacon.best_site(maxi(game.session.home, 0))
-	return {} if site < 0 else {"index": site, "manpower": int(beacon.cost(site)[0])}
+	var site := beacon.best_site()
+	return {} if site < 0 else {"index": site, "manpower": int(beacon.cost(site)[0]), "owned": _last_beacons}
+
+
+static func can_build_beacon(session: LiveSession) -> bool:
+	return HudDoneData.slot_open(session.player) and not TileActionCosts.afc_offline(session) \
+		and float(session.player.get("manpower", 0)) >= float(session.player.get("settleManpowerCost", 20)) \
+		and TileActionCosts.beacon_slot_reason(session) == ""
 
 
 ## Scout drones a flight plan could send now; none until the server has said how many are left.

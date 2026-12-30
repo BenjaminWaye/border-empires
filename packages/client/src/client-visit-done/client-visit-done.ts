@@ -15,6 +15,8 @@ export type DoneSuggestion = {
   focus?: { x: number; y: number };
   /** A HUD screen that has the action (data-hud-v2-open). */
   open?: string;
+  /** Relay Beacons already standing: the next one is a new suggestion. */
+  owned?: number;
 };
 
 export type DoneInput = {
@@ -32,9 +34,9 @@ export type DoneInput = {
   plots: ReadonlyArray<{ town: string; x: number; y: number; count: number }>;
   /** A town with an open plot and a building it can start now. */
   build?: { town: string; x: number; y: number } | undefined;
-  /** Manpower a Relay Beacon that adds reach would take now, when one can be built. */
-  beaconManpower?: number | undefined;
-  /** A held deposit or dock in reach with no garrison. */
+  /** Manpower a Relay Beacon that adds reach would take now, when one can be built, and how many already stand. */
+  beacon?: { manpower: number; owned: number } | undefined;
+  /** A held deposit, dock, relic or AFC with no garrison. */
   site?: { x: number; y: number; name: string } | undefined;
   /** Unclaimed tiles in reach the pool can claim and garrison. Never which (owner). */
   openLand?: number | undefined;
@@ -83,7 +85,7 @@ export const doneSuggestions = (input: DoneInput): DoneSuggestion[] => {
     out.push(item);
   }
   if (input.build) out.push({ kind: "build", title: `Build at ${input.build.town}`, sub: "Open build plot", focus: { x: input.build.x, y: input.build.y } });
-  if (input.beaconManpower !== undefined) out.push({ kind: "beacon", title: "Build a Relay Beacon", sub: `${count(input.beaconManpower)} manpower` });
+  if (input.beacon) out.push({ kind: "beacon", title: "Build a Relay Beacon", sub: `${count(input.beacon.manpower)} manpower`, owned: input.beacon.owned });
   const garrison = garrisonSuggestion(input);
   if (garrison) out.push(garrison);
   if (input.site && input.manpower >= input.garrisonCost) {
@@ -123,16 +125,18 @@ export const doneFace = (row: DoneSuggestion): DoneFace => {
   }
 };
 
-/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down. */
-export const doneKey = (row: DoneSuggestion): string => `${row.kind}|${row.kind === "garrison" ? "" : row.title}|${place(row.focus)}`;
+/** Tells one suggestion from another. Drones go by how many are left, so a flight that leaves some, or one that came back, offers them again. A garrison goes by its place: its plot count follows the pool up and down, and so does the count of open land.
+ * A beacon goes by how many stand: the first ones are up at once, so nothing is ever seen to start. */
+export const doneKey = (row: DoneSuggestion): string =>
+  `${row.kind}|${row.kind === "garrison" || row.kind === "expand" ? "" : row.kind === "beacon" ? row.owned ?? "" : row.title}|${place(row.focus)}`;
 
 /**
  * The suggestions still counted as looked at. One that went away is new when it returns. Once something has `started`,
- * there may be more to build or garrison in the same place. Spending alone says nothing: flags draw on the pool too.
+ * there may be more to build, garrison or claim. Spending alone says nothing: flags draw on the pool too.
  */
 export const stillSeen = (seen: Iterable<string>, rows: readonly DoneSuggestion[], started: boolean): string[] => {
   const current = new Set(rows.map(doneKey));
-  return [...seen].filter((key) => current.has(key) && !(started && /^(build|beacon|garrison)\|/.test(key)));
+  return [...seen].filter((key) => current.has(key) && !(started && /^(build|garrison|expand)\|/.test(key)));
 };
 
 /** What came of this visit, from the activity since it began: "+12 tiles", "2 fights won", "3 built". Empty when nothing did. */

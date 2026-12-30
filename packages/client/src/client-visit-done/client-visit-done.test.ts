@@ -25,7 +25,7 @@ describe("I'm done suggestions", () => {
   // Regression (fast playtest run 10, pt-techtree): the button said "I'm done" with 8 drones never sent.
   // Regression (owner, 2026-12-29): "I'm done" lit up gold over 1,454 of 1,386 manpower with land and beacons to buy.
   it("offers a Relay Beacon, a held deposit and open land before saying it is done", () => {
-    const rows = doneSuggestions(input({ manpower: 1_454, beaconManpower: 80, site: { x: 3, y: 4, name: "grain" }, openLand: 12, drones: 2 }));
+    const rows = doneSuggestions(input({ manpower: 1_454, beacon: { manpower: 80, owned: 0 }, site: { x: 3, y: 4, name: "grain" }, openLand: 12, drones: 2 }));
     expect(rows.map((row) => row.kind)).toEqual(["beacon", "garrison", "expand", "explore"]);
     expect(rows[0]).toMatchObject({ title: "Build a Relay Beacon", sub: "80 manpower" });
     expect(rows[1]).toMatchObject({ title: "Garrison your grain", focus: { x: 3, y: 4 } });
@@ -40,7 +40,16 @@ describe("I'm done suggestions", () => {
   it("offers open land again once some of it was claimed", () => {
     const seen = doneSuggestions(input({ openLand: 12 })).map(doneKey);
     expect(stillSeen(seen, doneSuggestions(input({ openLand: 12 })), false)).toEqual(seen);
-    expect(stillSeen(seen, doneSuggestions(input({ openLand: 9 })), false)).toEqual([]);
+    // The count alone moves with the pool, rivals and waypoints: that is nothing new. A garrison started is.
+    expect(stillSeen(seen, doneSuggestions(input({ openLand: 9 })), false)).toEqual(seen);
+    expect(stillSeen(seen, doneSuggestions(input({ openLand: 9 })), true)).toEqual([]);
+  });
+
+  // The first Relay Beacons are up at once, so the busy count never rises.
+  it("offers the next Relay Beacon once one more stands", () => {
+    const seen = doneSuggestions(input({ beacon: { manpower: 80, owned: 0 } })).map(doneKey);
+    expect(stillSeen(seen, doneSuggestions(input({ beacon: { manpower: 95, owned: 0 } })), true)).toEqual(seen);
+    expect(stillSeen(seen, doneSuggestions(input({ beacon: { manpower: 95, owned: 1 } })), false)).toEqual([]);
   });
 
   it("offers the drones left last, without saying where to send them", () => {

@@ -105,13 +105,13 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_ancillary_depot") return `+${ANCILLARY_DEPOT_MANPOWER_CAP_BONUS} manpower cap, plus ${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE * 100)}% of the town's base (${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% with a linked Reserve Lattice).`;
   if (actionId === "build_vivarium") return `Covers ${VIVARIUM_BIOTA_SLOTS} biota ${VIVARIUM_BIOTA_SLOTS === 1 ? "slot" : "slots"} for this town.`;
   if (actionId === "build_ancillary_factory") return `+${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per batch, +${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} more with a linked Neural Works.`;
-  if (actionId === "build_reserve_lattice") return `Linked Ancillary Depots give ${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% of their town's base instead of ${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE * 100)}%.`;
+  if (actionId === "build_reserve_lattice") return `Linked Ancillary Depots give ${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE * 100)}% of their town's base instead of ${Math.round(ANCILLARY_DEPOT_BASE_CAP_SHARE * 100)}%. One per linked town network.`;
   const networkResource = networkResourceForAction(actionId);
   if (networkResource === "LUXURY_BIOTA") return `+${BIOTA_SLOTS_PER_SITE} biota slots.`;
   if (networkResource) return RESOURCE_NETWORKS[networkResource].effect;
   if (actionId === "build_harbor_exchange") return "+5 coin/day per linked dock.";
   if (actionId === "build_lockworks_port") return "More dock coin and storage.";
-  if (actionId === "build_neural_works") return `+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} manpower per batch per linked Ancillary Factory. Faster mustering within 50 tiles.`;
+  if (actionId === "build_neural_works") return `+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} manpower per batch per linked Ancillary Factory. Faster mustering within 50 tiles. One per linked town network.`;
   if (actionId === "build_exchange_house") return "More coin and growth from the town's support plots.";
   if (actionId === "build_imperial_exchange_part_1") return "1 of 3 parts · Imperial Exchange";
   if (actionId === "build_imperial_exchange_part_2") return "1 of 3 parts · Imperial Exchange";
@@ -138,7 +138,7 @@ export const buildDetailTextForAction = (actionId: string, tile: Tile, supported
   if (actionId === "build_census_directorate") return "Needs all 3 parts.";
   if (actionId === "build_titanium_levy") return "Needs all 3 parts.";
   if (actionId === "imperial_exchange_levy") return "Take 100% of one rival's coin.";
-  if (actionId === "sovereign_siege_engine_strike") return "3x3 crater: every building destroyed, every town loses 5 million people.";
+  if (actionId === "sovereign_siege_engine_strike") return "3x3 crater: every building destroyed, every town loses 5 million people (destroyed if emptied). Yours and allied land is spared.";
   if (actionId === "sky_dock_bombard") return "Bombard enemy land within 30 tiles.";
   if (actionId === "retort_recast_food") return "Turns this deposit into food.";
   if (actionId === "retort_recast_titanium") return "Turns this deposit into titanium.";

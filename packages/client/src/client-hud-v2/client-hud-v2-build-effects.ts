@@ -72,10 +72,11 @@ const EFFECTS: Partial<Record<TileActionDef["id"], EffectsOf>> = {
     fx("manpower", `+${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE)} base cap`)
   ],
   build_ancillary_factory: () => [fx("manpower", `+${manpowerPerBatch(ANCILLARY_FACTORY_STANDALONE_REGEN_PER_MINUTE)} manpower per refill`)],
-  build_reserve_lattice: () => [fx("manpower", `Linked Depots give +${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE)} base cap`)],
+  build_reserve_lattice: () => [fx("manpower", `Linked Depots give +${pct(ANCILLARY_DEPOT_BASE_CAP_SHARE_LATTICE)} base cap`), fx("other", "One per linked town network")],
   build_neural_works: () => [
     fx("manpower", `+${manpowerPerBatch(NEURAL_WORKS_NETWORK_MANPOWER_REGEN_PER_ANCILLARY_FACTORY)} per refill per linked Ancillary Factory`),
-    fx("attack", "Faster mustering")
+    fx("attack", "Faster mustering"),
+    fx("other", "One per linked town network")
   ],
   build_incubation_engine: () => [
     fx("growth", `+${num(INCUBATION_ENGINE_INSTANT_POPULATION_BURST)} people at once`),

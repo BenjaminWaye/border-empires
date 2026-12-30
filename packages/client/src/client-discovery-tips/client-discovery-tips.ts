@@ -44,7 +44,7 @@ const RELIC_DISCOVERY_TIPS = Object.fromEntries(Object.entries(RELIC_DEFINITIONS
 
 export const DISCOVERY_TIPS: Record<DiscoveryTipId, DiscoveryTipDef> = {
   ...RELIC_DISCOVERY_TIPS,
-  DEPLETED_RELIC: { id: "DEPLETED_RELIC", title: "Depleted Relic Discovered", body: "Used up: nothing left to gain here." },
+  DEPLETED_RELIC: { id: "DEPLETED_RELIC", title: "Depleted Relic Discovered", body: "Its reserve is used up." },
   TOWN: {
     id: "TOWN",
     title: "First town",

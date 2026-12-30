@@ -2,6 +2,7 @@
 // nothing in the game. A suggestion goes to its place; "I'm done" lists what is left, or signs the visit off.
 
 import { requestPersonalActivity } from "../client-activity-dashboard/client-activity-dashboard-network.js";
+import { ownedRelayBeaconCount } from "../client-relay-beacon-food-slot/client-relay-beacon-food-slot.js";
 import { isAwaitingFreshPlayer } from "../client-player-freshness/client-player-freshness.js";
 import { patchHtmlInPlace } from "../client-dom-patch/client-dom-patch.js";
 import { doneSuggestionsForState } from "../client-visit-done/client-visit-done-state.js";
@@ -45,6 +46,8 @@ let builds: { at: number; rows: DoneSuggestion[] } | undefined;
 let seen = new Set<string>();
 /** Buildings and garrisons under way at the last look. */
 let lastBusy: number | undefined;
+/** Relay Beacons standing at the last look: the first ones are up at once, so the busy count never shows them. */
+let lastBeacons: number | undefined;
 let panelWired = false;
 let repaintLast: (() => void) | undefined;
 let forecast: { at: number; value: VisitForecast } | undefined;
@@ -60,7 +63,7 @@ export const closeDoneSheet = (): void => {
 /** Test-only: a fresh button for each case. */
 export const resetDoneForTests = (): void => {
   closeDoneSheet();
-  suggestions = builds = forecast = lastBusy = undefined;
+  suggestions = builds = forecast = lastBusy = lastBeacons = undefined;
   seen.clear();
   written.clear();
 };
@@ -79,6 +82,9 @@ const currentSuggestions = (deps: HudV2Deps, flags: DoneInput["flags"], nowMs: n
   // Something started or finished: the building offered may be the one, or its slot is taken.
   if (deps.state.activeDevelopmentProcessCount !== lastBusy) suggestions = builds = undefined;
   if (!suggestions || stale(suggestions, CHECK_MAX_AGE_MS, nowMs)) {
+    const beacons = ownedRelayBeaconCount(deps.state);
+    if (beacons !== lastBeacons) builds = undefined;
+    lastBeacons = beacons;
     const towns = myTowns(deps, nowMs);
     const cheap = doneSuggestionsForState(deps.state, towns, flags, nowMs);
     const hasBuild = builds?.rows.some((row) => row.kind === "build" || row.kind === "beacon") ?? false;
@@ -141,9 +147,21 @@ const showHome = (deps: HudV2Deps): void => {
   deps.renderHud();
 };
 
+/** One map pick at a time: these would take the next tap. Each one's own sheet goes with it. */
+const dropMapPicks = (deps: HudV2Deps): void => {
+  const { state } = deps;
+  state.garrisonMany.active = false;
+  if (!state.buildingPlacement.active) return;
+  state.buildingPlacement.active = false;
+  state.buildingPlacement.structureType = "";
+  deps.actionFlow.renderPlacementOverlay?.();
+};
+
 /** The placement overlay on the best site: the player can move it, and nothing is spent before Confirm. */
 const placeBeacon = (deps: HudV2Deps): void => {
   backToMap(deps);
+  dropMapPicks(deps);
+  deps.state.scoutDronePicking.active = false; // its stops stay, for when the plan is opened again
   deps.actionFlow.hideTileActionMenu();
   startRelayBeaconPlacement(deps);
 };
@@ -152,13 +170,7 @@ const placeBeacon = (deps: HudV2Deps): void => {
 const openFlightPlan = (deps: HudV2Deps): void => {
   const { state } = deps;
   backToMap(deps);
-  // One map pick at a time: these would take the next tap. Each one's own sheet goes with it.
-  state.garrisonMany.active = false;
-  if (state.buildingPlacement.active) {
-    state.buildingPlacement.active = false;
-    state.buildingPlacement.structureType = "";
-    deps.actionFlow.renderPlacementOverlay?.();
-  }
+  dropMapPicks(deps);
   if (!state.scoutDronePicking.active) dispatchAfcScoutAction(AFC_SCOUT_ACTION_ID, state);
   deps.actionFlow.hideTileActionMenu();
   deps.renderHud();

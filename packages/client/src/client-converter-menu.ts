@@ -73,11 +73,11 @@ export const converterStructureMenuEntries = (tile: Tile, deps: ConverterMenuDep
 
 export const converterStructureDetailText = (actionId: string, tile: Tile): string | undefined => {
   if (actionId === "upgrade_umbrite_works")
-    return "+20% output for 45 coin/day.";
+    return "No extra slot. 45 coin/day in Refine, +20% coin when selling off.";
   if (actionId === "upgrade_titanium_works")
-    return "+20% output for 45 coin/day.";
+    return "No extra slot. 45 coin/day in Refine, +20% coin when selling off.";
   if (actionId === "upgrade_aether_condenser")
-    return "+20% output for 60 coin/day.";
+    return "No extra slot. 60 coin/day.";
   if (actionId === "enable_converter_structure")
     return "Turns on: uses slots and upkeep.";
   if (actionId === "disable_converter_structure")
@@ -85,8 +85,8 @@ export const converterStructureDetailText = (actionId: string, tile: Tile): stri
   if (actionId === "set_converter_structure_mode") {
     const currentMode = converterModeOf(tile.economicStructure);
     return currentMode === "SYNTHESIZE"
-      ? "Uses the slot, pays coin each day. 60-minute cooldown."
-      : "Pays coin, gives the slot. 60-minute cooldown.";
+      ? "You earn coin each day, but lose the slot. 60-minute cooldown."
+      : "Costs coin each day, gives the slot. 60-minute cooldown.";
   }
   return undefined;
 };
